@@ -50,7 +50,7 @@ The October biome/art run completed the parallax sizing, biome terrain
 skins, foreground layers, motes, light props, portal-capture look and
 room-cover integration. The dated room counts and checked-off build log
 are in Git history. Keep the live art rules above. Ground shadows remain
-opt-in (`GroundShadowRooms`); no game selects them because they conflict
+opt-in (`ground_shadows` of `game_look`); no game selects them because they conflict
 with the desired look.
 
 - [ ] **Character art beyond the completed pirate crew:** review the current

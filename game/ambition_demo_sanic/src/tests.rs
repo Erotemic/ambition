@@ -1589,6 +1589,7 @@ fn each_act_says_its_mode_and_look_in_its_world_file() {
             .find(|room| room.id == id)
             .expect("the world file authors the act");
         assert_eq!(room.metadata, converted.metadata, "{id}: the builder wrote metadata the file does not say");
+        assert!(room.paint.layers.is_empty(), "{id}: the palette of the person who edits is drawn in the game");
         let look = &room.metadata;
         assert_eq!(look.mode.as_deref(), Some(SANIC_MODE), "{id}");
         assert_eq!(look.biome.as_deref(), Some(biome), "{id}");

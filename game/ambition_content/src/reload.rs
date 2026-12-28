@@ -990,6 +990,13 @@ const PACK_RULES: &[PackRules] = &[
         state: |world, pack, statement| state_pack_rules::<ambition_platformer2d_world::creation::ActorCreationLimits>(
             world, pack, ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA, RulesScope::UntaggedRooms, statement),
     },
+    PackRules {
+        domain: ambition_platformer2d_world::game_look::GAME_LOOK_SCHEMA,
+        state: |world, pack, _| {
+            use ambition_platformer2d_world::game_look::{state_game_look, GAME_LOOK_SCHEMA};
+            state_game_look(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, GAME_LOOK_SCHEMA));
+        },
+    },
 ];
 
 fn state_pack_rules<T: Clone + std::fmt::Debug + Send + Sync + 'static>(
@@ -1428,7 +1435,7 @@ fn publish_ambition_tuning(
             }
             world.insert_resource(crate::day_cycle::day_cycle(&rules.day));
             #[cfg(feature = "render")]
-            world.insert_resource(crate::day_cycle::daylight(&rules.day));
+            crate::day_cycle::state_daylight(world, &rules.day);
             // The arena room stages the new duel the next time its
             // contents are staged.
             crate::duel_arena::register_duel_content_staging(

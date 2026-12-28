@@ -1335,3 +1335,34 @@ fn named_baked_rows_keep_all_their_pages_without_loading_part_rows() {
     assert!(spec.pages_for_rows(["absent"]).is_empty());
     assert_eq!(spec.pages_for_rows(["idle", "slash"]), spec.used_pages());
 }
+
+/// A body that speaks draws the talk row of its posture, or else the face of the
+/// standing one on its own row, or else its own row. An action keeps its picture.
+#[test]
+fn a_speaker_is_drawn_for_its_posture() {
+    use crate::character::SocialDraw::{self, FaceOf, Rest, Row};
+    let speaks = |rows: &[&str], asked: Option<&str>, anim: CharacterAnim, act: &str| -> Option<SocialDraw> {
+        let mut animator = social_animator();
+        let mut record = SheetRecord::clone(&animator.spec.record);
+        record.sits_on_ground = false;
+        let like = record.rows[0].clone();
+        record.rows = rows.iter().map(|row| crate::SheetRow { animation: (*row).into(), ..like.clone() }).collect();
+        animator.spec = spec_from_record(&record, &SheetTuning::default());
+        let slot = asked.map(|row| rows.iter().position(|name| *name == row).unwrap());
+        animator.social_draw(anim, slot, act)
+    };
+    const IDLE: CharacterAnim = CharacterAnim::Idle;
+    assert_eq!(speaks(&["idle", "talk"], None, IDLE, "talk"), Some(Row(1)));
+    assert_eq!(speaks(&["idle", "talk", "shrug"], None, IDLE, "shrug"), Some(Row(2)));
+    assert_eq!(speaks(&["idle", "talk"], None, IDLE, "shrug"), Some(Row(1)), "a gesture it does not have");
+    assert_eq!(speaks(&["idle"], None, IDLE, "talk"), Some(Rest));
+    let seat = Some("chair_sit_idle");
+    assert_eq!(speaks(&["idle", "talk", "chair_sit_idle", "chair_talk"], seat, IDLE, "talk"), Some(Row(3)));
+    assert_eq!(speaks(&["idle", "talk", "chair_sit_idle"], seat, IDLE, "talk"), Some(FaceOf(1)));
+    assert_eq!(speaks(&["idle", "chair_sit_idle"], seat, IDLE, "talk"), Some(Rest));
+    assert_eq!(speaks(&["idle", "talk", "lie_awake", "lie_talk"], Some("lie_awake"), IDLE, "talk"), Some(Row(3)));
+    assert_eq!(speaks(&["idle", "talk", "sleep"], Some("sleep"), IDLE, "talk"), Some(Rest));
+    assert_eq!(speaks(&["idle", "talk", "walk"], None, CharacterAnim::Walk, "talk"), Some(FaceOf(1)), "its gait stays");
+    assert_eq!(speaks(&["idle", "talk", "slash"], Some("slash"), IDLE, "talk"), None);
+    assert_eq!(speaks(&["idle", "talk", "death"], None, CharacterAnim::Death, "talk"), None);
+}

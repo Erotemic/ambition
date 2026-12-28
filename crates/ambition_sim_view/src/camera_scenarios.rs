@@ -52,7 +52,6 @@ fn smash_app(framing: CastFramingTuning) -> App {
     ));
     app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>();
     app.init_resource::<ambition_persistence::settings::UserSettings>();
-    app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraEaseTuning>();
     app.init_resource::<ControlledSubject>();
     app.init_resource::<FramedCast>();
     app.insert_resource(framing);

@@ -202,11 +202,6 @@ impl Plugin for PlatformerProviderRuntimePlugin {
                         .before(
                             ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
                         ),
-                    // After the profile SELECTION rather than before the layout resolve: it
-                    // reads what that system just published, and the camera resolve it feeds
-                    // runs on its own schedule.
-                    crate::presentation::publish_active_camera_feel
-                        .after(crate::presentation::select_active_presentation_profiles),
                 ),
             );
     }
@@ -3229,6 +3224,7 @@ mod mechanical_registries_reach_the_identity {
             audio: None,
             adaptive_cues: providers.map(|ids| ids.iter()
                 .map(|id| (id.to_string(), active.clone())).collect()),
+            held_items: None,
         };
         let drops = claim(Some(&[]));
         assert!(candidate_adaptive_cues_for(Some(&active), Some(&drops), "shell.game.7", "provider").is_none());

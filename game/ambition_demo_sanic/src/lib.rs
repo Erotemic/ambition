@@ -276,6 +276,7 @@ fn authored_act(file: &str, world: &str, room_id: &str) -> Result<RoomSpec, Vec<
     let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(world)
         .map_err(|error| vec![format!("{file}: {error}")])?;
     let room_set = project
+        .in_folder("game://worlds/")
         .to_room_set_with_entry(room_id, &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine())
         .map_err(|errors| errors.into_iter().map(|error| format!("{file}: {error}")).collect::<Vec<_>>())?;
     room_set

@@ -2,7 +2,8 @@
 //! name across the view, with its subtitle under it, the way a boss's name
 //! card does, and then it fades.
 //!
-//! The areas are the game's ([`AreaCards`], published from its content). A
+//! The areas are the game's ([`AreaCards`], stated for its rooms from its
+//! content). A
 //! room in no area shows nothing and leaves the last area standing, so a
 //! side room does not make its own area's card show again on the way back.
 //! Each local view follows the room of its own subject.
@@ -18,6 +19,7 @@ use ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedGameplay
 use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, SessionScopeId, SessionSpawnScope, SpawnSessionScopedExt};
 use ambition_platformer2d_shared_tangle::schedule::GameMode;
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
+use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
 use ambition_sim_view::{LocalView, ResolvedViewSubject, ViewPlacement};
 
 /// What a card says.
@@ -28,7 +30,7 @@ pub struct AreaCard {
 }
 
 /// The game's areas, by the rooms each holds.
-#[derive(Resource, Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct AreaCards {
     /// Rooms named exactly.
     pub rooms: HashMap<String, AreaCard>,
@@ -138,7 +140,7 @@ impl AreaCardMemory {
 pub fn show_area_card(
     mut commands: Commands,
     mut memory: Local<AreaCardMemory>,
-    cards: Option<Res<AreaCards>>,
+    cards: Option<Res<DeclaredRules<AreaCards>>>,
     rooms: Option<LiveRoomSpecs>,
     primary: Query<Entity, With<PrimaryBody>>,
     views: Query<(Entity, &ResolvedViewSubject, Option<&ViewPlacement>), With<LocalView>>,
@@ -174,7 +176,9 @@ pub fn show_area_card(
     let dt = if !covered && coverage.hides_all_gameplay() { 0.0 } else { time.delta_secs() };
     let mut wanted: Vec<(AreaCardRoot, f32, Option<(Vec2, Vec2)>)> = Vec::new();
     for (view, body, rect) in subjects {
-        let here = body.and_then(|body| rooms.spec_of(body)).and_then(|spec| cards.of(&spec.id));
+        let here = body.and_then(|body| rooms.spec_of(body)).and_then(|spec| {
+            cards.governing(ActiveRoom::live(spec.metadata.mode.as_deref()))?.of(&spec.id)
+        });
         let Some((card, age)) = memory.advance(view, here, dt) else {
             continue;
         };

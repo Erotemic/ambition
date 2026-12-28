@@ -4,15 +4,21 @@
 //! and bounds are simulation state; how a label is drawn is view policy. The
 //! system keeps one entity per labeled source and per view, and only changes
 //! visibility, transform, and opacity each frame.
+//!
+//! Each view has the [`NameplateLook`] of the game of the room it frames. It
+//! ranks the names by distance to [`CameraViewState::target_world`]
+//! (ambition_sim_view), draws the first at full opacity, and fades the rest
+//! to nothing. The metadata of a room can state other counts.
 
 use bevy::platform::collections::{HashMap, HashSet};
 
-use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
+use ambition_platformer2d_core::config::world_to_bevy;
 use ambition_platformer2d_core::{self as ae, AabbExt};
 use ambition_platformer2d_shared_tangle::gameplay_presentation::NameplateTints;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, LiveRoomInstance, LiveRooms, SessionSpawnScope, SpawnSessionScopedExt,
 };
+use ambition_platformer2d_world::game_look::{Look, NameplateLook, Words};
 use ambition_platformer2d_world::rooms::RoomNameplatePolicy;
 use ambition_sim_view::NameplateIndex;
 use bevy::prelude::*;
@@ -21,55 +27,6 @@ use crate::ui_fonts::{UiFontWeight, UiFonts};
 
 use super::label_layout::{with_opacity, WorldLabel, WorldLabelFamily, WorldLabelStyle};
 use super::primitives::RoomVisual;
-
-/// Presentation policy for world nameplates.
-///
-/// The default ranks eligible labels by distance to
-/// [`CameraViewState::target_world`], draws the first five at full opacity,
-/// fades the sixth, and reaches zero opacity at the seventh. Later candidates
-/// are hidden. Active-room metadata (LDtk level fields) can override the rank
-/// thresholds.
-#[derive(Resource, Clone, Debug)]
-pub struct ActorNameplateSettings {
-    /// Global off-switch for the presentation surface.
-    pub enabled: bool,
-    /// Number of nearest eligible labels drawn at full configured opacity.
-    pub full_opacity_count: usize,
-    /// Ranked candidate count where opacity reaches zero. Candidates after this
-    /// rank are hidden entirely.
-    pub fade_out_count: usize,
-    /// Optional world-pixel cutoff from the focus point. `None` means no cutoff.
-    pub max_distance_px: Option<f32>,
-    /// Gap between the source's rendered top edge and the text baseline.
-    pub vertical_gap_px: f32,
-    /// Font size in Bevy text points.
-    pub font_size: f32,
-    /// Absolute Bevy Z layer for the text root.
-    pub z: f32,
-    /// Main text color before rank-opacity is applied.
-    pub text_color: Color,
-    /// Shadow/outline text color before rank-opacity is applied.
-    pub outline_color: Color,
-    /// World-space pixel offset used for the four outline samples.
-    pub outline_offset_px: f32,
-}
-
-impl Default for ActorNameplateSettings {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            full_opacity_count: 5,
-            fade_out_count: 7,
-            max_distance_px: None,
-            vertical_gap_px: 10.0,
-            font_size: 10.0,
-            z: WORLD_Z_PLAYER + 18.0,
-            text_color: Color::srgba(0.94, 0.98, 1.0, 1.0),
-            outline_color: Color::srgba(0.0, 0.0, 0.0, 0.72),
-            outline_offset_px: 0.9,
-        }
-    }
-}
 
 /// Marker on a room visual that takes part in the nameplate policy.
 ///
@@ -119,8 +76,7 @@ pub struct ActorNameplatePresentationPlugin;
 impl Plugin for ActorNameplatePresentationPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(super::label_layout::WorldLabelLayoutPlugin);
-        app.init_resource::<ActorNameplateSettings>()
-            .init_resource::<NameplateTints>()
+        app.init_resource::<NameplateTints>()
             .configure_sets(
                 Update,
                 ActorNameplateSet
@@ -161,6 +117,7 @@ struct NameplateCandidate<'a> {
 
 struct ViewNameplates<'a> {
     room: LiveRoomInstance,
+    look: NameplateLook,
     world: &'a ae::World,
     wanted: HashMap<&'a str, NameplateCandidate<'a>>,
 }
@@ -175,24 +132,20 @@ struct ResolvedNameplateRankPolicy {
     label_driven_bodies: bool,
 }
 
-impl ActorNameplateSettings {
-    fn resolve_rank_policy(
-        &self,
-        room_policy: Option<&RoomNameplatePolicy>,
-    ) -> ResolvedNameplateRankPolicy {
-        ResolvedNameplateRankPolicy {
-            full_opacity_count: room_policy
-                .and_then(|policy| policy.full_opacity_count)
-                .unwrap_or(self.full_opacity_count),
-            fade_out_count: room_policy
-                .and_then(|policy| policy.fade_out_count)
-                .unwrap_or(self.fade_out_count),
-            // Default `false` (no plate on a driven body) is the exploration rule,
-            // correct only with one driven body. A room with a cast overrides it.
-            label_driven_bodies: room_policy
-                .and_then(|policy| policy.label_driven_bodies)
-                .unwrap_or(false),
-        }
+/// The counts that the room states, else those of its game.
+fn resolve_rank_policy(look: &NameplateLook, room_policy: Option<&RoomNameplatePolicy>) -> ResolvedNameplateRankPolicy {
+    ResolvedNameplateRankPolicy {
+        full_opacity_count: room_policy
+            .and_then(|policy| policy.full_opacity_count)
+            .unwrap_or(look.full_opacity_count),
+        fade_out_count: room_policy
+            .and_then(|policy| policy.fade_out_count)
+            .unwrap_or(look.fade_out_count),
+        // Default `false` (no plate on a driven body) is the exploration rule,
+        // correct only with one driven body. A room with a cast overrides it.
+        label_driven_bodies: room_policy
+            .and_then(|policy| policy.label_driven_bodies)
+            .unwrap_or(false),
     }
 }
 
@@ -213,7 +166,7 @@ pub fn sync_actor_nameplates(
         ambition_platformer2d_core::RoomGeometry,
     >,
     live: LiveRooms,
-    settings: Res<ActorNameplateSettings>,
+    look: Look<NameplateLook>,
     tints: Option<Res<NameplateTints>>,
     active_session: Option<Res<ActiveSessionScope>>,
     room_specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
@@ -247,15 +200,6 @@ pub fn sync_actor_nameplates(
     else {
         return;
     };
-    if !settings.enabled {
-        for (_, _, _, _, mut label) in &mut plates {
-            if label.owner_opacity != 0.0 {
-                label.owner_opacity = 0.0;
-            }
-        }
-        return;
-    }
-
     let doors: Vec<_> = doors.iter().map(|(entity, source, visibility)| {
         let shown = !visibility.is_some_and(|visibility| *visibility == Visibility::Hidden)
             && !source.label.trim().is_empty();
@@ -279,16 +223,21 @@ pub fn sync_actor_nameplates(
         else {
             continue;
         };
-        let rank_policy = settings.resolve_rank_policy(room_specs.as_ref().and_then(|specs| {
+        let settings = look.of_room(view_room);
+        let rank_policy = resolve_rank_policy(&settings, room_specs.as_ref().and_then(|specs| {
             let definition = specs.definition_in(view_room)?;
             Some(&specs.rooms().spec(definition).metadata.nameplate_policy)
         }));
         let focus_world = view_state.target_world;
         let mut candidates = Vec::new();
-        if let Some(index) = nameplate_index.as_deref() {
+        // With no names wanted, the plates that are there are hidden.
+        let shown = settings.names == Words::Shown;
+        if let Some(index) = nameplate_index.as_deref().filter(|_| shown) {
             collect_actor_candidates(&settings, rank_policy, index, bosses.as_deref(), &unseen, view_room, focus_world, &mut candidates);
         }
-        collect_door_candidates(&settings, view_room, focus_world, &doors, &mut candidates);
+        if shown {
+            collect_door_candidates(&settings, view_room, focus_world, &doors, &mut candidates);
+        }
 
         candidates.sort_by(|a, b| {
             a.distance_sq
@@ -299,6 +248,7 @@ pub fn sync_actor_nameplates(
 
         wanted.insert(view_entity, ViewNameplates {
             room: view_room,
+            look: settings,
             world,
             wanted: candidates
                 .into_iter()
@@ -311,10 +261,11 @@ pub fn sync_actor_nameplates(
     // This system publishes each plate's wanted anchor and opacity. The shared
     // placement pass (`label_layout`) owns transform, visibility, and colour,
     // because plates are ranked against signage and door plates too (AC12).
-    let style_of = |owner_id: &str| {
+    let rgba = |[r, g, b, a]: [f32; 4]| Color::srgba(r, g, b, a);
+    let style_of = |settings: &NameplateLook, owner_id: &str| {
         let tint = tints.as_deref().and_then(|tints| tints.0.get(owner_id));
-        let text = tint.map_or(settings.text_color, |[r, g, b]| Color::srgb(*r, *g, *b));
-        WorldLabelStyle::outlined(text, settings.outline_color, settings.outline_offset_px)
+        let text = tint.map_or(rgba(settings.text_color), |[r, g, b]| Color::srgb(*r, *g, *b));
+        WorldLabelStyle::outlined(text, rgba(settings.outline_color), settings.outline_offset_px)
     };
     let mut existing_visible: HashSet<(Entity, &str)> = HashSet::new();
     for (entity, plate, key, stamp, mut label) in &mut plates {
@@ -328,8 +279,8 @@ pub fn sync_actor_nameplates(
                 continue;
             }
             existing_visible.insert((key.0, candidate.owner_id));
-            let anchor = world_to_bevy(view.world, candidate.anchor_world, settings.z);
-            let style = style_of(candidate.owner_id);
+            let anchor = world_to_bevy(view.world, candidate.anchor_world, view.look.z);
+            let style = style_of(&view.look, candidate.owner_id);
             if label.family != candidate.family
                 || label.anchor != anchor
                 || label.owner_opacity != candidate.opacity
@@ -349,8 +300,8 @@ pub fn sync_actor_nameplates(
         }
     }
 
-    let font = nameplate_font(ui_fonts.as_deref(), settings.font_size);
     for (view_entity, view) in &wanted {
+        let font = nameplate_font(ui_fonts.as_deref(), view.look.font_size);
         for candidate in view.wanted.values() {
             if existing_visible.contains(&(*view_entity, candidate.owner_id)) {
                 continue;
@@ -359,8 +310,8 @@ pub fn sync_actor_nameplates(
                 &mut commands,
                 session_scope.in_room(Some(view.room)),
                 view.world,
-                &settings,
-                style_of(candidate.owner_id),
+                &view.look,
+                style_of(&view.look, candidate.owner_id),
                 &font,
                 candidate,
                 *view_entity,
@@ -371,7 +322,7 @@ pub fn sync_actor_nameplates(
 
 #[allow(clippy::too_many_arguments)]
 fn collect_actor_candidates<'a>(
-    settings: &ActorNameplateSettings,
+    settings: &NameplateLook,
     rank_policy: ResolvedNameplateRankPolicy,
     index: &'a NameplateIndex,
     bosses: Option<&ambition_sim_view::BossRenderIndex>,
@@ -409,7 +360,7 @@ fn collect_actor_candidates<'a>(
 }
 
 fn collect_door_candidates<'a>(
-    settings: &ActorNameplateSettings,
+    settings: &NameplateLook,
     view_room: LiveRoomInstance,
     focus_world: ae::Vec2,
     doors: &[(Option<LiveRoomInstance>, &'a DoorNameplateSource, bool)],
@@ -434,7 +385,7 @@ fn collect_door_candidates<'a>(
 
 #[allow(clippy::too_many_arguments)]
 fn push_candidate_if_in_range<'a>(
-    settings: &ActorNameplateSettings,
+    settings: &NameplateLook,
     focus_world: ae::Vec2,
     candidates: &mut Vec<NameplateCandidate<'a>>,
     owner_id: &'a str,
@@ -506,7 +457,7 @@ fn spawn_actor_nameplate(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,
     world: &ae::World,
-    settings: &ActorNameplateSettings,
+    settings: &NameplateLook,
     style: WorldLabelStyle,
     font: &TextFont,
     candidate: &NameplateCandidate,
@@ -551,8 +502,8 @@ mod tests {
 
     #[test]
     fn default_policy_shows_five_full_and_fades_to_zero_at_seven() {
-        let settings = ActorNameplateSettings::default();
-        assert!(settings.enabled);
+        let settings = NameplateLook::default();
+        assert_eq!(settings.names, Words::Shown);
         assert_eq!(settings.full_opacity_count, 5);
         assert_eq!(settings.fade_out_count, 7);
         assert_eq!(settings.max_distance_px, None);
@@ -564,14 +515,14 @@ mod tests {
 
     #[test]
     fn active_room_policy_overrides_rank_thresholds() {
-        let settings = ActorNameplateSettings::default();
+        let settings = NameplateLook::default();
         let policy = RoomNameplatePolicy {
             full_opacity_count: Some(100),
             fade_out_count: Some(120),
             label_driven_bodies: None,
         };
         assert_eq!(
-            settings.resolve_rank_policy(Some(&policy)),
+            resolve_rank_policy(&settings, Some(&policy)),
             ResolvedNameplateRankPolicy {
                 full_opacity_count: 100,
                 fade_out_count: 120,
@@ -586,9 +537,9 @@ mod tests {
     /// player-1-centric with more than one driven body.
     #[test]
     fn a_room_with_a_cast_can_label_the_body_you_are_driving() {
-        let settings = ActorNameplateSettings::default();
+        let settings = NameplateLook::default();
         // The exploration answer is still the default.
-        assert!(!settings.resolve_rank_policy(None).label_driven_bodies);
+        assert!(!resolve_rank_policy(&settings, None).label_driven_bodies);
 
         let cast = RoomNameplatePolicy {
             full_opacity_count: None,
@@ -596,8 +547,7 @@ mod tests {
             label_driven_bodies: Some(true),
         };
         assert!(
-            settings
-                .resolve_rank_policy(Some(&cast))
+            resolve_rank_policy(&settings, Some(&cast))
                 .label_driven_bodies,
             "a stage that declared its cast should be labelled uniformly still \
              hides the plate over whoever is playing"
@@ -611,8 +561,7 @@ mod tests {
             label_driven_bodies: Some(false),
         };
         assert!(
-            !settings
-                .resolve_rank_policy(Some(&bare))
+            !resolve_rank_policy(&settings, Some(&bare))
                 .label_driven_bodies
         );
     }
@@ -644,6 +593,13 @@ mod tests {
             ))
         }
 
+        fn state(world: &mut World, look: NameplateLook) {
+            use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+            let mut looks = DeclaredRules::default();
+            looks.declare(RulesScope::EveryRoom, look);
+            world.insert_resource(looks);
+        }
+
         /// One door entity per door. The source stays singular; each view gets
         /// its own projection.
         fn spawn_door(world: &mut World, id: &str, center: ae::Vec2) {
@@ -673,7 +629,6 @@ mod tests {
             use ambition_sim_view::camera_snapshot::{ResolvedCameraFrame, ResolvedCameraSnapshot};
 
             let mut world = World::new();
-            world.init_resource::<ActorNameplateSettings>();
             let east = LiveRoomInstance::ACTIVATION;
             let west = east.next();
             let [east_root, _] = [east, west].map(|id| spawn_live_room(&mut world, id, room()));
@@ -731,7 +686,7 @@ mod tests {
             );
             // One plate at full opacity and the next at zero: the sharpest ranking
             // the policy allows, so the expected values are easy to derive.
-            world.insert_resource(ActorNameplateSettings {
+            state(&mut world, NameplateLook {
                 full_opacity_count: 1,
                 fade_out_count: 2,
                 ..Default::default()
@@ -814,7 +769,7 @@ mod tests {
                 &mut world,
                 room(),
             );
-            world.insert_resource(ActorNameplateSettings {
+            state(&mut world, NameplateLook {
                 full_opacity_count: 1,
                 fade_out_count: 2,
                 ..Default::default()
@@ -869,7 +824,6 @@ mod tests {
                 second,
                 ae::RoomGeometry(ae::World::new("small", ae::Vec2::new(400.0, 300.0), ae::Vec2::new(50.0, 50.0), Vec::new())),
             );
-            world.insert_resource(ActorNameplateSettings::default());
             for (id, room) in [("big_door", first), ("small_door", second)] {
                 world.spawn((
                     DoorNameplateSource::new(

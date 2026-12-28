@@ -4,7 +4,7 @@
 
 **Method: static only,** except where a finding says that it was run. Nothing was built and
 no game was run. **Confirm a finding before you fix it.** The confidence is that the fault is
-real. S1 to S121, S133, S134 and S139 are settled.
+real. S1 to S121, S132 to S134, S137 and S139 are settled.
 
 **Read:** each code change up to `cdb3cfcced` (2026-12-27), and 590 files that ship and that no review had opened
 ([coverage](review-coverage.md)); S124 to S129 are from those. The last part, from `7242e2fb1f`, was about 100 commits:
@@ -25,10 +25,8 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | S129 | low, developer setting | A portal seen in a portal disappears in the 3D card view | 85% |
 | S130 | medium | The yardmaster of Clinker Flats leaves on the first night and never comes back | 96% |
 | S131 | medium | The two Eureka scientists go home once and never return to the lab | 93% |
-| S132 | medium | A possessed body that no list names sits, but is drawn standing | 94% |
 | S135 | low | After her research trip, Fia starts each visit from the wrong place | 85% |
 | S136 | low | The mayor of Hobford cannot walk while the player sees him | 78% |
-| S137 | low | A player who sits down from the front of a chair can face its back | 55% |
 | S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
 | S140 | low, authors | No camera zone of `frontier_belt` can be saved from the room editor | 93% |
 | S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
@@ -154,17 +152,6 @@ stops with `Interrupted(JOURNEY)`, and unseen `send_unseen` writes no fact. At 1
 **Test:** after an unseen evening, `npc_science_nikobolt` must come to `eureka_coil_lab` at 8:00.
 **Fix:** remove `at`. Observe the place, as the window schedules do: `"at_home": AtPlace("nikobolt_night")`, `"at_lab": AtPlace("coil_lab_floor")`.
 
-### S132. A possessed body that no list names sits, but is drawn standing
-
-**Where:** `pin_activities` (`crates/ambition_npc_lives/src/activity.rs`); the offer is `nearest_seat` (`seating.rs`).
-
-The offer asks the art of the body (`Posture::row_of_art`). The drawing still asks the list `seated_rows` (`Posture::idle`), and with no entry it pins no
-row. Possess `npc_valley_knight`, `npc_village_ume` or `npc_frontier_schoolteacher` and press Sit: the prompt changes to Stand, and the body stands beside the
-chair. Scout is in the list.
-
-**Test:** `scout_sits_on_a_stool_that_no_list_names` with the form `npc_valley_knight`: `PinnedRow` must be `chair_sit_idle`.
-**Fix:** use `row_of_art` when the list has no row, or remove the list (step 5 of [the seat plan](engine/sit-on-any-seat.md)). Do the same in `performance.rs`: such a body
-cannot sit in at a piano.
 
 ### S135. After her research trip, Fia starts each visit from the wrong place
 
@@ -184,15 +171,6 @@ not put at the place of her hour: at 23:00 the player sees her walk to the bed t
 he stands there until the player leaves. At noon he does not go out to the common.
 
 **Test:** open `hobford_town_office` at 11:00 and run to 12:30: he must have left. This case was not run. **Fix:** `keeps_to_its_tasks`, in the generator too.
-
-### S137. A player who sits down from the front of a chair can face its back
-
-**Where:** `press` and `begin` (`crates/ambition_npc_lives/src/seating.rs`).
-
-For a seat that no list names, `begin` measures the side from the player's feet, which can be 20 px from the seat, and not from the seat. If the chair's `front` mark is
-nearer to the seat than the player is, the sign is wrong. The marks could not be read here: if each is more than 20 px from its seat, there is no fault.
-
-**Test:** `front` 12 px to the right, the body 18 px to the right: after the press `facing` is +1. **Fix:** measure from the seat's `contact`.
 
 ### S138. The pages of painted characters stay in memory after the characters are gone
 

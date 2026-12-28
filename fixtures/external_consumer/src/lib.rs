@@ -533,7 +533,7 @@ pub fn build_windowed_app(gpu: bool) -> App {
     } else {
         composed.without_gpu()
     };
-    composed.profile(OUTLANDER_PROFILE).mount(OutlanderModule).build()
+    composed.profile(OUTLANDER_PROFILE).mount(ambition_standard_game::StandardGame).mount(OutlanderModule).build()
 }
 
 /// What a smoke run of the windowed game found.

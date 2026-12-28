@@ -144,6 +144,7 @@ pub struct TalkableBodies<'w, 's> {
                 Option<&'static ambition_platformer2d_core::DepthPlane>,
                 Has<ambition_combat::components::RequiresFacing>,
                 Option<&'static ambition_combat::components::ActorAggression>,
+                Option<&'static ambition_platformer2d_world::placements::VoiceOf>,
             ),
             (&'static ActorIdentity, Option<&'static ActorInteraction>, Option<&'static CharacterForm>),
         ),
@@ -167,10 +168,10 @@ impl TalkableBodies<'_, '_> {
         let speaker = self.speaker(subject);
         self.bodies
             .iter()
-            .filter(|(entity, aabb, disposition, health, (out_of_play, plane, requires_facing, aggression), (_, interaction, _))| {
+            .filter(|(entity, aabb, disposition, health, (out_of_play, plane, requires_facing, aggression, voice), (_, interaction, _))| {
                 *entity != subject
                     && reach.can_talk_to(|| self.rooms.of(*entity), aabb, *requires_facing)
-                    && ambition_combat::util::talk_refusal(**disposition, *aggression, *health, *out_of_play, *plane, interaction.is_some_and(ActorInteraction::has_a_conversation)).is_none()
+                    && ambition_combat::util::talk_refusal(**disposition, *aggression, *health, *out_of_play, *plane, interaction.is_some_and(ActorInteraction::has_a_conversation), *voice).is_none()
                     && !InteractReach::a_door_keeps_the_press(door, aabb.center.distance(reach.pos()))
             })
             .filter(|(entity, .., (identity, interaction, worn))| {
@@ -327,6 +328,7 @@ pub fn interact_ecs_actors_and_switches(
                 Option<&ambition_platformer2d_core::DepthPlane>,
                 bevy::prelude::Has<ambition_combat::components::RequiresFacing>,
                 Option<&ambition_combat::components::ActorAggression>,
+                Option<&ambition_platformer2d_world::placements::VoiceOf>,
             ),
         ),
         (With<FeatureSimEntity>, Or<(With<ActorInteraction>, With<CharacterForm>)>),
@@ -433,13 +435,13 @@ pub fn interact_ecs_actors_and_switches(
         // `continue` below leaves the press unspent and goes on to the next
         // body: a body's press is selected for one operation, so nothing else
         // of this body's is to be tried.
-        if let Some((actor_entity, aabb, disposition, identity, interaction_payload, worn, health, (out_of_play, plane, requires_facing, aggression),
+        if let Some((actor_entity, aabb, disposition, identity, interaction_payload, worn, health, (out_of_play, plane, requires_facing, aggression, voice),
         )) = awaited.or_else(|| selected_target(InteractOperation::Talk)).filter(|_| !talk_opened).and_then(|entity| actors.get(entity).ok())
         {
             // A hostile actor gates dialogue off (an ally fighting beside the
             // player still talks); a dead one is an intangible corpse and
             // cannot be talked to.
-            if ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane, interaction_payload.is_some_and(ActorInteraction::has_a_conversation)).is_some() {
+            if ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane, interaction_payload.is_some_and(ActorInteraction::has_a_conversation), voice).is_some() {
                 continue;
             }
             if actor_entity == subject || !reach.can_talk_to(|| live_rooms.of(actor_entity), aabb, requires_facing)

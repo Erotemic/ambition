@@ -2,6 +2,7 @@
 
 use crate::life::{Life, LifeBook};
 use crate::performance::{PlayingItem, SitInSlots, SittingIn, floor_of};
+use ambition_platformer2d_actor::body::attention::{Stance, Turning};
 use ambition_platformer2d_actor::body::prop_contacts::{PlacedContacts, PropContacts, face_point, in_reach};
 use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
@@ -38,15 +39,8 @@ impl Posture {
         }
     }
 
-    pub(crate) fn idle<'a>(self, book: &'a LifeBook, character: &str) -> Option<&'a str> {
-        match self {
-            Self::Chair => book.seated_rows.get(character).map(String::as_str),
-            Self::Bed => Some("sleep"),
-        }
-    }
-
-    /// The row a driven body holds. Its art is the fact: no list names it.
-    fn row_of_art(self) -> &'static str {
+    /// The row a body holds here. Its art is the fact: no list names who can sit.
+    pub(crate) fn idle(self) -> &'static str {
         match self {
             Self::Chair => "chair_sit_idle",
             Self::Bed => "sleep",
@@ -127,6 +121,7 @@ pub struct FurnitureUse {
     floor: ae::Vec2,
     contact: ae::Vec2,
     hands: Option<ae::Vec2>,
+    turning: Turning,
     elapsed: f32,
     remaining: Option<f32>,
     routine: bool,
@@ -165,6 +160,20 @@ impl FurnitureUse {
         let left = self.posture.end().1 * (self.elapsed / start).min(1.0);
         self.elapsed = self.elapsed.max(start);
         self.remaining = Some(self.remaining.map_or(left, |already| already.min(left)));
+    }
+
+    /// How this body holds itself for those who talk to it. A body that sits down,
+    /// gets up, plays or eats keeps its side.
+    pub(crate) fn stance(&self) -> Stance {
+        use ambition_sprite_sheet::character::Posture as Held;
+        let still = self.settled_for().is_some() && self.performance_row.is_none() && self.gesture.is_none();
+        Stance {
+            posture: match self.posture {
+                Posture::Chair => Held::Seated,
+                Posture::Bed => Held::Asleep,
+            },
+            turning: if still { self.turning } else { Turning::Fixed },
+        }
     }
 
     /// Whether a press woke it. [`wake_to_talk`] ends this use, not the life.
@@ -250,6 +259,8 @@ pub(crate) struct FurniturePlace {
     pub(crate) focus: Option<ae::Vec2>,
     /// Where the near hand works, if the furniture says.
     pub(crate) hands: Option<ae::Vec2>,
+    /// Whether the body can turn on it: a stool, and not a chair with a back.
+    pub(crate) turning: Turning,
 }
 
 /// The most places that one couch has.
@@ -305,7 +316,8 @@ fn seat_points(
     let focus = table_of(book, room, prop)
         .and_then(|table| ambition_platformer2d_actor::body::place::place_named(room, table, floor))
         .or_else(|| placed.point("contact:front"));
-    Some(FurniturePlace { floor, contact, focus, hands: None })
+    let turning = if placed.point("contact:front").is_some() { Turning::Fixed } else { Turning::Whole };
+    Some(FurniturePlace { floor, contact, focus, hands: None, turning })
 }
 
 /// How far along the floor from a seat a player can sit down.
@@ -340,16 +352,16 @@ fn bed_points(prop: &PlacedContacts) -> Option<FurniturePlace> {
     let contact = prop.point("contact:pillow")?;
     let focus = prop.point("contact:foot")?;
     (contact.y < floor.y && (focus.x - floor.x).abs() > 1.0)
-        .then_some(FurniturePlace { floor, contact, focus: Some(focus), hands: None })
+        .then_some(FurniturePlace { floor, contact, focus: Some(focus), hands: None, turning: Turning::Fixed })
 }
 
 pub(crate) fn begin(
     commands: &mut Commands, body: Entity, room: LiveRoomInstance, slot: &str,
-    posture: Posture, FurniturePlace { floor, contact, focus, hands }: FurniturePlace, duration: Option<f32>,
+    posture: Posture, FurniturePlace { floor, contact, focus, hands, turning }: FurniturePlace, duration: Option<f32>,
     performance_row: Option<String>,
 ) {
     let chair = FurnitureUse {
-        room, slot: slot.to_owned(), posture, floor, contact, hands, elapsed: 0.0,
+        room, slot: slot.to_owned(), posture, floor, contact, hands, turning, elapsed: 0.0,
         remaining: duration.map(|duration| duration.max(posture.start().1 + posture.end().1)),
         routine: duration.is_some(),
         gesture: None,
@@ -358,7 +370,9 @@ pub(crate) fn begin(
     };
     commands.entity(body).insert(chair);
     if let Some(focus) = focus {
-        face_point(commands, body, floor, focus);
+        // A player sits down from beside the chair: the side is the seat's.
+        let from = if posture == Posture::Chair { contact } else { floor };
+        face_point(commands, body, from, focus);
     }
 }
 
@@ -483,7 +497,7 @@ impl SeatOptions<'_, '_> {
     fn drop_to(&self, body: Entity, contact: ae::Vec2) -> Option<f32> {
         let landmarks = self.landmarks.as_ref()?;
         let (at, _) = self.bodies.get(body).ok()?;
-        let hips = landmarks.place_rig_point(body, Posture::Chair.contact(landmarks, body, Posture::Chair.row_of_art())?, at.kin).ok()?;
+        let hips = landmarks.place_rig_point(body, Posture::Chair.contact(landmarks, body, Posture::Chair.idle())?, at.kin).ok()?;
         (contact.y >= at.kin.aabb().min.y).then_some(contact.y - hips.y)
     }
 
@@ -520,7 +534,7 @@ impl SeatOptions<'_, '_> {
             .filter(|(_, prop)| prop.pos.distance(feet) <= prop.size.length() + SEAT_REACH)
             .map(|(index, _)| index).collect();
         let (posture, index, floor, _) = [Posture::Chair, Posture::Bed].into_iter()
-            .filter(|posture| posture.supported(landmarks, body, posture.row_of_art()))
+            .filter(|posture| posture.supported(landmarks, body, posture.idle()))
             .flat_map(|posture| near.iter().flat_map(move |&prop| match posture {
                 Posture::Chair => prop * COUCH_SEATS..(prop + 1) * COUCH_SEATS,
                 Posture::Bed => prop..prop + 1,
@@ -740,7 +754,7 @@ mod bed_tests {
     #[test]
     fn a_player_reaches_a_seat_from_beside_it() {
         let at = ae::Vec2::new;
-        let place = FurniturePlace { floor: at(0.0, 100.0), contact: at(0.0, 80.0), focus: None, hands: None };
+        let place = FurniturePlace { floor: at(0.0, 100.0), contact: at(0.0, 80.0), focus: None, hands: None, turning: Turning::Whole };
         assert!(seat_in_reach(at(18.0, 100.0), &place) && seat_in_reach(at(-18.0, 82.0), &place));
         assert!(!seat_in_reach(at(30.0, 100.0), &place) && !seat_in_reach(at(0.0, 140.0), &place) && !seat_in_reach(at(0.0, 60.0), &place));
     }

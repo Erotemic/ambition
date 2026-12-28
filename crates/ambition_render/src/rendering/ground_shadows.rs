@@ -17,10 +17,10 @@
 //!   another body has its shadow on the ground under that.
 //! - Down is down the screen: a room with another gravity has shadows that
 //!   are not under the feet.
-//! - A room of a game that did not ask for shadows has none
-//!   ([`GroundShadowRooms`]). No game asks now: Jon, 2026-10-10, a shadow
-//!   under each body does not suit the style of the game. The system stays for
-//!   a game that wants one.
+//! - A room has shadows when the look of its game states them
+//!   ([`GroundShadowLook::OfTheTheme`]). No game does now: Jon, 2026-10-10, a
+//!   shadow under each body does not suit the style of the game. The system
+//!   stays for a game that wants one.
 //! - A room that names no theme, or a theme with no shadow picture, has none.
 
 use bevy::platform::collections::HashMap;
@@ -33,7 +33,9 @@ use ambition_platformer2d_core::AabbExt;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
 };
+use ambition_platformer2d_world::game_look::{look_of_mode, GroundShadowLook};
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
+use ambition_platformer2d_world::scoped_rules::DeclaredRules;
 use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxTheme, RoomDressingPart};
 
 use super::presented_bodies::{PresentedBodies, PresentedBodyKey};
@@ -59,31 +61,6 @@ const SHADOW_Z: f32 = WORLD_Z_BLOCK + 7.0;
 #[derive(Component)]
 #[require(crate::rendering::WorldSprite)]
 pub struct GroundShadow;
-
-/// The rooms that draw ground shadows: the rooms of each game that asked.
-///
-/// A ground shadow is a look that one game wants and another does not, and
-/// one binary hosts more than one game. Thus the answer is for each room, by
-/// the game mode of the room. A room with no mode is a room of the host, and
-/// the host does not ask.
-#[derive(Resource, Default, Clone, Debug)]
-pub struct GroundShadowRooms {
-    modes: Vec<&'static str>,
-}
-
-impl GroundShadowRooms {
-    /// Draw ground shadows in each room that has this game mode.
-    pub fn allow_mode(&mut self, mode: &'static str) {
-        if !self.modes.contains(&mode) {
-            self.modes.push(mode);
-        }
-    }
-
-    /// Whether a room with this game mode draws ground shadows.
-    pub fn draws_in(&self, mode: Option<&str>) -> bool {
-        mode.is_some_and(|mode| self.modes.contains(&mode))
-    }
-}
 
 /// The top of the ground under a body whose feet are at `feet`: the nearest
 /// top of a solid block, a blink wall or a one-way platform that is at the
@@ -122,10 +99,10 @@ pub fn shadow_shape(width: f32, height: f32) -> (Vec2, f32) {
     (Vec2::new(full * scale, THICKNESS * scale), FULL_ALPHA * (1.0 - t).powf(1.3))
 }
 
-/// Run condition of [`sync_ground_shadows`]: a game asked for shadows, or a
-/// shadow is still drawn and is taken away on this run.
-pub fn shadows_are_asked_for_or_drawn(allowed: Option<Res<GroundShadowRooms>>, drawn: Query<(), With<GroundShadow>>) -> bool {
-    allowed.is_some_and(|rooms| !rooms.modes.is_empty()) || !drawn.is_empty()
+/// Run condition of [`sync_ground_shadows`]: a game has shadows, or a shadow
+/// is still drawn and is taken away on this run.
+pub fn shadows_are_asked_for_or_drawn(looks: Option<Res<DeclaredRules<GroundShadowLook>>>, drawn: Query<(), With<GroundShadow>>) -> bool {
+    looks.is_some_and(|looks| looks.declared().any(|look| *look != GroundShadowLook::None)) || !drawn.is_empty()
 }
 
 /// Draw the shadow of each body that has ground under it.
@@ -134,7 +111,7 @@ pub(crate) fn sync_ground_shadows(
     bodies: PresentedBodies,
     specs: Option<LiveRoomSpecs>,
     assets: Option<Res<GameAssets>>,
-    allowed: Option<Res<GroundShadowRooms>>,
+    looks: Option<Res<DeclaredRules<GroundShadowLook>>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     active_session: Option<Res<ActiveSessionScope>>,
     mut shadows: Query<(&mut Transform, &mut PreparedSpriteFrame), With<GroundShadow>>,
@@ -142,13 +119,13 @@ pub(crate) fn sync_ground_shadows(
 ) {
     let scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
     let mut wanted = HashMap::new();
-    if let (Some(specs), Some(assets), Some(allowed), Some(_)) =
-        (specs, assets, allowed, scope.filter(|_| quality.is_none_or(|quality| quality.budget.parallax.enabled)))
+    if let (Some(specs), Some(assets), Some(_)) =
+        (specs, assets, scope.filter(|_| quality.is_none_or(|quality| quality.budget.parallax.enabled)))
     {
         let pictures: HashMap<_, _> = specs.live_rooms()
             .filter_map(|(room, definition)| {
                 let metadata = &specs.rooms().spec(definition).metadata;
-                if !allowed.draws_in(metadata.mode.as_deref()) {
+                if look_of_mode(looks.as_deref(), metadata.mode.as_deref()) == GroundShadowLook::None {
                     return None;
                 }
                 let theme = ParallaxTheme::named_by_room_metadata(metadata)?;
@@ -261,18 +238,6 @@ mod tests {
         assert_eq!(gone, 0.0);
     }
 
-    /// Only the rooms of a game that asked draw shadows. A room with no mode
-    /// is a room of the host, and it draws none.
-    #[test]
-    fn only_the_rooms_of_a_game_that_asked_draw_shadows() {
-        let mut rooms = GroundShadowRooms::default();
-        assert!(!rooms.draws_in(Some("mary_o")));
-        rooms.allow_mode("mary_o");
-        assert!(rooms.draws_in(Some("mary_o")));
-        assert!(!rooms.draws_in(Some("sanic")));
-        assert!(!rooms.draws_in(None));
-    }
-
     #[test]
     fn equal_actor_ids_keep_separate_ground_shadows() {
         use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
@@ -280,13 +245,12 @@ mod tests {
             insert_live_room_component, spawn_live_room, InRoomInstance, LiveRoomInstance,
         };
         use ambition_platformer2d_world::rooms::{insert_room_set, RoomSet, RoomSpec};
+        use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
         use ambition_sim_view::{FeatureView, FeatureViewIndex};
         use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
         let mut app = App::new();
-        let mut allowed = GroundShadowRooms::default();
-        allowed.allow_mode("test");
-        app.insert_resource(allowed)
+        app.declare_rules(RulesScope::Mode("test"), GroundShadowLook::OfTheTheme)
             .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::ZERO))
             .init_resource::<Assets<Image>>()
             .add_systems(Update, sync_ground_shadows);

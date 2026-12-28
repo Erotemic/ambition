@@ -32,6 +32,7 @@ mod tall_mount;
 mod pose_view;
 pub mod presented_pose;
 mod rollback_registration;
+pub mod talking;
 mod view_index;
 mod trail_snapshot;
 pub use trail_snapshot::{TrailSnapshot, TrailStrip, TrailStripState};
@@ -132,6 +133,7 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
         app.init_resource::<view_index::ActorRenderIndex>();
         app.init_resource::<view_index::BossRenderIndex>();
         app.init_resource::<ActorAnimIndex>();
+        app.init_resource::<talking::TalkingBodies>();
         app.init_resource::<ShieldRingsView>();
         app.init_resource::<LaunchedBodiesView>();
         app.init_resource::<squash_view::SquashedViews>();
@@ -149,6 +151,9 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
                     rebuild_cutscene_line_views,
                 ).in_set(DialogViewSync)
                     .after(ambition_dialog::DialogFrameSet::Narrative));
+            app.add_systems(bevy::prelude::Update,
+                talking::speakers_of_the_boxes_talk.in_set(FrameViewSync).after(DialogViewSync)
+                    .after(talking::advance_talking_bodies).before(anim_index::rebuild_actor_anim_index));
         }
         app.init_resource::<ControlPrompt>();
         app.init_resource::<PassageViews>();
@@ -182,7 +187,7 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
             (
                 (rebuild_feature_view_index, rebuild_nameplate_index).chain(),
                 pose_view::rebuild_body_pose_views,
-                anim_index::rebuild_actor_anim_index,
+                (talking::advance_talking_bodies, anim_index::rebuild_actor_anim_index).chain(),
                 rebuild_actor_render_index,
                 // A host with no character catalog (an SDK game) has no forms
                 // to resolve, and the system needs the catalog.

@@ -1,6 +1,6 @@
 # The way in for another game
 
-**State:** design, not started (2026-12-27). Read from the code; nothing was built or run.
+**State:** step 1 is built (2026-12-28). The rest is a design, read from the code.
 **Asked by:** Jon, 2026-12-27: "make it easy to author a game … that's distinct from exactly what I'm doing. We should offer defaults, like nice looking defaults".
 **Scope:** the front door with sound, save, doors and a HUD; plain sheets and sounds; a neutral player for `project.ron`; developer tools for each game; one package command; a starter and its guide.
 **Owner of the problem:** [G1](architecture-review-2026-12-27.md#g1--the-front-door-has-sound-save-doors-and-a-hud), [G3](architecture-review-2026-12-27.md#g3--plain-art-and-sound-files), [G4](architecture-review-2026-12-27.md#g4--a-player-that-is-not-ambition), [G5](architecture-review-2026-12-27.md#g5--one-command-makes-a-build-for-a-friend), [G6](architecture-review-2026-12-27.md#g6--a-starter-project-and-one-page-that-teaches-it), [G7](architecture-review-2026-12-27.md#g7--the-tools-to-see-a-game-belong-to-each-game).
@@ -211,21 +211,11 @@ So a game that Ambition hosts can replace its HUD, but not Ambition's pause menu
 
 Each step is one commit, unless it says more. Steps 1 to 4 are useful alone.
 
-### 1. A windowed game that you can play (S)
+### 1. A windowed game that you can play: built 2026-12-28
 
-**Found while reading:** `spawn_primary_input_participant` (`crates/ambition_platformer2d_runtime/src/input.rs`) uses `BindingDefaults` or an empty scheme. Only our own apps insert it. So a game on
-`PlatformerApp` has **no key and no pad button**. Not run, but `BindingRecipe::resolve` with no scheme gives an empty map. No test sees it, because the tests write the control frame.
-
-1. Fix the wrong attribute in `app.rs`: `#[cfg(feature = "rollback")]` and the comment of `rollback(..)` stand on `profile(..)`. So `profile` is absent without rollback. Move them down.
-2. New crate `opinions/ambition_standard_game` (workspace member; add it to the policies that list crates): `pub struct StandardGame` (a `GameModule` with no experience), `standard(game)`, `run(game)`.
-3. `GameDefaults` with `controls` and `plugins`; `ModuleDraft::{defaults, controls, no_controls}`. `install_into` inserts the bindings before the engine group.
-4. A `Display::Window` face with no answer is a declaration problem: `no controls: mount StandardGame, or say controls(..) or no_controls()`. Headless and `NoGpu` do not ask.
-5. `install_into` allows a module with no experience if another module has one. Check `draft.experiences.first()`: the primary is the first **experience**, not the first module.
-6. **The Exit row does nothing outside Ambition:** only `game/ambition_app/src/app/shell_host.rs` turns `ShellEvent::ExitRequested` into `AppExit`. Move that system to `PlatformerHostPlugins`.
-7. `DebugVizPlugin::default()` in a windowed build with `debug_assertions`. `VsyncPlugin` (not on web) and the two pause pages from `opinions/ambition_menu_opinions` in `StandardGame`.
-
-**Test** in `fixtures/external_consumer/tests/gameplay.rs`: a `without_gpu` app with `StandardGame`, press the right arrow in `ButtonInput<KeyCode>`, the body moves.
-**Done when** `outlander_visible` can be played with keys and left with Exit.
+`opinions/ambition_standard_game` has `StandardGame`, `standard(title, game)` and `run(title, game)`. `ModuleDraft::{controls, no_controls, defaults}` and `GameDefaults` are in
+`crates/ambition_platformer2d/src/app.rs`. The host ends the process on `ShellEvent::ExitRequested` (`HostExitPlugin`). `fixtures/external_consumer/tests/plays_with_keys.rs` walks with a
+real key and leaves with Exit. Step 4 takes the title out of the two functions.
 
 ### 2. Sound (M)
 

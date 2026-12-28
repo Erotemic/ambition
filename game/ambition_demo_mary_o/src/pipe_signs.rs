@@ -23,7 +23,7 @@ use ambition_platformer2d::platformer::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d::render::rendering::{
-    RoomVisual, StaticWorldLabel, WorldLabel, WorldLabelFamily, WorldLabelLayoutSettings,
+    RoomVisual, StaticWorldLabel, WorldLabel, WorldLabelFamily, WorldLabelLayoutInstalled,
     WorldLabelStyle,
 };
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
@@ -61,7 +61,7 @@ fn add_systems(app: &mut App) {
         Update,
         present_pipe_signs
             .in_set(SessionScopeSet::Presentation)
-            .run_if(resource_exists::<WorldLabelLayoutSettings>)
+            .run_if(resource_exists::<WorldLabelLayoutInstalled>)
             .in_set(crate::MaryOPresentationSet),
     );
 }

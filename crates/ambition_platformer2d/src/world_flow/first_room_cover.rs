@@ -8,7 +8,7 @@ use crate::platformer::lifecycle::SessionRoot;
 use crate::provider::PreparedPlatformerSessions;
 use crate::render::rendering::presentation_settling::{PresentationSettling, SettledLatch};
 use crate::render::rendering::room_transition_cover::{
-    spawn_lifting_cover, RoomTransitionStyles, ROOM_TRANSITION_COVER_Z,
+    spawn_lifting_cover, RoomTransitionLooks, ROOM_TRANSITION_COVER_Z,
 };
 use crate::time::SimTick;
 
@@ -54,7 +54,7 @@ pub(crate) fn cover_first_room(
     roots: Query<Entity, With<FirstRoomCoverRoot>>,
     mut labels: Query<&mut Visibility, With<FirstRoomLoadingLabel>>,
     config: Res<RoomTransitionPresentationConfig>,
-    styles: Option<Res<RoomTransitionStyles>>,
+    looks: RoomTransitionLooks,
 ) {
     cover.update = cover.update.saturating_add(1);
     let preparing = sessions
@@ -153,13 +153,7 @@ pub(crate) fn cover_first_room(
             lift(&mut commands);
             // The room comes in as a room change's does, in the game's look.
             if !roots.is_empty() {
-                spawn_lifting_cover(
-                    &mut commands,
-                    styles
-                        .as_deref()
-                        .map(|styles| styles.default)
-                        .unwrap_or_default(),
-                );
+                spawn_lifting_cover(&mut commands, looks.of_first_room());
             }
             cover.phase = Phase::Idle;
         }

@@ -94,7 +94,7 @@ impl LdtkProject {
                 grid_size: 16,
                 entity_instances,
                 int_grid_csv: Vec::new(),
-                grid_tiles: Vec::new(),
+                ..Default::default()
             });
         }
         Ok(())

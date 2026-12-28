@@ -269,7 +269,7 @@ mod intgrid_tests {
             grid_size: G as i32,
             entity_instances: Vec::new(),
             int_grid_csv: csv,
-            grid_tiles: Vec::new(),
+            ..Default::default()
         }
     }
 

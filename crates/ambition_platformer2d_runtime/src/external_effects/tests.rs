@@ -312,7 +312,7 @@ mod camera_shake {
     use ambition_combat::hit_camera_shake::shake_camera_on_landed_hits;
     use ambition_combat::feel::FeelTuning;
     use ambition_camera_presentation::{apply_camera_shake_requests, CameraShakeState};
-    use ambition_platformer2d_shared_tangle::camera_ease::{CameraShakeRequest, CameraShakeTuning};
+    use ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest;
     use bevy::prelude::Entity;
 
     /// A speculating host holding one body, the quarantine, and a camera.
@@ -327,7 +327,6 @@ mod camera_shake {
             world.init_resource::<Messages<CameraShakeRequest>>();
             world.init_resource::<ExternalEffectJournal<CameraShakeRequest>>();
             world.init_resource::<CameraShakeState>();
-            world.init_resource::<CameraShakeTuning>();
             world.init_resource::<FeelTuning>();
             world.insert_resource(ConfirmedFrameBoundary {
                 current: 0,
@@ -496,7 +495,7 @@ mod finish_zoom {
     use ambition_combat::finish_zoom::zoom_camera_on_decided_match;
     use ambition_combat::stocks::{MatchVerdict, StocksMatchDecided};
     use ambition_camera_presentation::{apply_finish_zoom_requests, FinishZoomState};
-    use ambition_platformer2d_shared_tangle::camera_ease::{FinishZoomRequest, FinishZoomTuning};
+    use ambition_platformer2d_shared_tangle::camera_ease::FinishZoomRequest;
 
     /// A speculating host with the quarantine and a camera, and nothing else.
     struct Match {
@@ -510,7 +509,6 @@ mod finish_zoom {
             world.init_resource::<Messages<FinishZoomRequest>>();
             world.init_resource::<ExternalEffectJournal<FinishZoomRequest>>();
             world.init_resource::<FinishZoomState>();
-            world.init_resource::<FinishZoomTuning>();
             world.insert_resource(ConfirmedFrameBoundary {
                 current: 0,
                 confirmed: -1,

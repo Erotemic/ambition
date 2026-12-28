@@ -332,7 +332,12 @@ fn candidate_motion(
         SupportFact::Riding | SupportFact::Attached => -result.surface_normal,
         _ => ctx.frame.down(),
     };
-    let air_rate = if matches!(&candidate.model, MotionModel::AdhesiveCrawler(_)) { 28.0 } else { 8.0 };
+    let holds_on = match &candidate.model {
+        MotionModel::AdhesiveCrawler(_) => true,
+        MotionModel::Custom(custom) => custom.traits().attached,
+        MotionModel::AxisSwept(_) | MotionModel::SurfaceMomentum(_) => false,
+    };
+    let air_rate = if holds_on { 28.0 } else { 8.0 };
     let air_step = air_rate * f64::from(ctx.dt.max(0.0));
     let paired_support = result.support != SupportFact::Airborne
         && matches!(candidate.kinematics.material.profile(), crate::frame::EnvironmentalProfile::Paired(_));
@@ -373,15 +378,14 @@ fn straddled_links(body: &crate::BodyKinematics, admission: MotionAdmission<'_>)
 /// cooldown keeps it from latching the same ledge at once).
 fn halt(model: &mut MotionModel, clusters: &mut BodyClustersMut<'_>) {
     clusters.kinematics.vel = Vec2::ZERO;
-    match model {
-        MotionModel::SurfaceMomentum(momentum) => { momentum.set_tangential_speed(0.0); }
-        MotionModel::AxisSwept(axis) if axis.state.ledge_grab.is_some() => {
-            axis.state.ledge_grab = None;
-            axis.state.wall_hold = crate::WallHold::None;
-            clusters.wall.on_wall = false;
-            clusters.ledge.release_cooldown = axis.params.abilities.ledge.release_cooldown;
-        }
-        _ => {}
+    if let Some(momentum) = model.momentum_mut() {
+        momentum.set_tangential_speed(0.0);
+    }
+    if let Some(axis) = model.axis_mut().filter(|axis| axis.state.ledge_grab.is_some()) {
+        axis.state.ledge_grab = None;
+        axis.state.wall_hold = crate::WallHold::None;
+        clusters.wall.on_wall = false;
+        clusters.ledge.release_cooldown = axis.params.abilities.ledge.release_cooldown;
     }
 }
 
@@ -400,6 +404,8 @@ fn step_admitted_motion(
     let prepare = |model: &mut MotionModel| -> Result<Authored, crate::frame::NumericFault> {
         Ok(match model {
             MotionModel::AxisSwept(axis) => { let canonical = axis.params; axis.params = canonical.for_material(material)?; Authored::Axis(canonical) }
+            // The kernel's own bytes are canonical: it reads the body through a view that converts.
+            MotionModel::Custom(custom) => { let axis = &mut custom.walker; let canonical = axis.params; axis.params = canonical.for_material(material)?; Authored::Axis(canonical) }
             MotionModel::SurfaceMomentum(body) => { let canonical = body.params; body.params = canonical.for_material(material)?; Authored::Momentum(canonical) }
             MotionModel::AdhesiveCrawler(body) => { let canonical = body.params; body.params = canonical.for_material(material)?; Authored::Crawler(canonical) }
         })
@@ -416,11 +422,35 @@ fn step_admitted_motion(
     let result = step_world_motion(model, clusters, ctx);
     match (authored, model) {
         (Authored::Axis(params), MotionModel::AxisSwept(axis)) => axis.params = params,
+        (Authored::Axis(params), MotionModel::Custom(custom)) => custom.walker.params = params,
         (Authored::Momentum(params), MotionModel::SurfaceMomentum(body)) => body.params = params,
         (Authored::Crawler(params), MotionModel::AdhesiveCrawler(body)) => body.params = params,
         _ => unreachable!("a movement step keeps its selected policy"),
     }
     result
+}
+
+/// The engine's walker takes this tick.
+fn walk(
+    axis: &mut super::AxisSweptMotion,
+    clusters: &mut BodyClustersMut<'_>,
+    ctx: &MotionStepContext<'_>,
+    facing_intent: f32,
+) -> MotionStepResult {
+    let events = super::update_body_with_frame_clusters(
+        ctx.world,
+        axis,
+        clusters,
+        ctx.input,
+        facing_intent,
+        ctx.frame,
+        ctx.dt,
+        ctx.contact,
+        ctx.recovery_commitment_outstanding,
+        ctx.pose_owned_externally,
+        ctx.admission,
+    );
+    MotionStepResult::from_events(events, ctx.frame)
 }
 
 fn step_world_motion(
@@ -483,21 +513,11 @@ fn step_world_motion(
         accept_external_launch(model, clusters, ctx, launch, LaunchTravel::Applied);
     }
     let mut result = match model {
-        MotionModel::AxisSwept(axis) => {
-            let events = super::update_body_with_frame_clusters(
-                ctx.world,
-                axis,
-                clusters,
-                ctx.input,
-                facing_intent,
-                ctx.frame,
-                ctx.dt,
-                ctx.contact,
-                ctx.recovery_commitment_outstanding,
-                ctx.pose_owned_externally,
-                ctx.admission,
-            );
-            MotionStepResult::from_events(events, ctx.frame)
+        MotionModel::AxisSwept(axis) => walk(axis, clusters, ctx, facing_intent),
+        // No kernel has a tick yet, so the walker has each one.
+        MotionModel::Custom(custom) => {
+            custom.answer = super::custom::KernelAnswer::Walker;
+            walk(&mut custom.walker, clusters, ctx, facing_intent)
         }
         MotionModel::SurfaceMomentum(momentum) => {
             let baseline = establish_ground_contact_baseline_from_sample(
@@ -655,84 +675,85 @@ fn accept_external_launch(
     let flinchless = launch.flinchless;
     let no_tech = launch.tech == ambition_hit_spec::TechPolicy::Deny;
     let launch = launch.velocity;
-    match model {
-        // Assigning again is deliberate rather than redundant: it makes the launch channel the
-        // single story for every model, so a reader does not have to know which arm secretly relies
-        // on a second write somewhere else.
-        MotionModel::AxisSwept(axis) => {
-            // ⛔ THE JAB LOCK IS ASKED FIRST, because a pin is the ABSENCE of a
-            // launch: a body already prone that takes a weak hit is re-pinned
-            // where it lies, and assigning the velocity before asking would
-            // slide it away from the spot the attacker is standing over.
-            // ⛔⛔ AND A PUSH DECIDES NO FLOOR GAME. Both questions below were
-            // asked from SPEED ALONE, so a weak gust pinned a prone body where
-            // it lay and a strong one sent it tumbling — against a volume whose
-            // authored contract is *"moves you and leaves you in control"*. The
-            // KIND is the only thing that separates them, and it had to be
-            // carried here because a bare `Vec2` says nothing about it.
-            if !flinchless
-                && super::knockdown::jab_lock(&mut axis.state, axis.params, launch.length())
-            {
-                // Pinned where it lies: the launch is spent on the pin and there
-                // is no travel left to defer.
-                return false;
-            }
-            if travel == LaunchTravel::Applied {
-                clusters.kinematics.vel = launch;
-                // A hit in the air over a train throws the body from the train.
-                let kept = super::support_frame::lent(clusters);
-                super::support_frame::give_back(clusters, ctx.frame, kept);
-                // A rising hit lifts the body before the first movement step.
-                // Ground braking would remove the side speed of a weak launch.
-                if !flinchless && launch.dot(ctx.frame.down()) < 0.0 && clusters.ground.on_ground {
-                    clusters.ground.on_ground = false;
-                    super::support_frame::leave(clusters.kinematics, clusters.flight, ctx.frame);
-                }
-            }
-            // A hit gives the ledge grabs back. A launch that is not
-            // flinchless is the hit that charges hitstun (`hit_reaction`), so
-            // this is the one site that sees every such hit. A push does not:
-            // it leaves the body in control.
-            if !flinchless {
-                axis.state.ledge_grabs = 0;
-                // And it ends a floor recovery in progress (ACT3): the hit's
-                // reaction owns the body now. A push does not.
-                super::knockdown::interrupt_recovery(&mut axis.state);
-            }
-            // and the floor game starts HERE, for the same reason the drain
-            // is here. "Was this launch big enough to send the body tumbling"
-            // is a question only the model can answer — the threshold is authored
-            // per body, and maneuver state is model-private (ADR 0024) — and the
-            // reaction that resolved the knockback holds neither. Asking it at
-            // the one gateway every launch already passes through is what keeps
-            // it from being a follow-up call some caller forgets.
-            //
-            // A link's pull holds the body and does not throw it, so it starts
-            // no tumble however fast it closes the gap. With a tumble, a body
-            // held at the floor could tech out of the middle of a multi-hit.
-            let holds = clusters.flight.link_left > 0.0;
-            if !flinchless
-                && !holds
-                && super::knockdown::launch_into_tumble(
-                    &mut axis.state,
-                    axis.params,
-                    launch,
-                    clusters.kinematics.facing,
-                    ctx.frame,
-                )
-            {
-                // A horizontal or downward tumble also needs a new contact
-                // before it can cause a knockdown.
-                axis.state.tumble_untechable |= no_tech;
-                if no_tech { axis.state.tech_press_timer = 0.0; }
-                if clusters.ground.on_ground {
-                    clusters.ground.on_ground = false;
-                    super::support_frame::leave(clusters.kinematics, clusters.flight, ctx.frame);
-                }
-                return true;
-            }
+    // Assigning again is deliberate rather than redundant: it makes the launch channel the
+    // single story for every model, so a reader does not have to know which arm secretly relies
+    // on a second write somewhere else.
+    if let Some(axis) = model.axis_mut() {
+        // ⛔ THE JAB LOCK IS ASKED FIRST, because a pin is the ABSENCE of a
+        // launch: a body already prone that takes a weak hit is re-pinned
+        // where it lies, and assigning the velocity before asking would
+        // slide it away from the spot the attacker is standing over.
+        // ⛔⛔ AND A PUSH DECIDES NO FLOOR GAME. Both questions below were
+        // asked from SPEED ALONE, so a weak gust pinned a prone body where
+        // it lay and a strong one sent it tumbling — against a volume whose
+        // authored contract is *"moves you and leaves you in control"*. The
+        // KIND is the only thing that separates them, and it had to be
+        // carried here because a bare `Vec2` says nothing about it.
+        if !flinchless
+            && super::knockdown::jab_lock(&mut axis.state, axis.params, launch.length())
+        {
+            // Pinned where it lies: the launch is spent on the pin and there
+            // is no travel left to defer.
             return false;
         }
+        if travel == LaunchTravel::Applied {
+            clusters.kinematics.vel = launch;
+            // A hit in the air over a train throws the body from the train.
+            let kept = super::support_frame::lent(clusters);
+            super::support_frame::give_back(clusters, ctx.frame, kept);
+            // A rising hit lifts the body before the first movement step.
+            // Ground braking would remove the side speed of a weak launch.
+            if !flinchless && launch.dot(ctx.frame.down()) < 0.0 && clusters.ground.on_ground {
+                clusters.ground.on_ground = false;
+                super::support_frame::leave(clusters.kinematics, clusters.flight, ctx.frame);
+            }
+        }
+        // A hit gives the ledge grabs back. A launch that is not
+        // flinchless is the hit that charges hitstun (`hit_reaction`), so
+        // this is the one site that sees every such hit. A push does not:
+        // it leaves the body in control.
+        if !flinchless {
+            axis.state.ledge_grabs = 0;
+            // And it ends a floor recovery in progress (ACT3): the hit's
+            // reaction owns the body now. A push does not.
+            super::knockdown::interrupt_recovery(&mut axis.state);
+        }
+        // and the floor game starts HERE, for the same reason the drain
+        // is here. "Was this launch big enough to send the body tumbling"
+        // is a question only the model can answer — the threshold is authored
+        // per body, and maneuver state is model-private (ADR 0024) — and the
+        // reaction that resolved the knockback holds neither. Asking it at
+        // the one gateway every launch already passes through is what keeps
+        // it from being a follow-up call some caller forgets.
+        //
+        // A link's pull holds the body and does not throw it, so it starts
+        // no tumble however fast it closes the gap. With a tumble, a body
+        // held at the floor could tech out of the middle of a multi-hit.
+        let holds = clusters.flight.link_left > 0.0;
+        if !flinchless
+            && !holds
+            && super::knockdown::launch_into_tumble(
+                &mut axis.state,
+                axis.params,
+                launch,
+                clusters.kinematics.facing,
+                ctx.frame,
+            )
+        {
+            // A horizontal or downward tumble also needs a new contact
+            // before it can cause a knockdown.
+            axis.state.tumble_untechable |= no_tech;
+            if no_tech { axis.state.tech_press_timer = 0.0; }
+            if clusters.ground.on_ground {
+                clusters.ground.on_ground = false;
+                super::support_frame::leave(clusters.kinematics, clusters.flight, ctx.frame);
+            }
+            return true;
+        }
+        return false;
+    }
+    match model {
+        MotionModel::AxisSwept(_) | MotionModel::Custom(_) => {}
         MotionModel::SurfaceMomentum(momentum) => {
             let mut body = SurfaceBody {
                 pos: clusters.kinematics.pos,
@@ -1077,3 +1098,5 @@ mod continuation;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod custom_tests;

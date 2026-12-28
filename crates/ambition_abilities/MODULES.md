@@ -10,6 +10,7 @@
 | [`body_conditions`](src/body_conditions.rs) | Authored BODY-CAPABILITY conditions — "can the body do this verb at all?" |
 | [`equipment_ceiling`](src/equipment_ceiling.rs) | The verbs a body's worn equipment withholds, as a ceiling on its abilities (ABILITY-VARIANTS 3), and the verbs it lends. |
 | [`extension`](src/extension.rs) | The held-item domain's extension adapters (fast-iteration I7: a wielded ability as a procedural module). |
+| [`feedback`](src/feedback.rs) | What an extension module shows and plays: the same requests in each body phase, so an author learns them one time. |
 | [`group`](src/group.rs) | The adapters of a coordinated group (`ambition.actor.group_think`): one invocation for each room whose live bodies carry a bound catalog tag, and their steering intent. |
 | [`mana`](src/mana.rs) | Mana pool access, spending, and regeneration policy. |
 | [`module_entity`](src/module_entity.rs) | Module-owned entities (fast-iteration I7): the adapters of `ambition.world.spawn_module_entity` and `ambition.world.module_entity_tick`. |
@@ -25,7 +26,7 @@
 | [`view_rows`](src/view_rows.rs) | The held-use rows in the core's read models: the ground items with the lit fuse on a thrown bomb, the load two bodies carry and the material of the object in a hand, and the recall marks' beacons. |
 | [`whereabouts`](src/whereabouts.rs) | The whereabouts of what a scope's records name (P5 step 3): the supplier of `ambition.world.whereabouts`. |
 
-_18 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_19 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

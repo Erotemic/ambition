@@ -5,7 +5,7 @@
 //! [`ScriptValue`]:
 //!
 //! ```text
-//! inv = { tick, dt, trigger, observe = { <alias>: .. }, state = { <schema>: .. }, requests = [] }
+//! inv = { tick, dt, trigger, observe = { <alias>: .. }, asks = { <name>: .. }, state = { <schema>: .. }, requests = [] }
 //! ```
 //!
 //! The entry changes `inv.state` and appends `{ port: <alias>, value: .. }` to
@@ -512,6 +512,10 @@ pub fn invoke_script(
                 .ok_or_else(|| fault(format!("the observation port {port} is not reachable from scripts")))?;
             observe.push((entry.alias.to_string(), (entry.observe)(inv)?));
         }
+        let mut asks = Vec::new();
+        for ask in &descriptor.asks {
+            asks.push((ask.name.to_string(), ScriptValue::opt(inv.ask(&ask.name)?.map(ScriptValue::Bool))));
+        }
         let names = state;
         let mut state = Vec::new();
         for (name, index) in names.names() {
@@ -525,6 +529,7 @@ pub fn invoke_script(
             ("dt".into(), ScriptValue::Num(inv.dt())),
             ("trigger".into(), trigger),
             ("observe".into(), ScriptValue::Map(observe)),
+            ("asks".into(), ScriptValue::Map(asks)),
             ("state".into(), ScriptValue::Map(state)),
             ("requests".into(), ScriptValue::List(Vec::new())),
         ]);

@@ -110,6 +110,7 @@ fn app() -> App {
     );
     let entry = |key: &'static str, phase, port, selector: &'static str, reads, writes, requests, run| EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
         key: key.into(),
         phase,
         trigger: TriggerBinding { port, selector: selector.into() },

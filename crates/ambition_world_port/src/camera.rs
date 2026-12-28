@@ -486,6 +486,7 @@ pub fn module() -> ambition_extension_sdk::ModuleDescriptor {
             requests: vec![CameraIntentPort::KEY],
             after: vec![],
             replies: vec![],
+            asks: Vec::new(),
             limits: Limits { max_requests: 1 },
             on_idle: IdlePolicy::Invoke,
             run: EntryCode::Native(follow),

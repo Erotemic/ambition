@@ -86,6 +86,7 @@ fn each_phase_gives_the_same_feedback_in_the_room_of_its_scope() {
             .iter()
             .map(|phase| EntryDescriptor {
                 replies: Vec::new(),
+                asks: Vec::new(),
                 key: phase.0.clone(),
                 phase: phase.clone(),
                 trigger: TriggerBinding { port: Ask::KEY, selector: "all".into() },

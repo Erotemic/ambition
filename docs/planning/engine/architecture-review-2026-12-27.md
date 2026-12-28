@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R2: it is S and useful alone |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R3, step 2: a move calls a script |
 | **C. Composition** | [Held items](held-items-as-data.md) (C1), [object templates](object-templates.md) (C4); C2, C3 and C5 have their steps here | C1, the clearest single defect |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | `game_look`: today one hosted game can change the look of another |
 
@@ -73,7 +73,7 @@ What waits for what:
 - The title and pause of a new game (entry point, step 5) need the first parts of lane D. Its shop and "game over" need panels.
 - Panels and the HUD draw with `ui_theme`, so that is the first piece of their page.
 - `like` for held items and object templates share the rule for [engine rows](defaults-and-overrides.md#4-engine-rows-by-name). The first of them that lands builds it.
-- `asks` and `tables` (game rules) and `params` (script ports, step 2) all change the entry record of the SDK. If they land close together, raise its version once.
+- `tables` (game rules) and `params` (script ports, step 2) both change the entry record of the SDK. If they land close together, raise its version once.
 - The starter and its guide come last: they teach the other parts.
 
 Ambition is the first goal, so lanes B, C and D come first when only one or two agents are free: they help Ambition itself.
@@ -185,17 +185,9 @@ game rules and screens. Ten ordinary jobs, today:
 | A coin counter on the HUD | Coins only; another counter needs Rust | R5 |
 | A new grappling hook | No ray for a script | R3 |
 | A shop | As dialogue only; a screen needs Rust | R8 |
-| A camera that zooms for a boss | Half: a zone is always on | R2 |
+| A camera that zooms for a boss | Half: a zone is always on | [One condition line in more places](game-rules-in-scripts.md#2-one-condition-line-in-more-places) |
 | A new button for a new verb | The verb yes, the button no | R11 |
 | A platform that a script drives | Not possible | R9 |
-
-### R2 — a script can ask a condition
-
-**Now (97%).** A script can run 90 commands (`story_command`) and ask none of the 87 conditions. `barrow_wheelworks.rhai` reads the state
-of a lock wall to learn the answer to one.
-
-**Plan:** [ask a condition](game-rules-in-scripts.md#2-ask-a-condition-r2).
-**Done when** `barrow_wheelworks` does not read `lock_walls` as a messenger. **Size** S to M. This is the best value for its cost.
 
 ### R3 — a move can call a script
 
@@ -371,7 +363,7 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | Platformer movement, moving and curved ground, portals, local gravity | Ahead | |
 | Rollback, replay, headless play | Ahead | |
 | Navigation for bodies that jump | Ahead | |
-| Cameras with zones, split view | Ahead | R2 for a condition |
+| Cameras with zones, split view | Ahead | A zone with a condition |
 | "Why did this happen" and content checks | Ahead | |
 | Input, rebinding, save format | Equal; the save is not installed for others | G1 |
 | Script speed to edit; live reload | Equal; ahead in keeping state | R12, R13 |

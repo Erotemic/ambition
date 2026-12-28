@@ -14,10 +14,10 @@ use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_characters::brain::{ActorActionMessage, BossAttackProfile, BossAttackState};
 use ambition_combat::components::ActorTarget;
 use ambition_extension_host::{
-    AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InActorThink, InBossConduct, InTechniqueExecution,
+    AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InBossConduct, InTechniqueExecution,
     LowersIn,
 };
-use ambition_extension_sdk::phases::{ACTOR_THINK, TECHNIQUE_EXECUTION};
+use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
 use ambition_extension_sdk::Port;
 use ambition_platformer2d_core::{AabbExt, BodyKinematics};
 use bevy::prelude::*;

@@ -18,7 +18,7 @@
 use ambition_characters::control::ActorControl;
 use ambition_combat::held_items::HeldItem;
 use ambition_combat_port::{
-    AimCast, AimCastPort, AimHit, BodySoundPort, BurstPort, CuePort, EffectPort, EndModuleEntityPort, HitMarkPort,
+    AimCast, AimCastPort, AimHit, EndModuleEntityPort, HitMarkPort,
     LaunchToucherPort, MarkPort, MarkView, ModuleEntityTickPort, MovementCooldownPort, PullBodiesPort, SetMarkPort,
     SetVelocityPort, HangOnRopePort, LetGoOfRopePort,
     SpawnModuleEntityPort, SpendManaPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
@@ -29,7 +29,7 @@ use ambition_combat_port::{
 pub use ambition_combat_port::TransitPort;
 use ambition_extension_host::{
     AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InActorThink, InBodyContact, InBossConduct,
-    InModuleEntityTick, InTechniqueExecution, InWieldedUse, LowersIn,
+    InTechniqueExecution, InWieldedUse, LowersIn,
 };
 use ambition_extension_sdk::phases::{
     ACTOR_THINK, BODY_CONTACT, BOSS_CONDUCT, MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION, WIELDED_USE,

@@ -21,6 +21,7 @@
 //! 4. `Plugin::finish` admits. A refusal stops the composition.
 
 mod admission;
+mod ask;
 mod native_build;
 mod exec;
 pub mod inspect;
@@ -41,6 +42,7 @@ pub use admission::{
     admit, admit_with_roads, admit_selected, Admitted, AdmittedEntry, AdmittedSchema, DeclaredModule, EntryRunner,
     ModuleBackend, ModuleCode, ModuleImplementation, ModuleSelections, PortNames, PortOffer, Refusal, SaveRoad,
 };
+pub use ask::{ConditionLines, PreparedAsk, PreparedLine};
 pub use exec::{
     collect_view_observations, ViewObservations, ViewSupplier, invoke_view_policy, run_phase, ExtensionFaults, ExtensionInvocations, ExtensionOutbox, FaultRecord, InActorThink,
     InBodyContact, InBossConduct, InHitReaction, InModuleEntityTick, InTechniqueExecution,
@@ -289,11 +291,12 @@ pub fn admit_world(world: &mut World) {
         &installation.save_roads,
         &installation.modules,
         &selections,
-    ) {
+    )
+    .and_then(|mut admitted| ask::prepare(world, &mut admitted).map(|()| admitted))
+    {
         Ok(admitted) => admitted,
         Err(refusals) => {
-            let names = world.get_resource::<PortNames>().cloned().unwrap_or_default();
-            panic!("extension admission refused this composition:\n{}", Refusal::lines(&refusals, &names));
+            panic!("extension admission refused this composition:\n{}", ask::refusal_lines(world, &refusals));
         }
     };
     if !admitted.replaced.is_empty() {

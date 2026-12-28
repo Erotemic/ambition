@@ -293,6 +293,7 @@ impl Plugin for ExtensionCompositionPlugin {
         );
         order_phases(app, sim);
         install_ports(app);
+        crate::script_conditions::install(app);
         #[cfg(feature = "script_modules")]
         app.insert_resource(ambition_extension_host::PortNames(
             script_ports().entries().iter().map(|port| (port.key.clone(), port.alias.to_string())).collect(),

@@ -99,6 +99,7 @@ fn count_and_emit(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 fn entry(key: &'static str, after: Vec<&'static str>) -> EntryDescriptor {
     EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
         key: key.into(),
         phase: PHASE,
         trigger: TriggerBinding {
@@ -277,6 +278,104 @@ fn a_refused_port_says_where_it_is_offered() {
     let mut without = offers();
     without.retain(|offer| offer.key != Emit::KEY);
     assert!(refused(&without, a(), false).starts_with("test::counter/a: no part of this game offers `emit`."));
+}
+
+#[derive(Resource, Default)]
+struct AnswerCalls(std::sync::atomic::AtomicU32);
+
+/// A vocabulary of three lines. `mine` is about the subject.
+fn condition_lines() -> ConditionLines {
+    ConditionLines {
+        prepare: |_, line| match line {
+            "yes" | "unknown" | "mine" => {
+                Ok(PreparedLine { question: Arc::new(line.to_owned()), of_subject: line == "mine" })
+            }
+            other => Err(format!("{other:?} is not a line")),
+        },
+        room_of: |_, _| Some(1),
+        answer: |world, line, subject, _| {
+            world.resource::<AnswerCalls>().0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            match line.question.downcast_ref::<String>().unwrap().as_str() {
+                "yes" => Some(true),
+                "mine" => Some(world.get::<Poked>(subject).unwrap().0 == 1),
+                _ => None,
+            }
+        },
+    }
+}
+
+fn asks(mut entry: EntryDescriptor, asks: &[(&'static str, &'static str)]) -> EntryDescriptor {
+    fn run(inv: &mut Invocation<'_>) -> Result<(), Fault> {
+        let as_number = |answer| match answer {
+            Some(true) => 1,
+            Some(false) => 0,
+            None => 9,
+        };
+        let seen = as_number(inv.ask("sure")?) * 100 + as_number(inv.ask("nobody")?) * 10 + as_number(inv.ask("own")?);
+        assert!(matches!(inv.ask("absent"), Err(Fault::UndeclaredAsk(_))));
+        let poke = *inv.trigger::<Poke>()?;
+        inv.submit::<Emit>((poke, seen, 0.0))
+    }
+    entry.asks = asks.iter().map(|(name, line)| ambition_extension_sdk::AskSpec::new(*name, *line)).collect();
+    entry.run = EntryCode::Native(run);
+    entry
+}
+
+const CONDITIONS: &[(&str, &str)] = &[("sure", "yes"), ("nobody", "unknown"), ("own", "mine")];
+
+/// Linked and loaded code read the same answers. A line about the room is
+/// answered one time for all entries and bodies; `mine` one time for each body.
+#[test]
+fn an_entry_reads_the_answers_to_its_conditions() {
+    for portable in [false, true] {
+        let mut app = App::new();
+        app.init_schedule(Sim);
+        app.add_plugins(ExtensionHostPlugin::new(Sim))
+            .init_resource::<Lowered>()
+            .init_resource::<SimTick>()
+            .init_resource::<ambition_time::WorldTime>()
+            .init_resource::<AnswerCalls>()
+            .insert_resource(condition_lines())
+            .install_extension_trigger::<Poke, _>(PHASE, "test", collect_pokes)
+            .install_extension_observation::<Height>(PHASE, "test", height_of)
+            .install_extension_request::<Emit, _>(PHASE, "test", lower_emits);
+        let declared = module(vec![asks(entry("a", vec![]), CONDITIONS), asks(entry("b", vec![]), CONDITIONS)]);
+        if portable {
+            let (backend, modules) = loaded(vec![declared]);
+            app.add_loaded_extension_modules("asks.wasm", backend, modules, false);
+        } else {
+            app.add_extension_module(declared);
+        }
+        app.finish();
+        app.world_mut().spawn((Poked(1), Tall(2.0)));
+        app.world_mut().spawn((Poked(2), Tall(2.0)));
+        step(&mut app);
+        assert_eq!(app.world().resource::<ExtensionFaults>().total, 0, "{:?}", app.world().resource::<ExtensionFaults>().recent);
+        let mut seen: Vec<_> = app.world().resource::<Lowered>().0.iter().map(|(_, _, (poke, seen, _))| (*poke, *seen)).collect();
+        seen.sort_unstable();
+        assert_eq!(seen, [(1, 191), (1, 191), (2, 190), (2, 190)]);
+        assert_eq!(app.world().resource::<AnswerCalls>().0.load(std::sync::atomic::Ordering::Relaxed), 4);
+    }
+}
+
+#[test]
+fn a_condition_that_cannot_be_asked_refuses_the_module() {
+    let refused = |lines: Option<ConditionLines>, conditions: &[(&'static str, &'static str)]| {
+        let mut world = World::new();
+        if let Some(lines) = lines {
+            world.insert_resource(lines);
+        }
+        let mut admitted =
+            admit(API_VERSION, &offers(), &[module(vec![asks(entry("a", vec![]), conditions)]).into()]).unwrap();
+        let refusals = crate::ask::prepare(&world, &mut admitted).unwrap_err();
+        refusals.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n")
+    };
+    assert_eq!(
+        refused(Some(condition_lines()), &[("sure", "yes"), ("open", "yse")]),
+        "test::counter/a: the condition `open` cannot be asked: \"yse\" is not a line"
+    );
+    assert!(refused(Some(condition_lines()), &[("a", "yes"), ("a", "mine")]).contains("have this name"));
+    assert!(refused(None, &[("sure", "yes")]).contains("this game answers no conditions"));
 }
 
 #[test]
@@ -639,6 +738,7 @@ fn each_phase_lowers_only_the_requests_its_own_invocations_submitted() {
     }
     let entry_in = |key: &'static str, phase: Phase| EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
         key: key.into(),
         phase,
         trigger: TriggerBinding {
@@ -796,7 +896,7 @@ fn a_hand_driven_app_is_admitted_on_its_first_tick_and_a_second_finish_is_harmle
     assert_eq!(app.world().resource::<Lowered>().0.len(), 2);
 }
 
-/// The guest half of `ambition-ext-3`, run in this process: the same bytes a
+/// The guest half of `ambition-ext-4`, run in this process: the same bytes a
 /// WebAssembly module would receive and return, without an interpreter.
 struct InProcess(Vec<ModuleDescriptor>);
 

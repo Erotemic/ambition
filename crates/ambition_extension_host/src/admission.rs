@@ -44,7 +44,7 @@ impl SaveRoad {
 }
 
 /// The code of a loaded module file: something that runs entry `entry` of
-/// module `module` from `ambition-ext-3` input bytes and returns output bytes.
+/// module `module` from `ambition-ext-4` input bytes and returns output bytes.
 /// An `Err` is a deterministic fault of that invocation (a trap, fuel run
 /// out), never a reason to skip it on one peer.
 pub trait ModuleBackend: Send + Sync + 'static {
@@ -200,6 +200,8 @@ pub enum Refusal {
         schema: SchemaKey,
     },
     InvalidReplyEntry { entry: String, handler: String },
+    /// A condition of the entry's `asks` cannot be asked.
+    Ask { entry: String, ask: String, reason: String },
     UnknownOrderTarget {
         entry: String,
         after: String,
@@ -296,6 +298,7 @@ impl Refusal {
             Self::IdleKeepsUnwrittenState { entry, schema } => {
                 format!("{entry}: it keeps the state `{schema}` when idle, and does not write it. Add it to `writes`.")
             }
+            Self::Ask { entry, ask, reason } => format!("{entry}: the condition `{ask}` cannot be asked: {reason}"),
             Self::InvalidReplyEntry { entry, handler } => format!(
                 "{entry}: the reply `{handler}` is not an entry of this module on the trigger `{}` in `{}`.",
                 names.name(&<ambition_extension_sdk::action::ActionResultPort as ambition_extension_sdk::Port>::KEY),
@@ -338,6 +341,8 @@ pub struct AdmittedEntry {
     /// `provider::module/entry`.
     pub path: String,
     pub descriptor: EntryDescriptor,
+    /// The entry's conditions, prepared by the App that runs it.
+    pub asks: Vec<crate::PreparedAsk>,
     pub runner: EntryRunner,
 }
 
@@ -704,6 +709,7 @@ pub fn admit_selected(
                 module: module.key.clone(),
                 path,
                 descriptor: entry.clone(),
+                asks: Vec::new(),
                 runner,
             });
         }

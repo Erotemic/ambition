@@ -18,7 +18,7 @@ use bevy::transform::helper::TransformHelper;
 
 use ambition_platformer2d_core::BodyMotionFacts;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    ActiveSessionScope, AnimatedWorldSpriteTint, LiveRooms, SessionSpawnScope, SpawnSessionScopedExt,
+    ActiveSessionScope, WorldSprite, LiveRooms, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_sim_view::ActorAnimIndex;
 use ambition_sprite_sheet::character::NO_BAKED_IMAGE;
@@ -45,7 +45,7 @@ const AFTERIMAGE_DEPTH: f32 = 0.01;
 
 /// One copy of a dashing body's picture, fading.
 #[derive(Component, Debug)]
-#[require(AnimatedWorldSpriteTint)]
+#[require(WorldSprite)]
 pub struct DashAfterimage {
     age: f32,
     alpha: f32,

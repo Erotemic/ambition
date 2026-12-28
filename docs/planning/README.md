@@ -215,7 +215,7 @@ links to.
   — composability, the SDK, what scripts cannot do and what is missing against
   Godot and Unity, tested against the source, in four lanes. Its build plans:
   - [`engine/defaults-and-overrides.md`](engine/defaults-and-overrides.md) — a number, a row, a script or a part: how a game changes a default.
-  - [`engine/public-entry-point.md`](engine/public-entry-point.md) — keys, sound, save, doors, neutral art, packages and a starter for another game.
+  - [`engine/public-entry-point.md`](engine/public-entry-point.md) — keys, sound, doors, neutral art, packages and a starter for another game.
   - [`engine/painted-tiles.md`](engine/painted-tiles.md) — draw the tiles that LDtk paints.
   - [`engine/own-movement-kernel.md`](engine/own-movement-kernel.md) — a movement kernel that a game writes.
   - [`engine/script-ports.md`](engine/script-ports.md) — what a script can call: a verdict and a design for each engine port.

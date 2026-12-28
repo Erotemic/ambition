@@ -24,7 +24,7 @@ use ambition_sim_view::{ControlPrompt, LegendPiece, LEGEND_ACTION_OPEN};
 
 use super::label_layout::StaticWorldLabel;
 use super::per_view::ViewCopy;
-use super::primitives::AnimatedWorldSpriteTint;
+use super::primitives::WorldSprite;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// The authored text of a sign that names controls by action.
@@ -61,7 +61,7 @@ pub struct LegendSpan {
 
 /// The picture of one control on a sign, placed over its span.
 #[derive(Component, Clone, Debug)]
-#[require(AnimatedWorldSpriteTint)]
+#[require(WorldSprite)]
 pub struct LegendGlyph;
 
 /// What a sign drawn in pieces shows now: each piece, and the picture drawn

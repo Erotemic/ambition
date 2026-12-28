@@ -121,21 +121,22 @@ pub enum HeldUseBehavior {
     Auto,
     /// Keep the item; its verb fires on `Attack` (explicit; `Auto` already
     /// covers a verb-bearing weapon).
+    #[serde(rename = "Keep")]
     KeepOnUse,
     /// Using it (a plain `Attack`) THROWS it — the javelin's classic
     /// thrown-item feel.
+    #[serde(rename = "Throw")]
     ThrowOnUse,
     /// A bespoke `*_system` consumes the plain `Attack` (blink / grapple /
     /// mark / summon / shockwave / volley); the item is KEPT and only thrown
     /// on the explicit `Shield + Attack`.
+    #[serde(rename = "System")]
     UseSystem,
 }
 
-/// Authored item carried by an actor. Held items are gameplay capabilities,
-/// not just visuals: they can grant melee and/or ranged actions to the
-/// actor's `ActionSet`. The item id is intentionally data-authored so future
-/// item rows (axe, sword, thrown bomb, bow, etc.) can be added to RON without
-/// adding a Rust enum variant for each item.
+/// An item in a hand. Held items are gameplay capabilities, not just visuals:
+/// they can grant melee and/or ranged actions to the actor's `ActionSet`. A
+/// game states its items as data ([`crate::held_items`]).
 #[derive(Clone, Debug, Default, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct HeldItemSpec {
     /// Stable authored id used by visuals / projectile routing / future drops.
@@ -176,608 +177,8 @@ impl HeldItemSpec {
     }
 }
 
-/// Registry of authored held items, keyed by stable id.
-///
-/// Archetypes (and future drop tables / pickups) reference an item by id —
-/// `held_item: Some("gun_sword")` — instead of embedding the full spec, so a
-/// weapon is defined in exactly one place and can be shared. New weapons are
-/// added here (or, later, an item RON the loader merges in) rather than
-/// duplicated per archetype. The schema is deliberately the current
-/// id/melee/ranged shape; richer fields (muzzle offset, ammo, projectile arc)
-/// land when the item pass that needs them does.
-static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, HeldItemSpec>> =
-    std::sync::LazyLock::new(|| {
-        let mut items = std::collections::HashMap::new();
-        items.insert(
-            "gun_sword",
-            HeldItemSpec {
-                id: "gun_sword".into(),
-                melee: None,
-                ranged: Some(
-                    RangedActionSpec::bolt(500.0, 2)
-                        .with_visual(LASERSWORD_VISUAL)
-                        .with_discharge(gun_sword_discharge())
-                        .with_flight(held_shot_flight(500.0)),
-                ),
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // ⭐ THE BOMB SHE LAYS. A held item with no verb of its own — the whole
-        // point of it is that it is a THING somebody carries, and its behaviour
-        // lives on the object's own fuse rather than on a button.
-        //
-        // ⛔ IT MUST BE REGISTERED OR THE MOVE IS HALF A MOVE. `pickup_held_item_system`
-        // resolves a ground item to the spec it becomes in a hand, and an
-        // unregistered id is an object nobody can pick up — which is exactly
-        // half of what Jon asked the down-B for.
-        items.insert(
-            "polygon_bomb",
-            HeldItemSpec {
-                id: "polygon_bomb".into(),
-                melee: None,
-                ranged: None,
-                // ⛔ `Auto`, NOT `UseSystem`. A pure throwable is released by
-                // the ordinary throw road (`throw_held_item_system`); a
-                // `UseSystem` item would have Attack intercepted by a fire
-                // system that does not exist for it, and pressing Attack with a
-                // bomb in hand would do nothing at all.
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // ⭐ THE MINE SHE PLANTS. Registered for the same reason and with the
-        // same shape as the bomb above — a thing somebody carries, with no verb
-        // of its own.
-        //
-        // ⛔⛔ A SECOND ITEM AND NOT A SECOND USE OF `polygon_bomb`, because the
-        // two objects answer to DIFFERENT TRIGGERS and a player has to be able
-        // to tell them apart on sight. One burns down and goes off if you throw
-        // it hard; the other sits there until its owner decides. Sharing an id
-        // would have shared the art as well, and "which of these is about to
-        // explode by itself" is not a question the game should make you guess.
-        items.insert(
-            "polygon_mine",
-            HeldItemSpec {
-                id: "polygon_mine".into(),
-                melee: None,
-                ranged: None,
-                // `Auto`, for the reason the bomb's is: a pure throwable.
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // ⭐ THE POLYGON'S PONYTAIL, taken hold of for one move and let go again.
-        //
-        // ⛔ A HELD ITEM FOR A THING THAT IS PART OF HER, and that is the point
-        // rather than a compromise: the seam `MoveSpec::equips` opens is "while
-        // this move plays, the fighter is WIELDING this, and its ranged verb is
-        // the shot" — and grabbing your own tail and throwing it is exactly
-        // that. The alternative was a second ranged slot on the character, which
-        // would have made every fighter's action set carry a field one of them
-        // uses.
-        items.insert(
-            "polygon_ponytail",
-            HeldItemSpec {
-                id: "polygon_ponytail".into(),
-                melee: None,
-                ranged: Some(
-                    RangedActionSpec::bolt(430.0, 7)
-                        // ⭐ IT COMES BACK. `0.34` to the turnaround means it is
-                        // home at `0.68` — long enough to cross the spacing she
-                        // fights at, short enough that throwing it is a
-                        // commitment rather than a zoning wall.
-                        .with_flight(ProjectileFlight::boomerang(0.34))
-                        .with_visual("polygon_bolt")
-                        // The move's own recovery is the cadence: a second
-                        // recharge would refuse a shot the move was already
-                        // accepted to fire.
-                        .with_refire(0.0),
-                ),
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // ⭐ THE ADMIRAL'S OWN GUN-SWORD, drawn for one move and put away again.
-        //
-        // ⛔ A ROW OF ITS OWN RATHER THAN A LOUDER `gun_sword`, because the
-        // shared one is a PICKUP in the adventure game and a raider's sidearm,
-        // and a side-special's payoff is not the number either of those should
-        // be balanced around. Same art, same discharge, same hand — a different
-        // weapon.
-        items.insert(
-            "admiral_gun_sword",
-            HeldItemSpec {
-                id: "admiral_gun_sword".into(),
-                melee: None,
-                ranged: Some(
-                    RangedActionSpec::bolt(620.0, 8)
-                        // ⭐ THE SAME DISCHARGE THE ROW'S OWN COMMENT CLAIMS —
-                        // *"same art, same discharge, same hand"* — and until it
-                        // was authored here that sentence was false: the shot's
-                        // look, muzzle, cue and kick were decided by a compare
-                        // against the string `"gun_sword"`, which this weapon is
-                        // not.
-                        .with_visual(LASERSWORD_VISUAL)
-                        .with_discharge(gun_sword_discharge())
-                        // ⭐ THE HALF-PLANE, WHICH IS JON'S RULE VERBATIM: the
-                        // player picks a side and the weapon picks the angle
-                        // within it. A foe behind the admiral is not a target
-                        // for a shot he aimed forwards.
-                        //
-                        // The range is a little over half the smash stage's
-                        // width, so the assist reaches across a normal spacing
-                        // exchange and not across the whole room.
-                        .with_aim_assist(AimAssist::half_plane(360.0))
-                        // ⛔ THE MOVE'S OWN RECOVERY IS THE CADENCE HERE. This
-                        // weapon is drawn by a special and put away with it, so
-                        // a second recharge on top would refuse a shot the move
-                        // had already been accepted to fire — the exact
-                        // accept-then-veto `refire_s`'s own doc warns about.
-                        .with_refire(0.0),
-                ),
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        items.insert(
-            "gun_sword_heavy",
-            HeldItemSpec {
-                id: "gun_sword_heavy".into(),
-                melee: None,
-                ranged: Some(
-                    RangedActionSpec::bolt(500.0, 3)
-                        .with_visual(LASERSWORD_VISUAL)
-                        .with_discharge(gun_sword_discharge()),
-                ),
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // The puppy-slug gun has no melee/ranged verb of its own — `Attack` is
-        // intercepted by `puppy_slug_gun::fire_puppy_slug_gun_system`, which
-        // summons a player-allied puppy slug instead.
-        items.insert(
-            "puppy_slug_gun",
-            HeldItemSpec {
-                id: "puppy_slug_gun".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The shockwave gauntlet has no melee/ranged verb — `Attack` is
-        // its use: the `shockwave` procedural module (on the
-        // `ambition.items.wielded_use` trigger) asks for a `DamageBox` on the
-        // wielder's own faction (the player wielding a boss-style attack).
-        items.insert(
-            "shockwave",
-            HeldItemSpec {
-                id: "shockwave".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The volley gauntlet has no melee/ranged verb — `Attack` is its use:
-        // the `volley` procedural module fires a fan of bolts through the
-        // faction-aware projectile pool.
-        items.insert(
-            "volley",
-            HeldItemSpec {
-                id: "volley".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The focus-beam gauntlet has no melee/ranged verb — `Attack` is its
-        // use: the `beam` procedural module asks for an aimed line damage box
-        // on the wielder's faction (the smirking_behemoth eye-beam, wielded).
-        items.insert(
-            "beam",
-            HeldItemSpec {
-                id: "beam".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The vortex gauntlet has no melee/ranged verb — `Attack` runs the
-        // `vortex` procedural module, which opens a point attractor that
-        // gathers enemies (crowd-control; no damage — pull-then-slam).
-        items.insert(
-            "vortex",
-            HeldItemSpec {
-                id: "vortex".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The sentry gauntlet has no melee/ranged verb — `Attack` runs the
-        // `sentry` procedural module, which deploys an auto-firing turret.
-        items.insert(
-            "sentry",
-            HeldItemSpec {
-                id: "sentry".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The dive gauntlet has no melee/ranged verb — `Attack` is used by the
-        // dive module, which lunges the body along the aim and cuts a damage
-        // corridor (the overflow boss's crash, wielded).
-        items.insert(
-            "dive",
-            HeldItemSpec {
-                id: "dive".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The meteor gauntlet has no melee/ranged verb — `Attack` is its use:
-        // the `meteor` procedural module rains falling projectiles onto a zone
-        // ahead (a player-wielded analogue of the apple-rain technique).
-        items.insert(
-            "meteor",
-            HeldItemSpec {
-                id: "meteor".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The bomb is a pure throwable (no melee/ranged verb): a plain Attack
-        // throws it, and `bomb::tick_bomb_fuses` detonates it on a fuse.
-        items.insert(
-            "bomb",
-            HeldItemSpec {
-                id: "bomb".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // The Mark/Recall ability has no melee/ranged verb either — its plain
-        // `Attack` is used by the mark/recall module (drop a teleport mark) and
-        // `Blink` recalls to it. Like the puppy-slug gun it
-        // opts out of throw-on-attack via `throw_held_item_system`.
-        items.insert(
-            "mark_recall",
-            HeldItemSpec {
-                id: "mark_recall".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The Fireball ability fires a bolt that BURSTS where it lands: the same
-        // projectile road as every other shot, with a splash authored on its
-        // flight. The Bolt damage is the splash damage; the AOE box is what makes
-        // it distinct from the gun-sword. Its look is its own sprite, not the
-        // tinted energy ball the catalog's "fireball" id draws.
-        items.insert(
-            "fireball",
-            HeldItemSpec {
-                id: "fireball".into(),
-                melee: None,
-                ranged: Some(
-                    RangedActionSpec::bolt(440.0, 3)
-                        .with_visual(GAUNTLET_FIREBALL_VISUAL)
-                        .with_discharge(Discharge {
-                            muzzle: Muzzle::default(),
-                            fire_sfx: Some("player.dash".into()),
-                            recoil: 0.0,
-                        })
-                        .with_flight(held_shot_flight(440.0).with_splash(FIREBALL_SPLASH_HALF)),
-                ),
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // Grapple has no melee/ranged verb either: its module
-        // (`ambition_content_modules::grapple`) takes its `Attack` (a pull
-        // toward a grappled surface).
-        items.insert(
-            "grapple",
-            HeldItemSpec {
-                id: "grapple".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The portal gun is an ordinary held item with no verb of its own: the
-        // portal adapter (`ambition_content::portal`) makes whatever holds it a
-        // portal generator, and that takes its `Attack`. `Shield + Attack`
-        // puts it down like any other kept item.
-        items.insert(
-            "portal_gun",
-            HeldItemSpec {
-                id: "portal_gun".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-                rebinds: Default::default(),
-            },
-        );
-        // The portal sword cuts portals: Attack plays the holder's Portal
-        // Slashes, each toward its direction, and their `portal.cut` effect
-        // opens the ends. The portal adapter makes its holder a generator.
-        items.insert(
-            "portal_sword",
-            HeldItemSpec {
-                id: "portal_sword".into(),
-                use_behavior: HeldUseBehavior::KeepOnUse,
-                rebinds: [
-                    ("attack", "portal_slash"),
-                    ("attack_forward", "portal_slash"),
-                    ("attack_up", "portal_slash_up"),
-                    ("attack_down", "portal_slash_down"),
-                    ("attack_air", "portal_slash"),
-                    ("attack_air_forward", "portal_slash"),
-                    ("attack_air_up", "portal_slash_up"),
-                    ("attack_air_down", "portal_slash_down"),
-                ]
-                .map(|(verb, id)| (verb.to_owned(), id.to_owned()))
-                .into(),
-                ..HeldItemSpec::default()
-            },
-        );
-        // The gravity grenade is a pure throwable like the bomb (plain Attack
-        // throws it); `gravity_grenade::tick_gravity_grenade_fuses` opens an
-        // up-gravity well on its fuse instead of exploding.
-        items.insert(
-            "gravity_grenade",
-            HeldItemSpec {
-                id: "gravity_grenade".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // ⭐⭐ THE AXE AND THE JAVELIN LIVE HERE NOW, and moving them is what made
-        // this the ONLY held-item registry. They were built by
-        // `ambition_held_items::{axe_spec, javelin_spec}` — a SECOND table, in a
-        // crate that DEPENDS on this one, so every consumer upstream of it could
-        // reach only half the items and no discipline at the call site could fix
-        // that. `ambition_combat`'s brandish restore resolved through this table
-        // alone and DELETED a carried axe it could not find, and the LDtk
-        // ground-item path refused `held_item: "axe"` as an unknown id for the
-        // same reason -- both roads closed when these two rows landed here. Both
-        // are rows, not code: nothing about them needed the item catalog.
-        items.insert(
-            "axe",
-            HeldItemSpec {
-                id: "axe".into(),
-                melee: Some(MeleeActionSpec::Swipe(SwipeSpec {
-                    windup_s: 0.22,
-                    active_s: 0.12,
-                    recover_s: 0.30,
-                    damage: 3,
-                    reach_px: 64.0,
-                    half_height_px: SWING_HALF_HEIGHT_PX,
-                    armored: false,
-                })),
-                ranged: None,
-                // Has a melee verb → Auto keeps it on use (swing, don't throw).
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // A *pure throwable* — no melee or ranged verb — so a plain `Attack`
-        // while holding it throws it.
-        items.insert(
-            "javelin",
-            HeldItemSpec {
-                id: "javelin".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::ThrowOnUse,
-                rebinds: Default::default(),
-            },
-        );
-        // A coconut: a pure throwable, as the javelin is. What it does to the
-        // body it strikes is the game's rule, not this registry's.
-        items.insert(
-            "coconut",
-            HeldItemSpec {
-                id: "coconut".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::ThrowOnUse,
-                rebinds: Default::default(),
-            },
-        );
-        // An apple off the gravity works' orchard trees: thrown as the
-        // coconut is.
-        items.insert(
-            "apple",
-            HeldItemSpec {
-                id: "apple".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::ThrowOnUse,
-                rebinds: Default::default(),
-            },
-        );
-        // The seam gauge: a plate of a measured grid, thrown through portals
-        // to measure how seamless they are (`scripts/measure/portal_seam_lab.py`).
-        items.insert(
-            "seam_gauge",
-            HeldItemSpec {
-                id: "seam_gauge".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::ThrowOnUse,
-                rebinds: Default::default(),
-            },
-        );
-        // The Creator's case (level 1): what the raid came for. A carried
-        // object, thrown on use like any other; the raid's last raider runs
-        // off with it (`actor.hold`).
-        items.insert(
-            "creator_case",
-            HeldItemSpec {
-                id: "creator_case".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::ThrowOnUse,
-                rebinds: Default::default(),
-            },
-        );
-        // A pool noodle: a long tube of foam, as an item of a platform
-        // fighter is. It is quick and it reaches far; it does not hurt much
-        // and it sends what it hits a long way. Its swing is the swing of
-        // the item (`Batter`): the body that holds it does not use its own
-        // blade.
-        items.insert(
-            "pool_noodle",
-            HeldItemSpec {
-                id: "pool_noodle".into(),
-                melee: Some(MeleeActionSpec::Batter(BatterSpec {
-                    windup_s: 0.08,
-                    active_s: 0.12,
-                    recover_s: 0.16,
-                    damage: 1,
-                    reach_px: 88.0,
-                    knockback: 300.0,
-                    contact: None,
-                })),
-                ranged: None,
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // The laser sword of the valley's knights. The swing is the swing of
-        // the item, as the noodle's is; it cuts deeper and does not reach so far.
-        items.insert(
-            "laser_sword",
-            HeldItemSpec {
-                id: "laser_sword".into(),
-                melee: Some(MeleeActionSpec::Batter(BatterSpec {
-                    windup_s: 0.18,
-                    active_s: 0.10,
-                    recover_s: 0.24,
-                    damage: 2,
-                    reach_px: 62.0,
-                    knockback: 170.0,
-                    contact: None,
-                })),
-                ranged: None,
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // The flashlight has no verb: what holds it sees by it (its light is
-        // in the game's held item art).
-        items.insert(
-            "flashlight",
-            HeldItemSpec {
-                id: "flashlight".into(),
-                use_behavior: HeldUseBehavior::KeepOnUse,
-                ..HeldItemSpec::default()
-            },
-        );
-        // The toy guitar: the plastic controller of a rhythm game. Its attack
-        // is a riff whose notes hit people.
-        items.insert(
-            "toy_guitar",
-            HeldItemSpec {
-                id: "toy_guitar".into(),
-                melee: Some(MeleeActionSpec::Riff(RiffSpec {
-                    damage: 1,
-                    press_damage: 1,
-                    reach_px: 204.0,
-                    knockback: 260.0,
-                })),
-                ranged: None,
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // The chain gun fires a burst and can strike with its housing.
-        items.insert(
-            "evil_chain_gun",
-            HeldItemSpec {
-                id: "evil_chain_gun".into(),
-                melee: Some(MeleeActionSpec::Batter(BatterSpec {
-                    windup_s: 0.48,
-                    active_s: 0.16,
-                    recover_s: 0.32,
-                    damage: 2,
-                    reach_px: 62.0,
-                    knockback: 210.0,
-                    contact: Some(ambition_entity_catalog::VolumeShape::Rect {
-                        offset: (43.0, 13.5),
-                        half_extents: (22.0, 5.5),
-                    }),
-                })),
-                ranged: Some(
-                    RangedActionSpec::pistol(620.0, 3)
-                        .with_visual("pistol_round")
-                        .with_muzzle(Muzzle::Hand { ahead: 40.0, above: 8.0 })
-                        .with_refire(0.18),
-                ),
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // Coyote Lean's long-barrelled revolver (the Frontier): a slow, heavy
-        // round from the hand. The same shot as his action set
-        // (`peyote_revolver` in the character catalog).
-        items.insert(
-            "frontier_revolver",
-            HeldItemSpec {
-                id: "frontier_revolver".into(),
-                melee: None,
-                ranged: Some(
-                    RangedActionSpec::pistol(640.0, 2)
-                        .with_visual("pistol_round")
-                        .with_muzzle(Muzzle::Hand { ahead: 22.0, above: 0.0 })
-                        .with_refire(0.42),
-                ),
-                use_behavior: HeldUseBehavior::Auto,
-                rebinds: Default::default(),
-            },
-        );
-        // Things with no use but to be thrown: the samples of a field site.
-        for id in ["mayor_top_hat", "field_stone", "glass_jar", "mine_lantern", "lantern_frame", "rock_hammer", "hammer_handle", "gate_part", "gate_part_clean"] {
-            items.insert(id, HeldItemSpec { id: id.into(), ..Default::default() });
-        }
-        for id in ["band_bass", "band_guitar", "band_triangle", "quine_bass", "quine_guitar", "quine_microphone", "twin_bass", "twin_guitar"] {
-            items.insert(id, HeldItemSpec {
-                id: id.into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::KeepOnUse,
-                rebinds: Default::default(),
-            });
-        }
-        items
-    });
-
-/// Resolve a held-item id to its authored spec, or `None` for an unknown id.
-pub fn held_item_by_id(id: &str) -> Option<HeldItemSpec> {
-    HELD_ITEMS.get(id).cloned()
-}
-
-/// The namespace a held-item id resolves in: the ids [`held_item_ids`] lists.
+/// The namespace a held-item id resolves in: the ids of the process's
+/// [`HeldItemCatalog`](crate::held_items::HeldItemCatalog).
 ///
 /// The room sweep does not resolve it. A ground item that names an unregistered
 /// held item does not degrade: room construction refuses the room, and this
@@ -786,18 +187,6 @@ pub struct HeldItemId;
 
 impl ambition_binding::Namespace for HeldItemId {
     const NAME: &'static str = "held item";
-}
-
-/// Every held-item id this registry answers to, sorted.
-///
-/// The binding sweep needs the list, not just the lookup: a `GroundItemSpec`
-/// naming an unregistered item is (in its own doc's words) "skipped at spawn
-/// rather than erroring", so the only way that typo becomes visible is to resolve
-/// the room's references against what actually exists, ahead of time.
-pub fn held_item_ids() -> Vec<String> {
-    let mut ids: Vec<String> = HELD_ITEMS.keys().map(|id| (*id).to_owned()).collect();
-    ids.sort();
-    ids
 }
 
 /// Concrete melee actions an actor can perform. Each variant carries
@@ -845,7 +234,10 @@ pub enum MeleeActionSpec {
 /// This is the authoring seam for the rest: content states the arc, the bounce policy, and the
 /// lifetime it wants, and the shared projectile body steps exactly that. Nothing here names an
 /// ability or a firer.
+///
+/// A file states only the fields that differ from [`Self::STRAIGHT`].
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct ProjectileFlight {
     #[serde(default)]
     pub properties: ambition_hit_spec::HitProperties,
@@ -884,6 +276,12 @@ pub struct ProjectileFlight {
     /// not a second projectile simulation keyed on its item id.
     #[serde(default)]
     pub splash_half_extent: f32,
+}
+
+impl Default for ProjectileFlight {
+    fn default() -> Self {
+        Self::STRAIGHT
+    }
 }
 
 impl ProjectileFlight {
@@ -995,6 +393,7 @@ impl RangedStyle {
 /// projectile stepper learning a single ability name.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct RangedActionSpec {
+    #[serde(default)]
     pub style: RangedStyle,
     /// Launch speed. The brain emits `frame.fire = Some(dir)`; the EFFECTS stage
     /// reads this to set the projectile speed.
@@ -1068,7 +467,7 @@ pub struct RangedActionSpec {
 /// third weapon that wants the look and not the kick authors the difference
 /// instead of asking to be added to a list in another crate.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Discharge {
     /// Where the shot is born.
     pub muzzle: Muzzle,
@@ -1130,49 +529,10 @@ pub enum Muzzle {
     Offset { x: f32, y: f32 },
 }
 
-/// The gun-sword's discharge: the spinning blade, the hand, the cue and the kick
-/// that made the pirate's shot feel like a cannon.
-///
-/// ⭐ ONE VALUE FOR BOTH GUN-SWORDS. The adventure game's pickup and the
-/// admiral's drawn sidearm are different WEAPONS — different damage, speed and
-/// assist, and balanced for different games — and the same DISCHARGE. That is
-/// exactly the split this type exists to express.
-pub fn gun_sword_discharge() -> Discharge {
-    Discharge {
-        muzzle: Muzzle::Hand { ahead: 18.0, above: 0.0 },
-        fire_sfx: Some("weapon.lasersword.fire".into()),
-        // Visibly knocks the rider and shark back together, which is the whole
-        // read on a pirate who fires while mounted.
-        recoil: 380.0,
-    }
-}
-
-/// The gun-sword's shot LOOKS like a spinning blade.
-pub const LASERSWORD_VISUAL: &str = "lasersword";
-
-/// The gauntlet fireball's shot: its own glowing sprite, radial, drawn a touch
-/// over its contact box. Registered by the game's projectile visual catalog.
-pub const GAUNTLET_FIREBALL_VISUAL: &str = "gauntlet_fireball";
-
-/// The splash box a fireball bursts with where it lands.
-pub const FIREBALL_SPLASH_HALF: f32 = 56.0;
-
-/// The flight every hand-fired held shot has had since it existed: a 24 x 18 px
-/// body that flies straight until it has covered 1600 px. Authored here, once,
-/// instead of a range gate inside a second projectile stepper.
-pub const fn held_shot_flight(speed: f32) -> ProjectileFlight {
-    ProjectileFlight::STRAIGHT
-        .with_half_extent(ae::Vec2::new(12.0, 9.0))
-        .with_lifetime(HELD_SHOT_MAX_RANGE / speed)
-}
-
-/// How far a hand-fired held shot flies before it expires on its own.
-pub const HELD_SHOT_MAX_RANGE: f32 = 1600.0;
-
 /// A service pistol's shot LOOKS like a bullet — brass slug, hot tip, short
 /// wake, authored travelling +x so `FlipToTravel` mirrors it correctly.
 ///
-/// ⛔ NAMED HERE FOR THE REASON `LASERSWORD_VISUAL` IS: the id is a contract
+/// ⛔ NAMED HERE BECAUSE the id is a contract
 /// between a weapon that fires and the content catalog that registers the look,
 /// and a bare string at each end drifts silently — an unregistered id does not
 /// fail, it quietly draws the engine's generic quad.
@@ -1199,6 +559,7 @@ pub const ARROW_VISUAL: &str = "arrow";
 /// be shielded, still misses a target that moves — this is a firing ANGLE, not a
 /// guarantee of contact.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct AimAssist {
     /// The widest angle from the commanded direction that still counts as "the
     /// way I was pointing", in radians. `FRAC_PI_2` is Jon's half-plane.
@@ -1250,6 +611,7 @@ fn default_ranged_refire_s() -> f32 {
 /// can actually read at a glance on a busy stage. Nothing reconciles the two on
 /// purpose.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct RangedCharge {
     /// Damage at a FULL hold, as a multiple of the uncharged shot.
     pub damage_mult: f32,
@@ -1625,6 +987,7 @@ pub enum SpecialActionSpec {
 
 /// What a riff's notes do (`moveset_prefabs::riff`).
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct RiffSpec {
     /// Of each note but the last, which does twice as much.
     pub damage: i32,
@@ -1640,6 +1003,7 @@ pub struct RiffSpec {
 /// The swing of an item in the hand: its timeline, and how far it sends what
 /// it hits. A light item sends a body far and hurts it little.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct BatterSpec {
     pub windup_s: f32,
     pub active_s: f32,
@@ -1661,6 +1025,7 @@ fn swing_half_height() -> f32 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct SwipeSpec {
     pub windup_s: f32,
     pub active_s: f32,

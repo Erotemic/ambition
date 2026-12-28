@@ -394,18 +394,22 @@ fn book_cell_fields(
     }
 }
 
-/// Give each `cells.<field>` prop its field.
+/// Give each `cells.<field>` prop its field. A prop is asked when it is new, and
+/// each of them when the book is.
 fn show_cell_props(
     mut commands: Commands,
     book: Option<Res<CellFieldBook>>,
     mut images: ResMut<Assets<Image>>,
-    props: Query<(Entity, &PropVisual), Without<LiveCellField>>,
+    props: Query<(Entity, Ref<PropVisual>), Without<LiveCellField>>,
     mut missing: Local<Vec<String>>,
 ) {
     let Some(book) = book else {
         return;
     };
     for (entity, prop) in &props {
+        if !book.is_changed() && !prop.is_changed() {
+            continue;
+        }
         let Some(name) = prop.kind.strip_prefix(CELL_PROP_PREFIX) else {
             continue;
         };

@@ -112,7 +112,7 @@ Do not kill Dennis before the last lines. Record the wound as a story prerequisi
 
 ## 3. The case and item custody
 
-The `creator_case` held-item spec and art already exist (`ambition_characters/src/brain/action_set/mod.rs`, `assets/data/held_item_art.ron`). The workshop generator has a bench but no ground-item placement for the case. `actor.hold` creates a `HeldItem` from the registry without transferring a physical object. The freight chest currently grants a recovery flag. Replace those temporary shortcuts.
+The `creator_case` held-item spec and art already exist (`assets/data/held_items.ron`, `assets/data/held_item_art.ron`). The workshop generator has a bench but no ground-item placement for the case. `actor.hold` creates a `HeldItem` from the registry without transferring a physical object. The freight chest currently grants a recovery flag. Replace those temporary shortcuts.
 
 Use the existing `GroundItem` placement and stable `SimId` identity. Give the case a fixed authored placement on the bench, with support and collision that keep it there at rest. Decide how to handle Scout taking or displacing the case before the theft. The simplest first policy is to reserve custody of this particular story prop until the theft; alternatively, the brute can pursue its actual location or negotiate a transfer. Do not duplicate or teleport the case to satisfy the script. This policy belongs to the game.
 

@@ -41,7 +41,7 @@ fn shield_attack_puts_the_portal_gun_down_like_any_item() {
     control.0.set_melee_pressed(true);
     control.0.set_shield_held(true);
 
-    let gun = ambition_characters::brain::held_item_by_id("portal_gun").expect("the portal gun is a held item");
+    let gun = ambition_characters::held_items::test_held_item("portal_gun");
     let body = app
         .world_mut()
         .spawn((

@@ -222,7 +222,7 @@ mod tests {
 
     fn bomb_ground(vel: ae::Vec2) -> impl Bundle {
         GroundItem::released(
-            ambition_characters::brain::held_item_by_id(BOMB_ID).unwrap(),
+            ambition_characters::held_items::test_held_item(BOMB_ID),
             ae::Vec2::new(100.0, 100.0),
             vel,
             ae::Vec2::splat(14.0),
@@ -455,7 +455,7 @@ mod tests {
         let axe = app
             .world_mut()
             .spawn(GroundItem::at_rest(
-                ambition_characters::brain::held_item_by_id("axe").unwrap(),
+                ambition_characters::held_items::test_held_item("axe"),
                 ae::Vec2::ZERO,
                 ae::Vec2::splat(14.0),
             ))

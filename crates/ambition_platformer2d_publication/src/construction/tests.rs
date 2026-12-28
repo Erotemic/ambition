@@ -147,6 +147,7 @@ fn room_features_lower_through_the_caller_supplied_registry() {
             &ambition_platformer2d_construction::engine_construction_registry(),
             &catalog,
             &Default::default(),
+            ambition_characters::held_items::test_held_items(),
             ambition_platformer2d_shared_tangle::construction::ContentBinding::content_unstated(
                 Default::default(),
             ),
@@ -225,6 +226,7 @@ fn a_chest_authored_open_is_built_with_the_opened_marker() {
             &ambition_platformer2d_construction::engine_construction_registry(),
             &catalog,
             &Default::default(),
+            ambition_characters::held_items::test_held_items(),
             ambition_platformer2d_shared_tangle::construction::ContentBinding::content_unstated(
                 Default::default(),
             ),
@@ -274,6 +276,7 @@ fn encounter_mob_brain_comes_from_its_characters_profile() {
                 &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED, mob_root),
                 &Default::default(),
                 &smash_fixture_cast(),
+                ambition_characters::held_items::test_held_items(),
                 "test_encounter",
                 ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "test_mob".to_string(),
@@ -313,6 +316,7 @@ fn an_encounter_mob_persists_no_death() {
                 &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED, mob_root),
                 &Default::default(),
                 &smash_fixture_cast(),
+                ambition_characters::held_items::test_held_items(),
                 "test_encounter",
                 ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "encounter:test_encounter:w0:1".to_string(),
@@ -393,6 +397,7 @@ fn boss_spawn_attaches_brain_components() {
             ),
             &ambition_boss_encounter::test_boss_catalog().resolve(&authored.name, &authored.payload.brain),
             super::fixtures::fixture_cast(),
+            ambition_characters::held_items::test_held_items(),
             &Default::default(),
             &authored,
             &ambition_boss_encounter::BossOverrides::default(),
@@ -476,6 +481,7 @@ fn encounter_mob_spawns_with_brain_components() {
                 &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED, mob_root),
                 &Default::default(),
                 &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
+                ambition_characters::held_items::test_held_items(),
                 "test_encounter",
                 ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "test_mob".to_string(),
@@ -689,6 +695,7 @@ fn authored_npc_takes_its_label_from_the_prepared_display_name() {
             &Default::default(),
             // The cast the barrier publishes for this catalog.
             &ambition_characters::prepared::prepare_cast_for_test(&catalog, []),
+            ambition_characters::held_items::test_held_items(),
             // The fixture converts, exactly as the production caller does now.
             &crate::construction::static_features::interactable_from_authored(&authored),
             &authored.name,
@@ -758,6 +765,7 @@ fn an_npc_with_a_recorded_death_is_built_dead() {
                 &catalog,
                 &Default::default(),
                 &Default::default(),
+                ambition_characters::held_items::test_held_items(),
                 &crate::construction::static_features::interactable_from_authored(&authored),
                 &authored.name,
                 &[],
@@ -884,6 +892,7 @@ mod authored_enemy_reads_its_character {
                     ),
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     &Default::default(),
                     &authored,
                     &[],
@@ -969,6 +978,7 @@ mod authored_enemy_reads_its_character {
                     &catalog,
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     &crate::construction::static_features::interactable_from_authored(&authored),
                     &authored.name,
                     &[],
@@ -1059,6 +1069,7 @@ mod authored_enemy_reads_its_character {
                     &catalog,
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     &crate::construction::static_features::interactable_from_authored(&authored),
                     &authored.name,
                     &[],
@@ -1153,6 +1164,7 @@ mod authored_enemy_reads_its_character {
                     &catalog,
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     &crate::construction::static_features::interactable_from_authored(&authored),
                     &authored.name,
                     &[],
@@ -1216,6 +1228,7 @@ mod authored_enemy_reads_its_character {
                     ),
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     &Default::default(),
                     &authored,
                     &[],
@@ -1343,6 +1356,7 @@ mod authored_enemy_reads_its_character {
                     ),
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     &profiles,
                     &authored,
                     &[],
@@ -1416,10 +1430,6 @@ mod authored_enemy_reads_its_character {
     /// "authored a weapon" would be the same state.
     #[test]
     fn a_built_body_holds_the_weapon_its_character_authors() {
-        assert!(
-            ambition_characters::brain::held_item_by_id("gun_sword").is_some(),
-            "the fixture names a REGISTERED item, or this test passes on a warning"
-        );
         assert_eq!(
             spawn_held_item(Some("gun_sword")).as_deref(),
             Some("gun_sword"),
@@ -1526,6 +1536,7 @@ mod authored_enemy_reads_its_character {
                     ),
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     // These fixtures author no placement-side policy, so an
                     // empty registry is the state they model.
                     &Default::default(),
@@ -1660,7 +1671,7 @@ mod authored_enemy_reads_its_character {
                     &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(
                         &mut commands, SessionSpawnScope::UNSCOPED, root,
                     ),
-                    &Default::default(), &prepared, &Default::default(), &authored, &[],
+                    &Default::default(), &prepared, ambition_characters::held_items::test_held_items(), &Default::default(), &authored, &[],
                     ambition_characters::actor::ActorFaction::Enemy,
                     ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
                 );
@@ -1702,7 +1713,7 @@ mod authored_enemy_reads_its_character {
                     &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(
                         &mut commands, SessionSpawnScope::UNSCOPED, root,
                     ),
-                    &Default::default(), &prepared, &Default::default(), &authored, &[],
+                    &Default::default(), &prepared, ambition_characters::held_items::test_held_items(), &Default::default(), &authored, &[],
                     ambition_characters::actor::ActorFaction::Enemy,
                     ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
                 );
@@ -1758,6 +1769,7 @@ mod authored_enemy_reads_its_character {
                     ),
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     // These fixtures author no placement-side policy, so an
                     // empty registry is the state they model.
                     &Default::default(),
@@ -1820,6 +1832,7 @@ mod authored_enemy_reads_its_character {
                     ),
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     // These fixtures author no placement-side policy, so an
                     // empty registry is the state they model.
                     &Default::default(),
@@ -1874,6 +1887,7 @@ mod authored_enemy_reads_its_character {
                     ),
                     &Default::default(),
                     &prepared,
+                    ambition_characters::held_items::test_held_items(),
                     // These fixtures author no placement-side policy, so an
                     // empty registry is the state they model.
                     &Default::default(),

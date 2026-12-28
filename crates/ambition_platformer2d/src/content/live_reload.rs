@@ -236,6 +236,20 @@ impl EmbeddedPackReloadPlugin {
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
+    /// The pack's `held_items`, stated once at start as `provider`'s
+    /// (`state_held_items`), stated again at each publication that changes
+    /// them. An item in a hand keeps the row it was picked up with.
+    pub fn held_items(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
+        Self { pack, live: &[], restated: vec![Restater::held_items(provider)] }
+    }
+
+    /// The pack's `held_item_art`, stated once at start as `provider`'s
+    /// (`state_held_item_art`), stated again at each publication that changes
+    /// it.
+    pub fn held_item_art(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
+        Self { pack, live: &[], restated: vec![Restater::held_item_art(provider)] }
+    }
+
     /// The pack's `world_item_art`, stated once at start as `provider`'s
     /// (`state_world_item_art`), stated again at each publication that changes
     /// it; the render layer resolves the changed manifest again. The manifest
@@ -255,6 +269,7 @@ impl EmbeddedPackReloadPlugin {
     /// and keeps the last good cast and catalog.
     pub fn cast(reload: CastReload) -> Self {
         use ambition_characters::actor::character_catalog::CHARACTER_CATALOG_SCHEMA;
+        use ambition_characters::held_items::content_schema::HELD_ITEMS_SCHEMA;
         use ambition_characters::moveset_content_schema::MOVESET_SCHEMA;
         use ambition_characters::smash_fighter::SMASH_FIGHTER_SCHEMA;
 
@@ -267,7 +282,9 @@ impl EmbeddedPackReloadPlugin {
         // One product from every family: an edit to two of them prepares the
         // cast once. A family the pack does not state is not read.
         let stated = &pack.prepared().schemas;
-        let schemas: Vec<&'static str> = [CHARACTER_CATALOG_SCHEMA, MOVESET_SCHEMA, SMASH_FIGHTER_SCHEMA]
+        // The cast is admitted against the pack's held items, so an edit to
+        // them asks again.
+        let schemas: Vec<&'static str> = [CHARACTER_CATALOG_SCHEMA, MOVESET_SCHEMA, SMASH_FIGHTER_SCHEMA, HELD_ITEMS_SCHEMA]
             .into_iter()
             .filter(|schema| stated.keys().any(|stated| stated.0 == *schema))
             .collect();
@@ -341,6 +358,26 @@ impl Restater {
         use crate::cutscene::CutsceneLibrary;
         Self::rows_in::<CutsceneLibrary>(CUTSCENE_LIBRARY_SCHEMA, move |library, pack| {
             library.state(provider, &lowered_cutscenes(pack).cloned().unwrap_or_default())
+        })
+    }
+
+    /// `provider`'s `held_items`.
+    pub fn held_items(provider: &'static str) -> Self {
+        use ambition_characters::held_items::content_schema::{lowered_held_items, HELD_ITEMS_SCHEMA};
+        use ambition_characters::held_items::HeldItemCatalog;
+        Self::rows_in::<HeldItemCatalog>(HELD_ITEMS_SCHEMA, move |catalog, pack| {
+            catalog.state(provider, lowered_held_items(pack).cloned().unwrap_or_default())
+        })
+    }
+
+    /// `provider`'s `held_item_art` entries; the render layer resolves the
+    /// changed manifest again.
+    pub fn held_item_art(provider: &'static str) -> Self {
+        use crate::items::content_schema::held_item_art::HELD_ITEM_ART_SCHEMA;
+        use crate::platformer::held_item_art::HeldItemArtManifest;
+        Self::rows_in::<HeldItemArtManifest>(HELD_ITEM_ART_SCHEMA, move |manifest, pack| {
+            manifest.state(provider, super::held_item_art_entries(pack));
+            Ok(())
         })
     }
 
@@ -426,6 +463,13 @@ impl CastReload {
             .collect();
         let rigs_admitted = ambition_characters::actor::BodyRigAdmission::of(world).admit;
         let mut revision = StagedCastRevision::default();
+        if let Some(rows) = ambition_characters::held_items::content_schema::lowered_held_items(pack) {
+            let mut items = ambition_characters::held_items::held_items(world).clone();
+            // An id of another provider is refused by the items' own product.
+            if items.state(&self.provider, rows.clone()).is_ok() {
+                revision.held_items = Some(items);
+            }
+        }
         for definition in super::cast_definitions(&sprite_content, pack, catalog, &self.provider, &self.carried, rigs_admitted) {
             let bindings = crate::assets::materialization::definition::with_engine_vocabularies(&sprite_content, CharacterBindings::default());
             revision.stage(definition, &bindings).map_err(|problem| format!("a character cannot be staged: {problem}"))?;

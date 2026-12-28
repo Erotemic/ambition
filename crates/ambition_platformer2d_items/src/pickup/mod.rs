@@ -17,7 +17,7 @@ use ambition_platformer2d_core as ae;
 use ambition_characters::brain::HeldItemSpec;
 use ambition_combat::hand::RepertoireQuery;
 use ambition_held_items::{
-    equip_held_spec, held_spec_by_id, unequip_held, GroundItem, ItemCustody,
+    equip_held_spec, unequip_held, GroundItem, ItemCustody,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::SpawnSessionScopedExt;
 use ambition_platformer2d_shared_tangle::schedule::{HeldItemStep, ItemPickupSet, SimScheduleExt};
@@ -191,6 +191,7 @@ pub fn restore_custody_to_checkpoint(
     stamps: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     // The room each occurrence's record lives in (its noted origin).
     occurrences: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
+    held_items: ambition_characters::held_items::HeldItems,
 ) {
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
     let Some(inputs) = inputs else {
@@ -346,7 +347,7 @@ pub fn restore_custody_to_checkpoint(
         let described = minted.and_then(|minted| minted.description_of(&occurrence));
         let rebuilt = match described {
             // ── the simulation minted it: identity + provenance + spec id ─────
-            Some(description) => match held_spec_by_id(&description.held_item) {
+            Some(description) => match held_items.get(&description.held_item).cloned() {
                 Some(spec) => Some((
                     description.origin.clone(),
                     // No position is remembered: the hand it goes back into
@@ -378,7 +379,7 @@ pub fn restore_custody_to_checkpoint(
                 .as_deref()
                 .and_then(|world| {
                     let origin = occurrences.as_deref().and_then(|ledger| ledger.origin_of(&occurrence));
-                    ambition_platformer2d_construction::authored_occurrence_request(world, origin, &occurrence)
+                    ambition_platformer2d_construction::authored_occurrence_request(world, origin, &occurrence, &held_items)
                 })
                 .as_ref()
                 .map(|request| (request, &request.parameters))

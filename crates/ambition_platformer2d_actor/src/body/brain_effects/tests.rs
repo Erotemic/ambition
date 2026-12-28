@@ -486,7 +486,7 @@ fn an_assisted_shot_ignores_an_out_of_play_candidate() {
 #[test]
 fn a_shot_plays_the_cue_its_weapon_authored_and_otherwise_none() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-    use ambition_characters::brain::action_set::{gun_sword_discharge, Discharge};
+    use ambition_characters::brain::action_set::Discharge;
 
     let cues = |discharge: Option<Discharge>| -> Vec<ambition_sfx::SfxId> {
         let mut app = build_app();
@@ -532,7 +532,7 @@ fn a_shot_plays_the_cue_its_weapon_authored_and_otherwise_none() {
          played by the fire site, which is what keyed it to one weapon's id"
     );
     assert_eq!(
-        cues(Some(gun_sword_discharge())),
+        cues(ambition_characters::held_items::test_held_item("gun_sword").ranged.unwrap().discharge),
         vec![ambition_sfx::SfxId::from_static("weapon.lasersword.fire")],
         "the gun-sword's discharge did not play the gun-sword's cue"
     );

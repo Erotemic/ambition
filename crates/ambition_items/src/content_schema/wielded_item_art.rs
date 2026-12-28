@@ -9,7 +9,8 @@
 
 use std::collections::BTreeMap;
 
-use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, SchemaRegistration};
+use ambition_characters::held_items::content_schema::held_item_ref;
+use ambition_content_pack::{lowered_rules, rules_schema_with_refs, PreparedContentPack, SchemaRegistration};
 use serde::Deserialize;
 
 /// The authored FILE kind.
@@ -78,7 +79,7 @@ fn problems(rows: &WieldedItemArtRows) -> Vec<String> {
 
 /// The schema.
 pub fn wielded_item_art_schema() -> SchemaRegistration {
-    rules_schema::<WieldedItemArtRows>(
+    rules_schema_with_refs::<WieldedItemArtRows>(
         WIELDED_ITEM_ART_SCHEMA,
         1,
         super::ITEMS_CAPABILITY,
@@ -86,6 +87,7 @@ pub fn wielded_item_art_schema() -> SchemaRegistration {
          the part of it, the pixel the hand holds, the width by the wielder's height, \
          the depth and the debug name.",
         problems,
+        |rows, file| rows.keys().map(|id| held_item_ref(id, file.clone(), "id")).collect(),
     )
 }
 

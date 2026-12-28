@@ -426,7 +426,7 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 ### 9. The rest of the names, and the old words. Size M
 
 1. `change_form` in its phases with a reply: `form` is the row to wear; `skin` puts a skin on, and takes it off when it is on, as `toggle_skin` does now (`form_change.rs`, one generic function; it still refuses a row that is not a form of the same character), `refill`, `body_line`, `dismount`, `dismiss_self`, `owned_entities`, `move_module_entity`, the fields of `module_entity_tick`, `spawn_module_entity { item }` (use the
-   catalog of [held items as data](held-items-as-data.md), not `held_item_by_id`), `end_module_entity { handle }`.
+   catalog of [held items as data](held-items-as-data.md)), `end_module_entity { handle }`.
 2. The words of the vocabulary in the old requests: `projectile` (`origin`→`at`, `dir`→`toward`, `half_extent`→`size`, `max_lifetime`→`seconds`), `attack_mark`, `blast`, `lightning_aura`, `pull_bodies` (`center`→`at`, halves→`size`, `*_s`→`seconds`), `spawn_module_entity`, `summon_ride`, `boss_summon`,
    `create_actors`, `caption`, `reel_in`, `parry_window`, `fire` (`direction`→`toward`), `body_query` (`origin`→`at`); `held_ray` becomes `ray`, `held_art_strike` becomes `art_strike`. About 120 call sites in 20 scripts and their tests.
    **A half that becomes a full size must be doubled:** do each by hand; the parity tests of the sentry and the vortex show a miss.

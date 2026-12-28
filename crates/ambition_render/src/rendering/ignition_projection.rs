@@ -211,10 +211,16 @@ pub(super) fn project(
             producer: "content".into(),
             key: "prop".into(),
         };
+        // A room's props come together: its rules are looked up once for a run.
+        let mut last = None;
         for (visual, prop) in &props {
-            let Some(looks) = rules.of(visual) else { continue };
-            let Some(binding) = looks.prop_binding(&prop.id, &prop.kind) else { continue };
             let room = rooms.of(visual);
+            let looks = match last {
+                Some((of, looks)) if of == room => looks,
+                _ => last.insert((room, rules.in_live_room(room))).1,
+            };
+            let Some(looks) = looks else { continue };
+            let Some(binding) = looks.prop_binding(&prop.id, &prop.kind) else { continue };
             let scene = fires
                 .iter()
                 .find(|(live, _)| Some(**live) == room)

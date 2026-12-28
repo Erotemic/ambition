@@ -198,6 +198,8 @@ pub struct ActorConstructionContext<'a> {
     /// what this path assumed before a definition could state one. Every
     /// existing caller keeps its behaviour by saying nothing.
     pub prepared: Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>,
+    /// The held items that the room's ground items and characters name.
+    pub held_items: &'a ambition_characters::held_items::HeldItemCatalog,
     /// The published controller policies, so a PLACEMENT may name one
     /// (`EnemySpawnSpec::brain_profile`). Same `Option` contract as the cast: an
     /// absent registry means this composition publishes no shared policies,
@@ -250,6 +252,7 @@ impl<'a> ActorConstructionContext<'a> {
         recipes: &'a ambition_platformer2d_construction::ActorConstructionRegistry,
         characters: &'a CharacterCatalog,
         sheets: &'a ambition_sprite_sheet::character::sheets::AuthoredSheets,
+        held_items: &'a ambition_characters::held_items::HeldItemCatalog,
         // ⛔ BOTH HALVES OF THE GENERATION, NOT ONLY THE EPOCH. A caller used to
         // hand over a bare `ContentEpoch` and this constructor filled the peer
         // half with the zero value, which is how activation came to publish a
@@ -262,6 +265,7 @@ impl<'a> ActorConstructionContext<'a> {
             recipes,
             characters,
             sheets,
+            held_items,
             binding: content,
             // A plan states ONE generation, and this constructor cannot say
             // otherwise: `for_content_replacement` is the only road that can
@@ -411,7 +415,7 @@ impl<'a> ActorConstructionContext<'a> {
         >,
         continuity: Option<OccurrenceContinuity<'a>>,
     ) -> Self {
-        let mut context = Self::new(mechanics.sprite_content(), recipes, characters, mechanics.sheets(), incoming);
+        let mut context = Self::new(mechanics.sprite_content(), recipes, characters, mechanics.sheets(), mechanics.held_items(), incoming);
         context.binding = expected_live;
         context.construction_schemas = Some(mechanics.construction_schemas());
         context.prepared = mechanics.characters();
@@ -642,7 +646,7 @@ impl RoomFeatureConstructionPlan {
         // The actor-owned construction lane. Resolution failures (an authored
         // ground item naming a held item nothing provides) and identity/relation
         // failures surface HERE, while the outgoing room is still whole.
-        let mut requests = ambition_platformer2d_construction::authored_ground_item_requests(room)
+        let mut requests = ambition_platformer2d_construction::authored_ground_item_requests(room, construction.held_items)
             .map_err(RoomFeatureConstructionError::ActorConstruction)?;
         for (provider, request) in &owned_content_requests {
             requests.extend(ambition_platformer2d_construction::staged_actor_requests(
@@ -803,7 +807,7 @@ impl RoomFeatureConstructionPlan {
                 // back and cannot produce it; that is a preflight failure — raised while the
                 // outgoing room is still whole, like every other one here — and not a silent
                 // deletion.
-                let mut candidates = ambition_platformer2d_construction::reinstatable_authored_requests(foreign)
+                let mut candidates = ambition_platformer2d_construction::reinstatable_authored_requests(foreign, construction.held_items)
                     .map_err(RoomFeatureConstructionError::ActorConstruction)?;
                 // A persistent character left here (`body_whereabouts`) is a
                 // placement of the foreign room. Only the records this room
@@ -879,15 +883,7 @@ impl RoomFeatureConstructionPlan {
                     .and_then(|minted| minted.description_of(&sim_id));
                 continuity_dependencies.mint(&sim_id, described);
                 if let Some(description) = described {
-                    // ⚠ THE TWO LOOKUPS ARE ONE LOOKUP SINCE 2026-09-05 --
-                    // `held_spec_by_id` is a pass-through to
-                    // `ambition_characters::brain::held_item_by_id` and there is one
-                    // registry. Before that they differed, and this line named which:
-                    // a mint that came out of the INVENTORY resolved through the item
-                    // catalog (`ItemCatalog::item_by_held_item_id`), the narrow lookup answered
-                    // `None`, and a javelin went down the "no item spec answers to
-                    // that id" arm and was lost a second time.
-                    match ambition_held_items::held_spec_by_id(&description.held_item) {
+                    match construction.held_items.get(&description.held_item).cloned() {
                         Some(held) => {
                             requests.push(ambition_platformer2d_construction::ActorConstructionRequest {
                                 sim_id: sim_id.clone(),
@@ -1019,6 +1015,7 @@ impl RoomFeatureConstructionPlan {
                 construction.sprite_content,
                 construction.characters,
                 construction.sheets,
+                construction.held_items,
             );
         if let Some(prepared) = construction.prepared {
             placement_context = placement_context.with_prepared(prepared);

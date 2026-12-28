@@ -61,6 +61,7 @@ fn spawn_every_death_drop(mut commands: Commands) {
 #[test]
 fn every_death_drop_is_room_scoped_and_states_its_parent() {
     let mut app = App::new();
+    app.insert_resource(ambition_characters::held_items::test_held_items().clone());
     app.add_systems(Update, spawn_every_death_drop);
     app.update();
 
@@ -154,6 +155,7 @@ fn every_death_drop_is_room_scoped_and_states_its_parent() {
 #[test]
 fn only_the_death_drop_that_becomes_an_object_carries_an_identity() {
     let mut app = App::new();
+    app.insert_resource(ambition_characters::held_items::test_held_items().clone());
     app.add_systems(Update, spawn_every_death_drop);
     app.update();
 
@@ -203,6 +205,7 @@ fn a_game_whose_defeats_leave_nothing_drops_nothing() {
 
     fn drops_after_a_defeat(rule: Option<DefeatSpoilsRule>) -> usize {
         let mut app = App::new();
+        app.insert_resource(ambition_characters::held_items::test_held_items().clone());
         app.add_message::<DefeatSpoils>().add_systems(Update, drop_defeat_spoils);
         let mut declared = DeclaredRules::<DefeatSpoilsRule>::default();
         if let Some(rule) = rule {

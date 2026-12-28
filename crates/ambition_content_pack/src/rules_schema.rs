@@ -13,8 +13,8 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    CapabilityId, ContentSchemaHandler, DiagnosticCode, FacetOutcome, FacetSource,
-    PreparedContentPack, RuntimeDisposition, SchemaId, SchemaRegistration, SchemaVersion,
+    CapabilityId, ContentId, ContentSchemaHandler, DiagnosticCode, FacetOutcome, FacetSource,
+    PendingRef, PreparedContentPack, RuntimeDisposition, SchemaId, SchemaRegistration, SchemaVersion,
 };
 
 /// The schema of a file of rules `T`, owned by `capability`.
@@ -37,13 +37,30 @@ pub fn rules_schema<T>(
 where
     T: DeserializeOwned + Debug + Send + Sync + 'static,
 {
+    rules_schema_with_refs(id, version, capability, doc, problems, |_, _| Vec::new())
+}
+
+/// [`rules_schema`] of a file whose rows name other content. `refs` gives each
+/// reference, declared by the file's own id, and the compiler refuses one that
+/// the pack does not define.
+pub fn rules_schema_with_refs<T>(
+    id: &'static str,
+    version: u32,
+    capability: &str,
+    doc: &'static str,
+    problems: fn(&T) -> Vec<String>,
+    refs: fn(&T, &ContentId) -> Vec<PendingRef>,
+) -> SchemaRegistration
+where
+    T: DeserializeOwned + Debug + Send + Sync + 'static,
+{
     SchemaRegistration {
         id: SchemaId::new(id),
         version: SchemaVersion(version),
         capability: CapabilityId::new(capability),
         disposition: RuntimeDisposition::Runtime,
         doc,
-        handler: Arc::new(RulesSchema::<T> { id, problems, read: PhantomData }),
+        handler: Arc::new(RulesSchema::<T> { id, problems, refs, read: PhantomData }),
     }
 }
 
@@ -59,6 +76,7 @@ pub fn lowered_rules<'pack, T: Send + Sync + 'static>(
 struct RulesSchema<T> {
     id: &'static str,
     problems: fn(&T) -> Vec<String>,
+    refs: fn(&T, &ContentId) -> Vec<PendingRef>,
     read: PhantomData<fn() -> T>,
 }
 
@@ -82,6 +100,9 @@ where
                     .diagnostic(DiagnosticCode::MalformedSource, problem)
                     .about(id.clone()),
             );
+        }
+        for reference in (self.refs)(&authored, &id) {
+            out.refer(reference);
         }
         if !out.failed() {
             out.lower(authored);

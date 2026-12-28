@@ -18,7 +18,7 @@ fn fresh_run_app() -> App {
 
 fn axe_at(x: f32) -> impl Bundle {
     ambition_held_items::GroundItem::at_rest(
-        ambition_held_items::axe_spec(),
+        ambition_characters::held_items::test_held_item("axe"),
         ae::Vec2::new(x, 0.0),
         ae::Vec2::splat(18.0),
     )
@@ -35,7 +35,7 @@ fn a_fresh_run_begins_empty_handed_with_nothing_lying_loose() {
             ambition_characters::brain::ActionSet::default(),
             ambition_characters::brain::action_set::IdentityKit::default(),
             ambition_combat::moveset::ActorMoveset::default(),
-            ambition_combat::held_items::HeldItem::occurrence(ambition_held_items::axe_spec()),
+            ambition_combat::held_items::HeldItem::occurrence(ambition_characters::held_items::test_held_item("axe")),
         ))
         .id();
 

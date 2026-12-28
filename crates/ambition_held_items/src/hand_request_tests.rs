@@ -11,6 +11,7 @@ use ambition_items::{Item, ItemEquipRequested, ItemStowRequested, OwnedItems};
 /// gun-sword and a portal gun.
 fn hands_app() -> (App, [Entity; 2]) {
     let mut app = App::new();
+    app.insert_resource(ambition_characters::held_items::test_held_items().clone());
     let catalog = ambition_items::test_item_catalog().clone();
     let mut owned = OwnedItems::default();
     owned.grant(&catalog, ambition_items::test_item("gunsword"), 1);
@@ -102,7 +103,7 @@ fn a_refused_stow_keeps_the_physical_object_and_its_hand() {
     let holder = bodies[0];
     app.world_mut().entity_mut(holder).insert(BodyKinematics::default());
     equip(&mut app, PlayerSlot(0), ambition_items::test_item("gunsword"));
-    let item = app.world_mut().spawn((GroundItem::at_rest(held_spec_by_id("gun_sword").unwrap(), Vec2::ZERO, Vec2::splat(4.0)),
+    let item = app.world_mut().spawn((GroundItem::at_rest(ambition_characters::held_items::test_held_item("gun_sword"), Vec2::ZERO, Vec2::splat(4.0)),
         ItemCustody::Held { holder })).id();
     app.insert_resource(BodyGeometry::new().with_default_budget(PieceBudget { max_pieces: 0, ..PieceBudget::COMPOSED }));
     stow(&mut app, PlayerSlot(0));
@@ -126,7 +127,7 @@ fn a_stowed_shared_load_stays_at_the_sling_anchor() {
     equip(&mut app, PlayerSlot(0), ambition_items::test_item("gunsword"));
     app.world_mut().entity_mut(holder).insert(SupportedCarry { supporter: bodies[1] });
     let anchor = SupportedCarry::anchor(&primary, &partner, Vec2::Y);
-    let item = app.world_mut().spawn((GroundItem::at_rest(held_spec_by_id("gun_sword").unwrap(), anchor, Vec2::splat(4.0)),
+    let item = app.world_mut().spawn((GroundItem::at_rest(ambition_characters::held_items::test_held_item("gun_sword"), anchor, Vec2::splat(4.0)),
         ItemCustody::Held { holder })).id();
     stow(&mut app, PlayerSlot(0));
     assert_eq!(app.world().get::<BodyKinematics>(item).unwrap().pos, anchor);

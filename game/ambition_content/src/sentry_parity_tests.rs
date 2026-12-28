@@ -129,7 +129,7 @@ fn world(road: Road, reversed: bool) -> (App, Vec<Entity>) {
     }
     for i in order {
         let d = &DEPLOYERS[i];
-        let held = ambition_characters::brain::held_item_by_id("sentry").expect("a known item");
+        let held = ambition_characters::held_items::test_held_item("sentry");
         let mut bank = ambition_platformer2d::abilities::mana::bank();
         assert!(ambition_platformer2d::abilities::mana::spend(Some(&mut bank), 100.0 - d.mana));
         let mut frame = ResolvedMotionFrame::default();

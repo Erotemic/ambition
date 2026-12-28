@@ -776,13 +776,14 @@ pub struct VerdictStamp {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AuthoredAsk {
     kind: &'static str,
-    subject: String,
+    /// Shared: one that asks every tick keeps its ask, and a clone copies no text.
+    subject: std::sync::Arc<str>,
 }
 
 impl AuthoredAsk {
     /// `kind` names the sort of authored thing (`lock_wall`, `dialogue`);
     /// `subject` names WHICH one, spelled as the author would recognise it.
-    pub fn new(kind: &'static str, subject: impl Into<String>) -> Self {
+    pub fn new(kind: &'static str, subject: impl Into<std::sync::Arc<str>>) -> Self {
         Self {
             kind,
             subject: subject.into(),

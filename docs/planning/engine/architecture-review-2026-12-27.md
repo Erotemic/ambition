@@ -1,6 +1,6 @@
 # Architecture review, 2026-12-27
 
-**State:** OPEN. Each item has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
+**State:** OPEN. Built: C1, held items as data. Each item that is left has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
 scripts still cannot do, and what is missing to rival Godot and Unity.
 **Read at:** `0d8add6ed5`. **Static only:** nothing was built or run. Each finding has a confidence.
 **Goal:** [vision](../vision.md) and [Godot-class 2D capability](godot-class-2d-capability.md). An editor clone, visual
@@ -65,14 +65,14 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
 | **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R3, step 2: a move calls a script |
-| **C. Composition** | [Held items](held-items-as-data.md) (C1), [object templates](object-templates.md) (C4); C2, C3 and C5 have their steps here | C1, the clearest single defect |
+| **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | `game_look`: today one hosted game can change the look of another |
 
 What waits for what:
 
 - The title and pause of a new game (entry point, step 5) need the first parts of lane D. Its shop and "game over" need panels.
 - Panels and the HUD draw with `ui_theme`, so that is the first piece of their page.
-- `like` for held items and object templates share the rule for [engine rows](defaults-and-overrides.md#4-engine-rows-by-name). The first of them that lands builds it.
+- `like` for object templates follows the rule of held items: one level, and [engine rows](defaults-and-overrides.md#4-engine-rows-by-name) that start with `engine.`.
 - `tables` (game rules) and `params` (script ports, step 2) both change the entry record of the SDK. If they land close together, raise its version once.
 - The starter and its guide come last: they teach the other parts.
 
@@ -280,17 +280,6 @@ library: `add_shipped_script` refuses each other one, and all 19 installs of the
 
 ## Lane C: composition
 
-### C1 — held items are data
-
-**Now (97%).** All 50 held items are one Rust table inside the engine: `static HELD_ITEMS`,
-`crates/ambition_characters/src/brain/action_set/mod.rs`, about 590 lines. It holds `mayor_top_hat`, `quine_bass`, `frontier_revolver` and the bombs of the Smash
-polygons. The pack has the art of a held item (`held_item_art`, `wielded_item_art`) and the inventory row (`item_catalog`), but not the item in the hand.
-**So no other game can add a weapon, and each new one of ours is an engine edit.** `HeldItemSpec` derives `Serialize` and `Deserialize` already, and its comment
-promises RON.
-
-**Plan:** [held items as data](held-items-as-data.md).
-**Done when** the consumer adds a sword with one RON row, and no id of a game is left in that file. **Size** M.
-
 ### C2 — publish the sets that games order on
 
 **Now.** `scripts/measure/measure_foreign_system_ordering.py` reads 20 edges where one crate names a private system of another. `ambition_content` has the most: portal, art, labels and
@@ -335,7 +324,6 @@ A closed list is not wrong. Open one only where a game needs a new member.
 
 | List | Verdict |
 | --- | --- |
-| Held items (50) | **Open**: C1 |
 | Quest steps (6: talked, collected, defeated, cleared, flag, room) | **Open**: let a step state a condition line. 87 conditions exist already. S |
 | Placement kinds (6) | **Open** by templates: C4 |
 | Buttons (12) | **Open** by `input_actions`: R11 |

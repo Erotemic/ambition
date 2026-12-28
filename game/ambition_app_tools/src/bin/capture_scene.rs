@@ -1671,12 +1671,13 @@ impl ItemAt {
 fn throw_items(
     config: Res<SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,
+    held_items: ambition_platformer2d::character::HeldItems,
     mut commands: Commands,
 ) {
     use ambition_platformer2d::engine_core::Vec2 as V;
     use ambition_platformer2d::held_items::GroundItem;
     for item in config.items.iter().filter(|item| item.tick == tick.get()) {
-        let Some(spec) = ambition_platformer2d::character::held_item_by_id(&item.id) else {
+        let Some(spec) = held_items.get(&item.id).cloned() else {
             eprintln!("capture_scene: --item names no held item '{}'", item.id);
             continue;
         };

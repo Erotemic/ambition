@@ -712,6 +712,7 @@ fn build_spawned_bodies(
     active_session: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>>,
     home: HomeBodyRecipe,
     authored: AuthoredPlacements,
+    held_items: ambition_characters::held_items::HeldItems,
 ) {
     let Some(session) =
         ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -805,6 +806,7 @@ fn build_spawned_bodies(
         &sprite_content,
         &characters,
         &authored_sheets,
+        &held_items,
     );
     if let Some(cast) = prepared.get() {
         context = context.with_prepared(cast);

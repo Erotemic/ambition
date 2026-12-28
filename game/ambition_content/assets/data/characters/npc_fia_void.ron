@@ -2,7 +2,7 @@
     characters: {
         "npc_fia_void": (
             display_name: "Fia (void)",
-            manifest: "sprites/full/fia_void_spritesheet.ron",
+            manifest: "sprites/full/fia_v4_void_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // 166 cm: the void changes how she looks, not how tall she is.

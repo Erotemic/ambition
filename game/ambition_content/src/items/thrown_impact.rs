@@ -134,7 +134,7 @@ mod tests {
         beside.pos = at;
         beside.canonical_size = ae::Vec2::new(24.0, 48.0);
         let beside = world.spawn((beside, health())).id();
-        let spec = ambition_characters::brain::held_item_by_id("coconut").expect("the coconut is a held item");
+        let spec = ambition_characters::held_items::test_held_item("coconut");
         let item = GroundItem::released(spec, at, ae::Vec2::new(600.0, 0.0), ae::Vec2::new(9.0, 7.5));
         world.spawn((item, ItemCustody::InWorld, ItemStruckBody { impact_speed: 600.0, bodies: vec![crossed] }));
         world.run_system_once(thrown_items_strike).expect("the rule runs");

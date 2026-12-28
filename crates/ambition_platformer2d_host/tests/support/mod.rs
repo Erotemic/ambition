@@ -117,6 +117,7 @@ fn fixture_setup(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::Sprit
                     // A smoke fixture authors no sheets; empty is the honest
                     // value and resolves exactly as this test did before U1.
                     &Default::default(),
+                    ambition_characters::held_items::HeldItemCatalog::empty(),
                     ambition_platformer2d_shared_tangle::construction::ContentBinding::content_unstated(Default::default()),
                 ),
             boss_rows: boss_catalog.as_deref().map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner),

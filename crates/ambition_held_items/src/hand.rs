@@ -54,7 +54,7 @@ pub fn draw_into_hand(world: &mut World, body: Entity, item: ambition_items::Ite
     if world.get::<HeldItem>(body).is_some() {
         return Err(DrawRefusal::HandFull);
     }
-    let spec = crate::held_spec_for_item(ambition_items::item_catalog(world), item).ok_or(DrawRefusal::NoHeldForm)?;
+    let spec = crate::held_spec_for_item(ambition_items::item_catalog(world), ambition_characters::held_items::held_items(world), item).ok_or(DrawRefusal::NoHeldForm)?;
     let kin = *world.get::<BodyKinematics>(body).ok_or(DrawRefusal::NotABody)?;
     let room = world.get::<InRoomInstance>(body).copied();
     let parent = world.get::<SimId>(body).cloned().ok_or(DrawRefusal::NotABody)?;

@@ -212,6 +212,8 @@ pub struct PendingGenerationInputs {
     /// rule as `characters`: `None` is *"this transaction publishes no new
     /// catalog"*, not *"use the App's"*.
     pub bosses: Option<ambition_boss_encounter::BossCatalog>,
+    /// The candidate held items, or `None` when the candidate changes none.
+    pub held_items: Option<ambition_characters::held_items::HeldItemCatalog>,
     /// The candidate CHARACTER CATALOG the cast above is folded from (the
     /// provider registry, the assembled catalog and its brain profiles), or
     /// `None` when the candidate changes no catalog. Same rule as
@@ -240,6 +242,12 @@ impl PendingGenerationInputs {
     /// The identity for `load_id`, or `None` when this claim is a stranger's.
     pub fn identity_for(&self, load_id: &str) -> Option<&str> {
         (self.load_id == load_id).then_some(self.identity.as_str())
+    }
+
+    /// The candidate held items for `load_id`. `None`: this claim is a
+    /// stranger's or changes no held item, and the App's are this generation's.
+    pub fn held_items_for(&self, load_id: &str) -> Option<&ambition_characters::held_items::HeldItemCatalog> {
+        self.held_items.as_ref().filter(|_| self.load_id == load_id)
     }
 
     /// The candidate cast for `load_id`.

@@ -346,6 +346,7 @@ pub(crate) fn dress_the_holders(
     cycle: Option<Res<ambition_time::DayCycle>>,
     manifest: Option<Res<WornGearManifest>>,
     mut bodies: Query<(Entity, &SimId, Option<&mut WornEquipment>, Option<&HeldItem>), With<ae::BodyKinematics>>,
+    items: ambition_characters::held_items::HeldItems,
     mut commands: Commands,
 ) {
     let (Some(cycle), Some(manifest)) = (cycle, manifest) else { return };
@@ -375,7 +376,7 @@ pub(crate) fn dress_the_holders(
             }
             let holds = held.is_some_and(|held| held.id() == office.item);
             if at == GearAt::Hand(seat) && held.is_none() {
-                if let Some(spec) = ambition_characters::brain::held_item_by_id(&office.item) {
+                if let Some(spec) = items.get(&office.item).cloned() {
                     commands.entity(body).insert(HeldItem::own(spec));
                 }
             } else if holds && at != GearAt::Hand(seat) {

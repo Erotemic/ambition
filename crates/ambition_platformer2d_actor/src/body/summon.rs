@@ -227,6 +227,7 @@ pub fn apply_summon_effects(
                 // The generation's sheets, as every construction road reads
                 // them (`GenerationMechanics::sheets`).
                 &generation.sheets,
+                &generation.held_items,
             );
             match prepared_characters.get() {
                 Some(prepared) => context.with_prepared(prepared),

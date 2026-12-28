@@ -107,6 +107,8 @@ pub(crate) fn rebuild_passage_views(
     // A rider inside its mount is not drawn.
     riders: Query<(Entity, &ambition_mount::RidingOn), Without<ZonePassage>>,
     enclosing: Query<&ambition_mount::MountSlot, With<ambition_mount::EnclosesRider>>,
+    // The voice of a platform is not drawn: the platform is.
+    voices: Query<Entity, (With<ambition_platformer2d_world::placements::VoiceOf>, Without<ZonePassage>)>,
     rooms: LiveRooms,
 ) {
     let mut next = PassageViews::default();
@@ -145,6 +147,7 @@ pub(crate) fn rebuild_passage_views(
         .iter()
         .filter(|(rider, riding)| enclosing.get(riding.mount).is_ok_and(|slot| slot.rider == Some(*rider)))
         .map(|(rider, _)| rider)
+        .chain(&voices)
         .collect();
     for rider in &inside {
         let unseen = PassageLookView { scale: 1.0, alpha: 0.0, shade: 0.0, transit: 0.0 };

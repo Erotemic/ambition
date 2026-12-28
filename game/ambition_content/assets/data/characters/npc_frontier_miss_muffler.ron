@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_miss_muffler": (
+            display_name: "Miss Muffler",
+            // A locomotive who is a person. Pulls the Siding line west, with a silencer on her chimney. On the line the train is what is drawn, and this is the voice of it.
+            manifest: "sprites/full/frontier_loco_miss_muffler_spritesheet.ron",
+            tier: Giant,
+            body_kind: Wide,
+            standing_height: Some(108.0),
+            rest_row: Some("robot_idle"),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["frontier", "machine", "locomotive", "peaceful"],
+            barks: (
+                idle: [],
+                hall: ["I've been here for ten minutes. Nobody jumped.", "The spider is paint."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_miss_muffler"),
+        ),
+    },
+)

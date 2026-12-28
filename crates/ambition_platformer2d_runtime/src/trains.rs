@@ -47,7 +47,7 @@ use ambition_platformer2d_world::collision::MovingPlatformSet;
 use ambition_characters::{actor::CharacterForm, control::DrivingParticipant};
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
-use ambition_platformer2d_world::placements::{BodyStart, Ride};
+use ambition_platformer2d_world::placements::{BodyStart, Ride, VoiceOf};
 use ambition_platformer2d_world::platforms::timetable::TrainsSeen;
 use ambition_platformer2d_world::platforms::{FormRiders, MovingPlatformState, PlatformForm};
 use ambition_platformer2d_actor::body::direction::Posed;
@@ -547,6 +547,37 @@ pub fn keep_timetables(
     seen.see(rooms.iter().flat_map(|set| &set.0), seconds);
 }
 
+/// Each tick, after the platforms may change their forms: a platform's voice
+/// ([`VoiceOf`]) is where the platform is, and answers while it stands.
+pub fn voices_follow_their_platforms(
+    rooms: Query<(Entity, &MovingPlatformSet)>,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    mut voices: Query<(Entity, &mut VoiceOf, &mut ae::BodyKinematics, Option<&mut ae::CenteredAabb>)>,
+) {
+    for (body, mut voice, mut kin, bounds) in &mut voices {
+        let room = live.of(body);
+        let platform = rooms
+            .iter()
+            .filter(|(root, _)| live.of(*root) == room)
+            .find_map(|(_, set)| set.0.iter().find(|platform| platform.id == voice.ride.platform));
+        let answers = platform.is_some_and(MovingPlatformState::has_stood_up);
+        if voice.answers != answers {
+            voice.answers = answers;
+        }
+        let Some(platform) = platform else { continue };
+        let away = ae::Vec2::new(platform.pos.x + voice.ride.along, voice.y) - kin.pos;
+        if away != ae::Vec2::ZERO {
+            ae::movement::carry_body(&mut kin, None, away);
+        }
+        if kin.vel != ae::Vec2::ZERO {
+            kin.vel = ae::Vec2::ZERO;
+        }
+        if let Some(mut bounds) = bounds.filter(|bounds| bounds.center != kin.pos) {
+            bounds.center = kin.pos;
+        }
+    }
+}
+
 /// Each tick, after the timetables: a body that has just been built starts
 /// as its placement says ([`BodyStart`]). A rider is put on top of its
 /// platform, wherever the platform is now.
@@ -566,6 +597,10 @@ pub fn start_placed_bodies(
             kin.facing = facing.sign();
         }
         let Some(ride) = &start.rides else { continue };
+        if start.voice {
+            entity.insert((VoiceOf { ride: ride.clone(), y: kin.pos.y, answers: false }, ae::DepthPlane::BEHIND));
+            continue;
+        }
         let room = live.of(body);
         let platform = rooms
             .iter()

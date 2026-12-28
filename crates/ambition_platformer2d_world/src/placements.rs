@@ -60,6 +60,9 @@ pub struct BodyStart {
     /// It stands on a moving platform of its room, wherever the platform is
     /// when the body is built: a passenger on a train that keeps a timetable.
     pub rides: Option<Ride>,
+    /// It does not stand on that platform: it is its voice ([`VoiceOf`]).
+    #[serde(default)]
+    pub voice: bool,
     /// The animation row it holds, looped, until something else directs it.
     pub pose: Option<String>,
     /// Which way it looks. `None`: as its character is built.
@@ -73,6 +76,25 @@ pub struct Ride {
     pub platform: String,
     /// The body's middle, from the platform's middle, along x.
     pub along: f32,
+}
+
+/// The body is the voice of a moving platform that takes another form: a
+/// locomotive that stands up. The platform is what is drawn, so the body is
+/// not. It stays at its platform, behind the play, and it answers only while
+/// the platform stands in that form.
+#[derive(bevy_ecs::component::Component, Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct VoiceOf {
+    pub ride: Ride,
+    /// The height of the body's middle.
+    pub y: f32,
+    pub answers: bool,
+}
+
+impl VoiceOf {
+    /// One number for the rollback probe.
+    pub fn probe(&self) -> u64 {
+        ae::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
+    }
 }
 
 impl BodyStart {

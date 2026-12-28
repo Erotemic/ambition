@@ -188,6 +188,12 @@ where
         "actor.body_start",
         |start| start.probe(),
     );
+    // The voice of a platform: where it is, and whether it answers now.
+    registrar.rollback_component_clone_probed::<ambition_platformer2d_world::placements::VoiceOf>(
+        OWNER,
+        "actor.voice_of",
+        |voice| voice.probe(),
+    );
     // A scene's draw or throw: what it does at its beat, its clock, and
     // whether the beat has happened.
     registrar.rollback_component_clone_probed::<crate::body::direction::ItemGesture>(

@@ -1,6 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
+**In hand:** item 11, steps 1 and 2 (toothbrush session, sub-agent, 2026-12-27), and the camera editor findings S133, S134, S139 and S140 (toothbrush session). Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
 a machine that can make an optimized build.
 
 **Result:** agents can work side by side, and there is always a build of the
@@ -73,7 +73,7 @@ story that we can trust.
 7. **Make a rebuild shorter.** (Jon, 2026-12-26.) In the optimized builds of 2026-09-05 the rollback crate ended last and
    held back the rest for about 34 s of 244 s. The [plan](../engine/rollback-composition-and-build-cost.md) starts with one timing, which
    decides if its other steps are worth their cost.
-8. **[Conveyor belts that move you](../engine/conveyor-belts.md).** Built. Left: make `evil_springtime_works` again, and ride its three belts.
+8. **[Conveyor belts that move you](../engine/conveyor-belts.md).** Built, and the map is made again. Left: ride the three belts of `evil_springtime_works`.
 9. **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** Built (Shift+F11, **Camera**). Left: the same zone fields in every map, when no agent writes maps.
 10. **[Shorten the test suite: the third pass](../test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27).**
    (Jon, 2026-12-27.) 254 new app tests run by default since 2026-12-18, and the list of slow tests that the

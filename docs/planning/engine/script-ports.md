@@ -1,7 +1,8 @@
 # What a script can call
 
-**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), a refusal says where a port is offered, and the
-[reference](../../sdk/script-ports.md) lists the phases. The other steps are a design, read from the code at `f6d2c40065`; the example scripts were not parsed.
+**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), and a refusal says where a port is offered.
+**Left of step 1:** the example `script_port_reference` writes the phases of each port, but it has not run yet (the disk was full). Run it and commit the
+[reference](../../sdk/script-ports.md). The other steps are a design, read from the code at `f6d2c40065`; the example scripts were not parsed.
 **Asked by:** Jon, 2026-12-27.
 **Scope:** the requests, observations and triggers of a script: the 56 engine ports with no script name, an enemy's
 buttons and senses, a driven platform, a body on a path.

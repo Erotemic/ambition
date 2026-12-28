@@ -409,7 +409,11 @@ Do not open a campaign because a Godot feature list contains a noun.
 
 These are the broad gaps currently most likely to block the competitive target.
 Their execution order still comes from [`../roadmap.md`](../roadmap.md) and
-the [work queues](../queues/README.md).
+the [work queues](../queues/README.md). The
+[architecture review of 2026-12-27](architecture-review-2026-12-27.md) tested
+them against the source. It adds gaps that this list did not name: painted
+tiles are never drawn, the public entry point has no sound or save, and no
+other game can add a held item.
 
 1. **authoritative-state/lifetime/reconstitution correctness** — specialized
    simulation is only a strength if it remains coherent under real lifecycle and

@@ -153,6 +153,13 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     until(&mut sim, 600, |world| outward(world) == 0);
     sim.step_n(base(), 30);
     assert!(trip_condition(sim.world(), "gathering"));
+    // The mine's boss was beaten since the last rest: this is about the survey,
+    // and a party that the slug has hurt goes home before it.
+    // (`the_mine_party_fights_the_vermin_and_the_boss` is the fight.)
+    sim.world_mut()
+        .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut()
+        .set_boss("intro_salt_run_great_slug", ambition_platformer2d::persistence::save_data::PersistedEncounterState::Cleared);
     let scout = crate::common::walk::the_player(sim.world_mut());
     crate::neighbor_prefetch_prepares_rooms::cross(
         sim.app_mut(),
@@ -234,11 +241,70 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
 
     let mut sim = room_with(MINE, saved);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
-    hurt_cricket(&mut sim, 2);
+    hurt_cricket(&mut sim, 8);
     until(&mut sim, 2400, |world| trip_condition(world, "injury"));
     assert!(trip_condition(sim.world(), "turned_back"));
     assert!(!reported_return(sim.world()));
     assert!(trip_condition(room_with(MOOR, save(&mut sim)).world(), "injury"));
+}
+
+/// The party does not walk past the vermin of the mine: it fights the rats on
+/// its road and wakes the mine's boss, with Scout too far off to be in either
+/// fight. No member dies of it: a party goes home hurt.
+#[test]
+fn the_mine_party_fights_the_vermin_and_the_boss() {
+    use ambition_platformer2d::boss_encounter::BossConfig;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    let mut sim = fixed_60hz_room_sim(LANE);
+    sim.step(base());
+    set_hour(sim.world_mut(), 10.2);
+    sim.world_mut().insert_resource(DormantJourneyPace(240));
+    until(&mut sim, 90, |world| trip_condition(world, "preparing"));
+    set_hour(sim.world_mut(), 10.45);
+    until(&mut sim, 2600, |world| trip_condition(world, "outbound"));
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    crate::neighbor_prefetch_prepares_rooms::cross(
+        sim.app_mut(),
+        scout,
+        ambition_platformer2d::characters::control::PlayerSlot(0),
+        MINE,
+    );
+    // The health of each foe, by its placement, and of each member.
+    let health = |sim: &mut Platformer2dSimHarness, who: &str| -> Option<(i32, i32)> {
+        let world = sim.world_mut();
+        world
+            .query::<(&CharacterForm, &BodyHealth, Option<&BossConfig>)>()
+            .iter(world)
+            .find(|(form, ..)| form.id() == who)
+            .map(|(_, health, _)| (health.current(), health.max()))
+    };
+    let mut hurt = std::collections::BTreeSet::new();
+    let members = ["npc_hobford_duckworth", "npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_jean_claude"];
+    for _ in 0..9000 {
+        // Scout stays at the mouth of the mine, out of each fight.
+        sim.teleport_player((224.0, 168.0));
+        sim.step(base());
+        for foe in ["giant_rat", "plague_rat", "great_puppy_slug"] {
+            if health(&mut sim, foe).is_some_and(|(now, all)| now < all) {
+                hurt.insert(foe);
+            }
+        }
+        for member in members {
+            assert!(health(&mut sim, member).is_none_or(|(now, _)| now > 0), "{member} fell in the mine");
+        }
+        if hurt.contains("great_puppy_slug") && hurt.contains("giant_rat") {
+            break;
+        }
+    }
+    let world = sim.world_mut();
+    let places: Vec<_> = world
+        .query::<(&CharacterForm, &ambition_platformer2d::engine_core::BodyKinematics, &SimId)>()
+        .iter(world)
+        .filter(|(form, ..)| members.contains(&form.id()))
+        .map(|(form, kin, _)| (form.id().to_owned(), kin.pos))
+        .collect();
+    assert!(hurt.contains("giant_rat"), "the party hurts a rat: {hurt:?}, {places:?}");
+    assert!(hurt.contains("great_puppy_slug"), "the party hurts the slug: {hurt:?}, {places:?}");
 }
 
 #[test]
@@ -317,7 +383,7 @@ fn a_guard_weighs_the_request_and_returns_to_the_inn() {
 
     let duck = npc(scene.sim.app_mut(), "npc_hobford_duckworth");
     let knight = npc(scene.sim.app_mut(), "npc_fantasy_knight");
-    scene.sim.world_mut().get_mut::<BodyHealth>(duck).unwrap().damage(2);
+    scene.sim.world_mut().get_mut::<BodyHealth>(duck).unwrap().damage(5);
     // The only fit guard is on his way to his usual place in the inn.
     let at = scene.sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(duck).unwrap().pos;
     crate::alices_reading_reaches_bob::put_body_at(scene.sim.app_mut(), knight, at);

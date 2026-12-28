@@ -64,6 +64,8 @@ pub struct Expedition {
     pub prep_minutes: u16,
     pub prep_rows: BTreeMap<String, String>,
     pub site_rows: BTreeMap<String, String>,
+    /// The party fights the foes it meets in a dangerous room.
+    pub clears_the_road: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +111,9 @@ impl Member {
 // The first arrival starts the wait. The last arrival starts the pause.
 const RALLY_WAIT_MINUTES: u64 = 30;
 const RALLY_PAUSE_MINUTES: u64 = 3;
+/// Ticks for a member of a party that fights to mend one health at rest (2 s
+/// at 60 Hz), as a follower does. A multiple of the party's own pace.
+const MEND_TICKS: u64 = 120;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Commitment {
@@ -798,11 +803,14 @@ fn step(
             trip.deadline = minute + leg_minutes;
         }
     }
-    // Keep enough health to survive the same damage on the way home.
+    // Keep enough health to survive the same damage on the way home. A party
+    // that fights its way expects blows and mends between its fights: it goes
+    // home when a member has a quarter of their health left.
+    let fights = spec.is_some_and(|spec| spec.clears_the_road);
     let injury = party.iter().any(|(member, _, here)| {
         here.as_ref().is_some_and(|here| {
             let taken = here.damage.saturating_sub(member.damage);
-            taken > 0 && taken >= here.health
+            taken > 0 && if fights { here.health * 3 <= here.damage } else { taken >= here.health }
         })
     });
     let missing = party.iter().any(|(_, _, here)| here.is_none());
@@ -974,6 +982,7 @@ pub fn advance_expeditions(world: &mut World) {
     if tick.0 % 15 != 0 || clock.day == 0 || cycle.day_length_s <= 0.0 {
         return;
     }
+    let tick_now = tick.0;
     let day = clock.day;
     let hour = clock.hour(cycle);
     let minute = u64::from(day) * 1440 + (hour * 60.0) as u64;
@@ -1012,9 +1021,21 @@ pub fn advance_expeditions(world: &mut World) {
         return;
     };
     let live = live_bodies(world);
+    let mends = tick_now % MEND_TICKS == 0;
     for (name, mut trip, leg_minutes, site_minutes, spec) in active {
         step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes, spec.as_ref());
         trip.pace(world, &live, minute);
+        if trip.active() && trip.phase != Phase::Finishing && spec.as_ref().is_some_and(|spec| spec.clears_the_road) {
+            for member in &trip.party {
+                let Some(&body) = live.get(&SimId::from_snapshot(member.occurrence.clone())) else { continue };
+                ambition_platformer2d_actor::body::rally::keep_clearing_the_road(world, body);
+                if mends && !world.entity(body).contains::<Fighting>() {
+                    if let Some(mut health) = world.get_mut::<BodyHealth>(body).filter(|h| h.alive() && h.current() < h.max()) {
+                        health.heal(1);
+                    }
+                }
+            }
+        }
         let mut ledger = world.resource_mut::<LifeLedger>();
         if ledger.expeditions.0.get(&name) != Some(&trip) {
             ledger.expeditions.0.insert(name, trip);

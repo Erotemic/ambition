@@ -74,7 +74,7 @@ impl RoomSpec {
         }
         for spawn in &mut room.boss_spawns {
             spawn.id = named(&spawn.id);
-            let BossSpawnSpec { brain: _, present_when: _, wakes_after, wakes_when: _, fights_beside, arrives_in: _ } = &mut spawn.payload;
+            let BossSpawnSpec { brain: _, present_when: _, wakes_after, wakes_when: _, fights_beside, arrives_in: _, respawn: _ } = &mut spawn.payload;
             for other in [wakes_after, fights_beside].into_iter().flatten() {
                 *other = named(other);
             }

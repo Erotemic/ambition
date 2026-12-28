@@ -13,7 +13,7 @@
             default_action_set: "person_swipe",
             provoked_profile: Some("hobford_adventurer_defender"),
             // A body to provoke: the pool a provoked resident fights with.
-            max_health: Some(4),
+            max_health: Some(10),
             tags: ["developed", "intro", "hobford"],
             barks: (
                 idle: ["I nearly had the landing that time.", "My ankle's fine, Gordon.", "I'll practise outside later."],

@@ -23,4 +23,7 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 | --- | --- | --- |
 | Everywhere | Doors have no animation. Many are baked into the scene, and many have a door on top of a painted door. Start with Jean's house | Done 12-26. How doors work, the count, and two small leftovers: [doors](doors.md) |
 | Everywhere | Windows with a static picture in them. Done; see [painted windows](painted-windows.md) | art sub-agent, 12-26 |
-| Everywhere | Gaps where two pieces of one thing meet side by side (wall panels, shelves, building parts). Feet, things and walls on floors are done. Look in pictures, room by room | art sub-agent, 12-26 |
+| Everywhere | Gaps where two pieces of one thing meet. Most rooms were looked at on 12-27, one or two views each; the rows below are what is left | art sub-agent, 12-27 |
+| GNU-ton's orchard, vector well, works; `gravity_lab`, `wall_run`, `ceiling_cross` | A gravity zone is a flat colored rectangle with a hard edge. The engine draws it, not the map | |
+| `frontier_freight_tail` | The west rail edge (added 12-23 for the belt) arrives in the caboose: the edge has 32 units of floor, and the solid caboose (from 11-20) starts at x 32. A body from the belt arrives 16 units in the wall, and the generator stops on that error. It needs an open end platform on the caboose, art and collision together. Its car end still shows red rock | train agent |
+| `frontier_belt_east_dunes` | The rhyme signs have level feet on a sloped dune, so the uphill or downhill post does not touch it | |

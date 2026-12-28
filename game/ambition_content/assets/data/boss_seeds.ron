@@ -92,6 +92,7 @@
             "gallus_dynamite", // Marshal Gallus: three lit sticks lobbed to land round where you stand
             "car_leap", // A NEW CAR!: into a portal in the wall, up out of one in the floor under you
             "car_dive", // A NEW CAR!, enraged: into the wall, down out of a portal over you into one in the floor, out of the far wall
+            "slug_slam", // the Great Puppy Slug: it rears, and drops its front on the floor before it
             "sl_sweep", // the Supreme Leader: the sceptre wound back and swung through everything in front of him
             "barrow_brand",
             "barrow_sentence",
@@ -262,6 +263,7 @@
         telegraph: (min_s: 0.50, max_s: 1.50),
         active: (min_s: 0.35, max_s: 0.90),
         instances: [
+            "slug_spit", // the Great Puppy Slug: three globs lobbed to land round where you stand
             "mode_collapse_converge", // 12 shots, a 190px ring, closing inward
             "meatball_volley",        // the FSM: 3 (5 enraged) lobbed meatballs fanned at you; a ledge is an umbrella
             "mockingbird_missile", // the Mockingbird: a missile off its wingtip, at you
@@ -343,6 +345,7 @@
             "car_charge", // A NEW CAR!: wall to wall at full speed; it brakes at the far wall (the punish)
             "car_portal_jump", // A NEW CAR!: into a portal ahead, out of one in the air at the other wall, high or low
             "car_spring_charge", // A NEW CAR!, enraged: a charge that springs over you and lands spinning out
+            "slug_rush", // the Great Puppy Slug: it bunches up, then slides along the floor with its chin on it
             "reaper_transpose", // the Gram Reaper: it dissolves and re-forms past you, on your far side
         ],
         recipes: [

@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** nothing. What is left needs people: item 6, and a listen to the rain.
+**In hand:** nothing. Item 8 is open for an agent. Item 6 and a listen to the rain need people.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -28,6 +28,17 @@ with the 2.5D view; another build offers no instrument.
 7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** is built, with what it listed for later that
    the frames ask for: Gherkin goes in, a guest has the host's hour, and plants move in the wind. Nobody has
    played it or heard it yet. More climates come with the places that need them.
+
+8. **[The architecture review](../engine/architecture-review-2026-12-27.md#lane-b-scripts), lane B: what scripts cannot do.** (Jon, 2026-12-27.)
+   It is here because this queue has room. Each item has a plan with its steps, so follow the plan. Take these first, in order:
+   1. [Numbers that an effect changes](../engine/game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6), step 1 only. It fixes S142.
+   2. [Feedback in each phase](../engine/script-ports.md#1-feedback-in-each-phase-a-readable-refusal-a-reference-with-phases-r1-size-s).
+   3. [Ask a condition](../engine/game-rules-in-scripts.md#2-ask-a-condition-r2).
+   4. [A move calls a script](../engine/script-ports.md#2-a-move-calls-a-script-r3-size-m), then
+      [an enemy presses buttons and sees](../engine/script-ports.md#3-an-enemy-presses-buttons-and-sees-r4-size-m).
+   5. [`ui_theme`, `hud`, then `panels`](../engine/declared-panels-and-looks.md): a shop with no Rust.
+
+   The rest of the three plans follows in their own order.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

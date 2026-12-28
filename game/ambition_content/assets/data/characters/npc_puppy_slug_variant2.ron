@@ -4,6 +4,8 @@
             display_name: "Puppy Slug Variant2",
             manifest: "sprites/full/puppy_slug_variant2_spritesheet.ron",
             tier: MainHall,
+            // It dreams, as the puppy slug does.
+            dream_seed: Some(0.0),
             body_kind: Crawler,
             // Its MEASURED height under the ONE spawn box every level places it
             // with, authored 2026-08-28 (D129). This row had no default, so its

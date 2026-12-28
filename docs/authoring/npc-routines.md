@@ -191,6 +191,12 @@ the party turn back. Use `expedition.returned` for a completed trip and
 `expedition.turned_back` for an early return. An outcome such as
 `expedition.injury` can select a more specific return line.
 
+Set `clears_the_road: true` for a party that fights. In a room authored
+`dangerous`, each member with a fighting mind (`provoked_profile`) takes on
+the nearest foe that it can notice, and goes on with the journey after the
+fight. A blow in such a fight leaves the member at least one health. A boss
+that sleeps wakes for the party, as it does for a player.
+
 Set `leg_minutes` and `site_minutes` in game minutes. Give the party time
 to walk the whole route with the specified brain. Use `site_rows` to name
 the animation for a member who works or keeps watch at the site. A member

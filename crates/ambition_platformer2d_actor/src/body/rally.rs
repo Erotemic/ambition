@@ -511,3 +511,127 @@ pub fn rally_allies_to_the_fight(
         }
     }
 }
+
+/// Keep one body of a party that clears its road in the fight it should be in.
+/// Call it at the party's own pace, for each body that is out with it.
+///
+/// - A body with no fight, in a dangerous room, takes on the nearest foe of
+///   its side that it can notice (its fighting mind's `aggro_radius`). From
+///   there the fight is a rally: [`rally_allies_to_the_fight`] keeps it while
+///   the foe answers, and the body goes back to its journey after it.
+/// - While it fights, its own or a rally's fight, a blow leaves it at least
+///   one health ([`FightRole::Survivor`]): a party goes home hurt, and an
+///   outing does not kill a resident for good.
+///
+/// Answers the foe it took on this time.
+pub fn keep_clearing_the_road(world: &mut World, body: Entity) -> Option<Entity> {
+    use super::direction::{FightRole, Fighting};
+    let entity = world.get_entity(body).ok()?;
+    if entity.contains::<ambition_characters::control::DrivingParticipant>() || entity.contains::<OutOfPlay>() {
+        return None;
+    }
+    let aggression = entity.get::<ActorAggression>()?;
+    if !matches!(aggression.mode, AggressionMode::RetaliatesWhenHit { .. }) {
+        return None;
+    }
+    let feud = aggression.grudge.and_then(Grudge::body);
+    let rallied = entity.get::<BrainBinding>().is_some_and(BrainBinding::is_provoked);
+    let kept = entity.get::<Fighting>().map(|fight| (fight.role, fight.reply.is_some(), fight.foe.clone()));
+    let foe_id = feud.and_then(|foe| world.get::<SimId>(foe).cloned());
+    match (kept, foe_id.filter(|_| rallied)) {
+        // A scene's own fight.
+        (Some((role, reply, _)), _) if reply || role != FightRole::Survivor => return None,
+        (Some((.., foe)), Some(now)) if foe == now => return None,
+        (_, Some(foe)) => {
+            world.entity_mut(body).insert(Fighting { role: FightRole::Survivor, foe, reply: None });
+            return None;
+        }
+        // The rally is over, so its protection is.
+        (Some(_), None) => {
+            world.entity_mut(body).remove::<Fighting>();
+        }
+        (None, None) => {}
+    }
+    if rallied || feud.is_some() {
+        return None;
+    }
+
+    let entity = world.entity(body);
+    let health = entity.get::<BodyHealth>()?;
+    let busy = entity.contains::<super::errand::Errand>()
+        || entity.get::<super::visit::Visit>().is_some_and(|visit| {
+            visit.owner != super::visit::VisitOwner::Journey && visit.outcome == super::visit::VisitOutcome::Pending
+        })
+        || entity.get::<ambition_characters::actor::BodyCombat>().is_some_and(|combat| combat.is_knocked());
+    if busy || !health.alive() || !super::companion::fit(health)
+        || !entity.get::<ActorDisposition>()?.is_peaceful()
+        || !has_fighting_move(entity.get(), entity.get())
+        || !ambition_platformer2d_world::rooms::live_room_spec_of(world, body)?.metadata.dangerous
+    {
+        return None;
+    }
+    let policy = ambition_characters::prepared::session_cast(world).and_then(|cast| {
+        ambition_platformer2d_actor_spawn::brain_builders::authored_provoked_policy(
+            cast,
+            entity.get::<ambition_characters::actor::CharacterForm>()?.id(),
+        )
+    })?;
+    let relations = world.get_resource::<FactionRelations>()?.clone();
+    let (side, here) = (*entity.get::<ActorFaction>()?, entity.get::<BodyKinematics>()?.pos);
+    let room = live_room_of(entity.get(), entity.get())?;
+    let mut bodies = world.query::<(
+        Entity,
+        &SimId,
+        &ActorFaction,
+        &ActorDisposition,
+        &BodyKinematics,
+        (Option<&InRoomInstance>, Option<&LiveRoomInstance>),
+        (Option<&BodyHealth>, Has<OutOfPlay>, Option<&DepthPlane>),
+    )>();
+    let foe = bodies
+        .iter(world)
+        .filter(|(foe, _, faction, disposition, kin, (stamp, root), (health, out_of_play, plane))| {
+            *foe != body
+                && live_room_of(*stamp, *root) == Some(room)
+                && !disposition.is_peaceful()
+                && relations.fights_beside(side, **faction).is_some()
+                && !ambition_combat::util::body_is_untouchable(*health, *out_of_play, *plane)
+                && kin.pos.distance(here) <= policy.0.aggro_radius
+        })
+        .min_by(|a, b| a.4.pos.distance(here).total_cmp(&b.4.pos.distance(here)).then_with(|| a.1.cmp(b.1)))
+        .map(|(foe, id, ..)| (foe, id.clone()));
+    let (foe, foe_id) = foe?;
+    let until = world.get_resource::<ambition_time::SimTick>()?.0.saturating_add(WITNESSED_THREAT_TICKS);
+
+    let mut state: bevy::ecs::system::SystemState<(
+        Commands,
+        Query<(
+            &mut ActorAggression,
+            &mut ActorDisposition,
+            Option<&ambition_characters::brain::ActionSet>,
+            &ambition_combat::actor_tuning::ActorConfig,
+            &ambition_combat::components::ActorIdentity,
+            &ambition_platformer2d_core::BodyAbilities,
+        )>,
+    )> = bevy::ecs::system::SystemState::new(world);
+    {
+        let (mut commands, mut bodies) = state.get_mut(world).ok()?;
+        let (mut aggression, mut disposition, repertoire, config, identity, abilities) = bodies.get_mut(body).ok()?;
+        aggression.target = Some(foe);
+        aggression.grudge = Some(Grudge::Body(foe));
+        commands.entity(body).insert((
+            WitnessedThreat { until },
+            Fighting { role: FightRole::Survivor, foe: foe_id, reply: None },
+        ));
+        crate::body::actors::provoke_actor_in_place(
+            &mut commands,
+            body,
+            (config, identity, abilities.abilities),
+            &mut disposition,
+            repertoire,
+            Some(policy),
+        );
+    }
+    state.apply(world);
+    Some(foe)
+}

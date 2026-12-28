@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Zorlack 65536 at work: the same man in the same ceremonial garb,
+        // with a tie on top of it (Jon, 2026-12-27). His rooms there place this row; in a match it is one of
+        // his skins and fights with his moves.
+        "npc_ninja_shadow_oni_leader_business": (
+            display_name: "Mr. Zorlack",
+            manifest: "sprites/full/ninja_shadow_oni_leader_business_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(183.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(6),
+            attack_vfx: Some("ninja_shadow_oni_leader_strike_fx"),
+            tags: ["story", "variant", "smash_skin"],
+            form_of: Some("npc_ninja_shadow_oni_leader"),
+            barks: (
+                on_hit: ["That goes in the incident book.", "I have a meeting at ten."],
+            ),
+        ),
+    },
+)

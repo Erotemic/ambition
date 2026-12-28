@@ -135,6 +135,7 @@ with no top in sight. It is a landmark there and not a room yet.
 | `patent_troll` | Patent Troll | plaza | The bridge troll in a suit. He claims the road to Records with a rubber stamp. Refuse to pay and he fights (`patent_troll_litigant`). |
 | `npc_sybil` | Sybil | her office, top floor | The owner. Her look is design A of Jon's concept sheets (2026-12-26): full curls, gold rings, a violet top with one gold stripe. Drawn by the sprite tools' `experiments/sybil_chargen`. |
 | `npc_sybil_*` | by their jobs | all of Sybil & Associates | Ten associates, and the one in the tank. Each one is her in other clothes (`form_of: npc_sybil`). No one says so and nothing explains it. |
+| `npc_ninja_shadow_oni_leader_business` | Mr. Zorlack | Surprise Supplies, then Slop Solutions | He at work: all of his ceremonial garb, and a red tie on top of it (Jon, 2026-12-27). His sword is on his back. `form_of: npc_ninja_shadow_oni_leader`, drawn by the same module. |
 | `npc_business_janet` | Janet | Surprise Supplies | The office, and the birthdays. Zorlack's friend to be. |
 | `npc_business_rhea_ream` | Rhea Ream | Surprise Supplies | The owner. A first proposal: the story leaves the owner open. |
 | `npc_business_moira_volume` | Moira Volume | Slop Solutions | The regional manager. A first proposal. |

@@ -5,10 +5,10 @@
             death_traits: Some((mortality: Some(Beaten(at: 1)))),
             display_name: "Alice",
             cast: (importance: Primary, roles: {"story": ["ally"], "service": ["cartographer", "quest-giver"]}),
-            // The v2 look (chargen body, Jon 10-25); `alice` stays renderable
-            // in her lineage.
+            // The v3 look: drawn by hand, with a bo staff. `alice_v2` and `alice`
+            // stay renderable in her lineage.
             tumbles: true,
-            manifest: "sprites/full/alice_v2_spritesheet.ron",
+            manifest: "sprites/full/alice_v3_spritesheet.ron",
             portrait: None,
             tier: MainHall,
             body_kind: Standard,

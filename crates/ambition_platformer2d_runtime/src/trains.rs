@@ -341,12 +341,29 @@ pub fn stand_up_at_stops(
         if set.0.iter().all(|car| car.stands_up.is_none()) {
             continue;
         }
-        let ridden: Vec<bool> = set.0.iter()
-            .map(|car| car.stands_up.as_ref().is_some_and(|act| {
-                let group: Vec<_> = set.0.iter().filter(|other| other.id.starts_with(&act.group)).collect();
-                bodies.iter().filter(|(at, ..)| at.0 == *room)
-                    .any(|(_, kin, ground)| group.iter().any(|car| car.is_supporting_body(kin.aabb(), ground.on_ground, ae::Vec2::Y)))
-            }))
+        // Only a train that waits for its riders asks who stands on it.
+        let waits = |car: &&MovingPlatformState| car.stands_up.as_ref().is_some_and(|act| act.riders == FormRiders::Wait);
+        let asked = set.0.iter().any(|car| waits(&car));
+        let standing: Vec<ae::Aabb> =
+            bodies.iter().filter(|_| asked).filter(|(at, _, ground)| at.0 == *room && ground.on_ground).map(|(_, kin, _)| kin.aabb()).collect();
+        // The cars of one train share its group, so it is asked for once.
+        let mut groups: Vec<(&str, bool)> = Vec::new();
+        let ridden: Vec<bool> = set
+            .0
+            .iter()
+            .map(|car| {
+                let Some(act) = car.stands_up.as_ref().filter(|_| waits(&car)) else { return false };
+                if let Some((_, ridden)) = groups.iter().find(|(group, _)| *group == act.group) {
+                    return *ridden;
+                }
+                let ridden = set
+                    .0
+                    .iter()
+                    .filter(|other| other.id.starts_with(&act.group))
+                    .any(|other| standing.iter().any(|body| other.is_supporting_body(*body, true, ae::Vec2::Y)));
+                groups.push((&act.group, ridden));
+                ridden
+            })
             .collect();
         for (car, ridden) in set.0.iter_mut().zip(ridden) {
             car.stand_up_at_stop(ridden);

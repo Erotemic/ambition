@@ -38,8 +38,9 @@ GDScript is the reference for expressiveness. It is not a feature list.
 An author can observe bodies and objects, hear native facts, request actions and
 hear their results, create and retire objects, keep typed state, and change the
 world for other rooms. Rhai, WASM and linked Rust use the same contracts, so a
-prototype can move to another backend without a change to its content or its
-state meaning.
+Rhai prototype can move to another backend without a change to its content or its
+state meaning. The other way is not always open: 56 engine ports have no Rhai
+name ([R3](architecture-review-2026-12-27.md#r3--a-move-can-call-a-script)).
 
 ## How to add a capability
 
@@ -64,12 +65,14 @@ feel; do not change a product requirement to fit an evaluation.
 
 ## Open work
 
-No customer is selected. These gaps are known:
+The ordered work, with a design for each step, is
+[lane B of the architecture review](architecture-review-2026-12-27.md#lane-b-scripts).
+These gaps are known and are not in it, or only in part:
 
-1. **Presentation.** `sound`, `effect`, `play_cutscene` and `held_ray` work.
-   Drawn rows, the camera, the HUD and other presentation paths are not Rhai
-   contracts. Add a typed contract for a real customer. Do not expose a general
-   rendering or UI mutation API.
+1. **Presentation.** `sound`, `effect`, `play_cutscene`, `held_ray`, `drawn_row`,
+   `camera_policy` and `camera_intent` work, but not each one in each phase (R1).
+   The HUD, screens and new looks are not Rhai contracts (R5, R8, R10). Do not
+   expose a general rendering or UI mutation API.
 2. **Births of placed objects.** A script cannot subscribe to the birth of an
    object that the room places, because its reference does not exist before the
    birth. This needs a new source kind (the room, or a placement locator). A

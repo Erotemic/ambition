@@ -97,13 +97,14 @@ def start(rid, x, floor):
     return entity("PlayerStart", x - 14, floor - 46, 28, 46, name=f"{rid}_spawn")
 
 
-def resident(character, dialogue, x, floor, brain="stand_still", w=32, h=64, present_when=None, id=None):
+def resident(character, dialogue, x, floor, brain="stand_still", w=32, h=64, present_when=None, id=None, facing=None):
     """A resident who stands at `x` on `floor` and talks: `dialogue` is the
     Yarn node. With `present_when` (a world-flag condition, such as
     `world.flag_set a and not world.flag_set b`), the resident is in the room
     only while it is true. `id` is for a scene that names this one body among
-    others of its character."""
-    fields = {key: value for key, value in (("present_when", present_when), ("id", id)) if value}
+    others of its character. `facing` ("Left" or "Right", the default) is where
+    the resident looks when nothing else turns them."""
+    fields = {key: value for key, value in (("present_when", present_when), ("id", id), ("facing", facing)) if value}
     return entity("NpcSpawn", x - w // 2, floor - h, w, h, character_id=character, prompt="Talk",
                   dialogue_id=dialogue, brain_override=brain, **fields)
 

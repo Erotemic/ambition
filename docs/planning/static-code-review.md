@@ -35,7 +35,6 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | S139 | low, authors | To select a camera zone with a zoom below 1 changes it | 93% |
 | S140 | low, authors | No camera zone of `frontier_belt` can be saved from the room editor | 93% |
 | S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
-| S142 | low | Gate sickness does not slow Alice or Bob: they only look ill | 88% |
 
 ### S122. The Siding line's locomotive does not whistle when it leaves Halfway Siding
 
@@ -248,17 +247,6 @@ authored value is lost. **Fix:** `.clamp_existing_to_range(false)`.
 
 A run `...-r2-1` also matches `...-r2-10`, which sorts last. So `--compare NAME=1,10` or `0.5,0.55` shows two values as nearly equal. A run that failed is hidden in the same way.
 **Fix:** use the exact directory `desktop-{name}`, with or without its time stamp.
-
-### S142. Gate sickness does not slow Alice or Bob
-
-**Where:** `sicken_gate_travelers` (`game/ambition_content/src/gate_sickness.rs`) grants `TopSpeed` and `GroundAccel` at 0.55 for 60 s.
-Only `params_under` (`crates/ambition_platformer2d_core/src/movement/model.rs`) reads those two, and only for a surface-momentum body.
-
-Neither row (`npc_alice.ron`, `npc_bob.ron`) states momentum parameters, so `motion_model_spec` gives each an axis-swept body. They get the
-pale look and walk at full speed. No other reader of the two attributes was found. Found in the architecture review; read, not run.
-**Test:** send an axis-swept body with a row in `gate_sickness` out of a gate and measure its run speed in the next second.
-**Fix:** let the two attributes act on an axis-swept body: step 1 of
-[numbers that an effect changes](engine/game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6).
 
 ## Structure
 

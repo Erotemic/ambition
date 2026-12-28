@@ -94,6 +94,41 @@ fn the_shared_step_applies_and_clears_the_axis_slow() {
     }
 }
 
+/// An effect acts on an ordinary walker, and its end gives the authored
+/// numbers back. A speed that inherits (`0.0`) stays so.
+#[test]
+fn an_effect_slows_an_axis_swept_body_until_it_ends() {
+    use ae::effects::{EffectSource, NumericAttribute, NumericOp};
+    let mut body = body_travelling();
+    let mut combat = BodyCombat::default();
+    let tuning = ae::MovementTuning { walk_speed: 100.0, max_air_speed: 0.0, ..Default::default() };
+    let base = tuning.axis_swept_params();
+    let mut slowed = base;
+    slowed.locomotion.max_run_speed *= 0.5;
+    slowed.locomotion.walk_speed *= 0.5;
+    slowed.locomotion.initial_dash_speed *= 0.5;
+    slowed.locomotion.run_accel *= 0.25;
+    slowed.locomotion.ground_friction += 10.0;
+
+    body.effects.grant(
+        EffectSource::named("test.sick"),
+        &[
+            (NumericAttribute::TopSpeed, NumericOp::Mul(0.5)),
+            (NumericAttribute::GroundAccel, NumericOp::Mul(0.25)),
+            (NumericAttribute::GroundFriction, NumericOp::Add(10.0)),
+        ],
+        DT * 0.5,
+    );
+    for expected in [slowed, base] {
+        stepped(&mut body, &mut combat, tuning, ae::InputState::default());
+        let (model, _) = body.parts();
+        let ae::MotionModel::AxisSwept(axis) = model else {
+            panic!("fixture requires axis-swept movement");
+        };
+        assert_eq!(axis.params, expected);
+    }
+}
+
 /// The same step, with the tuning and the input named — for SDI, which is a
 /// property of both.
 fn stepped(

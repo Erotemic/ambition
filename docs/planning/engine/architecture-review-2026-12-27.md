@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R1, R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R1, R2 and the fix of S142: each is S and useful alone |
+| **B. Scripts** | [Script ports](script-ports.md) (R1, R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R1 and R2: each is S and useful alone |
 | **C. Composition** | [Held items](held-items-as-data.md) (C1), [object templates](object-templates.md) (C4); C2, C3 and C5 have their steps here | C1, the clearest single defect |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | `game_look`: today one hosted game can change the look of another |
 
@@ -233,12 +233,10 @@ Rhai script (text) cannot meet, and 15 Smash specials are Rust.
 
 ### R6 — numbers that an effect can change
 
-**Now (97%; the fault below 88%).** `NumericAttribute` has six values. `TopSpeed` and `GroundAccel` change only a surface-momentum body
-(`params_under`, `crates/ambition_platformer2d_core/src/movement/model.rs`). An ordinary axis-swept body does not read them, so gate sickness
-gives Alice its look and not its slow walk ([S142](../static-code-review.md)). No port grants a modifier.
+**Now.** `NumericAttribute` has six values, and those of the ground act on each walking body. No port grants a modifier.
 
-**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6). Its step 1 fixes S142 and can go first.
-**Done when** Alice walks at 0.55 of her speed for 60 s, and a Rhai pickup gives five seconds of speed. **Size** S to M.
+**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6).
+**Done when** a Rhai pickup gives five seconds of speed. **Size** S.
 
 ### R7 — a game has its own table and its own rules
 

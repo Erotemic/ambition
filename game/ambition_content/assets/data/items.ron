@@ -503,6 +503,22 @@
         held_item_id: Some("clapperboard"),
         icon: Some("sprites/full/clapperboard_spritesheet.png"),
     ),
+    (
+        id: "gateanalyzer",
+        display_name: "Gate Analyzer",
+        description: "It shows what a gate is doing, and what it did before.",
+        category: Held,
+        held_item_id: Some("gate_analyzer"),
+        icon: Some("sprites/full/gate_analyzer_spritesheet.png"),
+    ),
+    (
+        id: "manifestfolio",
+        display_name: "The Manifest",
+        description: "The register of everybody who may travel. The tabs are for everybody who may not.",
+        category: Held,
+        held_item_id: Some("manifest_folio"),
+        icon: Some("sprites/full/manifest_folio_spritesheet.png"),
+    ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
     (

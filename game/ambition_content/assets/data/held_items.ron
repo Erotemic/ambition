@@ -230,6 +230,8 @@
     "punched_roll": (use_behavior: Keep),
     "mirror_notebook": (use_behavior: Keep),
     "cathedral_model": (use_behavior: Keep),
+    "gate_analyzer": (use_behavior: Keep),
+    "manifest_folio": (use_behavior: Keep),
     "toy_satellite": (use_behavior: Keep),
     "shepherds_crook": (use_behavior: Keep),
     "typed_page": (use_behavior: Keep),

@@ -53,6 +53,8 @@
     "typed_page": (path: "sprites/full/typed_page_spritesheet.png", size: (15.5, 33.0), grip: Some(0.188)),
     "film_camera": (path: "sprites/full/film_camera_spritesheet.png", size: (31.5, 40.7), grip: Some(0.369)),
     "clapperboard": (path: "sprites/full/clapperboard_spritesheet.png", size: (17.9, 50.4), grip: Some(0.027)),
+    "gate_analyzer": (path: "sprites/full/gate_analyzer_spritesheet.png", size: (24.2, 31.0), grip: Some(0.240)),
+    "manifest_folio": (path: "sprites/full/manifest_folio_spritesheet.png", size: (19.9, 32.0), grip: Some(0.171)),
     "cathedral_model": (path: "sprites/full/cathedral_model_spritesheet.png", size: (21.3, 44.6), grip: Some(0.250)),
     // The hat of the mayor of Mara Town, on its way from one head to the next.
     "mayor_top_hat": (path: "sprites/full/mayor_top_hat_in_hand_spritesheet.png", size: (19.3, 25.1), grip: Some(0.156)),

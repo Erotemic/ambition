@@ -11,6 +11,8 @@ description = "The windowed-HOST face (decomposition E5 step 5): a `PlatformerHo
 ambition_dialog = { path = "../ambition_dialog", features = ["input"], optional = true }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_input = { path = "../ambition_input" }
+# `ShellEvent::ExitRequested`: the host ends the process.
+ambition_game_shell = { path = "../ambition_game_shell", default-features = false }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 # The live camera state (eased view, shake, finishing zoom) and its systems.
 ambition_camera_presentation = { path = "../ambition_camera_presentation" }

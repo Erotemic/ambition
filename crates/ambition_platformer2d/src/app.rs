@@ -33,7 +33,7 @@ pub use ambition_platformer2d_runtime::profile;
 /// `crate::prelude`.
 pub mod prelude {
     pub use super::{
-        host_status, AssetSource, CompositionError, Display, GameModule, HostStatus, ModuleDraft,
+        host_status, AssetSource, CompositionError, Display, GameDefaults, GameModule, HostStatus, ModuleDraft,
         ModuleManifest, PlatformerApp, SessionMode, StartAt, EMPTY_CHARACTER_ROSTER_RON,
         MINIMAL_CHARACTER_ROSTER_RON,
     };
@@ -231,6 +231,40 @@ impl ModuleManifest {
 /// own types is the API being wrong, not the caller.
 type CapabilityInstaller = Box<dyn FnOnce(&mut App) + Send + 'static>;
 
+/// What a game says about its keys and buttons.
+#[cfg(feature = "input")]
+enum Controls {
+    Bindings(ambition_input::BindingDefaults),
+    /// The game makes its own input.
+    DeclaredNone,
+}
+
+/// What a game gets when it says nothing: the standard keys, and the parts of a
+/// window that each game wants. A module of defaults states one
+/// ([`ModuleDraft::defaults`]), and what the game states itself wins.
+#[derive(Default)]
+pub struct GameDefaults {
+    #[cfg(feature = "input")]
+    controls: Option<ambition_input::BindingDefaults>,
+    windowed: Vec<CapabilityInstaller>,
+}
+
+impl GameDefaults {
+    #[cfg(feature = "input")]
+    pub fn controls(mut self, controls: ambition_input::BindingDefaults) -> Self {
+        self.controls = Some(controls);
+        self
+    }
+
+    /// Plugins for a windowed face. A headless composition installs none.
+    pub fn windowed_plugins<M>(mut self, plugins: impl Plugins<M> + Send + 'static) -> Self {
+        self.windowed.push(Box::new(move |app: &mut App| {
+            app.add_plugins(plugins);
+        }));
+        self
+    }
+}
+
 /// A character roster with nothing in it.
 ///
 /// A value obtainable only by brute-forcing diagnostics is a value the engine knows and would not
@@ -334,6 +368,11 @@ pub struct ModuleDraft {
     /// Which experience subsequent calls apply to.
     current: Option<usize>,
     capabilities: Vec<CapabilityInstaller>,
+    /// The keys that the game states, with the module that stated them.
+    #[cfg(feature = "input")]
+    controls: Option<(String, Controls)>,
+    /// What the game gets where it states nothing, with the module of it.
+    defaults: Option<(String, GameDefaults)>,
     conflicts: Vec<String>,
     /// Each content pack a module ships, with the module that declared it.
     #[cfg(feature = "content_pack")]
@@ -462,6 +501,41 @@ impl ModuleDraft {
         self.on_current("playable content", move |e| {
             e.definition = Some(definition);
         })
+    }
+
+    /// Declare the keys and buttons of this game. They belong to the
+    /// composition: a player has one set of them.
+    #[cfg(feature = "input")]
+    pub fn controls(&mut self, controls: ambition_input::BindingDefaults) -> &mut Self {
+        self.state_controls(Controls::Bindings(controls))
+    }
+
+    /// Declare, explicitly, that the engine binds no key and no button: the
+    /// game makes its own input.
+    #[cfg(feature = "input")]
+    pub fn no_controls(&mut self) -> &mut Self {
+        self.state_controls(Controls::DeclaredNone)
+    }
+
+    #[cfg(feature = "input")]
+    fn state_controls(&mut self, controls: Controls) -> &mut Self {
+        let owner = self.defining.clone();
+        match &self.controls {
+            Some((first, _)) => self.conflicts.push(format!("both `{first}` and `{owner}` state the controls of this game; a game has one set")),
+            None => self.controls = Some((owner, controls)),
+        }
+        self
+    }
+
+    /// State what a game gets where it says nothing. The order of the mounts
+    /// does not matter.
+    pub fn defaults(&mut self, defaults: GameDefaults) -> &mut Self {
+        let owner = self.defining.clone();
+        match &self.defaults {
+            Some((first, _)) => self.conflicts.push(format!("both `{first}` and `{owner}` state the defaults of this game; mount one of them")),
+            None => self.defaults = Some((owner, defaults)),
+        }
+        self
     }
 
     /// Declare a capability. Installed by the engine, in its own order.
@@ -853,9 +927,10 @@ impl PlatformerApp {
             game_assets,
             start_at,
             manifests,
-            draft,
+            mut draft,
             profile,
         } = self;
+        let defaults = draft.defaults.take().map(|(_, defaults)| defaults).unwrap_or_default();
 
         let sources: Vec<AssetSource> = manifests
             .into_iter()
@@ -899,6 +974,18 @@ impl PlatformerApp {
                 ));
             }
         }
+        // A window with no key and no button looks like a game that hangs.
+        #[cfg(feature = "input")]
+        let controls = match (draft.controls.take().map(|(_, controls)| controls), defaults.controls) {
+            (Some(Controls::Bindings(stated)), _) | (None, Some(stated)) => Some(stated),
+            (Some(Controls::DeclaredNone), _) => None,
+            (None, None) => {
+                if matches!(face, Face::Windowed { display: Display::Window, .. }) {
+                    problems.push("no controls: mount `ambition_standard_game::StandardGame`, or say `controls(..)` or `no_controls()`".into());
+                }
+                None
+            }
+        };
         let prepares_art = matches!(face, Face::Windowed { .. }) || game_assets;
         debug_assert!(
             !matches!(face, Face::Windowed { display, .. } if display.has_backend() && !prepares_art),
@@ -1062,6 +1149,11 @@ impl PlatformerApp {
                     });
                 }
             }
+        }
+
+        #[cfg(feature = "input")]
+        if let Some(controls) = controls {
+            app.insert_resource(controls);
         }
 
         // ── Rule 5 ── engine, then host, then shell.
@@ -1300,6 +1392,14 @@ impl PlatformerApp {
             }
             if windowed {
                 app.add_plugins(crate::presentation::PlatformerPresentationPlugin);
+                // F1 shows the boxes, while the author makes the game.
+                #[cfg(debug_assertions)]
+                if !app.is_plugin_added::<crate::render::rendering::debug_viz::DebugVizPlugin>() {
+                    app.add_plugins(crate::render::rendering::debug_viz::DebugVizPlugin::default());
+                }
+                for install in defaults.windowed {
+                    install(app);
+                }
             }
         }
 
@@ -1350,6 +1450,21 @@ impl PlatformerApp {
         self
     }
 
+    /// Compose a supported profile: the engine installs none of the
+    /// capabilities it omits, and a content pack a module declares
+    /// ([`ModuleDraft::content_pack`]) is admitted against the schemas of what
+    /// is installed. A pack that needs an omitted capability refuses the
+    /// composition (Q146: content that needs a capability the composition
+    /// lacks is refused, not left inert).
+    ///
+    /// Only the named profiles (`app::profile::SUPPORTED_PROFILES`) are
+    /// offered: each is stepped by a test, and an arbitrary set of omissions is
+    /// not.
+    pub fn profile(mut self, profile: profile::EngineProfile) -> Self {
+        self.profile = Some(profile);
+        self
+    }
+
     /// Compose this host for rollback, seating `participants` local
     /// players.
     ///
@@ -1372,21 +1487,6 @@ impl PlatformerApp {
     /// A public API that reports a topology the running session does not have is worse than one
     /// that refuses, so this refuses.
     #[cfg(feature = "rollback")]
-    /// Compose a supported profile: the engine installs none of the
-    /// capabilities it omits, and a content pack a module declares
-    /// ([`ModuleDraft::content_pack`]) is admitted against the schemas of what
-    /// is installed. A pack that needs an omitted capability refuses the
-    /// composition (Q146: content that needs a capability the composition
-    /// lacks is refused, not left inert).
-    ///
-    /// Only the named profiles (`app::profile::SUPPORTED_PROFILES`) are
-    /// offered: each is stepped by a test, and an arbitrary set of omissions is
-    /// not.
-    pub fn profile(mut self, profile: profile::EngineProfile) -> Self {
-        self.profile = Some(profile);
-        self
-    }
-
     pub fn rollback(mut self, participants: usize) -> Self {
         let seats = crate::characters::control::SlotControls::MAX_SLOTS;
         if participants == 0 || participants > seats {
@@ -1804,6 +1904,39 @@ mod tests {
                 .launcher_route("home")
                 .gameplay_route("first/play");
         }
+    }
+
+    /// A window that no key can move is refused, and the refusal names the ways out.
+    #[cfg(all(feature = "input", feature = "ambition_render", feature = "rollback"))]
+    #[test]
+    fn a_window_with_no_controls_is_refused_and_a_game_can_state_them() {
+        struct Says(fn(&mut ModuleDraft));
+        impl GameModule for Says {
+            fn manifest(&self) -> ModuleManifest {
+                ModuleManifest::new("says")
+            }
+            fn define(&self, module: &mut ModuleDraft) {
+                (self.0)(module);
+            }
+        }
+        let asks = |app: PlatformerApp| match app.mount(FirstGame).try_build() {
+            Err(error) if error.stage == CompositionStage::Declaration => error.to_string(),
+            _ => String::new(),
+        };
+        let refused = asks(PlatformerApp::windowed("mute"));
+        assert!(refused.contains("no controls") && refused.contains("StandardGame") && refused.contains("no_controls()"), "{refused}");
+        // Each of these has another problem, so nothing opens a window here.
+        let broken = |says: fn(&mut ModuleDraft)| asks(PlatformerApp::windowed("broken").rollback(0).mount(Says(says)));
+        for says in [
+            (|m: &mut ModuleDraft| { m.no_controls(); }) as fn(&mut ModuleDraft),
+            |m| { m.controls(Default::default()); },
+            |m| { m.defaults(GameDefaults::default().controls(Default::default())); },
+        ] {
+            let error = broken(says);
+            assert!(!error.is_empty() && !error.contains("no controls"), "{error}");
+        }
+        let twice = broken(|m| { m.no_controls().controls(Default::default()); });
+        assert!(twice.contains("state the controls"), "{twice}");
     }
 
     /// The hazard, as a module: it routes without ever naming an experience.

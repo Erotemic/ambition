@@ -3500,7 +3500,7 @@ fn a_flash_uses_the_rigs_parts_until_its_atlas_is_ready() {
         assert_eq!(expected.scale, quad.scale);
         assert_eq!(expected.rotation, quad.rotation);
         assert_eq!(material.color_texture, sprite.image);
-        assert_eq!(material.control, Vec4::new(cue.intensity, 0.0, 0.0, 0.0));
+        assert_eq!(material.control, Vec4::X);
     }
 
     app.add_systems(

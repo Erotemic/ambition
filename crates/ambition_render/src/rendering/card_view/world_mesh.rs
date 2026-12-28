@@ -8,7 +8,7 @@ use bevy::app::AppLabel;
 use bevy::asset::AssetEventSystems;
 use bevy::camera::visibility::{NoFrustumCulling, RenderLayers, VisibilitySystems};
 use bevy::ecs::system::{SystemParam, SystemParamItem};
-use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::mesh::{MeshTag, MeshVertexBufferLayoutRef};
 use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin};
 use bevy::prelude::*;
 use bevy::render::erased_render_asset::prepare_erased_assets;
@@ -286,6 +286,10 @@ impl<M: Material2d> AsBindGroup for CardMaterial<M> {
 }
 
 impl<M: CardMaterialSource> Material for CardMaterial<M> {
+    fn vertex_shader() -> ShaderRef {
+        M::vertex_shader()
+    }
+
     fn fragment_shader() -> ShaderRef {
         M::fragment_shader()
     }
@@ -308,6 +312,7 @@ impl<M: CardMaterialSource> Material for CardMaterial<M> {
         _layout: &MeshVertexBufferLayoutRef,
         _key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
+        descriptor.vertex.shader_defs.push("AMBITION_CARD_MESH".into());
         if let Some(fragment) = &mut descriptor.fragment {
             fragment.shader_defs.push("AMBITION_CARD_MESH".into());
             if let Some(blend) = M::card_blend() {
@@ -334,6 +339,7 @@ struct MeshProducts<'w, 's, M: Material> {
             &'static mut Transform,
             &'static mut GlobalTransform,
             &'static mut CardPaintDepth,
+            &'static mut MeshTag,
         ),
         With<CardWorldMesh>,
     >,
@@ -348,6 +354,7 @@ impl<M: Material> MeshProducts<'_, '_, M> {
         transform: &GlobalTransform,
         skip_culling: bool,
         depth: CardDepth,
+        tag: MeshTag,
     ) {
         // Keep the affine transform of a rotated part under a scaled parent.
         let mut matrix = transform.to_matrix();
@@ -355,7 +362,7 @@ impl<M: Material> MeshProducts<'_, '_, M> {
         let global = GlobalTransform::from(matrix);
         let place = global.compute_transform();
         if let Some(&entity) = self.retained.get(&source) {
-            if let Ok((mut drawn_mesh, mut drawn_material, mut transform, mut drawn_global, mut order)) = self.meshes.get_mut(entity) {
+            if let Ok((mut drawn_mesh, mut drawn_material, mut transform, mut drawn_global, mut order, mut drawn_tag)) = self.meshes.get_mut(entity) {
                 if drawn_mesh.0 != *mesh {
                     drawn_mesh.0 = mesh.clone();
                 }
@@ -365,6 +372,7 @@ impl<M: Material> MeshProducts<'_, '_, M> {
                 transform.set_if_neq(place);
                 drawn_global.set_if_neq(global);
                 order.set_if_neq(depth.paint);
+                drawn_tag.set_if_neq(tag);
                 return;
             }
         }
@@ -378,6 +386,7 @@ impl<M: Material> MeshProducts<'_, '_, M> {
                 place,
                 global,
                 depth.paint,
+                tag,
                 InheritedVisibility::VISIBLE,
                 RenderLayers::none(),
                 Name::new("Card world mesh"),
@@ -470,7 +479,7 @@ fn realize_color_meshes(
         } else {
             depths.scenery(global.translation().z, rooms.of(source))
         };
-        products.show(source, &draw.mesh, card, global, skip_culling, depth);
+        products.show(source, &draw.mesh, card, global, skip_culling, depth, MeshTag::default());
     }
     by_material.retain(|id, _| used.contains(id));
 }
@@ -517,6 +526,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
             Has<NoFrustumCulling>,
             Option<&PresentationOf>,
             Option<&BodyPartSurface>,
+            Option<&MeshTag>,
         ),
         Without<CardWorldMesh>,
     >,
@@ -548,12 +558,12 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
         .reconcile(&mut products.commands, |entity| {
             sources
                 .get(*entity)
-                .is_ok_and(|(_, draw, _, _, visible, _, _, subject, part)| {
+                .is_ok_and(|(_, draw, _, _, visible, _, _, subject, part, _)| {
                     visible.get() && in_view(&draw.material, subject, part).is_some()
                 })
         });
     used.clear();
-    for (source, prepared, local, global, visible, terrain, skip_culling, subject, part) in &sources {
+    for (source, prepared, local, global, visible, terrain, skip_culling, subject, part, tag) in &sources {
         if !visible.get() {
             continue;
         }
@@ -614,7 +624,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
                 depth.paint = paint;
             }
         }
-        products.show(source, &prepared.mesh, card, global, skip_culling, depth);
+        products.show(source, &prepared.mesh, card, global, skip_culling, depth, tag.cloned().unwrap_or_default());
     }
     by_material.retain(|id, _| used.contains(id));
 }

@@ -11,7 +11,8 @@ directions: documented methods must exist, and public methods must be documented
 
 | Method | What it does |
 |---|---|
-| `windowed(title)` | a game that opens a window |
+| `for_game()` | a window with the title of the first mounted game |
+| `windowed(title)` | a window with a title of your own, for a host of several games |
 | `headless()` | no display; one `update()` is one sim tick |
 | `without_gpu()` | full render graph, no wgpu backend — for CI and display-less boxes |
 | `offscreen()` | full render graph on a real backend, no window — so no `winit` and no app runner, and the caller steps the app itself |
@@ -27,18 +28,26 @@ directions: documented methods must exist, and public methods must be documented
 
 ## `ModuleDraft` — what a module declares
 
-Call `experience(id)` first; everything after it attaches to that experience. A
-composition may hold several, keyed by id.
+Call `game(description)` first; everything after it attaches to that game. A
+composition may hold several, keyed by id. A module whose own capability
+registers the route says `experience(id)`, `launcher_route(..)` and
+`gameplay_route(..)` instead.
 
 | Method | Required? |
 |---|---|
-| `experience(id)` | yes — the first call for each experience |
-| `gameplay_route(route)` | yes, per experience |
-| `launcher_route(route)` | yes, on the FIRST experience (the host's home) |
+| `game(description)` | yes, the first call for each game |
+| `rooms(rooms)` | yes |
+| `links(links)` | the doors: `RoomLink::both_ways((room, zone), (room, zone))` and `one_way` |
+| `experience(id)` | only without `game`: the first call for each experience |
+| `gameplay_route(route)` | only without `game`: per experience |
+| `launcher_route(route)` | only without `game`: on the FIRST experience (the host's home) |
 | `characters(ron)` / `no_characters()` | yes if the composition prepares art |
 | `no_audio()` | yes, unless `StandardGame` is mounted, or the game states `sounds(..)`, `music(..)` or a pack with audio |
-| `playable(label, description, starting_character, starting_room, rooms)` | this is what registers the gameplay route |
-| `room(metadata)` | optional — picks block/biome art at `Startup` |
+| `controls(bindings)` / `no_controls()` | a window needs one of them, or `StandardGame`: the keys and buttons, or your own input |
+| `defaults(defaults)` | for a module of defaults such as `StandardGame`: what a game gets where it states nothing |
+| `sounds(registry)` / `music(registry)` | optional: the game's own; `StandardGame` gives the cues that it does not state |
+| `room(metadata)` | only without `game` — picks block/biome art at `Startup` |
+| `hud(declaration)` | optional: the readouts of this game; `StandardGame` shows health, and coins once there are some. An empty declaration is no HUD |
 | `capability(plugin)` | optional — a Bevy plugin the engine installs in its own order |
 | `domain(plugin)` | optional — a plugin that declares its own rollback rows (`DomainDeclaration`); the engine installs it and declares the rows with each registrar the composition has |
 | `content_domain(plugin)` | optional (feature `content_pack`) — a domain whose tuning is authored content (`ContentDomain`); the module's packs are admitted against the schemas it names, and it receives what they prepared before it installs |

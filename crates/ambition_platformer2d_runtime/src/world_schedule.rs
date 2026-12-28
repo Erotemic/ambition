@@ -130,7 +130,7 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
                         ambition_platformer2d_items::costumes::dress_participants,
                     )
                         .chain()
-                        .run_if(bevy::prelude::resource_exists::<ambition_platformer2d_items::costumes::ParticipantCostumes>),
+                        .run_if(bevy::prelude::resource_exists::<ambition_items::OwnedItems>),
                     (
                         ambition_held_items::apply_hand_requests.run_if(
                             ambition_platformer2d_core::a_message_waits::<ambition_items::ItemEquipRequested>
@@ -466,6 +466,9 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
         // The restore's acceptance pins the owned rows into the ledger it
         // restores, and its admission takes the dying participant out.
         app.init_resource::<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>();
+        // The domain below rewinds this record in every game, so it is there
+        // also in a game that leaves the costumes out.
+        app.init_resource::<ambition_platformer2d_items::costumes::ParticipantCostumes>();
         // The next session's file is its baseline.
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<ambition_platformer2d_items::PickupsDomain>(app);
         // The save flags and switches rooms that rewind alone wrote, held

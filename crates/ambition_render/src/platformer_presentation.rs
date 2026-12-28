@@ -319,6 +319,7 @@ impl Plugin for PlatformerPresentationPlugin {
         app.add_plugins((
             PresentationVisualAnimationPlugin,
             PlayerVisualSchedulePlugin,
+            crate::cutscene::CutsceneUiPlugin,
         ));
     }
 }

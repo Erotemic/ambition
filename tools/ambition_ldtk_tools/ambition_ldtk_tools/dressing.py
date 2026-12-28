@@ -6,7 +6,8 @@
     dress show    --room R                              the room's current revision and history
 
 The web editor and agents send the same operations (`OPS.json` is a list;
-positions, offsets and rects are room pixels, y down, from the room's top-left;
+positions, offsets and rects are room pixels, y down, from the room's top-left,
+also when the room is an area of several levels (`areas`);
 a card edit changes the room's recipe and so re-dresses every room it dresses):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
@@ -29,7 +30,8 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe;
      `kind` is accepted for `target`, and without `id` it is named `<art>-<n>`)
     {"op": "remove_card", "id": "bush-9"}                                 (from the recipe: every room it dresses)
-    {"op": "hide_card", "id": "bush-9"}     (this room only: its row's `exclude_ids`; the recipe is untouched)
+    {"op": "hide_card", "id": "bush-9"}     (this room only: its row's `exclude_ids`; the recipe is untouched;
+     "at": [x, y], its middle, says which one in a room of several levels)
     {"op": "show_card", "id": "bush-9"}     (undo a hide_card)
     {"op": "backdrop", "sky_depth": 2600, "sky_center_y": 200}           (the room's backdrop row)
     {"op": "annotate", "kind": "fantasy_grave_niche", "why": "masonry niche"}   (its straight edges are its own shape, not a cut)
@@ -59,7 +61,7 @@ import time
 from contextlib import ExitStack
 from pathlib import Path
 
-from . import room_model, scenery, scenery_edges, scenery_view
+from . import areas, room_model, scenery, scenery_edges, scenery_view
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
 from .ldtk.paths import default_worlds_dir
@@ -398,9 +400,9 @@ def prepare(room: str, ops: list[dict]) -> dict:
     layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
     if layout_ops:
         lines.extend(_layout(room, world, project_of(world), layout_ops, stage, touched_props))
-    for other, pair_op in pairs:
-        other_world = find_world(other)
-        [pair_op] = resolve_targets(_level(project_of(other_world), other), [pair_op])
+    for area, pair_op in pairs:
+        other_world = areas.world_of(area)
+        other, pair_op = _pair_in(project_of(other_world), area, pair_op)
         lines.append(f"move_exit: its pair {pair_op['iid']} in {other} moves with it")
         lines.extend(_layout(other, other_world, project_of(other_world), [pair_op], stage, touched_props))
     backdrops_real = scenery.BACKDROPS
@@ -422,6 +424,21 @@ def prepare(room: str, ops: list[dict]) -> dict:
             "before": before_level, "after": after_level, "touched_cards": sorted(touched_cards),
             "touched_props": sorted(touched_props)}
 
+
+
+def _pair_in(project: dict, area: str, op: dict) -> tuple[str, dict]:
+    """The level of `area` that has the pair of an exit, and its move there."""
+    levels = areas.levels_in(project, area)
+    if not levels:
+        raise SystemExit(f"move_exit: no room {area!r} holds its pair")
+    # An exit stays in its level: it moves along the seam of the room.
+    for level in levels:
+        try:
+            [named] = resolve_targets(level, [op])
+        except SystemExit:
+            continue
+        return level["identifier"], named
+    raise SystemExit(f"move_exit: {area} has no zone {op.get('id')!r}")
 
 
 def _expand_exits(level: dict, room: str, ops: list[dict], lines: list[str]) -> tuple[list[dict], list[tuple[str, dict]]]:
@@ -939,10 +956,12 @@ def show(room: str) -> dict:
     history = _history(room)
     current = (history / "current").read_text().strip() if (history / "current").is_file() else ""
     revisions = sorted(p.name for p in history.iterdir() if p.is_dir()) if history.is_dir() else []
-    model = room_model.room(find_world(room), room)
+    world = areas.world_of(room)
+    models = [room_model.room(world, level["identifier"]) for level in areas.levels_in(room_model.project(world), room)]
     return {"room": room, "revision": current or "(none: as authored before any dressing edit)", "history": revisions,
-            "cards": len(model["layers"]["cards"]), "entities": len(model["layers"]["entities"]) + len(model["layers"]["labels"]),
-            "owner": model["owner"], "overrides": len(model["overrides"])}
+            "cards": sum(len(model["layers"]["cards"]) for model in models),
+            "entities": sum(len(model["layers"]["entities"]) + len(model["layers"]["labels"]) for model in models),
+            "owner": models[0]["owner"], "overrides": sum(len(model["overrides"]) for model in models)}
 
 
 def main(argv=None) -> int:
@@ -964,6 +983,11 @@ def main(argv=None) -> int:
     if not args.ops:
         raise SystemExit("--ops names a JSON list of operations")
     ops = load_ops(args.ops)
+    if args.action == "apply" and not args.capture and len(areas.levels_in(room_model.project(areas.world_of(args.room)), args.room)) > 1:
+        # Of several levels: written as the editor server writes it, with no pictures.
+        print(json.dumps(fast_apply(args.room, ops), indent=1))
+        return 0
+    args.room, ops = areas.one_level(args.room, ops, _table()[1])
     report = prepare(args.room, ops)
     out = args.out or (STATE / "previews" / args.room)
     from .editor_pictures import Frames
@@ -1037,6 +1061,11 @@ _WORKING: dict[str, tuple[tuple, dict, str]] = {}  # real world path -> (stamp, 
 _WORLD_OF: dict[str, Path] = {}  # room -> its world file
 
 
+def _all(read, levels: list[dict]) -> dict:
+    """What `read` finds in each of `levels`, by iid."""
+    return {iid: found for level in levels for iid, found in read(level).items()}
+
+
 def _prop_changes(pb: dict, pa: dict) -> dict:
     return {"entities_moved": sorted(k for k in set(pa) & set(pb) if pa[k] != pb[k]),
             "entities_added": sorted(set(pa) - set(pb)), "entities_removed": sorted(set(pb) - set(pa))}
@@ -1075,7 +1104,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
     t0 = time.time()
     world = _WORLD_OF.get(room)
     if world is None or not world.exists():
-        world = _WORLD_OF[room] = find_world(room)
+        world = _WORLD_OF[room] = areas.world_of(room)
     ops = load_ops(ops) if not isinstance(ops, list) else ops
     stage = Stage()
     edited: dict[Path, tuple[dict, str]] = {}  # real world -> the parse this edit changes, and its text
@@ -1095,25 +1124,36 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
     worlds: dict[Path, list[str]] = {}  # real world -> rooms to write
     try:
         project = held(world)
-        level = _level(project, room)
-        before_props, before_cards = _props(level), _cards(level)
-        ops = resolve_targets(level, ops)
+        levels = areas.levels_in(project, room)
+        before_props, before_cards = _all(_props, levels), _all(_cards, levels)
         _table_doc, rows = _table()
-        row = next((r for r in rows if r["room"] == room), None)
-        card_ops = [op for op in ops if op["op"] in CARD_OPS]
-        rooms_to_dress, scenes = _stage_recipe_ops(room, row, rows, ops, card_ops, stage, lines, touched_cards)
-        ops, pairs = _expand_exits(level, room, ops, lines)
-        layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
-        if layout_ops:
-            # Named before the edit: when it fails halfway, the kept parse goes.
-            worlds.setdefault(world.resolve(), []).append(room)
-            lines.extend(_layout(room, world, project, layout_ops, stage, touched_props))
-        for other, pair_op in pairs:
-            other_world = _WORLD_OF.get(other)
+        to_dress: list[str] = []
+        pairs: list[tuple[str, dict]] = []
+        layouts: list[tuple[str, list[dict]]] = []
+        # Every name and place is resolved on the room as it is, then each level is edited.
+        for name, level_ops in areas.by_level(room, levels, ops, rows).items():
+            level = _level(project, name)
+            row = next((r for r in rows if r["room"] == name), None)
+            card_ops = [op for op in level_ops if op["op"] in CARD_OPS]
+            dressed, scenes = _stage_recipe_ops(name, row, rows, level_ops, card_ops, stage, lines, touched_cards)
+            to_dress += [r["room"] for r in dressed if r["room"] not in to_dress]
+            if scenery.TABLE.resolve() in stage.files:
+                rows = json.loads(stage.now(scenery.TABLE).read_text())["rooms"]
+            level_ops, its_pairs = _expand_exits(level, name, level_ops, lines)
+            pairs += its_pairs
+            layouts.append((name, [op for op in level_ops if op["op"] in LAYOUT_OPS]))
+        rooms_to_dress = [r for r in rows if r["room"] in to_dress]
+        for name, layout_ops in layouts:
+            if layout_ops:
+                # Named before the edit: when it fails halfway, the kept parse goes.
+                worlds.setdefault(world.resolve(), []).append(name)
+                lines.extend(_layout(name, world, project, layout_ops, stage, touched_props))
+        for area, pair_op in pairs:
+            other_world = _WORLD_OF.get(area)
             if other_world is None or not other_world.exists():
-                other_world = _WORLD_OF[other] = find_world(other)
+                other_world = _WORLD_OF[area] = areas.world_of(area)
             other_project = held(other_world)
-            [pair_op] = resolve_targets(_level(other_project, other), [pair_op])
+            other, pair_op = _pair_in(other_project, area, pair_op)
             lines.append(f"move_exit: its pair {pair_op['iid']} in {other} moves with it")
             worlds.setdefault(other_world.resolve(), []).append(other)
             lines.extend(_layout(other, other_world, other_project, [pair_op], stage, touched_props))
@@ -1145,9 +1185,9 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         kept = edited[real][0]
         _WORKING[str(real)] = (_stamp(real), kept, real.read_text())
         room_model.adopt(real, kept)
-    level = _level(project, room)
-    changes = _prop_changes(before_props, _props(level))
-    after_cards = _cards(level)
+    levels = areas.levels_in(project, room)
+    changes = _prop_changes(before_props, _all(_props, levels))
+    after_cards = _all(_cards, levels)
     changes.update(cards_added=sorted(set(after_cards) - set(before_cards)),
                    cards_removed=sorted(set(before_cards) - set(after_cards)),
                    cards_changed=sorted(k for k in set(after_cards) & set(before_cards) if after_cards[k] != before_cards[k]))

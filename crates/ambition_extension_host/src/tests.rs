@@ -244,15 +244,39 @@ fn a_port_the_composition_did_not_install_refuses_the_module() {
             port: Emit::KEY,
             role: PortRole::Request,
             phase: PHASE,
+            offered: vec![],
         }]
     );
 }
 
+/// A refusal names the port as the author writes it and says what to do: the
+/// phases that have it, the list it belongs in, or that nothing offers it.
 #[test]
-fn a_port_installed_in_another_phase_does_not_count() {
-    let mut offers = offers();
-    offers[2].phase = Phase::new("later");
-    assert!(admit(API_VERSION, &offers, &[DeclaredModule::from(module(vec![entry("a", vec![])]))]).is_err());
+fn a_refused_port_says_where_it_is_offered() {
+    let refused = |offers: &[PortOffer], mut entry: EntryDescriptor, reads: bool| {
+        if reads {
+            entry.requests.retain(|key| *key != Emit::KEY);
+            entry.reads.push(Emit::KEY);
+        }
+        let names = PortNames([(Emit::KEY, "emit".to_owned())].into());
+        let refusals = admit(API_VERSION, offers, &[DeclaredModule::from(module(vec![entry]))]).unwrap_err();
+        refusals.iter().map(|refusal| refusal.text(&names)).collect::<Vec<_>>().join("\n")
+    };
+    let a = || entry("a", vec![]);
+    let mut elsewhere = offers();
+    let emit = elsewhere.iter_mut().find(|offer| offer.key == Emit::KEY).unwrap();
+    emit.phase = Phase::new("later");
+    assert_eq!(
+        refused(&elsewhere, a(), false),
+        format!("test::counter/a: `emit` is not offered in `{}`. It is offered in `later`.", PHASE.0)
+    );
+    assert_eq!(
+        refused(&offers(), a(), true),
+        "test::counter/a: `emit` is a request. Put it in `requests`, not in `reads`."
+    );
+    let mut without = offers();
+    without.retain(|offer| offer.key != Emit::KEY);
+    assert!(refused(&without, a(), false).starts_with("test::counter/a: no part of this game offers `emit`."));
 }
 
 #[test]

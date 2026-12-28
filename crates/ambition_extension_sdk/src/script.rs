@@ -253,8 +253,9 @@ impl ScriptPorts {
 
     /// The author's reference to these ports, as Markdown: each alias, its
     /// port, its role, and its value's fields with their kinds, defaults and
-    /// documentation. Generated from the ports' own descriptions.
-    pub fn reference_markdown(&self) -> String {
+    /// documentation. Generated from the ports' own descriptions. `offered`
+    /// is each port and phase that the composition installs.
+    pub fn reference_markdown(&self, offered: &[(PortKey, crate::Phase)]) -> String {
         let mut out = String::new();
         for entry in &self.entries {
             let role = match entry.role {
@@ -263,6 +264,15 @@ impl ScriptPorts {
                 crate::PortRole::Request => "request: `this.requests.push(request(\"<alias>\", #{ .. }))`",
             };
             out.push_str(&format!("## `{}`\n\nPort `{}`, {role}.\n\n", entry.alias, entry.key));
+            let mut phases: Vec<&str> =
+                offered.iter().filter(|(key, _)| *key == entry.key).map(|(_, phase)| phase.0.as_ref()).collect();
+            phases.sort_unstable();
+            if phases.is_empty() {
+                out.push_str("Offered only with its plugin.\n\n");
+            } else {
+                let phases: Vec<String> = phases.iter().map(|phase| format!("`{phase}`")).collect();
+                out.push_str(&format!("Offered in: {}.\n\n", phases.join(", ")));
+            }
             match &entry.shape {
                 Some(crate::structure::Shape::Record(fields)) if fields.is_empty() => {
                     out.push_str(&format!("No fields: `request(\"{}\", #{{}})`.\n", entry.alias));

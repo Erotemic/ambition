@@ -1,8 +1,7 @@
 //! Conducted bosses (fast-iteration I7): the adapters of
-//! `ambition.boss.conduct`, `ambition.boss.conducted_pose`,
-//! `ambition.presentation.drawn_row` and `ambition.feedback.burst`. See the
-//! port cards in `ambition_boss_special_port::conduct` and
-//! `ambition_combat_port::riding`.
+//! `ambition.boss.conduct`, `ambition.boss.conducted_pose` and
+//! `ambition.presentation.drawn_row`. See the port cards in
+//! `ambition_boss_special_port::conduct`.
 //!
 //! A conducted boss's pattern decides which move and when; its module decides
 //! the rest: where the body goes, what it swings, what it is drawn as. The
@@ -16,7 +15,6 @@ use ambition_characters::actor::BodyHealth;
 use ambition_characters::brain::{BossAttackProfile, BossAttackState};
 use ambition_characters::control::DrivingParticipant;
 use ambition_combat::components::ActorTarget;
-use ambition_combat_port::BurstPort;
 use ambition_extension_host::{AdmittedExtensions, ExtensionInvocations, ExtensionOutbox};
 use ambition_extension_sdk::phases::BOSS_CONDUCT;
 use ambition_extension_sdk::Port;
@@ -981,64 +979,6 @@ pub fn launch_foes(
     }
 }
 
-/// The `ambition.feedback.speech_bubble` requests of this tick in the phase
-/// `L`, for [`show_speech_bubbles`].
-pub fn drain_speech_bubbles<L: ambition_extension_host::LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_combat_port::SpeechBubble>> {
-    outbox.drain::<ambition_combat_port::SpeechBubblePort>(&L::PHASE)
-}
-
-/// Lower `ambition.feedback.speech_bubble` into `VfxMessage::SpeechBubble`,
-/// in the live room of the body the entry ran for.
-pub fn show_speech_bubbles(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_combat_port::SpeechBubble>>>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    bodies: Query<&ae::BodyKinematics>,
-) {
-    // How far over the top of a body its own line can start.
-    const OVER_HEAD: f32 = 160.0;
-    for submitted in requests {
-        let bubble = submitted.value;
-        let pos = ae::Vec2::from(bubble.at);
-        // A line over the head of the body the entry ran for is that body's: it
-        // goes with the body, and takes the place of the last thing it said. A
-        // line at another point (a mount's growl, a word on the floor) is not.
-        let speaker = bodies.get(submitted.scope).is_ok_and(|body| {
-            let over = body.pos.y - body.size().y * 0.5 - pos.y;
-            (pos.x - body.pos.x).abs() <= body.size().x * 0.5 && (0.0..OVER_HEAD).contains(&over)
-        });
-        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::SpeechBubble {
-            speaker: speaker.then_some(submitted.scope), pos, text: bubble.text,
-        });
-    }
-}
-
-/// The `ambition.feedback.caption` requests of this tick in the phase `L`, for
-/// [`show_captions`].
-pub fn drain_captions<L: ambition_extension_host::LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-) -> Vec<ambition_extension_host::Submitted<ambition_combat_port::Caption>> {
-    outbox.drain::<ambition_combat_port::CaptionPort>(&L::PHASE)
-}
-
-/// Lower `ambition.feedback.caption` into `VfxMessage::Caption`, in the live
-/// room of the body the entry ran for.
-pub fn show_captions(
-    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_combat_port::Caption>>>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    for submitted in requests {
-        let caption = submitted.value;
-        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::Caption {
-            text: caption.text,
-            seconds: caption.duration_s.max(0.0),
-        });
-    }
-}
-
 use ambition_platformer2d_shared_tangle::body::PassesSolids;
 
 /// Lower `ambition.boss.conducted_pose`: hold the boss's pose, or release it;
@@ -1411,190 +1351,6 @@ pub fn project_art_strikes(
             let volume = if side < 0.0 { shape.mirrored_x(center.x) } else { shape.clone() };
             strikes.push(request, volume);
         }
-    }
-}
-
-/// Lower `ambition.feedback.burst` into `VfxMessage::Burst`.
-pub fn lower_bursts(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    // A burst is drawn in the live room of the body its entry runs for.
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    for submitted in outbox.drain::<BurstPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        let burst = submitted.value;
-        let Some(kind) = ambition_vfx::vfx::ParticleKind::named(&burst.kind) else {
-            warn!("extension entry {} asked for a burst of {:?}; refused", submitted.entry, burst.kind);
-            continue;
-        };
-        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::Burst {
-            pos: ae::Vec2::from(burst.at),
-            count: burst.count,
-            speed: burst.speed,
-            color: burst.color,
-            kind,
-        });
-    }
-}
-
-/// Lower `ambition.feedback.lightning` (a bolt that shows, not one that
-/// hurts: that is a ray) into `VfxMessage::Lightning`: a body end follows the
-/// asking body, and the lease key is scoped to it. A room script has no body:
-/// its bolts have world ends, and the key is scoped to the room.
-pub fn lower_lightning<P: ambition_extension_host::LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    use ambition_combat_port::{LightningPort, Spot};
-    use ambition_vfx::{LightningEnd, LightningKey, LightningLook};
-    for submitted in outbox.drain::<LightningPort>(&P::PHASE) {
-        let bolt = submitted.value;
-        let Some(mut look) = LightningLook::named(&bolt.look) else {
-            warn!("extension entry {} asked for lightning that looks {:?}; refused", submitted.entry, bolt.look);
-            continue;
-        };
-        if let Some(glow) = bolt.glow {
-            look = look.tinted(glow);
-        }
-        let owner = submitted.scope;
-        let end = |end: Spot| match end {
-            Spot::World(at) => Some(LightningEnd::World(ae::Vec2::from(at))),
-            Spot::Body(offset) => Some(LightningEnd::Body { owner, offset: ae::Vec2::from(offset) }),
-            Spot::Part(_) => None,
-        };
-        let (Some(from), Some(to)) = (end(bolt.from), end(bolt.to)) else {
-            warn!("extension lightning needs world or body endpoints");
-            continue;
-        };
-        vfx.for_room(rooms.of(owner)).write(ambition_vfx::vfx::VfxMessage::Lightning {
-            key: LightningKey::scoped(Some(owner), &bolt.key),
-            from,
-            to,
-            look,
-            hold: bolt.hold_s,
-        });
-    }
-}
-
-/// Lower `ambition.feedback.lightning_aura` into `VfxMessage::LightningAura`
-/// on the asking body.
-pub fn lower_lightning_auras(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    use ambition_vfx::{LightningKey, LightningLook};
-    for submitted in outbox.drain::<ambition_combat_port::LightningAuraPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        let aura = submitted.value;
-        let Some(mut look) = LightningLook::named(&aura.look) else {
-            warn!("extension entry {} asked for an aura that looks {:?}; refused", submitted.entry, aura.look);
-            continue;
-        };
-        if let Some(glow) = aura.glow {
-            look = look.tinted(glow);
-        }
-        let owner = submitted.scope;
-        vfx.for_room(rooms.of(owner)).write(ambition_vfx::vfx::VfxMessage::LightningAura {
-            key: LightningKey::scoped(Some(owner), &aura.key),
-            owner,
-            center: ae::Vec2::from(aura.center),
-            half: ae::Vec2::from(aura.half),
-            look,
-            hold: aura.hold_s,
-        });
-    }
-}
-
-/// The marks of one phase, `P`: a conductor's, or a technique's.
-/// [`expire_attack_marks`] takes away what is not asked for again.
-pub fn lower_attack_marks<P: ambition_extension_host::LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut marks: ResMut<ambition_vfx::vfx::AttackMarks>,
-    time: Res<ambition_time::WorldTime>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    use ambition_combat_port::AttackMarkPort;
-    use ambition_vfx::vfx::{AttackMark, AttackMarkKey, MarkShape};
-
-    let conducted = P::PHASE == ambition_extension_sdk::phases::BOSS_CONDUCT;
-    let requests = outbox.drain::<AttackMarkPort>(&P::PHASE);
-    let dt = time.sim_dt();
-    if dt <= 0.0 || requests.is_empty() {
-        return;
-    }
-    marks.0.retain(|mark| {
-        mark.conducted != conducted
-            || !requests.iter().any(|next| next.scope == mark.key.owner && next.entry == mark.key.entry && next.value.slot == mark.key.slot)
-    });
-    for submitted in requests {
-        let mark = submitted.value;
-        let center = ae::Vec2::from(mark.center);
-        let half = ae::Vec2::from(mark.half_extent);
-        let Some(room) = rooms.of(submitted.scope) else {
-            continue;
-        };
-        if !center.is_finite() || !half.is_finite() || half.min_element() <= 0.0
-            || !mark.progress.is_finite() || !mark.angle.is_finite()
-        {
-            continue;
-        }
-        let Some(shape) = MarkShape::named(&mark.shape) else {
-            bevy::log::warn_once!("an attack mark has no shape `{}`", mark.shape);
-            continue;
-        };
-        marks.0.push(AttackMark {
-            key: AttackMarkKey { owner: submitted.scope, entry: submitted.entry, slot: mark.slot },
-            room,
-            center,
-            half,
-            progress: mark.progress.clamp(0.0, 1.0),
-            active: mark.active,
-            shape,
-            angle: mark.angle,
-            color: mark.color,
-            // This tick's `expire_attack_marks` takes its step back off.
-            hold_s: mark.hold_s.max(0.0) + dt,
-            conducted,
-        });
-    }
-}
-
-/// Take away each mark of the phase `P` that was not asked for again and has no
-/// time left to stay. It runs on every tick: the lowering of a request is
-/// skipped on a tick with no request, and a move that ends asks for nothing.
-pub fn expire_attack_marks<P: ambition_extension_host::LowersIn>(
-    mut marks: ResMut<ambition_vfx::vfx::AttackMarks>,
-    time: Res<ambition_time::WorldTime>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    let conducted = P::PHASE == ambition_extension_sdk::phases::BOSS_CONDUCT;
-    let dt = time.sim_dt();
-    if dt <= 0.0 || !marks.0.iter().any(|mark| mark.conducted == conducted) {
-        return;
-    }
-    marks.0.retain_mut(|mark| {
-        if mark.conducted != conducted {
-            return true;
-        }
-        mark.hold_s -= dt;
-        mark.hold_s >= 0.0 && rooms.of(mark.key.owner) == Some(mark.room)
-    });
-}
-
-/// A conducted boss's camera shakes, as the boss phase change asks for its
-/// own: an intent the presentation applies on the confirmed frame.
-pub fn lower_camera_shakes(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut shake: MessageWriter<ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    for submitted in outbox.drain::<ambition_combat_port::CameraShakePort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        // The views of the boss's room shake (ISL-1b).
-        shake.write(ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest {
-            amplitude_px: submitted.value.amplitude_px,
-            room: rooms.of(submitted.scope),
-        });
     }
 }
 
@@ -1997,7 +1753,7 @@ mod drawn_row_tests {
 }
 
 #[cfg(test)]
-mod launch_and_bubble_tests {
+mod mount_launch_tests {
     use super::*;
     use ambition_extension_host::Submitted;
     use bevy::ecs::system::RunSystemOnce as _;
@@ -2025,27 +1781,6 @@ mod launch_and_bubble_tests {
         let launch = staged(&world, gnu);
         assert_eq!((launch.velocity, launch.flinchless), (ae::Vec2::new(0.0, -520.0), true));
         assert_eq!(staged(&world, scholar).velocity, ae::Vec2::ZERO, "the rider is not launched");
-    }
-
-    /// ⭐ The bubble is written once, with its text, in the room of the body.
-    #[test]
-    fn a_speech_bubble_is_written_in_the_room_of_the_body() {
-        use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
-        let mut world = World::new();
-        world.init_resource::<bevy::ecs::message::Messages<ambition_vfx::vfx::VfxInRoom>>();
-        let scholar = world.spawn(InRoomInstance(LiveRoomInstance::ACTIVATION)).id();
-        let bubble = ambition_combat_port::SpeechBubble { at: [900.0, 700.0], text: "Eureka!".into() };
-        world.run_system_once_with(show_speech_bubbles, submitted(scholar, bubble)).unwrap();
-        let messages = world.resource::<bevy::ecs::message::Messages<ambition_vfx::vfx::VfxInRoom>>();
-        let written: Vec<_> = messages.iter_current_update_messages().collect();
-        assert_eq!(written.len(), 1);
-        assert_eq!(written[0].room, Some(LiveRoomInstance::ACTIVATION));
-        match &written[0].vfx {
-            ambition_vfx::vfx::VfxMessage::SpeechBubble { pos, text, .. } => {
-                assert_eq!((*pos, text.as_str()), (ae::Vec2::new(900.0, 700.0), "Eureka!"));
-            }
-            other => panic!("not a speech bubble: {other:?}"),
-        }
     }
 }
 

@@ -1,6 +1,6 @@
 # Architecture review, 2026-12-27
 
-**State:** OPEN. No item is built. Each has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
+**State:** OPEN. Each item has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
 scripts still cannot do, and what is missing to rival Godot and Unity.
 **Read at:** `0d8add6ed5`. **Static only:** nothing was built or run. Each finding has a confidence.
 **Goal:** [vision](../vision.md) and [Godot-class 2D capability](godot-class-2d-capability.md). An editor clone, visual
@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R1, R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R1 and R2: each is S and useful alone |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R2: it is S and useful alone |
 | **C. Composition** | [Held items](held-items-as-data.md) (C1), [object templates](object-templates.md) (C4); C2, C3 and C5 have their steps here | C1, the clearest single defect |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | `game_look`: today one hosted game can change the look of another |
 
@@ -181,22 +181,13 @@ game rules and screens. Ten ordinary jobs, today:
 | A door that opens with three switches | Data; easier than in Godot | |
 | A double-jump pickup | Data | |
 | A save flag that changes a room | Data; an open room does not change | |
-| An enemy that dives at you | Rhai; silent, and it cannot use its own moves | R1, R4 |
+| An enemy that dives at you | Rhai; it cannot use its own moves | R4 |
 | A coin counter on the HUD | Coins only; another counter needs Rust | R5 |
 | A new grappling hook | No ray for a script | R3 |
 | A shop | As dialogue only; a screen needs Rust | R8 |
 | A camera that zooms for a boss | Half: a zone is always on | R2 |
 | A new button for a new verb | The verb yes, the button no | R11 |
 | A platform that a script drives | Not possible | R9 |
-
-### R1 — the same feedback in each phase
-
-**Now (97%).** `camera_shake` works only in `boss_conduct`. `sound` does not work in `actor_think` or `hit_reaction`. `effect` does not
-work in `actor_think`, `body_contact` or `hit_reaction`. The reference lists no phases, and the refusal is a debug print of
-`MissingPort`.
-
-**Plan:** [step 1 of script ports](script-ports.md#1-feedback-in-each-phase-a-readable-refusal-a-reference-with-phases-r1-size-s).
-**Done when** one script line gives a sound in each phase, and the reference shows the phases. **Size** S.
 
 ### R2 — a script can ask a condition
 

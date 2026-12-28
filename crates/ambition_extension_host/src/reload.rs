@@ -199,8 +199,8 @@ pub fn stage_module_changes(
     }
     let candidate = crate::admit_selected(API_VERSION, &composition.offers, &composition.save_roads, &declared, &composition.selections)
         .map_err(|refusals| {
-        let lines: Vec<String> = refusals.iter().map(|r| format!("  - {r}")).collect();
-        format!("the reloaded composition is refused:\n{}", lines.join("\n"))
+        let names = world.get_resource::<crate::PortNames>().cloned().unwrap_or_default();
+        format!("the reloaded composition is refused:\n{}", crate::Refusal::lines(&refusals, &names))
     })?;
     // Field tags keep compatible values at publication. A different kind on
     // the same tag would replace live values with defaults, so it is refused.

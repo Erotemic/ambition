@@ -553,6 +553,10 @@ pub struct PlatformLook {
     /// rail.
     #[serde(default)]
     pub rolls_px: Option<f32>,
+    /// The same for the row that it walks in (`MovingPlatformState::walks`):
+    /// the distance of one round, so its feet do not slide.
+    #[serde(default)]
+    pub walks_px: Option<f32>,
     /// It is drawn as in a mirror: a locomotive at the west end of its train is
     /// the same drawing as one at the east end. The places in this look are
     /// those of the drawing, before the mirror.

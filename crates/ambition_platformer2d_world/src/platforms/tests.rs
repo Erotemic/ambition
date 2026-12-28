@@ -740,3 +740,39 @@ fn a_platform_that_stands_up_is_folded_before_it_leaves_and_minds_its_riders() {
     assert!(!run(FormRiders::Drop, true).0.is_empty(), "it drops its rider");
     assert!(run(FormRiders::Crush, true).1, "its works crush its rider");
 }
+
+/// It leaves some points on its feet and the others in its ordinary form, with
+/// a rider who will not get off or without, and it faces the way it went.
+#[test]
+fn a_platform_that_walks_a_leg_is_on_its_feet_for_that_leg_only() {
+    use super::StandsUp;
+    let path = ambition_platformer2d_core::KinematicPath {
+        points: vec![ae::Vec2::new(0.0, 0.0), ae::Vec2::new(300.0, 0.0), ae::Vec2::new(900.0, 0.0), ae::Vec2::new(600.0, 0.0)],
+        speed: 100.0,
+        mode: ambition_platformer2d_core::KinematicPathMode::Loop,
+        start_offset_seconds: 0.0,
+        stops: [7.0, 6.0, 7.0, 6.0].into_iter().enumerate()
+            .map(|(point, seconds)| ambition_platformer2d_core::kinematic_path::PathStop { point, seconds })
+            .collect(),
+    };
+    for ridden in [false, true] {
+        let mut engine = MovingPlatformState::from_path("engine", "engine", ae::Vec2::new(64.0, 16.0), &path).unwrap();
+        engine.stands_up = Some(StandsUp::parse("engine up stand down 3 wait walk 0,2").unwrap());
+        let (mut walked, mut rolled) = (0, 0);
+        for _ in 0..60 * 100 {
+            engine.stand_up_at_stop(ridden);
+            engine.update(1.0 / 60.0);
+            let step = engine.last_delta().x;
+            if step == 0.0 {
+                continue;
+            }
+            // The walks are 0 to 300 and 900 to 600.
+            let on_foot = if step > 0.0 { engine.pos.x <= 300.0 } else { engine.pos.x >= 600.0 };
+            assert_eq!(engine.walks(), on_foot.then_some("walk"), "at {} (ridden: {ridden})", engine.pos.x);
+            assert_eq!(engine.is_footing(), !on_foot);
+            assert_eq!(engine.turned_to().map(f32::signum), Some(step.signum()));
+            if on_foot { walked += 1 } else { rolled += 1 }
+        }
+        assert!(walked > 60 && rolled > 60, "{walked} {rolled}");
+    }
+}

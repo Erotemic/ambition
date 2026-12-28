@@ -2387,7 +2387,7 @@ mod tests {
         let rooms = |cave: Cave| {
             let mut draft = ModuleDraft::default();
             cave.define(&mut draft);
-            declared_room_set(&draft.experiences[0])
+            declared_room_set(&draft.experiences[0], None)
         };
         let set = rooms(Cave(map)).expect("the map is a world").expect("a game has rooms");
         assert_eq!(set.activation_spec().id, "exit");
@@ -2432,7 +2432,7 @@ mod tests {
                 .game(GameDescription::new("coin_cave", "").start("cave", "hero"))
                 .world(PackText { file: "/game/assets/worlds/cave.ldtk", embedded: Some(MAP) })
                 .links(links.to_vec());
-            declared_room_set(&draft.experiences[0])
+            declared_room_set(&draft.experiences[0], None)
         };
         let refused = set(&[]).expect_err("nothing joins the door").join("\n");
         assert!(refused.contains("cave.ldtk") && refused.contains("'west'") && refused.contains("'cave'"), "{refused}");

@@ -1588,7 +1588,7 @@
           "on_invalid": "refused",
           "sample": "frontier_siding_line_robber transform robot_idle revert 3.2 wait",
           "poison": "it stands up",
-          "note": "a platform on a timetable that takes another form at each long stop, and is folded before it leaves: `<group> <up row> <standing row> <down row> <seconds> <riders>`. `group` starts the ids of the platforms that change together. `riders` is `wait` (it does not change while a body stands on the group), `drop` (they fall off) or `crush` (its moving works kill a player who is on them)."
+          "note": "a platform on a timetable that takes another form at each long stop, and is folded before it leaves: `<group> <up row> <standing row> <down row> <seconds> <riders>`. `group` starts the ids of the platforms that change together. `riders` is `wait` (it does not change while a body stands on the group), `drop` (they fall off) or `crush` (its moving works kill a player who is on them). Two more words, `<walking row> <points>`, make it go some legs of its path in the standing form: the points, with commas between them, are those that it leaves on foot. Riders who stay on it then fall off, and it faces the way it went."
         }
       ]
     },

@@ -48,7 +48,7 @@ fn look_layer(look: &PlatformLook, front: bool) -> Option<(&str, f32)> {
 /// station's hall).
 const BACK_LAYER_Z: f32 = super::world::SCENERY_Z_FRONT + 0.01;
 /// Where a platform on a second track ([`PlatformLook::behind`]) is drawn, with
-/// its wheels: behind the station that the track goes behind, and over the far
+/// its wheels, and one that walks past its train: behind the station that the track goes behind, and over the far
 /// country.
 const SECOND_TRACK_Z: f32 = super::world::SCENERY_Z_BACK - 0.01;
 
@@ -133,6 +133,12 @@ impl PlatformLooksAppExt for App {
     }
 }
 
+/// Whether `platform` is drawn as in a mirror: by its look, or because it has
+/// walked round and faces the other way.
+pub(super) fn is_mirrored(look: &PlatformLook, platform: &MovingPlatformState) -> bool {
+    look.mirrored != platform.turned_to().is_some_and(|way| way < 0.0)
+}
+
 /// The quad and anchor a platform's sheet is drawn at, and where: the frame
 /// scaled so its `span_px` is the platform's width, anchored so frame row
 /// `top_px` (at the span's middle) is the platform's top centre.
@@ -153,7 +159,7 @@ fn sheet_scale(look: &PlatformLook, platform: &MovingPlatformState) -> f32 {
 pub(super) fn sheet_place(look: &PlatformLook, platform: &MovingPlatformState, at: ae::Vec2, px: [f32; 2]) -> ae::Vec2 {
     let origin = Vec2::new((look.span_px[0] + look.span_px[1]) * 0.5, look.top_px);
     let mut off = Vec2::from(px) - origin;
-    if look.mirrored {
+    if is_mirrored(look, platform) {
         off.x = -off.x;
     }
     sheet_point(platform, at) + off * sheet_scale(look, platform)
@@ -236,7 +242,7 @@ const TICKS_PER_SECOND: f32 = 60.0;
 fn sheet_flipped(look: &PlatformLook, platform: &MovingPlatformState, air_x: f32) -> bool {
     let through_air = platform.velocity_x().unwrap_or(0.0) - air_x;
     let flown = through_air < 0.0;
-    flown != (look.authored_faces_left != look.mirrored)
+    flown != (look.authored_faces_left != is_mirrored(look, platform))
 }
 
 /// The picture of one moving platform, tied to its index in the authoritative
@@ -619,17 +625,24 @@ pub(super) fn sync_moving_platform_visuals(
                 }
                 // A loop: no move plays a platform's row, so nothing ends it.
                 let form = platform.form();
-                let row = form.map_or(row, |form| form.row.as_str());
+                let walk = platform.walks();
+                let row = walk.or(form.map(|form| form.row.as_str())).unwrap_or(row);
+                if walk.is_some() {
+                    // It goes along the far side of its train and the station.
+                    transform.translation.z = SECOND_TRACK_Z;
+                }
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
+                let rolled = |rolls: f32| {
+                    let gone = drawn_at[slot][visual.index].x / sheet_scale(look, platform).max(f32::EPSILON);
+                    // A mirrored wheel turns the other way.
+                    let way = if is_mirrored(look, platform) { -1.0 } else { 1.0 };
+                    (way * gone / rolls).rem_euclid(1.0)
+                };
                 animator.slave_clip_to(match form {
+                    Some(_) if walk.is_some() => look.walks_px.map(rolled),
                     // A change goes once. A form that has no change loops.
                     Some(form) => (form.seconds > 0.0).then(|| form.progress()),
-                    None => look.rolls_px.map(|rolls| {
-                        let gone = drawn_at[slot][visual.index].x / sheet_scale(look, platform).max(f32::EPSILON);
-                        // A mirrored wheel turns the other way.
-                        let way = if look.mirrored { -1.0 } else { 1.0 };
-                        (way * gone / rolls).rem_euclid(1.0)
-                    }),
+                    None => look.rolls_px.map(rolled),
                 });
                 super::actors::advance_bound_sheet(
                     entity, &mut binding, &mut scene, &mut animator, dt,

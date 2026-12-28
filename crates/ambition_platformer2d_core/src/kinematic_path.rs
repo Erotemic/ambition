@@ -388,6 +388,18 @@ impl PreparedPath {
         self.way_at(self.travelled(phase) - 0.5)
     }
 
+    /// The leg that a mover at `phase` is on, by the point where it begins. At
+    /// a stop it is the leg that it came by, or with `leaves` the one that it
+    /// leaves by.
+    pub fn leg(&self, phase: PathPhase, leaves: bool) -> usize {
+        let mut ahead = self.travelled(phase) + if leaves { 0.5 } else { -0.5 };
+        if self.mode != KinematicPathMode::Once {
+            ahead = ahead.rem_euclid(self.round_trip());
+        }
+        let back = self.mode == KinematicPathMode::PingPong && ahead > self.length();
+        self.leg_at(if back { self.round_trip() - ahead } else { ahead }) + usize::from(back)
+    }
+
     fn way_at(&self, mut ahead: f64) -> Vec2 {
         if self.mode != KinematicPathMode::Once {
             ahead = ahead.rem_euclid(self.round_trip());

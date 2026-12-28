@@ -24,9 +24,13 @@ resident lives, `KinematicPath` and the train code.
   9.5 s or more, and is folded again before the timetable takes it away
   (`stands_up` on its platforms). It waits until nobody is on it. `LOCO_RIDERS` in
   `rail_line.py` changes that to `drop` or `crush`. A scene can do the same to any
-  train with `world.change_train`. Miss Muffler, Georgie Porter and Humpty Dumper
-  pull the same three trains west (`rail_line.LOCO_WEST`): the same drawing, with
-  `mirrored` in its look. Wee Willie Clinker pulls
+  train with `world.change_train`. Georgie Porter and Humpty Dumper
+  pull the last two trains west (`rail_line.LOCO_WEST`): the same drawing, with
+  `mirrored` in its look. Tomas Thomas has nobody at the other end: at each end of
+  his line he stands up, walks along the far side of the coaches, and folds at the
+  other end of the train (`rail_line.turning`; the walk is the last two words of
+  `stands_up`). Those who will not get off him fall off when he must go. Miss
+  Muffler has no train now, and is only in the Hall. Wee Willie Clinker pulls
   Anthony Thracite's freight west on the High Belt.
   You can talk to each one while it stands (`rail_line.voice`; the lines are in
   `dialogue/sandbox/frontier.yarn`).

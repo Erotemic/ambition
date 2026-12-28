@@ -60,7 +60,13 @@ struct GivenOff {
 /// `platform` goes. At the end of the line the other one takes over just before
 /// the train leaves.
 fn leads(engine: &PlatformEngine, platform: &MovingPlatformState) -> bool {
-    platform.working_way(STEAM_UP_SECONDS).is_some_and(|way| way.x != 0.0 && (way.x > 0.0) == engine.faces_right)
+    platform.working_way(STEAM_UP_SECONDS).is_some_and(|way| way.x != 0.0 && (way.x > 0.0) == faces_right(engine, platform))
+}
+
+/// Whether it faces right now: one that has walked to the other end of its train
+/// has turned ([`MovingPlatformState::turned_to`]).
+fn faces_right(engine: &PlatformEngine, platform: &MovingPlatformState) -> bool {
+    engine.faces_right != platform.turned_to().is_some_and(|way| way < 0.0)
 }
 
 fn give_off(before: Option<EngineBeat>, now: EngineBeat, tick: u64) -> GivenOff {
@@ -161,7 +167,7 @@ pub fn light_the_line(
             let Some(engine) = look.engine.as_ref().filter(|engine| platform.is_footing() && leads(engine, platform)) else { continue };
             let Some(lens) = engine.headlight_px else { continue };
             let lens = sheet_place(look, platform, platform.pos, lens);
-            let way = if engine.faces_right { 1.0 } else { -1.0 };
+            let way = if faces_right(engine, platform) { 1.0 } else { -1.0 };
             for (n, (ahead, below, ..)) in BEAM.into_iter().enumerate() {
                 let at = world_to_bevy(&world.0, lens + ae::Vec2::new(ahead * way, below), 0.0);
                 wanted.insert(HeadlightBeam(*room, platform.id.clone(), n), Transform::from_translation(at));

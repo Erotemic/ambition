@@ -278,6 +278,20 @@ pub struct StandsUp {
     /// How long `up` and `down` each take.
     pub seconds: f32,
     pub riders: FormRiders,
+    /// It goes a part of its way on its feet.
+    #[serde(default)]
+    pub walk: Option<FormWalk>,
+}
+
+/// The legs of its path that a platform goes in its other form: a locomotive
+/// that walks to the other end of its train. Its riders cannot keep it from
+/// leaving: those who are still on it then fall off.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct FormWalk {
+    /// The row of its sheet.
+    pub row: String,
+    /// The points of its path that it leaves on foot.
+    pub from: Vec<usize>,
 }
 
 /// The shortest time that it stands between `up` and `down`.
@@ -287,16 +301,26 @@ const LEAST_STAND_S: f64 = 1.2;
 const SETTLED_S: f64 = 1.5;
 /// How long it is folded before it leaves.
 const FOLDED_BEFORE_S: f64 = 0.5;
+/// How long before it must stand up to walk away it stops waiting for riders.
+const LAST_CALL_S: f64 = 0.5;
 
 impl StandsUp {
-    /// `<group> <up> <stand> <down> <seconds> <wait|drop|crush>`.
+    /// `<group> <up> <stand> <down> <seconds> <wait|drop|crush> [<walk> <points>]`.
+    /// The points are numbers with commas between them.
     pub fn parse(text: &str) -> Result<Self, String> {
         let words: Vec<&str> = text.split_whitespace().collect();
-        let refused = || format!("`stands_up: {text}` is not `<group> <up row> <standing row> <down row> <seconds> <wait|drop|crush>`");
+        let refused = || format!("`stands_up: {text}` is not `<group> <up row> <standing row> <down row> <seconds> <wait|drop|crush> [<walking row> <points>]`");
+        let (words, walk) = match words[..] {
+            [.., row, from] if words.len() == 8 => {
+                let from = from.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| refused())?;
+                (&words[..6], Some(FormWalk { row: row.into(), from }))
+            }
+            _ => (&words[..], None),
+        };
         let [group, up, stand, down, seconds, riders] = words[..] else { return Err(refused()) };
         let seconds = seconds.parse::<f32>().ok().filter(|seconds| seconds.is_finite() && *seconds > 0.0).ok_or_else(refused)?;
         let riders = FormRiders::named(riders).ok_or_else(refused)?;
-        Ok(Self { group: group.into(), up: up.into(), stand: stand.into(), down: down.into(), seconds, riders })
+        Ok(Self { group: group.into(), up: up.into(), stand: stand.into(), down: down.into(), seconds, riders, walk })
     }
 }
 
@@ -940,14 +964,17 @@ impl MovingPlatformState {
     /// ordinary form. A form that a script gave it is the script's.
     pub fn stand_up_at_stop(&mut self, ridden: bool) {
         let Some(act) = &self.stands_up else { return };
-        if self.asks_who_rides() && ridden {
+        let turn = f64::from(act.seconds);
+        let on_foot = self.is_on_foot(true);
+        if self.asks_who_rides() && ridden && !(on_foot && self.leaves_in(turn + LAST_CALL_S)) {
             return;
         }
-        let turn = f64::from(act.seconds);
         let row = |row: &str, seconds: f32| {
             Some(PlatformForm { row: row.to_owned(), seconds, left: seconds, riders: act.riders })
         };
         let next = match &self.form {
+            // A room that shows it when it is on its way finds it on its feet.
+            None if on_foot && (self.leaves_in(turn * 0.5) || self.last_delta != ae::Vec2::ZERO && self.is_on_foot(false)) => row(&act.stand, 0.0),
             None => {
                 if !self.can_stand_up(act) {
                     return;
@@ -956,7 +983,7 @@ impl MovingPlatformState {
             }
             Some(form) if form.left > 0.0 => return,
             Some(form) if form.row == act.up => row(&act.stand, 0.0),
-            Some(form) if form.row == act.stand && self.leaves_in(turn + FOLDED_BEFORE_S) => row(&act.down, act.seconds),
+            Some(form) if form.row == act.stand && !on_foot && self.leaves_in(turn + FOLDED_BEFORE_S) => row(&act.down, act.seconds),
             Some(form) if form.row == act.down => None,
             Some(_) => return,
         };
@@ -970,7 +997,32 @@ impl MovingPlatformState {
             && self.speed_fraction() > 0.0
             && !self.timetable_due
             && matches!(&self.motion, MovingPlatformMotion::Path { path, phase, .. } if path.stood_for(*phase, SETTLED_S))
-            && !self.leaves_in(2.0 * f64::from(act.seconds) + LEAST_STAND_S + FOLDED_BEFORE_S)
+            && !self.leaves_in(if self.is_on_foot(true) {
+                f64::from(act.seconds)
+            } else {
+                2.0 * f64::from(act.seconds) + LEAST_STAND_S + FOLDED_BEFORE_S
+            })
+    }
+
+    /// Whether it goes the leg that it is on on foot ([`FormWalk`]). At a stop
+    /// that is the leg it came by, or with `leaves` the one it leaves by.
+    fn is_on_foot(&self, leaves: bool) -> bool {
+        let Some(walk) = self.stands_up.as_ref().and_then(|act| act.walk.as_ref()) else { return false };
+        let MovingPlatformMotion::Path { path, phase } = &self.motion else { return false };
+        !self.timetable_due && walk.from.contains(&path.leg(*phase, leaves))
+    }
+
+    /// The row of its walk, while it walks.
+    pub fn walks(&self) -> Option<&str> {
+        let walk = self.stands_up.as_ref()?.walk.as_ref()?;
+        (self.last_delta != ae::Vec2::ZERO && self.has_stood_up()).then_some(walk.row.as_str())
+    }
+
+    /// The way that it faces, over 0 for east: the way it goes, or the way it
+    /// came to its stop. `None` for one that is not turned by its walk.
+    pub fn turned_to(&self) -> Option<f32> {
+        self.stands_up.as_ref()?.walk.as_ref()?;
+        self.working_way(0.0).map(|way| way.x).filter(|x| *x != 0.0)
     }
 
     /// Whether only a body on its group keeps it from standing up now

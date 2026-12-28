@@ -559,7 +559,7 @@ pub fn voices_follow_their_platforms(
             .iter()
             .filter(|(root, _)| live.of(*root) == room)
             .find_map(|(_, set)| set.0.iter().find(|platform| platform.id == voice.ride.platform));
-        let answers = platform.is_some_and(MovingPlatformState::has_stood_up);
+        let answers = platform.is_some_and(|platform| platform.has_stood_up() && platform.last_delta() == ae::Vec2::ZERO);
         if voice.answers != answers {
             voice.answers = answers;
         }

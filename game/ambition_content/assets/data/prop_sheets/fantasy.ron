@@ -220,7 +220,7 @@
     "fantasy_home_bed_blue": (),
     "fantasy_home_bed_green": (),
     "fantasy_trestle": (),
-    "fantasy_service_counter": (),
+    "fantasy_service_counter": (over: Actors),
     "fantasy_wall_chart": (),
     "fantasy_wall_textile": (),
     "fantasy_weather_dial": (),

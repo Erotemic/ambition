@@ -224,6 +224,12 @@
 
     // What holds it sees by it (its light is in `held_item_art.ron`).
     "flashlight": (use_behavior: Keep),
+    // What the people of the Art dimension carry.
+    "magnifying_glass": (use_behavior: Keep),
+    "ear_trumpet": (use_behavior: Keep),
+    "punched_roll": (use_behavior: Keep),
+    "mirror_notebook": (use_behavior: Keep),
+    "cathedral_model": (use_behavior: Keep),
     // The instruments of the bands.
     "band_bass": (use_behavior: Keep),
     "band_guitar": (use_behavior: Keep),

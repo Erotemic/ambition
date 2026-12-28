@@ -433,7 +433,7 @@ title: frontier_engine_driver
 <<else>>
     Walt: This is the Twelve's bay. You can see she's not in it.
     -> Where is she?
-        Walt: Ask the Authority. A boy came with a clipboard and a paper, and drove her off to the coal yard. He'd never driven one before. You could hear it.
+        Walt: Ask the Administration. A boy came with a clipboard and a paper, and drove her off to the coal yard. He'd never driven one before. You could hear it.
     -> What do you do now?
         Walt: Come in at four and look at the wall.
     -> ‹go›

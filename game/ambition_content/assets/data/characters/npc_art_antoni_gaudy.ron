@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("cathedral_model"),
             tags: ["townsfolk", "art", "peaceful"],
             barks: (
                 on_hit: ["Careful! That tile was already broken. Properly.", "Not the model!"],

@@ -43,6 +43,12 @@
         path: "sprites/full/flashlight_spritesheet.png", size: (39.8, 18.4), grip: Some(0.195),
         light: Some((reach: 230.0, lens: 0.5, color: (1.0, 0.93, 0.70))),
     ),
+    // What the people of the Art dimension carry (the same file and scale).
+    "magnifying_glass": (path: "sprites/full/magnifying_glass_spritesheet.png", size: (22.3, 11.6), grip: Some(0.283)),
+    "ear_trumpet": (path: "sprites/full/ear_trumpet_spritesheet.png", size: (27.2, 16.5), grip: Some(0.321)),
+    "punched_roll": (path: "sprites/full/punched_roll_spritesheet.png", size: (17.9, 39.8), grip: Some(0.324)),
+    "mirror_notebook": (path: "sprites/full/mirror_notebook_spritesheet.png", size: (17.9, 22.3), grip: Some(0.135)),
+    "cathedral_model": (path: "sprites/full/cathedral_model_spritesheet.png", size: (21.3, 44.6), grip: Some(0.250)),
     // The hat of the mayor of Mara Town, on its way from one head to the next.
     "mayor_top_hat": (path: "sprites/full/mayor_top_hat_in_hand_spritesheet.png", size: (19.3, 25.1), grip: Some(0.156)),
     // The coconut (renderer target `coconut`): a thing to throw, and what the

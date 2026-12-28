@@ -26,6 +26,7 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | S130 | medium | The yardmaster of Clinker Flats leaves on the first night and never comes back | 96% |
 | S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
 | S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
+| S143 | medium | Water off the eaves runs up, not down, while the street dries (seen by Jon in play) | 95% |
 
 ### S122. The Siding line's locomotive does not whistle when it leaves Halfway Siding
 
@@ -152,6 +153,19 @@ change to a lower quality. The size was not measured; the plan gives 32.8 MiB fo
 
 A run `...-r2-1` also matches `...-r2-10`, which sorts last. So `--compare NAME=1,10` or `0.5,0.55` shows two values as nearly equal. A run that failed is hidden in the same way.
 **Fix:** use the exact directory `desktop-{name}`, with or without its time stamp.
+
+### S143. Water off the eaves runs up while the street dries
+
+**Seen by Jon in play, 2026-12-28:** drips animate backwards. The cause was read, not run.
+**Where:** `run_from_the_eaves`, `crates/ambition_render/src/rendering/rain/mod.rs`: `turn = (seconds * rate + ..).fract()`, and `rate` has the factor `0.8 + 5.0 * wet`.
+
+`wet` goes from 1 to 0 in the 150 s after the rain (`crates/ambition_time/src/weather.rs`). The whole time so far is multiplied by the new, lower rate, so the
+phase moves by `0.8 + 5 * wet - seconds / 30` for each second. `seconds` counts from the start of the rain in that view. The phase goes backwards as soon as `seconds` is more than
+`24 + 150 * wet`: always after about 174 s, and earlier when the street is nearly dry. When the street gets wet, the drips are too fast for the same reason.
+**Fix:** keep a sum, as `Come` in `sheets.rs` does for the drops: a field `drips: f64` beside `seconds`, with `drips += (0.8 + 5.0 * wet) * dt` in each frame, and
+`turn = (drips * own + dice(seed, 52)).fract()`, where `own` is the fixed factor `0.7 + 0.6 * dice(seed, 51)` of that eave. `age` still divides by the present rate.
+**Test:** step `wet` from 1 to 0 in 150 s after 300 s of rain; the phase never goes down, except where it wraps.
+**Not the cause:** the drawn drips of the Barrows, the Business slum pipe, the squall and the kraken arm all fall in their frames.
 
 ## Structure
 

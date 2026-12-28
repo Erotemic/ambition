@@ -421,6 +421,48 @@
         held_item_id: Some("flashlight"),
         icon: Some("sprites/full/flashlight_spritesheet.png"),
     ),
+    // What the people of the Art dimension carry. Nothing gives them to the
+    // player yet.
+    (
+        id: "magnifyingglass",
+        display_name: "Magnifying Glass",
+        description: "Everybody looks more guilty through it.",
+        category: Held,
+        held_item_id: Some("magnifying_glass"),
+        icon: Some("sprites/full/magnifying_glass_spritesheet.png"),
+    ),
+    (
+        id: "eartrumpet",
+        display_name: "Ear Trumpet",
+        description: "A brass horn for the ear. It makes the wrong things louder.",
+        category: Held,
+        held_item_id: Some("ear_trumpet"),
+        icon: Some("sprites/full/ear_trumpet_spritesheet.png"),
+    ),
+    (
+        id: "punchedroll",
+        display_name: "Roll of Punched Paper",
+        description: "A fugue in four voices, as a job for a machine.",
+        category: Held,
+        held_item_id: Some("punched_roll"),
+        icon: Some("sprites/full/punched_roll_spritesheet.png"),
+    ),
+    (
+        id: "mirrornotebook",
+        display_name: "Mirror Notebook",
+        description: "Machines that fly, and notes that you must read in a mirror.",
+        category: Held,
+        held_item_id: Some("mirror_notebook"),
+        icon: Some("sprites/full/mirror_notebook_spritesheet.png"),
+    ),
+    (
+        id: "cathedralmodel",
+        display_name: "Model of a Cathedral",
+        description: "All waves and spires. The crane is part of the design by now.",
+        category: Held,
+        held_item_id: Some("cathedral_model"),
+        icon: Some("sprites/full/cathedral_model_spritesheet.png"),
+    ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
     (
@@ -465,7 +507,7 @@
     (
         id: "gatepart",
         display_name: "Gate Controller Part",
-        description: "Old brass with black glass set in it. The brass is Western. The glass is the Authority's, and it's still lit.",
+        description: "Old brass with black glass set in it. The brass is Western. The glass is the Administration's, and it's still lit.",
         category: Held,
         held_item_id: Some("gate_part"),
         icon: Some("sprites/full/props/gate_part.png"),
@@ -683,7 +725,7 @@
         // base-kit pogo climb. Who lost it, and what it opens, is not settled.
         id: "gateauthorization",
         display_name: "Gate Authorization Device",
-        description: "A Gate Authority device, still live, wedged in a niche at the top of a chimney in the salt workings. Somebody climbed up here to get a signal. Its light blinks when you hold it toward the gate.",
+        description: "A Gate Administration device, still live, wedged in a niche at the top of a chimney in the salt workings. Somebody climbed up here to get a signal. Its light blinks when you hold it toward the gate.",
         category: KeyItem,
         held_item_id: None,
     ),

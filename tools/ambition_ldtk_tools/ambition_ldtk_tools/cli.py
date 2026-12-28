@@ -294,6 +294,8 @@ def cmd_def(args, rest):
         return _delegate("ambition_ldtk_tools.edit.defs", rest)
     if args.def_action == "upsert-entity":
         return _delegate("ambition_ldtk_tools.edit.upsert_entity", rest)
+    if args.def_action == "object-templates":
+        return _delegate("ambition_ldtk_tools.edit.object_templates", rest)
     if args.def_action == "sync-contract":
         return _delegate("ambition_ldtk_tools.edit.sync_contract", rest)
     if args.def_action == "update-entity":
@@ -812,6 +814,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp_def = sub.add_parser("def", help="Definition edits")
     def_sub = sp_def.add_subparsers(dest="def_action", required=True)
     def_sub.add_parser("register-entity", help="Register a new entity definition")
+    def_sub.add_parser(
+        "object-templates",
+        help="Give a map the entity `Object`, with the names of a game's object templates",
+    )
     def_sub.add_parser(
         "upsert-entity",
         help=(

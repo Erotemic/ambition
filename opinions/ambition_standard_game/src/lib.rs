@@ -4,13 +4,17 @@
 //! its own module, and what the game states itself wins:
 //!
 //! ```ignore
-//! fn main() { ambition_standard_game::run("Coin Cave", CoinCave) }
+//! fn main() { ambition_standard_game::run(CoinCave) }
 //! ```
 
 use ambition_menu_opinions::{RebindPausePage, VideoMenuOption, VideoPausePage};
 use ambition_platformer2d::app::{GameDefaults, GameModule, ModuleDraft, ModuleManifest, PlatformerApp};
 use ambition_platformer2d::audio::spec::{MusicRegistry, MusicTrack, SfxRegistry};
-use bevy::prelude::{App, Plugin};
+use ambition_platformer2d::platformer::gameplay_presentation::{
+    ActiveHudDeclaration, HudDeclaration, HudReadout, HudReadouts, HudSlotId, HudSlotSpec,
+};
+use ambition_platformer2d::sim_view::PlayerHudFacts;
+use bevy::prelude::{App, Plugin, Res, ResMut, Update};
 
 /// The defaults, as a module with no experience of its own. The order of the
 /// mounts does not matter.
@@ -31,7 +35,8 @@ impl GameModule for StandardGame {
             .controls(ambition_input_opinions::defaults())
             .sounds(sounds())
             .music(music())
-            .windowed_plugins((VideoPausePage(options), RebindPausePage, StandardTunePlugin));
+            .hud(HudDeclaration::new().slot(HudSlotSpec::new(HEALTH_SLOT)).slot(HudSlotSpec::new(COINS_SLOT)))
+            .windowed_plugins((VideoPausePage(options), RebindPausePage, StandardTunePlugin, StandardHudPlugin));
         #[cfg(not(target_arch = "wasm32"))]
         let defaults = defaults.windowed_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
         module.defaults(defaults);
@@ -58,6 +63,45 @@ pub fn music() -> MusicRegistry {
     }
 }
 
+/// The health of the player: a bar.
+pub const HEALTH_SLOT: &str = "standard.health";
+/// The coins of the player, once there are some.
+pub const COINS_SLOT: &str = "standard.coins";
+
+/// Fills the two standard readouts, where a game shows them.
+struct StandardHudPlugin;
+
+impl Plugin for StandardHudPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Update, show_health_and_coins);
+    }
+}
+
+fn show_health_and_coins(
+    facts: Option<Res<PlayerHudFacts>>,
+    shown: Option<Res<ActiveHudDeclaration>>,
+    readouts: Option<ResMut<HudReadouts>>,
+) {
+    let (Some(facts), Some(shown), Some(mut readouts)) = (facts, shown, readouts) else {
+        return;
+    };
+    if !facts.present || !shown.slots().iter().any(|slot| slot.id.as_str() == HEALTH_SLOT) {
+        return;
+    }
+    let mut show = |slot: &str, readout: Option<HudReadout>| {
+        let id = HudSlotId::new(slot);
+        if readouts.get(&id) != readout.as_ref() {
+            match readout {
+                Some(readout) => readouts.set(id, readout),
+                None => readouts.clear_slot(id),
+            }
+        }
+    };
+    let (now, most) = (facts.hp_current, facts.hp_max);
+    show(HEALTH_SLOT, Some(HudReadout::gauge(format!("{now} / {most}"), "", now as f32 / most.max(1) as f32)));
+    show(COINS_SLOT, (facts.balance > 0).then(|| HudReadout::new("Coins", facts.balance.to_string())));
+}
+
 /// Puts the file of the standard tune in the program.
 struct StandardTunePlugin;
 
@@ -67,14 +111,14 @@ impl Plugin for StandardTunePlugin {
     }
 }
 
-/// `game` in a window with the title `title`, with the defaults.
-pub fn standard(title: impl Into<String>, game: impl GameModule) -> PlatformerApp {
-    PlatformerApp::windowed(title).mount(StandardGame).mount(game)
+/// `game` in a window, with the defaults.
+pub fn standard(game: impl GameModule) -> PlatformerApp {
+    PlatformerApp::for_game().mount(StandardGame).mount(game)
 }
 
 /// Run [`standard`].
-pub fn run(title: impl Into<String>, game: impl GameModule) {
-    standard(title, game).run();
+pub fn run(game: impl GameModule) {
+    standard(game).run();
 }
 
 #[cfg(test)]

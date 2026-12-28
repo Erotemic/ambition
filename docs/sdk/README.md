@@ -35,6 +35,7 @@ builds native room destructibles with collision, art, and optional respawn. Scri
 cancellation, and rollback delivery. [Inventory exchanges](inventory-exchanges.md)
 apply exact item and wallet changes through the native owner.
 [Held items](held-items.md) are one row of data each: a sword, a gun, a lantern.
+[Object templates](object-templates.md) name a group of placed things (a gate and its lever), which a map places as one thing.
 [Game look](game-look.md) is one file for the camera, the room changes and the words of a game.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.
@@ -114,36 +115,44 @@ not satisfy that.
 use ambition_platformer2d::app::prelude::*;
 
 fn main() {
-    PlatformerApp::windowed("My Game")
+    PlatformerApp::for_game()                         // the title is your game's
         .mount(ambition_standard_game::StandardGame) // keys, pad, sounds, a tune, settings pages
         .mount(MyModule::default())
         .run();
 }
 ```
 
-`ambition_standard_game::run("My Game", MyModule::default())` is the same in one
+`ambition_standard_game::run(MyModule::default())` is the same in one
 line. `StandardGame` gives what a game does not state. To state the keys
 yourself, call `module.controls(..)`; a game with its own input says
 `module.no_controls()`. A window with none of the three is refused.
 
-Your module's `define` needs at least this much, and the last two are not
-optional in practice:
+Your module's `define` needs at least this much:
 
 ```rust
 fn define(&self, module: &mut ModuleDraft) {
     module
-        .experience("my_game")
-        .launcher_route("my_game/menu")
-        .gameplay_route("my_game/play")
+        .game(GameDescription::new("my_game", "My Game"))
         .characters(MY_ROSTER_RON)   // or `.no_characters()`
-        .no_audio()                  // or state sounds(..) and music(..)
-        .playable("My Game", "…", "my_hero", "my_room", vec![my_room()]);
+        .rooms([my_room()]);
 }
 ```
 
-⚠ **`playable()` is what registers the gameplay route**, and **`no_audio()` is
-not cosmetic** — preparation refuses an experience that declares neither audio
-nor silence, and the host then sits in `Activating` until it is refused.
+With one room and one character, or one with the tag `player`, the game starts
+with them. Otherwise say `.start("my_room", "my_hero")` on the description.
+Doors join the rooms:
+
+```rust
+.rooms([cave(), exit()])
+.links([RoomLink::both_ways(("cave", "east"), ("exit", "west"))]) // (room, loading zone)
+```
+
+`GameDescription::assets(folder)` names the folder of the game's own files, which
+a path then reads as `game://…`. A start room, a character or a door that does
+not exist is refused when the app is built, with the names that do.
+
+⚠ Without `StandardGame`, a game states its sound: `sounds(..)`, `music(..)` or
+`no_audio()`. A session of a game with none of them is refused.
 
 ⚠ **Check that it started.** Composing successfully is not the same as reaching
 a running host:
@@ -168,7 +177,7 @@ there either.
 windowed face still composes and runs:
 
 ```rust
-PlatformerApp::windowed("My Game").without_gpu().build()
+PlatformerApp::for_game().mount(MyModule::default()).without_gpu().build()
 ```
 
 A bare `run()` there panics inside `bevy_winit`, and the message depends on

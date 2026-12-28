@@ -19,6 +19,9 @@ pub struct LdtkProject {
     /// Read by [`Self::resolve_paint`], which drops them.
     #[serde(default)]
     pub defs: LdtkDefs,
+    /// Why [`Self::place_objects`] left an `Object` in the map.
+    #[serde(skip)]
+    pub object_problems: Vec<String>,
 }
 
 /// Bevy resource wrapper so other systems (encounter loader) can read

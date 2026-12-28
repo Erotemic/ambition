@@ -318,6 +318,24 @@ pub struct RoomLink {
     pub bidirectional: bool,
 }
 
+impl RoomLink {
+    /// A door: each of the two `(room, zone)` leads to the other.
+    pub fn both_ways(a: (&str, &str), b: (&str, &str)) -> Self {
+        Self { bidirectional: true, ..Self::one_way(a, b) }
+    }
+
+    /// The zone `from` leads to `to`, and there is no way back.
+    pub fn one_way(from: (&str, &str), to: (&str, &str)) -> Self {
+        Self {
+            from_room: from.0.to_string(),
+            from_zone: from.1.to_string(),
+            to_room: to.0.to_string(),
+            to_zone: to.1.to_string(),
+            bidirectional: false,
+        }
+    }
+}
+
 /// The end of a [`RoomLink`] that names nothing in a set of rooms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnresolvedEnd {

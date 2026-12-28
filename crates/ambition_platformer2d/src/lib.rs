@@ -16,6 +16,7 @@ mod breakable_creation;
 mod object_creation;
 pub mod autopilot;
 pub mod demo_shell;
+pub mod game;
 /// Asset install for a game that DRAWS, and the sheet rows a content reload
 /// restates. The install rides the `ambition_render` capability edge, because
 /// its Startup ordering anchor is `ambition_render`'s; the sheet restaters do

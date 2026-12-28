@@ -90,20 +90,13 @@ fn sanic_has_the_same_identities_standalone_and_embedded() {
         }
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience("neighbour")
-                .launcher_route("neighbour/menu")
-                .gameplay_route("neighbour/play")
+                .game(
+                    GameDescription::new("neighbour", "Neighbour")
+                        .summary("an unrelated module for Sanic to be embedded beside"),
+                )
                 .characters(ambition_platformer2d::app::MINIMAL_CHARACTER_ROSTER_RON)
                 .no_audio()
-                // It must be playable, or nothing registers its route and rule
-                // 7 refuses the composition.
-                .playable(
-                    "Neighbour",
-                    "an unrelated module for Sanic to be embedded beside",
-                    "my_hero",
-                    "neighbour_room",
-                    vec![neighbour_room()],
-                );
+                .rooms(vec![neighbour_room()]);
         }
     }
 

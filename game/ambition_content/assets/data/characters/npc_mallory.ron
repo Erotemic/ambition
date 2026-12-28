@@ -3,7 +3,7 @@
         "npc_mallory": (
             display_name: "Mallory",
             cast: (importance: Primary),
-            manifest: "sprites/full/mallory_analyst_spritesheet.ron",
+            manifest: "sprites/full/mallory_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(175.0),

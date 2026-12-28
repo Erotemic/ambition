@@ -465,7 +465,7 @@
     (
         id: "gatepart",
         display_name: "Gate Controller Part",
-        description: "Old brass with black glass set in it. The brass is Western. The glass is the Authority's, and it's still lit.",
+        description: "Old brass with black glass set in it. The brass is Western. The glass is the Administration's, and it's still lit.",
         category: Held,
         held_item_id: Some("gate_part"),
         icon: Some("sprites/full/props/gate_part.png"),
@@ -683,7 +683,7 @@
         // base-kit pogo climb. Who lost it, and what it opens, is not settled.
         id: "gateauthorization",
         display_name: "Gate Authorization Device",
-        description: "A Gate Authority device, still live, wedged in a niche at the top of a chimney in the salt workings. Somebody climbed up here to get a signal. Its light blinks when you hold it toward the gate.",
+        description: "A Gate Administration device, still live, wedged in a niche at the top of a chimney in the salt workings. Somebody climbed up here to get a signal. Its light blinks when you hold it toward the gate.",
         category: KeyItem,
         held_item_id: None,
     ),

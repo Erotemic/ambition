@@ -1126,7 +1126,7 @@
             Command(line: "actor.give @fia gatepart 1"),
             Attempt(line: "actor.draw @fia gatepart", seconds_at_most: 2.0),
             Dialogue(speaker_character_id: "npc_fia", text: "It's off a gate's controller. They threw it out when they put the new ones in, and Oiler keeps everything."),
-            Dialogue(speaker_character_id: "npc_fia", text: "The brass is ours. The black is the Authority's. It's how they decide who gets to go anywhere. It's on every gate in the West, and nobody's ever got one off without wrecking the gate."),
+            Dialogue(speaker_character_id: "npc_fia", text: "The brass is ours. The black is the Administration's. It's how they decide who gets to go anywhere. It's on every gate in the West, and nobody's ever got one off without wrecking the gate."),
             Dialogue(speaker_character_id: "npc_galwah", text: "It's two things, joined. I'd like to see that again."),
             Attempt(line: "actor.throw_at @fia field_tray", seconds_at_most: 2.0),
             Wait(seconds: 0.6),
@@ -1220,7 +1220,7 @@
     // THE DECLARATION, and what comes of it. Nine towns have signed Galwah's
     // paper, and he asks Scout to the gate when he puts it on their board. He
     // is shot there, with his pistol in its holster. The doctor's case that he
-    // needs is behind the Authority's desk. Scout gets it out; it is not in
+    // needs is behind the Administration's desk. Scout gets it out; it is not in
     // time. The errand has no clock: nothing here is lost by a player who
     // looks about first.
     (
@@ -1599,7 +1599,7 @@
         ],
         seen_flag: Some("west_supper_again"),
     ),
-    // THE GATE. Fia can take the Authority's part off, and Oiler has the other
+    // THE GATE. Fia can take the Administration's part off, and Oiler has the other
     // one ready. Scout puts out the lamps (`generators/frontier/gate_night.py`),
     // and dials Halfway Siding: two gates that hold a link to each other take
     // no call from anywhere else, so both can be done in one night.

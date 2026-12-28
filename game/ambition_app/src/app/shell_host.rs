@@ -9,7 +9,7 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d::game_shell::{
-    GameplaySessionEvent, ShellCompletionPolicy, ShellEvent, ShellHostConfiguration, ShellHostSpec,
+    GameplaySessionEvent, ShellCompletionPolicy, ShellHostConfiguration, ShellHostSpec,
     ShellRouteCatalog, ShellRouteSpec,
 };
 
@@ -183,13 +183,6 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
         .resource_mut::<ShellHostConfiguration>()
         .spec = Some(ShellHostSpec::new(initial_route, AMBITION_LAUNCHER_ROUTE));
 
-    // ORDERED, not ambiguous.
-    app.add_systems(
-        Update,
-        exit_on_shell_request
-            .run_if(ambition_platformer2d::engine_core::a_message_waits::<ShellEvent>)
-            .after(ambition_platformer2d::game_shell::AmbitionGameShellSet::Commands),
-    );
     // The pause-suppression bridge only exists when the universal pause menu it
     // yields to does — that menu (and its `ShellPauseMenuSuppressed`) ships with
     // `basic_presentation`. The minimal web build omits both, exactly the
@@ -394,16 +387,5 @@ fn ambition_activate_session_visuals(
         );
         // The LDtk levels are each live room's own, presented by
         // `present_ldtk_levels_per_live_room` (V4b), not dressed here.
-    }
-}
-
-/// The HOST owns process exit: the launcher's Exit entry (and any
-/// `ShellCommand::ExitProcess`) raises `ShellEvent::ExitRequested`, which the
-/// shell crates deliberately do not act on.
-fn exit_on_shell_request(mut events: MessageReader<ShellEvent>, mut exit: MessageWriter<AppExit>) {
-    for event in events.read() {
-        if matches!(event, ShellEvent::ExitRequested) {
-            exit.write(AppExit::Success);
-        }
     }
 }

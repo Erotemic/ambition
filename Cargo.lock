@@ -376,6 +376,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
+ "ambition_platformer2d_world",
  "bevy",
 ]
 
@@ -1554,6 +1555,7 @@ dependencies = [
  "ambition_cutscene_playback",
  "ambition_dialog",
  "ambition_engine_schemas",
+ "ambition_game_shell",
  "ambition_input",
  "ambition_menu",
  "ambition_persistence",
@@ -2213,6 +2215,15 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+]
+
+[[package]]
+name = "ambition_standard_game"
+version = "0.1.0"
+dependencies = [
+ "ambition_input_opinions",
+ "ambition_menu_opinions",
+ "ambition_platformer2d",
 ]
 
 [[package]]

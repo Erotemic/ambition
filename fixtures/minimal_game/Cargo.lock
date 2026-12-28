@@ -362,6 +362,7 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_time",
  "bevy",
+ "bevy_system_sleep",
  "libc",
  "ron 0.11.0",
  "serde",
@@ -592,6 +593,7 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_ui_nav",
  "bevy",
+ "bevy_system_sleep",
 ]
 
 [[package]]
@@ -1139,6 +1141,7 @@ dependencies = [
  "ambition_ui_nav",
  "ambition_vfx",
  "bevy",
+ "bevy_system_sleep",
  "fontique",
  "wgpu",
 ]
@@ -1232,6 +1235,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_geometry",
  "bevy",
+ "bevy_system_sleep",
 ]
 
 [[package]]
@@ -2734,6 +2738,15 @@ dependencies = [
  "bevy_macro_utils",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "bevy_system_sleep"
+version = "0.1.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_utils",
 ]
 
 [[package]]

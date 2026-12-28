@@ -51,8 +51,10 @@ A prefetched plan is valid only for the continuity inputs that it used.
 
 ## The cover
 
-The cover hides the change of room. `RoomTransitionStyles` lets a game choose a
-cut, a fade or a wipe for each change. The default is a fade to black.
+The cover hides the change of room. A game states a cut, a fade or a
+wipe in its `game_look` (`transition`), and the game of the room that is entered
+chooses. In Rust, `RoomTransitionStyles` can pick one for each change. The
+default is a fade to black.
 
 - The commit waits for a whole cover, across one drawn frame.
 - The cover goes out when the room is presentable. `PresentationSettling` names

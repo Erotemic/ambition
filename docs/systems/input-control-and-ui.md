@@ -87,6 +87,8 @@ read that table. Prefer a row in a table to inference or a second policy.
   intentional. An explicit unbind row removes an inherited binding.
 - Digital movement comes from the same directional rows as the press edges.
 - Engine crates do not depend on `ambition_input_opinions`, in production or in tests.
+- A game states its keys with `ModuleDraft::controls`, or mounts `ambition_standard_game::StandardGame` and gets those of `ambition_input_opinions`.
+  A window whose game does neither, and does not say `no_controls()`, is refused.
 - A participant with a recipe does not fall back to raw menu actions when its table
   is absent. Raw-map injection is only for explicit fixtures.
 - Not built: a player remapping editor for each context, a touch layout editor, and

@@ -66,7 +66,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
 | **B. Scripts** | [Script ports](script-ports.md) (R1, R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R1, R2 and the fix of S142: each is S and useful alone |
 | **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
-| **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | `game_look`: today one hosted game can change the look of another |
+| **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
 What waits for what:
 
@@ -96,8 +96,7 @@ outside tests. It does not install:
 | HUD, starting items, loading look | They exist on `PlatformerExperienceAuthoring`; `playable()` exposes none |
 | Collision overlay (F1) | `DebugVizPlugin`, added by each game |
 
-**Plan:** [the public entry point](public-entry-point.md#steps), steps 1, 2, 4 and 5. Step 3, the save, is on hold until Jon says that saves matter. Step 1 also corrects a worse fault: a windowed game of another author has **no keys at all**, and its Exit row does
-nothing (95%).
+**Plan:** [the public entry point](public-entry-point.md#steps), steps 1, 2, 4 and 5. Step 3, the save, is on hold until Jon says that saves matter. Step 1, the keys and Exit, is built.
 **Done when** `outlander_visible` can be played with keys, has sound and a simple tune, has two rooms with a door between them, and names no plugin of the engine for it. **Size** L.
 
 ### G2 — draw the tiles that LDtk paints

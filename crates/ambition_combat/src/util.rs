@@ -166,7 +166,8 @@ pub fn body_is_untouchable(
 /// [`crate::components::ActorDisposition::refuses_talk`]); an untouchable body
 /// ([`body_is_untouchable`]) refuses too. A body that stands behind the play is
 /// out of reach of a blow and not of a word: `has_its_own_words` says that it
-/// carries a conversation of its own, and then its plane refuses nothing.
+/// carries a conversation of its own, and then its plane refuses nothing. The
+/// voice of a platform refuses while the platform is not on its feet.
 pub fn talk_refusal(
     disposition: crate::components::ActorDisposition,
     aggression: Option<&crate::components::ActorAggression>,
@@ -174,7 +175,11 @@ pub fn talk_refusal(
     out_of_play: bool,
     plane: Option<&ae::DepthPlane>,
     has_its_own_words: bool,
+    voice: Option<&ambition_platformer2d_world::placements::VoiceOf>,
 ) -> Option<&'static str> {
+    if voice.is_some_and(|voice| !voice.answers) {
+        return Some("the voice of a platform that is not on its feet");
+    }
     let plane = plane.filter(|_| !has_its_own_words);
     if disposition.refuses_talk(aggression) {
         Some("hostile")

@@ -41,6 +41,7 @@ bench = false
 [features]
 default = []
 visible = [
+    "dep:ambition_standard_game",
     "ambition_platformer2d/desktop_platform",
     "ambition_platformer2d/visible",
     "ambition_platformer2d/basic_shell_presentation",
@@ -62,6 +63,8 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-f
     "rollback",
 ] }
 bevy = { version = "0.19.1", default-features = false }
+# The keys, the pad and the settings pages that Outlander does not state.
+ambition_standard_game = { path = "../../opinions/ambition_standard_game", optional = true }
 
 # `[patch]` DOES NOT CROSS A WORKSPACE BOUNDARY, and this fixture is its
 # own workspace. The engine pins `bevy_ggrs` to the upstream commit that merged

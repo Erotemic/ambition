@@ -1650,7 +1650,6 @@ mod resolved_snapshot_lifetime_tests {
         app.add_plugins(bevy::time::TimePlugin);
         app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>();
         app.init_resource::<ambition_persistence::settings::UserSettings>();
-        app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraEaseTuning>();
         app.init_resource::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>();
         app.init_resource::<ambition_platformer2d_shared_tangle::markers::FramedCast>();
         app.add_plugins(CameraObservationPlugin);

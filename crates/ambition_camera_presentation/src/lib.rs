@@ -13,6 +13,7 @@ use ambition_platformer2d_shared_tangle::camera_ease::{
     CameraShakeRequest, CameraShakeTuning, FinishZoomRequest, FinishZoomTuning,
 };
 use ambition_platformer2d_shared_tangle::lifecycle;
+use ambition_platformer2d_world::game_look::Look;
 use bevy::prelude::{Component, Resource};
 
 /// Live camera scale + ease state. The camera reads target scale from
@@ -184,11 +185,12 @@ impl CameraShakeState {
         self.rooms.values().copied().fold(self.amplitude_px, f32::max)
     }
 
-    /// Settle every shake by `px`, and forget a room's once it is still.
-    pub fn decay(&mut self, px: f32) {
-        self.amplitude_px = (self.amplitude_px - px).max(0.0);
-        for amplitude in self.rooms.values_mut() {
-            *amplitude = (*amplitude - px).max(0.0);
+    /// Settle every shake for `dt` by the tuning of its room (`None`: the
+    /// shake of every view), and forget a room's once it is still.
+    pub fn decay(&mut self, dt: f32, tuning: impl Fn(Option<lifecycle::LiveRoomInstance>) -> CameraShakeTuning) {
+        self.amplitude_px = (self.amplitude_px - tuning(None).decay_px_per_s * dt).max(0.0);
+        for (room, amplitude) in &mut self.rooms {
+            *amplitude = (*amplitude - tuning(Some(*room)).decay_px_per_s * dt).max(0.0);
         }
         self.rooms.retain(|_, amplitude| *amplitude > 0.0);
     }
@@ -203,25 +205,23 @@ impl CameraShakeState {
 /// frame's under every other one.
 pub fn apply_camera_shake_requests(
     mut requests: bevy::ecs::message::MessageReader<CameraShakeRequest>,
-    tuning: bevy::prelude::Res<CameraShakeTuning>,
+    look: Look<CameraShakeTuning>,
     mut shake: bevy::prelude::ResMut<CameraShakeState>,
 ) {
     for request in requests.read() {
-        shake.kick_in(request.room, request.amplitude_px, *tuning);
+        shake.kick_in(request.room, request.amplitude_px, look.of_room(request.room));
     }
 }
 
-/// Decay system: subtracts `CAMERA_SHAKE_DECAY_PX_PER_S * dt` from
-/// `amplitude_px` and clamps at zero. Runs every frame on `Update`
+/// Decay system: settles each shake by its game's `decay_px_per_s`. Runs every frame on `Update`
 /// before the camera stage so the follow logic sees the post-decay
 /// amplitude.
 pub fn tick_camera_shake(
     time: bevy::prelude::Res<bevy::prelude::Time>,
-    tuning: bevy::prelude::Res<CameraShakeTuning>,
+    look: Look<CameraShakeTuning>,
     mut shake: bevy::prelude::ResMut<CameraShakeState>,
 ) {
-    let dt = time.delta_secs();
-    shake.decay(tuning.decay_px_per_s * dt);
+    shake.decay(time.delta_secs(), |room| look.of_room(room));
     shake.seed = shake.seed.wrapping_add(1);
 }
 
@@ -300,19 +300,19 @@ impl FinishZoomState {
         1.0 - close
     }
 
-    /// Spend `dt` of every zoom's hold, then release it; a room at rest is
-    /// forgotten.
-    pub fn settle(&mut self, dt: f32, tuning: FinishZoomTuning) {
-        let settle = |(closeness, hold): (f32, f32)| {
+    /// Spend `dt` of every zoom's hold, then release it, each by the tuning of
+    /// its room (`None`: the zoom of every view); a room at rest is forgotten.
+    pub fn settle(&mut self, dt: f32, tuning: impl Fn(Option<lifecycle::LiveRoomInstance>) -> FinishZoomTuning) {
+        let settle = |(closeness, hold): (f32, f32), tuning: FinishZoomTuning| {
             if hold > 0.0 {
                 (closeness, (hold - dt).max(0.0))
             } else {
                 ((closeness - tuning.release_per_s * dt).max(0.0), 0.0)
             }
         };
-        (self.closeness, self.hold_secs_left) = settle((self.closeness, self.hold_secs_left));
-        for held in self.rooms.values_mut() {
-            *held = settle(*held);
+        (self.closeness, self.hold_secs_left) = settle((self.closeness, self.hold_secs_left), tuning(None));
+        for (room, held) in &mut self.rooms {
+            *held = settle(*held, tuning(Some(*room)));
         }
         self.rooms.retain(|_, (closeness, hold)| *closeness > 0.0 || *hold > 0.0);
     }
@@ -339,11 +339,11 @@ impl FinishZoomState {
 /// [`FinishZoomState`] on behalf of the simulation.
 pub fn apply_finish_zoom_requests(
     mut requests: bevy::ecs::message::MessageReader<FinishZoomRequest>,
-    tuning: bevy::prelude::Res<FinishZoomTuning>,
+    look: Look<FinishZoomTuning>,
     mut zoom: bevy::prelude::ResMut<FinishZoomState>,
 ) {
     for request in requests.read() {
-        zoom.kick_in(request.room, request.closeness, *tuning);
+        zoom.kick_in(request.room, request.closeness, look.of_room(request.room));
     }
 }
 
@@ -382,10 +382,10 @@ pub fn finish_zoom_is_active(zoom: bevy::prelude::Res<FinishZoomState>) -> bool 
 /// [`finish_zoom_is_active`].
 pub fn tick_finish_zoom(
     time: bevy::prelude::Res<bevy::prelude::Time>,
-    tuning: bevy::prelude::Res<FinishZoomTuning>,
+    look: Look<FinishZoomTuning>,
     mut zoom: bevy::prelude::ResMut<FinishZoomState>,
 ) {
-    zoom.settle(time.delta_secs(), *tuning);
+    zoom.settle(time.delta_secs(), |room| look.of_room(room));
 }
 
 /// The two stages of this crate's frame, for a consumer to order against

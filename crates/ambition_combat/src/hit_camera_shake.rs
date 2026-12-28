@@ -63,7 +63,6 @@ mod tests {
     use super::*;
     use ambition_characters::actor::BodyCombat;
     use ambition_camera_presentation::{apply_camera_shake_requests, CameraShakeState};
-    use ambition_platformer2d_shared_tangle::camera_ease::CameraShakeTuning;
 
     /// The fixture a home avatar CANNOT satisfy: bodies with no `PlayerEntity`
     /// and no `PrimaryPlayer` at all, which is what a CPU-versus-CPU match is.
@@ -78,7 +77,6 @@ mod tests {
     fn app_with_bodies(hitstops: &[f32]) -> App {
         let mut app = App::new();
         app.init_resource::<CameraShakeState>();
-        app.init_resource::<CameraShakeTuning>();
         app.init_resource::<crate::feel::FeelTuning>();
         app.add_message::<CameraShakeRequest>();
         for &hitstop in hitstops {
@@ -215,7 +213,6 @@ mod tests {
     fn the_simulation_half_only_requests_the_shake_and_never_moves_the_camera() {
         let mut app = App::new();
         app.init_resource::<CameraShakeState>();
-        app.init_resource::<CameraShakeTuning>();
         app.init_resource::<crate::feel::FeelTuning>();
         app.add_message::<CameraShakeRequest>();
         let hard = app

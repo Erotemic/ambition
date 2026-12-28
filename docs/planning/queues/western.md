@@ -27,6 +27,8 @@ resident lives, `KinematicPath` and the train code.
   train with `world.change_train`. Miss Muffler, Georgie Porter and Humpty Dumper
   pull the same three trains west (`rail_line.LOCO_WEST`): the same drawing, with
   `mirrored` in its look. The west engine of the freight is an ordinary one.
+  You can talk to each one while it stands (`rail_line.voice`; the lines are in
+  `dialogue/sandbox/frontier.yarn`).
 - **The High Belt goes round the planet, over all of it** (`high_belt.py`, room
   `frontier_high_belt`, art `frontier_high_belt.py`). A lift goes up to it from
   the mesa top (Saddle High) and from Civic Heights (Capital High). Anthony

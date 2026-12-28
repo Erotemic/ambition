@@ -888,6 +888,16 @@ pub mod content {
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::room_rules(self, scope));
         }
 
+        /// State the pack's `game_look` for the rooms of `scope`: how the game
+        /// looks and feels there. The rooms of another game keep theirs.
+        pub fn state_game_look(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::world::game_look::{state_game_look, GameLook, GAME_LOOK_SCHEMA};
+            let generation = self.selected_in(app.world());
+            let look = Self::stated(&generation, GAME_LOOK_SCHEMA, |pack| ambition_content_pack::lowered_rules::<GameLook>(pack, GAME_LOOK_SCHEMA));
+            state_game_look(app.world_mut(), scope, Some(look));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::game_look(self, scope));
+        }
+
         /// Declare the pack's `particle_looks` in `scope`.
         pub fn declare_particle_looks(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
             let generation = self.selected_in(app.world());
@@ -1827,7 +1837,7 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
-    pub use ambition_platformer2d_world::{scoped_rules, governing_rules};
+    pub use ambition_platformer2d_world::{game_look, governing_rules, scoped_rules};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
     /// Cosmetic debris (the `secondary_motion` and `physics_debris`

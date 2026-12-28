@@ -246,7 +246,7 @@ mod tests {
         app.insert_resource(ambition_items::test_item_catalog().clone());
         app.insert_resource(OwnedItems::starter(catalog));
         let mut declared = InitialInventories::default();
-        declared.declare("with_a_bomb", a_bomb);
+        declared.declare("with_a_bomb", std::sync::Arc::new(a_bomb));
         app.insert_resource(declared);
         let starter = app.world().resource::<OwnedItems>().clone();
         assert_ne!(starter, a_bomb(catalog), "premise: the starter set is not the declared bag");

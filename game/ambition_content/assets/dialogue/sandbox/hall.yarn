@@ -5816,6 +5816,13 @@ Anthony: You've got gas lamps in here. I'm not offended.
     Anthony: I'd go outside.
 ===
 
+title: hall_npc_frontier_wee_willie_clinker
+---
+Willie: Everybody in here is standing up. In the dark. For hours.
+-> It's a hall. They're on show.
+    Willie: I'll do the lamps, then. Goodnight, Hall.
+===
+
 title: hall_npc_frontier_alec_boltwin
 ---
 Alec: You are standing in the Hall! Mind the rope!

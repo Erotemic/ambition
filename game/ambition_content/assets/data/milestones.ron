@@ -449,6 +449,7 @@
         ),
     ],
     not_yet: [
+        (fact: "zorlack_clan_story_done", why: "Zorlack's story with the Shadow Clan is not built; its end opens his vacancy in Business, much later"),
         (fact: "hobford_eastern_pass_open", why: "no chapter opens the eastern pass"),
         (fact: "coverage.here", why: "the demo scenes of a remote message; a story scene names its own coverage"),
     ],

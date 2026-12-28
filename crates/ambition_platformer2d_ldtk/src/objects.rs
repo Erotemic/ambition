@@ -6,15 +6,24 @@
 
 use std::collections::BTreeMap;
 
-use ambition_platformer2d_world::object_templates::{FieldValue, NamedThing, ObjectTemplates, ObjectUse};
+use ambition_platformer2d_world::object_templates::{read_params, FieldValue, ExpandedPart, NamedThing, ObjectScript, ObjectTemplates, ObjectUse};
 use serde_json::Value;
 
-use super::conversion::{LdtkEntityCtx, RoomEmission};
+use super::conversion::{LdtkEntityCtx, LdtkVocabulary, RoomEmission};
 use super::fields::{field_bool, field_string, field_text};
 use super::project::{field_value, LdtkEntityInstance, LdtkFieldInstance, LdtkProject};
 
 /// The entity that places a template.
 pub const OBJECT_ENTITY: &str = "Object";
+
+/// The objects of a map that their parts took the place of.
+#[derive(Clone, Debug, Default)]
+pub struct PlacedObjects {
+    /// Why an `Object` is still in the map.
+    pub problems: Vec<String>,
+    /// The scripts of the objects, each with the area it is in.
+    pub scripts: Vec<(String, ObjectScript)>,
+}
 
 /// The id that the game knows an entity by, when it states one.
 fn stated_id(entity: &LdtkEntityInstance) -> String {
@@ -47,13 +56,14 @@ impl LdtkProject {
     /// Replace each `Object` with the parts of its template. One that cannot be
     /// placed stays, and [`Self::validate`] says why.
     pub fn place_objects(&mut self, templates: &ObjectTemplates) {
-        self.object_problems.clear();
+        self.objects = PlacedObjects::default();
         let entities = || self.levels.iter().flat_map(|level| level.all_entity_instances());
         if !entities().any(|entity| entity.identifier == OBJECT_ENTITY) {
             return;
         }
         let ids: BTreeMap<String, String> = entities().map(|entity| (entity.iid.clone(), stated_id(entity))).collect();
         for level in &mut self.levels {
+            let area = level.active_area();
             for layer in level.layer_instances.iter_mut().filter(|layer| layer.layer_type == "Entities") {
                 let mut placed = Vec::with_capacity(layer.entity_instances.len());
                 for entity in std::mem::take(&mut layer.entity_instances) {
@@ -62,10 +72,13 @@ impl LdtkProject {
                         continue;
                     }
                     match parts_of(&entity, templates, &ids) {
-                        Ok(parts) => placed.extend(parts),
+                        Ok((parts, scripts)) => {
+                            placed.extend(parts);
+                            self.objects.scripts.extend(scripts.into_iter().map(|script| (area.clone(), script)));
+                        }
                         Err(why) => {
                             let named = format!("level '{}' Object {}", level.identifier, stated_id(&entity));
-                            self.object_problems.extend(why.into_iter().map(|why| format!("{named}: {why}")));
+                            self.objects.problems.extend(why.into_iter().map(|why| format!("{named}: {why}")));
                             placed.push(entity);
                         }
                     }
@@ -80,7 +93,7 @@ fn parts_of(
     entity: &LdtkEntityInstance,
     templates: &ObjectTemplates,
     ids: &BTreeMap<String, String>,
-) -> Result<Vec<LdtkEntityInstance>, Vec<String>> {
+) -> Result<(Vec<LdtkEntityInstance>, Vec<ObjectScript>), Vec<String>> {
     let name = field_text(entity, "template").ok_or_else(|| vec!["it names no `template`".to_owned()])?;
     let template = templates.0.get(&name).ok_or_else(|| {
         let known: Vec<&str> = templates.0.keys().map(String::as_str).collect();
@@ -88,40 +101,42 @@ fn parts_of(
         vec![format!("there is no template `{name}`; the game has {known}")]
     })?;
     let id = stated_id(entity);
-    let params = field_string(entity, "params").unwrap_or_default();
-    let parts = template
+    let params = read_params(&field_string(entity, "params").unwrap_or_default()).map_err(|why| vec![why])?;
+    let placed = template
         .expand(&ObjectUse {
             id: &id,
             at: (entity.px[0], entity.px[1]),
             flip_x: field_bool(entity, "flip_x").unwrap_or(false),
-            params: &params,
+            params,
             slots: slots(entity, ids).map_err(|why| vec![why])?,
         })
         .map_err(|problems| problems.into_iter().map(|why| format!("template `{name}`: {why}")).collect::<Vec<_>>())?;
-    Ok(parts
-        .into_iter()
-        .map(|part| LdtkEntityInstance {
-            iid: part.id,
-            identifier: part.noun,
-            pivot: vec![0.0, 0.0],
-            px: [part.at.0, part.at.1],
-            width: part.size.0,
-            height: part.size.1,
-            field_instances: part
-                .fields
-                .into_iter()
-                .map(|(identifier, value)| LdtkFieldInstance {
-                    identifier,
-                    value: match value {
-                        FieldValue::Bool(value) => value.into(),
-                        FieldValue::Int(value) => value.into(),
-                        FieldValue::Float(value) => value.into(),
-                        FieldValue::Text(value) => value.into(),
-                    },
-                })
-                .collect(),
-        })
-        .collect())
+    let parts = placed.parts.into_iter().map(entity_of).collect();
+    Ok((parts, placed.scripts))
+}
+
+/// What one part gives a room, for an owner that makes it while the room runs.
+/// A part that refers to another thing of a map is refused.
+pub fn emission_of(part: ExpandedPart) -> Result<RoomEmission, String> {
+    super::conversion::entity_to_runtime(&entity_of(part), ambition_platformer2d_core::Vec2::ZERO, &LdtkVocabulary::engine(), &BTreeMap::new())
+}
+
+fn entity_of(part: ExpandedPart) -> LdtkEntityInstance {
+    let value = |value| match value {
+        FieldValue::Bool(value) => value.into(),
+        FieldValue::Int(value) => value.into(),
+        FieldValue::Float(value) => value.into(),
+        FieldValue::Text(value) => value.into(),
+    };
+    LdtkEntityInstance {
+        iid: part.id,
+        identifier: part.noun,
+        pivot: vec![0.0, 0.0],
+        px: [part.at.0, part.at.1],
+        width: part.size.0,
+        height: part.size.1,
+        field_instances: part.fields.into_iter().map(|(identifier, own)| LdtkFieldInstance { identifier, value: value(own) }).collect(),
+    }
 }
 
 /// An `Object` has no conversion of its own: its parts are converted. One that
@@ -134,7 +149,6 @@ pub(super) fn convert_object(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, St
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::LdtkVocabulary;
     use ambition_platformer2d_world::rooms::RoomSpec;
 
     const TEMPLATES: &str = r#"{ "toll_gate": (

@@ -38,7 +38,7 @@ fn project_with_one_wall(gated_by: Option<&str>) -> LdtkProject {
     }
     LdtkProject {
         defs: Default::default(),
-        object_problems: Vec::new(),
+        objects: Default::default(),
         json_version: "1.5.3".into(),
         levels: vec![LdtkLevel {
             identifier: "alice_relay".into(),

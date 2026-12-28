@@ -36,7 +36,7 @@ for the text.
   chair.
 - When a conversation opens, the initiator walks to a small gap from the other body,
   on a safe side. A side is safe with no solid or hazard on the way and a floor below.
-  With no safe side, the two only turn to face each other.
+  With no safe side, the initiator stays where it is.
 - A conversation holds the movement intent of its members. A grounded body stands, a
   flying body hovers, and a falling body with no flight falls and breaks the
   conversation. There is no rule for each case. ⛔ Do not force `fly_enabled` on and
@@ -71,7 +71,14 @@ body (`AttentionSource` is in the order of priority). Do not write `facing` in a
   attends to nobody.
 - After the talk the body looks on for 1.5 s, and then turns back to where it looked
   before (`TurnedAside`, rollback state).
-- A conversation or a cutscene that takes the body ends that memory.
+- In a conversation the initiator and the talker look at each other (`claim_the_talkers`),
+  and a body that joined looks at the talker. After it, each one that nobody drives turns
+  back. A body on a chair with a back, in a bed or at a task keeps its side.
+- `actor.face` wins over the talk until the conversation or the cutscene lets go of the
+  body (`FacedByScript`).
+- A character with one front keeps its side: `in_talk: KeepsSide` in its catalog row. Give
+  it to a sign, a cabinet or a screen. A mirrored drawing of a person is right.
+- A cutscene that takes the body ends the memory of where it looked.
 - The sources are the overheard scenes, the cue at a table (`gathering.rs`), the
   hand-over of an office (`office.rs`) and a resident's `say`. The conversation still turns its pair itself (`talk_spacing.rs`).
 

@@ -13,7 +13,7 @@ use ambition_combat::technique::{
 };
 use ambition_platformer2d_shared_tangle::schedule::CombatSet;
 use ambition_portal2d::{
-    clear_portals_on_reset, portal_fire_system,
+    clear_portals_on_reset,
     PortalSet,
 };
 
@@ -72,7 +72,7 @@ impl Plugin for AmbitionPortalAdaptersPlugin {
                 .run_if(bevy::prelude::any_with_component::<ambition_portal2d::PortalShot>)
                 .in_set(GameplayGated)
                 .in_set(PortalSet::WeaponAndProjectiles)
-                .after(portal_fire_system),
+                .after(PortalSet::Fire),
         );
 
         // The portal cut: a move's slash opens the selected end where it cuts.
@@ -101,7 +101,7 @@ impl Plugin for AmbitionPortalAdaptersPlugin {
             bridge_room_reset_to_clear_portals
                 .run_if(ambition_combat::events::a_replay_is_admitted)
                 .in_set(PortalSet::RoomReset)
-                .before(clear_portals_on_reset),
+                .before(PortalSet::Clear),
         );
         // A checkpoint restore's replay (a New Game is `Manual`), at its
         // publication: the bridge and the clear it feeds, in that order.
@@ -145,7 +145,7 @@ impl Plugin for AmbitionPortalAdaptersPlugin {
             spend_accepted_toggle_presses
                 .run_if(ambition_platformer2d_core::a_message_waits::<ambition_portal2d::PortalGeneratorToggled>)
                 .in_set(GameplayGated)
-                .after(ambition_portal2d::portal_toggle_system),
+                .after(PortalSet::Toggle),
         );
 
         // Whatever holds the portal gun is a portal generator, and a gun lying

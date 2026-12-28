@@ -248,6 +248,7 @@ impl bevy::prelude::Plugin for PersistenceSchedulePlugin {
             .add_systems(
                 Update,
                 save::autosave_sandbox_save
+                    .in_set(save::SaveWritten)
                     .run_if(ambition_platformer2d_core::world_state_is_confirmed),
             )
             // A graceful quit writes the last confirmed cut with its poses

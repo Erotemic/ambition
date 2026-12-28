@@ -5,6 +5,7 @@
             // The ship's computer of the space set, a panel in the wall with one red eye; a parody of the ship's computer of the space odyssey.
             manifest: "sprites/full/art_mal9000_spritesheet.ron",
             tier: MainHall,
+            in_talk: KeepsSide,
             body_kind: Standard,
             // A panel of 48 by 128 world units; its sheet draws the panel 124 tall.
             standing_height: Some(124.0),

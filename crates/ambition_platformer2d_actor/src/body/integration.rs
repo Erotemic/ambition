@@ -151,7 +151,7 @@ pub(super) fn surface_skidding(
     const SKID_MIN_SPEED: f32 = 240.0;
     /// Deadzone so an analog flutter around neutral can't flicker the fact.
     const SKID_MIN_INPUT: f32 = 0.25;
-    let ambition_platformer2d_core::movement::MotionModel::SurfaceMomentum(m) = motion_model else {
+    let Some(m) = motion_model.momentum() else {
         return false;
     };
     let ae::SurfaceMotion::Riding { v_t, .. } = m.state else {

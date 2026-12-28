@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The schema id of a file of templates.
 pub const OBJECT_TEMPLATES_SCHEMA: &str = "object_templates";
@@ -46,6 +46,28 @@ pub struct ObjectTemplate {
     #[serde(default)]
     pub slots: Vec<String>,
     pub parts: BTreeMap<String, ObjectPart>,
+    #[serde(default)]
+    pub scripts: Vec<PartScript>,
+}
+
+/// A script module that runs for one part.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PartScript {
+    /// The part, or the slot, that it runs for.
+    pub on: String,
+    /// `provider::module`.
+    pub module: String,
+    /// The name of the binding on its part, which `call_object` asks for.
+    /// Absent is the name of the part.
+    #[serde(default)]
+    pub key: Option<String>,
+    /// The entries to use. Empty is each one that an object can run.
+    #[serde(default)]
+    pub entries: Vec<String>,
+    /// Other parts and slots whose facts (`object_broken`) it hears.
+    #[serde(default)]
+    pub hears: Vec<String>,
 }
 
 /// One value that a placed object can say.
@@ -109,7 +131,7 @@ pub struct ObjectPart {
 }
 
 /// The value of one field.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum FieldValue {
     Bool(bool),
@@ -146,8 +168,8 @@ pub struct ObjectUse<'a> {
     /// Its upper left corner, in pixels.
     pub at: (i32, i32),
     pub flip_x: bool,
-    /// `price=5; look=gate`: what differs from the defaults.
-    pub params: &'a str,
+    /// What differs from the defaults, as text ([`read_params`]).
+    pub params: Vec<(String, String)>,
     /// What each slot of the template names, in its order.
     pub slots: Vec<Option<NamedThing>>,
 }
@@ -162,6 +184,38 @@ pub struct ExpandedPart {
     pub at: (i32, i32),
     pub size: (i32, i32),
     pub fields: BTreeMap<String, FieldValue>,
+}
+
+/// The scripts of a placed object, as its room keeps them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ObjectScript {
+    /// The id of the object.
+    pub object: String,
+    /// The name of the binding on its part.
+    pub key: String,
+    pub on: String,
+    pub module: String,
+    pub entries: Vec<String>,
+    pub hears: Vec<String>,
+    /// Each part and slot, by its name: the references of the script.
+    pub things: Vec<ScriptThing>,
+    /// The parameters of the object, and its `id`.
+    pub values: Vec<(String, FieldValue)>,
+}
+
+/// A thing of the room that a script knows by a name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScriptThing {
+    pub name: String,
+    /// The placement ids that it can have. The first that the room has is it.
+    pub placements: Vec<String>,
+}
+
+/// What a placed object puts in its room.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Expansion {
+    pub parts: Vec<ExpandedPart>,
+    pub scripts: Vec<ObjectScript>,
 }
 
 /// The names that each template has.
@@ -254,18 +308,27 @@ fn fill(text: &str, value_of: &dyn Fn(&str) -> Result<FieldValue, String>) -> Re
     Ok(FieldValue::Text(out))
 }
 
+/// The parameters that `price=5; look=gate` states.
+pub fn read_params(text: &str) -> Result<Vec<(String, String)>, String> {
+    text.split([';', '\n'])
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(|line| {
+            let (name, value) =
+                line.split_once('=').ok_or_else(|| format!("`params` has `{line}`; write `name=value; name=value`"))?;
+            Ok((name.trim().to_owned(), value.trim().to_owned()))
+        })
+        .collect()
+}
+
 impl ObjectTemplate {
     /// The parts of the object that `place` puts in a room, or each reason why
     /// it cannot be there. One bad value refuses the whole object.
-    pub fn expand(&self, place: &ObjectUse<'_>) -> Result<Vec<ExpandedPart>, Vec<String>> {
+    pub fn expand(&self, place: &ObjectUse<'_>) -> Result<Expansion, Vec<String>> {
         let mut problems = Vec::new();
         let mut values: BTreeMap<&str, FieldValue> =
             self.params.iter().map(|(name, spec)| (name.as_str(), spec.default())).collect();
-        for line in place.params.split([';', '\n']).map(str::trim).filter(|line| !line.is_empty()) {
-            let Some((name, text)) = line.split_once('=').map(|(name, text)| (name.trim(), text.trim())) else {
-                problems.push(format!("`params` has `{line}`; write `name=value; name=value`"));
-                continue;
-            };
+        for (name, text) in &place.params {
             let Some((name, spec)) = self.params.get_key_value(name) else {
                 problems.push(format!("there is no parameter `{name}`; it has {}", listed(self.params.keys())));
                 continue;
@@ -339,7 +402,30 @@ impl ObjectTemplate {
                 fields,
             });
         }
-        if problems.is_empty() { Ok(parts) } else { Err(problems) }
+        let ids = |own: &str, other: String| {
+            let mut ids = vec![own.to_owned(), other];
+            ids.dedup();
+            ids
+        };
+        let things: Vec<ScriptThing> = part_ids
+            .iter()
+            .map(|(name, id)| ScriptThing { name: (*name).to_owned(), placements: ids(id, part_id(name)) })
+            .chain(self.slots.iter().zip(&place.slots).filter_map(|(name, thing)| {
+                let thing = thing.as_ref()?;
+                Some(ScriptThing { name: name.clone(), placements: ids(&thing.id, thing.reference.clone()) })
+            }))
+            .collect();
+        let scripts = self.scripts.iter().map(|script| ObjectScript {
+            object: place.id.to_owned(),
+            key: script.key.as_ref().unwrap_or(&script.on).clone(),
+            on: script.on.clone(),
+            module: script.module.clone(),
+            entries: script.entries.clone(),
+            hears: script.hears.clone(),
+            things: things.clone(),
+            values: values.iter().map(|(name, value)| ((*name).to_owned(), value.clone())).collect(),
+        });
+        if problems.is_empty() { Ok(Expansion { scripts: scripts.collect(), parts }) } else { Err(problems) }
     }
 }
 
@@ -404,7 +490,24 @@ pub fn object_template_problems(templates: &ObjectTemplates) -> Vec<String> {
                 }
             }
         }
-        for unused in template.params.keys().chain(&template.slots).filter(|name| !used.contains(*name)) {
+        let mut bound = BTreeSet::new();
+        for script in &template.scripts {
+            let key = script.key.as_ref().unwrap_or(&script.on);
+            if !bound.insert((&script.on, key)) {
+                say(format!("two scripts on `{}` have the key `{key}`; give one a `key` of its own", script.on));
+            }
+            if script.module.split("::").count() != 2 || script.module.contains('/') {
+                say(format!("the script on `{}` has the module `{}`; write `provider::module`", script.on, script.module));
+            }
+            for name in std::iter::once(&script.on).chain(&script.hears) {
+                if !template.parts.contains_key(name) && !template.slots.contains(name) {
+                    say(format!("the script `{}` names `{name}`, which is not a part or a slot", script.module));
+                }
+            }
+        }
+        // A script gets each parameter and each slot.
+        let unused = template.params.keys().chain(&template.slots).filter(|name| template.scripts.is_empty() && !used.contains(*name));
+        for unused in unused {
             say(format!("nothing uses `{unused}`"));
         }
     }
@@ -434,7 +537,7 @@ mod tests {
 
     fn place<'a>(id: &'a str, params: &'a str) -> ObjectUse<'a> {
         let guard = NamedThing { id: "old_guard".into(), reference: "iid-7".into() };
-        ObjectUse { id, at: (100, 200), params, slots: vec![Some(guard)], ..Default::default() }
+        ObjectUse { id, at: (100, 200), params: read_params(params).unwrap(), slots: vec![Some(guard)], ..Default::default() }
     }
 
     #[test]
@@ -442,7 +545,7 @@ mod tests {
         let templates = templates(GATE);
         assert_eq!(object_template_problems(&templates), Vec::<String>::new());
         let gate = &templates.0["toll_gate"];
-        let parts = gate.expand(&place("north", "price=5; look = door")).expect("it expands");
+        let parts = gate.expand(&place("north", "price=5; look = door")).expect("it expands").parts;
         assert_eq!(parts.iter().map(|part| part.id.as_str()).collect::<Vec<_>>(), ["north/gate", "north/lever"]);
         assert_eq!((parts[0].at, parts[1].at), ((140, 200), (100, 264)));
         let text = |value: &str| FieldValue::Text(value.into());
@@ -452,7 +555,7 @@ mod tests {
         assert_eq!(lever["name"], text("Pay 5 {coins}"));
         assert_eq!(lever["cost"], FieldValue::Int(5), "a text that is only a parameter keeps its type");
         assert_eq!((&lever["opens"], &lever["watch"], &lever["rider"]), (&text("north/gate"), &text("old_guard"), &text("iid-7")));
-        let other = gate.expand(&ObjectUse { flip_x: true, ..place("south", "") }).unwrap();
+        let other = gate.expand(&ObjectUse { flip_x: true, ..place("south", "") }).unwrap().parts;
         assert_eq!((other[0].at, other[1].at), ((108, 200), (148, 264)), "mirrored in its box");
         assert_eq!((&other[1].fields["cost"], &other[1].fields["mirrored"]), (&FieldValue::Int(3), &FieldValue::Bool(true)));
         assert!(parts.iter().all(|part| other.iter().all(|other| part.id != other.id)), "two objects share no id");
@@ -467,11 +570,11 @@ mod tests {
             ("price=few", "a whole number"),
             ("look=wall", "one of gate, door"),
             ("cost=1", "no parameter `cost`; it has look, price"),
-            ("price", "name=value"),
         ] {
             let why = gate.expand(&place("north", params)).unwrap_err().join("\n");
             assert!(why.contains(wanted), "{params}: {why}");
         }
+        assert!(read_params("price").unwrap_err().contains("name=value"));
         let why = gate.expand(&ObjectUse { slots: vec![None], ..place("north", "") }).unwrap_err().join("\n");
         assert!(why.contains("the slot `guard` names nothing"), "{why}");
     }

@@ -36,6 +36,23 @@ pub struct SpriteVisualSync;
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct BodyOwnedDrawableSync;
 
+/// Each body's sprite is placed, sized and tinted for this frame. The fallback
+/// bodies and the overlays come after it; [`SpriteVisualSync`] is wider.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct BodySpritesPlaced;
+
+/// The sprites, blocks and props of a room that became live this frame exist.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RoomVisualsPresented;
+
+/// The art that an entity names ([`EntityArt`]) is bound to its sprite.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct EntityArtApplied;
+
+/// The glyphs of each gate ring are lit from its phase and its dial.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RingGlyphsLit;
+
 /// The colour space the art was composited in: gamma (stored sRGB values).
 ///
 /// The published frames are composited from stored sRGB values (the renderer's
@@ -263,7 +280,7 @@ pub use label_layout::{
     WorldLabelFamily,
     WorldLabelCopySet,
     WorldLabelLayoutPlugin,
-    WorldLabelLayoutSet,
+    WorldLabelLayoutSet, WorldLabelPlacementSet,
     WorldLabelLayoutInstalled,
     WorldLabelOutline,
     WorldLabelStyle,
@@ -773,7 +790,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 // Fallback for a bare `PlayerVisual` with no worn identity (a
                 // minimal shell): prepare its frame before `sync_visuals` places it.
                 actors::ensure_player_visual_sprite,
-                actors::sync_visuals.in_set(SpriteVisualSync),
+                actors::sync_visuals.in_set(SpriteVisualSync).in_set(BodySpritesPlaced),
                 actors::upgrade_actor_sprites,
                 // Grouped: player and prop quality refreshes touch disjoint entities,
                 // so they need no order. Nesting also keeps this tuple within Bevy's

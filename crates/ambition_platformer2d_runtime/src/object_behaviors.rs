@@ -250,7 +250,7 @@ pub(crate) fn checked_data(data: &ScriptValue, max: u32) -> Option<ScriptValue> 
     let mut bytes = Vec::new(); <ScriptValue as Field<ScriptValue>>::put(&data, &mut bytes);
     (bytes.len() <= max as usize).then_some(data)
 }
-fn method_bound(admitted: &ambition_extension_host::Admitted, path: &str) -> bool {
+pub(crate) fn method_bound(admitted: &ambition_extension_host::Admitted, path: &str) -> bool {
     admitted.addressed_entry(path, &ACTOR_THINK, &ObjectCallPort::KEY, None).is_some()
 }
 
@@ -379,41 +379,8 @@ fn attach(world: &mut World) {
         let dispatch = action_results::begin_action_request::<AttachBehaviorsPort>(world, submitted.state_scope, &submitted.entry, &request);
         if !dispatch.execute { continue; }
         let result = (|| -> Result<(), String> {
-            let entity = target(world, submitted.scope, request.target)?;
-            let session = world.get::<SessionScopedEntity>(entity).unwrap().0;
-            let island = simulation_island(world, entity).expect("a resolved target has a session");
-            let limits = limits(world, entity);
-            let population = island_population(world, island);
-            let mut instances = world.query::<(&ObjectScopeOwner, &BehaviorInstance)>();
-            let existing: BTreeSet<_> = instances.iter(world)
-                .filter(|(owner, _)| owner.0 == request.target).map(|(_, instance)| instance.key.clone()).collect();
-            if request.bindings.is_empty() || existing.len().saturating_add(request.bindings.len()) > limits.max_bindings_per_object as usize
-                || population.saturating_add(request.bindings.len()) > limits.max_bindings_per_island as usize
-                || request.bindings.iter().any(|binding| existing.contains(&binding.key)) {
-                return Err("Behavior keys must be new and the object and session bounds must permit the batch.".into());
-            }
-            let prepared = prepare_bindings(world, &request.bindings, limits)?;
-            use ambition_platformer2d_construction::runtime::{ObjectInitialization, ObjectInitializationContext};
-            let locals = BTreeMap::new();
-            let context = ObjectInitializationContext {object: request.target, locals: &locals};
-            let prepared = prepared.into_iter().map(|binding| Ok((binding.key, binding.bundle.prepare(&context)?)))
-                .collect::<Result<Vec<_>, String>>()?;
-            let room = object_scope_room(world, entity);
-            let allocation = match room {
-                Some(room) => PreparedObjectOccurrences::prepare(world, session, room, prepared.len())?,
-                None => PreparedObjectOccurrences::prepare_session(world, session, prepared.len())?,
-            };
-            let mut entities = Vec::new();
-            for (key, bundle) in prepared {
-                let id = owned_object_state_id(request.target, &key);
-                entities.push(world.spawn((SessionScopedEntity(session), id,
-                    ObjectScopeOwner(request.target), bundle)).id());
-            }
-            if let Err(problem) = allocation.assign(world, &entities) {
-                for entity in entities { world.despawn(entity); }
-                return Err(problem.into());
-            }
-            Ok(())
+            target(world, submitted.scope, request.target)?;
+            attach_to(world, request.target, &request.bindings)
         })();
         let (stage, code, message) = match result {
             Ok(()) => (ActionStage::Applied, "behaviors_attached", String::new()),
@@ -421,6 +388,45 @@ fn attach(world: &mut World) {
         };
         action_results::publish_action_result(world, dispatch.reply.as_ref(), stage, true, code, message, Vec::new());
     }
+}
+
+/// Bind `bindings` to the live object `object`, all of them or none.
+pub(crate) fn attach_to(world: &mut World, object: ObjectRef, bindings: &[BehaviorBinding]) -> Result<(), String> {
+    let session = SessionScopeId(object.session);
+    let entity = resolve_object(world, session, object).map_err(|_| "object_not_live_in_authority")?;
+    let island = simulation_island(world, entity).expect("a resolved target has a session");
+    let limits = limits(world, entity);
+    let population = island_population(world, island);
+    let mut instances = world.query::<(&ObjectScopeOwner, &BehaviorInstance)>();
+    let existing: BTreeSet<_> = instances.iter(world)
+        .filter(|(owner, _)| owner.0 == object).map(|(_, instance)| instance.key.clone()).collect();
+    if bindings.is_empty() || existing.len().saturating_add(bindings.len()) > limits.max_bindings_per_object as usize
+        || population.saturating_add(bindings.len()) > limits.max_bindings_per_island as usize
+        || bindings.iter().any(|binding| existing.contains(&binding.key)) {
+        return Err("Behavior keys must be new and the object and session bounds must permit the batch.".into());
+    }
+    let prepared = prepare_bindings(world, bindings, limits)?;
+    use ambition_platformer2d_construction::runtime::{ObjectInitialization, ObjectInitializationContext};
+    let locals = BTreeMap::new();
+    let context = ObjectInitializationContext {object, locals: &locals};
+    let prepared = prepared.into_iter().map(|binding| Ok((binding.key, binding.bundle.prepare(&context)?)))
+        .collect::<Result<Vec<_>, String>>()?;
+    let room = object_scope_room(world, entity);
+    let allocation = match room {
+        Some(room) => PreparedObjectOccurrences::prepare(world, session, room, prepared.len())?,
+        None => PreparedObjectOccurrences::prepare_session(world, session, prepared.len())?,
+    };
+    let mut entities = Vec::new();
+    for (key, bundle) in prepared {
+        let id = owned_object_state_id(object, &key);
+        entities.push(world.spawn((SessionScopedEntity(session), id,
+            ObjectScopeOwner(object), bundle)).id());
+    }
+    if let Err(problem) = allocation.assign(world, &entities) {
+        for entity in entities { world.despawn(entity); }
+        return Err(problem.into());
+    }
+    Ok(())
 }
 
 /// Whether indexing a batch's binding rows beats scanning them for each call

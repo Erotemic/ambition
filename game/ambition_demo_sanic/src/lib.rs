@@ -1371,7 +1371,7 @@ fn take_the_controls_at_the_goal(
     // The rate is `act.outro_brake_per_second` in his rules file.
     let brake = crate::rules::sanic_rules(&packs).act.outro_brake_per_second;
     let keep = (1.0 - brake * time.sim_dt()).clamp(0.0, 1.0);
-    if let ae::MotionModel::SurfaceMomentum(momentum) = &mut *motion {
+    if let Some(momentum) = motion.momentum_mut() {
         // A brake has no airborne answer (the kinematic velocity below
         // handles that), so ignore the `false` return.
         momentum.scale_tangential_speed(keep);

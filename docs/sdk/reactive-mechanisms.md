@@ -55,7 +55,8 @@ A breakable built already broken (a restored save) produces none.
 Subscribe as to a defeat. The method's entry has the trigger
 `#{port: "object_broken", selector: "broken"}` in `actor_think`, and the
 subscription's source is the breakable's reference. Find a placed breakable
-with `resolve_authored_objects`. The witness is
+with `resolve_authored_objects`, or state the script in an
+[object template](object-templates.md#a-script-on-a-part), which subscribes it. The witness is
 `a_subscribed_method_hears_its_barrier_break_once` (`switch_lab`).
 
 ## Hear a take

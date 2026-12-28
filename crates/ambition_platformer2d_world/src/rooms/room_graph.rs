@@ -69,6 +69,9 @@ pub struct RoomSpec {
     /// [`RoomPaint`](crate::rooms::RoomPaint).
     #[serde(skip)]
     pub paint: crate::rooms::RoomPaint,
+    /// The scripts of the placed objects.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub object_scripts: Vec<crate::object_templates::ObjectScript>,
 }
 
 impl RoomSpec {
@@ -113,6 +116,7 @@ impl RoomSpec {
             switch_commands: Vec::new(),
             cutscene_triggers: Vec::new(),
             paint: Default::default(),
+            object_scripts: Vec::new(),
         }
     }
 

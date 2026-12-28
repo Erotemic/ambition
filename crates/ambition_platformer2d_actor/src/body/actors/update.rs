@@ -781,7 +781,7 @@ pub fn tick_actor_brains(
                             action_set,
                             motion_model.shield_tuning().out_of_shield,
                             motion_model.grips_ceiling(body.kin.material, enemy_gravity_dir),
-                            if matches!(motion_model, ae::MotionModel::AxisSwept(_)) && body.ground.on_ground {
+                            if motion_model.axis().is_some() && body.ground.on_ground {
                                 moveset.and_then(|moveset| moveset.overhead_anchor_distance(
                                     collision.room(stamp), this_actor_entity, body.kin.pos, enemy_gravity_dir,
                                 ))
@@ -843,7 +843,7 @@ pub fn tick_actor_brains(
                     // the question is asked along it: a stride ahead, which is
                     // half the body plus a margin.
                     if body.policy.0.turns_at_ledges {
-                        if let ae::MotionModel::SurfaceMomentum(momentum) = motion_model {
+                        if let Some(momentum) = motion_model.momentum() {
                             snapshot.ground_ends_ahead = ae::movement::ground_ends_ahead(
                                 &ambition_platformer2d_world::collision::without_gates(
                                     feature_world,
@@ -1238,7 +1238,7 @@ fn integrate_actor_body(
     // Crawler route steering is CONTROLLER-side: reverse the crawl when a
     // same-kind neighbor blocks the path ahead (anti-clump). The kernel only
     // moves; the ECS resolves steering intent.
-    if matches!(motion_model, MotionModel::AdhesiveCrawler(_)) {
+    if motion_model.is_crawler() {
         let route_intent = brain_frame.locomotion.x;
         let route_direction = if route_intent.abs() > 0.001 { route_intent.signum() } else { 0.0 };
         if let Some(neighbor) = steering.neighbor_by_entity.get(&actor_entity).copied() {
@@ -1818,7 +1818,7 @@ pub fn integrate_sim_bodies(
                 }),
         );
         // The stride is this step's. The body's routes are planned with its own law.
-        if let (Some((law, _)), MotionModel::AxisSwept(axis)) = (short_legs, &mut *motion_model) {
+        if let (Some((law, _)), Some(axis)) = (short_legs, motion_model.axis_mut()) {
             axis.params = law.axis_swept_params();
         }
         frame_out.stamp = tick.as_ref().map(|tick| ae::BodyStepStamp {
@@ -2662,7 +2662,7 @@ fn build_enemy_brain_snapshot(
     // jump 450 and has no air jump.
     let movement_law = movement_law_of(body.config, authored_tuning);
     // An attached crawler steers along its surface tangent.
-    let crawler_attached = matches!(model, ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached());
+    let crawler_attached = model.crawler_attached();
     let control_down = if crawler_attached { -body.surface.surface_normal } else { gravity_dir };
     let side = ae::AccelerationFrame::new(control_down).side;
     // A forward press during a reversal uses standing reach until the body runs toward the foe.

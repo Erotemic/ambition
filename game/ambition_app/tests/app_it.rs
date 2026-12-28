@@ -145,6 +145,7 @@ mod boss_replay_retraction;
 mod breakable_respawn_across_rooms;
 mod pickup_regrowth_across_rooms;
 mod an_opened_chest_stays_opened;
+mod a_placed_object_is_played;
 mod a_broken_wall_stays_broken;
 mod boss_motion_parity;
 mod boss_possession_specials;

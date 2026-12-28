@@ -231,6 +231,8 @@ pub struct LifeLedger {
     pub(crate) dormant_hour: Option<(u32, i64)>,
     /// Residents that were still traveling when this hour started.
     dormant_deferred: BTreeMap<String, SimId>,
+    /// The residents that the story took away and has not given back a life.
+    away: std::collections::BTreeSet<String>,
     pub(crate) expeditions: crate::expedition::ExpeditionLog,
     pub(crate) gatherings: crate::gathering::GatheringLog,
     pub(crate) offices: crate::office::OfficeLog,
@@ -430,7 +432,7 @@ impl Life {
 pub fn attach_lives(
     mut commands: Commands,
     book: Res<LifeBook>,
-    ledger: Res<LifeLedger>,
+    mut ledger: ResMut<LifeLedger>,
     save: Option<Res<AmbitionGameSave>>,
     specs: LiveRoomSpecs,
     bodies: Query<
@@ -442,6 +444,11 @@ pub fn attach_lives(
 ) {
     use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
     // The story takes a person away from a routine; the ledger keeps the row.
+    for (name, spec) in book.lives.iter().filter(|(_, spec)| spec.away_between.is_some()) {
+        if !ledger.away.contains(name) && !life_is_active(spec, save.as_deref()) {
+            ledger.away.insert(name.clone());
+        }
+    }
     for (body, worn) in &living {
         if book.lives.get(worn.id()).is_some_and(|spec| spec.away_between.is_some() && !life_is_active(spec, save.as_deref())) {
             // The errand of the life goes with it. A scene's errand stays.
@@ -461,13 +468,13 @@ pub fn attach_lives(
             if !life_is_active(spec, save.as_deref()) || specs.spec_of(body).is_some_and(|room| room.metadata.gallery) {
                 continue;
             }
+            let gives_back = ledger.away.contains(worn.id()) && ledger.away.remove(worn.id());
             let row = ledger.rows.get(worn.id());
             let mut life = row.map_or_else(|| Life::new(spec), |row| Life::returning(spec, row));
             // A room that opens has its residents where their hour has them.
             // A life that a story flag turns on can start in a live room:
             // that body walks.
-            let story_starts_it = (spec.active_after_flag.is_some() && row.is_none())
-                || spec.away_between.as_ref().is_some_and(|(left, _)| save.as_deref().is_some_and(|save| save.data().flag(left)));
+            let story_starts_it = gives_back || (spec.active_after_flag.is_some() && row.is_none());
             life.returning = !story_starts_it || (row.is_some() && spec.retrospective);
             if !life.returning {
                 // It plans on its first look, whatever hour it last planned in.
@@ -1094,7 +1101,7 @@ pub fn interrupt_talked_to_lives(
             continue;
         }
         // A seated body talks from its seat. One that a press woke is up.
-        if life.doing == Doing::Sitting && seat.is_some_and(|seat| !seat.woken()) {
+        if life.doing == Doing::Sitting && seat.is_some_and(|seat| seat.woken.is_none()) {
             continue;
         }
         // The claim is the life's own field: other bodies read it from there on
@@ -1640,7 +1647,7 @@ fn carry_out(
                         performance?;
                         crate::performance::seated_place(contacts, room, seat)
                     } else if posture == Posture::Chair {
-                        seating::seat_place(contacts, book, room, seat)
+                        seating::seat_place(contacts, &book.seats, room, seat)
                     } else {
                         seating::bed_place(contacts, room, seat)
                     }
@@ -1760,7 +1767,7 @@ fn carry_out(
                     stop(life, LifeStop::Interrupted(verb));
                     return Carried::Waits;
                 };
-                if !chair.complete() || chair.woken() {
+                if !chair.complete() || chair.woken.is_some() {
                     return Carried::Waits;
                 }
                 commands.entity(body).remove::<FurnitureUse>();
@@ -2078,6 +2085,15 @@ mod tests {
         app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("left", true);
         app.update();
         assert_eq!(state(&app), [(false, false), (false, true)]);
+        // It gives the person back once: that body walks. A later one is put where its
+        // hour has it.
+        app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("back", true);
+        app.world_mut().despawn(bodies[1]);
+        app.update();
+        let later = app.world_mut().spawn(CharacterForm::new("walker")).id();
+        app.update();
+        let returning = [bodies[0], later].map(|body| app.world().get::<Life>(body).unwrap().returning);
+        assert_eq!(returning, [false, true]);
     }
 
     #[test]

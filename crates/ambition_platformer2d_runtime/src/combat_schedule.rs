@@ -308,7 +308,8 @@ impl Plugin for CombatSchedulePlugin {
                     // and re-proposes an unspent press. The trigger below is the
                     // one seam that can accept — and therefore spend — one.
                     ambition_combat::moveset::buffer_combat_action_presses,
-                    ambition_combat::moveset::trigger_moveset_moves,
+                    ambition_combat::moveset::trigger_moveset_moves
+                        .in_set(ambition_combat::moveset::MoveStep::Started),
                     ambition_combat::extension::intent::settle_ordered_moves,
                 )
                     .chain()
@@ -361,7 +362,9 @@ impl Plugin for CombatSchedulePlugin {
                 // the fighter's bare-handed shot on the frame it drew the gun.
                 ambition_combat::held_items::brandish_the_playing_move_s_weapon
                     .in_set(GameplayGated),
-                ambition_combat::moveset::dispatch_move_events.in_set(GameplayGated),
+                ambition_combat::moveset::dispatch_move_events
+                    .in_set(ambition_combat::moveset::MoveStep::EventsSent)
+                    .in_set(GameplayGated),
                 // A boss's strike read-model is projected from its move after
                 // `dispatch_move_events` by the boss plugin
                 // (`project_boss_attack_state_from_move`).

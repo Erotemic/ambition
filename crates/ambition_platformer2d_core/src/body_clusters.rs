@@ -1363,7 +1363,7 @@ pub fn reset_body_clusters(
         spawn,
         crate::movement::TransitVelocity::Zero,
     );
-    if let crate::movement::MotionModel::AxisSwept(axis) = model {
+    if let Some(axis) = model.axis_mut() {
         axis.state = crate::movement::AxisManeuverState::default();
     }
     // A maneuver's gravity belongs to the maneuver the reset ends. Other
@@ -1790,18 +1790,13 @@ impl BodyClusterScratch {
     /// body runs a different policy). Test ergonomics for asserting/arranging
     /// model-private facts.
     pub fn axis(&self) -> &crate::movement::AxisManeuverState {
-        match &self.model {
-            crate::movement::MotionModel::AxisSwept(axis) => &axis.state,
-            other => panic!("scratch body is not axis-swept: {other:?}"),
-        }
+        let Some(axis) = self.model.axis() else { panic!("scratch body is not axis-swept: {:?}", self.model) };
+        &axis.state
     }
 
     /// Mutable flavor of [`Self::axis`].
     pub fn axis_mut(&mut self) -> &mut crate::movement::AxisManeuverState {
-        match &mut self.model {
-            crate::movement::MotionModel::AxisSwept(axis) => &mut axis.state,
-            other => panic!("scratch body is not axis-swept: {other:?}"),
-        }
+        &mut self.model.axis_mut().expect("the scratch body is axis-swept").state
     }
 
     pub fn as_mut(&mut self) -> BodyClustersMut<'_> {

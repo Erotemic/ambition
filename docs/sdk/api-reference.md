@@ -38,6 +38,7 @@ registers the route says `experience(id)`, `launcher_route(..)` and
 | `game(description)` | yes, the first call for each game |
 | `rooms(rooms)` | yes, or `world(map)` |
 | `world(map)` | the rooms and doors of an LDtk map file: `world(content_text!("assets/worlds/cave.ldtk"))` (features `ldtk`, `content_pack`) |
+| `object_templates(file)` | the groups that an `Object` in those maps places ([object templates](object-templates.md)) |
 | `links(links)` | the doors: `RoomLink::both_ways((room, zone), (room, zone))` and `one_way` |
 | `experience(id)` | only without `game`: the first call for each experience |
 | `gameplay_route(route)` | only without `game`: per experience |

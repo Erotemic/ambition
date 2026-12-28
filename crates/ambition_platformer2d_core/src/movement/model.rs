@@ -817,9 +817,75 @@ pub fn coast_displacement(speed: f32, decel: f32, duration: f32) -> f32 {
 }
 
 impl MotionModel {
+    /// The axis-swept motion, for a rule about its parameters or its state.
+    /// Ask this instead of a match on the variant.
+    pub fn axis(&self) -> Option<&AxisSweptMotion> {
+        match self {
+            Self::AxisSwept(axis) => Some(axis),
+            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => None,
+        }
+    }
+
+    /// Mutable form of [`Self::axis`].
+    pub fn axis_mut(&mut self) -> Option<&mut AxisSweptMotion> {
+        match self {
+            Self::AxisSwept(axis) => Some(axis),
+            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => None,
+        }
+    }
+
+    /// The surface-momentum motion, on a surface or in the air.
+    pub fn momentum(&self) -> Option<&SurfaceMomentumMotion> {
+        match self {
+            Self::SurfaceMomentum(momentum) => Some(momentum),
+            Self::AxisSwept(_) | Self::AdhesiveCrawler(_) => None,
+        }
+    }
+
+    /// Mutable form of [`Self::momentum`].
+    pub fn momentum_mut(&mut self) -> Option<&mut SurfaceMomentumMotion> {
+        match self {
+            Self::SurfaceMomentum(momentum) => Some(momentum),
+            Self::AxisSwept(_) | Self::AdhesiveCrawler(_) => None,
+        }
+    }
+
+    /// The crawler's motion, attached or falling.
+    pub fn crawler(&self) -> Option<&AdhesiveCrawlerMotion> {
+        match self {
+            Self::AdhesiveCrawler(crawler) => Some(crawler),
+            Self::AxisSwept(_) | Self::SurfaceMomentum(_) => None,
+        }
+    }
+
+    /// Mutable form of [`Self::crawler`].
+    pub fn crawler_mut(&mut self) -> Option<&mut AdhesiveCrawlerMotion> {
+        match self {
+            Self::AdhesiveCrawler(crawler) => Some(crawler),
+            Self::AxisSwept(_) | Self::SurfaceMomentum(_) => None,
+        }
+    }
+
+    /// Whether the body moves by the crawler's law.
+    pub fn is_crawler(&self) -> bool {
+        self.crawler().is_some()
+    }
+
+    /// Whether the body holds a surface with the crawler's law now.
+    pub fn crawler_attached(&self) -> bool {
+        self.crawler().is_some_and(|crawler| crawler.state.is_attached())
+    }
+
+    /// Whether a momentum body rides a surface now.
+    pub fn riding_surface(&self) -> bool {
+        self.momentum().is_some_and(|momentum| {
+            matches!(momentum.state, super::surface_momentum::SurfaceMotion::Riding { .. })
+        })
+    }
+
     /// True when the body grips a surface above it in its gravity frame.
     pub fn grips_ceiling(&self, material: crate::frame::BodyMaterial, down: Vec2) -> bool {
-        matches!(self, Self::AdhesiveCrawler(crawler) if crawler.state.is_attached())
+        self.crawler_attached()
             && material.orthogonal().y_axis.dot(down) < -0.5
     }
 

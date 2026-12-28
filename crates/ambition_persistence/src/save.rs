@@ -669,6 +669,11 @@ impl DurablePoseOverlay {
     }
 }
 
+/// The autosave of this frame is written, or it had nothing to write. A domain
+/// that adds to the save publishes it before.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SaveWritten;
+
 /// The confirmation gate matters most. A rollback host advances frames on a
 /// guess at what a remote peer did, so the world can hold state that will be
 /// rewound. A save file outlives the session, so writing that state records a

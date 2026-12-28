@@ -874,6 +874,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_platform_looks,
     },
     PackDerivedFamily {
+        domain: ambition_platformer2d::world::object_templates::OBJECT_TEMPLATES_SCHEMA,
+        publish: publish_object_templates,
+    },
+    PackDerivedFamily {
         domain: ambition_platformer2d::world::rooms::GATE_PORTALS_SCHEMA,
         publish: publish_gate_portals,
     },
@@ -1477,6 +1481,26 @@ fn publish_platform_looks(
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     publish_shared_rows(world, pack, ambition_sprite_sheet::prop_sheets::PLATFORM_LOOKS_SCHEMA);
+}
+
+/// The object templates are a part of the world declaration. A script that
+/// creates an object reads them from now on. The rooms have the parts of the
+/// objects in the map, so the developer applies them as an edit of the map.
+pub(crate) fn publish_object_templates(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    use ambition_platformer2d::world::{object_templates::{ObjectTemplates, OBJECT_TEMPLATES_SCHEMA}, world_manifest::WorldManifest};
+    let templates = ambition_content_pack::lowered_rules::<ObjectTemplates>(pack, OBJECT_TEMPLATES_SCHEMA).cloned().unwrap_or_default();
+    let Some(mut manifest) = world.get_resource_mut::<WorldManifest>() else { return };
+    if manifest.object_templates == templates {
+        return;
+    }
+    manifest.object_templates = templates;
+    if let Some(mut watch) = world.get_resource_mut::<ambition_platformer2d::dev_tools::WorldSourceHotReload>() {
+        watch.pending = true;
+        watch.last_status = "the object templates changed; use Apply Reload from the developer controls".to_string();
+    }
 }
 
 /// The gate portals restate Ambition's rows of the registry. Another

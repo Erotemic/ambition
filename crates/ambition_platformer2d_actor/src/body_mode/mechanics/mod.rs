@@ -104,14 +104,7 @@ pub fn update_body_mode(
         // chain or block boundary, so body-mode policy must consume the unified
         // support fact rather than privileging one movement model.
         let on_ground = ground.on_ground
-            || matches!(
-                motion,
-                ambition_platformer2d_core::movement::MotionModel::SurfaceMomentum(momentum)
-                    if matches!(
-                        momentum.state,
-                        ae::SurfaceMotion::Riding { .. }
-                    )
-            );
+            || motion.riding_surface();
         let mode = body_mode_state.body_mode;
         // ⛔⛔ A MODE THIS DRIVER DOES NOT OWN MUST SURVIVE IT. The tail of this
         // function resolves Standing-or-Crouching from the stick and writes it

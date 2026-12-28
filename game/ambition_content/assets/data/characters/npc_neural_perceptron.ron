@@ -5,6 +5,7 @@
             // An old learning machine of one layer on the floor of the Weights. It answers yes or no, and it cannot do XOR.
             manifest: "sprites/full/neural_perceptron_spritesheet.ron",
             tier: MainHall,
+            in_talk: KeepsSide,
             body_kind: Standard,
             // A cabinet of 56 by 96 world units; its sheet draws it 86 tall.
             standing_height: Some(86.0),

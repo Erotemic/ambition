@@ -1094,7 +1094,7 @@ pub fn interrupt_talked_to_lives(
             continue;
         }
         // A seated body talks from its seat. One that a press woke is up.
-        if life.doing == Doing::Sitting && seat.is_some_and(|seat| !seat.woken()) {
+        if life.doing == Doing::Sitting && seat.is_some_and(|seat| seat.woken.is_none()) {
             continue;
         }
         // The claim is the life's own field: other bodies read it from there on
@@ -1640,7 +1640,7 @@ fn carry_out(
                         performance?;
                         crate::performance::seated_place(contacts, room, seat)
                     } else if posture == Posture::Chair {
-                        seating::seat_place(contacts, book, room, seat)
+                        seating::seat_place(contacts, &book.seats, room, seat)
                     } else {
                         seating::bed_place(contacts, room, seat)
                     }
@@ -1760,7 +1760,7 @@ fn carry_out(
                     stop(life, LifeStop::Interrupted(verb));
                     return Carried::Waits;
                 };
-                if !chair.complete() || chair.woken() {
+                if !chair.complete() || chair.woken.is_some() {
                     return Carried::Waits;
                 }
                 commands.entity(body).remove::<FurnitureUse>();

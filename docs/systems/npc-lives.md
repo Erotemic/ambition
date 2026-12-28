@@ -99,6 +99,9 @@ can use Interact at a free seat. Use Interact again to stand.
 
 A driven body can sit when its sheet has `chair_sit_down`, `chair_sit_idle` and
 `chair_stand_up`, and a seat landmark. The art is the fact: no list names who can sit.
+The engine owns the seats (`body/furniture.rs` of the actor crate), and a game with no
+residents has them too. The residents tell it their tables and claims (`ListedSeats`), and
+the stance of a body at a task (`TaskStances`).
 
 A sitter turns to a person who talks to it. On a stool, a bench or a couch the whole
 body turns, and turns back to the table afterwards. A seat with a `contact:front` (a

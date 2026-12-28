@@ -99,7 +99,7 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
                 // one (the giant gnu whole, with its arms on it).
                 // A pose a scene asked for (`actor.pose`) wins over the rest
                 // row.
-                (ambition_sprite_sheet::character::rest_row::pin_rest_rows, body::direction::pin_poses, ambition_npc_lives::activity::pin_activities, body::direction::pin_item_gestures).chain(),
+                (ambition_sprite_sheet::character::rest_row::pin_rest_rows, body::direction::pin_poses, body::furniture::pin_seated, ambition_npc_lives::activity::pin_activities, body::direction::pin_item_gestures).chain(),
                 // The rows of a body that fades between its attacks; then an
                 // enemy's notice beat and the windup of its swing (a fade's
                 // pin is left alone).

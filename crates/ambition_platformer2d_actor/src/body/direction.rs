@@ -443,6 +443,7 @@ const MODE: ParamSpec = ParamSpec {
 /// The name [`pin_poses`] writes its pins under.
 pub const POSE_ROW_WRITER: &str = "actor.pose";
 pub const ACTIVITY_ROW_WRITER: &str = "life.activity";
+pub const SEAT_ROW_WRITER: &str = "body.seat";
 
 /// A body an `actor.pose` put in a pose: the row, the tick the pose began
 /// (its clock), and whether the row loops. Rollback state; the drawn
@@ -2342,7 +2343,7 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 }
 
 /// Draw scene poses on their own clocks. A pose replaces the rest row and an
-/// activity's row ([`ACTIVITY_ROW_WRITER`]). Other writers keep their pins.
+/// activity's or a seat's row. Other writers keep their pins.
 pub fn pin_poses(
     tick: bevy::prelude::Res<ambition_time::SimTick>,
     mut bodies: Query<
@@ -2362,7 +2363,7 @@ pub fn pin_poses(
             looping: posed.looping,
             offset: ae::Vec2::ZERO,
         });
-        pin_pose(&mut commands, body, pinned, POSE_ROW_WRITER, &[ACTIVITY_ROW_WRITER], pose);
+        pin_pose(&mut commands, body, pinned, POSE_ROW_WRITER, &[ACTIVITY_ROW_WRITER, SEAT_ROW_WRITER], pose);
     }
 }
 

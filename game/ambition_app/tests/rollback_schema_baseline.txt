@@ -275,6 +275,7 @@ derived.interact_selection	derived	InteractSelection	rebuilt each tick from the 
 derived.item_body	derived	ItemBody	item capability properties installed before the item's physics step
 derived.item_body_presence	derived	BodyInStorage	world presence derived from item custody before spatial queries
 derived.limb_bond_start	derived	LimbBondStart	written again each tick from its game's rollback state before any reader
+derived.listed_seats	derived	ListedSeats	the authored tables, and the seats that the lives claim: written each tick before a seat is offered or taken
 derived.match_random_context	derived	MatchRandomContext	derived from the active match each tick, just before the hit resolution draws against it
 derived.module_entity_touchers	derived	ModuleEntityTouchers	written again in each tick's module_entity_tick collect and read only by that tick's lowering
 derived.module_observation	derived	ModuleObservation	demand re-derived from the admitted bindings each step; the decision product withdrawn each step and written only by that step's native decision
@@ -312,6 +313,7 @@ derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host
 derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame
 derived.stance	derived	Stance	derived from the furniture and the task of a body each tick, before attention reads it
 derived.struck_by_shots	derived	StruckByShots	derived from the breakable's state each tick, before the projectile step reads it
+derived.task_stances	derived	TaskStances	filled by the routines and emptied by `state_stances` in the same tick
 derived.tick_obstructions	derived	TickObstructions	Cleared and rebuilt every tick from the bodies' step output (crushing C1).
 derived.tick_parries	derived	TickParries	written again in each tick's hit_reaction collect and read only by that tick's lowering
 derived.turns_blows	derived	TurnsBlows	re-derived every tick by the body's owner, before any hit reads it

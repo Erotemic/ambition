@@ -198,7 +198,11 @@ pub fn stage_module_changes(
         declared.splice(at..at, modules);
     }
     let candidate = crate::admit_selected(API_VERSION, &composition.offers, &composition.save_roads, &declared, &composition.selections)
-        .and_then(|mut candidate| crate::ask::prepare(world, &mut candidate).map(|()| candidate))
+        .and_then(|mut candidate| {
+            crate::ask::prepare(world, &mut candidate)?;
+            crate::tables::check(world, &candidate)?;
+            Ok(candidate)
+        })
         .map_err(|refusals| {
         format!("the reloaded composition is refused:\n{}", crate::ask::refusal_lines(world, &refusals))
     })?;

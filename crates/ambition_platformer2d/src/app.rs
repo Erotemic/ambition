@@ -20,7 +20,8 @@
 use bevy::app::Plugins;
 use bevy::prelude::*;
 
-use crate::world::rooms::RoomMetadata;
+use crate::game::GameDescription;
+use crate::world::rooms::{RoomLink, RoomMetadata, RoomSet, RoomSpec};
 
 /// The supported engine profiles: named sets of capabilities a game leaves
 /// out. Here, beside [`PlatformerApp::profile`] that takes one, so a game
@@ -43,7 +44,8 @@ pub mod prelude {
     ///
     /// A prelude that omits the types its own signatures require is a prelude
     /// that sends its reader into `crates/`.
-    pub use crate::world::rooms::{RoomMetadata, RoomSpec};
+    pub use crate::game::{GameDescription, GameStart};
+    pub use crate::world::rooms::{RoomLink, RoomMetadata, RoomSpec};
 }
 
 /// Did my game actually start?
@@ -246,6 +248,8 @@ enum Controls {
 pub struct GameDefaults {
     #[cfg(feature = "input")]
     controls: Option<ambition_input::BindingDefaults>,
+    audio: crate::audio::catalog::AudioDefaults,
+    hud: Option<crate::platformer::gameplay_presentation::HudDeclaration>,
     windowed: Vec<CapabilityInstaller>,
 }
 
@@ -253,6 +257,24 @@ impl GameDefaults {
     #[cfg(feature = "input")]
     pub fn controls(mut self, controls: ambition_input::BindingDefaults) -> Self {
         self.controls = Some(controls);
+        self
+    }
+
+    /// Cues for each one that the game neither states nor keeps silent.
+    pub fn sounds(mut self, sounds: crate::audio::spec::SfxRegistry) -> Self {
+        self.audio.sfx = Some(sounds);
+        self
+    }
+
+    /// Music for a game that states none.
+    pub fn music(mut self, music: crate::audio::spec::MusicRegistry) -> Self {
+        self.audio.music = Some(music);
+        self
+    }
+
+    /// The HUD of a game that declares none.
+    pub fn hud(mut self, hud: crate::platformer::gameplay_presentation::HudDeclaration) -> Self {
+        self.hud = Some(hud);
         self
     }
 
@@ -271,20 +293,6 @@ impl GameDefaults {
 /// say.
 pub const EMPTY_CHARACTER_ROSTER_RON: &str =
     "(brain_presets: {}, action_set_presets: {}, characters: {})";
-
-/// A playable experience, as a value.
-///
-/// A game could COMPOSE through the SDK and still could not DECLARE what it was.
-///
-/// Outlander names all four for other reasons too, so with one consumer this
-/// hole was invisible. That is the consumer matrix earning its place.
-struct ExperienceDefinition {
-    label: String,
-    description: String,
-    starting_character: String,
-    rooms: Vec<crate::world::rooms::RoomSpec>,
-    starting_room: String,
-}
 
 /// A roster with ONE character — the case a game actually starts from.
 ///
@@ -334,8 +342,17 @@ struct ExperienceDraft {
     gameplay_route: Option<String>,
     room: Option<RoomMetadata>,
     characters: Option<CharacterContent>,
-    definition: Option<ExperienceDefinition>,
+    /// What the module says about this game. An experience without one is
+    /// registered by a capability of the module.
+    game: Option<GameDescription>,
+    rooms: Vec<RoomSpec>,
+    links: Vec<RoomLink>,
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    worlds: Vec<crate::content::PackText>,
+    hud: Option<crate::platformer::gameplay_presentation::HudDeclaration>,
     declared_silence: bool,
+    sounds: Option<crate::audio::spec::SfxRegistry>,
+    music: Option<crate::audio::spec::MusicRegistry>,
 }
 
 /// What a module says about its cast.
@@ -421,8 +438,15 @@ impl ModuleDraft {
             gameplay_route: None,
             room: None,
             characters: None,
-            definition: None,
+            game: None,
+            rooms: Vec::new(),
+            links: Vec::new(),
+            #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+            worlds: Vec::new(),
+            hud: None,
             declared_silence: false,
+            sounds: None,
+            music: None,
         });
         self.current = Some(self.experiences.len() - 1);
         self
@@ -464,7 +488,8 @@ impl ModuleDraft {
         })
     }
 
-    /// The room whose metadata picks block and biome art at `Startup`.
+    /// The room whose metadata picks block and biome art at `Startup`, for an
+    /// experience that a capability registers. A game's is its first room.
     pub fn room(&mut self, room: RoomMetadata) -> &mut Self {
         self.on_current("room", move |e| e.room = Some(room))
     }
@@ -478,29 +503,53 @@ impl ModuleDraft {
         self.on_current("audio", |e| e.declared_silence = true)
     }
 
-    /// Declare the playable content of this experience.
+    /// State the sound of each cue. A content pack of this module that states
+    /// an `sfx_registry` needs no call.
+    pub fn sounds(&mut self, sounds: crate::audio::spec::SfxRegistry) -> &mut Self {
+        self.on_current("sounds", move |e| e.sounds = Some(sounds))
+    }
+
+    /// State the music. A content pack of this module that states a
+    /// `music_registry` needs no call.
+    pub fn music(&mut self, music: crate::audio::spec::MusicRegistry) -> &mut Self {
+        self.on_current("music", move |e| e.music = Some(music))
+    }
+
+    /// Declare a game: its name, and where a play of it begins. The other words
+    /// (`characters`, `rooms`, `sounds`, ...) then speak about this game.
+    pub fn game(&mut self, game: GameDescription) -> &mut Self {
+        self.conflicts.extend(game.id_problem());
+        self.experience(game.id.clone()).launcher_route(game.title_route()).gameplay_route(game.play_route());
+        self.on_current("game", move |e| e.game = Some(game))
+    }
+
+    /// The rooms of this game.
+    pub fn rooms(&mut self, rooms: impl IntoIterator<Item = RoomSpec>) -> &mut Self {
+        self.on_current("rooms", move |e| e.rooms.extend(rooms))
+    }
+
+    /// The rooms of one LDtk map file, and the doors that its loading zones
+    /// make. A game can state several files, and rooms of its own beside them.
+    /// A painted map stands below the folder of [`GameDescription::assets`],
+    /// where its pictures are found.
     ///
-    /// The engine assembles the prepared source and installs the authoring
-    /// through the same `PlatformerExperienceAuthoring` seam a provider plugin
-    /// would use — the draft removes the boilerplate, not the authority.
-    pub fn playable(
-        &mut self,
-        label: impl Into<String>,
-        description: impl Into<String>,
-        starting_character: impl Into<String>,
-        starting_room: impl Into<String>,
-        rooms: Vec<crate::world::rooms::RoomSpec>,
-    ) -> &mut Self {
-        let definition = ExperienceDefinition {
-            label: label.into(),
-            description: description.into(),
-            starting_character: starting_character.into(),
-            rooms,
-            starting_room: starting_room.into(),
-        };
-        self.on_current("playable content", move |e| {
-            e.definition = Some(definition);
-        })
+    /// ```ignore
+    /// module.world(ambition_platformer2d::content_text!("assets/worlds/cave.ldtk"));
+    /// ```
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    pub fn world(&mut self, map: crate::content::PackText) -> &mut Self {
+        self.on_current("world", move |e| e.worlds.push(map))
+    }
+
+    /// The doors between the rooms: [`RoomLink::both_ways`] and
+    /// [`RoomLink::one_way`].
+    pub fn links(&mut self, links: impl IntoIterator<Item = RoomLink>) -> &mut Self {
+        self.on_current("links", move |e| e.links.extend(links))
+    }
+
+    /// The readouts of this game's HUD. An empty declaration is no HUD.
+    pub fn hud(&mut self, hud: crate::platformer::gameplay_presentation::HudDeclaration) -> &mut Self {
+        self.on_current("hud", move |e| e.hud = Some(hud))
     }
 
     /// Declare the keys and buttons of this game. They belong to the
@@ -621,13 +670,17 @@ impl ModuleDraft {
 
 /// A game module: what it needs before the foundation, and what it declares.
 ///
-/// Both methods take `&self` so modules may carry configuration:
+/// [`Self::define`] is all that a game must write. Both methods take `&self` so modules may carry configuration:
 ///
 /// ```ignore
 /// PlatformerApp::windowed("Sanic").mount(SanicModule { difficulty: Hard })
 /// ```
 pub trait GameModule {
-    fn manifest(&self) -> ModuleManifest;
+    /// The name of the type, and no asset source.
+    fn manifest(&self) -> ModuleManifest {
+        let name = std::any::type_name::<Self>();
+        ModuleManifest::new(name.rsplit("::").next().unwrap_or(name))
+    }
 
     /// Accumulate into the draft. Never touches `App`.
     fn define(&self, module: &mut ModuleDraft);
@@ -769,7 +822,8 @@ impl Display {
 #[derive(Clone, Debug)]
 enum Face {
     Headless,
-    Windowed { title: String, display: Display },
+    /// No title: the title of the first game.
+    Windowed { title: Option<String>, display: Display },
 }
 
 /// The lowering of every declared capability, in declaration order.
@@ -815,9 +869,14 @@ impl PlatformerApp {
     /// A game that opens a window.
     pub fn windowed(title: impl Into<String>) -> Self {
         Self::with_face(Face::Windowed {
-            title: title.into(),
+            title: Some(title.into()),
             display: Display::Window,
         })
+    }
+
+    /// A window with the title of the first mounted game.
+    pub fn for_game() -> Self {
+        Self::with_face(Face::Windowed { title: None, display: Display::Window })
     }
 
     /// A game with no display: tests, tools, RL, trace replay.
@@ -935,6 +994,10 @@ impl PlatformerApp {
         let sources: Vec<AssetSource> = manifests
             .into_iter()
             .flat_map(|manifest| manifest.asset_sources)
+            .chain(draft.experiences.iter().filter_map(|experience| {
+                let folder = experience.game.as_ref()?.assets.clone()?;
+                Some(AssetSource::at("game", folder))
+            }))
             .collect();
 
         let mut problems = draft.conflicts.clone();
@@ -1006,15 +1069,21 @@ impl PlatformerApp {
                     .to_string(),
             );
         }
-        for experience in &draft.experiences {
-            if let Some(definition) = experience.definition.as_ref() {
-                if definition.rooms.is_empty() {
-                    problems.push(format!(
-                        "experience `{}` is playable but declares no rooms",
-                        experience.id
-                    ));
-                }
+        for (index, source) in sources.iter().enumerate() {
+            if sources[..index].iter().any(|earlier| earlier.name == source.name && earlier.root != source.root) {
+                problems.push(format!("two games state the asset folder of `{}://`; one composition has one", source.name));
             }
+        }
+        // Each game's rooms, joined by its doors. Taken by its installer below.
+        let mut room_sets: Vec<Option<RoomSet>> = Vec::new();
+        for experience in &draft.experiences {
+            room_sets.push(match declared_room_set(experience) {
+                Ok(room_set) => room_set,
+                Err(found) => {
+                    problems.extend(found);
+                    None
+                }
+            });
         }
         if !sources.is_empty() && app.is_plugin_added::<bevy::asset::AssetPlugin>() {
             for source in &sources {
@@ -1087,8 +1156,12 @@ impl PlatformerApp {
         match &face {
             Face::Headless => crate::engine::add_headless_foundation(app),
             Face::Windowed { title, display } => {
+                let first = &draft.experiences[0];
+                let title = title.clone().unwrap_or_else(|| {
+                    first.game.as_ref().map_or_else(|| first.id.clone(), GameDescription::display_title)
+                });
                 #[cfg(feature = "ambition_render")]
-                install_windowed_foundation(app, title, *display);
+                install_windowed_foundation(app, &title, *display);
                 #[cfg(not(feature = "ambition_render"))]
                 unreachable!(
                     "windowed face `{title}` ({display:?}) passed declaration without rendering"
@@ -1096,7 +1169,14 @@ impl PlatformerApp {
             }
         }
 
-        // ── The cast and the silence, per experience, through the seams a
+        // Before any provider registers its audio, so each is completed as it
+        // comes, also one that a capability registers.
+        let has_default_audio = defaults.audio != Default::default();
+        app.world_mut()
+            .get_resource_or_init::<crate::audio::catalog::AudioCatalogRegistry>()
+            .set_defaults(defaults.audio);
+
+        // ── The cast and the audio, per experience, through the seams a
         // provider plugin would have used.
         //
         // Both fragments were BUILT in the declaration pass; what is left here is
@@ -1122,31 +1202,31 @@ impl PlatformerApp {
             }
         }
 
-        // A starting character nobody authored: refuse at build, do not hang.
-        for experience in &draft.experiences {
-            let Some(definition) = experience.definition.as_ref() else {
+        // Who a game starts as: refuse at build, do not hang.
+        for experience in &mut draft.experiences {
+            let Some(game) = experience.game.as_mut() else {
                 continue;
             };
-            let roster = app
+            let Some(roster) = app
                 .world()
-                .get_resource::<crate::characters::actor::character_catalog::CharacterCatalog>();
-            if let Some(roster) = roster {
-                if roster.get(definition.starting_character.as_str()).is_none() {
-                    let known: Vec<&str> = roster.iter().map(|(id, _)| id.as_str()).collect();
-                    let known = if known.is_empty() {
-                        "none — the declared roster is empty".to_string()
-                    } else {
-                        known.join(", ")
-                    };
+                .get_resource::<crate::characters::actor::character_catalog::CharacterCatalog>()
+            else {
+                if game.start.character.is_none() {
                     return Err(CompositionError {
                         stage: CompositionStage::Assembly,
                         problems: vec![format!(
-                            "`{}` starts as character `{}`, which no declared roster \
-                             contains, so the host would prepare NOTHING and wait \
-                             forever. Characters available: {known}",
-                            experience.id, definition.starting_character
+                            "`{}` states no characters and does not name `start.character`",
+                            experience.id
                         )],
                     });
+                }
+                continue;
+            };
+            let rows = roster.iter().map(|(id, entry)| (id.as_str(), entry.tags.as_slice()));
+            match crate::game::starting_character(&experience.id, game.start.character.as_deref(), rows) {
+                Ok(character) => game.start.character = Some(character),
+                Err(problem) => {
+                    return Err(CompositionError { stage: CompositionStage::Assembly, problems: vec![problem] });
                 }
             }
         }
@@ -1185,8 +1265,10 @@ impl PlatformerApp {
         // Every experience's authoring, lowered into one capability bundle so
         // installation order is the engine's rather than the mount order's.
         let mut capabilities = draft.capabilities;
-        for experience in &draft.experiences {
-            if let Some(installer) = experience_installer(experience) {
+        #[cfg(feature = "ambition_render")]
+        let first_room = room_sets.first().and_then(Option::as_ref).map(|rooms| rooms.activation_spec().metadata.clone());
+        for (experience, room_set) in draft.experiences.iter().zip(room_sets) {
+            if let Some(installer) = room_set.and_then(|rooms| experience_installer(experience, rooms, defaults.hud.as_ref())) {
                 capabilities.push(installer);
             }
         }
@@ -1224,6 +1306,31 @@ impl PlatformerApp {
             app,
             DeclaredCapabilities(std::sync::Mutex::new(capabilities)),
         );
+
+        // An experience for which nobody registered audio yet: a pack of its
+        // module states it, or the defaults do.
+        for experience in &draft.experiences {
+            use crate::audio::catalog::{AudioCatalogAppExt as _, AudioCatalogFragment, AudioCatalogRegistry};
+            if app.world().resource::<AudioCatalogRegistry>().has_provider(&experience.id) {
+                continue;
+            }
+            #[cfg(feature = "content_pack")]
+            if let Some(audio) = draft
+                .content_packs
+                .iter()
+                .filter(|(owner, _)| *owner == experience.owner)
+                .map(|(_, pack)| pack.audio(&experience.id))
+                .find(|audio| audio.music().is_some() || audio.sfx().is_some())
+            {
+                audio.register(app);
+                continue;
+            }
+            if has_default_audio {
+                app.register_audio_catalog_fragment(
+                    AudioCatalogFragment::new(experience.id.clone(), None, None).expect("an experience has an id"),
+                );
+            }
+        }
         // This composition installs the rollback backend and the shell, so
         // it states the frame on which the timeline starts.
         #[cfg(feature = "rollback")]
@@ -1301,7 +1408,7 @@ impl PlatformerApp {
                         format!(
                             "experience `{experience}` declared gameplay route \
                              `{route}`, which no mounted capability registers — call \
-                             `playable(..)`, or install a capability that registers it"
+                             `game(..)`, or install a capability that registers it"
                         )
                     })
                     .chain(
@@ -1378,11 +1485,7 @@ impl PlatformerApp {
                 // experience gets the primary's three. The cast is unaffected:
                 // catalog fragments merge, which is what makes the second
                 // experience's characters draw correctly anyway.
-                let room = draft
-                    .experiences
-                    .first()
-                    .and_then(|e| e.room.clone())
-                    .unwrap_or_default();
+                let room = draft.experiences.first().and_then(|e| e.room.clone()).or(first_room).unwrap_or_default();
                 app.add_plugins(
                     crate::game_assets::PlatformerAssetsPlugin::for_experience(
                         draft.experiences[0].id.clone(),
@@ -1397,8 +1500,22 @@ impl PlatformerApp {
                 if !app.is_plugin_added::<crate::render::rendering::debug_viz::DebugVizPlugin>() {
                     app.add_plugins(crate::render::rendering::debug_viz::DebugVizPlugin::default());
                 }
+                #[cfg(feature = "audio")]
+                {
+                    // Only a real window opens the sound device of the computer.
+                    if !matches!(face, Face::Windowed { display: Display::Window, .. }) {
+                        app.insert_resource(crate::audio::AudioOutputMode::Recording);
+                    }
+                    app.add_plugins(crate::platformer_audio::Platformer2dAudioPlugin::for_provider(
+                        draft.experiences[0].id.clone(),
+                    ));
+                }
                 for install in defaults.windowed {
                     install(app);
+                }
+                // The plain box, for a game whose modules draw none.
+                if !app.world().contains_resource::<crate::render::dialog_ui::DialogPresentationOwner>() {
+                    app.add_plugins(crate::presentation::DefaultDialogUiPlugin);
                 }
             }
         }
@@ -1567,14 +1684,23 @@ fn prepare_declared_cast(
         }
     });
 
-    let audio = experience.declared_silence.then(|| {
-        crate::audio::catalog::AudioCatalogFragment::new(experience.id.clone(), None, None)
-    });
+    use crate::audio::catalog::AudioCatalogFragment;
+    let states_audio = experience.sounds.is_some() || experience.music.is_some();
+    if experience.declared_silence && states_audio {
+        problems.push(format!("`{}` says `no_audio()` and also states sounds or music", experience.id));
+    }
+    let audio = if experience.declared_silence {
+        Some(AudioCatalogFragment::silent(experience.id.clone()))
+    } else {
+        states_audio.then(|| {
+            AudioCatalogFragment::new(experience.id.clone(), experience.music.clone(), experience.sounds.clone())
+        })
+    };
     let audio = match audio {
         Some(Ok(fragment)) => Some(fragment),
         Some(Err(error)) => {
             problems.push(format!(
-                "`{}` declared silence and the empty audio fragment was rejected: {error}",
+                "the audio that `{}` states was refused: {error}",
                 experience.id
             ));
             None
@@ -1591,68 +1717,109 @@ fn prepare_declared_cast(
     Ok(Some(PreparedCast { characters, audio }))
 }
 
-/// Lower one experience's playable declaration into a deferred install.
+/// The rooms of one game, joined by its doors, or each reason why they do not
+/// make a world. None for an experience that states no game.
+fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Vec<String>> {
+    let id = &experience.id;
+    #[allow(unused_mut)]
+    let (mut rooms, mut links) = (experience.rooms.clone(), experience.links.clone());
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    for map in &experience.worlds {
+        let assets = experience.game.as_ref().and_then(|game| game.assets.as_deref());
+        let (map_rooms, map_links) = rooms_of_map(map, assets)
+            .map_err(|problems| problems.into_iter().map(|problem| format!("`{id}`: {problem}")).collect::<Vec<_>>())?;
+        rooms.extend(map_rooms);
+        links.extend(map_links);
+    }
+    let Some(game) = &experience.game else {
+        let states_rooms = !rooms.is_empty() || !links.is_empty();
+        return if states_rooms {
+            Err(vec![format!("`{id}` states rooms and no game: call `game(..)`")])
+        } else {
+            Ok(None)
+        };
+    };
+    let start = match (&game.start.room, rooms.as_slice()) {
+        (_, []) => return Err(vec![format!("the game `{id}` has no rooms: call `rooms(..)` or `world(..)`")]),
+        (Some(room), _) => room.clone(),
+        (None, [only]) => only.id.clone(),
+        (None, rooms) => {
+            let known: Vec<&str> = rooms.iter().map(|room| room.id.as_str()).collect();
+            return Err(vec![format!("`{id}` does not say in which room it starts: name `start.room`. Rooms: {}", known.join(", "))]);
+        }
+    };
+    let unresolved: Vec<String> = crate::world::rooms::unresolved_links(&rooms, &links)
+        .iter()
+        .map(|link| format!("`{id}`: {link}"))
+        .collect();
+    if !unresolved.is_empty() {
+        return Err(unresolved);
+    }
+    RoomSet::try_from_parts(start, rooms, links)
+        .map(Some)
+        .map_err(|why| vec![format!("`{id}`: {why}")])
+}
+
+/// The rooms and the doors of one map file. `assets` is the folder that
+/// `game://` reads.
+#[cfg(all(feature = "ldtk", feature = "content_pack"))]
+fn rooms_of_map(map: &crate::content::PackText, assets: Option<&str>) -> Result<(Vec<RoomSpec>, Vec<RoomLink>), Vec<String>> {
+    use crate::ldtk_map::{LdtkProject, LdtkVocabulary};
+    let file = std::path::Path::new(map.file);
+    let named = |problem: String| format!("{}: {problem}", map.file);
+    let text = map.text().map_err(|problem| vec![problem])?;
+    let mut project = LdtkProject::from_json_str(&text).map_err(|problem| vec![named(problem)])?;
+    let below_assets = assets.zip(file.parent()).and_then(|(assets, folder)| folder.strip_prefix(assets).ok());
+    if let Some(folder) = below_assets.and_then(std::path::Path::to_str) {
+        project = project.in_folder(&format!("game://{}/", folder.replace('\\', "/")));
+    }
+    project
+        .to_room_parts(&Default::default(), &LdtkVocabulary::engine())
+        .map_err(|problems| problems.into_iter().map(named).collect())
+}
+
+/// Lower one declared game into a deferred install.
 ///
 /// Through the SAME `PlatformerExperienceAuthoring` seam a provider plugin
 /// would have used — the draft removes the boilerplate, not the authority.
-fn experience_installer(experience: &ExperienceDraft) -> Option<CapabilityInstaller> {
-    let definition = experience.definition.as_ref()?;
+fn experience_installer(experience: &ExperienceDraft, room_set: RoomSet, standard_hud: Option<&crate::platformer::gameplay_presentation::HudDeclaration>) -> Option<CapabilityInstaller> {
+    let hud = experience.hud.as_ref().or(standard_hud).cloned().unwrap_or_default();
+    let game = experience.game.as_ref()?;
     let id = experience.id.clone();
     let route = experience.gameplay_route.clone()?;
-    let label = definition.label.clone();
-    let description = definition.description.clone();
-    let starting_character = definition.starting_character.clone();
-    let starting_room = definition.starting_room.clone();
-    let rooms = definition.rooms.clone();
+    let label = game.display_title();
+    let description = game.summary.clone();
+    let starting_character = game.start.character.clone()?;
+    let items = ambition_platformer2d_items::starting_bag::PreparedStartingBag(game.start.items.clone());
 
     Some(Box::new(move |app: &mut App| {
-        use crate::world::rooms::RoomSet;
-        use crate::session::StartingCharacter;
-        // ⚠ The silent `rooms.first()` guard that stood here is gone: an empty
-        // set is `RoomSetRefused::NoRooms` below, which SAYS SO instead of
-        // returning quietly from a composition callback.
-        // ⛔⛤ **ONE RESOLUTION, NOT TWO THAT AGREED BY ACCIDENT.** The
-        // geometry was picked by `find(id == starting_room).unwrap_or(first)`
-        // while the room set was built by handing the same id to a constructor
-        // that ALSO fell back to room 0 — two independent guesses at "what if
-        // the declared starting room is not in the set", consistent only
-        // because both happened to choose the first room. The set resolves it
-        // once now and refuses if it cannot, and the geometry is read off the
-        // room the set actually activated.
-        let room_set = match RoomSet::try_from_parts(
-            starting_room.clone(),
-            rooms.clone(),
-            Vec::new(),
-        ) {
-            Ok(room_set) => room_set,
-            Err(why) => {
-                bevy::log::error!(
-                    target: "ambition_platformer2d::composition",
-                    "experience `{id}` declares a room set this engine cannot build, \
-                     so it installs no session: {why}"
-                );
-                return;
-            }
-        };
-        let starting = room_set.activation_spec().clone();
-        let geometry = crate::engine_core::RoomGeometry(starting.world.clone());
+        // The geometry is of the room that the set activates, so the two cannot
+        // name different rooms.
+        let geometry = crate::engine_core::RoomGeometry(room_set.activation_spec().world.clone());
         let prepared = crate::runtime::PreparedPlatformerSource::new(
             id.clone(),
             room_set,
             geometry,
-            StartingCharacter::new(starting_character.clone()),
+            crate::session::StartingCharacter::new(starting_character.clone()),
         );
         crate::provider::PlatformerExperienceAuthoring::new(
             id.clone(),
             route.clone(),
             label.clone(),
             description.clone(),
-            format!("Prepare {id}"),
+            label.clone(),
             crate::provider::AuthoredCatalogFragments::new(starting_character.clone(), id.clone()),
         )
         .with_defense_presentation(
             ambition_platformer2d_shared_tangle::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
+        .with_hud(hud)
+        .with_initial_inventory(std::sync::Arc::new(move |catalog| {
+            items.bag(catalog).unwrap_or_else(|problem| {
+                bevy::log::error!("{problem}; the session begins with an empty bag");
+                Default::default()
+            })
+        }))
         .install(app, move || prepared.clone());
     }))
 }
@@ -1943,6 +2110,68 @@ mod tests {
         assert!(twice.contains("state the controls"), "{twice}");
     }
 
+    /// A game whose rooms do not join is refused when it is declared, with one
+    /// line for each fault.
+    #[test]
+    fn a_game_with_a_wrong_start_room_or_door_is_refused_by_name() {
+        struct Cave(&'static str, (&'static str, &'static str));
+        impl GameModule for Cave {
+            fn define(&self, module: &mut ModuleDraft) {
+                let room = |id: &str| RoomSpec::new(id, crate::world::prelude::AuthoredWorld::new(id, Default::default(), Default::default(), Vec::new()));
+                module
+                    .game(GameDescription::new("coin_cave", "").start(self.0, "hero"))
+                    .rooms([room("cave"), room("exit")])
+                    .links([RoomLink::one_way(self.1, ("exit", "west"))]);
+            }
+        }
+        let refused = |cave: Cave| PlatformerApp::headless().mount(cave).try_build().expect_err("a broken world").to_string();
+        let door = refused(Cave("cave", ("cellar", "east")));
+        assert!(door.contains("cellar") && door.contains("exit:west"), "{door}");
+        struct Lost;
+        impl GameModule for Lost {
+            fn define(&self, module: &mut ModuleDraft) {
+                let room = RoomSpec::new("cave", crate::world::prelude::AuthoredWorld::new("cave", Default::default(), Default::default(), Vec::new()));
+                module.game(GameDescription::new("coin_cave", "").start("cavern", "hero")).rooms([room]);
+            }
+        }
+        let start = PlatformerApp::headless().mount(Lost).try_build().expect_err("an unknown start room").to_string();
+        assert!(start.contains("cavern") && start.contains("cave"), "{start}");
+    }
+
+    /// A map file gives a game its rooms and the door between them, and a
+    /// problem in it is told with the name of the file.
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    #[test]
+    fn a_game_takes_its_rooms_from_a_map_file() {
+        use crate::content::PackText;
+        let level = |id: &str, x: i32| format!(
+            r#"{{"identifier": "{id}", "iid": "{id}", "worldX": {x}, "worldY": 0, "pxWid": 320, "pxHei": 240,
+                "fieldInstances": [{{"__identifier": "activeArea", "__value": "{id}"}}],
+                "layerInstances": [{{"__identifier": "Ambition", "__type": "Entities", "entityInstances": [
+                    {{"__identifier": "PlayerStart", "iid": "{id}_start", "px": [160, 200], "width": 16, "height": 16, "fieldInstances": []}}]}}]}}"#
+        );
+        let map = format!(r#"{{"jsonVersion": "1.5.3", "levels": [{}, {}]}}"#, level("cave", 0), level("exit", 640));
+        struct Cave(String);
+        impl GameModule for Cave {
+            fn define(&self, module: &mut ModuleDraft) {
+                let map: &'static str = self.0.clone().leak();
+                module
+                    .game(GameDescription::new("coin_cave", "").start("exit", "hero"))
+                    .world(PackText { file: "/game/assets/worlds/cave.ldtk", embedded: Some(map) });
+            }
+        }
+        let rooms = |cave: Cave| {
+            let mut draft = ModuleDraft::default();
+            cave.define(&mut draft);
+            declared_room_set(&draft.experiences[0])
+        };
+        let set = rooms(Cave(map)).expect("the map is a world").expect("a game has rooms");
+        assert_eq!(set.activation_spec().id, "exit");
+        assert_eq!(set.rooms().len(), 2);
+        let broken = rooms(Cave("{".into())).expect_err("a broken map").join("\n");
+        assert!(broken.contains("cave.ldtk"), "{broken}");
+    }
+
     /// The hazard, as a module: it routes without ever naming an experience.
     struct SecondGameThatForgot;
     impl GameModule for SecondGameThatForgot {
@@ -2001,7 +2230,7 @@ mod tests {
         let later = PlatformerApp::headless()
             .mount(ShipsAPack)
             .try_build()
-            .expect_err("the module declares no playable definition");
+            .expect_err("the module declares no game");
         if cfg!(feature = "ambition_cutscene_playback") {
             assert!(
                 later.stage == CompositionStage::Assembly && !later.to_string().contains("content pack"),

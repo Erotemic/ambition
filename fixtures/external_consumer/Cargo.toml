@@ -32,6 +32,11 @@ bench = false
 # default build stays headless-lean, and `--features visible` adds the render
 # chain, the basic shell presentation, and the standard host input path.
 [[bin]]
+name = "outlander_picture"
+path = "src/bin/picture.rs"
+required-features = ["picture"]
+
+[[bin]]
 name = "outlander_visible"
 path = "src/bin/visible.rs"
 required-features = ["visible"]
@@ -40,6 +45,8 @@ bench = false
 
 [features]
 default = []
+# A picture of the game with no window (`outlander_picture`).
+picture = ["visible", "ambition_platformer2d/capture"]
 visible = [
     "dep:ambition_standard_game",
     "ambition_platformer2d/desktop_platform",

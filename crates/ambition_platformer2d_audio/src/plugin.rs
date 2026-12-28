@@ -32,10 +32,57 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 /// chain in `app/plugins.rs::add_presentation_plugins`. Headless / RL
 /// builds drop the `audio` cargo feature and the entire dep graph
 /// (`bevy_kira_audio` and friends) goes away.
-pub struct Platformer2dAudioPlugin;
+///
+/// It also makes the music library at startup, from the tracks of every
+/// provider that registered.
+pub struct Platformer2dAudioPlugin {
+    provider: String,
+}
+
+impl Platformer2dAudioPlugin {
+    /// `provider` is the host's own game: its default track is the one that is
+    /// selected first.
+    pub fn for_provider(provider: impl Into<String>) -> Self {
+        Self { provider: provider.into() }
+    }
+}
+
+/// Insert the music library and its playback state. A track that the asset
+/// catalog knows takes its path from there; another keeps its own.
+fn install_music_library(
+    provider: &str,
+    mut commands: Commands,
+    audio: Option<Res<ambition_audio::catalog::AudioCatalogRegistry>>,
+    assets: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
+) {
+    let music = audio
+        .map_or_else(|| Ok(ambition_audio::spec::MusicRegistry::none()), |audio| audio.host_music_registry(provider))
+        .unwrap_or_else(|error| panic!("the audio of this host does not compose: {error}"));
+    let resolve = |id: &str| {
+        assets.as_ref()?.path_for(&ambition_asset_manager::platformer_assets::ids::music_track(id))
+    };
+    let (library, playback) =
+        ambition_audio::library::AudioLibrary::new_with_playback_state(&music, Some(&resolve));
+    commands.insert_resource(library);
+    commands.insert_resource(playback);
+}
 
 impl Plugin for Platformer2dAudioPlugin {
     fn build(&self, app: &mut App) {
+        let provider = self.provider.clone();
+        // Before the cues: they are loaded beside the library. After the
+        // presentation setup, which can publish a new asset catalog.
+        app.add_systems(
+            Startup,
+            (move |commands: Commands,
+                   audio: Option<Res<ambition_audio::catalog::AudioCatalogRegistry>>,
+                   assets: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>| {
+                install_music_library(&provider, commands, audio, assets)
+            })
+            .in_set(ambition_platformer2d_shared_tangle::schedule::AudioInitSet)
+            .after(ambition_platformer2d_shared_tangle::schedule::PresentationSetupSet)
+            .before(ambition_audio::music::load_music_cues),
+        );
         app.configure_sets(
             PostUpdate,
             (

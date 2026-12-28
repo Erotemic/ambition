@@ -1850,6 +1850,8 @@ mod drive_retirement_tests {
         let entry = EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             key: "conduct".into(),
             phase: BOSS_CONDUCT,
             trigger: TriggerBinding { port: BossConductPort::KEY, selector: id.to_owned().into() },

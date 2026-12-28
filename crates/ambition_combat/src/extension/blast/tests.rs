@@ -85,6 +85,8 @@ fn app() -> App {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             key: "blast".into(),
             phase: TECHNIQUE_EXECUTION,
             trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: BLAST.into() },

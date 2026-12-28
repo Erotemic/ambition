@@ -249,6 +249,13 @@ impl EmbeddedPackReloadPlugin {
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
+    /// The pack's `script_tables`, stated once at start as `provider`'s
+    /// (`state_script_tables`), stated again at each publication that changes
+    /// them. A call reads the new rows from the next tick.
+    pub fn script_tables(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
+        Self { pack, live: &[], restated: vec![Restater::script_tables(provider)] }
+    }
+
     /// The pack's `held_items`, stated once at start as `provider`'s
     /// (`state_held_items`), stated again at each publication that changes
     /// them. An item in a hand keeps the row it was picked up with.
@@ -371,6 +378,23 @@ impl Restater {
         use crate::cutscene::CutsceneLibrary;
         Self::rows_in::<CutsceneLibrary>(CUTSCENE_LIBRARY_SCHEMA, move |library, pack| {
             library.state(provider, &lowered_cutscenes(pack).cloned().unwrap_or_default())
+        })
+    }
+
+    /// `provider`'s `script_tables`. A pack that takes away a table a running
+    /// entry names is refused: change the script first.
+    pub fn script_tables(provider: &'static str) -> Self {
+        use ambition_extension_host::tables::SCRIPT_TABLES_SCHEMA;
+        Self::shared_rows(SCRIPT_TABLES_SCHEMA, move |world, pack| {
+            let mut tables = world.get_resource::<ambition_extension_host::ScriptTables>().cloned().unwrap_or_default();
+            tables.state(provider, super::script_tables(pack)?);
+            if let Some(admitted) = world.get_resource::<ambition_extension_host::AdmittedExtensions>() {
+                let lost = tables.unresolved(&admitted.0);
+                if !lost.is_empty() {
+                    return Err(lost.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "));
+                }
+            }
+            Ok(Box::new(move |world: &mut World| world.insert_resource(tables)))
         })
     }
 

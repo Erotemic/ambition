@@ -1,5 +1,5 @@
 //! A trusted native C entry table for one module, the sentry: the native arm
-//! of M1. The wire bytes are the loaded-module ABI's (`ambition-ext-4`); only
+//! of M1. The wire bytes are the loaded-module ABI's (`ambition-ext-5`); only
 //! the transport differs from the WebAssembly exports.
 //!
 //! - Versioned: the host checks [`amb_native_abi`] before it calls anything.
@@ -63,7 +63,7 @@ pub unsafe extern "C" fn amb_native_invoke(
     }
     let input = std::slice::from_raw_parts(input, input_len as usize);
     let ran = std::panic::catch_unwind(|| {
-        ambition_extension_sdk::abi::invoke_one(sentry(), entry, input)
+        ambition_extension_sdk::abi::invoke_one(sentry(), entry, input, ambition_extension_sdk::Tables::Here(&[]))
     });
     match ran {
         Ok(bytes) => write_out(&bytes, out, out_cap),

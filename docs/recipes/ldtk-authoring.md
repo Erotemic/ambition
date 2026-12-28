@@ -295,6 +295,8 @@ The picture is copied beside the map and is yours: draw over it.
 
 ## Keys, doors and levers
 
+To place the same group many times, write it one time: [object templates](../sdk/object-templates.md).
+
 A door that a key opens is two entities and no code.
 
 - For a key that goes in the inventory, set the pickup's `kind` or the

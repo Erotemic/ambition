@@ -37,3 +37,81 @@ fn the_right_arrow_walks_the_player_and_exit_ends_the_game() {
     });
     assert!(left, "Exit did not end the game");
 }
+
+/// Outlander states one sound, its jump. The rest and the music are the
+/// standard ones, and the tune is a text file that the engine plays.
+#[test]
+fn the_game_plays_its_own_jump_the_standard_landing_and_the_standard_tune() {
+    use ambition_platformer2d::audio::{catalog::AudioCatalogRegistry, library::MusicPlaybackState, SfxPlaybackState, SfxSourceKind};
+    use ambition_platformer2d::sfx::ids;
+
+    let mut app = outlander::stepped_windowed_app();
+    outlander::activate_outlander(&mut app).expect("the session starts");
+    let sounds = app.world().resource::<AudioCatalogRegistry>().sfx_for(outlander::OUTLANDER_EXPERIENCE).expect("sounds").clone();
+    let pitch = |id| sounds.spec_for_id(id).map(|spec| spec.frequency);
+    assert_eq!(pitch(ids::PLAYER_JUMP), Some(outlander::OUTLANDER_JUMP_HZ), "a cue that the game states is the game's");
+    assert!(pitch(ids::PLAYER_LAND).is_some(), "a cue that it does not state is the standard one");
+
+    let mut heard = Vec::new();
+    for tick in 0..240 {
+        if tick == 60 {
+            app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::KeyZ);
+        }
+        app.update();
+        heard.extend(app.world().resource::<SfxPlaybackState>().played_this_pass.iter().map(|played| (played.id, played.source.kind)));
+    }
+    for id in [ids::PLAYER_JUMP, ids::PLAYER_LAND] {
+        assert!(heard.contains(&(id, SfxSourceKind::Procedural)), "{id} was not heard in {heard:?}");
+    }
+
+    assert_eq!(app.world().resource::<MusicPlaybackState>().active_track(), "standard.tune");
+    let tune = app.world().resource::<AssetServer>().load::<ambition_platformer2d::audio::library::KiraAudioSource>(
+        "embedded://ambition_standard_game/standard.tune.ron",
+    );
+    let loaded = (0..600).any(|_| {
+        app.update();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        app.world().resource::<AssetServer>().is_loaded(&tune)
+    });
+    assert!(loaded, "the standard tune does not load");
+}
+
+/// The door in the west wall leads to the hollow, and the hollow's door back.
+#[test]
+fn the_player_walks_through_the_door_and_back() {
+    use ambition_platformer2d::world::rooms::sole_live_room_spec;
+
+    let mut app = outlander::stepped_windowed_app();
+    outlander::activate_outlander(&mut app).expect("the session starts");
+    let mut walk_to = |key: KeyCode, room: &str| {
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(key);
+        let arrived = (0..600).any(|_| {
+            app.update();
+            sole_live_room_spec(app.world()).is_some_and(|spec| spec.id == room)
+        });
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().release(key);
+        for _ in 0..30 {
+            app.update();
+        }
+        assert!(arrived, "{key:?} did not lead to {room}");
+    };
+    walk_to(KeyCode::ArrowLeft, outlander::OUTLANDER_HOLLOW_ID);
+    walk_to(KeyCode::ArrowRight, outlander::OUTLANDER_ROOM_ID);
+}
+
+/// Outlander declares no HUD, so the window shows the standard health bar. It
+/// has no coins, so no count of them.
+#[test]
+fn the_window_shows_the_standard_health_bar() {
+    use ambition_platformer2d::platformer::gameplay_presentation::HudReadouts;
+
+    let mut app = outlander::stepped_windowed_app();
+    outlander::activate_outlander(&mut app).expect("the session starts");
+    for _ in 0..30 {
+        app.update();
+    }
+    let readouts = app.world().resource::<HudReadouts>();
+    let health = readouts.get(&ambition_standard_game::HEALTH_SLOT.into()).expect("a health bar");
+    assert_eq!(health.fill(), Some(1.0), "{health:?}");
+    assert!(!readouts.holds(ambition_standard_game::COINS_SLOT));
+}

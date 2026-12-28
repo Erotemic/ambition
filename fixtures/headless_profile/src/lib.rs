@@ -18,8 +18,6 @@
 use ambition_platformer2d::app::prelude::*;
 
 pub const HEADLESS_EXPERIENCE: &str = "headless_profile";
-pub const HEADLESS_LAUNCHER_ROUTE: &str = "headless_profile_launcher";
-pub const HEADLESS_GAMEPLAY_ROUTE: &str = "headless_profile_gameplay";
 
 /// The entire game: one walker, one floor.
 #[derive(Default)]
@@ -32,18 +30,14 @@ impl GameModule for HeadlessModule {
 
     fn define(&self, module: &mut ModuleDraft) {
         module
-            .experience(HEADLESS_EXPERIENCE)
-            .launcher_route(HEADLESS_LAUNCHER_ROUTE)
-            .gameplay_route(HEADLESS_GAMEPLAY_ROUTE)
+            .game(
+                GameDescription::new(HEADLESS_EXPERIENCE, "Headless Profile")
+                    .summary("A body and a floor — the A9 minimum, and nothing else")
+                    .start(experience::ROOM_ID, experience::CHARACTER_ID),
+            )
             .characters(experience::ROSTER_RON)
             .no_audio()
-            .playable(
-                "Headless Profile",
-                "A body and a floor — the A9 minimum, and nothing else",
-                experience::CHARACTER_ID,
-                experience::ROOM_ID,
-                vec![experience::room()],
-            );
+            .rooms(vec![experience::room()]);
     }
 }
 

@@ -100,6 +100,8 @@ fn entry(key: &'static str, after: Vec<&'static str>) -> EntryDescriptor {
     EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         key: key.into(),
         phase: PHASE,
         trigger: TriggerBinding {
@@ -739,6 +741,8 @@ fn each_phase_lowers_only_the_requests_its_own_invocations_submitted() {
     let entry_in = |key: &'static str, phase: Phase| EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         key: key.into(),
         phase,
         trigger: TriggerBinding {
@@ -896,13 +900,17 @@ fn a_hand_driven_app_is_admitted_on_its_first_tick_and_a_second_finish_is_harmle
     assert_eq!(app.world().resource::<Lowered>().0.len(), 2);
 }
 
-/// The guest half of `ambition-ext-4`, run in this process: the same bytes a
+/// The guest half of `ambition-ext-5`, run in this process: the same bytes a
 /// WebAssembly module would receive and return, without an interpreter.
 struct InProcess(Vec<ModuleDescriptor>);
 
 impl ModuleBackend for InProcess {
-    fn invoke(&self, module: u32, entry: u32, input: &[u8]) -> Result<Vec<u8>, String> {
-        Ok(ambition_extension_sdk::abi::invoke(&self.0, module, entry, input))
+    fn invoke(&self, module: u32, entry: u32, input: &[u8], tables: &ambition_extension_sdk::EntryTables) -> Result<Vec<u8>, String> {
+        // As a compiled guest reads a row: its bytes, from the host.
+        let ask = |table: &str, row: &str| {
+            tables.iter().find(|(name, _)| name == table).and_then(|(_, table)| table.row(row)).map(|row| row.encode())
+        };
+        Ok(ambition_extension_sdk::abi::invoke(&self.0, module, entry, input, ambition_extension_sdk::Tables::Host(&ask)))
     }
 
     fn module_index(&self, key: &ambition_extension_sdk::ModuleKey) -> Option<u32> {
@@ -1102,6 +1110,45 @@ fn count_by_ten(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let count = record.get(COUNT).ok().and_then(Value::as_u32).unwrap_or(0) + 10;
     record.set(COUNT, Value::U32(count)).ok();
     inv.submit::<Emit>((poke, count, height))
+}
+
+/// The same counter module, counting by the number of the game's own table.
+fn count_by_row(inv: &mut Invocation<'_>) -> Result<(), Fault> {
+    let poke = *inv.trigger::<Poke>()?;
+    let height = *inv.observe::<Height>()?;
+    let step = inv.row("steps", "one")?.map_or(0.0, |row| row.number("count").unwrap_or(0.0));
+    inv.submit::<Emit>((poke, step as u32, height))
+}
+
+fn steps(count: u32) -> tables::ProviderTables {
+    let text = format!(r#"{{ "steps": ( shape: {{ "count": "u32" }}, rows: {{ "one": ( count: {count} ) }} ) }}"#);
+    ron::from_str::<tables::AuthoredTables>(&text).unwrap().prepare().unwrap()
+}
+
+/// A loaded entry reads the row as the game states it now. A table that no
+/// game states refuses the module by name.
+#[test]
+fn an_entry_reads_the_games_own_table_and_follows_a_reload_of_it() {
+    let mut reader = module(vec![entry("a", vec![])]);
+    reader.entries[0].run = EntryCode::Native(count_by_row);
+    reader.entries[0].tables = vec!["steps".into()];
+    let mut app = loaded_app(true, true);
+    let (backend, published) = loaded(vec![reader]);
+    let missing =
+        reload::stage_loaded_replacement(app.world_mut(), "fixture.wasm", backend.clone(), published.clone(), &[]).unwrap_err();
+    assert!(missing.contains("`steps`") && missing.contains("script_tables"), "{missing}");
+
+    let mut stated = tables::ScriptTables::default();
+    stated.state("test", steps(5));
+    app.insert_resource(stated);
+    reload::stage_loaded_replacement(app.world_mut(), "fixture.wasm", backend, published, &[]).unwrap();
+    assert!(reload::publish_staged_replacement(app.world_mut()));
+    app.world_mut().spawn((Poked(1), Tall(2.0)));
+    step(&mut app);
+    app.world_mut().resource_mut::<tables::ScriptTables>().state("test", steps(8));
+    step(&mut app);
+    let counts: Vec<u32> = app.world().resource::<Lowered>().0.iter().map(|l| l.2 .1).collect();
+    assert_eq!(counts, [5, 8]);
 }
 
 #[test]

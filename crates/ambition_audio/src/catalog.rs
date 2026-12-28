@@ -28,9 +28,43 @@ pub struct AudioCatalogFragment {
     sfx: Option<SfxRegistry>,
     /// The provider borrows the host's resident packed bank.
     resident_sfx_bank: bool,
+    /// The provider said that it makes no sound.
+    silent: bool,
+}
+
+/// What a provider gets where it states nothing ([`AudioCatalogRegistry::set_defaults`]).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AudioDefaults {
+    /// Added to the provider's own cues, each one that the provider neither
+    /// states nor keeps silent. A provider that borrows the resident bank
+    /// gets none: a stated cue wins over the clip of the bank.
+    pub sfx: Option<SfxRegistry>,
+    /// The music of a provider that states none. Never mixed with its own.
+    pub music: Option<MusicRegistry>,
 }
 
 impl AudioCatalogFragment {
+    /// The fragment of a provider that makes no sound. It takes no defaults.
+    pub fn silent(provider_id: impl Into<String>) -> Result<Self, AudioCatalogError> {
+        Self::new(provider_id, None, None).map(|fragment| Self { silent: true, ..fragment })
+    }
+
+    fn completed_with(mut self, defaults: &AudioDefaults) -> Self {
+        if self.silent {
+            return self;
+        }
+        if self.music.is_none() {
+            self.music = defaults.music.clone();
+        }
+        if let (Some(standard), false) = (&defaults.sfx, self.resident_sfx_bank) {
+            match &mut self.sfx {
+                Some(own) => own.add_missing(standard),
+                None => self.sfx = Some(standard.clone()),
+            }
+        }
+        self
+    }
+
     pub fn new(
         provider_id: impl Into<String>,
         music: Option<MusicRegistry>,
@@ -60,6 +94,7 @@ impl AudioCatalogFragment {
             music,
             sfx,
             resident_sfx_bank: false,
+            silent: false,
         })
     }
 
@@ -118,6 +153,7 @@ impl AudioCatalogFragment {
 #[derive(Resource, Clone, Debug, Default)]
 pub struct AudioCatalogRegistry {
     fragments: BTreeMap<String, AudioCatalogFragment>,
+    defaults: AudioDefaults,
 }
 
 /// Publish `provider`'s new music and SFX, for a reload of that provider's
@@ -164,7 +200,17 @@ pub fn publish_revised_audio(world: &mut bevy::prelude::World, provider: &str, r
 }
 
 impl AudioCatalogRegistry {
+    /// Complete each provider from `defaults`, those that registered already
+    /// and those to come. A reload of a provider's pack is completed too.
+    pub fn set_defaults(&mut self, defaults: AudioDefaults) {
+        for fragment in self.fragments.values_mut() {
+            *fragment = fragment.clone().completed_with(&defaults);
+        }
+        self.defaults = defaults;
+    }
+
     pub fn register(&mut self, fragment: AudioCatalogFragment) -> Result<(), AudioCatalogError> {
+        let fragment = fragment.completed_with(&self.defaults);
         fragment.validate()?;
         if let Some(existing) = self.fragments.get(&fragment.provider_id) {
             if existing == &fragment {
@@ -203,6 +249,8 @@ impl AudioCatalogRegistry {
         })?;
         let mut fragment = AudioCatalogFragment::new(provider_id, music, sfx)?;
         fragment.resident_sfx_bank = existing.resident_sfx_bank;
+        fragment.silent = existing.silent;
+        let fragment = fragment.completed_with(&self.defaults);
         let mut revised = self.clone();
         revised.fragments.insert(provider_id.to_string(), fragment);
         revised.validate_global_music_ids()?;
@@ -287,6 +335,18 @@ impl AudioCatalogRegistry {
             .validate()
             .map_err(AudioCatalogError::InvalidCombinedMusic)?;
         Ok(combined)
+    }
+
+    /// The tracks of every provider, for the host's music library.
+    ///
+    /// The default track is `preferred`'s, or that of the first provider with
+    /// music. When no provider has music the registry is empty, and the host
+    /// plays none.
+    pub fn host_music_registry(&self, preferred: &str) -> Result<MusicRegistry, AudioCatalogError> {
+        std::iter::once(preferred)
+            .chain(self.providers())
+            .find(|provider| self.music_for(provider).is_some())
+            .map_or_else(|| Ok(MusicRegistry::none()), |provider| self.combined_music_registry(provider))
     }
 
     /// A shared track (same id, same resolved path) may appear in several
@@ -588,6 +648,58 @@ impl AudioCatalogAppExt for App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn cues(frequency: f32, ids: &[&str], silent: &[&str]) -> SfxRegistry {
+        SfxRegistry {
+            sample_rate: 44_100,
+            sfx: ids.iter().map(|id| crate::spec::SfxSpec {
+                cue: None,
+                id: Some((*id).to_string()),
+                waveform: crate::spec::WaveformSpec::Sine,
+                frequency,
+                frequency_end: frequency,
+                duration: 0.1,
+                volume: 0.2,
+                attack: 0.0,
+                release: 0.0,
+                noise: 0.0,
+            }).collect(),
+            silent: silent.iter().map(|id| (*id).to_string()).collect(),
+            variation: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_game_gets_the_default_audio_only_where_it_states_none_also_after_a_reload() {
+        let mut registry = AudioCatalogRegistry::default();
+        registry.set_defaults(AudioDefaults {
+            sfx: Some(cues(100.0, &["jump", "land", "door"], &[])),
+            music: Some(music("standard")),
+        });
+        let own = || cues(900.0, &["jump"], &["door"]);
+        registry.register(AudioCatalogFragment::new("own", Some(music("theme")), Some(own())).unwrap()).unwrap();
+        registry.register(AudioCatalogFragment::new("none", None, None).unwrap()).unwrap();
+        registry.register(AudioCatalogFragment::silent("silent").unwrap()).unwrap();
+        registry.register(AudioCatalogFragment::new("bank", None, Some(own())).unwrap().with_resident_sfx_bank()).unwrap();
+
+        let heard = |registry: &AudioCatalogRegistry, provider: &str| -> Vec<(String, f32)> {
+            registry.sfx_for(provider).map_or_else(Vec::new, |sfx| {
+                sfx.sfx.iter().map(|spec| (spec.id.clone().unwrap(), spec.frequency)).collect()
+            })
+        };
+        let track = |provider: &str| registry.music_for(provider).map(|music| music.default_track.clone());
+        let completed = vec![("jump".to_string(), 900.0), ("land".to_string(), 100.0)];
+        assert_eq!(heard(&registry, "own"), completed);
+        assert_eq!(heard(&registry, "none").len(), 3);
+        assert_eq!(heard(&registry, "bank"), vec![("jump".to_string(), 900.0)]);
+        assert_eq!(registry.sfx_for("silent"), None);
+        assert_eq!(track("own").as_deref(), Some("theme"));
+        assert_eq!(track("none").as_deref(), Some("standard"));
+        assert_eq!(track("silent"), None);
+
+        let reloaded = registry.with_replaced("own", None, Some(own())).unwrap();
+        assert_eq!(heard(&reloaded, "own"), completed);
+    }
 
     fn music(id: &str) -> MusicRegistry {
         MusicRegistry {

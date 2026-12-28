@@ -158,6 +158,7 @@ fn test_world_manifest() -> ambition_platformer2d_world::world_manifest::WorldMa
     WorldManifest {
         entry_room: "central_hub_complex".to_string(),
         ron_rooms: Vec::new(),
+        object_templates: Default::default(),
         worlds: vec![WorldSource {
             id: AssetId::new("world.sandbox_ldtk"),
             map_title: None,

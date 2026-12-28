@@ -160,6 +160,42 @@ impl FieldKind {
         }
     }
 
+    /// The kind that an author's words say: a scalar (`bool`, `u32`, `i32`,
+    /// `u64`, `f32`, `vec2`), a reference (`object`, `body`, `item`),
+    /// `text <bytes>`, `opt <kind>` or `seq <bound> <kind>`.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        fn parse<'a>(words: &mut impl Iterator<Item = &'a str>, depth: usize) -> Result<FieldKind, String> {
+            if depth >= MAX_SCHEMA_DEPTH { return Err("too much nesting".into()); }
+            let word = words.next().ok_or("a kind is missing")?;
+            Ok(match word {
+                "object" => FieldKind::Object,
+                "bool" => FieldKind::Bool,
+                "u32" => FieldKind::U32,
+                "i32" => FieldKind::I32,
+                "u64" => FieldKind::U64,
+                "f32" => FieldKind::F32,
+                "vec2" => FieldKind::Vec2,
+                "body" => FieldKind::Ref(RefKind::Body),
+                "item" => FieldKind::Ref(RefKind::Item),
+                "opt" => FieldKind::opt(parse(words, depth + 1)?),
+                "text" | "seq" => {
+                    let len = words.next().ok_or_else(|| format!("`{word}` needs a bound"))?;
+                    let n = len.parse::<u32>().map_err(|_| format!("`{word} {len}`: the bound is not a number"))?;
+                    if word == "text" { FieldKind::Text { max_bytes: n } }
+                    else { FieldKind::seq(parse(words, depth + 1)?, n) }
+                }
+                other => return Err(format!(
+                    "\"{other}\" is not one of bool, u32, i32, u64, f32, vec2, body, item, text <bytes>, opt <kind>, seq <n> <kind>")),
+            })
+        }
+        let mut words = text.split_whitespace();
+        let kind = parse(&mut words, 0)?;
+        match words.next() {
+            None => Ok(kind),
+            Some(extra) => Err(format!("\"{text}\": \"{extra}\" follows a whole kind")),
+        }
+    }
+
     /// The deterministic initial value of a field of this kind.
     pub fn initial(&self) -> Value {
         match self {
@@ -815,7 +851,7 @@ fn initial_fields(fields: &[FieldDecl]) -> Record {
     Record::from_values(fields.iter().map(|f| f.initial.clone()).collect())
 }
 
-fn check_fields(fields: &[FieldDecl], record: &Record) -> Result<(), SchemaError> {
+pub(crate) fn check_fields(fields: &[FieldDecl], record: &Record) -> Result<(), SchemaError> {
     if record.values.len() != fields.len() {
         return Err(SchemaError::FieldCount { expected: fields.len(), found: record.values.len() });
     }
@@ -853,7 +889,7 @@ fn digest_fields(fields: &[FieldDecl], digest: &mut Digest) {
     }
 }
 
-fn put_fields(fields: &[FieldDecl], out: &mut Vec<u8>) {
+pub(crate) fn put_fields(fields: &[FieldDecl], out: &mut Vec<u8>) {
     use crate::wire::*;
     put_u32(out, fields.len() as u32);
     for field in fields {
@@ -864,7 +900,7 @@ fn put_fields(fields: &[FieldDecl], out: &mut Vec<u8>) {
     }
 }
 
-fn read_fields(r: &mut crate::wire::WireReader<'_>, depth: usize) -> Result<Vec<FieldDecl>, crate::wire::WireError> {
+pub(crate) fn read_fields(r: &mut crate::wire::WireReader<'_>, depth: usize) -> Result<Vec<FieldDecl>, crate::wire::WireError> {
     let n = r.read_len()?;
     let mut fields = Vec::with_capacity(n.min(256));
     for _ in 0..n {
@@ -877,7 +913,7 @@ fn read_fields(r: &mut crate::wire::WireReader<'_>, depth: usize) -> Result<Vec<
     Ok(fields)
 }
 
-fn read_record_fields(fields: &[FieldDecl], r: &mut crate::wire::WireReader<'_>) -> Result<Record, crate::wire::WireError> {
+pub(crate) fn read_record_fields(fields: &[FieldDecl], r: &mut crate::wire::WireReader<'_>) -> Result<Record, crate::wire::WireError> {
     Ok(Record::from_values(fields.iter().map(|f| Value::read_wire(&f.kind, r)).collect::<Result<_, _>>()?))
 }
 

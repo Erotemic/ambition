@@ -108,9 +108,8 @@ impl PreparedStartingBag {
 }
 
 /// The bag that a session of an experience begins with, built from the item
-/// catalog of the App. A plain function: the bag is the same for each session
-/// of the experience.
-pub type InitialInventoryFn = fn(&ItemCatalog) -> OwnedItems;
+/// catalog of the App. It is the same for each session of the experience.
+pub type InitialInventoryFn = std::sync::Arc<dyn Fn(&ItemCatalog) -> OwnedItems + Send + Sync>;
 
 /// The declared starting bags, by experience id.
 ///

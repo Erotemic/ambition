@@ -241,6 +241,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
+ "ambition_platformer2d_world",
  "bevy",
 ]
 
@@ -832,6 +833,7 @@ name = "ambition_platformer2d_host"
 version = "0.1.0"
 dependencies = [
  "ambition_camera_presentation",
+ "ambition_game_shell",
  "ambition_input",
  "ambition_menu",
  "ambition_persistence",

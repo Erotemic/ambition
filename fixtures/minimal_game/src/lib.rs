@@ -24,8 +24,8 @@ use ambition_platformer2d::app::prelude::*;
 
 /// This game's ids. A route the shell can reach, and nothing else.
 pub const MINIMAL_EXPERIENCE: &str = "minimal_game";
-pub const MINIMAL_LAUNCHER_ROUTE: &str = "minimal_game_launcher";
-pub const MINIMAL_GAMEPLAY_ROUTE: &str = "minimal_game_gameplay";
+pub const MINIMAL_LAUNCHER_ROUTE: &str = "minimal_game/title";
+pub const MINIMAL_GAMEPLAY_ROUTE: &str = "minimal_game/play";
 
 /// The window title the visible face uses, shared so a test and a binary cannot
 /// disagree about which app they are talking about.
@@ -45,24 +45,19 @@ impl GameModule for MinimalModule {
 
     fn define(&self, module: &mut ModuleDraft) {
         module
-            .experience(MINIMAL_EXPERIENCE)
-            .launcher_route(MINIMAL_LAUNCHER_ROUTE)
-            .gameplay_route(MINIMAL_GAMEPLAY_ROUTE)
+            .game(
+                GameDescription::new(MINIMAL_EXPERIENCE, "Minimal Game")
+                    .summary("Movement only — the smallest thing that is still a game")
+                    .start(minimal_experience::MINIMAL_ROOM_ID, minimal_experience::MINIMAL_CHARACTER_ID),
+            )
             .characters(minimal_experience::MINIMAL_ROSTER_RON)
             .no_audio()
-            .playable(
-                "Minimal Game",
-                "Movement only — the smallest thing that is still a game",
-                minimal_experience::MINIMAL_CHARACTER_ID,
-                minimal_experience::MINIMAL_ROOM_ID,
-                vec![minimal_experience::minimal_room()],
-            )
-            ;
+            .rooms(vec![minimal_experience::minimal_room()]);
     }
 }
 
 // `MinimalExperiencePlugin` stood here. It registered the route, then only the
-// audio fragment, and now nothing: `playable()` declares the experience and
+// audio fragment, and now nothing: `game(..)` declares the experience and
 // `no_audio()` declares the silence.
 //
 // The whole game is now a declaration. It installs no plugin, spawns no system, and touches no

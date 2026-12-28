@@ -22,7 +22,7 @@ use ambition_characters::actor::ActorFaction;
 use ambition_characters::summon::{SummonRequest, SummonCalling, SummonSpec};
 use bevy::prelude::*;
 
-/// The held-item id the gun grants (see `brain::action_set` HELD_ITEMS).
+/// The held-item id the gun grants (a row of the game's `held_items`).
 pub const PUPPY_SLUG_GUN_ID: &str = "puppy_slug_gun";
 
 /// Most companions alive at once. The gun is the only thing that summons

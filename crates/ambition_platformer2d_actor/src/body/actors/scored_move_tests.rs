@@ -1359,6 +1359,7 @@ fn a_locked_bodys_kit_offers_its_moves_as_refused() {
         overhead_anchor_distance: None,
         refire: None,
         body_ranged: None,
+        items: ambition_characters::held_items::HeldItemCatalog::empty(),
         live_shots: 0,
         bank: None,
         out_of_shield: None,

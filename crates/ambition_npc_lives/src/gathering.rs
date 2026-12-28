@@ -12,6 +12,7 @@ use ambition_vfx::vfx::{VfxMessage, VfxWriter};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use ambition_platformer2d_actor::body::attention::{AttentionClaims, AttentionSource};
 use ambition_platformer2d_actor::body::VoiceHeld;
 use crate::life::{LifeBook, LifeLedger};
 use crate::seating::FurnitureUse;
@@ -63,12 +64,14 @@ pub(crate) struct Progress {
 
 ambition_persistence::canonical_encoding!(Progress { day, next_turn });
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Running {
     progress: Progress,
     /// The room stays the owner until it retires or the scene ends.
     room: Option<LiveRoomInstance>,
     next_tick: u64,
+    /// Who has the cue until then.
+    speaker: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -135,6 +138,29 @@ pub(crate) fn hold_voices(
     }
 }
 
+/// The others at a table attend to the one who has the cue.
+pub(crate) fn attend_to_the_cue(
+    book: Option<Res<LifeBook>>,
+    ledger: Option<Res<LifeLedger>>,
+    rooms: Option<LiveRoomSpecs>,
+    tick: Res<SimTick>,
+    seated: Query<(Entity, &CharacterForm, &ae::BodyKinematics, &FurnitureUse)>,
+    mut claims: ResMut<AttentionClaims>,
+) {
+    let (Some(book), Some(ledger), Some(rooms)) = (book, ledger, rooms) else { return };
+    for (name, run) in ledger.gatherings.runs.iter().filter(|(_, run)| run.next_tick > tick.0) {
+        let (Some(scene), Some(room), Some(speaker)) = (book.gatherings.get(name), run.room, run.speaker.as_ref()) else { continue };
+        let Some(seats) = rooms.definition_in(room).and_then(|definition| book.seats.get(&definition.spec().id)) else { continue };
+        let here = || seated.iter().filter(|(_, form, _, chair)| {
+            chair.room == room && scene.members.contains(form.id()) && seats.get(&chair.slot) == Some(&scene.table)
+        });
+        let Some((who, _, at, _)) = here().find(|(_, form, ..)| form.id() == speaker) else { continue };
+        for (listener, ..) in here() {
+            claims.claim(listener, who, at.pos, AttentionSource::Gathering);
+        }
+    }
+}
+
 pub(crate) struct GatheringsSection;
 
 impl DurableSection for GatheringsSection {
@@ -171,6 +197,7 @@ pub(crate) fn restore(
                         progress,
                         next_tick: 0,
                         room: None,
+                        speaker: None,
                     },
                 )
             })
@@ -267,10 +294,10 @@ pub(crate) fn advance(
             .gatherings
             .runs
             .get(name)
-            .copied()
-            .filter(|run| run.progress.day == clock.day);
-        let first_turn = current.map_or(0, |run| run.progress.next_turn);
-        if first_turn >= turns.len() || current.is_some_and(|run| run.next_tick > tick.0) {
+            .filter(|run| run.progress.day == clock.day)
+            .cloned();
+        let first_turn = current.as_ref().map_or(0, |run| run.progress.next_turn);
+        if first_turn >= turns.len() || current.as_ref().is_some_and(|run| run.next_tick > tick.0) {
             continue;
         }
 
@@ -362,6 +389,7 @@ pub(crate) fn advance(
                 },
                 room: Some(*room),
                 next_tick,
+                speaker: cue.map(|(_, cue)| cue.speaker.clone()),
             },
             RoomWrite {
                 room: *room,

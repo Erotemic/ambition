@@ -374,7 +374,6 @@ mod tests {
     /// was written by every equip road. Each read names its participant.
     #[test]
     fn another_seats_weapon_is_not_the_primary_players_equipped_item() {
-        use ambition_platformer2d::characters::brain::held_item_by_id;
         #[derive(Resource, Default)]
         struct Seen(Option<Option<Item>>);
         fn read(body_source: MenuBodySource, mut seen: ResMut<Seen>) {
@@ -384,7 +383,7 @@ mod tests {
         app.init_resource::<Seen>();
         app.insert_resource(catalog().clone());
         app.add_systems(Update, read);
-        let sword = held_item_by_id("gun_sword").unwrap();
+        let sword = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
         // Seat two, wielding.
         app.world_mut()
             .spawn((DrivingParticipant(PlayerSlot(1)), HeldItem::stored(sword.clone())));

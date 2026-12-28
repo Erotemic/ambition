@@ -305,6 +305,7 @@ fn coverage_census(coverage: &MoveCoverage, body_height: f32) -> Option<serde_js
 fn derived_json(
     spec: &MoveSpec,
     body_ranged: Option<&ambition_platformer2d::characters::brain::RangedActionSpec>,
+    held_items: &ambition_platformer2d::character::HeldItemCatalog,
 ) -> serde_json::Value {
     let actives: Vec<_> = spec
         .windows
@@ -377,8 +378,8 @@ fn derived_json(
     let equipped = spec
         .equips
         .as_deref()
-        .and_then(ambition_platformer2d::characters::brain::held_item_by_id)
-        .and_then(|item| item.ranged);
+        .and_then(|item| held_items.get(item))
+        .and_then(|item| item.ranged.clone());
     let shot_source = if equipped.is_some() {
         "equipped"
     } else {
@@ -483,6 +484,7 @@ fn move_json(
     // this fighter actually has.
     moveset: Option<&ambition_entity_catalog::MovesetContract>,
     body_ranged: Option<&ambition_platformer2d::characters::brain::RangedActionSpec>,
+    held_items: &ambition_platformer2d::character::HeldItemCatalog,
     // How tall the owner stands, for the coverage census. `0.0` when the
     // character declares none and its `body_kind` has no default.
     body_height: f32,
@@ -523,7 +525,7 @@ fn move_json(
             .map(|window| window_json(window, moveset))
             .collect::<Vec<_>>(),
         "events": spec.events.iter().map(event_json).collect::<Vec<_>>(),
-        "derived": derived_json(spec, body_ranged),
+        "derived": derived_json(spec, body_ranged, held_items),
         // D203's census. `None` for a move with no forward Active volume, or
         // a character with no stated height: "cannot say", not "covers
         // nothing". Read it; do not gate on it. See `coverage_census`.
@@ -581,6 +583,7 @@ fn character_json(
     >,
     portrait_art: Option<serde_json::Value>,
     on_grid: bool,
+    held_items: &ambition_platformer2d::character::HeldItemCatalog,
 ) -> serde_json::Value {
     let contract = prepared.kit.projectable_moveset();
     let by_move = contract.map(verbs_by_move).unwrap_or_default();
@@ -609,6 +612,7 @@ fn character_json(
                         by_move.get(&m.id).map(Vec::as_slice).unwrap_or(&[]),
                         Some(c),
                         body_ranged,
+                        held_items,
                         body_height,
                     )
                 })
@@ -858,6 +862,7 @@ fn main() {
             catalog.get(id),
             portrait_json(id, prepared, catalog, &portraits),
             on_grid.iter().any(|g| g == id),
+            ambition_platformer2d::character::held_items(world),
         ));
     }
 

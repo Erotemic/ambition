@@ -27,6 +27,8 @@ pub struct MoveAdmission<'a> {
     /// source it would actually fire from this and its own `equips`
     /// ([`emission_source`]) before its weapon gate.
     pub body_ranged: Option<&'a ambition_characters::brain::action_set::RangedActionSpec>,
+    /// The held items that `equips` names.
+    pub items: &'a ambition_characters::held_items::HeldItemCatalog,
     /// The body's weapon shots in flight, for a source's live-shot limit.
     pub live_shots: usize,
     /// The body's meters.
@@ -61,7 +63,7 @@ impl MoveAdmission<'_> {
             && spec.gates.overhead_anchor.is_none_or(|(near, far)| {
                 self.overhead_anchor_distance.is_some_and(|distance| (near..=far).contains(&distance))
             })
-            && weapon_ready(spec, self.refire, self.body_ranged, self.live_shots)
+            && weapon_ready(spec, self.refire, self.body_ranged, self.live_shots, self.items)
             && afford_meter(spec, self.bank)
     }
 
@@ -125,6 +127,7 @@ pub struct MoveAdmissionReads<'w, 's> {
     // What a held item does to the body's attack requests, which the
     // forecast selects by the trigger's own rule (`MoveRequest`).
     held: Query<'w, 's, &'static crate::held_items::HeldItem>,
+    items: ambition_characters::held_items::HeldItems<'w>,
 }
 
 impl MoveAdmissionReads<'_, '_> {
@@ -165,6 +168,7 @@ impl MoveAdmissionReads<'_, '_> {
             overhead_anchor_distance,
             refire,
             body_ranged: action_set.and_then(|actions| actions.ranged.as_ref()),
+            items: &self.items,
             live_shots: self.weapon_shots.iter().filter(|owner| owner.0 == body).count(),
             bank,
             out_of_shield: shield.map(|shield| OutOfShieldForecast {

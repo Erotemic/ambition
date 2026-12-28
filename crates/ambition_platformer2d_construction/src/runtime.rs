@@ -401,6 +401,7 @@ impl RuntimeConstruction {
                 &generation.sprite_content,
                 &catalog,
                 &generation.sheets,
+                &generation.held_items,
             )
             .with_prepared(&cast)
             .with_forced_brains(&generation.forced_brains),

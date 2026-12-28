@@ -55,8 +55,7 @@ fn a_hand_fired_shot_transits_an_authored_portal_in_the_real_app() {
         .pos;
 
     // The weapon under the player's feet; one press picks it up.
-    let spec = ambition_platformer2d::character::held_item_by_id("gun_sword")
-        .expect("gun_sword is a registered held item");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
     let weapon = sim
         .world_mut()
         .spawn((
@@ -197,8 +196,7 @@ fn a_thrown_item_transits_an_authored_portal_in_the_real_app() {
          window (entry->exit {entry_to_exit})",
     );
 
-    let spec = ambition_platformer2d::character::held_item_by_id("gun_sword")
-        .expect("gun_sword is a registered held item");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
     let approach_from = entry_pos + entry_normal * APPROACH_BACKOFF;
     let item = sim
         .world_mut()

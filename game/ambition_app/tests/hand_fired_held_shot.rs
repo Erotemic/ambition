@@ -58,8 +58,7 @@ fn fire_from_the_hand(item: &str) -> (String, f32, f32) {
     };
 
     // The weapon under the shooter's feet; one press picks it up.
-    let spec = ambition_platformer2d::character::held_item_by_id(item)
-        .unwrap_or_else(|| panic!("{item} is a registered held item"));
+    let spec = ambition_platformer2d::characters::held_items::test_held_item(item);
     let at = app
         .world()
         .get::<BodyKinematics>(shooter)
@@ -151,7 +150,7 @@ fn a_hand_fired_gun_sword_bolt_flies_the_one_projectile_road() {
     let (visual, splash, kick) = fire_from_the_hand("gun_sword");
     assert_eq!(
         visual,
-        ambition_platformer2d::characters::brain::action_set::LASERSWORD_VISUAL
+        "lasersword"
     );
     assert_eq!(splash, 0.0, "a bolt hits only what it touches");
     // Recoil belongs to the weapon (Q40): the gun-sword kicks whoever fires
@@ -164,13 +163,10 @@ fn a_hand_fired_gun_sword_bolt_flies_the_one_projectile_road() {
 
 #[test]
 fn a_hand_fired_fireball_carries_its_burst() {
-    use ambition_platformer2d::characters::brain::action_set::{
-        FIREBALL_SPLASH_HALF, GAUNTLET_FIREBALL_VISUAL,
-    };
     let (visual, splash, _) = fire_from_the_hand("fireball");
-    assert_eq!(visual, GAUNTLET_FIREBALL_VISUAL);
+    assert_eq!(visual, "gauntlet_fireball");
     assert_eq!(
-        splash, FIREBALL_SPLASH_HALF,
+        splash, 56.0,
         "the fireball bursts where it lands"
     );
 }

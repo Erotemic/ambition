@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-12-23
+last_verified: 2026-12-27
 ---
 
 # Conversations
@@ -57,6 +57,44 @@ for the text.
   body is linked by earshot of any member. The conversation ends when the initiator
   leaves or fewer than two bodies stay. A joined body is not promoted to talker.
 - Membership is rollback state. The speaker of a line is a different fact.
+
+## Who looks at whom
+
+`body/attention.rs` has the one system that turns bodies to a partner. Each kind of talk
+adds claims to `AttentionClaims`, and `turn_to_attention` takes the best one of each
+body (`AttentionSource` is in the order of priority). Do not write `facing` in a source.
+
+- `Stance` says the posture of a body and whether it can turn. The seat, the bed or the
+  task states it each tick. A body with none stands, and turns whole. One with a pose of
+  a scene (`Posed`) keeps its side.
+- A body that moves, fights, is hurt, is dead or is very wide does not turn. A sleeper
+  attends to nobody.
+- After the talk the body looks on for 1.5 s, and then turns back to where it looked
+  before (`TurnedAside`, rollback state).
+- The sources are the overheard scenes, the cue at a table (`gathering.rs`) and a
+  resident's `say`. The conversation still turns its pair itself (`talk_spacing.rs`).
+
+The body that speaks is drawn so in any posture (`social_row`): the talk row of its
+posture (`talk`, `chair_talk`, `lie_talk`), or else the face of `talk` on the row it has,
+or else its own row. The face goes on only when both rows draw the head from the same
+side. `TalkingBodies` says who speaks now. It is presentation: the mouth follows the
+letters of the box, the overheard line or the speech bubble.
+
+## Overheard scenes
+
+People near a player talk to each other, and the player keeps control. The scenes are in
+`game/ambition_content/assets/data/overheard.ron`, and its header says how to write one.
+
+- The simulation plays one scene for each live room (`RoomTalks`). All the players in the
+  room hear the same line. Each machine types it at its own speed.
+- Two people who have a scene look at each other before anybody hears it, when they stand
+  within 160 px. During a line, the listeners look at the speaker.
+- A line belongs to one body. Of two bodies of one character, it is the one nearest to the
+  other speakers. `"@name"` names one by the `id` of its `NpcSpawn`.
+- A patroller stands still for the talk (`ControlHold::Talk`). A body on a journey does
+  not start one.
+- Defaults are right for each posture. `stage`, `far` and `acts` change them. The content
+  validation warns when the art or the places do not allow the right picture.
 
 ## Breaks
 

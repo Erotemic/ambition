@@ -257,7 +257,7 @@ fn scripted_strikes_use_body_contacts_for_either_participant() {
         let mut sim = party(enabled);
         crate::a_second_seat_joins_the_session::join(&mut sim, 4).expect("the second seat joins");
         sim.drive_seat(1, ae::ControlFrame::default());
-        let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").unwrap();
+        let spec = ambition_platformer2d::characters::held_items::test_held_item("shockwave");
         for body in [driven(&mut sim, 0), driven(&mut sim, 1)] {
             sim.world_mut().entity_mut(body).insert(combat::held_items::HeldItem::own(spec.clone()));
         }
@@ -451,7 +451,7 @@ fn inventory_bombs_hurt_either_participant_only_in_the_blast_room() {
             let before = [alice, bob].map(|body| damage_taken(&sim, body));
             let bomb = sim.world_mut().spawn((
                 GroundItem::released(
-                    ambition_platformer2d::characters::brain::held_item_by_id("bomb").unwrap(),
+                    ambition_platformer2d::characters::held_items::test_held_item("bomb"),
                     pos, ae::Vec2::ZERO, ae::Vec2::splat(14.0),
                 ),
                 ReleasedAs(Release::Throw), BombFuse { timer: 0.001 }, room,

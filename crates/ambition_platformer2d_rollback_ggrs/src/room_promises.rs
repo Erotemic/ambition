@@ -163,7 +163,8 @@ mod tests {
             ambition_platformer2d_publication::construction::ActorConstructionContext::new(
                 &Default::default(), &Default::default(),
                 &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-                &Default::default(), binding,
+                &Default::default(),
+                ambition_characters::held_items::HeldItemCatalog::empty(), binding,
             ).with_prepared(&Default::default()),
         ).unwrap();
         app.init_resource::<PromisedRoomPlans>();

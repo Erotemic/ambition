@@ -25,6 +25,8 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         ambition_characters::smash_fighter::content_schema::smash_fighter_schema(),
         // Move tables belong with the character capability whose catalog they reference.
         ambition_characters::moveset_content_schema::moveset_schema(),
+        // An item in the hand is a part of what a character can do.
+        ambition_characters::held_items::content_schema::held_items_schema(),
         ambition_combat::brain::fighter::content_schema::fighter_brain_ladder_schema(),
         ambition_combat::room_rules::room_rules_schema(),
         // The rules a match plays under belong with the match capability.

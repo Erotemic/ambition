@@ -341,9 +341,8 @@ pub fn stand_up_at_stops(
         if set.0.iter().all(|car| car.stands_up.is_none()) {
             continue;
         }
-        // Only a train that waits for its riders asks who stands on it.
-        let waits = |car: &&MovingPlatformState| car.stands_up.as_ref().is_some_and(|act| act.riders == FormRiders::Wait);
-        let asked = set.0.iter().any(|car| waits(&car));
+        // Only a train that would stand up now asks who stands on it.
+        let asked = set.0.iter().any(MovingPlatformState::asks_who_rides);
         let standing: Vec<ae::Aabb> =
             bodies.iter().filter(|_| asked).filter(|(at, _, ground)| at.0 == *room && ground.on_ground).map(|(_, kin, _)| kin.aabb()).collect();
         // The cars of one train share its group, so it is asked for once.
@@ -352,7 +351,7 @@ pub fn stand_up_at_stops(
             .0
             .iter()
             .map(|car| {
-                let Some(act) = car.stands_up.as_ref().filter(|_| waits(&car)) else { return false };
+                let Some(act) = car.stands_up.as_ref().filter(|_| car.asks_who_rides()) else { return false };
                 if let Some((_, ridden)) = groups.iter().find(|(group, _)| *group == act.group) {
                     return *ridden;
                 }

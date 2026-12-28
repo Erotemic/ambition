@@ -244,7 +244,7 @@ fn equip_the_counted_item(
     >,
 ) {
     let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), counted_item())
+    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ambition_platformer2d::characters::held_items::test_held_items(), counted_item())
         .expect("the grapple is a wired weapon with a held spec");
     ambition_platformer2d::held_items::equip_held_spec(
         &mut commands,

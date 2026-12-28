@@ -1764,8 +1764,12 @@ pub fn finish_stepped_app(app: &mut App) {
 /// animators drive sprite frames and rig parts themselves), and its six
 /// systems ran every frame with nothing to animate. A game that plays a clip
 /// adds the plugin back; an `AnimationPlayer` without it finds no clip assets.
+///
+/// The gizmo plugins are there, asleep until something draws with them.
 pub fn default_plugins() -> bevy::app::PluginGroupBuilder {
     let plugins = DefaultPlugins.build().disable::<bevy::animation::AnimationPlugin>();
+    #[cfg(feature = "ambition_render")]
+    let plugins = ambition_render::gizmos_on_demand::with_gizmos_on_demand(plugins);
     #[cfg(all(target_arch = "wasm32", feature = "web_platform", feature = "ambition_render"))]
     let plugins = plugins.set(bevy::render::RenderPlugin {
         render_creation: bevy::render::settings::RenderCreation::Automatic(Box::new(

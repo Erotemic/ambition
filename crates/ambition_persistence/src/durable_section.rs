@@ -54,6 +54,11 @@ pub trait DurableSection: 'static {
     /// The version of `Value`'s shape this build writes, from 1. Raise it when
     /// the shape changes, and teach [`Self::upgrade`] to read the older text.
     const VERSION: u32 = 1;
+    /// The value goes on with time while nobody does anything (how far a
+    /// traveler has walked). A change to such sections alone waits for the
+    /// file as a moved object does
+    /// ([`POSE_ONLY_OUTPUT_INTERVAL`](crate::save::POSE_ONLY_OUTPUT_INTERVAL)).
+    const GOES_ON_WITH_TIME: bool = false;
     type Value: Serialize + serde::de::DeserializeOwned + CanonicalEncoding + Clone + PartialEq + Send + Sync + 'static;
 
     /// Read the text of a section written at an older `version` of this
@@ -293,6 +298,8 @@ impl AmbitionGameSaveData {
 #[derive(Resource, Debug, Default)]
 pub struct DurableSections {
     owners: BTreeMap<&'static str, &'static str>,
+    /// The keys of [`DurableSection::GOES_ON_WITH_TIME`].
+    going_on: std::collections::BTreeSet<&'static str>,
 }
 
 impl DurableSections {
@@ -316,13 +323,24 @@ impl DurableSections {
                 self.owners.insert(S::KEY, previous);
                 Err(format!("durable section key `{}` is claimed by both {previous} and {owner}", S::KEY))
             }
-            _ => Ok(SectionOwner(std::marker::PhantomData)),
+            _ => {
+                if S::GOES_ON_WITH_TIME {
+                    self.going_on.insert(S::KEY);
+                }
+                Ok(SectionOwner(std::marker::PhantomData))
+            }
         }
     }
 
     /// The type that owns `key`, if a domain declared it.
     pub fn owner(&self, key: &str) -> Option<&'static str> {
         self.owners.get(key).copied()
+    }
+
+    /// Whether the section at `key` goes on with time
+    /// ([`DurableSection::GOES_ON_WITH_TIME`]).
+    pub fn goes_on_with_time(&self, key: &str) -> bool {
+        self.going_on.contains(key)
     }
 }
 

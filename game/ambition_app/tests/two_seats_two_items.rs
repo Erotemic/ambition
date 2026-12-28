@@ -73,8 +73,7 @@ fn two_local_seats_each_pick_up_their_own_bomb() {
     let bodies = [seat(&mut app, 0), seat(&mut app, 1)];
 
     // A bomb under each fighter, so neither has to walk to one.
-    let spec = ambition_platformer2d::character::held_item_by_id("polygon_bomb")
-        .expect("polygon_bomb is a registered held item");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("polygon_bomb");
     let mut bombs = Vec::new();
     for body in bodies {
         let at = app

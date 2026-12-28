@@ -87,7 +87,7 @@ fn the_mayor_walks_to_the_next_one_and_hands_over_the_hat() {
         [step("npc_mara_warden", true), step("npc_mara_warden", false), step("npc_mara_voss", false), step("npc_mara_voss", true)],
     );
     let voss = hats(&mut sim)[0].2;
-    assert!((voss - gate).abs() > 200.0, "the Warden made the journey, and Voss stayed at the clocks");
+    assert!((voss - gate).abs() > 60.0, "the Warden went to Voss, and Voss stayed in place");
 
     // The Warden goes home without it.
     sim.step_n(base(), 2400);

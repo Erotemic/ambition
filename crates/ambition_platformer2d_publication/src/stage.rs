@@ -776,7 +776,7 @@ mod tests {
             &features::RoomContentStagingRegistry::default(),
             None,
             SessionSpawnScope::UNSCOPED,
-            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
+            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ambition_characters::held_items::test_held_items(), ContentBinding::content_unstated(Default::default()),
             )
                 .with_prepared(fixture_cast()).with_construction_schemas(&schemas),
         )
@@ -821,7 +821,7 @@ mod tests {
             RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(spec.clone()), &PlacementLoweringRegistry::default(), &staging,
                 Some(bosses), SessionSpawnScope::UNSCOPED,
                 features::ActorConstructionContext::new(
-                    &sprites, &recipes, &catalog, &sheets,
+                    &sprites, &recipes, &catalog, &sheets, ambition_characters::held_items::test_held_items(),
                     ContentBinding::content_unstated(Default::default()),
                 ).with_prepared(fixture_cast()),
             ).unwrap()
@@ -876,7 +876,7 @@ mod tests {
             &features::RoomContentStagingRegistry::default(),
             None,
             SessionSpawnScope::UNSCOPED,
-            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, binding,
+            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ambition_characters::held_items::test_held_items(), binding,
             ).with_prepared(cast),
         )
     }
@@ -1248,7 +1248,7 @@ mod tests {
             &staging,
             None,
             SessionSpawnScope::UNSCOPED,
-            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
+            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ambition_characters::held_items::test_held_items(), ContentBinding::content_unstated(Default::default()),
             )
                 .with_prepared(fixture_cast()),
         )
@@ -1430,7 +1430,7 @@ mod tests {
             &staging,
             None,
             session,
-            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
+            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ambition_characters::held_items::test_held_items(), ContentBinding::content_unstated(Default::default()),
             )
                 .with_prepared(fixture_cast()),
         )
@@ -2771,7 +2771,7 @@ mod tests {
                 &features::RoomContentStagingRegistry::default(),
                 None,
                 SessionSpawnScope::UNSCOPED,
-                features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
+                features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ambition_characters::held_items::test_held_items(), ContentBinding::content_unstated(Default::default()),
                 )
                     .with_prepared(fixture_cast()),
             )
@@ -3102,7 +3102,7 @@ mod tests {
         let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
         let sheets = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
         let mut construction =
-            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
+            features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ambition_characters::held_items::test_held_items(), ContentBinding::content_unstated(Default::default()),
         )
                 .with_prepared(fixture_cast());
         let set = RoomSet::from_parts_or_panic(&world[index].id, world.to_vec(), Vec::new());

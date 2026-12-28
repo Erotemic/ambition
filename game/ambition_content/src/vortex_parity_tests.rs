@@ -132,7 +132,7 @@ fn world(road: Road) -> (App, Vec<Entity>) {
     }
     let mut casters = Vec::new();
     for (i, c) in CASTERS.iter().enumerate() {
-        let held = ambition_characters::brain::held_item_by_id("vortex").expect("a known item");
+        let held = ambition_characters::held_items::test_held_item("vortex");
         let mut bank = ambition_platformer2d::abilities::mana::bank();
         assert!(ambition_platformer2d::abilities::mana::spend(Some(&mut bank), 100.0 - c.mana));
         let mut frame = ResolvedMotionFrame::default();

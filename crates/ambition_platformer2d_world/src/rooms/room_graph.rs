@@ -466,6 +466,12 @@ impl SharedRooms {
         Self(std::sync::Arc::new(rooms))
     }
 
+    /// Whether both are one list: no room was edited between them. A restored
+    /// frame shares its list with the frame it was saved from.
+    pub fn is_the_list_of(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
+    }
+
     /// Put `room` at `index`. Only [`RoomSet::edit_room`] calls this, with
     /// the room's id unchanged.
     pub(crate) fn replace(&mut self, index: usize, room: RoomSpec) {

@@ -24,6 +24,8 @@ pub struct ActorPlacementContext {
     /// against a snapshot of authored content taken when staging was requested,
     /// not against live resources that may change mid-commit.
     pub prepared: ambition_characters::prepared::PreparedCharacterRegistry,
+    /// The held items that a character's row names.
+    pub held_items: ambition_characters::held_items::HeldItemCatalog,
     /// The shared controller policies this host published, so a PLACEMENT
     /// may name one (`EnemySpawnSpec::brain_profile`).
     ///
@@ -102,12 +104,14 @@ impl ActorPlacementContext {
     pub fn new(sprite_content: &ambition_sprite_sheet::SpriteContent,
         characters: &CharacterCatalog,
         sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
+        held_items: &ambition_characters::held_items::HeldItemCatalog,
     ) -> Self {
         Self {
             sprite_content: sprite_content.clone(),
             characters: characters.clone(),
             sheets: sheets.clone(),
             prepared: Default::default(),
+            held_items: held_items.clone(),
             brain_profiles: Default::default(),
             forced_brains: Default::default(),
         }

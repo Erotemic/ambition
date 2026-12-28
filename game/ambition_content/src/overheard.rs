@@ -3,7 +3,7 @@
 //!
 //! The tier between a bark and a conversation. A bark is one line from one
 //! body; a conversation takes control. An overheard scene is an exchange
-//! between characters standing near each other, played line by line when the
+//! between characters standing near each other, played line by line when a
 //! player comes within earshot of every speaker, each alive. Each line is shown in the
 //! dialogue box itself (portrait, name, typed-out words: [`OverheardView`]),
 //! without a hold. A speaker can offer a way to join through Interact. Walk away and
@@ -16,20 +16,58 @@
 //! starts only while the player stands in front of one of its speakers
 //! ([`stands_in_front`]; Jon, 2026-12-21).
 //!
-//! The listener is the body that this machine's first view looks at, so a
-//! guest hears the people in its own room ([`listener`]).
-//!
-//! The scenes are authored in `assets/data/overheard.ron`. Presentation only:
-//! nothing here is simulation state, holds a body, or writes a flag.
+//! The simulation plays the talk of each room and turns its bodies ([`talks`]).
+//! This module has the authored scenes (`assets/data/overheard.ron`) and the view:
+//! the line that this machine's listener hears, typed out at its own speed. The
+//! listener is the body that the first view looks at, so a guest hears the people
+//! in its own room ([`listener`]).
 
-use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+use std::collections::BTreeMap;
+
+use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, InRoomInstance, SessionScopeId};
+use ambition_platformer2d::sprite_sheet::character::{social::TALK, Posture};
+use ambition_platformer2d::time::{SimStepPeriod, SimTick};
 use ambition_platformer2d_interaction::{InteractOperation, InteractSelection};
-use ambition_persistence::save::AmbitionGameSave;
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_sim_view::local_view::{LocalView, LocalViewId, ResolvedViewSubject};
+use ambition_sim_view::talking::TalkingBodies;
 use bevy::prelude::*;
 use serde::Deserialize;
+
+pub(crate) mod checks;
+pub mod talks;
+
+pub use talks::RoomTalks;
+
+/// Where a speaker looks, when the author does not want the default.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub enum Look {
+    /// Not at the partner.
+    Away,
+    /// At this other one: a character, or `@` and the name of a placement.
+    At(String),
+    Left,
+    Right,
+}
+
+/// What an author changes for one speaker of a scene. Leave it out, and the body's
+/// own posture and place decide.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Staged {
+    /// The speaker lies or sleeps on purpose: no warning, and a sleeper talks.
+    #[serde(default, deserialize_with = "stated")]
+    pub posture: Option<Posture>,
+    #[serde(default, deserialize_with = "stated")]
+    pub look: Option<Look>,
+}
+
+/// `field: Value` for an optional field.
+fn stated<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(field: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(field).map(Some)
+}
 
 /// One authored exchange.
 #[derive(Clone, Debug, Deserialize)]
@@ -37,7 +75,9 @@ use serde::Deserialize;
 pub struct OverheardScene {
     /// Names the scene, for the once-per-session memory and the logs.
     pub id: String,
-    /// The characters who must all be present, in one room, for it to play.
+    /// The characters who must all be present, in one room, for it to play. `@name`
+    /// is the placement of that name (`NpcSpawn.id`): it tells two bodies of one
+    /// character apart.
     pub speakers: Vec<String>,
     /// How near the player must be to every speaker, in px.
     #[serde(default = "default_earshot")]
@@ -58,8 +98,28 @@ pub struct OverheardScene {
     /// session.
     #[serde(default)]
     pub repeat_after: Option<f32>,
-    /// The lines in order: `(speaker character id, words)`.
+    /// What the author changes for a speaker.
+    #[serde(default)]
+    pub stage: BTreeMap<String, Staged>,
+    /// The speakers call to each other from afar.
+    #[serde(default)]
+    pub far: bool,
+    /// The gesture of a line, by its number from 0: a row name (`shrug`).
+    #[serde(default)]
+    pub acts: Vec<(usize, String)>,
+    /// The lines in order: `(speaker, words)`.
     pub lines: Vec<(String, String)>,
+}
+
+impl OverheardScene {
+    /// The posture that the author states for `speaker`.
+    fn posture(&self, speaker: &str) -> Option<Posture> {
+        self.stage.get(speaker)?.posture
+    }
+
+    fn act(&self, line: usize) -> &str {
+        self.acts.iter().find(|(at, _)| *at == line).map_or(TALK, |(_, act)| act)
+    }
 }
 
 fn default_earshot() -> f32 {
@@ -90,51 +150,30 @@ struct OverheardFile {
 #[derive(Resource, Clone, Debug, Default)]
 pub struct OverheardScenes(pub Vec<OverheardScene>);
 
-/// The scenes heard to the end this session, and the one playing.
-#[derive(Resource, Debug, Default)]
-pub struct OverheardPlayback {
-    session: Option<SessionScopeId>,
-    /// Seconds of this session, the pause menu not included.
-    clock: f32,
-    /// Each scene heard to the end, and the `clock` of its last end.
-    heard: Heard,
-    playing: Option<Playing>,
-}
+/// Each scene heard to the end, and the tick of its last end.
+type Heard = BTreeMap<String, u64>;
 
-type Heard = std::collections::BTreeMap<String, f32>;
-
-/// The scene to start at `now`, of those that `can_play`: the first one not
+/// The scene to start at tick `now`, of those that `can_play`: the first one not
 /// heard yet, or else the repeating one that ended the longest ago and has
 /// waited its `repeat_after`. Thus each scene is heard before one repeats.
 fn next_scene(
     scenes: &[OverheardScene],
     heard: &Heard,
-    now: f32,
-    can_play: impl Fn(&OverheardScene) -> bool,
+    now: u64,
+    ticks: impl Fn(f32) -> u64,
+    can_play: impl Fn(usize) -> bool,
 ) -> Option<usize> {
-    let ready = |scene: &OverheardScene| match (heard.get(&scene.id), scene.repeat_after) {
-        (None, _) => Some(f32::NEG_INFINITY),
-        (Some(ended), Some(wait)) if now - ended >= wait => Some(*ended),
-        _ => None,
-    };
     scenes
         .iter()
         .enumerate()
-        .filter_map(|(index, scene)| Some((index, ready(scene)?)))
-        .filter(|(index, _)| can_play(&scenes[*index]))
-        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .filter_map(|(index, scene)| match (heard.get(&scene.id), scene.repeat_after) {
+            (None, _) => Some((index, None)),
+            (Some(ended), Some(wait)) if now.saturating_sub(*ended) >= ticks(wait) => Some((index, Some(*ended))),
+            _ => None,
+        })
+        .filter(|(index, _)| can_play(*index))
+        .min_by_key(|(_, ended)| *ended)
         .map(|(index, _)| index)
-}
-
-#[derive(Debug)]
-struct Playing {
-    scene: usize,
-    /// The line shown: `None` before the first.
-    line: Option<usize>,
-    /// Seconds the shown line has been up.
-    elapsed: f32,
-    /// Seconds it stays up, its typing included.
-    seconds: f32,
 }
 
 /// The line and whether Interact selects a speaker who can continue it.
@@ -159,63 +198,48 @@ pub fn embedded_scenes() -> OverheardScenes {
     }
 }
 
+/// The overheard talks' part in the rewind and the session.
+pub struct OverheardDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for OverheardDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        registrar.rollback_resource_clone_checksum::<RoomTalks>(
+            env!("CARGO_PKG_NAME"),
+            "content.room_talks",
+            "the overheard scene and line of each live room, and when each scene was last heard",
+            RoomTalks::probe,
+        );
+    }
+
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session.reset_with_each_session::<RoomTalks>();
+    }
+}
+
 pub struct OverheardPlugin;
 
 impl Plugin for OverheardPlugin {
     fn build(&self, app: &mut App) {
+        use ambition_platformer2d_actor::body::BodyStep;
+        use ambition_platformer2d_shared_tangle::schedule::{Platformer2dSimulationPhase, SimScheduleExt as _};
         app.insert_resource(embedded_scenes())
-            .init_resource::<OverheardPlayback>()
+            .init_resource::<RoomTalks>()
             .init_resource::<OverheardView>()
-            .add_systems(Update, play_overheard_scenes);
-    }
-}
-
-/// Start a scene when the player is within earshot of all its speakers, play
-/// its lines on their typing and reading time, and stop when the player walks
-/// away or a conversation opens. The pause menu hides the line and holds it.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn play_overheard_scenes(
-    (time, mode): (Res<Time>, Option<Res<State<ambition_platformer2d_shared_tangle::schedule::GameMode>>>),
-    session: Option<Res<ActiveSessionScope>>,
-    save: Option<Res<AmbitionGameSave>>,
-    selection: Option<Res<InteractSelection>>,
-    history: Option<ResMut<ambition_dialog::RecentDialogue>>,
-    scenes: Res<OverheardScenes>,
-    voice_catalog: Option<Res<ambition_sfx::voice::DialogueVoiceCatalog>>,
-    sound: Option<ambition_sfx::SfxWriter>,
-    mut playback: ResMut<OverheardPlayback>,
-    mut view: ResMut<OverheardView>,
-    (views, primary, placed): (
-        Query<(&LocalViewId, &ResolvedViewSubject), With<LocalView>>,
-        Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
-        Query<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
-    ),
-    bodies: Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
-    conversation: Option<Res<ambition_conversation::ActiveConversation>>,
-    cast: ambition_platformer2d::characters::prepared::SessionCast,
-    settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
-    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
-) {
-    if mode.is_some_and(|mode| *mode.get() == ambition_platformer2d_shared_tangle::schedule::GameMode::Paused) {
-        view.set_if_neq(OverheardView::default());
-        return;
-    }
-    let session = session.and_then(|scope| scope.current());
-    let listener = listener(&views, &primary).and_then(|body| placed.get(body).ok());
-    let gallery = listener
-        .and_then(|(entity, _, _)| rooms.spec_of(entity))
-        .is_some_and(|room| room.metadata.gallery);
-    if playback.session != session {
-        *playback = OverheardPlayback { session, ..default() };
-    }
-    playback.clock += time.delta_secs();
-    let shown = show_overheard_line(
-        &time, &scenes, &mut playback, listener, &bodies, conversation.as_deref(), &cast, &settings, gallery,
-        save.as_deref(), selection.as_deref(), history, voice_catalog.as_deref(), sound,
-    );
-    let shown = shown.unwrap_or_default();
-    if *view != shown {
-        *view = shown;
+            .add_systems(Update, show_overheard_line);
+        ambition_platformer2d::engine::declare_domain_rows::<OverheardDomain>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<OverheardDomain>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
+            app, "content.room_talks", talks::retract,
+        );
+        let sim = app.sim_schedule();
+        app.add_systems(
+            sim,
+            talks::conduct_room_talks
+                .in_set(Platformer2dSimulationPhase::WorldPrep)
+                .after(BodyStep::RestStated)
+                .before(BodyStep::Attention)
+                .before(BodyStep::IdleBarks),
+        );
     }
 }
 
@@ -232,133 +256,109 @@ fn listener(
         .or_else(|| primary.iter().next())
 }
 
-/// Advance the scene playing, and the line it shows now.
-#[allow(clippy::too_many_arguments)]
-fn show_overheard_line(
-    time: &Time,
-    scenes: &OverheardScenes,
-    playback: &mut OverheardPlayback,
-    listener: Option<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
-    bodies: &Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
-    conversation: Option<&ambition_conversation::ActiveConversation>,
-    cast: &ambition_platformer2d::characters::prepared::SessionCast,
-    settings: &ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
-    gallery: bool,
-    save: Option<&AmbitionGameSave>,
-    selection: Option<&InteractSelection>,
+/// The line that was shown last: its scene, its number, the tick when it began,
+/// and its letters.
+type Shown = (usize, usize, u64, usize);
+
+/// Show the line that this machine's listener hears, typed out at the player's
+/// own speed. The pause menu hides it, and the simulation holds it.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub(crate) fn show_overheard_line(
+    mode: Option<Res<State<ambition_platformer2d_shared_tangle::schedule::GameMode>>>,
+    (tick, period): (Option<Res<SimTick>>, Option<Res<SimStepPeriod>>),
+    (scenes, talks): (Res<OverheardScenes>, Res<RoomTalks>),
+    selection: Option<Res<InteractSelection>>,
     history: Option<ResMut<ambition_dialog::RecentDialogue>>,
-    voice_catalog: Option<&ambition_sfx::voice::DialogueVoiceCatalog>,
+    voice_catalog: Option<Res<ambition_sfx::voice::DialogueVoiceCatalog>>,
     sound: Option<ambition_sfx::SfxWriter>,
-) -> Option<OverheardView> {
-    let (player_entity, me, my_room) = listener?;
-    let room = my_room.map(|room| room.0);
-    // A conversation the player is in has the floor, and its box the top of
-    // the screen.
-    if conversation.is_some_and(|conversation| conversation.is_live()) {
-        playback.playing = None;
-        return None;
-    }
-    let policy = settings.of(player_entity).copied().unwrap_or_default();
-    let reveal = policy.text_reveal;
-    let speaker_at = |id: &str| {
-        bodies
-            .iter()
-            .filter(|(form, _, body_room, health)| {
-                form.id() == id && body_room.map(|r| r.0) == room && health.is_none_or(|health| health.alive())
-            })
-            .map(|(_, kin, ..)| *kin)
-            .min_by(|a, b| a.pos.distance(me.pos).total_cmp(&b.pos.distance(me.pos)))
-    };
-    let within = |scene: &OverheardScene, reach: f32| {
-        let set = |id: &String| save.is_some_and(|save| save.data().flag(id));
-        scene.requires.iter().all(set) && !scene.unless.iter().any(set) && scene
-            .speakers
-            .iter()
-            .all(|id| speaker_at(id).is_some_and(|kin| kin.pos.distance(me.pos) <= reach))
-    };
-    // The scene playing goes on while the player stays near; a step away
-    // ends it.
-    if let Some(playing) = playback.playing.as_ref() {
-        let scene = &scenes.0[playing.scene];
-        if !within(scene, scene.earshot * 1.5) {
-            playback.playing = None;
-        }
-    }
-    if playback.playing.is_none() {
-        let next = next_scene(&scenes.0, &playback.heard, playback.clock, |scene| {
-            !scene.lines.is_empty()
-                && within(scene, scene.earshot)
-                && (!gallery || scene.speakers.iter().any(|id| {
-                    speaker_at(id).is_some_and(|kin| stands_in_front(me.pos, kin.pos))
-                }))
-        });
-        if let Some(scene) = next {
-            playback.playing = Some(Playing { scene, line: None, elapsed: 0.0, seconds: 0.0 });
-        }
-    }
-    let mut playing = playback.playing.take()?;
-    let scene = &scenes.0[playing.scene];
-    let previous_elapsed = playing.elapsed;
-    playing.elapsed += time.delta_secs();
-    let new_line = playing.line.is_none() || playing.elapsed >= playing.seconds;
-    if new_line {
-        let next = playing.line.map_or(0, |line| line + 1);
-        let Some((_, words)) = scene.lines.get(next) else {
-            playback.heard.insert(scene.id.clone(), playback.clock);
+    (mut view, mut talking): (ResMut<OverheardView>, ResMut<TalkingBodies>),
+    (views, primary): (
+        Query<(&LocalViewId, &ResolvedViewSubject), With<LocalView>>,
+        Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
+    ),
+    bodies: Query<(Entity, &CharacterForm, &ae::BodyKinematics, &SimId)>,
+    places: Query<&ae::BodyKinematics>,
+    conversation: Option<Res<ambition_conversation::ActiveConversation>>,
+    cast: ambition_platformer2d::characters::prepared::SessionCast,
+    settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
+    rooms: LiveRooms,
+    mut shown: Local<Option<Shown>>,
+) {
+    let paused = mode.is_some_and(|mode| *mode.get() == ambition_platformer2d_shared_tangle::schedule::GameMode::Paused);
+    let before = shown.take();
+    let line = (|| {
+        let me = listener(&views, &primary).filter(|_| !paused)?;
+        let room = rooms.of(me)?;
+        let talk = talks.in_room(room)?;
+        let scene = scenes.0.get(talk.scene)?;
+        // A conversation of this player has the floor, and its box the top of the
+        // screen.
+        if conversation.is_some_and(|conversation| conversation.holds(me)) {
             return None;
-        };
-        playing.line = Some(next);
-        playing.elapsed = 0.0;
-        playing.seconds = reveal.duration(words) + reading_seconds(words) / scene.pace;
-    }
-    let index = playing.line.expect("a line is shown");
-    let (speaker, words) = &scene.lines[index];
-    let name = cast
-        .get()
-        .and_then(|cast| cast.get(speaker))
-        .map(|character| character.display_name.clone())
-        .unwrap_or_else(|| speaker.clone());
-    // A repeat is not new to the history, and would push other talk out of it.
-    if let Some(mut history) = history.filter(|_| new_line && !playback.heard.contains_key(&scene.id)) {
-        history.scene_line(
-            ambition_input::ParticipantId::PRIMARY.0,
-            (time.elapsed().as_micros() as u64, room.map(|r| r.ordinal()), &scene.id, index),
-            &name, words,
-        );
-    }
-    // The normal Talk operation owns the press, including the first held line.
-    let can_join = scene.joinable && selection
-        .and_then(|s| s.of(player_entity))
-        .filter(|s| s.operation == InteractOperation::Talk)
-        .and_then(|s| bodies.get(s.target?).ok())
-        .is_some_and(|(form, ..)| scene.speakers.iter().any(|id| id == form.id()));
-    let body = reveal.visible_text(words, playing.elapsed).to_owned();
-    // A new line starts at zero. A pause or instant reveal has no typing interval.
-    if let Some(mut sfx) = sound.filter(|_| policy.speech_blips && !new_line && time.delta_secs() > 0.0) {
-        let previous = reveal.visible_chars(words.chars().count(), previous_elapsed);
-        let cue = ambition_dialog::typewriter_blip(
-            voice_catalog, speaker, &scene.id, ambition_dialog::DialogSpeechStyle::Normal,
-            words, previous, body.chars().count(),
-        );
-        if let Some((id, source)) = cue.and_then(|id| speaker_at(speaker).map(|source| (id, source))) {
-            let pos = source.pos;
-            sfx.in_space(room.map(|room| ambition_sfx::SfxSpace(room.ordinal())))
-                .write(ambition_sfx::SfxMessage::Play {
-                    id,
-                    emitter: ambition_sfx::SfxEmitter::point(Vec2::new(pos.x, pos.y)),
-                });
         }
-    }
-    playback.playing = Some(playing);
-    Some(OverheardView(ambition_sim_view::DialogView {
-        active: true,
-        dialogue_id: scene.id.clone(),
-        speaker_character_id: speaker.clone(),
-        speaker_label: name.clone(),
-        conversation_label: name,
-        body,
-        ..Default::default()
-    }, can_join))
+        // Another player can hear this talk from where this one does not.
+        let ear = places.get(me).ok()?.pos;
+        let member = |id: &SimId| bodies.iter().find(|(body, _, _, at)| *at == id && rooms.of(*body) == Some(room));
+        if !talk.cast.iter().all(|id| member(id).is_some_and(|(_, _, kin, _)| kin.pos.distance(ear) <= scene.earshot * 1.5)) {
+            return None;
+        }
+        let (speaker, words) = &scene.lines[talk.line];
+        let place = scene.speakers.iter().position(|name| name == speaker)?;
+        let (body, form, kin, _) = member(&talk.cast[place])?;
+        let policy = settings.of(me).copied().unwrap_or_default();
+        let period = period.map_or(1.0 / 60.0, |period| period.0);
+        let elapsed = tick?.0.saturating_sub(talk.began) as f32 * period;
+        let text = policy.text_reveal.visible_text(words, elapsed).to_owned();
+        let letters = text.chars().count();
+        let known = before.filter(|(scene, line, began, _)| (*scene, *line, *began) == (talk.scene, talk.line, talk.began));
+        let name = cast
+            .get()
+            .and_then(|cast| cast.get(form.id()))
+            .map(|character| character.display_name.clone())
+            .unwrap_or_else(|| form.id().to_owned());
+        // A repeat is not new to the history, and would push other talk out of it.
+        if let Some(mut history) = history.filter(|_| known.is_none() && !talks.heard(&scene.id)) {
+            history.scene_line(
+                ambition_input::ParticipantId::PRIMARY.0,
+                (talk.began, Some(room.ordinal()), &scene.id, talk.line),
+                &name, words,
+            );
+        }
+        let letters_before = known.map_or(0, |(.., letters)| letters);
+        talking.letters_shown(body, scene.act(talk.line).to_owned(), letters.saturating_sub(letters_before));
+        // A new line, and one that shows at once, has no typing.
+        if let Some(mut sfx) = sound.filter(|_| policy.speech_blips && known.is_some() && letters > letters_before) {
+            let cue = ambition_dialog::typewriter_blip(
+                voice_catalog.as_deref(), form.id(), &scene.id, ambition_dialog::DialogSpeechStyle::Normal,
+                words, letters_before, letters,
+            );
+            if let Some(id) = cue {
+                sfx.in_space(Some(ambition_sfx::SfxSpace(room.ordinal())))
+                    .write(ambition_sfx::SfxMessage::Play {
+                        id,
+                        emitter: ambition_sfx::SfxEmitter::point(Vec2::new(kin.pos.x, kin.pos.y)),
+                    });
+            }
+        }
+        // The normal Talk operation owns the press, including the first held line.
+        let can_join = scene.joinable && selection
+            .as_deref()
+            .and_then(|selection| selection.of(me))
+            .filter(|selected| selected.operation == InteractOperation::Talk)
+            .and_then(|selected| bodies.get(selected.target?).ok())
+            .is_some_and(|(_, _, _, id)| talk.cast.contains(id));
+        *shown = Some((talk.scene, talk.line, talk.began, letters));
+        Some(OverheardView(ambition_sim_view::DialogView {
+            active: true,
+            dialogue_id: scene.id.clone(),
+            speaker_character_id: form.id().to_owned(),
+            speaker_label: name.clone(),
+            conversation_label: name,
+            body: text,
+            ..Default::default()
+        }, can_join))
+    })();
+    view.set_if_neq(line.unwrap_or_default());
 }
 
 #[cfg(test)]
@@ -383,6 +383,12 @@ mod tests {
         for scene in &file.scenes {
             assert!(!scene.lines.is_empty(), "`{}` has no lines", scene.id);
             assert!(scene.pace > 0.0, "`{}` has a pace of {}", scene.id, scene.pace);
+            for speaker in scene.stage.keys() {
+                assert!(scene.speakers.contains(speaker), "`{}` stages `{speaker}`, who is not a speaker", scene.id);
+            }
+            for (line, act) in &scene.acts {
+                assert!(*line < scene.lines.len(), "`{}` has no line {line} for `{act}`", scene.id);
+            }
             for (speaker, _) in &scene.lines {
                 assert!(scene.speakers.contains(speaker), "`{}`: `{speaker}` speaks and is not a speaker", scene.id);
             }
@@ -394,38 +400,31 @@ mod tests {
     /// scene with no `repeat_after` never plays again.
     #[test]
     fn repeating_scenes_go_round_after_each_is_heard() {
-        let scene = |id: &str, repeat_after| OverheardScene {
-            id: id.into(),
-            speakers: Vec::new(),
-            earshot: default_earshot(),
-            requires: Vec::new(),
-            unless: Vec::new(),
-            joinable: false,
-            pace: default_pace(),
-            repeat_after,
-            lines: Vec::new(),
+        let scene = |id: &str, repeat_after: Option<f32>| -> OverheardScene {
+            ron::from_str(&format!("(id: {id:?}, speakers: [], repeat_after: {repeat_after:?}, lines: [])")).expect("a scene")
         };
+        let ticks = |seconds: f32| seconds as u64;
         let scenes = [scene("a", Some(60.0)), scene("once", None), scene("b", Some(60.0))];
         let mut heard = Heard::new();
         let mut order = Vec::new();
-        // Each scene is 10 s long, and one is asked for each second.
-        let mut now = 0.0;
-        while now < 200.0 {
-            if let Some(index) = next_scene(&scenes, &heard, now, |_| true) {
+        // Each scene is 10 s long, and one is asked for each second (here, a tick).
+        let mut now = 0;
+        while now < 200 {
+            if let Some(index) = next_scene(&scenes, &heard, now, ticks, |_| true) {
                 order.push((scenes[index].id.as_str(), now));
-                now += 10.0;
+                now += 10;
                 heard.insert(scenes[index].id.clone(), now);
             } else {
-                now += 1.0;
+                now += 1;
             }
         }
         assert_eq!(
             order,
-            [("a", 0.0), ("once", 10.0), ("b", 20.0), ("a", 70.0), ("b", 90.0), ("a", 140.0), ("b", 160.0)]
+            [("a", 0), ("once", 10), ("b", 20), ("a", 70), ("b", 90), ("a", 140), ("b", 160)]
         );
         // A visitor's scene that is not heard yet comes before a repeat.
         heard.remove("b");
-        assert_eq!(next_scene(&scenes, &heard, 1000.0, |_| true), Some(2));
-        assert_eq!(next_scene(&scenes, &heard, 1000.0, |scene| scene.id == "a"), Some(0));
+        assert_eq!(next_scene(&scenes, &heard, 1000, ticks, |_| true), Some(2));
+        assert_eq!(next_scene(&scenes, &heard, 1000, ticks, |scene| scene == 0), Some(0));
     }
 }

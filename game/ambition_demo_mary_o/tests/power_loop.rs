@@ -745,6 +745,7 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
             &mut ambition_platformer2d::platformer::construction::RootScope::new(&mut commands, SessionSpawnScope::UNSCOPED, mob_root),
             &Default::default(),
             &world_prepared,
+            ambition_platformer2d::characters::held_items::HeldItemCatalog::empty(),
             "mary_o_spark_range",
             EncounterMobSeed {
                 id: "snake_under_fire".into(),

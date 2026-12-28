@@ -4944,8 +4944,7 @@ fn a_ranged_weapon_in_hand_silences_the_wearers_jab() {
     app.world_mut()
         .entity_mut(armed)
         .insert(crate::held_items::HeldItem::own(
-            ambition_characters::brain::held_item_by_id("gun_sword")
-                .expect("gun_sword is a built-in held item"),
+            ambition_characters::held_items::test_held_item("gun_sword"),
         ));
     app.update();
 
@@ -11564,6 +11563,7 @@ fn an_offer_names_the_move_the_trigger_would_start_and_spends_nothing() {
             overhead_anchor_distance: None,
             refire: None,
             body_ranged: None,
+            items: ambition_characters::held_items::HeldItemCatalog::empty(),
             live_shots: 0,
             bank: Some(bank),
             out_of_shield: None,

@@ -27,17 +27,19 @@ use crate::snapshot::{put_f32, put_u32, put_u64, put_u8, Reader, SnapshotState};
 /// A number of a body that live effects change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum NumericAttribute {
-    /// A surface-momentum body's top speed.
+    /// The body's top speed. On an axis-swept body: its run, walk, first dash
+    /// and air speeds.
     TopSpeed,
-    /// A surface-momentum body's ground acceleration.
+    /// The body's ground acceleration.
     GroundAccel,
     /// The multiplier on an axis-swept body's gravity (the kernel's product,
     /// after the frame's own scale).
     Gravity,
-    /// A surface-momentum body's hands-off ground friction.
+    /// The body's hands-off ground friction.
     GroundFriction,
-    /// A surface-momentum body's braking deceleration (input against its
-    /// speed).
+    /// The body's braking deceleration (input against its speed). An
+    /// axis-swept body with the responsive law has no such number: it brakes
+    /// with its acceleration and its friction.
     GroundBrake,
     /// The multiplier on an axis-swept body's free flight: its top speed and
     /// how fast it gets there.

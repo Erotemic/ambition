@@ -4,7 +4,7 @@
 //! body, action set, held item, and mana. This keeps that spawn in one place.
 
 use ambition_combat::held_items::HeldItem;
-use ambition_characters::brain::{held_item_by_id, ActionSet};
+use ambition_characters::brain::ActionSet;
 use ambition_characters::control::ActorControl;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::BodyKinematics;
@@ -13,7 +13,7 @@ use ambition_platformer2d_shared_tangle::markers::{PlayerEntity, PrimaryPlayer};
 use bevy::prelude::*;
 
 pub fn spawn_primary_player_holding(app: &mut App, held_item_id: &str) -> Entity {
-    let spec = held_item_by_id(held_item_id).unwrap();
+    let spec = ambition_characters::held_items::test_held_item(held_item_id);
     let entity = app
         .world_mut()
         .spawn((
@@ -83,7 +83,7 @@ pub fn spawn_primary_player_holding_at(
     pos: ae::Vec2,
     facing: f32,
 ) -> Entity {
-    let spec = held_item_by_id(held_item_id).unwrap();
+    let spec = ambition_characters::held_items::test_held_item(held_item_id);
     let entity = app
         .world_mut()
         .spawn((
@@ -127,7 +127,7 @@ pub fn spawn_seated_body_holding(
     sim: &str,
     pos: ae::Vec2,
 ) -> Entity {
-    let spec = held_item_by_id(held_item_id).unwrap();
+    let spec = ambition_characters::held_items::test_held_item(held_item_id);
     app.world_mut()
         .spawn((
             BodyKinematics { material: Default::default(),

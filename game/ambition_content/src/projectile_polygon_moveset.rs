@@ -260,7 +260,7 @@ mod tests {
         // is checked in `items::held_visuals` (`register` is
         // `pub(in crate::items)`).
         assert!(
-            ambition_characters::brain::held_item_by_id(&params.item_id).is_some(),
+            ambition_characters::held_items::test_held_items().get(&params.item_id).is_some(),
             "`{}` is not a registered held item, so nobody could pick the mine up",
             params.item_id,
         );

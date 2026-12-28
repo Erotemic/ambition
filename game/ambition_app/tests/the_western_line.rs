@@ -189,7 +189,7 @@ fn a_shot_and_a_dropped_item_keep_the_motion_of_the_train() {
                 ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
             >| {
                 let (player, mut hand) = bodies.single_mut().expect("one primary body");
-                let spec = held_items::held_spec_by_id("gun_sword").expect("the gun sword is an item");
+                let spec = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
                 held_items::equip_held_spec(&mut commands, player, &mut hand, HeldItem::own(spec));
             },
         )

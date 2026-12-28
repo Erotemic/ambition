@@ -634,7 +634,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
                 ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
             >| {
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), item())
+                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ambition_platformer2d::characters::held_items::test_held_items(), item())
                     .expect("the item is a wired weapon with a held spec");
                 ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
             },

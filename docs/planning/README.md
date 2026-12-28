@@ -221,7 +221,7 @@ links to.
   - [`engine/script-ports.md`](engine/script-ports.md) — what a script can call: a verdict and a design for each engine port.
   - [`engine/game-rules-in-scripts.md`](engine/game-rules-in-scripts.md) — lives, timers, tables, events, modifiers and commands with no Rust.
   - [`engine/declared-panels-and-looks.md`](engine/declared-panels-and-looks.md) — theme, HUD, shops, lists and shader looks as rows.
-  - [`engine/held-items-as-data.md`](engine/held-items-as-data.md) — a weapon is one row.
+  - [`engine/held-items-as-data.md`](engine/held-items-as-data.md) — built; an item with a script is left.
   - [`engine/object-templates.md`](engine/object-templates.md) — build a thing once, place it in many rooms.
 - [`engine/architecture.md`](engine/architecture.md) — the owner page: converged
   shape, the rules workspace policies cite, decomposition doctrine, target

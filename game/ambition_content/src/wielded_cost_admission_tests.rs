@@ -44,7 +44,7 @@ fn world(modules: Vec<ModuleDescriptor>, item: &str, mana: f32) -> (App, Entity)
         app.add_extension_module(module);
     }
     app.finish();
-    let held = ambition_characters::brain::held_item_by_id(item).expect("a known item");
+    let held = ambition_characters::held_items::test_held_item(item);
     let mut bank = ambition_platformer2d::abilities::mana::bank();
     assert!(ambition_platformer2d::abilities::mana::spend(Some(&mut bank), 100.0 - mana));
     let body = app

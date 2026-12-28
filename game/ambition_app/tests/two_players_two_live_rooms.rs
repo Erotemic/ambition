@@ -1577,7 +1577,7 @@ fn a_portal_shot_opens_its_portal_in_the_live_room_it_was_fired_in() {
         // The gun in her hand, and the generator its adapter would give her.
         world.entity_mut(alice).insert((
             ambition_platformer2d::combat::held_items::HeldItem::own(
-                ambition_platformer2d::characters::brain::held_item_by_id("portal_gun").expect("the portal gun is a held item"),
+                ambition_platformer2d::characters::held_items::test_held_item("portal_gun"),
             ),
             ambition_platformer2d::portal::PortalGenerator::default(),
         ));

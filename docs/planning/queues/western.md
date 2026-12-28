@@ -100,7 +100,10 @@ resident lives, `KinematicPath` and the train code.
   floor. A chimney goes from the table, through the cave, down to the top of
   Red Mesa, so the mesa's scaffolds join the road and the rails to it. East of
   the table a flume with a trolley over a gap goes to the capital, over the bed
-  of a stream. At the still end of the cave is an outcrop, the field site. The
+  of a stream. At the still end of the cave is **the Void Cave**, the field
+  site: a tear of black quads goes up its wall from the outcrop, in the quads of
+  Fia's aura (prop kinds `void.tear` and `void.motes`, `presentation/void_tear.rs`).
+  They are not there from `west_fia_touched` on. The
   base kit passes all of it (`dev_checks/the_high_country.rs`). A walker with no swimming
   can go from the capital to the field site.
 - **The brine mills join the capital to Halfway Siding on foot** (2026-12-24,

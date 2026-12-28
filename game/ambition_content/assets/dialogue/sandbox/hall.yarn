@@ -127,11 +127,11 @@ Infinite Sandbag: Nine thousand nine hundred and ninety-nine.
 
 title: hall_npc_general
 ---
-General: AT EASE. I command the Iron Bastion. I am inspecting the facilities here today.
+General Earl: AT EASE. I command the Iron Bastion. I am inspecting the facilities here today.
 -> What do you do here?
-    General: The garrison guards the military annex in the Administration dimension. I would like to know who is supposed to be guarding this hall.
+    General Earl: The garrison guards the military annex in the Administration dimension. I would like to know who is supposed to be guarding this hall.
 -> Are we in danger?
-    General: You are seventh on today's threat list. Sandbag is eighth. Do not celebrate.
+    General Earl: You are seventh on today's threat list. Sandbag is eighth. Do not celebrate.
 ===
 
 title: hall_npc_goblin_cantina_chieftain
@@ -2492,11 +2492,11 @@ Hamid Rahimi: Don't touch anything that hums.
 
 title: hall_npc_station_pell
 ---
-Gus Pell: Soup's on. Crackers by the door, if the ring got you.
+Gus Pell: Crackers and ginger ale by the door, if the ring got you.
 -> Where does the food come from?
-    Gus Pell: Grown upstairs, or through the gate. The soup is both.
+    Gus Pell: Grown upstairs, or through the gate. The ginger ale is both.
 -> I'm a robot. I don't eat.
-    Gus Pell: A robot? More soup for the rest of us.
+    Gus Pell: A robot? More crackers for the rest of us.
 ===
 
 title: hall_npc_station_wen

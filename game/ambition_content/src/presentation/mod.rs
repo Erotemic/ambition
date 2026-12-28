@@ -19,6 +19,7 @@ pub mod cell_fields;
 pub mod deep_dream;
 mod fia_aura;
 mod void_quads;
+mod void_tear;
 pub mod fsm_sauce;
 mod gate_sickness;
 pub mod gate_terminal;
@@ -97,6 +98,7 @@ impl Plugin for AmbitionPresentationPlugin {
         passing_moon::install(app);
         climb::install(app);
         sky::install(app);
+        void_tear::install(app);
         warp_signs::install(app);
         // Idle barks fire on the pack's cadence (`boss_idle_bark`) while a
         // boss is in an attacking phase, so the scholar feels alive between
@@ -112,6 +114,14 @@ impl Plugin for AmbitionPresentationPlugin {
             );
         }
     }
+}
+
+/// Whether a live room is one that `is_it` names: what keeps a look of some
+/// rooms awake (`bevy_system_sleep::sleep_until`).
+fn in_a_room(
+    is_it: impl Fn(&ambition_platformer2d_world::rooms::RoomSpec) -> bool + Send + Sync + 'static,
+) -> impl FnMut(&bevy::prelude::World) -> bool + Send + Sync + 'static {
+    bevy_system_sleep::any_where::<&ambition_platformer2d_world::rooms::LiveRoomDefinition>(move |room| is_it(room.spec()))
 }
 
 #[cfg(test)]
@@ -153,6 +163,7 @@ mod tests {
         mockingbird_sky::install(&mut app);
         optical_camouflage::install(&mut app);
         room_look::install(&mut app);
+        void_tear::install(&mut app);
         let source = app.world().resource::<AssetServer>().get_source("embedded").unwrap().reader();
         let shaders = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/presentation/shaders");
         let mut files: Vec<_> = std::fs::read_dir(&shaders).unwrap().map(|entry| entry.unwrap().path()).collect();

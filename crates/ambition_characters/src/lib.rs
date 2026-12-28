@@ -27,6 +27,7 @@ pub mod boss_encounter;
 pub mod brain;
 pub mod control;
 pub mod equipment;
+pub mod held_items;
 pub mod load_demand;
 pub mod move_damage;
 pub mod moveset_prefabs;

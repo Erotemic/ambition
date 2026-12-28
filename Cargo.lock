@@ -530,6 +530,7 @@ dependencies = [
  "ambition_ui_nav",
  "ambition_vfx",
  "bevy",
+ "bevy_system_sleep",
  "bevy_yarnspinner",
  "num-bigint",
  "num-traits",

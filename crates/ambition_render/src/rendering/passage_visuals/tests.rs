@@ -55,6 +55,7 @@ fn frame(passage_look: Option<PassageLookView>) -> ActorAnimFrame {
         passage_look,
         stop: Default::default(),
         turn: Default::default(),
+        talk: None,
     }
 }
 

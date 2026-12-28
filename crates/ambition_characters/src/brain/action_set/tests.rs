@@ -79,14 +79,13 @@ fn use_behavior_decides_throw_on_plain_attack() {
         "puppy_slug_gun",
     ] {
         assert!(
-            !held_item_by_id(id).unwrap().throws_on_plain_attack(),
+            !crate::held_items::test_held_item(id).throws_on_plain_attack(),
             "{id} should be use-on-attack, not throw-on-attack"
         );
     }
     // The throwables / weapons are not use-system → throw vs keep per Auto.
-    assert!(held_item_by_id("bomb").unwrap().throws_on_plain_attack());
-    assert!(!held_item_by_id("gun_sword")
-        .unwrap()
+    assert!(crate::held_items::test_held_item("bomb").throws_on_plain_attack());
+    assert!(!crate::held_items::test_held_item("gun_sword")
         .throws_on_plain_attack());
 }
 

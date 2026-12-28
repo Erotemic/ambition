@@ -117,7 +117,7 @@ impl Plugin for AmbitionDialogUiPlugin {
                 (sync_ambition_dialog_ui, sync_ambition_overheard_ui, advance_ambition_dialog_portrait)
                     .chain()
                     .in_set(DialogPresentationSet)
-                    .after(crate::overheard::play_overheard_scenes)
+                    .after(crate::overheard::show_overheard_line)
                     .run_if(ambition_render::dialog_ui::a_dialogue_is_shown_or_changed
                         .or_eager(|view: Option<Res<crate::overheard::OverheardView>>| {
                             view.is_some_and(|view| view.0.active || view.is_changed())

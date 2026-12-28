@@ -61,25 +61,27 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(crate::rendering::present_live_room_visuals),
         );
         // Phase projection follows the room sprites and the current body poses.
-        app.add_systems(
-            Update,
-            (
-                crate::rendering::gate_portal_visuals::sync_portal_sprite_visibility,
-                crate::rendering::gate_portal_visuals::sync_portal_sprite_animation,
-                crate::rendering::gate_portal_visuals::sync_portal_ring_animation,
-                crate::rendering::gate_portal_visuals::sync_ring_lit_glyphs
-                    .after(crate::rendering::gate_portal_visuals::sync_portal_ring_animation),
-                crate::rendering::gate_portal_visuals::sync_wormhole_destination_hue,
-            )
-                .after(crate::rendering::present_live_room_visuals)
-                .after(crate::rendering::sync_visuals)
-                // A tier landing rebinds the membrane and ring: draw them from
-                // the rebound animator this tick, not the bundle's idle frame.
-                .after(crate::rendering::refresh_prop_sprites_on_game_assets_change)
-                .run_if(crate::rendering::session_presentation_is_ready)
-                .run_if(resource_exists::<ambition_platformer2d_world::rooms::GatePortalRegistry>)
-                .run_if(resource_exists::<ambition_platformer2d_world::rooms::GatePortalPhases>),
-        );
+        bevy_system_sleep::sleep_until(app, &[], crate::rendering::gate_portal_visuals::gates_are_authored, |app| {
+            app.add_systems(
+                Update,
+                (
+                    crate::rendering::gate_portal_visuals::sync_portal_sprite_visibility,
+                    crate::rendering::gate_portal_visuals::sync_portal_sprite_animation,
+                    crate::rendering::gate_portal_visuals::sync_portal_ring_animation,
+                    crate::rendering::gate_portal_visuals::sync_ring_lit_glyphs
+                        .after(crate::rendering::gate_portal_visuals::sync_portal_ring_animation),
+                    crate::rendering::gate_portal_visuals::sync_wormhole_destination_hue,
+                )
+                    .after(crate::rendering::present_live_room_visuals)
+                    .after(crate::rendering::sync_visuals)
+                    // A tier landing rebinds the membrane and ring: draw them from
+                    // the rebound animator this tick, not the bundle's idle frame.
+                    .after(crate::rendering::refresh_prop_sprites_on_game_assets_change)
+                    .run_if(crate::rendering::session_presentation_is_ready)
+                    .run_if(resource_exists::<ambition_platformer2d_world::rooms::GatePortalRegistry>)
+                    .run_if(resource_exists::<ambition_platformer2d_world::rooms::GatePortalPhases>),
+            );
+        });
         // A knocked-out body spins as it flies.
         app.add_systems(
             Update,

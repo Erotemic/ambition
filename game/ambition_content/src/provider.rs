@@ -191,7 +191,7 @@ impl Plugin for AmbitionExperiencePlugin {
         )
         // The first bag of an Ambition session: the starter set. Its save
         // replaces it when the save holds an inventory.
-        .with_initial_inventory(ambition_items::OwnedItems::starter)
+        .with_initial_inventory(std::sync::Arc::new(ambition_items::OwnedItems::starter))
         .with_session_contents(ambition_party_contents)
         .install_when(app, ambition_session_world, resource_exists::<AmbitionPreparedWorld>);
         // Ambition's cast authors fighter specials (a counter, a placed

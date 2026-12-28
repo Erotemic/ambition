@@ -28,6 +28,7 @@ pub mod inspect;
 pub mod reload;
 pub mod save;
 mod store;
+pub mod tables;
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
@@ -42,6 +43,7 @@ pub use admission::{
     admit, admit_with_roads, admit_selected, Admitted, AdmittedEntry, AdmittedSchema, DeclaredModule, EntryRunner,
     ModuleBackend, ModuleCode, ModuleImplementation, ModuleSelections, PortNames, PortOffer, Refusal, SaveRoad,
 };
+pub use tables::ScriptTables;
 pub use ask::{ConditionLines, PreparedAsk, PreparedLine};
 pub use exec::{
     collect_view_observations, ViewObservations, ViewSupplier, invoke_view_policy, run_phase, ExtensionFaults, ExtensionInvocations, ExtensionOutbox, FaultRecord, InActorThink,
@@ -292,7 +294,11 @@ pub fn admit_world(world: &mut World) {
         &installation.modules,
         &selections,
     )
-    .and_then(|mut admitted| ask::prepare(world, &mut admitted).map(|()| admitted))
+    .and_then(|mut admitted| {
+        ask::prepare(world, &mut admitted)?;
+        tables::check(world, &admitted)?;
+        Ok(admitted)
+    })
     {
         Ok(admitted) => admitted,
         Err(refusals) => {

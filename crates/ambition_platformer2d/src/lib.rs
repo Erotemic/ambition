@@ -317,6 +317,13 @@ pub mod content {
         }
     }
 
+    /// The `script_tables` a pack states; none when it has no such source.
+    pub fn script_tables(pack: &PreparedContentPack) -> Result<ambition_extension_host::tables::ProviderTables, String> {
+        use ambition_extension_host::tables::{AuthoredTables, SCRIPT_TABLES_SCHEMA};
+        ambition_content_pack::lowered_rules::<AuthoredTables>(pack, SCRIPT_TABLES_SCHEMA)
+            .map_or_else(|| Ok(Default::default()), |tables| tables.prepare().map_err(|problems| problems.join("; ")))
+    }
+
     /// No schemas of the game's own.
     fn no_schemas() -> Vec<SchemaRegistration> {
         Vec::new()
@@ -934,6 +941,17 @@ pub mod content {
             let generation = self.selected_in(app.world());
             app.state_platform_looks(provider, Self::stated(&generation, PLATFORM_LOOKS_SCHEMA, lowered_platform_looks));
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::platform_looks(self, provider));
+        }
+
+        /// State the pack's `script_tables` as `provider`'s: rows that the
+        /// game's modules read as `this.tables`. Use the provider id of those
+        /// modules.
+        pub fn state_script_tables(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            let generation = self.selected_in(app.world());
+            let tables = script_tables(&generation).unwrap_or_else(|problem| panic!("{problem}"));
+            app.init_resource::<ambition_extension_host::ScriptTables>();
+            app.world_mut().resource_mut::<ambition_extension_host::ScriptTables>().state(provider, tables);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::script_tables(self, provider));
         }
 
         /// State the pack's `held_items` as `provider`'s: what each item does

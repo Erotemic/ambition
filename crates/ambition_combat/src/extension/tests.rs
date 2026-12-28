@@ -85,6 +85,8 @@ fn seizes(down: ae::Vec2, facing: f32, victim_at: ae::Vec2) -> bool {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "seize".into(),
                 phase: BOSS_CONDUCT,
                 trigger: TriggerBinding {
@@ -225,6 +227,8 @@ fn contest(contestants: &[Contestant]) -> (App, Vec<Entity>) {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "seize".into(),
                 phase: BOSS_CONDUCT,
                 trigger: TriggerBinding {
@@ -455,6 +459,8 @@ fn held_from_the_captor(captor: JawCaptor, hold_at: Option<&str>, hold_offset: [
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "seize".into(),
                 phase: BOSS_CONDUCT,
                 trigger: TriggerBinding {

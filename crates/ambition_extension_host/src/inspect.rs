@@ -122,6 +122,8 @@ pub fn describe_composition(world: &World) -> String {
         let list = |items: Vec<String>| if items.is_empty() { "-".to_owned() } else { items.join(", ") };
         let _ = writeln!(out, "    reads {}", list(d.reads.iter().map(ToString::to_string).collect()));
         let _ = writeln!(out, "    asks {}", list(d.asks.iter().map(|ask| format!("{}: {:?}", ask.name, ask.line)).collect()));
+        let _ = writeln!(out, "    tables {}", list(d.tables.iter().map(ToString::to_string).collect()));
+        let _ = writeln!(out, "    params {}", list(d.params.iter().map(|param| param.name.to_string()).collect()));
         let _ = writeln!(out, "    writes {}", list(d.writes.iter().map(ToString::to_string).collect()));
         let _ = writeln!(out, "    requests {}", list(d.requests.iter().map(ToString::to_string).collect()));
         let _ = writeln!(out, "    replies {}", list(d.replies.iter().map(ToString::to_string).collect()));

@@ -22,6 +22,8 @@ pub struct GameStart {
     pub room: Option<String>,
     /// None: the only character, or the only one with the tag `player`.
     pub character: Option<String>,
+    /// The bag of a new session: item ids of the catalog, and how many.
+    pub items: Vec<(String, u32)>,
 }
 
 impl GameDescription {
@@ -35,7 +37,14 @@ impl GameDescription {
     }
 
     pub fn start(mut self, room: impl Into<String>, character: impl Into<String>) -> Self {
-        self.start = GameStart { room: Some(room.into()), character: Some(character.into()) };
+        self.start.room = Some(room.into());
+        self.start.character = Some(character.into());
+        self
+    }
+
+    /// One kind of item that a new session begins with.
+    pub fn start_with(mut self, item: impl Into<String>, count: u32) -> Self {
+        self.start.items.push((item.into(), count));
         self
     }
 

@@ -62,6 +62,8 @@ fn app_with(run: fn(&mut Invocation<'_>) -> Result<(), Fault>) -> App {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             key: "contact".into(),
             phase: BODY_CONTACT,
             trigger: TriggerBinding { port: BodyContactPort::KEY, selector: WALKER.into() },

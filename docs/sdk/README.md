@@ -49,7 +49,8 @@ remains open. [Projectile ownership](projectile-ownership.md) explains native
 credit, reflection, and script-authored parry windows.
 [World values](world-values.md) are named state the save keeps and every room reads,
 written only through the confirmed world road. [Conditions in a script](script-conditions.md)
-are the questions of a lock wall or a quest, asked by an entry. [Projectile outcomes](projectile-outcomes.md) report native creation,
+are the questions of a lock wall or a quest, asked by an entry.
+[Tables of a game](script-tables.md) are its own rows of numbers and words. [Projectile outcomes](projectile-outcomes.md) report native creation,
 interception, clash spending, and retirement through bounded observer queues.
 
 ## Before any of that: your `Cargo.toml`
@@ -145,6 +146,10 @@ Doors join the rooms:
 .rooms([cave(), exit()])
 .links([RoomLink::both_ways(("cave", "east"), ("exit", "west"))]) // (room, loading zone)
 ```
+
+Rooms drawn in LDtk come with `.world(content_text!("assets/worlds/cave.ldtk"))`,
+and their loading zones are the doors ([how to draw one](../recipes/ldtk-authoring.md)).
+`GameDescription::start_with("lantern", 1)` puts an item in the first bag.
 
 `GameDescription::assets(folder)` names the folder of the game's own files, which
 a path then reads as `game://…`. A start room, a character or a door that does

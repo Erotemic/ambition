@@ -73,7 +73,6 @@ What waits for what:
 - The title and pause of a new game (entry point, step 5) need the first parts of lane D. Its shop and "game over" need panels.
 - Panels and the HUD draw with `ui_theme`, so that is the first piece of their page.
 - `like` for object templates follows the rule of held items: one level, and [engine rows](defaults-and-overrides.md#4-engine-rows-by-name) that start with `engine.`.
-- `tables` (game rules) and `params` (script ports, step 2) both change the entry record of the SDK. If they land close together, raise its version once.
 - The starter and its guide come last: they teach the other parts.
 
 Ambition is the first goal, so lanes B, C and D come first when only one or two agents are free: they help Ambition itself.
@@ -206,15 +205,14 @@ Rhai script (text) cannot meet, and 15 Smash specials are Rust.
 
 **Now.** `NumericAttribute` has six values, and those of the ground act on each walking body. No port grants a modifier.
 
-**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6).
+**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#4-numbers-that-an-effect-changes-r6).
 **Done when** a Rhai pickup gives five seconds of speed. **Size** S.
 
 ### R7 — a game has its own table and its own rules
 
-**Now (90%).** Story entries need one exact room id. No entry runs for a session. A script cannot read a pack table; Mary-O and Sanic made three
-ports only to pass their own numbers to their own modules. No port hears "a body struck this block".
+**Now (90%).** Story entries need one exact room id. No entry runs for a session. No port hears "a body struck this block".
 
-**Plan:** [a table of the game](game-rules-in-scripts.md#3-a-table-of-the-game-r7-first-part) and [events of the whole game](game-rules-in-scripts.md#4-events-of-the-whole-game-r7-second-part). The shared, saved numbers exist already as world values, so there is no new store.
+**Plan:** [events of the whole game](game-rules-in-scripts.md#3-events-of-the-whole-game-r7). The shared, saved numbers exist already as world values, so there is no new store.
 **Done when** a project has lives, a level timer and "game over" with no Rust. **Size** L.
 
 ### R8 — a panel that a game can declare
@@ -247,7 +245,7 @@ WIRED" (`gram_reaper_fx`, `hylbert_haunted_field`, `spectral_perturbation_fx`). 
 (`game/ambition_content/src/yarn_vocabulary.rs`), so no other game has them. `kitchen_arena` uses save flags as a function call from
 dialogue. A 13th button needs `offer_actions`, and only tests call it.
 
-**Plan:** [its own commands, words and buttons](game-rules-in-scripts.md#6-its-own-commands-words-and-buttons-r11).
+**Plan:** [its own commands, words and buttons](game-rules-in-scripts.md#5-its-own-commands-words-and-buttons-r11).
 **Done when** `kitchen_arena` uses no save flag as a function call, and a project has a button of its own in the rebind page. **Size** M.
 
 ### R12 — less to copy between scripts
@@ -262,7 +260,7 @@ library: `add_shipped_script` refuses each other one, and all 19 installs of the
 
 **Now.** The only numbers are for the development profile: 0.24 to 0.50 ms for each call.
 
-**Plan:** [what a call costs](game-rules-in-scripts.md#7-what-a-call-costs-r13). **Size** S. It needs a machine that can build.
+**Plan:** [what a call costs](game-rules-in-scripts.md#6-what-a-call-costs-r13). **Size** S. It needs a machine that can build.
 
 ---
 

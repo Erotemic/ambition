@@ -73,6 +73,8 @@ impl Plugin for AmbitionContentPlugin {
         super::door_locks::register(app);
         // What each held item does in the hand (`data/held_items.ron`).
         super::reload::publish_held_items(app.world_mut(), &pack);
+        // Rows that scripts read (`data/script_tables.ron`).
+        super::reload::publish_script_tables(app.world_mut(), &pack);
         // The props that take what a hand lets go into them (`data/item_wells.ron`).
         super::items::wells::register(app);
         // The gate network its rings form (`data/gate_network.ron`).

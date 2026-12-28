@@ -2,7 +2,7 @@
     characters: {
         "npc_mallory_malice": (
             display_name: "Mallory (Malice)",
-            manifest: "sprites/full/mallory_malice_spritesheet.ron",
+            manifest: "sprites/full/mallory_malice_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // Same 175 cm standing height as Mallory. The field is visual art.

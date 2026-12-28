@@ -4519,6 +4519,7 @@ fn pending_generation_of(world: &mut bevy::ecs::world::World, pack: ambition_con
         bosses: None,
         audio: None,
         adaptive_cues: None,
+        held_items: None,
         sheets: None,
         catalog_bases: Vec::new(),
         shared_rows: Default::default(),

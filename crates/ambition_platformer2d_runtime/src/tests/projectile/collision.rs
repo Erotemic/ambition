@@ -3306,6 +3306,7 @@ fn spawn_test_mob(
         &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(commands, scope, root),
         sheets,
         prepared,
+        ambition_characters::held_items::test_held_items(),
         encounter,
         mob,
     );

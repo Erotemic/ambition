@@ -2278,7 +2278,8 @@ pub(super) fn attack_kit_of(
                 continue;
             }
             let mut frames = spec.frame_data();
-            resolve_owners_ranged_action(spec, &mut frames, ranged);
+            let items = admission.map_or(ambition_characters::held_items::HeldItemCatalog::empty(), |admission| admission.items);
+            resolve_owners_ranged_action(spec, &mut frames, ranged, items);
             let wear = worn.map_or(
                 ambition_characters::brain::attack_kit::MoveWear::FRESH,
                 |worn| worn.of(&spec.id),
@@ -2345,6 +2346,7 @@ fn resolve_owners_ranged_action(
     move_spec: &ambition_entity_catalog::MoveSpec,
     frames: &mut ambition_entity_catalog::MoveFrameData,
     body_ranged: Option<&ambition_characters::brain::RangedActionSpec>,
+    items: &ambition_characters::held_items::HeldItemCatalog,
 ) {
     use ambition_entity_catalog::MoveHazard;
     if !matches!(frames.hazard, Some(MoveHazard::OwnersRangedAction)) {
@@ -2356,7 +2358,7 @@ fn resolve_owners_ranged_action(
     // a different shot for the one move in the game that brandishes. The same
     // order `moveset_export`'s derived view resolves in, and for the same
     // reason — it is the order `brain_effects` fires in.
-    let source = ambition_combat::moveset::emission_source(move_spec, body_ranged);
+    let source = ambition_combat::moveset::emission_source(move_spec, body_ranged, items);
     // ⛔⛤ **A BODY WITH NO RANGED ACTION MAKES NO OFFER, AND THIS USED TO
     // LEAVE THE REQUEST STANDING — REVIEWED 2026-09-20.** Returning early left
     // `OwnersRangedAction` in the frame data, and its unjoined `reach()` is

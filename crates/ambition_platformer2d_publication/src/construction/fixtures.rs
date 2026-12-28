@@ -43,7 +43,10 @@ pub fn replacement_mechanics() -> &'static ambition_platformer2d_construction::m
     static MECHANICS: std::sync::OnceLock<ambition_platformer2d_construction::mechanics::SessionMechanics,
     > =
         std::sync::OnceLock::new();
-    MECHANICS.get_or_init(ambition_platformer2d_construction::mechanics::SessionMechanics::default)
+    MECHANICS.get_or_init(|| ambition_platformer2d_construction::mechanics::SessionMechanics {
+        held_items: ambition_characters::held_items::test_held_items().clone(),
+        ..Default::default()
+    })
 }
 
 /// The cast [`replacement_mechanics`] was frozen with, `'static` for the same
@@ -220,6 +223,7 @@ pub fn prepare(sprite_content: &ambition_sprite_sheet::SpriteContent,
             recipes,
             &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
             &Default::default(),
+            ambition_characters::held_items::test_held_items(),
             ContentBinding::content_unstated(ae::ContentEpoch(4)),
         )
         .with_prepared(fixture_cast()).with_construction_schemas(schemas),
@@ -304,6 +308,7 @@ pub fn test_services(sprite_content: &ambition_sprite_sheet::SpriteContent) -> A
         context: ambition_platformer2d_construction::placements::ActorPlacementContext::new(&sprite_content,
             &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
             &Default::default(),
+            ambition_characters::held_items::test_held_items(),
         )
         .with_prepared(fixture_cast()),
     }
@@ -526,6 +531,7 @@ pub fn prepare_with_placements(sprite_content: &ambition_sprite_sheet::SpriteCon
             &engine_construction_registry(),
             &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
             &Default::default(),
+            ambition_characters::held_items::test_held_items(),
             ContentBinding::content_unstated(ae::ContentEpoch(4)),
         )
         .with_prepared(fixture_cast()).with_construction_schemas(schemas),

@@ -145,6 +145,9 @@ fn declare(facet: &FacetSource<'_>, catalog: &CharacterCatalogData, out: &mut Fa
     for (name, entry) in &catalog.characters {
         let id = preset_id(facet, CHARACTER_SCHEMA, name);
         out.define(id.clone(), canonical(entry));
+        if let Some(held) = &entry.held_item {
+            out.refer(crate::held_items::content_schema::held_item_ref(held, id.clone(), "held_item"));
+        }
 
         // An empty path is a finding below, and is not asked of the asset
         // resolver: "" resolves to the asset root itself on most filesystems,

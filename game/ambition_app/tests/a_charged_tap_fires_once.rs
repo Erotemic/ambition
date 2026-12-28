@@ -54,8 +54,7 @@ fn hold_the_gun_sword(
     >,
 ) {
     let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-    let spec = ambition_platformer2d::held_items::held_spec_by_id("gun_sword")
-        .expect("gun_sword is a registered held item");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
     ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
 }
 
@@ -121,8 +120,8 @@ fn a_charger_holding_a_ranged_item_fires_the_item_once_per_tap() {
     );
     // ...and it is the ITEM's shot, not the charge path's Fireball: a count of
     // one says only that one owner answered, not which.
-    let item_damage = ambition_platformer2d::held_items::held_spec_by_id("gun_sword")
-        .and_then(|spec| spec.ranged)
+    let item_damage = ambition_platformer2d::characters::held_items::test_held_item("gun_sword")
+        .ranged
         .map(|ranged| ranged.damage)
         .expect("the gun-sword authors a ranged shot");
     assert_eq!(

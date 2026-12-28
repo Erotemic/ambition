@@ -155,6 +155,7 @@ pub fn brandish_the_playing_move_s_weapon(
     // The swap changes the hand, so it re-derives the repertoire from the hand it
     // leaves behind — a put-back removal is invisible to any `Changed` filter.
     mut repertoires: Query<crate::hand::RepertoireQuery>,
+    items: ambition_characters::held_items::HeldItems,
 ) {
     let mut refold = |entity: Entity, held: Option<&HeldItem>| {
         if let Ok(mut repertoire) = repertoires.get_mut(entity) {
@@ -173,15 +174,7 @@ pub fn brandish_the_playing_move_s_weapon(
             (Some((move_id, _)), Some(active)) if active.move_id == move_id => {}
             // A move that brandishes has started, or a different one took over.
             (Some((move_id, item)), _) => {
-                // ⚠ THE NARROW REGISTRY IS THE RIGHT ONE HERE, unlike the
-                // restore below. This resolves what the MOVE authored, and
-                // `MoveSpec.equips` is authored in `ambition_characters`, which
-                // cannot see `ambition_items` -- so the set a move can name IS
-                // this table, by construction. A move cannot brandish `axe` or
-                // `javelin`, and that is a coherent limit rather than the bug the
-                // restore had: the failure is a WARNING about a name, not the
-                // silent loss of an object the body owned.
-                let Some(spec) = ambition_characters::brain::held_item_by_id(item) else {
+                let Some(spec) = items.get(item).cloned() else {
                     // A warning and not a refusal: the move is fine without the
                     // prop, and a silent nothing is how a typo in an id becomes
                     // invisible.
@@ -329,6 +322,7 @@ mod tests {
 
     fn app() -> App {
         let mut app = App::new();
+        app.insert_resource(ambition_characters::held_items::test_held_items().clone());
         app.add_systems(Update, brandish_the_playing_move_s_weapon);
         app
     }
@@ -342,18 +336,9 @@ mod tests {
 
     /// ⛔⛔ A WEAPON THIS REGISTRY HAS NEVER HEARD OF STILL COMES BACK.
     ///
-    /// The restore used to resolve `previous` through
-    /// `ambition_characters::brain::held_item_by_id` and remove the body's
-    /// `HeldItem` when that returned `None`. Per item-custody I1 the hand is the
-    /// record, so a weapon lost there was not in the bag either.
-    ///
-    /// ⭐ This test uses an id NO registry answers to, deliberately, and that
-    /// choice is what let it outlive its own occasion. The defect was found while
-    /// `axe` and `javelin` were rows in a SECOND table upstream of this crate;
-    /// pinning the test on `axe` would have gone green in 2026-09-05's merge of
-    /// the two registries while the shape it guards -- a restore that consults a
-    /// registry at all -- survived untouched. The property is "the restore
-    /// consults nothing", and an unresolvable id is the only way to state it.
+    /// The restore consults no catalog: per item-custody I1 the hand is the
+    /// record, so a weapon lost there would not be in the bag either. An id
+    /// that no catalog has is the way to state it.
     #[test]
     fn a_carried_weapon_no_registry_knows_is_returned_and_not_destroyed() {
         let mut app = app();
@@ -364,10 +349,6 @@ mod tests {
             use_behavior: Default::default(),
             rebinds: Default::default(),
         };
-        assert!(
-            ambition_characters::brain::held_item_by_id(&carried.id).is_none(),
-            "premise: the id must be unresolvable, or this proves nothing"
-        );
 
         let body = app
             .world_mut()
@@ -459,8 +440,7 @@ mod tests {
     #[test]
     fn a_body_that_was_already_armed_gets_its_own_weapon_back() {
         let mut app = app();
-        let raiders_own = ambition_characters::brain::held_item_by_id("gun_sword")
-            .expect("gun_sword is a registered held item");
+        let raiders_own = ambition_characters::held_items::test_held_item("gun_sword");
         let body = app
             .world_mut()
             .spawn((
@@ -489,8 +469,7 @@ mod tests {
     #[test]
     fn a_second_drawing_move_still_remembers_the_body_s_own_weapon() {
         let mut app = app();
-        let raiders_own = ambition_characters::brain::held_item_by_id("gun_sword")
-            .expect("gun_sword is a registered held item");
+        let raiders_own = ambition_characters::held_items::test_held_item("gun_sword");
         let body = app
             .world_mut()
             .spawn((
@@ -524,8 +503,7 @@ mod tests {
     #[test]
     fn a_move_that_draws_nothing_leaves_a_carried_item_alone() {
         let mut app = app();
-        let picked_up = ambition_characters::brain::held_item_by_id("gun_sword")
-            .expect("gun_sword is a registered held item");
+        let picked_up = ambition_characters::held_items::test_held_item("gun_sword");
         let body = app
             .world_mut()
             .spawn((

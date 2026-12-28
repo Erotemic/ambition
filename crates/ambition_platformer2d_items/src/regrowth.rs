@@ -114,6 +114,7 @@ pub fn regrow_ground_items(
     participants: Query<(Entity, &DrivingParticipant)>,
     mut schedule: SessionWorldMut<WorldTimeSchedule>,
     mut commands: ambition_platformer2d_shared_tangle::lifecycle::SessionCommands,
+    held_items: ambition_characters::held_items::HeldItems,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {
     let Some(session_scope) = commands.spawn_scope() else {
@@ -167,7 +168,7 @@ pub fn regrow_ground_items(
                     schedule.record_from(written, &room.id, &key, elapsed.0 + seconds, &owners);
                 }
                 Some(due) if elapsed.0 >= due => {
-                    let Some(held_spec) = ambition_characters::brain::held_item_by_id(&spec.held_item) else {
+                    let Some(held_spec) = held_items.get(&spec.held_item).cloned() else {
                         continue;
                     };
                     // The lowest generation nothing remembers and nothing
@@ -217,6 +218,7 @@ mod tests {
         use ambition_platformer2d_world::rooms::{RoomSet, RoomSpec};
         let dt = 1.0 / 60.0;
         let mut app = App::new();
+        app.insert_resource(ambition_characters::held_items::test_held_items().clone());
         app.insert_resource(ambition_time::WorldTime::new(dt, dt));
         require_on_session_root::<GameplayElapsed>(&mut app);
         require_on_session_root::<WorldTimeSchedule>(&mut app);

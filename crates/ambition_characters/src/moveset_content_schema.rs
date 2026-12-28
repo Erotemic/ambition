@@ -153,6 +153,11 @@ impl ContentSchemaHandler for MovesetSchema {
                 }
             }
             let id = facet.content_id_in(MOVESET_SCHEMA, entity.id.clone());
+            for mv in entity.contracts.moveset.iter().flat_map(|table| &table.moves) {
+                if let Some(item) = &mv.equips {
+                    out.refer(crate::held_items::content_schema::held_item_ref(item, id.clone(), "equips"));
+                }
+            }
             // A borrow or a take is part of what the entity says, so it moves
             // the fingerprint. A table that borrows and takes nothing keeps its
             // old one.

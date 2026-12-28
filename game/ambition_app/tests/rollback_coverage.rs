@@ -657,7 +657,7 @@ fn every_component_on_a_body_whose_movement_ability_cooled_is_registered_derived
     {
         let world = sim.world_mut();
         let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).expect("primary player exists");
-        let spec = ambition_platformer2d::characters::brain::held_item_by_id("grapple").expect("a known held item");
+        let spec = ambition_platformer2d::characters::held_items::test_held_item("grapple");
         let mut body = world.entity_mut(player);
         body.insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
         body.get_mut::<ambition_platformer2d::engine_core::BodyKinematics>().expect("a body").pos =
@@ -2526,6 +2526,13 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_demo_mary_o::quasar_shader::MaryOQuasarShaderSettings",
         "its own doc: \"runtime tuning for development and capture tooling\", and          the field that disables the overlay says it does so \"without changing          the authoritative invincible fact\". The invincibility IS rollback state          and is registered as such; how brightly it is DRAWN is not. ⚠ read          rather than assumed because both real defects this sweep has caught          were in a demo namespace",
+    ),
+    (
+        "ambition_characters::held_items::HeldItemCatalog",
+        "the held items the game's content pack states. Written at composition \
+         time and by the content reload at its publication boundary, never by a \
+         tick. Authored content: what a body HOLDS is its own component, which is \
+         registered",
     ),
     (
         "ambition_platformer2d_shared_tangle::held_item_art::HeldItemArtManifest",

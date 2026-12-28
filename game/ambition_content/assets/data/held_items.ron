@@ -1,0 +1,260 @@
+// What each held item of Ambition does in the hand (schema `held_items`), by
+// id. `()` is a thing to carry and throw. How it is drawn is in
+// `held_item_art.ron`, with the same id, and its row of the bag in `items.ron`.
+//
+// `use_behavior` says what a plain attack does with the item: `Auto` (the
+// default) swings or fires it when it has a swing or a shot, and else throws
+// it; `Throw`; `Keep`; `System`, a system or a module of the item's own takes
+// the attack. Shield + Attack puts down an item that a plain attack keeps.
+// `like` names a row to start from (`engine.throwable`, `engine.sword`,
+// `engine.gun`, or a row of this pack that has no `like`).
+{
+    // ---- Guns ----
+
+    // The laser gun-sword: a pickup, and the sidearm of the pirate raiders.
+    // The kick knocks a rider and the shark back together, which is the whole
+    // read on a pirate who fires while mounted.
+    "gun_sword": (
+        ranged: Some((
+            speed: 500.0,
+            damage: 2,
+            visual: Some("lasersword"),
+            discharge: Some((
+                muzzle: Hand(ahead: 18.0),
+                fire_sfx: Some("weapon.lasersword.fire"),
+                recoil: 380.0,
+            )),
+            flight: Some((half_extent: (12.0, 9.0), max_lifetime: 3.2)),
+        )),
+    ),
+
+    // The gun-sword of the heavy pirate. Its shot flies as a plain bolt.
+    "gun_sword_heavy": (
+        like: "gun_sword",
+        ranged: Some((damage: 3, flight: None)),
+    ),
+
+    // The admiral's own gun-sword, drawn for one move and put away again. It
+    // has a row of its own because the shared one is a pickup and a raider's
+    // sidearm, and a side special is not balanced around those numbers. Same
+    // art, same discharge, same hand.
+    "admiral_gun_sword": (
+        like: "gun_sword",
+        ranged: Some((
+            speed: 620.0,
+            damage: 8,
+            flight: None,
+            // Jon's rule: the player picks a side and the weapon picks the
+            // angle within it (a half-plane, in radians). A foe behind the
+            // admiral is no target. The range is a little over half the width
+            // of the Smash stage.
+            aim_assist: Some((max_angle_rad: 1.5707964, max_range: 360.0)),
+            // The move's own recovery is the cadence. A second recharge would
+            // refuse a shot that the move was accepted to fire.
+            refire_s: 0.0,
+        )),
+    ),
+
+    // The chain gun fires a burst and can strike with its housing.
+    "evil_chain_gun": (
+        melee: Some(Batter((
+            windup_s: 0.48,
+            active_s: 0.16,
+            recover_s: 0.32,
+            damage: 2,
+            reach_px: 62.0,
+            knockback: 210.0,
+            contact: Some(Rect(offset: (43.0, 13.5), half_extents: (22.0, 5.5))),
+        ))),
+        ranged: Some((
+            style: Pistol,
+            speed: 620.0,
+            damage: 3,
+            visual: Some("pistol_round"),
+            discharge: Some((muzzle: Hand(ahead: 40.0, above: 8.0))),
+            refire_s: 0.18,
+        )),
+    ),
+
+    // Coyote Lean's long-barrelled revolver (the Frontier): a slow, heavy
+    // round from the hand. The same shot as his action set (`peyote_revolver`
+    // in the character catalog).
+    "frontier_revolver": (
+        ranged: Some((
+            style: Pistol,
+            speed: 640.0,
+            damage: 2,
+            visual: Some("pistol_round"),
+            discharge: Some((muzzle: Hand(ahead: 22.0))),
+            refire_s: 0.42,
+        )),
+    ),
+
+    // The fireball gauntlet: a bolt that bursts where it lands. The damage is
+    // the damage of the splash. Its look is its own sprite, not the tinted
+    // energy ball of the look "fireball".
+    "fireball": (
+        ranged: Some((
+            speed: 440.0,
+            damage: 3,
+            visual: Some("gauntlet_fireball"),
+            discharge: Some((fire_sfx: Some("player.dash"), recoil: 0.0)),
+            flight: Some((half_extent: (12.0, 9.0), max_lifetime: 3.6363637, splash_half_extent: 56.0)),
+        )),
+    ),
+
+    // ---- Things that swing ----
+
+    "axe": (
+        melee: Some(Swipe((
+            windup_s: 0.22,
+            active_s: 0.12,
+            recover_s: 0.30,
+            damage: 3,
+            reach_px: 64.0,
+        ))),
+    ),
+
+    // A pool noodle: a long tube of foam, as an item of a platform fighter is.
+    // It is quick and it reaches far; it does not hurt much, and it sends what
+    // it hits a long way. The item is what swings (`Batter`): the body that
+    // holds it does not use its own blade.
+    "pool_noodle": (
+        melee: Some(Batter((
+            windup_s: 0.08,
+            active_s: 0.12,
+            recover_s: 0.16,
+            damage: 1,
+            reach_px: 88.0,
+            knockback: 300.0,
+        ))),
+    ),
+
+    // The laser sword of the valley's knights. The item is what swings, as the
+    // noodle is; it cuts deeper and does not reach so far.
+    "laser_sword": (
+        melee: Some(Batter((
+            windup_s: 0.18,
+            active_s: 0.10,
+            recover_s: 0.24,
+            damage: 2,
+            reach_px: 62.0,
+            knockback: 170.0,
+        ))),
+    ),
+
+    // The toy guitar: the plastic controller of a rhythm game. Its attack is a
+    // riff whose notes hit people.
+    "toy_guitar": (
+        melee: Some(Riff((damage: 1, press_damage: 1, reach_px: 204.0, knockback: 260.0))),
+    ),
+
+    // The portal sword cuts portals: Attack plays the holder's Portal Slashes,
+    // each toward its direction, and their `portal.cut` effect opens the ends.
+    // The portal adapter makes its holder a generator.
+    "portal_sword": (
+        use_behavior: Keep,
+        rebinds: {
+            "attack": "portal_slash",
+            "attack_forward": "portal_slash",
+            "attack_up": "portal_slash_up",
+            "attack_down": "portal_slash_down",
+            "attack_air": "portal_slash",
+            "attack_air_forward": "portal_slash",
+            "attack_air_up": "portal_slash_up",
+            "attack_air_down": "portal_slash_down",
+        },
+    ),
+
+    // ---- Items whose attack a system or a module takes ----
+
+    // Summons a puppy slug on the wielder's side.
+    "puppy_slug_gun": (use_behavior: System),
+    // A ground slam on the wielder's side, as a boss does it.
+    "shockwave": (use_behavior: System),
+    // A fan of bolts.
+    "volley": (use_behavior: System),
+    // The eye beam of the smirking behemoth: an aimed line of damage.
+    "beam": (use_behavior: System),
+    // A point that gathers enemies. No damage: pull, then slam.
+    "vortex": (use_behavior: System),
+    // Puts down a turret that fires by itself.
+    "sentry": (use_behavior: System),
+    // The crash of the overflow boss: the body lunges along the aim and cuts.
+    "dive": (use_behavior: System),
+    // Projectiles that fall on a zone ahead.
+    "meteor": (use_behavior: System),
+    // Attack drops a mark, and Blink goes back to it.
+    "mark_recall": (use_behavior: System),
+    // A pull to the surface that the hook holds.
+    "grapple": (use_behavior: System),
+    // The portal adapter makes what holds it a portal generator.
+    "portal_gun": (use_behavior: System),
+
+    // ---- Things that a plain attack throws ----
+
+    // It goes off on its fuse.
+    "bomb": (),
+    // Opens a well of upward gravity on its fuse, and does not explode.
+    "gravity_grenade": (),
+    "javelin": (use_behavior: Throw),
+    // What it does to the body it strikes is `thrown_impact`'s.
+    "coconut": (use_behavior: Throw),
+    // Off the orchard trees of the gravity works.
+    "apple": (use_behavior: Throw),
+    // A plate of a measured grid, thrown through portals to measure how
+    // seamless they are (`scripts/measure/portal_seam_lab.py`).
+    "seam_gauge": (use_behavior: Throw),
+    // The Creator's case (level 1): what the raid came for. The last raider
+    // runs off with it (`actor.hold`).
+    "creator_case": (use_behavior: Throw),
+
+    // The samples of a field site, and other things with no use.
+    "mayor_top_hat": (),
+    "field_stone": (),
+    "glass_jar": (),
+    "mine_lantern": (),
+    "lantern_frame": (),
+    "rock_hammer": (),
+    "hammer_handle": (),
+    "gate_part": (),
+    "gate_part_clean": (),
+
+    // ---- Things that stay in the hand ----
+
+    // What holds it sees by it (its light is in `held_item_art.ron`).
+    "flashlight": (use_behavior: Keep),
+    // The instruments of the bands.
+    "band_bass": (use_behavior: Keep),
+    "band_guitar": (use_behavior: Keep),
+    "band_triangle": (use_behavior: Keep),
+    "quine_bass": (use_behavior: Keep),
+    "quine_guitar": (use_behavior: Keep),
+    "quine_microphone": (use_behavior: Keep),
+    "twin_bass": (use_behavior: Keep),
+    "twin_guitar": (use_behavior: Keep),
+
+    // ---- The items of the Projectile Polygon's moves ----
+
+    // The bomb she lays: a thing that somebody carries, with its behaviour on
+    // its own fuse. A plain attack throws it, so it is not `System`.
+    "polygon_bomb": (),
+    // The mine she plants. It is not a second use of `polygon_bomb`: one burns
+    // down and goes off if you throw it hard, and the other sits there until
+    // its owner decides. A player must be able to tell them apart on sight.
+    "polygon_mine": (),
+    // Her ponytail, taken hold of for one move and let go again. While the
+    // move plays she wields it (`MoveSpec::equips`), and its shot is the throw.
+    // It comes back: 0.34 s out and 0.34 s home, long enough to cross the
+    // spacing she fights at, short enough that a throw is a commitment.
+    "polygon_ponytail": (
+        ranged: Some((
+            speed: 430.0,
+            damage: 7,
+            flight: Some((boomerang_return_s: Some(0.34), max_lifetime: 0.68)),
+            visual: Some("polygon_bolt"),
+            // The move's own recovery is the cadence.
+            refire_s: 0.0,
+        )),
+    ),
+}

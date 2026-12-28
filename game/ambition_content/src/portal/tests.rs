@@ -324,7 +324,7 @@ fn in_flight_ground_item_travels_through_the_portal_pair() {
     let item = app
         .world_mut()
         .spawn(GroundItem::released(
-            ambition_held_items::axe_spec(),
+            ambition_characters::held_items::test_held_item("axe"),
             Vec2::new(20.0, 200.0),
             Vec2::new(-300.0, 0.0),
             Vec2::splat(12.0),
@@ -372,7 +372,7 @@ fn a_thrown_item_comes_out_turned_as_the_pair_turns_it() {
     let item = app
         .world_mut()
         .spawn(GroundItem::released(
-            ambition_held_items::axe_spec(),
+            ambition_characters::held_items::test_held_item("axe"),
             Vec2::new(100.0, 300.0),
             Vec2::new(0.0, 300.0),
             Vec2::splat(12.0),

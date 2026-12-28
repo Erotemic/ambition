@@ -1485,6 +1485,8 @@
         (path: "dialogue/sandbox/unfinished.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/mara_town.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/automaton.yarn", schema: "yarn_dialogue", version: 1),
+        // What each held item does in the hand.
+        (path: "data/held_items.ron", schema: "held_items", version: 1),
         // How each held item is drawn on the ground and in the hand.
         (path: "data/held_item_art.ron", schema: "held_item_art", version: 1),
         // The props that take what a hand lets go into them.

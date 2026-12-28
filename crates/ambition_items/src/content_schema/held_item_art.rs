@@ -8,7 +8,8 @@
 
 use std::collections::BTreeMap;
 
-use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, SchemaRegistration};
+use ambition_characters::held_items::content_schema::{held_item_ref, lowered_held_items};
+use ambition_content_pack::{lowered_rules, rules_schema_with_refs, PreparedContentPack, SchemaRegistration};
 use serde::Deserialize;
 
 /// The authored FILE kind.
@@ -80,14 +81,26 @@ fn problems(rows: &HeldItemArtRows) -> Vec<String> {
 
 /// The schema.
 pub fn held_item_art_schema() -> SchemaRegistration {
-    rules_schema::<HeldItemArtRows>(
+    rules_schema_with_refs::<HeldItemArtRows>(
         HELD_ITEM_ART_SCHEMA,
         1,
         super::ITEMS_CAPABILITY,
         "How each held item is drawn on the ground and in the hand: the picture, \
          its size in the world and where the hand holds it.",
         problems,
+        |rows, file| rows.keys().map(|id| held_item_ref(id, file.clone(), "id")).collect(),
     )
+}
+
+/// The ids of the pack's held items that have no row here.
+pub fn held_items_without_art(pack: &PreparedContentPack) -> Vec<String> {
+    let art = lowered_held_item_art(pack);
+    lowered_held_items(pack)
+        .into_iter()
+        .flat_map(|rows| rows.iter())
+        .filter(|(id, _)| art.is_none_or(|art| !art.contains_key(*id)))
+        .map(|(id, _)| id.to_owned())
+        .collect()
 }
 
 /// The rows the pack states, or `None` when it has no `held_item_art` source.

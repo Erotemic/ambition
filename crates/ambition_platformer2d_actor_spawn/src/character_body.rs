@@ -827,6 +827,7 @@ pub struct CharacterBodyBuild<'w, 's, 'a, 'c> {
     pub sprite_content: &'c ambition_sprite_sheet::SpriteContent,
     pub sheets: &'c ambition_sprite_sheet::character::sheets::AuthoredSheets,
     pub prepared: &'c ambition_characters::prepared::PreparedCharacterRegistry,
+    pub held_items: &'c ambition_characters::held_items::HeldItemCatalog,
     /// The character the body is an instance of.
     pub definition: &'c ambition_characters::prepared::PreparedCharacterDefinition,
     /// What the save recorded of this body.
@@ -843,13 +844,14 @@ impl<'w, 's, 'a, 'c> CharacterBodyBuild<'w, 's, 'a, 'c> {
         sprite_content: &'c ambition_sprite_sheet::SpriteContent,
         sheets: &'c ambition_sprite_sheet::character::sheets::AuthoredSheets,
         prepared: &'c ambition_characters::prepared::PreparedCharacterRegistry,
+        held_items: &'c ambition_characters::held_items::HeldItemCatalog,
         definition: &'c ambition_characters::prepared::PreparedCharacterDefinition,
         fate: crate::RecordedFate,
         feature_id: &'c str,
         aabb: ae::Aabb,
         scope: ambition_platformer2d_shared_tangle::construction::RootScope<'w, 's, 'a>,
     ) -> Self {
-        Self { sprite_content, sheets, prepared, definition, fate, feature_id, aabb, scope }
+        Self { sprite_content, sheets, prepared, held_items, definition, fate, feature_id, aabb, scope }
     }
 
     /// The root, for what the role states before the body exists.
@@ -899,6 +901,7 @@ impl<'w, 's, 'a, 'c> SeededCharacterBody<'w, 's, 'a, 'c> {
         let build = &mut self.build;
         crate::initialize_prepared_character_with(
             build.sprite_content,
+            build.held_items,
             &mut build.scope.reborrow(),
             build.definition,
             build.prepared.generation(),

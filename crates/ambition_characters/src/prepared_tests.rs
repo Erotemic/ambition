@@ -1490,7 +1490,7 @@ mod nested_references {
     #[test]
     fn a_summon_naming_an_unprepared_character_is_refused_at_preparation() {
         let registry = registry_with_summon("burning_flying_shark", &[]);
-        let refusals = admission_refusals(&supporting_summons(), &registry);
+        let refusals = admission_refusals(&supporting_summons(), &registry, &Default::default());
         assert_eq!(
             refusals.len(),
             1,
@@ -1519,7 +1519,7 @@ mod nested_references {
     #[test]
     fn the_same_summon_passes_once_its_mount_is_prepared() {
         let registry = registry_with_summon("burning_flying_shark", &["burning_flying_shark"]);
-        let refusals = admission_refusals(&supporting_summons(), &registry);
+        let refusals = admission_refusals(&supporting_summons(), &registry, &Default::default());
         assert!(
             refusals.is_empty(),
             "a summon whose mount IS prepared was refused: {refusals:?}"
@@ -2267,24 +2267,15 @@ mod revision_activation {
 // ---------------------------------------------------------------------------
 // ⛔⛔ A HELD-ITEM ID NOBODY REGISTERED, CHECKED AT FIRE TIME AND NOWHERE ELSE.
 //
-// `DropBombParams::item_id` and `PlaceMineParams::item_id` both carry the id the
-// dropped object becomes in somebody's hands, and both docs state the stake:
-// "It must be a registered held item or nobody can pick [it] up — which is half
-// the move." Nothing checked it. `bomb.rs` and `mine.rs` resolve it with
-// `held_item_by_id` when the move FIRES and log on `None`, so an unregistered id
-// produced an object nobody could take, mid-fight, with a log line as the only
-// symptom.
-//
-// ⚠ I RECORDED THIS AS UNCHECKABLE AND IT WAS NOT. The note said these two could
-// not be verified from `ambition_characters` because it cannot see the item
-// vocabulary — the same layering wall the support table had to cross. Wrong:
-// `held_item_by_id` is a static registry in `ambition_characters::brain::action_set`,
-// the SAME crate as the barrier. The wall was assumed from the shape of an
-// earlier problem rather than measured.
+// `DropBombParams::item_id` and `PlaceMineParams::item_id` both carry the id
+// that the dropped object becomes in somebody's hands. An id that no held item
+// has makes an object that nobody can pick up, which is half the move, so the
+// barrier refuses it by name.
 // ---------------------------------------------------------------------------
 mod held_item_references {
     use super::*;
-    use crate::brain::action_set::{held_item_by_id, held_item_ids};
+    use crate::brain::HeldItemSpec;
+    use crate::held_items::HeldItemCatalog;
     use crate::prepared::admission_refusals;
     use ambition_entity_catalog::smash_bomb::{bomb_held_item_refs, DropBombParams, DROP_BOMB};
     use ambition_entity_catalog::{
@@ -2349,43 +2340,14 @@ mod held_item_references {
         );
     }
 
-    /// ⛔ THE CASE THAT REACHED THE PLAYER.
     #[test]
-    fn a_bomb_naming_an_unregistered_held_item_is_refused_at_preparation() {
-        let item = "no_such_held_item";
-        assert!(
-            held_item_by_id(item).is_none(),
-            "the fixture's premise is gone: '{item}' is registered, so the \
-             refusal below would say nothing"
-        );
-
-        let refusals = admission_refusals(&supporting_bombs(), &cast_dropping(item));
-
-        assert_eq!(refusals.len(), 1, "expected one refusal; got {refusals:?}");
-        assert!(
-            refusals[0].detail.contains(item),
-            "the refusal must NAME the item an author has to fix: {:?}",
-            refusals[0]
-        );
-    }
-
-    /// ⭐ THE ANTI-VACUITY FLOOR. A REGISTERED item must still be admitted —
-    /// a check that refused every item would satisfy the test above and break
-    /// every bomb and mine in the game.
-    #[test]
-    fn a_bomb_naming_a_registered_held_item_is_admitted() {
-        let registered = held_item_ids();
-        let item = registered
-            .first()
-            .expect("the held-item registry is empty, so this arm proves nothing");
-        assert!(held_item_by_id(item).is_some());
-
-        let refusals = admission_refusals(&supporting_bombs(), &cast_dropping(item));
-
-        assert!(
-            refusals.is_empty(),
-            "a bomb naming the registered item '{item}' was refused: {refusals:?}"
-        );
+    fn a_bomb_names_a_held_item_of_the_catalog_or_is_refused() {
+        let items = HeldItemCatalog::of([HeldItemSpec { id: "round_bomb".into(), ..Default::default() }]);
+        let refusals = |item| admission_refusals(&supporting_bombs(), &cast_dropping(item), &items);
+        assert!(refusals("round_bomb").is_empty(), "{:?}", refusals("round_bomb"));
+        let refused = refusals("no_such_held_item");
+        assert_eq!(refused.len(), 1, "expected one refusal; got {refused:?}");
+        assert!(refused[0].detail.contains("no_such_held_item"), "{:?}", refused[0]);
     }
 }
 
@@ -2468,21 +2430,21 @@ mod nested_effects {
     /// field. The control is the same cast with a feel multiplier.
     #[test]
     fn an_answer_in_the_wrong_units_is_refused_at_preparation() {
-        let refusals = admission_refusals(&support(), &answering_with(RIPOSTE_STRIKE, 104.0));
+        let refusals = admission_refusals(&support(), &answering_with(RIPOSTE_STRIKE, 104.0), &Default::default());
         assert_eq!(refusals.len(), 1, "expected one refusal; got {refusals:?}");
         let said = &refusals[0].detail;
         for name in [COUNTER, RIPOSTE_STRIKE, "knockback"] {
             assert!(said.contains(name), "the refusal must name '{name}': {said}");
         }
 
-        let refusals = admission_refusals(&support(), &answering_with(RIPOSTE_STRIKE, 1.35));
+        let refusals = admission_refusals(&support(), &answering_with(RIPOSTE_STRIKE, 1.35), &Default::default());
         assert!(refusals.is_empty(), "an answer in feel units was refused: {refusals:?}");
     }
 
     /// An answer that nothing in the composition runs is refused by its key.
     #[test]
     fn an_answer_nothing_runs_is_refused_at_preparation() {
-        let refusals = admission_refusals(&support(), &answering_with("smash.no_such_answer", 1.35));
+        let refusals = admission_refusals(&support(), &answering_with("smash.no_such_answer", 1.35), &Default::default());
         assert_eq!(refusals.len(), 1, "expected one refusal; got {refusals:?}");
         assert!(refusals[0].detail.contains("smash.no_such_answer"), "{:?}", refusals[0]);
     }

@@ -7,10 +7,6 @@ owns persistent objects in general. Weapon custody is not the model for all prop
 
 ## Open work
 
-- **Held forms as content.** `HeldItemSpec` rows are still a Rust table
-  (`HELD_ITEMS` in `ambition_characters`). A catalog item with no row there
-  cannot be held. Move the forms into the catalog. A restore reads them by id,
-  so keep the ids.
 - **Goods of a body.** `BodyInventory` is not saved and is not dropped at death.
   An NPC gets its goods again when it is built. Decide this when an act needs an
   NPC that keeps or loses its goods.

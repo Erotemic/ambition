@@ -34,7 +34,7 @@ fn a_moving_portal_is_carved_where_it_is() {
     for tick in 0..20 {
         // An item dropped into it each tick, so the portal is open.
         let at = sim.world().get::<PlacedPortal>(portal).expect("the portal stays").pos;
-        let spec = ambition_platformer2d::character::held_item_by_id("gun_sword").expect("gun_sword is registered");
+        let spec = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
         sim.world_mut().spawn(GroundItem::released(spec, at + normal * 6.0, -normal * 300.0, Vec2::splat(6.0)));
         sim.step(base());
 

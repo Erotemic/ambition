@@ -385,6 +385,7 @@ mod tests {
     fn a_shot_whose_drawn_weapon_is_gone_is_interrupted() {
         for lost in [false, true] {
             let mut app = App::new();
+            app.insert_resource(ambition_characters::held_items::test_held_items().clone());
             app.add_systems(Update, (interrupt_shots_whose_brandish_is_gone, brandish_the_playing_move_s_weapon).chain());
             let mut spec = drawing("run_out_the_guns", Some("admiral_gun_sword"));
             spec.events.push(ambition_entity_catalog::MoveEvent {

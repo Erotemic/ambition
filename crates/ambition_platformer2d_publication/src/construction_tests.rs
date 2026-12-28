@@ -259,7 +259,7 @@ fn every_parameter_variant_constructs_its_root() {
             room.ground_items
                 .push(ground_item("pickup", REAL_HELD_ITEM));
             room
-        })
+        }, ambition_characters::held_items::test_held_items())
         .expect("the ground item resolves")
         .pop()
         .expect("one request"),

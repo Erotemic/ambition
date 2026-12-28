@@ -45,6 +45,7 @@ PACK.state_held_item_art(app, "my_game");
 Then a ground item of a room (`held_item: "bone_sword"`), a character (`held_item: Some("bone_sword")`), a move (`equips`), the bag
 (`held_item_id` in `item_catalog`) and a well can name it. The pack check refuses a name that no row has.
 
+- A body picks an item up with Attack, so it needs an attack of its own (`melee` in its action set).
 - Two games in one process cannot have the same id. The second is refused.
 - An item with no art gives a warning at the start of the game.
 - An edit acts after a content reload, at the next pick up. An item in a hand does not change.

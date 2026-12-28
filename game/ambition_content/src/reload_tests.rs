@@ -5126,7 +5126,8 @@ fn a_candidate_that_changes_only_item_art_restates_ambitions_rows() {
             "data/wielded_item_art.ron" => {
                 edited.push(declared.to_owned());
                 let text = replaced(&text, "width_per_wielder_height: 0.9,", "width_per_wielder_height: 1.2,");
-                replaced(&text, r#""gun_sword_heavy": ("#, r#""gun_sword_heavy_withdrawn": ("#)
+                // A row names a held item, so the art goes to another one.
+                replaced(&text, r#""gun_sword_heavy": ("#, r#""axe": ("#)
             }
             _ => text,
         })
@@ -5177,7 +5178,7 @@ fn a_candidate_that_changes_only_item_art_restates_ambitions_rows() {
     assert!(held(&app, "another_provider_item").is_some(), "the reload removed another provider's held art");
     assert_eq!(wielded(&app, crate::primeval::COCONUT), Some(1.2), "the activation did not publish the candidate's coconut");
     assert_eq!(wielded(&app, "gun_sword_heavy"), None, "the withdrawn wielded art is still drawn");
-    assert!(wielded(&app, "gun_sword_heavy_withdrawn").is_some(), "the renamed wielded art was not published");
+    assert!(wielded(&app, "axe").is_some(), "the renamed wielded art was not published");
 }
 
 /// The goblin's moves retimed and its catalog row made a machine, in ONE

@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use super::EmbeddedPack;
 use crate::app::{GameModule, ModuleDraft, ModuleManifest, PlatformerApp};
 use crate::combat::held_items::HeldItem;
+use crate::input::ControlButton;
 use crate::world::prelude::*;
 
 static PACK: EmbeddedPack = EmbeddedPack::new(
@@ -23,10 +24,10 @@ static PACK: EmbeddedPack = EmbeddedPack::new(
 
 const CAST: &str = r#"(
     brain_presets: { "still": StandStill },
-    action_set_presets: { "bare": (melee: None, ranged: None, move_style: Walk, special: None) },
+    action_set_presets: { "fists": (melee: Some(Swipe(windup_s: 0.1, active_s: 0.1, recover_s: 0.1, damage: 1, reach_px: 20.0)), ranged: None, move_style: Walk, special: None) },
     characters: { "digger": (
         display_name: "Digger", manifest: "game://digger_spritesheet.ron", tier: MainHall, body_kind: Standard,
-        composition: None, default_brain: "still", default_action_set: "bare", tags: ["player"],
+        composition: None, default_brain: "still", default_action_set: "fists", tags: ["player"],
     ) },
 )"#;
 
@@ -107,17 +108,17 @@ fn a_game_adds_a_sword_with_one_row() {
     step(&mut app, 30, |_| {});
     assert_eq!(hand(&mut app), None);
 
-    step(&mut app, 30, |frame| frame.set_melee_pressed(true));
+    step(&mut app, 30, |frame| frame.set_pressed(ControlButton::ATTACK, true));
     assert_eq!(hand(&mut app), Some(("bone_sword".into(), Some(2))), "the press picks the sword up");
 
-    step(&mut app, 4, |frame| frame.set_melee_pressed(true));
+    step(&mut app, 4, |frame| frame.set_pressed(ControlButton::ATTACK, true));
     let mut playing = app.world_mut().query_filtered::<&crate::combat::moveset::MovePlayback, With<crate::actor::PrimaryPlayer>>();
-    assert_eq!(playing.iter(app.world()).count(), 1, "the sword gives a bare fighter its swing");
+    assert_eq!(playing.iter(app.world()).count(), 1, "Attack with the sword is a swing");
     step(&mut app, 60, |_| {});
 
     step(&mut app, 30, |frame| {
-        frame.set_shield_held(true);
-        frame.set_melee_pressed(true);
+        frame.set_held(ControlButton::SHIELD, true);
+        frame.set_pressed(ControlButton::ATTACK, true);
     });
     assert_eq!(hand(&mut app), None, "Shield and Attack throws it");
     let health = crate::rollback::health(&app);

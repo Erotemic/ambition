@@ -38,7 +38,7 @@ const BRIGHTEST: f32 = 0.75;
 
 /// A veil for a boss's stage light.
 #[derive(Component, Clone, Copy, Debug)]
-#[require(super::primitives::AnimatedWorldSpriteTint)]
+#[require(super::primitives::WorldSprite)]
 pub struct BossStageVeil;
 
 /// One name card's root node: the words it shows, and the local view it is

@@ -26,6 +26,14 @@ struct FlatCard {
 @group(#{MATERIAL_BIND_GROUP}) @binding(3) var mask_texture: texture_2d<f32>;
 #endif
 
+// The colour of this card (`skin.rs`): the complement of its sRGB bytes.
+fn tint(instance_index: u32) -> vec4<f32> {
+    let color = unpack4x8unorm(~mesh_functions::get_tag(instance_index));
+    let low = color.rgb / 12.92;
+    let high = pow((color.rgb + 0.055) / 1.055, vec3<f32>(2.4));
+    return vec4<f32>(select(high, low, color.rgb <= vec3<f32>(0.04045)), color.a);
+}
+
 struct CardVertex {
     @builtin(position) position: vec4<f32>,
     @location(0) uv: vec2<f32>,
@@ -43,7 +51,7 @@ fn vertex(vertex: Vertex) -> CardVertex {
 #else
     out.uv = card.uv_origin;
 #endif
-    out.color = card.color;
+    out.color = card.color * tint(vertex.instance_index);
 #ifdef VERTEX_COLORS
     out.color *= vertex.color;
 #endif

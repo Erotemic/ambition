@@ -755,7 +755,7 @@ fn surface_prompt(
 /// Write only when the prompt actually changed, so `Changed<ControlPrompt>`
 /// stays honest for the presentation systems that filter on it.
 fn set_prompt(
-    prompt: &mut ControlPrompt,
+    prompt: &mut ResMut<ControlPrompt>,
     context: ControlContextKind,
     entries: Vec<PromptEntry>,
     menu_confirm: Option<String>,

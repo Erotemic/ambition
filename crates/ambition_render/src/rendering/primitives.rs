@@ -16,7 +16,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{SessionSpawnScope, SpawnSes
 // (content-free, so sim systems can tag visuals without importing
 // presentation).
 pub use ambition_platformer2d_shared_tangle::lifecycle::{
-    AnimatedWorldSpriteTint, LoadingZoneVisual, PlayerVisual, RoomScopedEntity, RoomVisual, WorldSprite,
+    LoadingZoneVisual, PlayerVisual, RoomScopedEntity, RoomVisual, WorldSprite,
 };
 
 /// Text placed in the world and drawn by both outputs.

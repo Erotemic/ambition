@@ -74,16 +74,13 @@ fn collect_mesh_depths<M: Material2d>(
     }
 }
 
-/// Install the 2D pipeline of a material and its planes, which sleep while no
-/// material of the type exists.
+/// Install the 2D pipeline of a material and its planes. They sleep while no
+/// 2D camera shows one.
 pub fn install_planar_material<M: Material2d>(app: &mut App)
 where
     M::Data: PartialEq + Eq + std::hash::Hash + Clone,
 {
-    sleep_until_painted::<M>(app, |app| {
-        app.add_plugins(bevy::sprite_render::Material2dPlugin::<M>::default());
-        install_planar_mesh_2d::<M>(app);
-    });
+    ambition_sprite_fx::planar::install_planar_material_with::<M>(app, install_planar_mesh_2d::<M>);
 }
 
 /// Install the plane bindings and include their transparent paint keys, and

@@ -293,7 +293,7 @@ pub use parallax::{
     PresentedRoomParallax,
 };
 pub use primitives::{
-    AnimatedWorldSpriteTint, EntityArt, BlockVisual, FeatureVisual, HudText, LoadingZoneVisual, PlayerSpriteBaseline,
+    EntityArt, BlockVisual, FeatureVisual, HudText, LoadingZoneVisual, PlayerSpriteBaseline,
     PlayerVisual, PortalSprite, PropClip, PropTint, PropVisual, QuestPanelText, RoomScopedEntity, RoomVisual,
     SpatialSceneryDepth, WorldSprite,
 };

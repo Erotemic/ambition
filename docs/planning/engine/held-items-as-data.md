@@ -1,6 +1,6 @@
 # Held items as data
 
-**Status:** built (2026-12-27), item C1 of the [architecture review](architecture-review-2026-12-27.md). A game adds a held item as one row of `held_items.ron`. Two steps are left.
+**Status:** built (2026-12-27), item C1 of the [architecture review](architecture-review-2026-12-27.md). A game adds a held item as one row of `held_items.ron`. One step is left.
 The code is [`held_items.rs`](../../../crates/ambition_characters/src/held_items.rs), Ambition's rows are
 [`held_items.ron`](../../../game/ambition_content/assets/data/held_items.ron), and the guide for an author is
 [held items](../../sdk/held-items.md).
@@ -20,15 +20,6 @@ The code is [`held_items.rs`](../../../crates/ambition_characters/src/held_items
 `scripts: [( module: "my_game", behavior: "boomerang", params: { .. } )]` binds the phase `wielded_use` to the item, on the road that wielded abilities use
 now. Then `use_behavior: System` is for the engine's own systems only, and the pack check can warn when nothing takes the attack of such an item.
 **S**, after the [script ports](script-ports.md) give that phase its feedback.
-
-### 2. The names that no check resolves
-
-A character, a move's `equips`, a well, the bag and the art refer to a `held_item` id, and the pack compiler refuses a wrong one. Two names are not checked:
-
-- The `visual` of a shot. `projectile_visuals` defines one id for its whole file, so nothing can refer to a look. Define one id for each look.
-- An item without art is a warning when the game starts. The content CLI does not say it.
-
-**S.**
 
 ## Rejected
 

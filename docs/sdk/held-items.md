@@ -47,5 +47,6 @@ Then a ground item of a room (`held_item: "bone_sword"`), a character (`held_ite
 
 - A body picks an item up with Attack, so it needs an attack of its own (`melee` in its action set).
 - Two games in one process cannot have the same id. The second is refused.
-- An item with no art gives a warning at the start of the game.
+- The `visual` of a shot is a row of `projectile_visuals`. The pack check refuses a name that no row has.
+- An item with no art gives a warning in the content check and at the start of the game.
 - An edit acts after a content reload, at the next pick up. An item in a hand does not change.

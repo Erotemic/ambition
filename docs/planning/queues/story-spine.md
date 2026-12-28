@@ -1,6 +1,6 @@
 # Agent 2: story spine
 
-**In hand:** nothing. Item 6 needs a person: watch and hear the recorded run.
+**In hand:** items 8 (step 4) and 9 (toothbrush session, sub-agent, 2026-12-27). Item 6 needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.

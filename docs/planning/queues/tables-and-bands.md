@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** nothing. Item 8 is open for an agent. Item 6 and a listen to the rain need people.
+**In hand:** item 8, steps 1 to 3 (toothbrush session, sub-agent, 2026-12-27). Item 8 is open for an agent. Item 6 and a listen to the rain need people.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.

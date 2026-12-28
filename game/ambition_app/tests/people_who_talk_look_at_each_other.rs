@@ -124,3 +124,42 @@ fn a_rewind_repeats_no_line() {
     let lines: Vec<_> = lines.into_iter().flatten().collect();
     assert!(lines.len() >= 2 && lines.windows(2).all(|pair| pair[1] == (pair[0].0, pair[0].1 + 1)), "{lines:?}");
 }
+
+/// Stand Scout at `x` on the floor of `body` and press Interact until the talk with it
+/// is open and Scout stands still.
+fn talk_to(sim: &mut Platformer2dSimHarness, body: Entity, x: f32) {
+    use ambition_platformer2d::conversation::ActiveConversation;
+    let y = sim.world().get::<BodyKinematics>(body).unwrap().pos.y;
+    sim.teleport_player((x, y));
+    sim.step_n(base(), 30);
+    sim.step(ambition_app::AgentAction { interact: true, interact_held: true, ..base() });
+    sim.step_n(base(), 90);
+    assert!(sim.world().resource::<ActiveConversation>().holds(body), "the talk is open");
+}
+
+/// A person who stands turns to the player who talks to them, and back after it. The
+/// ship's computer is a panel with one front, and keeps its side. Each tick is done
+/// again from 8 ticks before.
+#[test]
+fn a_person_turns_to_the_player_and_back() {
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        fixed_60hz_room_options("art_picture_palace").with_sync_test_rollback_settings(8, 10),
+    ).expect("the room boots");
+    sim.step_n(base(), 10);
+    let (gale, panel) = (who(&mut sim, "npc_art_gale_anne_herd", 470.0), who(&mut sim, "npc_art_mal9000", 1840.0));
+    let (at, before) = (sim.world().get::<BodyKinematics>(gale).unwrap().pos.x, facing(&sim, gale));
+    talk_to(&mut sim, gale, at - before * 34.0);
+    assert_eq!(facing(&sim, gale), -before, "it looks at Scout");
+    let panel_at = sim.world().get::<BodyKinematics>(panel).unwrap().pos.x;
+    let side = facing(&sim, panel);
+    // On the same side, out of reach.
+    let y = sim.world().get::<BodyKinematics>(gale).unwrap().pos.y;
+    sim.teleport_player((at - before * 260.0, y));
+    sim.step_n(base(), 60);
+    assert_eq!(facing(&sim, gale), -before, "it looks on for a moment");
+    sim.step_n(base(), 60);
+    assert_eq!(facing(&sim, gale), before, "it turned back");
+    talk_to(&mut sim, panel, panel_at - side * 30.0);
+    assert_eq!(facing(&sim, panel), side);
+    sim.rollback_health().unwrap_or_else(|error| panic!("the replay differs: {error}"));
+}

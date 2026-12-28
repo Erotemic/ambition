@@ -25,14 +25,15 @@ pub fn outlander_asset_root() -> String {
 // sources there". That sentence is an engine rule, and a consumer holding it in
 // a free function is a consumer being trusted to call it at the right moment.
 //
-// The source is DECLARED on `OutlanderModule::manifest` now, and the engine installs it at the only
+// The folder is DECLARED on Outlander's description now, and the engine installs it at the only
 // correct moment. See §host.
 
 pub const OUTLANDER_EXPERIENCE: &str = "outlander";
-pub const OUTLANDER_GAMEPLAY_ROUTE: &str = "outlander_gameplay";
-pub const OUTLANDER_LAUNCHER_ROUTE: &str = "outlander_launcher";
 pub const OUTLANDER_CHARACTER_ID: &str = "outlander_wanderer";
 pub const OUTLANDER_ROOM_ID: &str = "outlander_ridge";
+pub const OUTLANDER_HOLLOW_ID: &str = "outlander_hollow";
+/// The room that is drawn in LDtk, `assets/worlds/cave.ldtk`.
+pub const OUTLANDER_CAVE_ID: &str = "outlander_cave";
 pub const OUTLANDER_ENEMY_BRAIN_KEY: &str = "outlander_sentry";
 pub const OUTLANDER_SENTRY_CHARACTER_ID: &str = "outlander_sentry";
 pub const OUTLANDER_SENTRY_ID: &str = "outlander_sentry_0";
@@ -136,7 +137,39 @@ pub fn outlander_room() -> RoomSpec {
     );
     let mut room = RoomSpec::new(OUTLANDER_ROOM_ID, world);
     room.metadata.mode = Some(OUTLANDER_EXPERIENCE.to_owned());
+    room.loading_zones.push(edge_door("west", Vec2::new(0.0, floor_top - 120.0)));
     room
+}
+
+/// The room to the west of the ridge: a floor, the door back, and the door to
+/// the cave.
+pub fn outlander_hollow() -> RoomSpec {
+    let size = Vec2::new(960.0, 540.0);
+    let floor_top = 492.0;
+    let world = AuthoredWorld::new(
+        "Outlander Hollow",
+        size,
+        Vec2::new(480.0, floor_top - 64.0),
+        vec![Block::solid("hollow_floor", Vec2::new(0.0, floor_top), Vec2::new(size.x, 48.0))],
+    );
+    let mut room = RoomSpec::new(OUTLANDER_HOLLOW_ID, world);
+    room.metadata.mode = Some(OUTLANDER_EXPERIENCE.to_owned());
+    room.loading_zones.push(edge_door("east", Vec2::new(size.x - 24.0, floor_top - 120.0)));
+    room.loading_zones.push(edge_door("west", Vec2::new(0.0, floor_top - 120.0)));
+    room
+}
+
+/// An opening at the side of a room, from `corner` down to the floor.
+fn edge_door(id: &str, corner: Vec2) -> ambition_platformer2d::world::rooms::LoadingZone {
+    use ambition_platformer2d::world::rooms::{LoadingZone, LoadingZoneActivation};
+    let half = Vec2::new(12.0, 60.0);
+    LoadingZone {
+        presentation: Default::default(),
+        id: id.to_string(),
+        name: id.to_string(),
+        activation: LoadingZoneActivation::EdgeExit,
+        aabb: ambition_platformer2d::engine_core::Aabb::new(corner + half, half),
+    }
 }
 
 /// Where the §transition gate stands on the lower floor, and where it delivers
@@ -371,8 +404,10 @@ pub fn attach_beacon_charge(
 /// open the gate on a frame the real timeline never had, and the position it
 /// produces is the thing the acceptance walk asserts on.
 pub fn ridge_gate_system(
+    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
     mut bodies: Query<
         (
+            Entity,
             ambition_platformer2d::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
             Option<&BeaconCharge>,
@@ -380,7 +415,10 @@ pub fn ridge_gate_system(
         With<ambition_platformer2d::actor::PrimaryPlayer>,
     >,
 ) {
-    for (clusters, mut model, charge) in &mut bodies {
+    for (body, clusters, mut model, charge) in &mut bodies {
+        if rooms.spec_of(body).is_none_or(|room| room.id != OUTLANDER_ROOM_ID) {
+            continue;
+        }
         if !charge.is_some_and(BeaconCharge::is_full) {
             continue;
         }
@@ -440,6 +478,30 @@ impl ambition_platformer2d::rollback::DomainDeclaration for OutlanderExperienceP
     }
 }
 
+/// Outlander's own jump, one octave above the standard one.
+pub const OUTLANDER_JUMP_HZ: f32 = 660.0;
+
+fn outlander_sounds() -> ambition_platformer2d::audio::spec::SfxRegistry {
+    use ambition_platformer2d::audio::spec::{SfxRegistry, SfxSpec, SoundCueKey, WaveformSpec};
+    SfxRegistry {
+        sample_rate: 44_100,
+        sfx: vec![SfxSpec {
+            cue: Some(SoundCueKey::Jump),
+            id: None,
+            waveform: WaveformSpec::Sine,
+            frequency: OUTLANDER_JUMP_HZ,
+            frequency_end: 990.0,
+            duration: 0.1,
+            volume: 0.2,
+            attack: 0.004,
+            release: 0.05,
+            noise: 0.0,
+        }],
+        silent: Vec::new(),
+        variation: Default::default(),
+    }
+}
+
 // ── §host ───────────────────────────────────────────────────────────────────
 /// Outlander declares only consumer-owned policy: identity, assets, routes,
 /// room, and content. Engine composition and ordering stay in
@@ -448,29 +510,24 @@ impl ambition_platformer2d::rollback::DomainDeclaration for OutlanderExperienceP
 pub struct OutlanderModule;
 
 impl ambition_platformer2d::app::GameModule for OutlanderModule {
-    fn manifest(&self) -> ambition_platformer2d::app::ModuleManifest {
-        ambition_platformer2d::app::ModuleManifest::new(OUTLANDER_EXPERIENCE).asset_source(
-            // This game selects its own source and no shared library.
-            ambition_platformer2d::app::AssetSource::at("game", outlander_asset_root()),
-        )
-    }
-
     fn define(&self, module: &mut ambition_platformer2d::app::ModuleDraft) {
+        use ambition_platformer2d::app::prelude::{GameDescription, RoomLink};
         module
-            .experience(OUTLANDER_EXPERIENCE)
-            .launcher_route(OUTLANDER_LAUNCHER_ROUTE)
-            .gameplay_route(OUTLANDER_GAMEPLAY_ROUTE)
-            .room(outlander_room().metadata)
-            // Declared silence, on the draft — Outlander authors no sound and
-            // now has a word for saying so.
-            .no_audio()
-            .playable(
-                "Outlander",
-                "External-consumer architecture proof",
-                OUTLANDER_CHARACTER_ID,
-                OUTLANDER_ROOM_ID,
-                vec![outlander_room()],
+            .game(
+                GameDescription::new(OUTLANDER_EXPERIENCE, "Outlander")
+                    .summary("External-consumer architecture proof")
+                    .start(OUTLANDER_ROOM_ID, OUTLANDER_CHARACTER_ID)
+                    .assets(outlander_asset_root()),
             )
+            .rooms([outlander_room(), outlander_hollow()])
+            .world(ambition_platformer2d::content_text!("assets/worlds/cave.ldtk"))
+            .links([
+                RoomLink::both_ways((OUTLANDER_ROOM_ID, "west"), (OUTLANDER_HOLLOW_ID, "east")),
+                RoomLink::both_ways((OUTLANDER_HOLLOW_ID, "west"), (OUTLANDER_CAVE_ID, "east")),
+            ])
+            // One sound of its own. In a window `StandardGame` gives the
+            // others, and a tune.
+            .sounds(outlander_sounds())
             .domain(OutlanderExperiencePlugin);
     }
 }
@@ -515,8 +572,6 @@ pub fn build_outlander_rollback_app() -> Result<App, String> {
     Ok(app)
 }
 
-/// The window title the visible binary and the render test share.
-pub const OUTLANDER_WINDOW_TITLE: &str = "Outlander — external consumer proof";
 
 /// Outlander, drawn. The composition `src/bin/visible.rs` runs and the
 /// render test observes — one function, so they cannot drift.
@@ -527,13 +582,59 @@ pub const OUTLANDER_WINDOW_TITLE: &str = "Outlander — external consumer proof"
 /// the test would be observing a composition nothing ships.
 #[cfg(feature = "visible")]
 pub fn build_windowed_app(gpu: bool) -> App {
-    let composed = ambition_platformer2d::app::PlatformerApp::windowed(OUTLANDER_WINDOW_TITLE);
-    let composed = if gpu {
-        composed
-    } else {
-        composed.without_gpu()
+    let composed = windowed_game();
+    if gpu { composed.build() } else { composed.without_gpu().build() }
+}
+
+#[cfg(feature = "visible")]
+fn windowed_game() -> ambition_platformer2d::app::PlatformerApp {
+    ambition_standard_game::standard(OutlanderModule).profile(OUTLANDER_PROFILE)
+}
+
+/// The windowed game with no GPU, at its title screen, for a caller that steps it.
+#[cfg(feature = "visible")]
+pub fn stepped_title_app() -> App {
+    let mut app = windowed_game().without_gpu().start_at_launcher().build();
+    ambition_platformer2d::app::finish_stepped_app(&mut app);
+    ambition_platformer2d::app::enable_manual_stepping(&mut app);
+    app
+}
+
+/// Draw the game with no window, and write what it shows after `ticks` to a
+/// PNG file: its title screen, or its first room.
+#[cfg(feature = "picture")]
+pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<(), String> {
+    use ambition_platformer2d::render::capture::{
+        install_capture_cameras, request_capture, setup_capture_target, CaptureProgress, CaptureSettings, CaptureTarget,
     };
-    composed.profile(OUTLANDER_PROFILE).mount(ambition_standard_game::StandardGame).mount(OutlanderModule).build()
+    let game = windowed_game().offscreen();
+    let mut app = if title { game.start_at_launcher() } else { game }.build();
+    app.insert_resource(CaptureSettings { output, size: UVec2::new(1280, 720), include_ui: true })
+        .init_resource::<CaptureProgress>()
+        .add_systems(Startup, setup_capture_target);
+    install_capture_cameras(&mut app);
+    ambition_platformer2d::app::finish_stepped_app(&mut app);
+    ambition_platformer2d::app::enable_manual_stepping(&mut app);
+    if !title {
+        activate_outlander(&mut app)?;
+    }
+    for _ in 0..ticks {
+        app.update();
+    }
+    app.world_mut()
+        .run_system_cached(|mut commands: Commands, target: Res<CaptureTarget>, mut progress: ResMut<CaptureProgress>| {
+            request_capture(&mut commands, &target, &mut progress);
+        })
+        .map_err(|error| error.to_string())?;
+    for _ in 0..120 {
+        app.update();
+        match app.world().resource::<CaptureProgress>() {
+            CaptureProgress::Written => return Ok(()),
+            CaptureProgress::Failed => break,
+            _ => {}
+        }
+    }
+    Err("the picture was not written".to_string())
 }
 
 /// What a smoke run of the windowed game found.

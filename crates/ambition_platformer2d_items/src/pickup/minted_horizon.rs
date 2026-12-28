@@ -888,7 +888,7 @@ impl Plugin for ItemCheckpointHorizonPlugin {
             bevy::prelude::Update,
             publish_durable_pose_overlay
                 .run_if(ambition_platformer2d_core::world_state_is_confirmed)
-                .before(ambition_persistence::save::autosave_sandbox_save),
+                .before(ambition_persistence::save::SaveWritten),
         );
         // A room rewound takes back the grants it wrote after the tick it
         // was saved at, and the throws it spent from the bag (ISL-2d). The

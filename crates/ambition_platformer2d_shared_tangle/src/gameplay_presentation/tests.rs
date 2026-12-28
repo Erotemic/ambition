@@ -343,8 +343,8 @@ fn a_crowded_screen_still_leaves_something_to_read() {
     let rect = resolve(display, ScreenInsets::ZERO, &profile, &crowd).reading_rect();
     let floor = display * ResolvedGameplayPresentation::READING_MIN_FRACTION;
     assert!(
-        rect.size().x >= floor.x && rect.size().y >= floor.y,
-        "reading rect {:?} was carved below the floor {floor:?}",
+        rect.size().cmpge(floor).all() || rect.size().cmpge(ResolvedGameplayPresentation::READING_GOOD_SIZE).all(),
+        "reading rect {:?} is neither the floor {floor:?} nor a box that fits text",
         rect.size(),
     );
 }

@@ -14,4 +14,8 @@
     // each thing that loads.
     progress_ink: (0.90, 0.91, 0.96),
     detail_ink: (0.56, 0.60, 0.72),
+    // How long the run-in's engine card holds before the title, if nobody
+    // presses confirm (s). Longer than a card's 2 s default, so its ease-in,
+    // hold and ease-out have room.
+    engine_card_s: 3.6,
 )

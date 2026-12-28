@@ -46,7 +46,9 @@ impl Plugin for SessionRoomVisualsPlugin {
         app.init_resource::<PhysicsSandboxSettings>();
         app.add_systems(
             Update,
-            crate::rendering::present_live_room_visuals.in_set(SessionScopeSet::Presentation),
+            crate::rendering::present_live_room_visuals
+                .in_set(SessionScopeSet::Presentation)
+                .in_set(crate::rendering::RoomVisualsPresented),
         );
         app.add_systems(
             Update,
@@ -69,6 +71,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                     crate::rendering::gate_portal_visuals::sync_portal_sprite_animation,
                     crate::rendering::gate_portal_visuals::sync_portal_ring_animation,
                     crate::rendering::gate_portal_visuals::sync_ring_lit_glyphs
+                        .in_set(crate::rendering::RingGlyphsLit)
                         .after(crate::rendering::gate_portal_visuals::sync_portal_ring_animation),
                     crate::rendering::gate_portal_visuals::sync_wormhole_destination_hue,
                 )
@@ -111,7 +114,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .run_if(crate::rendering::session_presentation_is_ready),
         );
         // The composition that spawns blocks also applies authored per-block art overrides.
-        app.add_systems(Update, crate::rendering::apply_entity_art);
+        app.add_systems(Update, crate::rendering::apply_entity_art.in_set(crate::rendering::EntityArtApplied));
         // After it, so a tile a game names is sized in the frame it is bound.
         app.add_systems(
             Update,
@@ -119,6 +122,7 @@ impl Plugin for SessionRoomVisualsPlugin {
         );
         app.init_resource::<crate::rendering::terrain_skin::TerrainDecorDensity>();
         app.register_type::<crate::rendering::terrain_skin::TerrainDecorDensity>();
+        app.add_plugins(crate::rendering::painted_tiles::PaintedTilesPlugin);
         // The skin of the room's theme goes on its blocks, after a block with art of its own has
         // said so.
         app.add_systems(
@@ -318,6 +322,7 @@ impl Plugin for PlatformerPresentationPlugin {
         app.add_plugins((
             PresentationVisualAnimationPlugin,
             PlayerVisualSchedulePlugin,
+            crate::cutscene::CutsceneUiPlugin,
         ));
     }
 }

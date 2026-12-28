@@ -15,7 +15,7 @@ use crate::abilities::{AbilityGrant, AbilitySet};
 use crate::body_clusters::BodyClusterScratch;
 use crate::movement::kernel::{step_motion, MotionStepContext};
 use crate::movement::{
-    ActionEdges, Edge, InputState, MotionModel, MotionModelSpec, MovementAction, ResetCause,
+    ActionEdges, Edge, InputState, MotionModel, MovementAction, ResetCause,
 };
 use crate::{LocalAxes, MotionFrame, World};
 
@@ -510,10 +510,7 @@ fn grant_and_top_up(body: &mut BodyClusterScratch, granted: AbilitySet, authored
 /// has no such thing — a surface-momentum rider and an adhesive crawler do not
 /// jump in the air, and answering with the engine default would invent a verb.
 fn authored_air_jumps(model: &MotionModel) -> u8 {
-    match model.spec() {
-        MotionModelSpec::AxisSwept(params) => params.locomotion.air_jumps,
-        MotionModelSpec::SurfaceMomentum(_) | MotionModelSpec::AdhesiveCrawler(_) => 0,
-    }
+    model.air_jumps()
 }
 
 #[cfg(test)]

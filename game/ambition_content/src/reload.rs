@@ -199,10 +199,7 @@ pub(crate) fn reload_move_tables_from(
 
     // See `MoveReload::NoTechniqueSupport` for why an absent resource is
     // reported and not defaulted.
-    let Some(support) = world
-        .get_resource::<ambition_combat::technique::InstalledTechniques>()
-        .map(|installed| installed.0.clone())
-    else {
+    let Some(support) = ambition_combat::technique::technique_support(world) else {
         return MoveReload::NoTechniqueSupport;
     };
     match activate_staged_revision(world, &support) {
@@ -672,7 +669,7 @@ fn restate_the_cast_from_the_sheets(world: &mut bevy::ecs::world::World) {
     use ambition_characters::prepared::{activate_staged_revision, RevisionOutcome};
     let (Some(pack), Some(support)) = (
         world.get_resource::<crate::pack::SelectedContentPack>().map(|selected| selected.0.clone()),
-        world.get_resource::<ambition_combat::technique::InstalledTechniques>().map(|installed| installed.0.clone()),
+        ambition_combat::technique::technique_support(world),
     ) else {
         return;
     };
@@ -877,6 +874,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_platform_looks,
     },
     PackDerivedFamily {
+        domain: ambition_platformer2d::world::object_templates::OBJECT_TEMPLATES_SCHEMA,
+        publish: publish_object_templates,
+    },
+    PackDerivedFamily {
         domain: ambition_platformer2d::world::rooms::GATE_PORTALS_SCHEMA,
         publish: publish_gate_portals,
     },
@@ -899,6 +900,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
     PackDerivedFamily {
         domain: ambition_content_schemas::yarn_dialogue::YARN_DIALOGUE_SCHEMA,
         publish: publish_nothing_the_yarn_watch_reloads,
+    },
+    PackDerivedFamily {
+        domain: ambition_extension_host::tables::SCRIPT_TABLES_SCHEMA,
+        publish: publish_script_tables,
     },
     PackDerivedFamily {
         domain: HELD_ITEMS_SCHEMA,
@@ -995,6 +1000,13 @@ const PACK_RULES: &[PackRules] = &[
         state: |world, pack, _| {
             use ambition_platformer2d_world::game_look::{state_game_look, GAME_LOOK_SCHEMA};
             state_game_look(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, GAME_LOOK_SCHEMA));
+        },
+    },
+    PackRules {
+        domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
+        state: |world, pack, _| {
+            use ambition_platformer2d_world::ui_theme::{state_ui_theme, UI_THEME_SCHEMA};
+            state_ui_theme(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, UI_THEME_SCHEMA));
         },
     },
 ];
@@ -1233,6 +1245,7 @@ fn shared_row_products() -> Vec<ambition_platformer2d::content::live_reload::Res
         Restater::projectile_looks(provider),
         Restater::prop_sheets(provider),
         Restater::held_items(provider),
+        Restater::script_tables(provider),
         #[cfg(feature = "render")]
         Restater::platform_looks(provider),
         Restater::rows_in::<ambition_projectiles::MotionTechniqueCatalog>(
@@ -1349,6 +1362,13 @@ fn publish_projectile_looks(
 
 /// The held items restate Ambition's rows of the catalog. An item that is in a
 /// hand keeps what it was picked up with; the next pick up reads the new row.
+pub(crate) fn publish_script_tables(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    publish_shared_rows(world, pack, ambition_extension_host::tables::SCRIPT_TABLES_SCHEMA);
+}
+
 pub(crate) fn publish_held_items(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
@@ -1468,6 +1488,26 @@ fn publish_platform_looks(
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     publish_shared_rows(world, pack, ambition_sprite_sheet::prop_sheets::PLATFORM_LOOKS_SCHEMA);
+}
+
+/// The object templates are a part of the world declaration. A script that
+/// creates an object reads them from now on. The rooms have the parts of the
+/// objects in the map, so the developer applies them as an edit of the map.
+pub(crate) fn publish_object_templates(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    use ambition_platformer2d::world::{object_templates::{ObjectTemplates, OBJECT_TEMPLATES_SCHEMA}, world_manifest::WorldManifest};
+    let templates = ambition_content_pack::lowered_rules::<ObjectTemplates>(pack, OBJECT_TEMPLATES_SCHEMA).cloned().unwrap_or_default();
+    let Some(mut manifest) = world.get_resource_mut::<WorldManifest>() else { return };
+    if manifest.object_templates == templates {
+        return;
+    }
+    manifest.object_templates = templates;
+    if let Some(mut watch) = world.get_resource_mut::<ambition_platformer2d::dev_tools::WorldSourceHotReload>() {
+        watch.pending = true;
+        watch.last_status = "the object templates changed; use Apply Reload from the developer controls".to_string();
+    }
 }
 
 /// The gate portals restate Ambition's rows of the registry. Another
@@ -2183,10 +2223,7 @@ pub fn request_reload(
     // `MoveReload::NoTechniqueSupport`), but only when this generation stages a
     // cast. A generation that stages no cast does not consult techniques.
     let support = if stages_cast {
-        match world
-            .get_resource::<ambition_combat::technique::InstalledTechniques>()
-            .map(|installed| installed.0.clone())
-        {
+        match ambition_combat::technique::technique_support(world) {
             Some(support) => Some(support),
             None => {
                 discard_staged_reload(world);

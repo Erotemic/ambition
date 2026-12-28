@@ -64,10 +64,28 @@ impl DrawnCutscene {
     }
 }
 
+/// Draws the cards and the fades of each cutscene that plays, and keeps them in
+/// the reading region.
+pub struct CutsceneUiPlugin;
+
+impl Plugin for CutsceneUiPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            (
+                sync_cutscene_ui.run_if(a_cutscene_plays_or_is_drawn),
+                crate::reading_layout::fit_to_reading_rect::<CutsceneOverlayRoot>,
+            )
+                .chain()
+                .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
+        );
+    }
+}
+
 /// Run condition of [`sync_cutscene_ui`]: a cutscene plays, or its overlay is
 /// still drawn and is taken away on this run.
-pub fn a_cutscene_plays_or_is_drawn(active: Res<ActiveCutscene>, overlays: Query<(), With<CutsceneOverlayRoot>>) -> bool {
-    active.is_playing() || !overlays.is_empty()
+pub fn a_cutscene_plays_or_is_drawn(active: Option<Res<ActiveCutscene>>, overlays: Query<(), With<CutsceneOverlayRoot>>) -> bool {
+    active.is_some_and(|active| active.is_playing()) || !overlays.is_empty()
 }
 
 /// Where a cutscene's overlay goes on a split screen: the view of the seat

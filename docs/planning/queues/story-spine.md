@@ -1,6 +1,6 @@
 # Agent 2: story spine
 
-**In hand:** none. Item 6 needs a person: watch and hear the recorded run.
+Item 6 needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.
@@ -19,10 +19,10 @@ keep their cursors. A milestone is a declared fact that they share.
    watches and hears it, and judges its feel. The film is not in git; make it with
    `scripts/dev/act_zero_walk.sh`.
 7. **[A character that leads you keeps your pace](../engine/leading-the-player.md).** Built. Left: play or film three walks and judge the numbers.
-8. **[Let any player sit on any chair or couch](../engine/sit-on-any-seat.md).** (Jon, 2026-12-27.) Steps 1 to 3 are done, and six more people have the
-   rows. Open: publish the chairs and those people, the garments that break (step 4), and the move into the engine (step 5).
-9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) Done for overheard scenes, tables and
-   a resident's lines. Open: the conversation with a player (Jon sees stills first), the cutscene, and the optional seated and lying rows.
+8. **[Let any player sit on any chair or couch](../engine/sit-on-any-seat.md).** (Jon, 2026-12-27.) Built. Open: the skirts of the two dwarfs and the kimono, and the
+   main cast, who have a rig of their own.
+9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) Built, cutscenes too. Open: optional talk rows for seated
+   and lying people.
 
 ## Acceptance
 

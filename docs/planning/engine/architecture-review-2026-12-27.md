@@ -1,6 +1,6 @@
 # Architecture review, 2026-12-27
 
-**State:** OPEN. Built: C1, held items as data. Each has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
+**State:** OPEN. Built: C1, held items as data. Each item that is left has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
 scripts still cannot do, and what is missing to rival Godot and Unity.
 **Read at:** `0d8add6ed5`. **Static only:** nothing was built or run. Each finding has a confidence.
 **Goal:** [vision](../vision.md) and [Godot-class 2D capability](godot-class-2d-capability.md). An editor clone, visual
@@ -63,9 +63,9 @@ Four lanes that do not block each other. Take the first open step of a lane.
 
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
-| **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R1, R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R1, R2 and the fix of S142: each is S and useful alone |
-| **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
+| **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R5: [`hud`](declared-panels-and-looks.md#b-hud) |
+| **C. Composition** | [What held items have left](held-items-as-data.md); C3 and C5 have their steps here; [object templates](object-templates.md) and the public sets are built | C3 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
 What waits for what:
@@ -73,7 +73,6 @@ What waits for what:
 - The title and pause of a new game (entry point, step 5) need the first parts of lane D. Its shop and "game over" need panels.
 - Panels and the HUD draw with `ui_theme`, so that is the first piece of their page.
 - `like` for object templates follows the rule of held items: one level, and [engine rows](defaults-and-overrides.md#4-engine-rows-by-name) that start with `engine.`.
-- `asks` and `tables` (game rules) and `params` (script ports, step 2) all change the entry record of the SDK. If they land close together, raise its version once.
 - The starter and its guide come last: they teach the other parts.
 
 Ambition is the first goal, so lanes B, C and D come first when only one or two agents are free: they help Ambition itself.
@@ -98,17 +97,6 @@ outside tests. It does not install:
 
 **Plan:** [the public entry point](public-entry-point.md#steps), steps 1, 2, 4 and 5. Step 3, the save, is on hold until Jon says that saves matter. Step 1, the keys and Exit, is built.
 **Done when** `outlander_visible` can be played with keys, has sound and a simple tune, has two rooms with a door between them, and names no plugin of the engine for it. **Size** L.
-
-### G2 — draw the tiles that LDtk paints
-
-**Now (97%).** `gridTiles` is parsed as raw JSON and never read (`crates/ambition_platformer2d_ldtk/src/project.rs`).
-`autoLayerTiles` is not parsed. Blocks draw as a flat colour, one repeated tile or a theme skin. Tile maps are the first
-thing a 2D author uses in Godot and Unity, and no plan owned this. [ADR 0015](../../adr/0015-ldtk-tileset-rendering.md) sets
-the rule: tiles are presentation and never collision.
-
-**Plan:** [draw the tiles that LDtk paints](painted-tiles.md). **Correction:** Mary-O and Sanic hold about 151,000 tiles that are only for the editor. They need the tag `editor` in the same commit as step 1, else they
-appear in the game.
-**Done when** a painted room and an auto-layer room show the same picture as LDtk, a flipped tile included, and no room of ours changes. **Size** L.
 
 ### G3 — plain art and sound files
 
@@ -180,71 +168,40 @@ game rules and screens. Ten ordinary jobs, today:
 | A door that opens with three switches | Data; easier than in Godot | |
 | A double-jump pickup | Data | |
 | A save flag that changes a room | Data; an open room does not change | |
-| An enemy that dives at you | Rhai; silent, and it cannot use its own moves | R1, R4 |
 | A coin counter on the HUD | Coins only; another counter needs Rust | R5 |
 | A new grappling hook | No ray for a script | R3 |
 | A shop | As dialogue only; a screen needs Rust | R8 |
-| A camera that zooms for a boss | Half: a zone is always on | R2 |
+| A camera that zooms for a boss | Half: a zone is always on | [One condition line in more places](game-rules-in-scripts.md#2-one-condition-line-in-more-places) |
 | A new button for a new verb | The verb yes, the button no | R11 |
 | A platform that a script drives | Not possible | R9 |
 
-### R1 — the same feedback in each phase
+### R3 — a script has the ports it needs
 
-**Now (97%).** `camera_shake` works only in `boss_conduct`. `sound` does not work in `actor_think` or `hit_reaction`. `effect` does not
-work in `actor_think`, `body_contact` or `hit_reaction`. The reference lists no phases, and the refusal is a debug print of
-`MissingPort`.
-
-**Plan:** [step 1 of script ports](script-ports.md#1-feedback-in-each-phase-a-readable-refusal-a-reference-with-phases-r1-size-s).
-**Done when** one script line gives a sound in each phase, and the reference shows the phases. **Size** S.
-
-### R2 — a script can ask a condition
-
-**Now (97%).** A script can run 90 commands (`story_command`) and ask none of the 87 conditions. `barrow_wheelworks.rhai` reads the state
-of a lock wall to learn the answer to one.
-
-**Plan:** [ask a condition](game-rules-in-scripts.md#2-ask-a-condition-r2).
-**Done when** `barrow_wheelworks` does not read `lock_walls` as a messenger. **Size** S to M. This is the best value for its cost.
-
-### R3 — a move can call a script
-
-**Now (98% for the count).** `script_ports()` (`crates/ambition_platformer2d_runtime/src/extension_composition.rs`) names 127 ports. 56 installed
-engine ports have no name there. One of them is `FighterSpecial`: a move's timeline calls a module. So a move (data) and a
-Rhai script (text) cannot meet, and 15 Smash specials are Rust.
+**Now (98% for the count).** `script_ports()` (`crates/ambition_platformer2d_runtime/src/extension_composition.rs`) names 128 ports. 55 installed
+engine ports have no name there. [A move calls a script](../../sdk/script-moves.md) is built; the 15 Rust specials of Smash stay.
 
 **Plan:** [what a script can call](script-ports.md). It has a verdict for each of the 56: 12 get their own name, 33 join another port, 6 wait and 5 stay native.
-[Step 2](script-ports.md#2-a-move-calls-a-script-r3-size-m) is the move that calls a script.
-**Done when** the next stage special needs no Rust file. **Size** L; step 2 alone is M.
-
-### R4 — an enemy script can press buttons and see walls
-
-**Now (93%).** `ActorThink` (`crates/ambition_combat_port/src/think.rs`) gives place, speed, size, ground, health and target. The script answers with
-`velocity` and `fire`. It cannot jump, start a move or sense a wall, although its character has a full move set as data.
-
-**Plan:** [an enemy presses buttons and sees](script-ports.md#3-an-enemy-presses-buttons-and-sees-r4-size-m).
-**Done when** the patrol enemy of that page works as written, and a replay agrees. **Size** M.
+**Done when** the next stage special needs no Rust file: `strike` (step 4) is what it lacks. **Size** L.
 
 ### R5 — HUD values from data and scripts
 
 **Now (97%).** `HudReadouts` is a good typed model with one kind of writer: Rust. No pack schema and no port names it.
 
-**Plan:** [`hud`](declared-panels-and-looks.md#b-hud), after [`ui_theme`](declared-panels-and-looks.md#a-ui_theme).
+**Plan:** [`hud`](declared-panels-and-looks.md#b-hud), with the roles that [`ui_theme`](declared-panels-and-looks.md#a-ui_theme) has left.
 **Done when** Sanic's three values come from data, and `pulse_forge` shows a key count. **Size** M.
 
 ### R6 — numbers that an effect can change
 
-**Now (97%; the fault below 88%).** `NumericAttribute` has six values. `TopSpeed` and `GroundAccel` change only a surface-momentum body
-(`params_under`, `crates/ambition_platformer2d_core/src/movement/model.rs`). An ordinary axis-swept body does not read them, so gate sickness
-gives Alice its look and not its slow walk ([S142](../static-code-review.md)). No port grants a modifier.
+**Now.** `NumericAttribute` has six values, and those of the ground act on each walking body. No port grants a modifier.
 
-**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6). Its step 1 fixes S142 and can go first.
-**Done when** Alice walks at 0.55 of her speed for 60 s, and a Rhai pickup gives five seconds of speed. **Size** S to M.
+**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#4-numbers-that-an-effect-changes-r6).
+**Done when** a Rhai pickup gives five seconds of speed. **Size** S.
 
 ### R7 — a game has its own table and its own rules
 
-**Now (90%).** Story entries need one exact room id. No entry runs for a session. A script cannot read a pack table; Mary-O and Sanic made three
-ports only to pass their own numbers to their own modules. No port hears "a body struck this block".
+**Now (90%).** Story entries need one exact room id. No entry runs for a session. No port hears "a body struck this block".
 
-**Plan:** [a table of the game](game-rules-in-scripts.md#3-a-table-of-the-game-r7-first-part) and [events of the whole game](game-rules-in-scripts.md#4-events-of-the-whole-game-r7-second-part). The shared, saved numbers exist already as world values, so there is no new store.
+**Plan:** [events of the whole game](game-rules-in-scripts.md#3-events-of-the-whole-game-r7). The shared, saved numbers exist already as world values, so there is no new store.
 **Done when** a project has lives, a level timer and "game over" with no Rust. **Size** L.
 
 ### R8 — a panel that a game can declare
@@ -277,7 +234,7 @@ WIRED" (`gram_reaper_fx`, `hylbert_haunted_field`, `spectral_perturbation_fx`). 
 (`game/ambition_content/src/yarn_vocabulary.rs`), so no other game has them. `kitchen_arena` uses save flags as a function call from
 dialogue. A 13th button needs `offer_actions`, and only tests call it.
 
-**Plan:** [its own commands, words and buttons](game-rules-in-scripts.md#6-its-own-commands-words-and-buttons-r11).
+**Plan:** [its own commands, words and buttons](game-rules-in-scripts.md#5-its-own-commands-words-and-buttons-r11).
 **Done when** `kitchen_arena` uses no save flag as a function call, and a project has a button of its own in the rebind page. **Size** M.
 
 ### R12 — less to copy between scripts
@@ -286,23 +243,17 @@ dialogue. A 13th button needs `offer_actions`, and only tests call it.
 library: `add_shipped_script` refuses each other one, and all 19 installs of the flagship use it.
 
 **Plan:** [less to write](game-rules-in-scripts.md#1-less-to-write-r12).
-**Done when** `switch_lab.rhai` (134 lines) is below 60 with the same checks. **Size** M.
+**Done when** `switch_lab.rhai` (112 lines; its barrier is an object template) is below 60 with the same checks. **Size** M.
 
 ### R13 — measure the cost of a script
 
 **Now.** The only numbers are for the development profile: 0.24 to 0.50 ms for each call.
 
-**Plan:** [what a call costs](game-rules-in-scripts.md#7-what-a-call-costs-r13). **Size** S. It needs a machine that can build.
+**Plan:** [what a call costs](game-rules-in-scripts.md#6-what-a-call-costs-r13). **Size** S. It needs a machine that can build.
 
 ---
 
 ## Lane C: composition
-
-### C2 — publish the sets that games order on
-
-**Now.** `scripts/measure/measure_foreign_system_ordering.py` reads 20 edges where one crate names a private system of another. `ambition_content` has the most: portal, art, labels and
-gate visuals. A rename inside a crate then breaks a game. Three of them already have a public set to use. For the others, publish a set at the meaning ("the art of an entity is
-applied"), not one set for each system. **Size** S.
 
 ### C3 — one shipped game on the public SDK
 
@@ -328,14 +279,6 @@ Sanic 246 to 120, Smash 478 to 247. Ambition goes around the facade 1,740 times.
 
 **Done when** Mary-O names no mirror. **Size** L.
 
-### C4 — objects and map nouns without Rust
-
-**Now (90%).** A placed object is one of six kinds (`PlacementSchema`: hazard, interactable, pickup, chest, breakable, portal). A game adds an LDtk noun with a Rust
-function (`LdtkEntityConverter`), so a project cannot. A script can create an object from parts at run time, but an author cannot name that object and place it. Godot has scenes for this, and Unity has prefabs.
-
-**Plan:** [object templates](object-templates.md). It is slice W3 of [reusable authored world composition](reusable-authored-world-composition.md#w3--expose-placement-and-reuse-through-existing-authoring-tools), which owns the identity rules.
-**Done when** a project places one template in two rooms with other parameters, and no Rust. **Size** L.
-
 ### C5 — which closed lists to open
 
 A closed list is not wrong. Open one only where a game needs a new member.
@@ -343,11 +286,11 @@ A closed list is not wrong. Open one only where a game needs a new member.
 | List | Verdict |
 | --- | --- |
 | Quest steps (6: talked, collected, defeated, cleared, flag, room) | **Open**: let a step state a condition line. 87 conditions exist already. S |
-| Placement kinds (6) | **Open** by templates: C4 |
+| Placement kinds (6) | Open: a [template](object-templates.md) of them needs no Rust |
 | Buttons (12) | **Open** by `input_actions`: R11 |
 | Animation rows (about 70) | **Open** for a clip that a move or a script names; keep the fixed names for the states that the engine selects: [clips by name](defaults-and-overrides.md#3-clips-by-name) |
 | Ability grants (32) | Leave. They are verbs of the movement kernel. A new verb is a technique (R3) |
-| Brain templates (11) | Leave. A script brain is the road (R4) |
+| Brain templates (11) | Leave. [A script brain](../../sdk/script-enemies.md) is the road |
 | Block kinds (8, about 280 uses) | Leave. Give a surface new data (a belt's speed, a sound, damage), not a new kind |
 | Particle kinds (8), engine sounds (12) | Leave. `particle_looks` and the `id` of a sound are open |
 
@@ -369,16 +312,16 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | Platformer movement, moving and curved ground, portals, local gravity | Ahead | |
 | Rollback, replay, headless play | Ahead | |
 | Navigation for bodies that jump | Ahead | |
-| Cameras with zones, split view | Ahead | R2 for a condition |
+| Cameras with zones, split view | Ahead | A zone with a condition |
 | "Why did this happen" and content checks | Ahead | |
 | Input, rebinding, save format | Equal; the save is not installed for others | G1 |
 | Script speed to edit; live reload | Equal; ahead in keeping state | R12, R13 |
 | Rules of a game in script | Behind | R5, R7, R8 |
-| Reusable placed objects | Behind | C4 |
+| Reusable placed objects | Level | – |
 | Shaders and effects as assets | Behind | R10 |
 | Asset import | Behind | G3 |
 | Tools to look inside your own game | Behind | G7 |
-| **Tile maps** | Absent | G2 |
+| **Tile maps** | Level: what LDtk paints is drawn, with walls, front layers and parallax | – |
 | **Export for a game of your own** | Linux only | G5 |
 | **Tutorial and starter** | Absent | G6 |
 | Localization | Absent; text has keys, there is no language switch | Later: a table of texts for each language, when a game wants one |

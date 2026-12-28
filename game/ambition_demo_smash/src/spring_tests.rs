@@ -34,7 +34,6 @@ fn app_on(road: Road) -> App {
     let mut app = App::new();
     app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
     app.add_message::<ActorActionMessage>();
-    app.add_message::<ambition_platformer2d::vfx::vfx::VfxInRoom>();
     app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
     app.add_plugins(ExtensionHostPlugin::new(Update))
         .init_resource::<ambition_platformer2d::time::SimTick>()
@@ -47,6 +46,7 @@ fn app_on(road: Road) -> App {
     ambition_platformer2d::combat::extension::special::install_for_specials(&mut app);
     ambition_platformer2d::abilities::extension::install_for_technique_execution(&mut app);
     ambition_platformer2d::abilities::extension::install_module_entities(&mut app);
+    ambition_platformer2d::abilities::feedback::install(&mut app);
     // A plate dropped this tick is ticked this tick, as in the game.
     app.configure_sets(
         Update,

@@ -44,6 +44,9 @@ pub struct CoverLook {
     pub progress_ink: [f32; 3],
     /// The line under it, about each thing that loads.
     pub detail_ink: [f32; 3],
+    /// How long the run-in's engine card holds before the title, if nobody
+    /// presses confirm.
+    pub engine_card_s: f32,
 }
 
 impl CoverLook {
@@ -61,6 +64,10 @@ impl CoverLook {
         .into_iter()
         .filter(|(_, colour)| colour.iter().any(|part| !(0.0..=1.0).contains(part)))
         .map(|(field, colour)| format!("`{field}` is {colour:?}; each part is from 0 to 1"))
+        .chain(
+            (!(self.engine_card_s.is_finite() && self.engine_card_s > 0.0))
+                .then(|| format!("`engine_card_s` is {}; it is finite and more than 0", self.engine_card_s)),
+        )
         .collect()
     }
 }

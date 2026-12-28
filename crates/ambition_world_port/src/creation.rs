@@ -120,8 +120,53 @@ impl Port for CreateObjectsPort {
 }
 ambition_extension_sdk::script_port!(CreateObjectsPort);
 
+/// Create the parts of an object template, with its scripts, in one checked
+/// batch: every part is built, or none is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CreateObject {
+    pub reply: ReplyTo,
+    pub template: String,
+    pub id: String,
+    pub at: [f32; 2],
+    pub params: ambition_extension_sdk::script::ScriptValue,
+    pub slots: Vec<(String, ambition_extension_sdk::ObjectRef)>,
+    pub flip_x: bool,
+}
+ambition_extension_sdk::port_record! {
+    CreateObject {
+        /// `object_created`, with a subject for each part by its name, or
+        /// `object_refused` with the reason.
+        reply: ReplyTo,
+        /// A row of the game's `object_templates`. Its parts can be an
+        /// `EnemySpawn` or a `BreakablePlatform`.
+        template: String,
+        /// The id of the object: `{id}` in the texts of the template.
+        id: String,
+        /// The upper left corner of its box in the caller's room, +Y down.
+        at: [f32; 2],
+        /// What differs from the defaults: `#{price: 5}`.
+        params: ambition_extension_sdk::script::ScriptValue = ambition_extension_sdk::script::ScriptValue::Unit,
+        /// What the slots of the template name, for its scripts.
+        slots: Vec<(String, ambition_extension_sdk::ObjectRef)> as ambition_extension_sdk::structure::TextMap<ambition_extension_sdk::ObjectRef> = Vec::new(),
+        flip_x: bool = false,
+    }
+}
+pub const CREATE_OBJECT_DOMAIN: &str = "world.create_object";
+pub struct CreateObjectPort;
+impl Port for CreateObjectPort {
+    const KEY: PortKey = PortKey::new("ambition.world.create_object", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = CreateObject;
+    fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {
+        Some(ambition_extension_sdk::action::ActionSubmission::encoded::<Self>(value, CREATE_OBJECT_DOMAIN, &value.reply))
+    }
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) { ambition_extension_sdk::structure::put(value, out); }
+    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> { ambition_extension_sdk::structure::read(reader) }
+}
+ambition_extension_sdk::script_port!(CreateObjectPort);
+
 /// Retire an object this caller created (`create_actors`, `create_breakables`,
-/// `create_objects`):
+/// `create_objects`, `create_object`):
 /// its owner takes it out of the world. Only the creator may: the object's
 /// provenance names the caller as its parent. The answer is terminal
 /// `creation_retired`, or a refusal (`unknown_object`, `not_your_creation`).

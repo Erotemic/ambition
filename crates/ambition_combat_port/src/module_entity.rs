@@ -21,7 +21,7 @@ use crate::{ContactBody, SpecialParam};
 ///   [`ModuleEntityTickPort`] with the selector `kind`. `half_extents` is
 ///   the size of the box that bodies touch (zero: a point, which no body
 ///   touches). `params` are the entity's authored values (a move's params,
-///   as [`crate::FighterSpecial`] gives them); the world keeps them on the
+///   as [`crate::MoveEffect`] gives them); the world keeps them on the
 ///   entity unchanged and gives them back at each tick.
 /// * **Owner** — `ambition_abilities::extension`.
 /// * **Scope** — the spawner: the body the invocation ran for. The entity
@@ -70,7 +70,7 @@ ambition_extension_sdk::port_record! {
         /// The contact box half size. Zero gives a point that no body touches.
         half_extents: [f32; 2] = [0.0, 0.0],
         /// The values the entity reads in `this.trigger.params` on each tick.
-        params: Vec<(String, SpecialParam)> as ambition_extension_sdk::structure::TextMap<SpecialParam> = Vec::new(),
+        params: Vec<(String, SpecialParam)> as crate::special::Params = Vec::new(),
     }
 }
 
@@ -155,7 +155,7 @@ ambition_extension_sdk::port_record! {
         /// entity's own live room, or `()` when there is none.
         nearest_enemy: Option<[f32; 2]>,
         /// The spawn's params, by name.
-        params: Vec<(String, SpecialParam)> as ambition_extension_sdk::structure::TextMap<SpecialParam>,
+        params: Vec<(String, SpecialParam)> as crate::special::Params,
         /// The hittable bodies whose box meets the entity's, any side, in
         /// identity order.
         touchers: Vec<ContactBody>,

@@ -16,7 +16,7 @@
 //! placed the mine.
 
 use ambition_combat_port::{
-    Blast, BlastPort, EndOwnedEntity, EndOwnedEntityPort, FighterSpecial, FighterSpecialPort, ModuleItemSpawn,
+    Blast, BlastPort, EndOwnedEntity, EndOwnedEntityPort, MoveEffect, MoveEffectPort, ModuleItemSpawn,
     OwnedEntitiesPort, OwnedEntity, SpawnModuleItemPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -44,7 +44,7 @@ pub fn module() -> ModuleDescriptor {
             ..EntryDescriptor::new(
                 PLACE_MINE,
                 TECHNIQUE_EXECUTION,
-                TriggerBinding { port: FighterSpecialPort::KEY, selector: PLACE_MINE.into() },
+                TriggerBinding { port: MoveEffectPort::KEY, selector: PLACE_MINE.into() },
                 press,
             )
         }],
@@ -64,7 +64,7 @@ pub enum Press {
 /// What a press does, given the press and the fighter's own entities. Every
 /// number is the move's, which admission checked
 /// (`check_place_mine_params`), so a missing one is a fault.
-pub fn press_of(special: &FighterSpecial, owned: &[OwnedEntity]) -> Result<Press, Fault> {
+pub fn press_of(special: &MoveEffect, owned: &[OwnedEntity]) -> Result<Press, Fault> {
     let number = |path: &'static str| special.need(path);
     if let Some(mine) = owned.iter().find(|entity| entity.kind == MINE) {
         if mine.age_s < number("arm_s")? {
@@ -96,7 +96,7 @@ pub fn press_of(special: &FighterSpecial, owned: &[OwnedEntity]) -> Result<Press
 }
 
 fn press(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let owned = inv.observe::<OwnedEntitiesPort>()?.entities.clone();
     match press_of(&special, &owned)? {
         Press::Place(spawn) => inv.submit::<SpawnModuleItemPort>(spawn),
@@ -113,7 +113,7 @@ mod tests {
     use super::*;
     use ambition_combat_port::SpecialParam;
 
-    fn special() -> FighterSpecial {
+    fn special() -> MoveEffect {
         let params = [
             ("arm_s", 0.5),
             ("damage", 9.0),
@@ -129,7 +129,7 @@ mod tests {
         .map(|(path, n)| (path.to_string(), SpecialParam::Number(n)))
         .chain(std::iter::once(("item_id".to_string(), SpecialParam::Text("polygon_mine".into()))))
         .collect();
-        FighterSpecial { position: [100.0, 20.0], facing: -1.0, params }
+        MoveEffect { position: [100.0, 20.0], facing: -1.0, params, ..Default::default() }
     }
 
     fn mine(age_s: f32) -> OwnedEntity {

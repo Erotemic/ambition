@@ -1,6 +1,6 @@
 # The rules of a game, in data and scripts
 
-**Status:** design, not started (2026-12-27). Read from the code; nothing was built. Items R2, R6, R7 and R11 to R13 of the
+**Status:** design (2026-12-27), read from the code. `asks` ([conditions in a script](../../sdk/script-conditions.md)) and [tables](../../sdk/script-tables.md) are built. Items R6, R7 and R11 to R13 of the
 [architecture review](architecture-review-2026-12-27.md). What a script can *do* in a phase is in [script ports](script-ports.md).
 
 ## The goal
@@ -41,6 +41,8 @@ fn lost_a_life() {
 | Numbers that all rooms share, that are saved and rewind | [World values](../../sdk/world-values.md): `set_world_value`, `add_world_count`, `world_values`, the trigger `world_value_changed`. A room that rewinds alone holds its write until the tick is final |
 | Private state of a module | [Script state](../../sdk/script-state.md): for a body, a room or the session |
 | 90 commands and 87 conditions | `story_command`; [the list](../../sdk/authored-operations.md) |
+| Ask one of the conditions | [`asks`](../../sdk/script-conditions.md) |
+| Read the game's own rows | [`tables`](../../sdk/script-tables.md). Mary-O's and Sanic's rule ports stay: their rows are prepared and checked in Rust, and a table would be a second place for the numbers |
 | "This was hit, broken, taken, activated" | [Reactive mechanisms](../../sdk/reactive-mechanisms.md) |
 
 **So the owner of a game's numbers is the world value.** The review asked for "a record for the session" and an owner in hosted play. The world domain is
@@ -48,7 +50,7 @@ that owner: see [consequences that leave a room](../../systems/hosted-multiplaye
 
 ## 1. Less to write (R12)
 
-**Now.** `switch_lab.rhai` has 134 lines for one lever and one barrier. 40 of them declare. `fn command` is copied in five scripts. A shipped script can import
+**Now.** `switch_lab.rhai` has 112 lines for one lever and one barrier. `fn command` is copied in five scripts. A shipped script can import
 only the engine's library, because `add_shipped_script` refuses each other name.
 
 - **`ambition/std.rhai`**, an engine library beside `boss_beats.rhai`: `script`, `on`, `method`, `command`, `reply`, `vec`, `near`, `timer`, `every`,
@@ -69,41 +71,12 @@ only the engine's library, because `add_shipped_script` refuses each other name.
 **Steps.** The library with `script`, `on`, `command` and the game's own libraries (**S**); `this.world`, `this.run`, `this.random` (**M**); the map kind (**S**); then
 `switch_lab` and `kitchen_arena` use them. **Done when** `switch_lab.rhai` has fewer than 60 lines and its tests pass unchanged.
 
-## 2. Ask a condition (R2)
+## 2. One condition line in more places
 
-`asks: #{ open: "world.switch_on a and world.day_phase night" }` in an entry gives `this.asks.open`.
+A script asks conditions. The same prepared line (`ambition_authored_logic::PreparedCondition`) is to give `CameraZone` a `when`, a row of `panels` a `when` and a slot of
+`hud` a `when`. **S** each, with the first customer of each.
 
-- **When the module is admitted,** `ConditionCatalog::prepare_line` prepares each line, as a lock wall does. A bad line refuses the module and
-  names the module, the entry, the ask and the word that is wrong.
-- **Before each call,** the host evaluates the prepared line in the caller's live room, at the read cut of the phase, with the subject as `@self` (a new name). The value is `true`,
-  `false` or `()`: the catalog has "no answer", for example for a boss that is not in this room.
-- Evaluate only when the entry runs. Two entries with the same line in one room and tick share one answer.
-- **Where:** `ambition_extension_host/src/exec.rs` builds the call's input. Add `asks` to `EntryDescriptor` in the SDK. For WASM and linked Rust it is one more record in the
-  wire form, so raise the revision of the wire form once for sections 2 and 3 together.
-- The same prepared line gives `CameraZone` a `when`, `panels` a row's `when` and `hud` a slot's `when`. Put the prepared type in one place.
-
-**Test:** a wrong word refuses the module; a flag that changes in a tick is seen on the next; a rewind gives the same answers. **S to M.** First customer:
-`barrow_wheelworks.rhai` stops reading a wall to learn a flag.
-
-## 3. A table of the game (R7, first part)
-
-```ron
-// data/tables/levels.ron, listed in the project as a `script_table`
-( shape: { "seconds": "u32", "name": "text 40", "boss": "opt text 40" },
-  rows:  { "level_1": ( seconds: 90, name: "The Pit" ), "level_2": ( seconds: 120, name: "Up", boss: Some("ogre") ) } )
-```
-
-- Schema `script_table`: a name, a shape in the kinds of script state, and rows by name. A field that the shape does not have, or a value of another
-  kind, is refused with the row's name.
-- An entry names it: `tables: ["levels"]`. `this.tables.levels.level_1.seconds` reads it. The host gives a **shared, read-only** value: do not copy the table for each
-  call. Rhai's `Dynamic::into_shared` with a read-only flag; for WASM, a host function `table(name, row)`.
-- Frozen with the content generation, part of its identity, and it follows a reload like other content.
-- A bound: 64 tables, 4,096 rows, 256 KiB for all.
-
-**Test:** a wrong kind, a missing table, and a reload that changes a number. **S to M.** First customers: Mary-O's and Sanic's three ports that only carry their numbers to
-their own modules; delete the ports.
-
-## 4. Events of the whole game (R7, second part)
+## 3. Events of the whole game (R7)
 
 | Event | Says | Runs at |
 | --- | --- | --- |
@@ -134,7 +107,7 @@ their own modules; delete the ports.
 **Test:** the game at the top of this page, as a fixture with no Rust: lose three lives, see `game_over`. The same game hosted with two players in two rooms: the count
 goes down once for each defeat, also when the guest's input is late.
 
-## 5. Numbers that an effect changes (R6)
+## 4. Numbers that an effect changes (R6)
 
 **Now.** `NumericAttribute` (`crates/ambition_platformer2d_core/src/effects.rs`) has six values. The four of the ground act on a surface-momentum body
 (`params_under`) and on an ordinary walker (`AxisLocomotion::apply_effects`, called by `step_body`). No script can grant one.
@@ -149,7 +122,7 @@ goes down once for each defeat, also when the guest's input is late.
 
 A custom movement kernel reads `body.speed_scale()`, which has the same product ([own movement kernel](own-movement-kernel.md)).
 
-## 6. Its own commands, words and buttons (R11)
+## 5. Its own commands, words and buttons (R11)
 
 - **Commands.** `commands: [#{ name: "arena.call", args: [#{name: "round", kind: "number"}], runs: "call_round", doc: "…" }]` in a module. The host publishes it in the
   `CommandCatalog` when the module is admitted. Then a door, a cutscene, a quest, a panel and dialogue can say `arena.call 3`. The function runs with the caller as its
@@ -166,9 +139,9 @@ A custom movement kernel reads `body.speed_scale()`, which has the same product 
   as a verb. `SemanticActionDef` uses `&'static str`: keep the strings with the interner. The button travels as `ControlButton::game(index)`, which has room for 16; give the
   indices in the order of the ids, and refuse the seventeenth by name. Two actions on one button in one context is a warning. **M.**
 
-## 7. What a call costs (R13)
+## 6. What a call costs (R13)
 
-The only numbers are of the development profile: 0.24 to 0.50 ms for each call. Before section 4 is used widely, measure in the release profile, on a machine that can
+The only numbers are of the development profile: 0.24 to 0.50 ms for each call. Before section 3 is used widely, measure in the release profile, on a machine that can
 build: 20 `actor_think` entries in one room, 600 ticks, time for each call and in all. State it here.
 
 If a call costs more than 0.05 ms, do these in order and measure after each: compile once and keep the scope with its constants; build `this` with only the fields that
@@ -176,7 +149,7 @@ the entry declares; share `trigger` and `observe` values instead of cloning them
 
 ## Order
 
-1, 2, 3, 4, 5, 6. Section 7 before 4 ships in a game of ours.
+1, 3, 4, 5; 2 with its customers. Section 6 before 3 ships in a game of ours.
 
 ## Done when
 

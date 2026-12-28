@@ -5,7 +5,7 @@
 use super::*;
 use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_characters::brain::ActorActionMessage;
-use ambition_combat_port::{FighterSpecialPort, HoldStatus, StatusClock, TimeScale};
+use ambition_combat_port::{MoveEffectPort, HoldStatus, StatusClock, TimeScale};
 use ambition_extension_host::ExtensionHostPlugin;
 use ambition_extension_sdk::{
     record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor,
@@ -31,7 +31,7 @@ record! {
 
 /// Hold the status for the special's `ticks`, starting the count again.
 fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let lasts = inv.trigger::<FighterSpecialPort>()?.number("ticks").unwrap_or(1.0) as u32;
+    let lasts = inv.trigger::<MoveEffectPort>()?.number("ticks").unwrap_or(1.0) as u32;
     Ticks { seen: 0, lasts }.store(inv)?;
     inv.submit::<HoldStatusPort>(HoldStatus { kind: STATUS.into(), held: true })
 }
@@ -57,7 +57,7 @@ record! {
 /// Say the special's `remaining` of the status `kind` (the fixture's own by
 /// default).
 fn clock(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let remaining = special.number("remaining").unwrap_or(f32::NAN);
     let kind = special.text("kind").unwrap_or(STATUS).to_owned();
     inv.submit::<StatusClockPort>(StatusClock { kind, remaining })
@@ -70,7 +70,7 @@ fn probe(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 }
 
 fn scale(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let scale = inv.trigger::<FighterSpecialPort>()?.number("scale").unwrap_or(1.0);
+    let scale = inv.trigger::<MoveEffectPort>()?.number("scale").unwrap_or(1.0);
     inv.submit::<TimeScalePort>(TimeScale { scale })
 }
 
@@ -85,6 +85,9 @@ fn app() -> App {
     let key = ModuleKey::new("test", "status");
     let entry = |name: &'static str, port, selector: &'static str, requests, after: Vec<String>, run| EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         key: name.into(),
         phase: TECHNIQUE_EXECUTION,
         trigger: TriggerBinding { port, selector: selector.into() },
@@ -105,10 +108,10 @@ fn app() -> App {
         entries: vec![
             entry("tick", StatusTickPort::KEY, STATUS, vec![HoldStatusPort::KEY], vec![], tick),
             // After the tick: a press on a tick the status ends holds it again.
-            entry("hold", FighterSpecialPort::KEY, HOLD, vec![HoldStatusPort::KEY], vec![tick_path], hold),
-            entry("scale", FighterSpecialPort::KEY, SCALE, vec![TimeScalePort::KEY], vec![], scale),
-            entry("clock", FighterSpecialPort::KEY, CLOCK, vec![StatusClockPort::KEY], vec![], clock),
-            entry("probe", FighterSpecialPort::KEY, PROBE, vec![], vec![], probe),
+            entry("hold", MoveEffectPort::KEY, HOLD, vec![HoldStatusPort::KEY], vec![tick_path], hold),
+            entry("scale", MoveEffectPort::KEY, SCALE, vec![TimeScalePort::KEY], vec![], scale),
+            entry("clock", MoveEffectPort::KEY, CLOCK, vec![StatusClockPort::KEY], vec![], clock),
+            entry("probe", MoveEffectPort::KEY, PROBE, vec![], vec![], probe),
         ],
     });
     app.finish();

@@ -192,6 +192,44 @@ pub enum EntryCode {
     Loaded { index: u32 },
 }
 
+/// A parameter that a move states for this entry
+/// (`params: ({ "reach": 140.0 })`). Content admission checks each move
+/// against it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ParamSpec {
+    pub name: Name,
+    /// `bool`, `f32`, `vec2` or a text.
+    pub kind: crate::FieldKind,
+    /// The value when a move leaves it out. `None`: each move states it.
+    pub initial: Option<crate::Value>,
+}
+
+impl ParamSpec {
+    /// `Err` says why no move can state this parameter.
+    pub fn validate(&self) -> Result<(), String> {
+        if !matches!(self.kind, crate::FieldKind::Bool | crate::FieldKind::F32 | crate::FieldKind::Vec2 | crate::FieldKind::Text { .. }) {
+            return Err(format!("the parameter `{}` is not a bool, f32, vec2 or text", self.name));
+        }
+        match &self.initial {
+            Some(value) => value.conforms(&self.kind, 0).map_err(|error| format!("the parameter `{}`: {error}", self.name)),
+            None => Ok(()),
+        }
+    }
+
+    fn put(&self, out: &mut Vec<u8>) {
+        crate::wire::put_str(out, &self.name);
+        self.kind.put(out);
+        crate::wire::put_opt(out, self.initial.as_ref(), |out, value| value.put_wire(out));
+    }
+
+    fn read(r: &mut crate::wire::WireReader<'_>) -> Result<Self, crate::wire::WireError> {
+        let name = r.str()?.to_owned().into();
+        let kind = crate::FieldKind::read(r)?;
+        let initial = r.opt(|r| crate::Value::read_wire(&kind, r))?;
+        Ok(Self { name, kind, initial })
+    }
+}
+
 /// One entry point of a module.
 #[derive(Clone, Debug)]
 pub struct EntryDescriptor {
@@ -201,6 +239,13 @@ pub struct EntryDescriptor {
     pub trigger: TriggerBinding,
     /// Observation ports the entry reads.
     pub reads: Vec<PortKey>,
+    /// Conditions that the host answers before each call.
+    pub asks: Vec<crate::AskSpec>,
+    /// Tables of the game that the entry reads, by name.
+    pub tables: Vec<Name>,
+    /// What a move states for this entry: legal on a trigger whose value has
+    /// authored params (`move_effect`, `struck`).
+    pub params: Vec<ParamSpec>,
     /// Schemas whose records the entry may read and write.
     pub writes: Vec<SchemaKey>,
     /// Request ports the entry submits to.
@@ -229,6 +274,9 @@ impl EntryDescriptor {
             requests: Vec::new(),
             after: Vec::new(),
             replies: Vec::new(),
+            asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             limits: Limits::default(),
             on_idle: IdlePolicy::default(),
             run: EntryCode::Native(run),
@@ -322,6 +370,16 @@ impl ModuleDescriptor {
             }
             d.u32(entry.replies.len() as u32);
             for reply in &entry.replies { d.str(reply); }
+            d.u32(entry.asks.len() as u32);
+            for ask in &entry.asks { d.str(&ask.name).str(&ask.line); }
+            d.u32(entry.tables.len() as u32);
+            for table in &entry.tables { d.str(table); }
+            d.u32(entry.params.len() as u32);
+            for param in &entry.params {
+                let mut bytes = Vec::new();
+                param.put(&mut bytes);
+                d.bytes(&bytes);
+            }
             d.u32(entry.limits.max_requests);
             match &entry.on_idle {
                 IdlePolicy::Invoke => {
@@ -378,6 +436,11 @@ impl ModuleDescriptor {
             }
             put_u32(out, entry.replies.len() as u32);
             for reply in &entry.replies { put_str(out, reply); }
+            crate::AskSpec::put_list(&entry.asks, out);
+            put_u32(out, entry.tables.len() as u32);
+            for table in &entry.tables { put_str(out, table); }
+            put_u32(out, entry.params.len() as u32);
+            for param in &entry.params { param.put(out); }
             put_u32(out, entry.limits.max_requests);
             match &entry.on_idle {
                 IdlePolicy::Invoke => put_u8(out, 0),
@@ -431,6 +494,11 @@ impl ModuleDescriptor {
             let m = r.read_len()?;
             let replies = (0..m).map(|_| r.str().map(|s| Name::from(s.to_owned())))
                 .collect::<Result<_, _>>()?;
+            let asks = crate::AskSpec::read_list(r)?;
+            let m = r.read_len()?;
+            let tables = (0..m).map(|_| r.str().map(|s| Name::from(s.to_owned()))).collect::<Result<_, _>>()?;
+            let m = r.read_len()?;
+            let params = (0..m).map(|_| ParamSpec::read(r)).collect::<Result<_, _>>()?;
             let limits = Limits {
                 max_requests: r.u32()?,
             };
@@ -453,6 +521,9 @@ impl ModuleDescriptor {
                 requests,
                 after,
                 replies,
+                asks,
+                tables,
+                params,
                 limits,
                 on_idle,
                 run: EntryCode::Loaded {

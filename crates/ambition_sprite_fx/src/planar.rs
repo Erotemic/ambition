@@ -25,6 +25,13 @@ pub struct PreparedPlanarMesh<M: Asset> {
     pub material: Handle<M>,
 }
 
+/// A material need not be `Clone`: a view's copy of a surface has its handle.
+impl<M: Asset> Clone for PreparedPlanarMesh<M> {
+    fn clone(&self) -> Self {
+        Self { mesh: self.mesh.clone(), material: self.material.clone() }
+    }
+}
+
 #[derive(Resource)]
 struct Installed<M: Material2d>(PhantomData<M>);
 

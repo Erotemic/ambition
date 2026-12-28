@@ -21,6 +21,7 @@ collections:
       absurd_general: "Lineage keepsake (lineage_variants.yaml): the box-coat General of an earlier era; npc_general now draws from the Gate Authority uniform target, and this sheet stays for lineage review."
       mechanical_bull_transform: "Transformation study. The playable bull and minotaur sheets supply the change clips."
       train_robber_transform: "Transformation study. The playable locomotive and robot sheets supply the change clips."
+      starter_tileset: "For the first map of a new game (`ambition_ldtk_tools world starter`). No room of this game uses it."
       robot_heavy: "A multi-variant rig (bastion, arsenal, ...); the bare name is not a character. Its variants ship as catalog entries once the publisher installs them (see `npc_robot_heavy` in character_catalog.ron)."
 
 # Form pairs that use the same textures. The first form owns the bundle.

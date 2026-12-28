@@ -32,6 +32,11 @@ bench = false
 # default build stays headless-lean, and `--features visible` adds the render
 # chain, the basic shell presentation, and the standard host input path.
 [[bin]]
+name = "outlander_picture"
+path = "src/bin/picture.rs"
+required-features = ["picture"]
+
+[[bin]]
 name = "outlander_visible"
 path = "src/bin/visible.rs"
 required-features = ["visible"]
@@ -40,6 +45,8 @@ bench = false
 
 [features]
 default = []
+# A picture of the game with no window (`outlander_picture`).
+picture = ["visible", "ambition_platformer2d/capture"]
 visible = [
     "dep:ambition_standard_game",
     "ambition_platformer2d/desktop_platform",
@@ -61,6 +68,9 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-f
     # Rollback is now an explicit backend capability rather than an unconditional
     # cost of naming the facade, so this consumer must ask for what it uses.
     "rollback",
+    # One of its rooms is a map file that is drawn in LDtk.
+    "ldtk",
+    "content_pack",
 ] }
 bevy = { version = "0.19.1", default-features = false }
 # The keys, the pad and the settings pages that Outlander does not state.

@@ -2,7 +2,7 @@
 //! surfaces (`data/host_text.ron`): the cover while the first frame is
 //! prepared, and the pause menu's own words (each setting's label and
 //! description are the settings' own).
-//! And the title screen's look (`data/title_look.ron`, `title_screen::TitleLook`),
+//! And the title screen's look (`data/title_look.ron`, `ambition_platformer2d::title_screen::TitleLook`),
 //! the start cover's colours (`data/cover_look.ron`, `startup_loading::CoverLook`)
 //! and the pause menu's colours (`data/menu_look.ron`, `menu::model::MenuLook`).
 //!
@@ -24,7 +24,7 @@ pub static HOST_PACK: EmbeddedPack = ambition_platformer2d::content_pack! {
     root: "assets/host",
     schemas: [
         host_text_schema,
-        super::title_screen::title_look_schema,
+        ambition_platformer2d::title_screen::title_look_schema,
         super::startup_loading::cover_look_schema,
         crate::menu::model::menu_look_schema,
     ],
@@ -124,6 +124,14 @@ pub fn host_text_schema() -> SchemaRegistration {
         "ambition_app",
         "The words of the host's own surfaces: the run-in's engine card, the start cover and the pause menu's own rows.",
     )
+}
+
+/// The title screen's look, as the host's pack states it.
+pub fn title_look() -> ambition_platformer2d::title_screen::TitleLook {
+    use ambition_platformer2d::title_screen::{TitleLook, TITLE_LOOK_SCHEMA};
+    ambition_platformer2d::content::lowered_rules::<TitleLook>(&HOST_PACK.prepared(), TITLE_LOOK_SCHEMA)
+        .expect("the host's pack states the title look (`data/title_look.ron`)")
+        .clone()
 }
 
 /// The host's lines, as its pack states them.

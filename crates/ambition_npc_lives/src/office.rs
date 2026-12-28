@@ -18,6 +18,7 @@ use ambition_authored_logic::{
 use ambition_characters::equipment::{EquipmentRow, WornEquipment};
 use ambition_combat::held_items::HeldItem;
 use ambition_persistence::save_data::{DurableSection, SectionRead};
+use ambition_platformer2d_actor::body::attention::{AttentionClaims, AttentionSource};
 use ambition_platformer2d_actor::body::journey::{placements_of, place_feet, Journeys};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{live_room_of, session_world_component};
@@ -228,7 +229,6 @@ impl Turn<'_> {
                 if elapsed < HAND_TO_HAND && !(giver.available && taker.available) {
                     return self.give_up(tenure);
                 }
-                self.face_each_other(world, &giver, &taker);
                 if let Some((voice, text)) = self.office.lines.get(usize::from(said)).filter(|_| elapsed >= f64::from(said) * LINE_SECONDS) {
                     let speaker = if *voice == OfficeVoice::Giver { giver.body } else { taker.body };
                     say(world, speaker, text);
@@ -259,14 +259,21 @@ impl Turn<'_> {
             tenure.homeward = None;
         }
     }
+}
 
-    fn face_each_other(&self, world: &mut World, giver: &Traveler, taker: &Traveler) {
-        let (Some(a), Some(b)) = (giver.body, taker.body) else { return };
-        let way = if taker.feet.x >= giver.feet.x { 1.0 } else { -1.0 };
-        for (body, facing) in [(a, way), (b, -way)] {
-            if world.get::<ae::BodyKinematics>(body).is_some_and(|kin| kin.facing != facing) {
-                world.get_mut::<ae::BodyKinematics>(body).unwrap().facing = facing;
-            }
+/// The two who hand an office over look at each other, whoever else is near.
+pub(crate) fn attend_the_handing_over(
+    ledger: Option<Res<LifeLedger>>,
+    bodies: Query<(Entity, &SimId, &ae::BodyKinematics)>,
+    mut claims: ResMut<AttentionClaims>,
+) {
+    let Some(ledger) = ledger else { return };
+    for tenure in ledger.offices.0.values() {
+        let Phase::Handing { to, .. } = &tenure.phase else { continue };
+        let find = |seat: &str| tenure.body(seat).and_then(|id| bodies.iter().find(|(_, other, _)| **other == id));
+        if let (Some((giver, _, from)), Some((taker, _, at))) = (find(&tenure.holder), find(to)) {
+            claims.claim(giver, taker, at.pos, AttentionSource::Scene);
+            claims.claim(taker, giver, from.pos, AttentionSource::Scene);
         }
     }
 }

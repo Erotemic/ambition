@@ -35,7 +35,9 @@ builds native room destructibles with collision, art, and optional respawn. Scri
 cancellation, and rollback delivery. [Inventory exchanges](inventory-exchanges.md)
 apply exact item and wallet changes through the native owner.
 [Held items](held-items.md) are one row of data each: a sword, a gun, a lantern.
+[Object templates](object-templates.md) name a group of placed things (a gate and its lever), which a map places as one thing.
 [Game look](game-look.md) is one file for the camera, the room changes and the words of a game.
+[The colours of menus and boxes](ui-theme.md) are another.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.
 [Contact consumption](contact-consumption.md) commits a contacted destructible
@@ -47,7 +49,10 @@ provide native physical contacts, geometry identities, and responses for any con
 remains open. [Projectile ownership](projectile-ownership.md) explains native
 credit, reflection, and script-authored parry windows.
 [World values](world-values.md) are named state the save keeps and every room reads,
-written only through the confirmed world road. [Projectile outcomes](projectile-outcomes.md) report native creation,
+written only through the confirmed world road. [Conditions in a script](script-conditions.md)
+are the questions of a lock wall or a quest, asked by an entry.
+[Tables of a game](script-tables.md) are its own rows of numbers and words. [A move calls a script](script-moves.md) with the numbers that its file states.
+[An enemy with a script for a brain](script-enemies.md) presses buttons and sees walls and gaps. [Projectile outcomes](projectile-outcomes.md) report native creation,
 interception, clash spending, and retirement through bounded observer queues.
 
 ## Before any of that: your `Cargo.toml`
@@ -112,36 +117,48 @@ not satisfy that.
 use ambition_platformer2d::app::prelude::*;
 
 fn main() {
-    PlatformerApp::windowed("My Game")
-        .mount(ambition_standard_game::StandardGame) // keys, pad, settings pages
+    PlatformerApp::for_game()                         // the title is your game's
+        .mount(ambition_standard_game::StandardGame) // keys, pad, sounds, a tune, settings pages
         .mount(MyModule::default())
         .run();
 }
 ```
 
-`ambition_standard_game::run("My Game", MyModule::default())` is the same in one
+`ambition_standard_game::run(MyModule::default())` is the same in one
 line. `StandardGame` gives what a game does not state. To state the keys
 yourself, call `module.controls(..)`; a game with its own input says
 `module.no_controls()`. A window with none of the three is refused.
 
-Your module's `define` needs at least this much, and the last two are not
-optional in practice:
+Your module's `define` needs at least this much:
 
 ```rust
 fn define(&self, module: &mut ModuleDraft) {
     module
-        .experience("my_game")
-        .launcher_route("my_game/menu")
-        .gameplay_route("my_game/play")
+        .game(GameDescription::new("my_game", "My Game"))
         .characters(MY_ROSTER_RON)   // or `.no_characters()`
-        .no_audio()                  // or register a real audio fragment
-        .playable("My Game", "…", "my_hero", "my_room", vec![my_room()]);
+        .rooms([my_room()]);
 }
 ```
 
-⚠ **`playable()` is what registers the gameplay route**, and **`no_audio()` is
-not cosmetic** — preparation refuses an experience that declares neither audio
-nor silence, and the host then sits in `Activating` until it is refused.
+With one room and one character, or one with the tag `player`, the game starts
+with them. Otherwise say `.start("my_room", "my_hero")` on the description.
+Doors join the rooms:
+
+```rust
+.rooms([cave(), exit()])
+.links([RoomLink::both_ways(("cave", "east"), ("exit", "west"))]) // (room, loading zone)
+```
+
+Rooms drawn in LDtk come with `.world(content_text!("assets/worlds/cave.ldtk"))`,
+and their loading zones are the doors ([how to draw one](../recipes/ldtk-authoring.md)).
+`GameDescription::start_with("lantern", 1)` puts an item in the first bag.
+
+`GameDescription::assets(folder)` names the folder of the game's own files, which
+a path then reads as `game://…`. A start room, a character or a door that does
+not exist is refused when the app is built, with the names that do.
+
+⚠ Without `StandardGame`, a game states its sound: `sounds(..)`, `music(..)` or
+`no_audio()`. A session of a game with none of them is refused.
 
 ⚠ **Check that it started.** Composing successfully is not the same as reaching
 a running host:
@@ -166,8 +183,14 @@ there either.
 windowed face still composes and runs:
 
 ```rust
-PlatformerApp::windowed("My Game").without_gpu().build()
+PlatformerApp::for_game().mount(MyModule::default()).without_gpu().build()
 ```
+
+A window opens on the title screen: the game's name, Play, Settings and Exit,
+over the backdrop of the first room when it names one. `opens_in_the_room()` on
+the description leaves it out. Insert a `title_screen::TitleLook` to change how it
+looks. Every other face opens in the room, and `start_at_launcher()` asks for the
+title there.
 
 A bare `run()` there panics inside `bevy_winit`, and the message depends on
 which flavour of "no display" you have — neither mentions Ambition:
@@ -200,7 +223,7 @@ minimizing a game's closure. Useful features include:
 | `input` | the standard host input path |
 | `basic_shell_presentation` | the minimal shell's own frames |
 | `desktop_platform` / `web_platform` / `android_platform` | target selection |
-| `audio` | sound (you still declare `no_audio()` if you author none) |
+| `audio` | sound. `StandardGame` selects it. Without `StandardGame`, a game with no sound says `no_audio()` |
 | `dialogue` | conversations with bodies and the dialogue box (`ambition_conversation`, `ambition_dialog`); without it Interact still works switches |
 
 `ambition_platformer2d::app::prelude` re-exports `PlatformerApp`, `GameModule`,

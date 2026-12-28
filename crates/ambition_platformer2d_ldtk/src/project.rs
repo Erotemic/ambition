@@ -19,6 +19,9 @@ pub struct LdtkProject {
     /// Read by [`Self::resolve_paint`], which drops them.
     #[serde(default)]
     pub defs: LdtkDefs,
+    /// What [`Self::place_objects`] found.
+    #[serde(skip)]
+    pub objects: super::objects::PlacedObjects,
 }
 
 /// Bevy resource wrapper so other systems (encounter loader) can read

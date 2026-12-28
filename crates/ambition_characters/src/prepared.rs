@@ -1294,6 +1294,8 @@ pub struct PreparedCharacterDefinition {
     /// The row of its sheet a body of this character draws at rest when no
     /// other system pins one (the catalog row's `rest_row`).
     pub rest_row: Option<String>,
+    /// Whether a talk turns a standing body of it (the catalog row's `in_talk`).
+    pub in_talk: crate::actor::character_catalog::InTalk,
     /// The character this one is a look of (the catalog row's `form_of`).
     pub form_of: Option<String>,
     pub portrait: Option<String>,
@@ -2385,6 +2387,7 @@ fn finalize_character(
         petting: catalog_row.and_then(|row| row.petting.clone()),
         voice,
         rest_row: catalog_row.and_then(|row| row.rest_row.clone()),
+        in_talk: catalog_row.map(|row| row.in_talk).unwrap_or_default(),
         form_of: catalog_row.and_then(|row| row.form_of.clone()),
         portrait,
         body,

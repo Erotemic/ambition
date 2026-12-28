@@ -342,7 +342,7 @@ pub fn break_monitor_boxes(
                     // resolves them over the authored params and spends the
                     // interval, so a second pair only restarts the clock. The super
                     // form authors its own speed, so it takes no shoes.
-                    if !is_empowered_runner(worn.id()) && matches!(model, ae::MotionModel::SurfaceMomentum(_)) {
+                    if !is_empowered_runner(worn.id()) && model.momentum().is_some() {
                         effects.grant(SPEED_SHOES, &[
                             (ae::NumericAttribute::TopSpeed, ae::NumericOp::Mul(shoes.top_speed_factor)),
                             (ae::NumericAttribute::GroundAccel, ae::NumericOp::Mul(shoes.accel_factor)),

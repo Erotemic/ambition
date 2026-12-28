@@ -1,0 +1,10 @@
+// The music of a game that states none: plain, quiet, and 23 seconds long.
+// `C4` is one beat, `C4:2` is two, `-` is a rest, and `|` ends a bar.
+(
+    bpm: 84.0,
+    beats_per_bar: 4,
+    voices: [
+        (wave: Triangle, volume: 0.22, notes: "C3:4 | A2:4 | F2:4 | G2:4 | C3:4 | A2:4 | F2:2 G2:2 | C3:4"),
+        (wave: Sine, volume: 0.16, notes: "E4 G4 C5:2 | A4:3 G4 | F4 A4 G4:2 | D4:3 - | E4 G4 C5:2 | D5 C5 A4:2 | A4 F4 G4 D4 | C4:3 -"),
+    ],
+)

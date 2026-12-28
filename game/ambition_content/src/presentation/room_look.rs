@@ -63,13 +63,13 @@ use ambition_persistence::save::AmbitionGameSave;
 use ambition_persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, LoadingZoneActivation, RoomSpec};
 use ambition_render::rendering::label_layout::{
-    layout_world_labels, StaticWorldLabel,
+    StaticWorldLabel,
     WorldLabel, WorldLabelStyle,
 };
 use ambition_render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_render::rendering::terrain_skin::{TerrainSkinMesh, SKIN_CHUNK};
 use ambition_render::rendering::{
-    apply_entity_art, present_live_room_visuals, BackdropSelectionSet, BlockVisual, EntityArt,
+    BackdropSelectionSet, BlockVisual, EntityArt, EntityArtApplied, RoomVisualsPresented,
     LoadingZoneVisual, ParallaxLayerPlacementSet, ParallaxPanel, ParallaxPresentationSet, PresentedRoomParallax,
     RoomVisual, DOOR_SPRITE_ASPECT,
 };
@@ -977,7 +977,7 @@ pub fn install(app: &mut App) {
                 // colours back.
                 ink_labels_on_the_clean_side
                     .after(ambition_render::rendering::WorldLabelCopySet)
-                    .before(layout_world_labels),
+                    .before(ambition_render::rendering::WorldLabelPlacementSet),
             )
                 .chain()
                 .run_if(resource_exists::<Assets<RoomStateMaterial>>),
@@ -1014,8 +1014,8 @@ where
             .in_set(RoomLookSet)
             // The first door frame must use the room's art. Flush the
             // spawn before selecting it, then flush EntityArt before bind.
-            .after(present_live_room_visuals)
-            .before(apply_entity_art)
+            .after(RoomVisualsPresented)
+            .before(EntityArtApplied)
             .run_if(resource_exists::<Assets<M>>),
     );
 }

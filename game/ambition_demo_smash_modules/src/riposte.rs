@@ -9,7 +9,7 @@
 //! admission checked them (`check_riposte_strike_params`), so a missing one is
 //! a fault and not a cut that does nothing.
 
-use ambition_combat_port::{BodyStrike, BodyStrikePort, FighterSpecial, FighterSpecialPort};
+use ambition_combat_port::{BodyStrike, BodyStrikePort, MoveEffect, MoveEffectPort};
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
     ModuleDescriptor, Port, TriggerBinding,
@@ -28,7 +28,7 @@ pub fn module() -> ModuleDescriptor {
             ..EntryDescriptor::new(
                 RIPOSTE_STRIKE,
                 TECHNIQUE_EXECUTION,
-                TriggerBinding { port: FighterSpecialPort::KEY, selector: RIPOSTE_STRIKE.into() },
+                TriggerBinding { port: MoveEffectPort::KEY, selector: RIPOSTE_STRIKE.into() },
                 cut,
             )
         }],
@@ -37,7 +37,7 @@ pub fn module() -> ModuleDescriptor {
 }
 
 /// The cut a riposte's params ask for.
-pub fn cut_of(special: &FighterSpecial) -> Result<BodyStrike, Fault> {
+pub fn cut_of(special: &MoveEffect) -> Result<BodyStrike, Fault> {
     let number = |path: &'static str| special.need(path);
     Ok(BodyStrike {
         forward: [number("reach")?, 0.0],
@@ -51,7 +51,7 @@ pub fn cut_of(special: &FighterSpecial) -> Result<BodyStrike, Fault> {
 }
 
 fn cut(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let strike = cut_of(&special)?;
     inv.submit::<BodyStrikePort>(strike)
 }
@@ -61,11 +61,12 @@ mod tests {
     use super::*;
     use ambition_combat_port::SpecialParam;
 
-    fn special(params: &[(&str, SpecialParam)]) -> FighterSpecial {
-        FighterSpecial {
+    fn special(params: &[(&str, SpecialParam)]) -> MoveEffect {
+        MoveEffect {
             position: [0.0, 0.0],
             facing: 1.0,
             params: params.iter().map(|(path, value)| (path.to_string(), value.clone())).collect(),
+            ..Default::default()
         }
     }
 

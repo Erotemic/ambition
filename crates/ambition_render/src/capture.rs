@@ -11,6 +11,7 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, T
 use bevy::render::view::Msaa;
 
 use ambition_platformer2d_shared_tangle::camera_layers::{FrontHudCamera, MainCamera};
+use ambition_platformer2d_shared_tangle::gameplay_presentation::HeadlessDisplaySurface;
 
 /// Use Medium for captures to give visual comparisons a common baseline.
 pub const DEFAULT_CAPTURE_QUALITY_PROFILE: &str = "medium";
@@ -87,13 +88,19 @@ impl CaptureProgress {
     }
 }
 
-/// Build the offscreen texture. Camera adoption is a separate step and may
-/// happen after cameras are created.
+/// Build the offscreen texture, and tell the layout its size: a view that does
+/// not know it is resolved for another screen, and shows another part of the
+/// room. Camera adoption is a separate step and may happen after cameras are
+/// created.
 pub fn setup_capture_target(
     mut commands: Commands,
     settings: Res<CaptureSettings>,
+    surface: Option<Res<HeadlessDisplaySurface>>,
     mut images: ResMut<Assets<Image>>,
 ) {
+    if surface.is_none() {
+        commands.insert_resource(HeadlessDisplaySurface(settings.size.max(UVec2::ONE).as_vec2()));
+    }
     if let Some(parent) = settings
         .output
         .parent()

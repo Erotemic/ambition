@@ -11,6 +11,7 @@ pub mod debug_label;
 pub mod light_source;
 pub mod geometry_observers;
 pub mod navigation;
+pub mod object_templates;
 pub mod placements;
 pub mod platforms;
 pub mod rest_points;
@@ -69,3 +70,4 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for WorldDomain {
 pub mod scoped_rules;
 pub mod governing_rules;
 pub mod game_look;
+pub mod ui_theme;

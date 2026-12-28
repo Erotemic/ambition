@@ -41,6 +41,7 @@ fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
         switch_commands: Vec::new(),
         cutscene_triggers: Vec::new(),
         paint: Default::default(),
+        object_scripts: Vec::new(),
     }
 }
 

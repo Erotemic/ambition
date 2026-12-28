@@ -67,7 +67,7 @@ fn back_in_the_evening_each_scientist_is_where_the_schedule_says() {
     assert!(body(&mut sim, NIKOBOLT).is_none(), "after six Nikobolt is still in the lab");
     let (coulomba, at) = life_of(&mut sim, COULOMBA);
     println!("Coulomba at x {} (the bench at {WORKBENCH_X}): {:?}", at.x, coulomba.facts);
-    assert_eq!(coulomba.facts.get("at"), Some(&Value::Sym("lab".into())), "before eight Coulomba is not at the lab");
+    assert_eq!(coulomba.facts.get("at_lab"), Some(&Value::Bool(true)), "before eight Coulomba is not at the lab");
     assert_eq!(coulomba.facts.get("ate"), Some(&Value::Bool(true)), "her lunch at one did not happen while she was away");
     assert!(experiments(&coulomba) >= 1, "a working day away did no experiment");
     assert!((at.x - WORKBENCH_X).abs() < 64.0, "at work, Coulomba stands at x {} and not at the bench", at.x);
@@ -76,7 +76,17 @@ fn back_in_the_evening_each_scientist_is_where_the_schedule_says() {
     sim.step_n(base(), 60);
     let (nikobolt, at) = life_of(&mut sim, NIKOBOLT);
     println!("Nikobolt at {at:?}: {:?}", nikobolt.facts);
-    assert_eq!(nikobolt.facts.get("at"), Some(&Value::Sym("home".into())), "after six Nikobolt has not gone home");
+    assert_eq!(nikobolt.facts.get("at_home"), Some(&Value::Bool(true)), "after six Nikobolt has not gone home");
+
+    // The next morning nobody sees him walk to work.
+    assert_eq!(cross_to(&mut sim, QUAD), QUAD);
+    set_the_clock(&mut sim, 7.9);
+    sim.step_n(base(), 30);
+    set_the_clock(&mut sim, 8.1);
+    sim.step_n(base(), 600);
+    assert_eq!(cross_to(&mut sim, LAB), LAB);
+    sim.step_n(base(), 60);
+    assert!(body(&mut sim, NIKOBOLT).is_some(), "at eight Nikobolt is not back in the lab");
 }
 
 fn experiments(life: &Life) -> i64 {

@@ -21,6 +21,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from ambition_ldtk_tools.ldtk.auto_tiles import bake_painted_layers
+from ambition_ldtk_tools.ldtk.paint_tags import EDITOR_ONLY
 from ambition_ldtk_tools.ldtk.issues import Issue, format_issue_lines, has_errors
 from ambition_ldtk_tools.validate_rules.authoring_hygiene import authoring_hygiene_issues
 from ambition_ldtk_tools.validate_rules.entity_contract import (
@@ -662,6 +664,7 @@ def normalize_project_for_editor(project):
     changes = []
     changes.extend(normalize_definitions_for_editor(project))
     changes.extend(sync_instance_definition_uids(project))
+    changes.extend(f"wrote the auto tiles of {name}" for name in bake_painted_layers(project))
     world_coord_count = normalize_entity_world_coordinates(project)
     if world_coord_count:
         changes.append(
@@ -1492,11 +1495,12 @@ def validate_project(
             # test comes to the part by the level's name.
             continue
         if (area, zone_id) not in arrived_through and area not in templates:
-            errors.append(
+            # A warning: a game can join the zone in code (`ModuleDraft::links`).
+            warnings.append(
                 f"LoadingZone {zone_id!r} in {source_level!r} names no target and "
                 "nothing arrives through it; give it a target_room/target_zone, "
-                "point a zone at it, or begin its id with way_out_ if only a "
-                "scene sends bodies out there"
+                "point a zone at it, join it in the game's `links(..)`, or begin "
+                "its id with way_out_ if only a scene sends bodies out there"
             )
 
     for area, level_names in levels_by_area.items():
@@ -1505,6 +1509,8 @@ def validate_project(
             errors.append(
                 f"active area {area!r} has {count} PlayerStart entities across {level_names}; expected exactly 1"
             )
+
+    warnings.extend(missing_pictures(project, path))
 
     if include_authoring_hygiene:
         _check_intro_authoring_hygiene(project, warnings)
@@ -1530,6 +1536,26 @@ def validate_project(
 
     return errors, warnings
 
+
+
+def missing_pictures(project: dict, path: Path) -> list[str]:
+    """The painted layers whose tileset has no file: the game draws its default
+    look there, and a package refuses the map."""
+    tilesets = {tileset.get("uid"): tileset for tileset in project.get("defs", {}).get("tilesets") or []}
+    drawn = {
+        layer.get("uid") for layer in project.get("defs", {}).get("layers") or []
+        if EDITOR_ONLY not in (layer.get("uiFilterTags") or [])
+    }
+    used: dict[int, str] = {}
+    for level in project.get("levels") or []:
+        for instance in level.get("layerInstances") or []:
+            if instance.get("layerDefUid") in drawn and (instance.get("gridTiles") or instance.get("autoLayerTiles")):
+                used.setdefault(instance.get("__tilesetDefUid"), instance.get("__identifier"))
+    return [
+        f"layer {layer!r} paints with {picture}, and {path.parent / picture} does not exist"
+        for uid, layer in used.items()
+        if (picture := (tilesets.get(uid) or {}).get("relPath")) and not (path.parent / picture).is_file()
+    ]
 
 
 def _check_intro_authoring_hygiene(project, warnings):

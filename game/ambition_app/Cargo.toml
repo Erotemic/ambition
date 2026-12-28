@@ -90,6 +90,7 @@ visible = [
     "bevy_ui_menu",
     "kaleidoscope_menu",
     "shell_settings_pages",
+    "title_screen",
 ]
 
 # The universal shell pause menu + its `ShellPauseMenuSuppressed` bridge ship
@@ -97,6 +98,8 @@ visible = [
 # `ambition_app` code `#[cfg(feature = "basic_shell_presentation")]` the bridge
 # (see `app/shell_host.rs`); the minimal `web` build omits it.
 basic_shell_presentation = ["ambition_platformer2d/basic_shell_presentation"]
+# The title screen, for each face that draws the shell's launcher.
+title_screen = ["basic_shell_presentation", "render", "ambition_platformer2d/title_screen"]
 shell_settings_pages = ["basic_shell_presentation", "input", "dep:ambition_menu_opinions"]
 
 portal = ["ambition_platformer2d/portal", "ambition_content/portal"]
@@ -132,6 +135,7 @@ visible_web_base = [
     # stays excluded (`KALEIDOSCOPE_MENU_BACKEND_ENABLED` is false on wasm) and
     # this is the plain-Bevy-UI shell that replaces it.
     "shell_settings_pages",
+    "title_screen",
 ]
 visible_web = ["visible_web_base"]
 visible_web_served = ["visible_web_base", "web_served", "web_audio"]

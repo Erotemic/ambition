@@ -1,4 +1,4 @@
-//! The loaded-module ABI, `ambition-ext-3`: the bytes a host and a guest
+//! The loaded-module ABI, `ambition-ext-5`: the bytes a host and a guest
 //! exchange, and the guest half that runs an entry from them.
 //!
 //! A guest exports three functions and its linear memory, and may export a
@@ -11,7 +11,10 @@
 //! | `amb_invoke` | `(module: u32, entry: u32, ptr: u32, len: u32) -> u64` | run one entry ([`invoke`]) |
 //! | `amb_prepare` (optional) | `() -> ()` | build the module table once, before the image every call starts from |
 //!
-//! It imports nothing: no clock, no files, no entropy. Every call starts from
+//! It imports one function, `ambition::table_row(table, table_len, row, row_len,
+//! out, out_cap) -> len`: the host writes the row's bytes when they fit in
+//! `out_cap`, and gives their length, or `u32::MAX` for no such row. No clock,
+//! no files, no entropy. Every call starts from
 //! the instance's starting image (a new instance, or one the host put back to
 //! that image), so no guest global outlives an invocation; all state that
 //! lasts is in the records the host gives and takes back. A host that reuses
@@ -30,10 +33,10 @@ use crate::module::{EntryCode, ModuleDescriptor};
 use crate::port::PortKey;
 use crate::schema::{Record, SchemaKey, StateSchema};
 use crate::wire::{self, WireReader, WireError};
-use crate::{Fault, Invocation};
+use crate::{Fault, Invocation, Tables};
 
 /// The ABI name a loaded module's code identity records.
-pub const ABI: &str = "ambition-ext-3";
+pub const ABI: &str = "ambition-ext-5";
 
 /// The module list a guest publishes.
 pub fn describe(modules: &[ModuleDescriptor]) -> Vec<u8> {
@@ -182,9 +185,9 @@ fn fault_bytes(message: &str) -> Vec<u8> {
 
 /// The guest half: decode the input, run entry `entry` of module `module`,
 /// encode what it staged. A decode failure or a fault is a fault output.
-pub fn invoke(modules: &[ModuleDescriptor], module: u32, entry: u32, input: &[u8]) -> Vec<u8> {
+pub fn invoke(modules: &[ModuleDescriptor], module: u32, entry: u32, input: &[u8], tables: Tables<'_>) -> Vec<u8> {
     match modules.get(module as usize) {
-        Some(module) => invoke_one(module, entry, input),
+        Some(module) => invoke_one(module, entry, input, tables),
         None => fault_bytes(&format!("no module {module}")),
     }
 }
@@ -192,14 +195,14 @@ pub fn invoke(modules: &[ModuleDescriptor], module: u32, entry: u32, input: &[u8
 /// [`invoke`] for one module the caller built: a guest that can build each of
 /// its modules alone (`export_modules!(list: ...)`) builds only the one a
 /// call names, not its whole table.
-pub fn invoke_one(module: &ModuleDescriptor, entry: u32, input: &[u8]) -> Vec<u8> {
-    match invoke_inner(module, entry, input) {
+pub fn invoke_one(module: &ModuleDescriptor, entry: u32, input: &[u8], tables: Tables<'_>) -> Vec<u8> {
+    match invoke_inner(module, entry, input, tables) {
         Ok(out) => out,
         Err(message) => fault_bytes(&message),
     }
 }
 
-fn invoke_inner(module: &ModuleDescriptor, entry: u32, input: &[u8]) -> Result<Vec<u8>, String> {
+fn invoke_inner(module: &ModuleDescriptor, entry: u32, input: &[u8], tables: Tables<'_>) -> Result<Vec<u8>, String> {
     let descriptor = module
         .entries
         .get(entry as usize)
@@ -207,21 +210,21 @@ fn invoke_inner(module: &ModuleDescriptor, entry: u32, input: &[u8]) -> Result<V
     let EntryCode::Native(run) = descriptor.run else {
         return Err(format!("entry {} has no code in this guest", descriptor.key));
     };
-    invoke_run(module, entry, input, run)
+    invoke_run(module, entry, input, tables, run)
 }
 
 /// [`invoke_one`] with the entry's code given by the caller: a backend that
 /// runs entries from source text (a script) decodes the invocation, stages
 /// state and requests, and encodes them exactly as a compiled guest does. A
 /// fault, or a decode failure, is a fault output, and nothing it staged is
-/// returned.
+/// returned. The backend gives the script its tables itself.
 pub fn invoke_with(
     module: &ModuleDescriptor,
     entry: u32,
     input: &[u8],
     run: impl FnOnce(&mut Invocation<'_>) -> Result<(), Fault>,
 ) -> Vec<u8> {
-    match invoke_run(module, entry, input, run) {
+    match invoke_run(module, entry, input, Tables::Here(&[]), run) {
         Ok(out) => out,
         Err(message) => fault_bytes(&message),
     }
@@ -231,6 +234,7 @@ fn invoke_run(
     module: &ModuleDescriptor,
     entry: u32,
     input: &[u8],
+    tables: Tables<'_>,
     run: impl FnOnce(&mut Invocation<'_>) -> Result<(), Fault>,
 ) -> Result<Vec<u8>, String> {
     let descriptor = module
@@ -276,6 +280,7 @@ fn invoke_run(
         trigger_port: &trigger_port,
         trigger: Payload::Wire(trigger),
         observations: &observations,
+        tables,
         state: &mut state,
         requests: &mut requests,
     });
@@ -297,7 +302,38 @@ fn invoke_run(
     Ok(out)
 }
 
-/// Write the `ambition-ext-3` exports for a function that lists this
+/// The guest half of `ambition::table_row`, for [`export_modules!`] only.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! import_table_row {
+    () => {
+        #[link(wasm_import_module = "ambition")]
+        extern "C" {
+            #[link_name = "table_row"]
+            fn host_table_row(table: *const u8, table_len: u32, row: *const u8, row_len: u32, out: *mut u8, cap: u32) -> u32;
+        }
+
+        fn table_row(table: &str, row: &str) -> ::std::option::Option<::std::vec::Vec<u8>> {
+            let mut out = ::std::vec![0u8; 512];
+            loop {
+                // SAFETY: each pointer is a live buffer of the length beside it.
+                let len = unsafe {
+                    host_table_row(table.as_ptr(), table.len() as u32, row.as_ptr(), row.len() as u32, out.as_mut_ptr(), out.len() as u32)
+                };
+                if len == u32::MAX {
+                    return ::std::option::Option::None;
+                }
+                let fits = len as usize <= out.len();
+                out.resize(len as usize, 0);
+                if fits {
+                    return ::std::option::Option::Some(out);
+                }
+            }
+        }
+    };
+}
+
+/// Write the `ambition-ext-5` exports for a function that lists this
 /// crate's modules. It expands to nothing except on `wasm32`.
 /// If a browser host also links the crate, enable this macro only in
 /// the standalone guest build. The guest exports install its allocator.
@@ -329,6 +365,8 @@ macro_rules! export_modules {
                 PREPARED.get_or_init(|| $list.iter().map(|build| build()).collect());
             }
 
+            $crate::import_table_row!();
+
             fn publish(bytes: ::std::vec::Vec<u8>) -> u64 {
                 let bytes = ::std::mem::ManuallyDrop::new(bytes);
                 ((bytes.as_ptr() as u64) << 32) | bytes.len() as u64
@@ -354,11 +392,11 @@ macro_rules! export_modules {
                 // `amb_alloc` returned, before this call.
                 let input = unsafe { ::std::slice::from_raw_parts(ptr as *const u8, len as usize) };
                 if let Some(prepared) = PREPARED.get() {
-                    return publish($crate::abi::invoke(prepared, module, entry, input));
+                    return publish($crate::abi::invoke(prepared, module, entry, input, $crate::Tables::Host(&table_row)));
                 }
                 publish(match $list.get(module as usize) {
-                    Some(build) => $crate::abi::invoke_one(&build(), entry, input),
-                    None => $crate::abi::invoke(&[], module, entry, input),
+                    Some(build) => $crate::abi::invoke_one(&build(), entry, input, $crate::Tables::Host(&table_row)),
+                    None => $crate::abi::invoke(&[], module, entry, input, $crate::Tables::Host(&table_row)),
                 })
             }
         }
@@ -380,6 +418,8 @@ macro_rules! export_modules {
             pub extern "C" fn amb_prepare() {
                 PREPARED.get_or_init($modules);
             }
+
+            $crate::import_table_row!();
 
             fn publish(bytes: ::std::vec::Vec<u8>) -> u64 {
                 let bytes = ::std::mem::ManuallyDrop::new(bytes);
@@ -405,8 +445,8 @@ macro_rules! export_modules {
                 // `amb_alloc` returned, before this call.
                 let input = unsafe { ::std::slice::from_raw_parts(ptr as *const u8, len as usize) };
                 match PREPARED.get() {
-                    Some(prepared) => publish($crate::abi::invoke(prepared, module, entry, input)),
-                    None => publish($crate::abi::invoke(&$modules(), module, entry, input)),
+                    Some(prepared) => publish($crate::abi::invoke(prepared, module, entry, input, $crate::Tables::Host(&table_row))),
+                    None => publish($crate::abi::invoke(&$modules(), module, entry, input, $crate::Tables::Host(&table_row))),
                 }
             }
         }

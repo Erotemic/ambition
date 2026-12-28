@@ -18,6 +18,7 @@ mod conversion;
 mod fields;
 mod intgrid;
 mod loading;
+mod objects;
 mod paint;
 mod project;
 pub mod scenery_file;
@@ -35,6 +36,7 @@ pub use conversion::{
 pub use ambition_platformer2d_world::ron_room::{
     load_ron_rooms, room_doc_from_ron, room_doc_to_ron, RonRoomDoc,
 };
+pub use objects::{emission_of, PlacedObjects, OBJECT_ENTITY};
 pub use paint::{LdtkDefs, LdtkLayerDef, LdtkTile, LdtkTilesetDef, ResolvedPaint};
 pub use project::{
     ActiveLdtkProject, LdtkEntityInstance, LdtkFieldInstance, LdtkLayerInstance, LdtkLevel,
@@ -83,6 +85,17 @@ impl LdtkProject {
             report
                 .errors
                 .push("project jsonVersion is empty".to_string());
+        }
+        report.errors.extend(self.objects.problems.iter().cloned());
+        if self.objects.problems.is_empty() {
+            for level in &self.levels {
+                for object in level.all_entity_instances().filter(|entity| entity.identifier == objects::OBJECT_ENTITY) {
+                    report.errors.push(format!(
+                        "level '{}' has the Object {}, and the map was read with no templates (`LdtkProject::with_objects`)",
+                        level.identifier, object.iid
+                    ));
+                }
+            }
         }
         if self.levels.is_empty() {
             report.errors.push("project has no levels".to_string());

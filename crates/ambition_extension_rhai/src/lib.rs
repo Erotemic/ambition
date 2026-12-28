@@ -44,10 +44,12 @@
 use std::sync::Arc;
 
 pub mod declare;
+mod tables;
 mod source;
 pub use source::{LibraryLimits, LibrarySource};
 
 use ambition_extension_host::ModuleBackend;
+use ambition_extension_sdk::EntryTables;
 use ambition_extension_sdk::script::{ScriptPorts, ScriptValue, invoke_script};
 use ambition_extension_sdk::{EntryCode, ModuleDescriptor, ModuleKey};
 use rhai::{AST, Dynamic, Engine, FLOAT, INT};
@@ -90,6 +92,7 @@ pub fn engine(max_operations: u64) -> Engine {
     set_value_limits(&mut engine, LibraryLimits::default());
     engine.set_strict_variables(true);
     engine.set_fail_on_invalid_map_property(true);
+    tables::register(&mut engine);
     engine.set_module_resolver(rhai::module_resolvers::DummyModuleResolver::new());
     exact_float_comparisons(&mut engine);
     engine
@@ -367,14 +370,14 @@ impl RhaiModules {
 }
 
 impl ModuleBackend for RhaiModules {
-    fn invoke(&self, module: u32, entry: u32, input: &[u8]) -> Result<Vec<u8>, String> {
+    fn invoke(&self, module: u32, entry: u32, input: &[u8], tables: &EntryTables) -> Result<Vec<u8>, String> {
         let m = self
             .modules
             .get(module as usize)
             .ok_or_else(|| format!("no module {module}"))?;
         if !m.scripted.get(entry as usize).copied().unwrap_or(false) {
             return Ok(ambition_extension_sdk::abi::invoke_one(
-                &m.native, entry, input,
+                &m.native, entry, input, ambition_extension_sdk::Tables::Here(tables),
             ));
         }
         Ok(invoke_script(
@@ -385,6 +388,9 @@ impl ModuleBackend for RhaiModules {
             &m.state[entry as usize],
             |key, inv| {
                 let mut this = to_dynamic(inv);
+                if let Ok(mut this) = this.as_map_mut() {
+                    this.insert("tables".into(), tables::of_call(tables));
+                }
                 let options = rhai::CallFnOptions::new()
                     .eval_ast(true)
                     .bind_this_ptr(&mut this);
@@ -392,6 +398,10 @@ impl ModuleBackend for RhaiModules {
                     .engine
                     .call_fn_with_options(options, &mut rhai::Scope::new(), &m.ast, key, ())
                     .map_err(|e| format!("{}: {e}", self.source))?;
+                // The tables are the host's: they do not leave the script.
+                if let Ok(mut this) = this.as_map_mut() {
+                    this.remove("tables");
+                }
                 from_dynamic(this).map_err(|e| format!("{}: inv: {e}", self.source))
             },
         ))
@@ -524,7 +534,8 @@ mod tests {
                ]}],
                entries: [#{ key: "tick", phase: "actor_think",
                    trigger: #{ port: "tick", selector: "clock" },
-                   writes: ["count"], limit: 1
+                   writes: ["count"], asks: #{ open: "world.switch_on a", shut: "world.switch_on b" },
+                   tables: ["levels"], params: [#{ name: "reach", kind: "f32", initial: 90 }], limit: 1
                }]
             }
         }
@@ -541,6 +552,9 @@ mod tests {
             }],
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
+                asks: vec![AskSpec::new("shut", "world.switch_on b"), AskSpec::new("open", "world.switch_on a")],
+                tables: vec!["levels".into()],
+                params: vec![ParamSpec { name: "reach".into(), kind: FieldKind::F32, initial: Some(Value::F32(90.0)) }],
                 key: "tick".into(), phase: phases::ACTOR_THINK,
                 trigger: TriggerBinding { port: Tick::KEY, selector: "clock".into() },
                 reads: vec![], writes: vec![SchemaKey::new("test", "count", 1)], requests: vec![], after: vec![],
@@ -562,6 +576,64 @@ mod tests {
             .unwrap().1.remove(0)
     }
 
+    /// A script reads the game's rows by name, a mistake names what there is,
+    /// and no call can change a row for the next one.
+    #[test]
+    fn a_script_reads_a_table_and_cannot_change_it() {
+        use ambition_extension_host::ModuleBackend as _;
+        let shape = vec![FieldDecl::new(1, "seconds", FieldKind::U32), FieldDecl::new(2, "wind", FieldKind::Vec2)];
+        let row = |seconds| Record::from_values(vec![Value::U32(seconds), Value::Vec2([0.0, -1.5])]);
+        let table = ScriptTable::new(shape, [("one".into(), row(90)), ("two".into(), row(120))]).unwrap();
+        let tables = [(Name::from("levels"), std::sync::Arc::new(table))];
+        let run = |body: &str| {
+            let text = CLOCK.replace("this.state.count.ticks += 1;", body);
+            let mut ports = script::ScriptPorts::default();
+            ports.add::<Tick>("tick");
+            let (backend, modules) =
+                super::RhaiModules::load_declared("clock.rhai", &text, ports, super::DEFAULT_MAX_OPERATIONS).unwrap();
+            let state = [(modules[0].schemas[0].key.clone(), modules[0].schemas[0].initial_record())];
+            let mut trigger = Vec::new();
+            Tick::encode(&1, &mut trigger);
+            let mut answers = Vec::new();
+            ask::AnswersPort::encode(&vec![("open".into(), Some(true)), ("shut".into(), None)], &mut answers);
+            let input = abi::InvocationInput {
+                clock: InvocationClock::Simulation { tick: 1, dt: 0.1 },
+                occurrence: None,
+                trigger_port: &Tick::KEY,
+                trigger: &trigger,
+                observations: &[(ask::AnswersPort::KEY, answers)],
+                state: &state,
+            }
+            .encode();
+            let output = backend.invoke(0, 0, &input, &tables).unwrap();
+            match abi::read_output(&output, |_| Some(&modules[0].schemas[0])).unwrap() {
+                abi::InvocationOutput::Ok { state, .. } => Ok(state[0].1.get(FieldRef(0)).unwrap().as_u32().unwrap()),
+                abi::InvocationOutput::Fault(message) => Err(message),
+            }
+        };
+        assert_eq!(run("this.state.count.ticks = this.tables.levels.two.seconds;"), Ok(120));
+        assert_eq!(run("let name = \"one\"; this.state.count.ticks = this.tables.levels[name].seconds;"), Ok(90));
+        assert_eq!(run("if this.tables.levels.one.wind[1] < -1.0 { this.state.count.ticks = 7; }"), Ok(7));
+        assert_eq!(
+            run("for name in this.tables.levels.names() { this.state.count.ticks += this.tables.levels[name].seconds; }"),
+            Ok(210)
+        );
+        assert_eq!(run("if !this.tables.levels.contains(\"six\") && this.asks.open { this.state.count.ticks = 1; }"), Ok(1));
+        assert!(run("let x = this.tables.levels.six.seconds;").unwrap_err().contains("no row `six`"));
+        assert!(run("let x = this.tables.levels.one.secnds;").unwrap_err().contains("no field `secnds`"));
+        for change in [
+            "this.tables.levels.one.seconds = 1;",
+            "this.tables.levels.one = 1;",
+            "this.tables.levels.one.wind[0] = 5.0;",
+            "let row = this.tables.levels.one; row.seconds = 1;",
+        ] {
+            let _ = run(change);
+            assert_eq!(run("this.state.count.ticks = this.tables.levels.one.seconds;"), Ok(90), "after {change}");
+        }
+        assert!(run("this.tables.levels.one.seconds = 1;").is_err(), "a write that does nothing must say so");
+        assert!(run("this.state.count.ticks = this.tables.levels.one;").is_err());
+    }
+
     #[test]
     fn an_independent_rhai_declaration_matches_rust_and_reports_state_drift() {
         let native = native_clock();
@@ -573,6 +645,9 @@ mod tests {
             ("\"body\"", "\"session\"", ".attachment"),
             ("\"u32\"", "\"i32\"", ".kind"),
             ("limit: 1", "limit: 2", ".limits"),
+            ("switch_on b", "switch_on c", ".asks"),
+            ("\"levels\"", "\"waves\"", ".tables"),
+            ("initial: 90", "initial: 91", ".params"),
         ] {
             let candidate = declared_clock(&CLOCK.replace(from, to));
             let differences = native.semantic_differences(&candidate);

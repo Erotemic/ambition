@@ -31,6 +31,7 @@ mod smash_hit_properties;
 mod smash_change_form;
 mod a_tackle_holds_one_of_two;
 mod the_creator_answers_each_confirm;
+mod a_move_calls_a_script;
 mod a_project_authors_a_technique;
 
 // Guard: this aggregate must stay in sync with the tests/ directory (see the
@@ -144,6 +145,7 @@ mod boss_replay_retraction;
 mod breakable_respawn_across_rooms;
 mod pickup_regrowth_across_rooms;
 mod an_opened_chest_stays_opened;
+mod a_placed_object_is_played;
 mod a_broken_wall_stays_broken;
 mod boss_motion_parity;
 mod boss_possession_specials;
@@ -400,6 +402,8 @@ mod repertoire_publication;
 mod intro_training;
 
 mod scripted_action_results;
+mod a_script_asks_a_condition;
+mod a_script_presses_the_buttons;
 
 mod scripted_body_queries;
 mod scripted_object_behaviors;

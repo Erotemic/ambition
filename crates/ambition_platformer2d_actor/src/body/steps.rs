@@ -9,6 +9,10 @@ use bevy::prelude::SystemSet;
 pub enum BodyStep {
     /// Each errand visit that arrived this tick is settled.
     VisitsSettled,
+    /// Each body has the offer of the nearest free seat.
+    SeatsOffered,
+    /// Each press on a seat is answered, and each body on one has its new time there.
+    SeatsTaken,
     /// Each traveler has the next leg of its journey.
     JourneysDriven,
     /// Each body that leaves has gone to its zone.

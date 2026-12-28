@@ -27,7 +27,7 @@ use bevy_ecs::component::Component;
 
 use super::adhesive_crawler::{AdhesiveCrawlerMotion, CrawlerParams};
 use super::surface_momentum::{MomentumParams, SurfaceMotion};
-use super::{AxisHorizontalLaw, AxisSweptParams};
+use super::{AxisSweptParams, CustomMotion, KernelBytes, MotionKernelId};
 use crate::body_clusters::BodyLedgeState;
 use crate::Vec2;
 
@@ -37,6 +37,7 @@ pub enum MotionModelKind {
     AxisSwept,
     SurfaceMomentum,
     AdhesiveCrawler,
+    Custom,
 }
 
 /// Authored/runtime request for a movement policy.
@@ -49,6 +50,8 @@ pub enum MotionModelSpec {
     AxisSwept(AxisSweptParams),
     SurfaceMomentum(MomentumParams),
     AdhesiveCrawler(CrawlerParams),
+    /// A kernel of the game, with the numbers of the walker under it.
+    Custom { kernel: MotionKernelId, params: KernelBytes, walker: AxisSweptParams },
 }
 
 /// The space a new body needs before its first movement step.
@@ -71,7 +74,7 @@ impl MotionModelSpec {
                 body_half.max(crate::Vec2::splat(super::surface_momentum::body_radius(size))),
                 Some(0),
             ),
-            Self::AxisSwept(_) | Self::AdhesiveCrawler(_) => (body_half, None),
+            Self::AxisSwept(_) | Self::AdhesiveCrawler(_) | Self::Custom { .. } => (body_half, None),
         };
         BodySpawnShape { body_half, terrain_half, line_depth }
     }
@@ -673,6 +676,23 @@ impl AxisSweptMotion {
             state: AxisManeuverState::default(),
         }
     }
+
+    /// Take new numbers and keep the maneuver state.
+    pub(crate) fn refresh(&mut self, params: AxisSweptParams) {
+        // A same-variant refresh preserves private maneuver state — that
+        // is the whole point of the in-place path (a live tuning edit
+        // must not restart the arc the body is mid-way through). But the
+        // JUMP LAW is what gives `phased_jump` its meaning: swapping the
+        // law re-interprets, rather than re-tunes, the arc. Drop the arc
+        // when the law's variant changes so a dormant phased arc cannot
+        // survive a trip through `VelocityCut` and re-arm later.
+        if std::mem::discriminant(&self.params.locomotion.jump_law)
+            != std::mem::discriminant(&params.locomotion.jump_law)
+        {
+            self.state.phased_jump.clear();
+        }
+        self.params = params;
+    }
 }
 
 impl Default for AxisSweptMotion {
@@ -787,6 +807,8 @@ pub enum MotionModel {
     AxisSwept(AxisSweptMotion),
     SurfaceMomentum(SurfaceMomentumMotion),
     AdhesiveCrawler(AdhesiveCrawlerMotion),
+    /// In a box, so that only a body that has one pays for its bytes.
+    Custom(Box<CustomMotion>),
 }
 
 impl Default for MotionModel {
@@ -817,10 +839,92 @@ pub fn coast_displacement(speed: f32, decel: f32, duration: f32) -> f32 {
 }
 
 impl MotionModel {
+    /// A new body of `spec`, with the first state of its policy.
+    pub fn of_spec(spec: MotionModelSpec) -> Self {
+        match spec {
+            MotionModelSpec::AxisSwept(params) => Self::axis_swept(params),
+            MotionModelSpec::SurfaceMomentum(params) => Self::surface_momentum(params),
+            MotionModelSpec::AdhesiveCrawler(params) => Self::adhesive_crawler(params),
+            MotionModelSpec::Custom { kernel, params, walker } => Self::Custom(Box::new(CustomMotion::new(kernel, params, walker))),
+        }
+    }
+
+    /// The axis-swept motion, for a rule about its parameters or its state. Ask
+    /// this instead of a match on the variant: a game's own kernel answers with
+    /// the walker under it.
+    pub fn axis(&self) -> Option<&AxisSweptMotion> {
+        match self {
+            Self::AxisSwept(axis) => Some(axis),
+            Self::Custom(custom) => Some(&custom.walker),
+            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => None,
+        }
+    }
+
+    /// Mutable form of [`Self::axis`].
+    pub fn axis_mut(&mut self) -> Option<&mut AxisSweptMotion> {
+        match self {
+            Self::AxisSwept(axis) => Some(axis),
+            Self::Custom(custom) => Some(&mut custom.walker),
+            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => None,
+        }
+    }
+
+    /// The surface-momentum motion, on a surface or in the air.
+    pub fn momentum(&self) -> Option<&SurfaceMomentumMotion> {
+        match self {
+            Self::SurfaceMomentum(momentum) => Some(momentum),
+            Self::AxisSwept(_) | Self::AdhesiveCrawler(_) | Self::Custom(_) => None,
+        }
+    }
+
+    /// Mutable form of [`Self::momentum`].
+    pub fn momentum_mut(&mut self) -> Option<&mut SurfaceMomentumMotion> {
+        match self {
+            Self::SurfaceMomentum(momentum) => Some(momentum),
+            Self::AxisSwept(_) | Self::AdhesiveCrawler(_) | Self::Custom(_) => None,
+        }
+    }
+
+    /// The crawler's motion, attached or falling.
+    pub fn crawler(&self) -> Option<&AdhesiveCrawlerMotion> {
+        match self {
+            Self::AdhesiveCrawler(crawler) => Some(crawler),
+            Self::AxisSwept(_) | Self::SurfaceMomentum(_) | Self::Custom(_) => None,
+        }
+    }
+
+    /// Mutable form of [`Self::crawler`].
+    pub fn crawler_mut(&mut self) -> Option<&mut AdhesiveCrawlerMotion> {
+        match self {
+            Self::AdhesiveCrawler(crawler) => Some(crawler),
+            Self::AxisSwept(_) | Self::SurfaceMomentum(_) | Self::Custom(_) => None,
+        }
+    }
+
+    /// Whether the body moves by the crawler's law.
+    pub fn is_crawler(&self) -> bool {
+        self.crawler().is_some()
+    }
+
+    /// Whether the body holds a surface with the crawler's law now.
+    pub fn crawler_attached(&self) -> bool {
+        self.crawler().is_some_and(|crawler| crawler.state.is_attached())
+    }
+
+    /// Whether a momentum body rides a surface now.
+    pub fn riding_surface(&self) -> bool {
+        self.momentum().is_some_and(|momentum| {
+            matches!(momentum.state, super::surface_momentum::SurfaceMotion::Riding { .. })
+        })
+    }
+
     /// True when the body grips a surface above it in its gravity frame.
     pub fn grips_ceiling(&self, material: crate::frame::BodyMaterial, down: Vec2) -> bool {
-        matches!(self, Self::AdhesiveCrawler(crawler) if crawler.state.is_attached())
-            && material.orthogonal().y_axis.dot(down) < -0.5
+        let grips = match self {
+            Self::Custom(custom) => custom.traits().grips_ceiling,
+            _ => self.crawler_attached(),
+        };
+        grips && material.orthogonal().y_axis.dot(down) < -0.5
     }
 
     /// Convert facing between body material and the policy's control axes.
@@ -856,13 +960,8 @@ impl MotionModel {
     /// A crawler sets its speed directly and stops at once.
     pub fn ground_stop_distance(&self, speed: f32) -> f32 {
         let decel = match self {
-            Self::AxisSwept(axis) => {
-                let locomotion = &axis.params.locomotion;
-                match locomotion.horizontal_law {
-                    AxisHorizontalLaw::Responsive => locomotion.responsive_ground_brake(),
-                    AxisHorizontalLaw::Momentum(law) => law.ground_reverse_accel.max(law.ground_coast_decel),
-                }
-            }
+            Self::AxisSwept(axis) => axis.params.locomotion.ground_brake(),
+            Self::Custom(custom) => custom.traits().brake,
             Self::SurfaceMomentum(motion) => motion.params.brake.max(motion.params.friction),
             Self::AdhesiveCrawler(_) => return 0.0,
         };
@@ -883,6 +982,7 @@ impl MotionModel {
     pub fn ground_coast_deceleration(&self) -> f32 {
         match self {
             Self::AxisSwept(axis) => axis.params.locomotion.ground_coast_deceleration(),
+            Self::Custom(custom) => custom.traits().coast,
             Self::SurfaceMomentum(motion) => motion.params.friction,
             Self::AdhesiveCrawler(_) => f32::INFINITY,
         }
@@ -892,23 +992,17 @@ impl MotionModel {
     /// no such thing. The projection an OBSERVER wants: "is this body crouching
     /// before a leap" is asked of any body, and only one variant can answer it.
     pub fn jump_squat_remaining(&self) -> f32 {
-        match self {
-            Self::AxisSwept(axis) => axis.state.jump_squat_timer,
-            _ => 0.0,
-        }
+        self.axis().map_or(0.0, |axis| axis.state.jump_squat_timer)
     }
 
     /// Stay on the floor: drop the leap a jump squat owes. The action authority
     /// calls this when it accepts a move that keeps the floor. `false` when no
     /// squat was running.
     pub fn cancel_jump_squat(&mut self) -> bool {
-        match self {
-            Self::AxisSwept(axis) => {
-                axis.state.jump_squat_attack = false;
-                std::mem::take(&mut axis.state.jump_squat_timer) > 0.0
-            }
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
-        }
+        self.axis_mut().is_some_and(|axis| {
+            axis.state.jump_squat_attack = false;
+            std::mem::take(&mut axis.state.jump_squat_timer) > 0.0
+        })
     }
 
     /// The gravity multiplier this body is under: its live effects on
@@ -918,7 +1012,7 @@ impl MotionModel {
     /// [`NumericAttribute::Gravity`]: crate::effects::NumericAttribute::Gravity
     pub fn gravity_modifier(&self, effects: &crate::effects::BodyEffects) -> f32 {
         match self {
-            Self::AxisSwept(_) => effects.resolve(crate::effects::NumericAttribute::Gravity, 1.0),
+            Self::AxisSwept(_) | Self::Custom(_) => effects.resolve(crate::effects::NumericAttribute::Gravity, 1.0),
             Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => 1.0,
         }
     }
@@ -935,7 +1029,7 @@ impl MotionModel {
     /// [`EffectSource::MANEUVER_GRAVITY`]: crate::effects::EffectSource::MANEUVER_GRAVITY
     pub fn set_gravity_modifier(&self, effects: &mut crate::effects::BodyEffects, scale: f32, seconds: f32) -> bool {
         match self {
-            Self::AxisSwept(_) => {
+            Self::AxisSwept(_) | Self::Custom(_) => {
                 effects.apply(crate::effects::EffectSource::MANEUVER_GRAVITY, crate::effects::NumericAttribute::Gravity,
                     crate::effects::NumericOp::Mul(scale), seconds);
                 true
@@ -948,8 +1042,12 @@ impl MotionModel {
     /// Returns whether the movement policy supports a hold.
     pub fn hold_velocity(&mut self, seconds: f32) -> bool {
         match self {
-            Self::AxisSwept(axis) => {
-                axis.state.held_velocity_timer = seconds.max(0.0);
+            Self::AxisSwept(AxisSweptMotion { state, .. }) => {
+                state.held_velocity_timer = seconds.max(0.0);
+                true
+            }
+            Self::Custom(custom) => {
+                custom.walker.state.held_velocity_timer = seconds.max(0.0);
                 true
             }
             Self::AdhesiveCrawler(crawler) => {
@@ -969,18 +1067,13 @@ impl MotionModel {
     /// kernel steps, so that authority calls this at its start cut. A press
     /// it refuses leaves the tumble, and the knockdown it lands in, alone.
     pub fn act_out_of_tumble(&mut self) -> bool {
-        match self {
-            Self::AxisSwept(axis) => {
-                let state = &mut axis.state;
-                if !state.tumble_until_landing || state.tumble_timer > 0.0 {
-                    return false;
-                }
-                state.tumble_until_landing = false;
-                state.tech_press_timer = 0.0;
-                true
-            }
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
+        let Some(AxisSweptMotion { state, .. }) = self.axis_mut() else { return false };
+        if !state.tumble_until_landing || state.tumble_timer > 0.0 {
+            return false;
         }
+        state.tumble_until_landing = false;
+        state.tech_press_timer = 0.0;
+        true
     }
 
     /// End this body's tumble because a saddle took it: the body is carried,
@@ -994,20 +1087,15 @@ impl MotionModel {
     /// outlived the call, and the shark threw him off as launched one tick
     /// after he boarded it.
     pub fn end_tumble_in_a_saddle(&mut self) -> bool {
-        match self {
-            Self::AxisSwept(axis) => {
-                let state = &mut axis.state;
-                if !state.tumble_until_landing {
-                    return false;
-                }
-                state.tumble_until_landing = false;
-                state.tumble_timer = 0.0;
-                state.tech_press_timer = 0.0;
-                state.launch_direction = None;
-                true
-            }
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
+        let Some(AxisSweptMotion { state, .. }) = self.axis_mut() else { return false };
+        if !state.tumble_until_landing {
+            return false;
         }
+        state.tumble_until_landing = false;
+        state.tumble_timer = 0.0;
+        state.tech_press_timer = 0.0;
+        state.launch_direction = None;
+        true
     }
 
     /// Has this body caught hold of a ledge? `false` for a policy that has
@@ -1018,10 +1106,7 @@ impl MotionModel {
     /// can answer it. Asking by matching the variant at the call site is how the
     /// question ends up answered two different ways.
     pub fn holds_a_ledge(&self) -> bool {
-        match self {
-            Self::AxisSwept(axis) => axis.state.ledge_grab.is_some(),
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
-        }
+        self.axis().is_some_and(|axis| axis.state.ledge_grab.is_some())
     }
 
     /// This body's shield resource, or [`ShieldTuning::OFF`] for a policy
@@ -1029,10 +1114,7 @@ impl MotionModel {
     /// damage resolver has to spend the guard it just granted, and matching the
     /// variant at that call site is how one rule ends up spelled twice.
     pub fn shield_tuning(&self) -> crate::ShieldTuning {
-        match self {
-            Self::AxisSwept(axis) => axis.params.abilities.shield,
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => crate::ShieldTuning::OFF,
-        }
+        self.axis().map_or(crate::ShieldTuning::OFF, |axis| axis.params.abilities.shield)
     }
 
     /// This body's authored air-jump budget — the number a refresh restores.
@@ -1044,6 +1126,7 @@ impl MotionModel {
     pub fn air_jumps(&self) -> u8 {
         match self {
             Self::AxisSwept(axis) => axis.params.locomotion.air_jumps,
+            Self::Custom(custom) => custom.traits().air_jumps,
             Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => 0,
         }
     }
@@ -1051,10 +1134,7 @@ impl MotionModel {
     /// This body's footstool rules, or [`FootstoolTuning::OFF`] for a policy
     /// that has none. The sibling of [`Self::shield_tuning`].
     pub fn footstool_tuning(&self) -> crate::FootstoolTuning {
-        match self {
-            Self::AxisSwept(axis) => axis.params.abilities.footstool,
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => crate::FootstoolTuning::OFF,
-        }
+        self.axis().map_or(crate::FootstoolTuning::OFF, |axis| axis.params.abilities.footstool)
     }
 
     /// What a full-deflection direct command means for this body, in px/s.
@@ -1081,6 +1161,7 @@ impl MotionModel {
     pub fn unboosted_top_speed(&self) -> f32 {
         match self {
             Self::AxisSwept(axis) => axis.params.locomotion.max_run_speed,
+            Self::Custom(custom) => custom.traits().top_speed,
             Self::SurfaceMomentum(momentum) => momentum.params.top_speed,
             Self::AdhesiveCrawler(crawler) => crawler.params.crawl_speed,
         }
@@ -1094,6 +1175,7 @@ impl MotionModel {
                 _ => None,
             },
             Self::AdhesiveCrawler(crawler) if crawler.state.is_attached() => Some(velocity.length()),
+            Self::Custom(custom) => custom.traits().ground_speed,
             _ => None,
         }
     }
@@ -1103,6 +1185,7 @@ impl MotionModel {
             Self::AxisSwept(_) => MotionModelKind::AxisSwept,
             Self::SurfaceMomentum(_) => MotionModelKind::SurfaceMomentum,
             Self::AdhesiveCrawler(_) => MotionModelKind::AdhesiveCrawler,
+            Self::Custom(_) => MotionModelKind::Custom,
         }
     }
 
@@ -1111,6 +1194,9 @@ impl MotionModel {
             Self::AxisSwept(motion) => MotionModelSpec::AxisSwept(motion.params),
             Self::SurfaceMomentum(motion) => MotionModelSpec::SurfaceMomentum(motion.params),
             Self::AdhesiveCrawler(motion) => MotionModelSpec::AdhesiveCrawler(motion.params),
+            Self::Custom(motion) => MotionModelSpec::Custom {
+                kernel: motion.kernel, params: motion.params, walker: motion.walker.params,
+            },
         }
     }
 
@@ -1123,19 +1209,7 @@ impl MotionModel {
     pub fn apply_spec(&mut self, spec: MotionModelSpec) {
         match (self, spec) {
             (Self::AxisSwept(current), MotionModelSpec::AxisSwept(params)) => {
-                // A same-variant refresh preserves private maneuver state — that
-                // is the whole point of the in-place path (a live tuning edit
-                // must not restart the arc the body is mid-way through). But the
-                // JUMP LAW is what gives `phased_jump` its meaning: swapping the
-                // law re-interprets, rather than re-tunes, the arc. Drop the arc
-                // when the law's variant changes so a dormant phased arc cannot
-                // survive a trip through `VelocityCut` and re-arm later.
-                if std::mem::discriminant(&current.params.locomotion.jump_law)
-                    != std::mem::discriminant(&params.locomotion.jump_law)
-                {
-                    current.state.phased_jump.clear();
-                }
-                current.params = params;
+                current.refresh(params);
             }
             (Self::SurfaceMomentum(current), MotionModelSpec::SurfaceMomentum(params)) => {
                 current.params = params;
@@ -1143,15 +1217,12 @@ impl MotionModel {
             (Self::AdhesiveCrawler(current), MotionModelSpec::AdhesiveCrawler(params)) => {
                 current.params = params;
             }
-            (slot, MotionModelSpec::AxisSwept(params)) => {
-                *slot = Self::axis_swept(params);
+            // One kernel keeps its state and takes the new numbers.
+            (Self::Custom(current), MotionModelSpec::Custom { kernel, params, walker }) if current.kernel == kernel => {
+                current.params = params;
+                current.walker.refresh(walker);
             }
-            (slot, MotionModelSpec::SurfaceMomentum(params)) => {
-                *slot = Self::surface_momentum(params);
-            }
-            (slot, MotionModelSpec::AdhesiveCrawler(params)) => {
-                *slot = Self::adhesive_crawler(params);
-            }
+            (slot, spec) => *slot = Self::of_spec(spec),
         }
     }
 }
@@ -1194,7 +1265,7 @@ pub fn footstool_victim(
     // more the further your attacker fell to reach you.
     let along = kinematics.vel.dot(gravity_dir);
     kinematics.vel -= gravity_dir * (along - rules.press_speed);
-    let MotionModel::AxisSwept(axis) = model else {
+    let Some(axis) = model.axis_mut() else {
         return rules.flinch_time;
     };
     if super::knockdown::tumble_from_footstool(&mut axis.state, axis.params, rules.air_tumble_time)
@@ -1232,7 +1303,7 @@ pub fn catch_the_wire(
     swing_accel: f32,
     release_rise: f32,
 ) -> bool {
-    let MotionModel::AxisSwept(axis) = model else {
+    let Some(axis) = model.axis_mut() else {
         return false;
     };
     if !(rope_length > f32::EPSILON) || !(lift_s > 0.0) {
@@ -1289,7 +1360,7 @@ pub fn catch_the_grapple(
     anchor: Vec2,
     rope: GrappleRope,
 ) -> bool {
-    let MotionModel::AxisSwept(axis) = model else {
+    let Some(axis) = model.axis_mut() else {
         return false;
     };
     let local = frame.to_local(pos - anchor);
@@ -1336,7 +1407,7 @@ pub fn catch_the_grapple(
 /// Returns the velocity she leaves with, or `None` (and writes nothing) if she
 /// is on no held wire.
 pub fn let_go_of_the_wire(model: &mut MotionModel, frame: crate::MotionFrame) -> Option<Vec2> {
-    let MotionModel::AxisSwept(axis) = model else {
+    let Some(axis) = model.axis_mut() else {
         return None;
     };
     let wire = axis.state.wire.filter(|wire| wire.held)?;
@@ -1356,7 +1427,7 @@ pub fn let_go_of_the_wire(model: &mut MotionModel, frame: crate::MotionFrame) ->
 ///
 /// Returns true if she was actually on one.
 pub fn cut_the_wire(model: &mut MotionModel) -> bool {
-    let MotionModel::AxisSwept(axis) = model else {
+    let Some(axis) = model.axis_mut() else {
         return false;
     };
     axis.state.wire.take().is_some()
@@ -1368,7 +1439,7 @@ pub fn cut_the_wire(model: &mut MotionModel) -> bool {
 /// The typed combat→movement op over the axis policy's private hang state;
 /// non-axis policies have no ledge grab and return false.
 pub fn knock_off_ledge(model: &mut MotionModel, ledge: &mut BodyLedgeState) -> bool {
-    let MotionModel::AxisSwept(axis) = model else {
+    let Some(axis) = model.axis_mut() else {
         return false;
     };
     if axis.state.ledge_grab.take().is_some() {

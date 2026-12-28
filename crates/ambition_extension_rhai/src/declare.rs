@@ -41,11 +41,21 @@
 //! it runs on an idle trigger. Use `idle: "reset"` to reset its records.
 //! Use `idle: "skip_if_initial"` to skip an idle call if all its records
 //! have their initial values. Each declared entry needs a script function.
+//!
+//! `asks: #{ open: "world.switch_on a and not world.switch_on b" }` gives
+//! `this.asks.open`: `true`, `false`, or `()` when nobody can answer. A line
+//! that names an unknown condition refuses the module.
+//!
+//! `tables: ["levels"]` gives `this.tables.levels.<row>.<field>`: rows of the
+//! game's `script_tables`, which a script reads and cannot change.
+//!
+//! `params: [#{ name: "reach", kind: "f32", initial: 90.0 }]` states what a move
+//! that calls the entry may write. No `initial` means that each move states it.
 
 use ambition_extension_sdk::script::ScriptPorts;
 use ambition_extension_sdk::{
-    Attachment, CodeIdentity, EntryCode, EntryDescriptor, FieldDecl, FieldKind, IdlePolicy, Limits, ModuleDescriptor,
-    ModuleKey, Name, Phase, PortKey, SaveEligibility, SchemaKey, StateSchema, TriggerBinding, Value, API_VERSION,
+    AskSpec, Attachment, CodeIdentity, EntryCode, EntryDescriptor, FieldDecl, FieldKind, IdlePolicy, Limits, ModuleDescriptor,
+    ModuleKey, Name, ParamSpec, Phase, PortKey, SaveEligibility, SchemaKey, StateSchema, TriggerBinding, Value, API_VERSION,
 };
 use rhai::{Dynamic, Map};
 
@@ -102,7 +112,7 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
     for (index, entry) in list(&table, "entries")?.iter().enumerate() {
         let at = format!("entries[{index}]");
         let entry = keyed(entry, &at, &[
-            "key", "phase", "trigger", "reads", "writes", "requests", "after", "replies", "limit", "idle",
+            "key", "phase", "trigger", "reads", "writes", "requests", "after", "replies", "asks", "tables", "params", "limit", "idle",
         ])?;
         let phase_name = text(&entry, "phase", &at)?;
         let phase = PHASES.iter().find(|p| p.0 == phase_name).cloned().ok_or_else(|| {
@@ -129,6 +139,23 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
         let requests =
             names("requests")?.iter().map(|n| port(n, &format!("{at}.requests"))).collect::<Result<Vec<_>, _>>()?;
         let after = names("after")?.into_iter().map(Name::Owned).collect();
+        let asks = match entry.get("asks") {
+            None => Vec::new(),
+            Some(asks) => map(asks, &format!("{at}.asks"))?
+                .into_iter()
+                .map(|(name, line)| {
+                    let line = line.into_string().map_err(|t| format!("{at}.asks.{name}: expected a condition line, got {t}"))?;
+                    Ok(AskSpec::new(name.to_string(), line))
+                })
+                .collect::<Result<Vec<_>, String>>()?,
+        };
+        let params = list(&entry, "params")?.iter().enumerate().map(|(n, value)| {
+            let at = format!("{at}.params[{n}]");
+            let param = keyed(value, &at, &["name", "kind", "initial"])?;
+            let kind = kind_of(&text(&param, "kind", &at)?).map_err(|e| format!("{at}.kind: {e}"))?;
+            let initial = param.get("initial").map(|v| initial_of(v, &kind)).transpose().map_err(|e| format!("{at}.initial: {e}"))?;
+            Ok(ParamSpec { name: Name::Owned(text(&param, "name", &at)?), kind, initial })
+        }).collect::<Result<Vec<_>, String>>()?;
         let limit = match entry.get("limit") {
             None => 8,
             Some(v) => v.as_int().map_err(|t| format!("{at}.limit: expected a number, got {t}"))?,
@@ -149,6 +176,9 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
             requests,
             after,
             replies: names("replies")?.into_iter().map(Name::Owned).collect(),
+            asks,
+            tables: names("tables")?.into_iter().map(Name::Owned).collect(),
+            params,
             limits: Limits { max_requests: u32::try_from(limit).map_err(|_| format!("{at}.limit: {limit} is out of range"))? },
             on_idle,
             run: EntryCode::Loaded { index: index as u32 },
@@ -224,7 +254,7 @@ fn kind_dynamic(value: &Dynamic, at: &str, depth: usize) -> Result<FieldKind, St
         return Err(format!("{at}.kind: too much nesting"));
     }
     if let Ok(text) = value.clone().into_string() {
-        return kind_text(&text, depth).map_err(|e| format!("{at}.kind: {e}"));
+        return kind_of(&text).map_err(|e| format!("{at}.kind: {e}"));
     }
     let table = map(value, &format!("{at}.kind"))?;
     if table.len() == 1 {
@@ -246,42 +276,9 @@ fn kind_dynamic(value: &Dynamic, at: &str, depth: usize) -> Result<FieldKind, St
     Err(format!("{at}.kind: expected text, #{{record: fields}}, #{{opt: kind}}, or #{{seq: bound, of: kind}}"))
 }
 
-/// Read a scalar, reference, bounded text, option or bounded sequence kind.
+/// [`FieldKind::parse`], for a declaration's text.
 pub fn kind_of(text: &str) -> Result<FieldKind, String> {
-    kind_text(text, 0)
-}
-
-fn kind_text(text: &str, depth: usize) -> Result<FieldKind, String> {
-    fn parse<'a>(words: &mut impl Iterator<Item = &'a str>, depth: usize) -> Result<FieldKind, String> {
-        if depth >= ambition_extension_sdk::MAX_SCHEMA_DEPTH { return Err("too much nesting".into()); }
-        let word = words.next().ok_or("a kind is missing")?;
-        Ok(match word {
-            "object" => FieldKind::Object,
-            "bool" => FieldKind::Bool,
-            "u32" => FieldKind::U32,
-            "i32" => FieldKind::I32,
-            "u64" => FieldKind::U64,
-            "f32" => FieldKind::F32,
-            "vec2" => FieldKind::Vec2,
-            "body" => FieldKind::Ref(ambition_extension_sdk::RefKind::Body),
-            "item" => FieldKind::Ref(ambition_extension_sdk::RefKind::Item),
-            "opt" => FieldKind::opt(parse(words, depth + 1)?),
-            "text" | "seq" => {
-                let len = words.next().ok_or_else(|| format!("`{word}` needs a bound"))?;
-                let n = len.parse::<u32>().map_err(|_| format!("`{word} {len}`: the bound is not a number"))?;
-                if word == "text" { FieldKind::Text { max_bytes: n } }
-                else { FieldKind::seq(parse(words, depth + 1)?, n) }
-            }
-            other => return Err(format!(
-                "\"{other}\" is not one of bool, u32, i32, u64, f32, vec2, body, item, text <bytes>, opt <kind>, seq <n> <kind>")),
-        })
-    }
-    let mut words = text.split_whitespace();
-    let kind = parse(&mut words, depth)?;
-    match words.next() {
-        None => Ok(kind),
-        Some(extra) => Err(format!("\"{text}\": \"{extra}\" follows a whole kind")),
-    }
+    FieldKind::parse(text)
 }
 
 /// The first value of a field. A record's fields that the table leaves out keep

@@ -32,7 +32,52 @@ fn main() {
     if let Some(parent) = out.parent() {
         std::fs::create_dir_all(parent).expect("the consumer's own sprite folder");
     }
-    std::fs::write(&out, encode_png(&outlander_pixels())).expect("write the generated sprite");
+    std::fs::write(&out, encode_png(WIDTH, &outlander_pixels())).expect("write the generated sprite");
+    let tiles = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/worlds/cave_tiles.png");
+    std::fs::write(&tiles, encode_png(TILES_WIDE * TILE, &cave_tiles())).expect("write the generated tiles");
+}
+
+const TILE: u32 = 16;
+const TILES_WIDE: u32 = 8;
+const TILES_HIGH: u32 = 10;
+
+/// The picture that `cave.ldtk` paints with. Its places are those of the map
+/// that `ambition_ldtk_tools world starter` writes: 0 to 46 are earth, by which
+/// neighbours are earth too, and 48 to 51 are a plank with its ends.
+fn cave_tiles() -> Vec<u8> {
+    const INK: [u8; 4] = [43, 33, 52, 255];
+    const EARTH: [u8; 4] = [86, 96, 140, 255];
+    const MOSS: [u8; 4] = [96, 196, 160, 255];
+    const WOOD: [u8; 4] = [206, 156, 92, 255];
+    let (north, east, south, west) = (1u32, 4, 16, 64);
+    // A corner counts only when the two sides beside it are earth.
+    let corners = [(2, north | east), (8, south | east), (32, south | west), (128, north | west)];
+    let forms: std::collections::BTreeSet<u32> = (0..256u32)
+        .map(|near| {
+            let sides = near & (north | east | south | west);
+            corners.iter().filter(|(corner, both)| near & corner != 0 && near & both == *both).fold(sides, |form, (corner, _)| form | corner)
+        })
+        .collect();
+    let (wide, last) = (TILES_WIDE * TILE, TILE - 1);
+    let mut rgba = vec![0u8; (wide * TILES_HIGH * TILE * 4) as usize];
+    let mut dot = |tile: u32, x: u32, y: u32, colour: [u8; 4]| {
+        let at = ((tile / TILES_WIDE * TILE + y) * wide + tile % TILES_WIDE * TILE + x) as usize * 4;
+        rgba[at..at + 4].copy_from_slice(&colour);
+    };
+    for (y, x) in (0..TILE).flat_map(|y| (0..TILE).map(move |x| (y, x))) {
+        for (tile, form) in forms.iter().enumerate() {
+            let ends = |side| form & side == 0;
+            let line = (ends(north) && y == 0) || (ends(south) && y == last) || (ends(west) && x == 0) || (ends(east) && x == last);
+            dot(tile as u32, x, y, if line { INK } else if ends(north) && y < 5 { MOSS } else { EARTH });
+        }
+        for (tile, left_end, right_end) in [(48, true, true), (49, true, false), (50, false, false), (51, false, true)] {
+            if y < 7 {
+                let line = y == 0 || y == 6 || (left_end && x == 0) || (right_end && x == last);
+                dot(tile, x, y, if line { INK } else { WOOD });
+            }
+        }
+    }
+    rgba
 }
 
 /// A recognisable little figure: a lighter head band over a darker body, on
@@ -66,18 +111,20 @@ fn outlander_pixels() -> Vec<u8> {
     rgba
 }
 
-fn encode_png(rgba: &[u8]) -> Vec<u8> {
+/// A PNG of RGBA pixels, `width` in a row.
+fn encode_png(width: u32, rgba: &[u8]) -> Vec<u8> {
+    let height = rgba.len() as u32 / (width * 4);
     let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
     let mut ihdr = Vec::new();
-    ihdr.extend_from_slice(&WIDTH.to_be_bytes());
-    ihdr.extend_from_slice(&HEIGHT.to_be_bytes());
+    ihdr.extend_from_slice(&width.to_be_bytes());
+    ihdr.extend_from_slice(&height.to_be_bytes());
     ihdr.extend_from_slice(&[8, 6, 0, 0, 0]); // 8-bit, RGBA, no interlace
     write_chunk(&mut png, b"IHDR", &ihdr);
 
     // Scanlines, each prefixed with filter type 0 ("None").
-    let mut raw = Vec::with_capacity(rgba.len() + HEIGHT as usize);
-    for row in rgba.chunks_exact((WIDTH * 4) as usize) {
+    let mut raw = Vec::with_capacity(rgba.len() + height as usize);
+    for row in rgba.chunks_exact((width * 4) as usize) {
         raw.push(0);
         raw.extend_from_slice(row);
     }

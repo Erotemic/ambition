@@ -103,6 +103,7 @@ fn spawn_view(app: &mut App, active_tab: usize, focused: Option<MenuFocusKey>) {
             surface: Vec2::new(1280.0, 720.0),
             focused,
             focused_tab: None,
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -128,10 +129,10 @@ fn selected_and_highlighted_are_distinct_colors() {
     // Highlighted (cursor/hover), selected (equipped/active), and both
     // together must all have different backgrounds.
     let k = MenuControlKind::Item;
-    let highlighted = control_bg(k, true, false, false, false);
-    let selected = control_bg(k, false, true, false, false);
-    let both = control_bg(k, true, true, false, false);
-    let plain = control_bg(k, false, false, false, false);
+    let highlighted = control_bg(&UiTheme::default().colors, k, true, false, false, false);
+    let selected = control_bg(&UiTheme::default().colors, k, false, true, false, false);
+    let both = control_bg(&UiTheme::default().colors, k, true, true, false, false);
+    let plain = control_bg(&UiTheme::default().colors, k, false, false, false, false);
     assert_ne!(highlighted, selected, "highlighted ≠ selected");
     assert_ne!(highlighted, both, "highlighted ≠ selected+highlighted");
     assert_ne!(selected, both, "selected ≠ selected+highlighted");
@@ -155,6 +156,7 @@ fn focused_tab_is_flagged_on_the_tab_button() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: Some(2),
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -488,6 +490,7 @@ fn full_size_scrollbar_draws_no_thumb() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -537,6 +540,7 @@ fn item_cell_with_icon_spawns_an_image_node() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
+            theme: Default::default(),
         };
         let assets = world.get_resource::<AssetServer>().cloned();
         let mut commands = world.commands();
@@ -568,6 +572,7 @@ fn a_picture_row_draws_its_part_of_the_sheet_and_its_name() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
+            theme: Default::default(),
         };
         let assets = world.resource::<AssetServer>().clone();
         spawn_bevy_ui_menu_with_assets(&mut world.commands(), &view, Some(&assets));
@@ -605,6 +610,7 @@ fn item_cell_without_assets_falls_back_to_label() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -791,6 +797,7 @@ fn two_destructive_rows_with_the_same_action_arm_separately() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -976,6 +983,7 @@ fn tab_app() -> App {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: Some(2),
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -990,15 +998,15 @@ fn a_hovered_tab_draws_the_hover_style() {
     // Tab 3 is neither active (1) nor focused (2).
     let tab = tab_entity(&mut app, 3);
     let resting = background(&app, tab);
-    assert_eq!(resting, tab_bg(false, false));
+    assert_eq!(resting, tab_bg(&UiTheme::default().colors, false, false));
 
     set_interaction(&mut app, tab, PickingInteraction::Hovered);
     let hovered = background(&app, tab);
-    assert_eq!(hovered, tab_bg(false, true), "the hover restyle ran");
+    assert_eq!(hovered, tab_bg(&UiTheme::default().colors, false, true), "the hover restyle ran");
     assert_ne!(hovered, resting, "hover differs from resting");
-    assert_ne!(hovered, tab_bg(true, false), "hover differs from selected");
+    assert_ne!(hovered, tab_bg(&UiTheme::default().colors, true, false), "hover differs from selected");
     assert_ne!(
-        hovered, TAB_FOCUS_RING,
+        hovered, ink(UiTheme::default().colors.cursor_bright),
         "hover does not reuse the focus color"
     );
     assert_eq!(
@@ -1051,7 +1059,7 @@ fn hovering_a_tab_does_not_move_focus_or_selection() {
     );
     assert_eq!(
         background(&app, other),
-        tab_bg(false, true),
+        tab_bg(&UiTheme::default().colors, false, true),
         "tab 0 is hovered"
     );
 }
@@ -1063,14 +1071,14 @@ fn a_hovered_selected_or_focused_tab_keeps_its_own_style() {
     let focused = tab_entity(&mut app, 2);
     let focus_ring = border(&app, focused);
     assert_eq!(focus_ring.0, UiRect::all(Val::Px(TAB_FOCUS_RING_PX)));
-    assert_eq!(focus_ring.1, TAB_FOCUS_RING);
+    assert_eq!(focus_ring.1, ink(UiTheme::default().colors.cursor_bright));
 
     set_interaction(&mut app, active, PickingInteraction::Hovered);
     let hovered_active = background(&app, active);
-    assert_eq!(hovered_active, tab_bg(true, true));
+    assert_eq!(hovered_active, tab_bg(&UiTheme::default().colors, true, true));
     assert_ne!(
         hovered_active,
-        tab_bg(false, true),
+        tab_bg(&UiTheme::default().colors, false, true),
         "a hovered active tab still reads as the active tab, not as a hovered plain one"
     );
 
@@ -1081,7 +1089,7 @@ fn a_hovered_selected_or_focused_tab_keeps_its_own_style() {
         focus_ring,
         "a hovered focused tab keeps its focus ring"
     );
-    assert_eq!(background(&app, focused), tab_bg(false, true));
+    assert_eq!(background(&app, focused), tab_bg(&UiTheme::default().colors, false, true));
 }
 
 /// The Setting row's entity in the spawned sample page.
@@ -1126,7 +1134,7 @@ fn a_hovered_row_is_hovered_not_focused() {
     let kind = MenuControlKind::Action;
     assert_eq!(
         background(&app, b),
-        control_bg(kind, false, false, true, false)
+        control_bg(&UiTheme::default().colors, kind, false, false, true, false)
     );
     assert_ne!(background(&app, b), b_resting, "hover differs from resting");
     assert_ne!(
@@ -1145,8 +1153,8 @@ fn hover_keeps_the_four_control_styles_apart() {
     let k = MenuControlKind::Item;
     for important in [false, true] {
         for (focused, selected) in [(false, false), (true, false), (false, true), (true, true)] {
-            let rest = control_bg(k, focused, selected, false, important);
-            let hovered = control_bg(k, focused, selected, true, important);
+            let rest = control_bg(&UiTheme::default().colors, k, focused, selected, false, important);
+            let hovered = control_bg(&UiTheme::default().colors, k, focused, selected, true, important);
             assert_ne!(
                 rest, hovered,
                 "hover is visible on {focused}/{selected}/{important}"
@@ -1154,23 +1162,23 @@ fn hover_keeps_the_four_control_styles_apart() {
         }
     }
     // A hovered plain control looks like none of the other states.
-    let hovered_plain = control_bg(k, false, false, true, false);
+    let hovered_plain = control_bg(&UiTheme::default().colors, k, false, false, true, false);
     for other in [
-        control_bg(k, false, false, false, false),
-        control_bg(k, true, false, false, false),
-        control_bg(k, false, true, false, false),
-        control_bg(k, true, true, false, false),
+        control_bg(&UiTheme::default().colors, k, false, false, false, false),
+        control_bg(&UiTheme::default().colors, k, true, false, false, false),
+        control_bg(&UiTheme::default().colors, k, false, true, false, false),
+        control_bg(&UiTheme::default().colors, k, true, true, false, false),
     ] {
         assert_ne!(hovered_plain, other);
     }
     // Hover keeps a selected control teal and a focused control gold: it
     // lightens the fill and keeps its hue order.
-    let teal = control_bg(k, false, true, true, false).to_srgba();
+    let teal = control_bg(&UiTheme::default().colors, k, false, true, true, false).to_srgba();
     assert!(
         teal.green > teal.red && teal.blue > teal.red,
         "still teal: {teal:?}"
     );
-    let gold = control_bg(k, true, false, true, false).to_srgba();
+    let gold = control_bg(&UiTheme::default().colors, k, true, false, true, false).to_srgba();
     assert!(
         gold.red > gold.blue && gold.green > gold.blue,
         "still gold: {gold:?}"
@@ -1196,12 +1204,12 @@ fn a_focus_that_comes_after_the_spawn_darkens_the_text() {
     spawn_view(&mut app, 0, None);
     let row = setting_row_entity(&mut app);
     let light = text_color(&app, row);
-    assert_ne!(light, Color::BLACK, "premise: a row with no focus has light text");
+    assert_ne!(light, ink(UiTheme::default().colors.text_on_cursor), "premise: a row with no focus has light text");
 
     app.world_mut().get_mut::<MenuVisualState>(row).expect("a control").focused = true;
     app.update();
-    assert_eq!(background(&app, row), control_bg(MenuControlKind::Action, true, false, false, false), "premise: gold");
-    assert_eq!(text_color(&app, row), Color::BLACK, "the text of a row that took the focus in place");
+    assert_eq!(background(&app, row), control_bg(&UiTheme::default().colors, MenuControlKind::Action, true, false, false, false), "premise: gold");
+    assert_eq!(text_color(&app, row), ink(UiTheme::default().colors.text_on_cursor), "the text of a row that took the focus in place");
 
     app.world_mut().get_mut::<MenuVisualState>(row).expect("a control").focused = false;
     app.update();
@@ -1242,6 +1250,7 @@ fn hovering_a_selected_row_does_not_move_the_selection() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -1249,7 +1258,7 @@ fn hovering_a_selected_row_does_not_move_the_selection() {
     app.update();
     let selected = equip_row(&mut app);
     let other = setting_row_entity(&mut app);
-    let teal = control_bg(MenuControlKind::Item, false, true, false, false);
+    let teal = control_bg(&UiTheme::default().colors, MenuControlKind::Item, false, true, false, false);
     assert_eq!(
         background(&app, selected),
         teal,
@@ -1271,7 +1280,7 @@ fn hovering_a_selected_row_does_not_move_the_selection() {
     set_interaction(&mut app, selected, PickingInteraction::Hovered);
     assert_eq!(
         background(&app, selected),
-        control_bg(MenuControlKind::Item, false, true, true, false),
+        control_bg(&UiTheme::default().colors, MenuControlKind::Item, false, true, true, false),
         "a restyle draws the selected control as selected, not as focused"
     );
 }
@@ -1318,6 +1327,7 @@ fn a_menu_reopened_under_a_resting_pointer_previews_its_row_again() {
             surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
+            theme: Default::default(),
         };
         spawn_bevy_ui_menu(&mut world.commands(), &view);
         world.flush();
@@ -1368,6 +1378,7 @@ fn greyed_out_cell_app(focus: Option<usize>) -> (App, Entity) {
             surface: Vec2::new(1280.0, 720.0),
             focused,
             focused_tab: None,
+            theme: Default::default(),
         };
         let mut commands = world.commands();
         spawn_bevy_ui_menu(&mut commands, &view);
@@ -1389,7 +1400,7 @@ fn greyed_out_cell_app(focus: Option<usize>) -> (App, Entity) {
 #[test]
 fn a_greyed_out_cell_draws_the_cursor_when_it_has_it() {
     let grey = to_color(MenuColor::DISABLED);
-    let focus = control_bg(MenuControlKind::Item, true, false, false, false);
+    let focus = control_bg(&UiTheme::default().colors, MenuControlKind::Item, true, false, false, false);
 
     let (app, locked) = greyed_out_cell_app(Some(1));
     assert_eq!(background(&app, locked), grey, "the cursor is elsewhere: the locked cell is grey");
@@ -1639,6 +1650,7 @@ fn a_step_zone_does_not_take_the_cursor_of_its_row() {
             surface: Vec2::new(1280.0, 720.0),
             focused: Some(MenuFocusKey::of(MenuControlKind::OptionToggle, row)),
             focused_tab: None,
+            theme: Default::default(),
         };
         spawn_bevy_ui_menu(&mut world.commands(), &view);
     });
@@ -1650,4 +1662,34 @@ fn a_step_zone_does_not_take_the_cursor_of_its_row() {
         .map(|control| control.kind)
         .collect();
     assert_eq!(focused, [MenuControlKind::OptionToggle]);
+}
+
+/// Another theme draws the whole tree again, and a hover keeps its colours.
+#[test]
+fn a_menu_has_the_colours_of_its_theme() {
+    let mut app = tab_app();
+    let paper = UiTheme::engine("engine.paper").unwrap();
+    let old = tab_entity(&mut app, 1);
+    let (page, _) = sample_page();
+    let tabs = tab_set();
+    app.world_mut().commands().queue(move |world: &mut World| {
+        let view = BevyUiMenuView {
+            menu: menu_id(world),
+            tabs: &tabs,
+            active_tab: 1,
+            page: &page,
+            surface: Vec2::new(1280.0, 720.0),
+            focused: None,
+            focused_tab: Some(2),
+            theme: paper,
+        };
+        let mut commands = world.commands();
+        spawn_bevy_ui_menu(&mut commands, &view);
+    });
+    app.world_mut().entity_mut(old).despawn();
+    app.update();
+    let open = tab_entity(&mut app, 1);
+    assert_eq!(background(&app, open), ink(paper.colors.cursor));
+    set_interaction(&mut app, open, PickingInteraction::Hovered);
+    assert_eq!(background(&app, open), hover_lift(ink(paper.colors.cursor), true));
 }

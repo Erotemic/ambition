@@ -218,22 +218,6 @@ pub fn build_windowed_demo_app_entering(
     // chains + normals, read-model body/feature boxes). Shapes only — no dev
     // HUD. Starts OFF; press F1 in-game.
     app.add_plugins(ambition_platformer2d::render::rendering::debug_viz::DebugVizPlugin::default());
-    // The cards of a cutscene. The engine plays a cutscene in every game, and
-    // the app that hosts the game draws it: the multi-game host does so for
-    // itself, and this is the same for the game alone. The castle ends on one.
-    app.add_systems(
-        Update,
-        (
-            ambition_platformer2d::render::cutscene::sync_cutscene_ui
-                .run_if(ambition_platformer2d::render::cutscene::a_cutscene_plays_or_is_drawn),
-            ambition_platformer2d::render::reading_layout::fit_to_reading_rect::<
-                ambition_platformer2d::render::cutscene::CutsceneOverlayRoot,
-            >,
-        )
-            .chain()
-            .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
-    );
-
     // The windowed host uses the physical Kira backend. Mary-O's provider authors
     // a run+jump SFX voice and the "Support Theme" music cue; this wires the same
     // shared audio face the hosted app uses so both are audible standalone.
@@ -254,36 +238,16 @@ pub fn build_windowed_demo_app_entering(
 /// the multi-game host; only provider-authored resources differ here.
 #[cfg(feature = "visible")]
 fn install_mary_o_audio(app: &mut App) {
-    use bevy::prelude::IntoScheduleConfigs as _;
-
     // `SfxBankAssetPath` is published by `PlatformerAssetsPlugin`, which
     // resolves it from the same catalog it builds — one resolution rather than
     // an app-local repeat that could name a different path.
 
     // Use the same engine-owned audio runtime as the multi-game host. The
-    // standalone app contributes only its provider catalogs and resident asset
-    // library; selection, intent priority, playback state, channels, and the
+    // standalone app contributes only its provider catalogs; the music library, selection, intent priority, playback state, channels, and the
     // director are installed once by `Platformer2dAudioPlugin`.
-    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin)
-        .add_systems(
-            Startup,
-            setup_mary_o_audio_library
-                .in_set(ambition_platformer2d::platformer::schedule::PresentationSetupSet),
-        );
-}
-
-#[cfg(feature = "visible")]
-fn setup_mary_o_audio_library(
-    mut commands: Commands,
-    catalogs: Res<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>,
-) {
-    let music = catalogs
-        .music_for(ambition_demo_mary_o::MARY_O_EXPERIENCE)
-        .expect("Mary-O provider registered its App-local music catalog");
-    let (library, music_state) =
-        ambition_platformer2d::audio::library::AudioLibrary::new_with_playback_state(music, None);
-    commands.insert_resource(library);
-    commands.insert_resource(music_state);
+    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin::for_provider(
+        ambition_demo_mary_o::MARY_O_EXPERIENCE,
+    ));
 }
 
 /// Whether [`build_windowed_demo_app`] opens a window and creates a GPU device.

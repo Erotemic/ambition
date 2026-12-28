@@ -205,36 +205,16 @@ fn build_windowed_demo_app_at(render: RenderMode, home_route: &str, initial_rout
 /// the multi-game host; only provider-authored resources differ here.
 #[cfg(feature = "visible")]
 fn install_sanic_audio(app: &mut App) {
-    use bevy::prelude::IntoScheduleConfigs as _;
-
     // `SfxBankAssetPath` is published by `PlatformerAssetsPlugin` from the same
     // catalog it builds — one resolution, not an app-local repeat that could
     // name a different path.
 
     // Use the same engine-owned audio runtime as the multi-game host. The
-    // standalone app contributes only its provider catalogs and resident asset
-    // library; selection, intent priority, playback state, channels, and the
-    // director are installed once by `Platformer2dAudioPlugin`.
-    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin)
-        .add_systems(
-            Startup,
-            setup_sanic_audio_library
-                .in_set(ambition_platformer2d::platformer::schedule::PresentationSetupSet),
-        );
-}
-
-#[cfg(feature = "visible")]
-fn setup_sanic_audio_library(
-    mut commands: Commands,
-    catalogs: Res<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>,
-) {
-    let music = catalogs
-        .music_for(ambition_demo_sanic::SANIC_EXPERIENCE)
-        .expect("Sanic provider registered its App-local music catalog");
-    let (library, music_state) =
-        ambition_platformer2d::audio::library::AudioLibrary::new_with_playback_state(music, None);
-    commands.insert_resource(library);
-    commands.insert_resource(music_state);
+    // standalone app contributes only its provider catalogs; the music library, selection, intent
+    // priority, playback state, channels, and the director are installed once by `Platformer2dAudioPlugin`.
+    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin::for_provider(
+        ambition_demo_sanic::SANIC_EXPERIENCE,
+    ));
 }
 
 /// Whether [`build_windowed_demo_app`] opens a window and creates a GPU device.

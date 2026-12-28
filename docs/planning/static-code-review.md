@@ -24,11 +24,7 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | S128 | low, developer record | The trace recorder counts its events again after a rewind | 88% |
 | S129 | low, developer setting | A portal seen in a portal disappears in the 3D card view | 85% |
 | S130 | medium | The yardmaster of Clinker Flats leaves on the first night and never comes back | 96% |
-| S131 | medium | The two Eureka scientists go home once and never return to the lab | 93% |
-| S135 | low | After her research trip, Fia starts each visit from the wrong place | 85% |
-| S136 | low | The mayor of Hobford cannot walk while the player sees him | 78% |
 | S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
-| S140 | low, authors | No camera zone of `frontier_belt` can be saved from the room editor | 93% |
 | S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
 
 ### S122. The Siding line's locomotive does not whistle when it leaves Halfway Siding
@@ -141,37 +137,6 @@ the eight worlds of that commit were compared: nothing else was lost.
 `generators/frontier/make_specs.py`), and regenerate. The generator has neither, so an edit of the map alone is lost again. The anchors of most days are in the
 `.ldtk` files only (80%), so look for the same loss after each regeneration.
 
-### S131. The two Eureka scientists go home once and never return to the lab
-
-**Where:** `eureka_scientist_day` in `npc_lives.ron`; `start_dormant_lives` (`crates/ambition_npc_lives/src/life.rs`).
-
-The day knows where they are from their own fact `at`, which only a finished `go_to` sets. A journey between rooms never finishes that step: in view the plan
-stops with `Interrupted(JOURNEY)`, and unseen `send_unseen` writes no fact. At 18:00 they are sent home and `at` is still `lab`. At 8:00 the plan is
-"already in the lab", so nobody is sent, on this day and on each later one.
-
-**Test:** after an unseen evening, `npc_science_nikobolt` must come to `eureka_coil_lab` at 8:00.
-**Fix:** remove `at`. Observe the place, as the window schedules do: `"at_home": AtPlace("nikobolt_night")`, `"at_lab": AtPlace("coil_lab_floor")`.
-
-
-### S135. After her research trip, Fia starts each visit from the wrong place
-
-**Where:** `attach_lives` (`life.rs`), `story_starts_it`; `away_between: ("west_research_left", "west_research_told")` in `npc_lives.ron`.
-
-`story_starts_it` is meant for the one time that the story gives her back, but it is true while the first flag is set, and a story flag stays set. So on each later visit she is
-not put at the place of her hour: at 23:00 the player sees her walk to the bed that she should be in. It ends when `npc_fia_touched` replaces her.
-
-**Test:** with both flags and a ledger row, open `frontier_capital_workshop` at 23:00: she must be in bed in the first second.
-**Fix:** keep in the ledger that the life is away, and clear that on the first attach after it.
-
-### S136. The mayor of Hobford cannot walk while the player sees him
-
-**Where:** `npc_hobford_widdershins` in `fantasy.ldtk`, level `hobford_lower_meadow`: `brain_override: stand_still`.
-
-[NPC routines](../authoring/npc-routines.md) says that a `stand_still` placement plans and never walks. When a room opens on him, he has that brain, so at the next hour his journey starts and
-he stands there until the player leaves. At noon he does not go out to the common.
-
-**Test:** open `hobford_town_office` at 11:00 and run to 12:30: he must have left. This case was not run. **Fix:** `keeps_to_its_tasks`, in the generator too.
-
 ### S138. The pages of painted characters stay in memory after the characters are gone
 
 **Where:** `draw_painted_slots` (`crates/ambition_render/src/rendering/actors/rigged/painted.rs`), the `Local` map of materials.
@@ -180,13 +145,6 @@ Each material in the map holds its two pages, and the map is emptied only above 
 change to a lower quality. The size was not measured; the plan gives 32.8 MiB for all pages of the four.
 
 **Test:** draw one painted slot, despawn it, drop the test's handles: the page must leave `Assets<Image>`. **Fix:** prune the map as `prune_card_cache` does.
-
-### S140. No camera zone of `frontier_belt` can be saved from the room editor
-
-**Where:** `RoomEditor::save` sends the room id; `find_world` (`ldtk/locate.py`) looks for a level of that name.
-
-`frontier_belt` is an area of 14 levels with 17 zones, and `central_hub_complex` one of 3. Save is refused, so nothing is lost but the author's work. Props have the same limit.
-**Fix:** let the server find the level from the area and the place, and subtract the level's offset. The camera panel says so now, and takes no edits.
 
 ### S141. `profile_tour.py --compare` can give one value the profile of another
 

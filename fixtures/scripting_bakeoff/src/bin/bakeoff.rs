@@ -111,7 +111,7 @@ impl Backend for Identity {
 
 impl Backend for Native {
     fn invoke(&self, _module: u32, entry: u32, input: &[u8]) -> Vec<u8> {
-        ambition_extension_sdk::abi::invoke_one(&self.0, entry, input)
+        ambition_extension_sdk::abi::invoke_one(&self.0, entry, input, ambition_extension_sdk::Tables::Here(&[]))
     }
 }
 

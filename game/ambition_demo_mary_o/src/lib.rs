@@ -88,7 +88,7 @@ pub const USED_CAPABILITIES: ambition_platformer2d::platformer::capability::Used
         .without(Capability::BossEncounters)
         .without(Capability::Dialogue)
         .without(Capability::HeldUse)
-        .without(Capability::FighterSpecials)
+        .without(Capability::MoveEffects)
         .without(Capability::Portals)
         .without(Capability::Mounts)
         .without(Capability::Encounters)
@@ -1196,7 +1196,7 @@ pub fn install_mary_o_content(app: &mut App) {
             // The switch of a castle, up or down, and its gate.
             castle_end::dress_the_goal,
             pipe::draw_inside_the_pipe
-                .after(ambition_platformer2d::render::rendering::actors::sync_visuals)
+                .after(ambition_platformer2d::render::rendering::BodySpritesPlaced)
                 .before(ambition_platformer2d::render::rendering::actors::rigged::RiggedDriveSet)
                 .before(ambition_platformer2d::render::rendering::BodyOwnedDrawableSync),
         ), MaryOPresentationSet),

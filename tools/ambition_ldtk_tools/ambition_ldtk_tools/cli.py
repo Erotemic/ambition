@@ -157,6 +157,8 @@ def cmd_area(args, rest):
 def cmd_world(args, rest):
     if args.world_action == "init":
         return _delegate("ambition_ldtk_tools.world_init", rest)
+    if args.world_action == "starter":
+        return _delegate("ambition_ldtk_tools.world_starter", rest)
     if args.world_action == "repack":
         return _delegate(
             "ambition_ldtk_tools.edit.world_repack", [args.world_action, *rest]
@@ -292,6 +294,8 @@ def cmd_def(args, rest):
         return _delegate("ambition_ldtk_tools.edit.defs", rest)
     if args.def_action == "upsert-entity":
         return _delegate("ambition_ldtk_tools.edit.upsert_entity", rest)
+    if args.def_action == "object-templates":
+        return _delegate("ambition_ldtk_tools.edit.object_templates", rest)
     if args.def_action == "sync-contract":
         return _delegate("ambition_ldtk_tools.edit.sync_contract", rest)
     if args.def_action == "update-entity":
@@ -497,6 +501,10 @@ def build_parser() -> argparse.ArgumentParser:
     world_sub.add_parser(
         "init",
         help="Scaffold a new .ldtk file by cloning sandbox.ldtk defs",
+    )
+    world_sub.add_parser(
+        "starter",
+        help="Write the first map of a new game: layers to paint on, ground rules, one room",
     )
     world_sub.add_parser(
         "repack",
@@ -806,6 +814,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp_def = sub.add_parser("def", help="Definition edits")
     def_sub = sp_def.add_subparsers(dest="def_action", required=True)
     def_sub.add_parser("register-entity", help="Register a new entity definition")
+    def_sub.add_parser(
+        "object-templates",
+        help="Give a map the entity `Object`, with the names of a game's object templates",
+    )
     def_sub.add_parser(
         "upsert-entity",
         help=(

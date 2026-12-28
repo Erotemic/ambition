@@ -20,6 +20,7 @@ pub mod staged_actors;
 pub mod actor_creation;
 pub mod technique_link;
 pub mod object_behaviors;
+pub mod object_scripts;
 mod record_seeds;
 mod behavior_inbox;
 pub mod behavior_events;
@@ -61,6 +62,7 @@ pub mod extension_composition;
 pub mod ignition;
 mod room_fires;
 pub mod story_script;
+mod script_conditions;
 mod action_replies;
 /// Holding external effects (audio, VFX) at the host's confirmed-frame boundary
 /// so a rollback cannot duplicate one or leave a mispredicted one standing.

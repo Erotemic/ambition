@@ -16,7 +16,7 @@ use ambition_platformer2d::platformer::schedule::{
 #[cfg(all(feature = "input", feature = "render"))]
 use ambition_platformer2d::render::fx;
 #[cfg(feature = "render")]
-use ambition_platformer2d::render::rendering::{sync_visuals, ViewCameraSet};
+use ambition_platformer2d::render::rendering::{BodySpritesPlaced, ViewCameraSet};
 #[cfg(feature = "render")]
 use ambition_platformer2d::render::ui_fonts;
 use bevy::prelude::*;
@@ -518,6 +518,7 @@ fn install_camera_and_debug_overlay_systems(app: &mut App) {
 
 #[cfg(feature = "render")]
 fn install_fx_and_hud_systems(app: &mut App) {
+    app.add_plugins(ambition_platformer2d::render::cutscene::CutsceneUiPlugin);
     // Until then this app was the only one that DREW a `VfxMessage` it had written — which is why
     // Mary-O's coin never popped.
     app.add_systems(
@@ -532,15 +533,6 @@ fn install_fx_and_hud_systems(app: &mut App) {
                     ambition_platformer2d::platformer::capability::Capability::BossEncounters,
                 ),
             ),
-            // It is now CHAINED after the input in one plugin, which those two never were here.
-            ambition_platformer2d::render::cutscene::sync_cutscene_ui
-                .run_if(ambition_platformer2d::render::cutscene::a_cutscene_plays_or_is_drawn),
-            // Keeps the overlay in the reading rect as the layout moves; the
-            // spawn above only gets the first frame right. See
-            // `ambition_render::reading_layout`.
-            ambition_platformer2d::render::reading_layout::fit_to_reading_rect::<
-                ambition_platformer2d::render::cutscene::CutsceneOverlayRoot,
-            >,
         )
             .chain()
             .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
@@ -589,7 +581,7 @@ fn install_misc_visual_sync_systems(app: &mut App) {
         Update,
         ambition_platformer2d::render::rendering::sync_health_overlays
             .run_if(ambition_platformer2d::render::rendering::health_bars_are_on_or_drawn)
-            .after(sync_visuals)
+            .after(BodySpritesPlaced)
             .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
     )
     // A wormhole is heard opening, humming while open, and taking a body in and
@@ -597,7 +589,7 @@ fn install_misc_visual_sync_systems(app: &mut App) {
     .add_systems(
         Update,
         ambition_platformer2d::render::rendering::gate_portal_audio::sync_gate_portal_audio
-            .after(sync_visuals)
+            .after(BodySpritesPlaced)
             .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
     )
     // Dev "hide sprites" / "placeholder sprites" overrides — must run
@@ -696,7 +688,9 @@ pub(super) fn add_mobile_touch_plugin(_app: &mut App) {}
 /// per the ADR 0012 seam.
 #[cfg(feature = "audio")]
 pub(super) fn add_audio_plugins(app: &mut App) {
-    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin);
+    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin::for_provider(
+        ambition_content::AMBITION_CONTENT_PROVIDER,
+    ));
 }
 
 #[cfg(not(feature = "audio"))]

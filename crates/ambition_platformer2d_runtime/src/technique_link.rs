@@ -98,10 +98,38 @@ pub fn link_module_candidate(world: &World, current: &Admitted, candidate: &Admi
             binding.source, binding.slot, binding.technique, binding.technique))
         .collect();
     lost.dedup();
+    lost.extend(lost_move_effects(world, current, candidate));
     if lost.is_empty() {
         return Ok(());
     }
     Err(format!("the candidate leaves authored techniques without an execution route:\n{}", lost.join("\n")))
+}
+
+/// Each effect of the running cast that `current` answers as it is authored and
+/// `candidate` does not: its entry is gone, or its `params` changed.
+fn lost_move_effects(world: &World, current: &Admitted, candidate: &Admitted) -> Vec<String> {
+    use ambition_combat::technique::support_with;
+    let (Some(before), Some(after), Some(cast)) = (
+        support_with(world, Some(current)),
+        support_with(world, Some(candidate)),
+        world.get_resource::<ambition_characters::prepared::PreparedCharacterRegistry>(),
+    ) else {
+        return Vec::new();
+    };
+    let mut lost = Vec::new();
+    for (id, definition) in cast.iter() {
+        let moves = definition.kit.projectable_moveset().into_iter().flat_map(|moveset| &moveset.moves);
+        for mv in moves {
+            for (site, effect) in mv.effect_refs() {
+                if before.admit_at(Some(&site), effect).is_ok() {
+                    if let Err(refusal) = after.admit_at(Some(&site), effect) {
+                        lost.push(format!("  - character {id} / move {} / {site}: {refusal}", mv.id));
+                    }
+                }
+            }
+        }
+    }
+    lost
 }
 
 /// The content candidate link: refuse a candidate whose character or item

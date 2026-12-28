@@ -6,7 +6,7 @@ use super::*;
 use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_characters::brain::ActorActionMessage;
 use ambition_combat_port::{
-    EndOwnedEntity, FighterSpecialPort, ItemStatePort, ModuleItemSpawn, MoveModuleEntity, OwnedEntitiesPort,
+    EndOwnedEntity, MoveEffectPort, ItemStatePort, ModuleItemSpawn, MoveModuleEntity, OwnedEntitiesPort,
     SpawnModuleItemPort,
 };
 use ambition_extension_host::{ExtensionAppExt as _, ExtensionHostPlugin, ExtensionSet};
@@ -48,7 +48,7 @@ record! {
 /// Spawn the special's `item` (the bomb by default) of `kind` (`ITEM` by
 /// default) where the body is.
 fn place(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     inv.submit::<SpawnModuleItemPort>(ModuleItemSpawn {
         kind: special.text("kind").unwrap_or(ITEM).into(),
         item: special.text("item").unwrap_or("polygon_bomb").into(),
@@ -73,7 +73,7 @@ fn own(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 /// End the entity the special's decimal `handle` names.
 fn end(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let handle = special.text("handle").and_then(|text| text.parse().ok()).unwrap_or(0);
     inv.submit::<EndOwnedEntityPort>(EndOwnedEntity { handle })
 }
@@ -111,6 +111,9 @@ fn app() -> App {
     );
     let entry = |key: &'static str, phase, port, selector: &'static str, reads, writes, requests, run| EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         key: key.into(),
         phase,
         trigger: TriggerBinding { port, selector: selector.into() },
@@ -128,9 +131,9 @@ fn app() -> App {
         code: CodeIdentity::StaticNative { build: None, crate_name: "test".into(), version: "0".into() },
         schemas: vec![Owned::schema(), Seen::schema()],
         entries: vec![
-            entry("place", TECHNIQUE_EXECUTION, FighterSpecialPort::KEY, PLACE, vec![], vec![], vec![SpawnModuleItemPort::KEY], place),
-            entry("own", TECHNIQUE_EXECUTION, FighterSpecialPort::KEY, OWN, vec![OwnedEntitiesPort::KEY], vec![Owned::KEY], vec![], own),
-            entry("end", TECHNIQUE_EXECUTION, FighterSpecialPort::KEY, END, vec![], vec![], vec![EndOwnedEntityPort::KEY], end),
+            entry("place", TECHNIQUE_EXECUTION, MoveEffectPort::KEY, PLACE, vec![], vec![], vec![SpawnModuleItemPort::KEY], place),
+            entry("own", TECHNIQUE_EXECUTION, MoveEffectPort::KEY, OWN, vec![OwnedEntitiesPort::KEY], vec![Owned::KEY], vec![], own),
+            entry("end", TECHNIQUE_EXECUTION, MoveEffectPort::KEY, END, vec![], vec![], vec![EndOwnedEntityPort::KEY], end),
             entry("seen", MODULE_ENTITY_TICK, ModuleEntityTickPort::KEY, ITEM, vec![ItemStatePort::KEY], vec![Seen::KEY], vec![], seen),
             entry("fly", MODULE_ENTITY_TICK, ModuleEntityTickPort::KEY, FLOWN, vec![], vec![], vec![MoveModuleEntityPort::KEY], fly),
             entry("drag", MODULE_ENTITY_TICK, ModuleEntityTickPort::KEY, DRAGGED, vec![], vec![], vec![MoveModuleEntityPort::KEY], fly),

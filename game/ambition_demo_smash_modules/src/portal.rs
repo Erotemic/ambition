@@ -2,7 +2,7 @@
 //! The body falls toward the entrance while the pair opens.
 
 use ambition_combat_port::{
-    AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
+    AimedStickPort, MoveEffect, MoveEffectPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
 };
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
@@ -73,7 +73,7 @@ pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
         schemas: vec![Pair::schema()],
         entries: vec![
-            entry(PORTAL_PAIR, FighterSpecialPort::KEY, PORTAL_PAIR, vec![AimedStickPort::KEY, RecoverySpacePort::KEY], Vec::new(), open),
+            entry(PORTAL_PAIR, MoveEffectPort::KEY, PORTAL_PAIR, vec![AimedStickPort::KEY, RecoverySpacePort::KEY], Vec::new(), open),
             // After an opening of the same tick, so a fighter who opens a
             // second pair holds the new one and lets the old one go.
             entry(HOLD, StatusTickPort::KEY, OPEN, vec![PlayingMovePort::KEY, HeldPortalPairsPort::KEY], vec![open_path.into()], hold),
@@ -85,7 +85,7 @@ pub fn module() -> ModuleDescriptor {
 /// The pair a press opens, after `previous`, aimed by the stick's
 /// horizontal part. Every other number is the move's, which admission
 /// checked, so a missing one is a fault.
-pub fn pair_of(special: &FighterSpecial, aim_x: f32, previous: &Pair, tick: u64) -> Result<Pair, Fault> {
+pub fn pair_of(special: &MoveEffect, aim_x: f32, previous: &Pair, tick: u64) -> Result<Pair, Fault> {
     let number = |path: &'static str| special.need(path);
     // The tilt turns both normals together; turning one would change where
     // the pair sends her, not its angle. Positive leans toward +x. Both
@@ -248,7 +248,7 @@ fn match_look(seat: u32, slot: u32, authored: u32) -> u32 {
 }
 
 fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let aim_x = inv.observe::<AimedStickPort>()?.stick.map_or(0.0, |[x, _]| x);
     let mut pair = pair_of(&special, aim_x, &Pair::load(inv)?, inv.tick().expect("a simulation entry"))?;
     let space = inv.observe::<RecoverySpacePort>().ok();
@@ -357,7 +357,7 @@ mod tests {
     }
     use ambition_combat_port::SpecialParam;
 
-    fn special(close_on_transit: bool) -> FighterSpecial {
+    fn special(close_on_transit: bool) -> MoveEffect {
         let params = [
             ("rise", 150.0),
             ("half_extent[0]", 26.0),
@@ -371,7 +371,7 @@ mod tests {
         .map(|(path, n)| (path.to_string(), SpecialParam::Number(n)))
         .chain(std::iter::once(("close_on_transit".to_string(), SpecialParam::Flag(close_on_transit))))
         .collect();
-        FighterSpecial { position: [100.0, 200.0], facing: -1.0, params }
+        MoveEffect { position: [100.0, 200.0], facing: -1.0, params, ..Default::default() }
     }
 
     #[test]

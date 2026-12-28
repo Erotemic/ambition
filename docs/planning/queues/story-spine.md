@@ -1,5 +1,10 @@
 # Agent 2: story spine
 
+**In hand:** items 8 and 9 (toothbrush session, sub-agent, 2026-12-28): the dialogue box beside the buttons, and
+sleep rows for the townspeople. The session takes nothing after them: the usage is held low for a time.
+
+**Order:** 9, 8, then the people who must watch: 6 and 7.
+
 Item 6 needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and
@@ -19,10 +24,10 @@ keep their cursors. A milestone is a declared fact that they share.
    watches and hears it, and judges its feel. The film is not in git; make it with
    `scripts/dev/act_zero_walk.sh`.
 7. **[A character that leads you keeps your pace](../engine/leading-the-player.md).** Built. Left: play or film three walks and judge the numbers.
-8. **[Let any player sit on any chair or couch](../engine/sit-on-any-seat.md).** (Jon, 2026-12-27.) Built. Open: the garments that break when a body sits, and the
-   people with a rig of their own.
-9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) Built for overheard scenes, tables, a resident's
-   lines and the talk with a player. Open: the cutscene, and the optional seated and lying rows.
+8. **[Let any player sit on any chair or couch](../engine/sit-on-any-seat.md).** (Jon, 2026-12-27.) Built. Open: the skirts of the two dwarfs and the kimono, and the
+   main cast, who have a rig of their own.
+9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) Built, cutscenes too. Open: optional talk rows for seated
+   and lying people.
 
 ## Acceptance
 

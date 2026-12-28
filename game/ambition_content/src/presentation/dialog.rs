@@ -383,6 +383,40 @@ impl DialogLayoutProfile {
     }
 }
 
+impl DialogLayoutProfile {
+    /// The least size of body text that is still read on a phone (px).
+    const LEAST_BODY_FONT: f32 = 15.0;
+
+    /// The size of text at which a line of `letters` and a choice of `choice` letters
+    /// show whole in a short `viewport`: the box clips at the edge of its room. A
+    /// taller one has room.
+    fn fitting(mut self, viewport: Vec2, letters: usize, choice: Option<usize>) -> Self {
+        if viewport.y >= 480.0 {
+            return self;
+        }
+        let width = (viewport.x - 20.0).min(self.panel_max_width) * 0.96 - 2.0 * (self.panel_padding + 4.0);
+        let height = |letters: usize, font: f32, width: f32| {
+            (letters as f32 * font * 0.5 / width.max(1.0)).ceil().max(1.0) * font * 1.2
+        };
+        // The rows that keep their size, and the gaps between them.
+        let hint = if width < 320.0 { 48.0 } else { 24.0 };
+        let rest = self.panel_top_inset * 2.0 + 2.0 * (self.panel_padding + 4.0) + self.portrait_height + hint + 2.0 * self.panel_gap + 8.0;
+        let fits = |profile: &Self| {
+            // The choice has its marker, its padding and the bar beside it.
+            let choices = choice.map_or(0.0, |letters| {
+                height(letters + 2, profile.choice_font_size, width - 44.0).max(profile.choice_min_height - 16.0)
+                    + 16.0 + profile.hint_font_size * 1.2 + 5.0 + profile.panel_gap
+            });
+            height(letters, profile.body_font_size, width) + choices + rest <= viewport.y
+        };
+        while self.body_font_size > Self::LEAST_BODY_FONT && !fits(&self) {
+            self.body_font_size -= 1.0;
+            self.choice_font_size = self.choice_font_size.min(self.body_font_size);
+        }
+        self
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct DialogChoiceWindow {
     start: usize,
@@ -604,7 +638,12 @@ fn spawn_ambition_box(
     let portrait_playback = &mut state.playback;
     let choice_window_start = &mut state.choice_window_start;
 
-    let profile = DialogLayoutProfile::for_viewport(rect.size());
+    let profile = DialogLayoutProfile::for_viewport(rect.size())
+        .fitting(
+            rect.size(),
+            dialogue.body.chars().count(),
+            dialogue.option_labels.iter().map(|label| label.chars().count()).max(),
+        );
     let look = &tuning.0.dialog_look;
     let text = lowered_ambition_text(pack.get())
         .expect("Ambition's pack states its dialogue words (`data/ambition_text.ron`)");
@@ -1690,6 +1729,16 @@ mod tests {
         assert_eq!(playback.current_rect(), Some(frame_rect(frames[1])));
         assert!(!playback.tick(1.0));
         assert_eq!(playback.current_rect(), Some(frame_rect(frames[1])));
+    }
+
+    #[test]
+    fn a_long_line_is_drawn_smaller_on_a_short_screen_only() {
+        let body = |viewport, letters| DialogLayoutProfile::for_viewport(viewport).fitting(viewport, letters, Some(8)).body_font_size;
+        let phone = Vec2::new(300.0, 262.0);
+        assert_eq!(body(phone, 30), 20.0);
+        assert!(body(phone, 100) < 20.0 && body(phone, 4000) == DialogLayoutProfile::LEAST_BODY_FONT);
+        let window = Vec2::new(900.0, 600.0);
+        assert_eq!(body(window, 4000), DialogLayoutProfile::for_viewport(window).body_font_size);
     }
 
     #[test]

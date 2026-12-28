@@ -374,10 +374,10 @@ def _warm_dressing(repo: Path, room: str) -> None:
 
     def warm():
         try:
-            from ambition_ldtk_tools import dressing
+            from ambition_ldtk_tools import areas, dressing
 
             with dressing.LOCK:
-                world = dressing.find_world(room)
+                world = areas.world_of(room)
                 dressing._WORLD_OF[room] = world
                 dressing._working(world)
                 dressing._art()
@@ -419,20 +419,24 @@ def dress_palette(repo: Path, room: str = "") -> dict:
         tool = repo / "tools" / "ambition_ldtk_tools"
         if str(tool) not in sys.path:
             sys.path.insert(0, str(tool))
+        from ambition_ldtk_tools import areas
         from ambition_ldtk_tools import room_model as model
-        from ambition_ldtk_tools.ldtk.locate import find_world, world_files, worlds_for_levels
 
-        if not worlds_for_levels([room], world_files()):
-            # An area of several levels: no one level has its name, so no edit can be saved.
-            return {**out, "several_levels": True}
-        world = find_world(room)
-        rooms = model.room(world, room)
+        world = areas.world_of(room)
+        levels = areas.levels_in(model.project(world), room)
+        # The levels of a room share their definitions, so the first tells the cells.
+        rooms = model.room(world, levels[0]["identifier"])
         zone = next((d for d in model.project(world)["defs"]["entities"] if d["identifier"] == "CameraZone"), {})
         out["zone_fields"] = [field["identifier"] for field in zone.get("fieldDefs") or []]
         collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
         out["cell_values"] = (collision or {}).get("values", {})
         out["grid"] = (collision or {}).get("grid", 16)
-        out["room_fields"] = rooms["fields"]
+        # What the room has: the first level that states a field.
+        out["room_fields"] = {}
+        for level in levels:
+            for name, value in model.room(world, level["identifier"])["fields"].items():
+                if out["room_fields"].get(name) is None:
+                    out["room_fields"][name] = value
     return out
 
 
@@ -447,15 +451,18 @@ def room_entity(repo: Path, room: str, iid: str) -> dict:
     tool = repo / "tools" / "ambition_ldtk_tools"
     if str(tool) not in sys.path:
         sys.path.insert(0, str(tool))
+    from ambition_ldtk_tools import areas
     from ambition_ldtk_tools import room_model as model
-    from ambition_ldtk_tools.ldtk.locate import find_world
 
-    rooms = model.room(find_world(room), room)
-    for item in rooms["layers"]["entities"]:
-        if item["iid"] == iid or str(item["fields"].get("id") or "") == iid:
-            collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
-            return {**item, "room": room, "world": rooms["world"],
-                    "cell_values": (collision or {}).get("values", {})}
+    world = areas.world_of(room)
+    levels = areas.levels_in(model.project(world), room)
+    for level, (left, top) in zip(levels, areas.offsets(levels)):
+        rooms = model.room(world, level["identifier"])
+        for item in rooms["layers"]["entities"]:
+            if item["iid"] == iid or str(item["fields"].get("id") or "") == iid:
+                collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
+                return {**item, "px": [item["px"][0] + left, item["px"][1] + top], "room": room, "world": rooms["world"],
+                        "cell_values": (collision or {}).get("values", {})}
     raise ValueError(f"{room} has no entity {iid!r}")
 
 

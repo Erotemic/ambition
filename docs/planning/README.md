@@ -452,7 +452,7 @@ links to.
 - [`engine/resident-days-review.md`](engine/resident-days-review.md) — done: who has a day, and the parts that content uses little.
 - [`engine/people-who-talk-look-at-each-other.md`](engine/people-who-talk-look-at-each-other.md) — who a body attends to while people talk: turning, standing still
   and the `talk` row, for each kind of talk. Not started.
-- [`engine/sit-on-any-seat.md`](engine/sit-on-any-seat.md) — any body that can sit uses any seat, from the art and with no list. Open: more bodies that can sit, and the move into the engine.
+- [`engine/sit-on-any-seat.md`](engine/sit-on-any-seat.md) — any body that can sit uses any seat, from the art and with no list. Open: more bodies that can sit.
 - [`engine/story-sequences.md`](engine/story-sequences.md) — authored scenes: roles, waits, skips and results.
 
 - [`engine/authored-gameplay-logic-and-orchestration.md`](engine/authored-gameplay-logic-and-orchestration.md)

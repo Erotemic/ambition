@@ -57,10 +57,12 @@ catalog field `sits: false` when the first one needs it, and not before.
 
 ## Open: more bodies that can sit
 
-- **People made by `chargen`:** 30 of about 400 have the rows. To add one: `extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]` in the character's
+- **People made by `chargen`:** About 30 of 400 have the rows. To add one: `extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]` in the character's
   `.chargen.yaml`. It costs 24 frames in each sheet, so give it to a resident who has a chair in the room, and look at the row before you publish.
-- **Long skirts and coats break** when the legs bend: the leg comes out beside the skirt (`valley_innkeeper`, `capital_bookseller`), or the skirt falls into
-  pieces (`dwarf_innkeeper`). Correct the garment in `chargen/draw.py` first. Then give those three the rows, and `dwarf_wayfarer`.
+- **Skirts:** the long skirts and aprons of the `toon` family lie in the lap (`_lap` in `toon/figure.py` of the sprite renderer). Still broken
+  when the legs bend: the skirt of the standard family (`dwarf_innkeeper`, `dwarf_wayfarer`) and the toon kimono (`village_nagisa`). Correct the
+  garment first, then give them the rows.
+- `capital_bookseller`, `capital_vendor` and `port_brine` are not published with their new rows: a new build changes their faces a little. Jon decides.
 - **Characters with a rig of their own:** follow `player_robot_v3_chair.py`, which is about 40 lines, and `pose_landmarks` in `player_robot_v3.py`.
 - No fallback to the crouch for a body with no rows. It would sit badly everywhere, and hide what is missing.
 

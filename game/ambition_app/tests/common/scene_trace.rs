@@ -271,6 +271,11 @@ fn sample(world: &mut World, choice: Option<&str>) {
     }
 
     let mut cast = Vec::new();
+    // The roles of each scene that plays, so that a trace shows where they look.
+    let roles: Vec<String> = world
+        .get_resource::<ActiveCutscene>()
+        .map(|active| active.iter().flat_map(|run| run.roles.iter().map(|(_, id)| id.clone())).collect())
+        .unwrap_or_default();
     let mut missing = vec![
         "npc_creator",
         "npc_alice",
@@ -293,6 +298,7 @@ fn sample(world: &mut World, choice: Option<&str>) {
             && !missing.contains(&f.id())
             && !matches!(f.id(), "npc_bear_mauler" | "barrow_king")
             && f.id() != target
+            && !roles.iter().any(|role| role == id.as_str())
             && j.is_none()
         {
             continue;

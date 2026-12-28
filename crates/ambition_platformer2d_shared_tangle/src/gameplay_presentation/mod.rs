@@ -990,6 +990,12 @@ pub struct ActiveGameplayPresentationProfiles(pub GameplayPresentationProfiles);
 // Resolved product
 // ---------------------------------------------------------------------------
 
+/// The size in pixels of what a composition with no window draws to: a capture,
+/// an offscreen render, a headless acceptance run. A window wins over it. With
+/// neither, no layout is resolved, and each view keeps its default size.
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct HeadlessDisplaySurface(pub ae::Vec2);
+
 /// THE resolved presentation layout, shared by every consumer.
 ///
 /// No camera, HUD, touch, pointer, or transition system should independently
@@ -1089,8 +1095,30 @@ impl ResolvedGameplayPresentation {
                 reading.max.x = actions.rect.min.x.max(safe.max.x - inset);
             }
         }
-        reading
+        // Text under a button cannot be read, and a box with no height shows
+        // none. Then the art of the thumb controls counts, and not the whole
+        // region that they keep.
+        let reserved = |occlusion: &&ScreenOcclusion| occlusion.purpose.reserves_reading_space();
+        let good = reading.size().cmpge(Self::READING_GOOD_SIZE).all()
+            && !self.occlusions.iter().filter(reserved).any(|occlusion| occlusion.rect.overlaps(reading));
+        if good {
+            return reading;
+        }
+        let art: Vec<ScreenRect> = self
+            .occlusions
+            .iter()
+            .filter(reserved)
+            .filter(|occlusion| !matches!(occlusion.purpose,
+                ScreenOcclusionPurpose::VirtualMovementStick | ScreenOcclusionPurpose::VirtualActionCluster))
+            .map(|occlusion| occlusion.rect)
+            .chain(self.controls.drawn.iter().copied())
+            .collect();
+        resolve::widest_free_rect(self.display_safe_rect, &art, Self::READING_GOOD_SIZE).unwrap_or(reading)
     }
+
+    /// A box of this size (px) fits a speaker, some lines of text and a choice.
+    /// [`Self::reading_rect`] looks for more room when it has less.
+    pub const READING_GOOD_SIZE: ae::Vec2 = ae::Vec2::new(200.0, 200.0);
 
     /// The fraction of the safe display [`Self::reading_rect`] will never carve
     /// below. Wide rather than tall: a dialogue can scroll, and a line of text

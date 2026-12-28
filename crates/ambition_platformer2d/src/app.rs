@@ -1852,11 +1852,15 @@ fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Ve
             .and_then(|text| crate::world::object_templates::ObjectTemplates::from_ron(&text))
             .map_err(|problems| problems.into_iter().map(|problem| format!("`{id}`: {}: {problem}", file.file)).collect::<Vec<_>>())?,
     };
+    // The map file of each room that comes from one.
+    #[allow(unused_mut)]
+    let mut map_of: std::collections::BTreeMap<String, &'static str> = Default::default();
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
     for map in &experience.worlds {
         let assets = experience.game.as_ref().and_then(|game| game.assets.as_deref());
         let (map_rooms, map_links) = rooms_of_map(map, assets, &templates)
             .map_err(|problems| problems.into_iter().map(|problem| format!("`{id}`: {problem}")).collect::<Vec<_>>())?;
+        map_of.extend(map_rooms.iter().map(|room| (room.id.clone(), map.file)));
         rooms.extend(map_rooms);
         links.extend(map_links);
     }
@@ -1883,6 +1887,16 @@ fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Ve
         .collect();
     if !unresolved.is_empty() {
         return Err(unresolved);
+    }
+    let unjoined: Vec<String> = crate::world::rooms::unjoined_zones(&rooms, &links)
+        .into_iter()
+        .filter_map(|door| {
+            let file = map_of.get(&door.room)?;
+            Some(format!("`{id}`: {file}: {door}; give it a target_room and a target_zone in the map, or join it with `links(..)`"))
+        })
+        .collect();
+    if !unjoined.is_empty() {
+        return Err(unjoined);
     }
     RoomSet::try_from_parts(start, rooms, links)
         .map(Some)
@@ -2340,6 +2354,31 @@ mod tests {
         }
         let refused = PlatformerApp::headless().mount(Own("one")).mount(Own("two")).try_build().expect_err("two owners").to_string();
         assert!(refused.contains("`one` and `two`") && refused.contains("Pause"), "{refused}");
+    }
+
+    /// A door of a map that no link and no field joins is refused, with its
+    /// file, its room and its name. `links(..)` joins one.
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    #[test]
+    fn a_door_of_a_map_that_nothing_joins_is_refused() {
+        use crate::content::PackText;
+        const MAP: &str = r#"{"jsonVersion": "1.5.3", "levels": [{"identifier": "cave", "iid": "cave", "worldX": 0, "worldY": 0, "pxWid": 320, "pxHei": 240,
+            "fieldInstances": [{"__identifier": "activeArea", "__value": "cave"}],
+            "layerInstances": [{"__identifier": "Ambition", "__type": "Entities", "entityInstances": [
+                {"__identifier": "PlayerStart", "iid": "start", "px": [160, 200], "width": 16, "height": 16, "fieldInstances": []},
+                {"__identifier": "LoadingZone", "iid": "door", "px": [0, 100], "width": 24, "height": 120, "fieldInstances": [
+                    {"__identifier": "id", "__value": "west"}, {"__identifier": "activation", "__value": "EdgeExit"}]}]}]}]}"#;
+        let set = |links: &[RoomLink]| {
+            let mut draft = ModuleDraft::default();
+            draft
+                .game(GameDescription::new("coin_cave", "").start("cave", "hero"))
+                .world(PackText { file: "/game/assets/worlds/cave.ldtk", embedded: Some(MAP) })
+                .links(links.to_vec());
+            declared_room_set(&draft.experiences[0])
+        };
+        let refused = set(&[]).expect_err("nothing joins the door").join("\n");
+        assert!(refused.contains("cave.ldtk") && refused.contains("'west'") && refused.contains("'cave'"), "{refused}");
+        assert!(set(&[RoomLink::one_way(("cave", "west"), ("cave", "west"))]).is_ok());
     }
 
     /// The hazard, as a module: it routes without ever naming an experience.

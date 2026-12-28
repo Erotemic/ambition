@@ -136,7 +136,7 @@ const LOOKS_ON_TICKS: u64 = 90;
 /// Turn each body to the one it attends to, and back when the talk is over.
 ///
 /// A body that moves, fights, is hurt or is dead keeps its own facing, and one
-/// that a player drives turns only in a conversation.
+/// that a player drives turns only in a conversation and in a scene that holds it.
 #[allow(clippy::type_complexity)]
 pub fn turn_to_attention(
     mut commands: Commands,
@@ -176,7 +176,7 @@ pub fn turn_to_attention(
         }
         let still = kin.vel.length_squared() <= 1.0;
         let claim = claims.of(body)
-            .filter(|claim| at_peace && stance.posture != Posture::Asleep && (!driven || claim.source == AttentionSource::Conversation));
+            .filter(|claim| at_peace && stance.posture != Posture::Asleep && (!driven || claim.source == AttentionSource::Conversation || staged && claim.source == AttentionSource::Scene));
         match (claim, attention) {
             (Some(claim), Some(mut attention)) => {
                 attention.set_if_neq(claim);

@@ -43,6 +43,7 @@ mod integration;
 mod grounded_path;
 pub(crate) mod paired_support;
 pub(crate) use integration::DROP_THROUGH_DESCEND;
+mod custom;
 mod kernel;
 mod settled;
 pub mod knockdown;
@@ -97,6 +98,7 @@ pub use integration::{integrate_normal_spine, NormalSpineCtx};
 pub use integration::{winch_rate_for, WIRE_CRUISE_FRAC};
 pub use kernel::{step_motion, MotionStepContext, MotionStepResult, SupportFact};
 pub use settled::{SettledMotion, SettledMotionStatus};
+pub use custom::{CustomMotion, KernelBytes, KernelTraits, MotionKernelId, KERNEL_BYTES};
 pub use model::{
     catch_the_grapple, catch_the_wire, coast_displacement, cut_the_wire, footstool_victim, knock_off_ledge, let_go_of_the_wire, switch_motion_model,
     AirDodgeAim, AxisManeuverState, AxisSweptMotion, BlinkHold, BodySpawnShape, Evade, MotionModel, MotionModelKind, MotionModelSpec, WallHold,

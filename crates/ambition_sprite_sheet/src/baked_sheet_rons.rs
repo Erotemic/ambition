@@ -57,6 +57,7 @@ pub struct SheetGeneration {
     rigs_checked: bool,
     image_paths: std::collections::BTreeMap<String, String>,
     room_themes: crate::game_assets::RoomThemes,
+    scenery_shapes: crate::scenery_shapes::SceneryShapes,
     effect_ids: OnceLock<bevy::platform::collections::HashMap<ambition_vfx::FxId, &'static str>>,
 }
 
@@ -87,6 +88,7 @@ impl SheetGeneration {
             rigs_checked: false,
             image_paths: texts.image_paths,
             room_themes: texts.room_themes,
+            scenery_shapes: texts.scenery_shapes,
             effect_ids: OnceLock::new(),
         }
     }
@@ -111,6 +113,7 @@ impl SheetGeneration {
             rigs_checked: true,
             image_paths: prepared.texts.image_paths,
             room_themes: prepared.texts.room_themes,
+            scenery_shapes: prepared.texts.scenery_shapes,
             effect_ids: OnceLock::new(),
         }
     }
@@ -123,6 +126,8 @@ impl SheetGeneration {
     }
 
     pub fn room_themes(&self) -> &crate::game_assets::RoomThemes { &self.room_themes }
+
+    pub fn scenery_shapes(&self) -> &crate::scenery_shapes::SceneryShapes { &self.scenery_shapes }
 
     pub fn image_path(&self, logical: &str) -> Option<&str> {
         self.image_paths.get(logical).map(String::as_str)
@@ -290,6 +295,7 @@ pub struct SheetTexts {
     pub pack_catalogs: Vec<(&'static str, Arc<str>)>,
     pub image_paths: std::collections::BTreeMap<String, String>,
     pub room_themes: crate::game_assets::RoomThemes,
+    pub scenery_shapes: crate::scenery_shapes::SceneryShapes,
 }
 
 impl SheetTexts {
@@ -304,6 +310,7 @@ impl SheetTexts {
             pack_catalogs: generation.pack_catalog_texts().to_vec(),
             image_paths: generation.image_paths.clone(),
             room_themes: generation.room_themes.clone(),
+            scenery_shapes: generation.scenery_shapes.clone(),
         }
     }
 }

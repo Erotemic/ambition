@@ -655,7 +655,7 @@ def _changes(before: dict, after: dict) -> dict:
 # -- checks -------------------------------------------------------------------
 
 
-def cue_check(level: dict, frames=None, also: set[str] = frozenset()) -> list[dict]:
+def cue_check(level: dict, frames=None, also: set[str] = frozenset(), shapes=None) -> list[dict]:
     """Gameplay cues a foreground card covers as the camera follows a player past them.
 
     Foreground cards (depth > 0, toward the camera) are magnified about the
@@ -664,8 +664,8 @@ def cue_check(level: dict, frames=None, also: set[str] = frozenset()) -> list[di
     foreground card in front of each point, and the card's art there is read
     from its published frame (repeat, mirror and clip applied): the cue is
     covered when opaque art hides at least `COVERED` of the points. Without
-    `frames`, only a card's `core` rectangles count, and a card with no core
-    is reported as unchecked. `also`: more entities to check by iid (the props
+    `frames`, only the solid rectangles of its picture count (`shapes`, a
+    `scenery_shapes.Shapes`), and a card with none is reported as unchecked. `also`: more entities to check by iid (the props
     an edit touched: one hidden behind a card is a check too)."""
     import numpy as np
 
@@ -688,7 +688,7 @@ def cue_check(level: dict, frames=None, also: set[str] = frozenset()) -> list[di
             except (ValueError, KeyError, OSError):
                 alpha = None
         if alpha is None:
-            cores = [tuple(float(v) for v in r.split(",")) for r in str(f.get("core") or "").split(";") if r.strip()]
+            cores = shapes.core_of(f["kind"], int(f.get("frame") or 0)) if shapes else []
             if not cores:
                 unknown.append(f.get("id"))
                 continue

@@ -66,7 +66,8 @@ impl SheetTexts {
                 BakedPartFlipbook::Ron(text) => text.clone(), _ => std::sync::Arc::from(""),
             }))));
         }
-        let mut texts = Self { room_themes: crate::game_assets::RoomThemes::from_snapshot(snapshot)?, ..Self::default() };
+        let mut texts = Self { room_themes: crate::game_assets::RoomThemes::from_snapshot(snapshot)?,
+            scenery_shapes: crate::scenery_shapes::SceneryShapes::from_snapshot(snapshot)?, ..Self::default() };
         let mut pending = Vec::new();
         for library in libraries.iter() {
             let prefix = format!("content://{}/", library.manifest.id);

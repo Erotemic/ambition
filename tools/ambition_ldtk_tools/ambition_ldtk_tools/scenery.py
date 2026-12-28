@@ -10,6 +10,7 @@ The cards are written to the world's card file (`<world>.scenery.json`, see
     scenery edges [--room ROOM]     where a picture's straight cut edge shows in play (`scenery_edges`); `apply --room` also reports it
     scenery ledges [--room ROOM]    near ground that draws a ledge where the room has no walk, not in the row's `ledges_ok`
     scenery view --room ROOM [--at X,Y]   the room's saved cards from a play camera, gaps in magenta (`scenery_view`)
+    scenery shapes [--check]        where each used picture has art and is solid (`scenery_shapes`); `apply` writes its pictures' too
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
 
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
@@ -64,7 +65,7 @@ out its children: a child is never carried without the card it stands on.
 `plan` gives each room's cost: its cards, the draws the card view makes of
 them (a run of still, coplanar copies is one draw), the cards with an opaque
 interior, and how many times over the drawn parts of the cards (their
-`cover`) cover a view at the room's centre. `check` exits 1 when a room's composition, row or published
+art) cover a view at the room's centre. `check` exits 1 when a room's composition, row or published
 art changed since its `apply`.
 
 Run with an interpreter that has the sprite renderer's dependencies (the
@@ -210,65 +211,6 @@ class Crowns:
         return self._cache[key]
 
 
-class Cores:
-    """The fully opaque interior of a card's published frame: up to four
-    disjoint rectangles of `CELLS`-grid cells whose every pixel is opaque, as
-    normalized `(x0, y0, x1, y1)` of the logical frame, y down.
-
-    The card view draws a deep card's interior first, so its depth hides what
-    stands behind it (`SceneryCardSpec::core`). The renderer never shows a
-    texel of it that is not opaque: a stale interior only hides less."""
-
-    CELLS = 96
-    # A rectangle with less of the frame than this hides too little to pay
-    # for its pieces.
-    MIN_AREA = 0.04
-
-    def __init__(self, crowns: "Crowns"):
-        self._assets = crowns._assets
-        self._cache: dict[tuple, tuple | None] = {}
-
-    def __call__(self, card: dict):
-        key = (card["target"], card.get("row", "idle"), int(card.get("frame", 0)))
-        if key not in self._cache:
-            try:
-                frame = self._assets.read_target(card["target"], card.get("module"), card.get("category", "props"),
-                                                 card.get("row", "idle"), int(card.get("frame", 0)))
-                self._cache[key] = opaque_core(frame.image, self.CELLS, self.MIN_AREA)
-            except Exception:
-                self._cache[key] = None
-        return self._cache[key]
-
-
-class Covers:
-    """The part of a card's published frame that has any art: rectangles of a
-    `CELLS`-grid whose union holds every texel that is not clear, grown by one
-    cell so linear filtering at an edge reads nothing the card drops; as
-    normalized `(x0, y0, x1, y1)` of the logical frame, y down. Empty when the
-    art fills nearly all of its frame (`FULL`), where a box costs no more.
-
-    The card view draws only these rectangles of the card (`SceneryCardSpec::
-    cover`): the clear part of a large card is never rasterized."""
-
-    CELLS = 32
-    FULL = 0.85
-
-    def __init__(self, crowns: "Crowns"):
-        self._assets = crowns._assets
-        self._cache: dict[tuple, list] = {}
-
-    def __call__(self, card: dict):
-        key = (card["target"], card.get("row", "idle"), int(card.get("frame", 0)))
-        if key not in self._cache:
-            try:
-                frame = self._assets.read_target(card["target"], card.get("module"), card.get("category", "props"),
-                                                 card.get("row", "idle"), int(card.get("frame", 0)))
-                self._cache[key] = art_cover(frame.image, self.CELLS, self.FULL)
-            except Exception:
-                self._cache[key] = []
-        return self._cache[key]
-
-
 class Heads:
     """Where a card's art is cut flat at its top: `(top, bottom)`, the
     normalized rows (y down) of the frame's first band of solid rows, when
@@ -354,101 +296,6 @@ class Feet:
             except Exception:
                 self._cache[key] = None
         return self._cache[key]
-
-
-def art_cover(image, cells: int, full: float):
-    """Rectangles of a `cells` grid that hold every texel of `image` with any
-    alpha, grown one cell, normalized; empty above `full` of the frame."""
-    import numpy as np
-
-    alpha = np.asarray(image.getchannel("A"))
-    h, w = alpha.shape
-    size = max(1, -(-max(w, h) // cells))
-    rows, cols = -(-h // size), -(-w // size)
-    padded = np.zeros((rows * size, cols * size), dtype=alpha.dtype)
-    padded[:h, :w] = alpha
-    used = padded.reshape(rows, size, cols, size).max(axis=(1, 3)) > 0
-    grown = used.copy()
-    grown[1:, :] |= used[:-1, :]
-    grown[:-1, :] |= used[1:, :]
-    grown[:, 1:] |= grown[:, :-1].copy()
-    grown[:, :-1] |= grown[:, 1:].copy()
-    if grown.mean() > full:
-        return []
-    # Row spans, and a span merged with the same span of the row above.
-    rects, open_spans = [], {}
-    for r in range(rows + 1):
-        spans = set()
-        if r < rows:
-            c = 0
-            while c < cols:
-                if grown[r, c]:
-                    start = c
-                    while c < cols and grown[r, c]:
-                        c += 1
-                    spans.add((start, c))
-                c += 1
-        for span in list(open_spans):
-            if span not in spans:
-                rects.append((span[0], open_spans.pop(span), span[1], r))
-        for span in spans:
-            open_spans.setdefault(span, r)
-    return [(x0 * size / w, y0 * size / h, min(w, x1 * size) / w, min(h, y1 * size) / h)
-            for x0, y0, x1, y1 in sorted(rects, key=lambda q: (q[1], q[0]))]
-
-
-def opaque_core(image, cells: int, min_area: float, most: int = 4):
-    """Up to `most` disjoint all-opaque rectangles of `image` on a grid of at
-    most `cells` cells a side, largest first, normalized; each at least
-    `min_area` of the image. Empty when the art has no such interior."""
-    import numpy as np
-
-    alpha = np.asarray(image.getchannel("A"))
-    h, w = alpha.shape
-    size = max(1, -(-max(w, h) // cells))
-    rows, cols = -(-h // size), -(-w // size)
-    padded = np.zeros((rows * size, cols * size), dtype=alpha.dtype)
-    padded[:h, :w] = alpha
-    solid = padded.reshape(rows, size, cols, size).min(axis=(1, 3)) == 255
-    # One cell in from any edge that is not opaque: the renderer sets an
-    # interior back behind its card, where it projects a little nearer the
-    # centre of view; the margin keeps it under opaque art.
-    inner = solid.copy()
-    inner[1:, :] &= solid[:-1, :]
-    inner[:-1, :] &= solid[1:, :]
-    inner[:, 1:] &= solid[:, :-1]
-    inner[:, :-1] &= solid[:, 1:]
-    solid = inner
-    found = []
-    while len(found) < most:
-        area, box = _largest_rectangle(solid)
-        if box is None or area * size * size < min_area * w * h:
-            break
-        x0, y0, x1, y1 = box
-        solid[y0:y1, x0:x1] = False
-        found.append((x0 * size / w, y0 * size / h, min(w, x1 * size) / w, min(h, y1 * size) / h))
-    return found
-
-
-def _largest_rectangle(solid):
-    """`(cells, (x0, y0, x1, y1))` of the largest rectangle of true cells:
-    a histogram per row, a stack per histogram."""
-    import numpy as np
-
-    rows, cols = solid.shape
-    best, heights = (0, None), np.zeros(cols, dtype=int)
-    for r in range(rows):
-        heights = np.where(solid[r], heights + 1, 0)
-        stack: list[int] = []
-        for c in range(cols + 1):
-            height = heights[c] if c < cols else 0
-            while stack and heights[stack[-1]] >= height:
-                top = int(heights[stack.pop()])
-                left = stack[-1] + 1 if stack else 0
-                if top * (c - left) > best[0]:
-                    best = (top * (c - left), (left, r - top + 1, c, r + 1))
-            stack.append(c)
-    return best
 
 
 def collision_cells(level: dict) -> tuple[int, int, int, list[int]]:
@@ -552,10 +399,6 @@ def foreground_hides_play(entity: dict, card: dict, spans_of_card, room) -> str 
             return f"in front of the play plane over the play at x {x:.0f} (art {opaque[0]:.0f}..{opaque[1]:.0f}, play {ceiling:.0f}..{floor:.0f})"
     return None
 
-
-# A card deeper than this carries its opaque interior (`Cores`); the card
-# view draws one only behind its out-of-order bands (`CORE_BEHIND`, -50).
-CORE_DEPTH = -60.0
 
 # How far behind the play plane a slope's lift reaches (`fit.follow_floor`).
 FOLLOW_DEPTH = 500.0
@@ -717,7 +560,7 @@ def _excluded(row: dict, doc: dict, also: dict[str, str] | None = None) -> dict[
     return reasons
 
 
-def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, cores=None, covers=None, feet=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
+def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, feet=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
     """`(entities, left_out)` for one transfer row.
 
     Each entity is `{type, px, size, fields}`, as `entity add` takes it.
@@ -849,10 +692,6 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             fields["repeat_x"], fields["repeat_y"] = int(nx), int(ny)
         if card.get("clip_rect"):
             fields["clip"] = ",".join(f"{v:.6g}" for v in card["clip_rect"])
-        if cores is not None and depth < CORE_DEPTH and "opacity" not in fields and plane == "xy":
-            core = cores(card)
-            if core:
-                fields["core"] = ";".join(",".join(f"{v:.4g}" for v in rect) for rect in core)
         foot = feet(card) if feet is not None and plane == "xy" and z < 0 and not card.get("loop_frames") else None
         if foot is not None:
             # Down past the room's foot from any view of it: a deeper card
@@ -860,10 +699,6 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             grow = (LENS_EYE - z) / LENS_EYE
             fields["skirt"] = round((room_size[1] if room_size else 2000.0) * grow + COVER_VIEW[1] * grow)
             fields["foot"] = round(foot, 5)
-        if covers is not None and not card.get("loop_frames"):
-            cover = covers(card)
-            if cover:
-                fields["cover"] = ";".join(",".join(f"{v:.4g}" for v in rect) for rect in cover)
         if card.get("frame"):
             fields["frame"] = int(card["frame"])
         if card.get("loop_frames"):
@@ -958,18 +793,20 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             if delta:
                 entity["px"][1] = round(entity["px"][1] + delta, 2)
     for source in row.get("extra_recipes", ()):
-        extra, dropped = resolve({"air": air, **source}, sizes, scenes, floors=floors, crowns=crowns, cores=cores,
-                                 covers=covers, feet=feet, lit=lit, room_size=room_size)
+        extra, dropped = resolve({"air": air, **source}, sizes, scenes, floors=floors, crowns=crowns, feet=feet, lit=lit, room_size=room_size)
         entities.extend(extra)
         left_out.extend(dropped)
     return entities, left_out
 
 
-def room_cost(entities: list[dict], room_size: tuple[float, float]) -> dict:
+def room_cost(entities: list[dict], room_size: tuple[float, float], shapes) -> dict:
     """What the card view pays for a room's cards: `cards`, `draws` (as the
     card view batches them: still, coplanar cards adjacent in paint order
-    that differ only in place), `cores` and `overdraw` (the boxes' cover of a
-    `COVER_VIEW` view at the room's centre, from the play plane's eye)."""
+    that differ only in place), `cores` and `overdraw` (how many times over the
+    parts of the cards with art, by `shapes`, cover a `COVER_VIEW` view at the
+    room's centre, from the play plane's eye)."""
+    from .scenery_shapes import picture
+
     def look(fields):
         plane = fields.get("plane", "xy")
         return (fields["kind"], fields.get("frame", 0), plane, fields["depth"], fields.get("paint", 0),
@@ -1000,15 +837,11 @@ def room_cost(entities: list[dict], room_size: tuple[float, float]) -> dict:
         y0, y1 = cy + (y - cy) * scale, cy + (y + h - cy) * scale
         ix = max(0.0, min(x1, cx + COVER_VIEW[0] / 2) - max(x0, cx - COVER_VIEW[0] / 2))
         iy = max(0.0, min(y1, cy + COVER_VIEW[1] / 2) - max(y0, cy - COVER_VIEW[1] / 2))
-        # A card draws only its `cover` of its frame (repeats share it).
-        drawn = sum((r[2] - r[0]) * (r[3] - r[1]) for r in _rects(fields.get("cover"))) or 1.0
+        # A card draws only the part of its frame with art (repeats share it).
+        drawn = 1.0 if fields.get("animated") else shapes.cover_of(*picture(entity))
         cover += ix * iy / (COVER_VIEW[0] * COVER_VIEW[1]) * drawn
     return {"cards": len(entities), "draws": draws,
-            "cores": sum(1 for e in entities if e["fields"].get("core")), "overdraw": round(cover, 1)}
-
-
-def _rects(text: str | None) -> list[tuple[float, ...]]:
-    return [tuple(float(v) for v in rect.split(",")) for rect in (text or "").split(";") if rect.strip()]
+            "cores": sum(1 for e in entities if shapes.has_core(*picture(e))), "overdraw": round(cover, 1)}
 
 
 def _scenery_cards(level: dict) -> str:
@@ -1333,7 +1166,7 @@ def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
     `~crown` copy of the card that shows only its first solid band
     (`Heads`), stretched up past the top of every view of the room, as a
     skirt continues a landform's foot down. The copy is the card's art at
-    the card's depth (a hair behind), clipped to the band (`clip`, `cover`),
+    the card's depth (a hair behind), clipped to the band (`clip`),
     so the mass reads as going on up, never as an edge in the air. A crown
     covers the room's width from every camera (a narrower card's crown
     repeats its band to each side). Only a mass is crowned, at least
@@ -1373,9 +1206,9 @@ def crown_the_cut(entities: list[dict], room_size, heads, feet) -> list[str]:
         more = max(0, math.ceil((px - need_left) / w), math.ceil((need_right - (px + w)) / w))
         crown = top + reach
         tall = crown / (b - a)
-        fields = {k: v for k, v in f.items() if k not in ("core", "cover", "skirt", "foot")}
+        fields = {k: v for k, v in f.items() if k not in ("skirt", "foot")}
         fields.update(id=f"{f['id']}~crown", depth=round(z - 0.01, 3),
-                      clip=f"0,{a:.6g},1,{b:.6g}", cover=f"0,{a:.4g},1,{b:.4g}")
+                      clip=f"0,{a:.6g},1,{b:.6g}")
         # The band's foot overlaps the card's own band, so no seam shows.
         if more:
             fields["repeat_x"] = int(f.get("repeat_x", 1)) * (2 * more + 1)
@@ -1576,7 +1409,7 @@ def readers() -> dict:
 
     crowns = Crowns()
     heads, feet = Heads(crowns), Feet(crowns)
-    return {"sizes": Sizes(), "crowns": crowns, "cores": Cores(crowns), "covers": Covers(crowns), "feet": feet,
+    return {"sizes": Sizes(), "crowns": crowns, "feet": feet,
             "heads": heads, "cuts": scenery_edges.Cuts(scenery_view.frames(crowns._assets), heads, feet)}
 
 
@@ -1675,8 +1508,7 @@ def _compose(row: dict, project: dict, art: dict, level: dict, *, joins: bool, s
     crowns, feet = art["crowns"], art["feet"]
     row = fit_row(row, json.loads((scenes / f"{row['recipe']}.json").read_text()), level, floors)
     lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
-    entities, left_out = resolve(row, art["sizes"], scenes, floors=floors, crowns=crowns, cores=art["cores"], covers=art["covers"],
-                                 feet=feet, lit=lit, room_size=size)
+    entities, left_out = resolve(row, art["sizes"], scenes, floors=floors, crowns=crowns, feet=feet, lit=lit, room_size=size)
     for join in row.get("joins", ()) if joins else ():
         other = next((r for r in load_table() if r["room"] == join["room"]), None)
         offset = _side_offset(level, _level(project, join["room"])) if other and other["world"] == row["world"] else None
@@ -1958,7 +1790,7 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("list", "plan", "check", "audit", "ledges", "edges", "seams", "apply", "view"):
+    for name in ("list", "plan", "check", "audit", "ledges", "edges", "seams", "apply", "view", "shapes"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
         if name == "view":
@@ -1967,6 +1799,8 @@ def main(argv=None) -> int:
             sp.add_argument("--out", default=".agent/scenery_view", help="directory for the pictures")
         if name == "seams":
             sp.add_argument("--out", help="directory for each failing edge's two views, left room over right")
+        if name == "shapes":
+            sp.add_argument("--check", action="store_true", help="write nothing; exit 1 if a row is stale")
         if name == "edges":
             sp.add_argument("--out", help="directory for a picture of each cut that shows")
         if name == "apply":
@@ -1974,6 +1808,10 @@ def main(argv=None) -> int:
         if name == "plan":
             sp.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.action == "shapes":
+        from ambition_ldtk_tools import scenery_shapes
+
+        return scenery_shapes.main(WORLDS, Crowns()._assets, args.check)
     rows = _rows(args)
     if args.action == "list":
         for row in rows:
@@ -1995,14 +1833,16 @@ def main(argv=None) -> int:
         return seams(rows, args.room, args.out)
     if args.action == "edges":
         return edges(rows, args.out)
+    from ambition_ldtk_tools import scenery_shapes
     from ambition_ldtk_tools.ldtk import scenery_file
     from ambition_ldtk_tools.ldtk.transaction import Observed
 
     worlds = {WORLDS / row["world"] for row in rows}
-    observed = Observed([*worlds, *(scenery_file.path_for(world) for world in worlds), BACKDROPS]) if args.action == "apply" else None
+    observed = Observed([*worlds, *(scenery_file.path_for(world) for world in worlds), BACKDROPS, scenery_shapes.FILE]) if args.action == "apply" else None
     art = readers()
     crowns, feet = art["crowns"], art["feet"]
     from ambition_ldtk_tools.ldtk.io import load_project
+    shapes = scenery_shapes.Shapes(crowns._assets)
     projects: dict[str, dict] = {}
     touched: set[str] = set()
     stale: dict[str, list[str]] = {}
@@ -2021,7 +1861,7 @@ def main(argv=None) -> int:
         row, entities, left_out = compose(row, projects[row["world"]], art)
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
                        "origin": row["origin"], "copies": row.get("copies"),
-                       "cost": room_cost(entities, (level["pxWid"], level["pxHei"])),
+                       "cost": room_cost(entities, (level["pxWid"], level["pxHei"]), shapes),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
         if args.action == "audit":
             # A card someone looked at in the game and kept is in the row's
@@ -2056,6 +1896,7 @@ def main(argv=None) -> int:
         if args.action == "apply":
             print(apply(row, entities, projects[row["world"]]))
             touched.add(row["world"])
+            shapes.update(map(scenery_shapes.picture, entities))
             recipe = backdrop_recipe(row, entities, (level["pxWid"], level["pxHei"]))
             recipes.pop(backdrop_name(row), None)
             if recipe:
@@ -2071,6 +1912,7 @@ def main(argv=None) -> int:
             for world in sorted(touched):
                 write_project(WORLDS / world, projects[world])
             write_backdrops({name: recipes[name] for name in order if name in recipes})
+            shapes.write()
         if args.room:
             # What the new cards show at their cuts, while they are in hand.
             edges(rows, None)

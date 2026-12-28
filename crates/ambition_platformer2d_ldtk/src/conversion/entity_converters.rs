@@ -542,18 +542,6 @@ pub(super) fn convert_scenery_card(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissi
     if clip.is_some_and(|[x0, y0, x1, y1]| !(0.0 <= x0 && x0 < x1 && x1 <= 1.0 && 0.0 <= y0 && y0 < y1 && y1 <= 1.0)) {
         return Err("SceneryCard `clip` must be a nonempty normalized rectangle.".into());
     }
-    // `core` and `cover`: rectangles separated by `;`, each four numbers.
-    let rects = |name: &str| field_text(entity, name).filter(|text| !text.trim().is_empty()).map_or(Ok(Vec::new()), |text| {
-        text.split(';').map(|rect| {
-            let values: Vec<f32> = rect.split(',').filter_map(|value| value.trim().parse().ok()).collect();
-            match values[..] {
-                [x0, y0, x1, y1] if 0.0 <= x0 && x0 < x1 && x1 <= 1.0 && 0.0 <= y0 && y0 < y1 && y1 <= 1.0 => Ok([x0, y0, x1, y1]),
-                _ => Err(format!("SceneryCard `{name}` must be nonempty normalized rectangles x0,y0,x1,y1 separated by ';', not '{text}'.")),
-            }
-        }).collect::<Result<Vec<_>, String>>()
-    });
-    let core = rects("core")?;
-    let cover = rects("cover")?;
     let count = |name: &str| field_i32(entity, name).unwrap_or(1).clamp(1, 64) as u32;
     // The exact box, when the composition's is not whole units; the LDtk box
     // is its rounding, for the editor.
@@ -577,8 +565,6 @@ pub(super) fn convert_scenery_card(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissi
             haze,
             repeat: [count("repeat_x"), count("repeat_y")],
             clip,
-            core,
-            cover,
             skirt: field_f32(entity, "skirt").unwrap_or(0.0).max(0.0),
             foot: field_f32(entity, "foot").unwrap_or(1.0).clamp(0.0, 1.0),
             frame: field_i32(entity, "frame").unwrap_or(0).max(0) as u32,

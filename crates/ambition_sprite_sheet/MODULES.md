@@ -27,6 +27,7 @@
 | [`published_cache`](src/published_cache.rs) | Cache derived sprite metadata. |
 | [`published_tree`](src/published_tree.rs) | Intern content identities. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sprite_sheet`. |
+| [`scenery_shapes`](src/scenery_shapes.rs) | The shape of each scenery picture: where it has art, and where it is solid. |
 | [`rooflines`](src/rooflines.rs) | What rain does to the drawn picture of a prop. |
 | [`sheet_mechanics`](src/sheet_mechanics.rs) | The mechanical projection of a sheet record: the part of it the simulation reads, for the content identity. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotCursor` for this crate's own types — the rollback checksum wire. |

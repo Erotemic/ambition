@@ -283,20 +283,23 @@ fn shown_frame(card: &SceneryCardSpec, spec: &ambition_sprite_sheet::character::
     (start + (elapsed / each).floor() as usize) % count
 }
 
+/// The `within` of [`drawn_pieces`] that leaves nothing out.
+pub(super) const WHOLE_FRAME: [[f32; 4]; 1] = [[0.0, 0.0, 1.0, 1.0]];
+
 /// The pieces of `card` drawn from `asset` now. The published frame can be
 /// trimmed to its opaque pixels: a piece covers only the trimmed part of
 /// the logical frame, at the trim's offset, so the art keeps the place the
 /// composition gave its whole frame. `None` until the page has loaded.
 ///
 /// `within` (normalized, of the logical frame) limits the pieces to one part
-/// of the art, such as its opaque interior (`SceneryCardSpec::core`).
+/// of the art, such as its opaque interior (`PictureShape::core`).
 pub(super) fn drawn_pieces(
     card: &SceneryCardSpec,
     asset: &ambition_sprite_sheet::character::CharacterSpriteAsset,
     layouts: &Assets<TextureAtlasLayout>,
     images: &Assets<Image>,
     elapsed: f32,
-    within: Option<[f32; 4]>,
+    within: &[[f32; 4]],
 ) -> Option<Vec<DrawnPiece>> {
     use ambition_sprite_sheet::character::CharacterAnim;
     let spec = &asset.spec;
@@ -315,9 +318,8 @@ pub(super) fn drawn_pieces(
     let logical = trim.logical.as_vec2().max(Vec2::ONE);
     let trimmed = Rect::from_corners(trim.offset.as_vec2() / logical, (trim.offset.as_vec2() + trim.trimmed.as_vec2()) / logical);
     let mut drawn = Vec::new();
-    for piece in card.pieces() {
+    for (piece, &[wx0, wy0, wx1, wy1]) in card.pieces().into_iter().flat_map(|piece| within.iter().map(move |rect| (piece, rect))) {
         let [fx0, fy0, fx1, fy1] = piece.on_frame;
-        let [wx0, wy0, wx1, wy1] = within.unwrap_or([0.0, 0.0, 1.0, 1.0]);
         let (x0, y0) = (fx0.max(trimmed.min.x).max(wx0), fy0.max(trimmed.min.y).max(wy0));
         let (x1, y1) = (fx1.min(trimmed.max.x).min(wx1), fy1.min(trimmed.max.y).min(wy1));
         // Tested before `Rect::new`, which orders its corners: an empty
@@ -436,7 +438,7 @@ pub(super) fn realize_plane_scenery(
         }
         let drawn = shown.visible.then(|| {
             let asset = assets.as_deref()?.characters.prop_asset_for_kind(&card.spec.kind)?;
-            drawn_pieces(&card.spec, asset, &layouts, &images, elapsed, None)
+            drawn_pieces(&card.spec, asset, &layouts, &images, elapsed, &WHOLE_FRAME)
         }).flatten();
         // Until its page loads, a card is drawn again each frame.
         realized.shown = (drawn.is_some() || !shown.visible).then_some(shown);
@@ -562,7 +564,7 @@ mod tests {
         let spec = SceneryCardSpec {
             id: "c".into(), kind: "k".into(), plane: SceneryPlane::Xy, min: ae::Vec2::new(450.0, 200.0),
             size: ae::Vec2::new(300.0, 200.0), depth: -400.0, flip_x: false, paint: 0, tint: [1.0; 3], opacity: 1.0,
-            haze: [0.0; 4], repeat: [1, 1], clip: None, core: Vec::new(), cover: Vec::new(), skirt: 0.0, foot: 1.0,
+            haze: [0.0; 4], repeat: [1, 1], clip: None, skirt: 0.0, foot: 1.0,
             frame: 0, animated: false,
         };
         fixture.world.spawn((SpatialSceneryCard { spec, room_size: Vec2::new(1200.0, 600.0) }, DrawTie { occurrence: 0, ordinal: 0 }));

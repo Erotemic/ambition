@@ -202,11 +202,6 @@ impl Plugin for PlatformerProviderRuntimePlugin {
                         .before(
                             ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
                         ),
-                    // After the profile SELECTION rather than before the layout resolve: it
-                    // reads what that system just published, and the camera resolve it feeds
-                    // runs on its own schedule.
-                    crate::presentation::publish_active_camera_feel
-                        .after(crate::presentation::select_active_presentation_profiles),
                 ),
             );
     }

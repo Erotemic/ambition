@@ -1,7 +1,6 @@
 //! The camera vocabulary lower layers share: the simulation's requests (a
 //! shake, a finishing zoom, a room's zoom), the amplitude laws that turn a landing or a hit
-//! into a request, the tuning resources a route's presentation profile
-//! publishes, and the per-body blink/snap state the simulation writes.
+//! into a request, the tuning types that a game's look states, and the per-body blink/snap state the simulation writes.
 //!
 //! The live state these drive (the eased view, the shake and the zoom) and the
 //! systems that apply and settle them are presentation, in
@@ -26,15 +25,14 @@ pub const DEFAULT_CAMERA_ZOOM_IN_RATE: f32 = 0.9;
 /// territory at the tail of the ease.
 pub const DEFAULT_CAMERA_ZOOM_SNAP_EPSILON: f32 = 0.0025;
 
-/// Follow and zoom settings for a route. Replaces the
-/// hardcoded `CAMERA_ZOOM_{IN,OUT}_RATE` constants so the sandbox or
-/// tests can override the rates without recompiling. The defaults
-/// match the previous constants (`1.6` zoom-out, `0.9` zoom-in).
+/// How fast the camera of a game goes to a wider or a closer view
+/// (`GameLook::camera.ease`).
 ///
 /// `target_scale > live_scale` (zooming out) uses `zoom_out_rate`;
 /// the inverse direction uses `zoom_in_rate`. `snap_epsilon` is the
 /// distance at which the ease finalizes onto the target value.
-#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct CameraEaseTuning {
     /// Scale-units per second when easing into a wider view
     /// (encounter starts; lock-wall slam moment).
@@ -58,16 +56,10 @@ impl Default for CameraEaseTuning {
 
 /// How hard this game is allowed to shake, and how fast it settles.
 ///
-/// The cap was a `const` inside `kick` and the decay a module constant, so two
-/// games in one host shook identically whether or not that suited either of
-/// them. They are a resource now, published from the ACTIVE route's
-/// `GameplayPresentationProfile` by the same selection system that publishes
-/// viewport and framing — so a second game gets its own feel by declaring a
-/// profile, not by editing the engine.
-///
-/// Defaults are exactly the old constants, which is what makes this safe to put
-/// in front of every existing caller.
-#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+/// Each game states its own (`GameLook::camera.shake`), and a view reads the
+/// one of the room it frames.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct CameraShakeTuning {
     /// Ceiling for a single kick, in world pixels. A gut-punch landing should
     /// saturate the budget rather than make the screen unreadable.
@@ -285,7 +277,8 @@ impl PlayerBlinkCameraState {
 /// the presented projection, downstream of the resolved snapshot. Nothing
 /// downstream of the snapshot feeds back into it, so a rollback host cannot
 /// desynchronise on it and gameplay framing is untouched.
-#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct FinishZoomTuning {
     /// How far in, as a fraction of the presented view, at full strength.
     /// `0.30` shows 70% of the width — noticeably closer, still legible.

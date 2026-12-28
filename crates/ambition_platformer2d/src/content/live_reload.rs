@@ -101,6 +101,19 @@ impl EmbeddedPackReloadPlugin {
 }
 
 impl EmbeddedPackReloadPlugin {
+    /// The pack's `game_look`, stated for `scope` once at start
+    /// (`state_game_look`), stated again at each publication that changes it.
+    pub fn game_look(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::game_look::{state_game_look, GameLook, GAME_LOOK_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(GAME_LOOK_SCHEMA, move |world, pack| {
+                state_game_look(world, scope, ambition_content_pack::lowered_rules::<GameLook>(pack, GAME_LOOK_SCHEMA));
+            })],
+        }
+    }
+
     /// The pack's `particle_looks`, declared in `scope` once at start
     /// (`declare_particle_looks`), stated again at each publication that
     /// changes them.

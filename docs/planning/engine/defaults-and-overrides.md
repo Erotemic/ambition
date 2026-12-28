@@ -150,7 +150,7 @@ defaults prove the road. Start with particles, the UI theme and portals. **Size*
 
 Each engine part and phase is in a **public** set. A game can order against it, and with Bevy 0.19's `App::remove_systems_in_set` it can
 remove it and add its own. Write this in `docs/sdk/` as the last road, with two warnings: a removed simulation set changes rollback, and both
-players must have the same build. Item C2 of the review publishes the sets that are missing. **Size** S.
+players must have the same build. The sets that games order on are published (`MoveStep`, `EntityArtApplied` and others). **Size** S.
 
 ### 6. The proof: a game that is not Ambition
 

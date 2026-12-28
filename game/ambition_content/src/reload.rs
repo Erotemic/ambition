@@ -199,10 +199,7 @@ pub(crate) fn reload_move_tables_from(
 
     // See `MoveReload::NoTechniqueSupport` for why an absent resource is
     // reported and not defaulted.
-    let Some(support) = world
-        .get_resource::<ambition_combat::technique::InstalledTechniques>()
-        .map(|installed| installed.0.clone())
-    else {
+    let Some(support) = ambition_combat::technique::technique_support(world) else {
         return MoveReload::NoTechniqueSupport;
     };
     match activate_staged_revision(world, &support) {
@@ -672,7 +669,7 @@ fn restate_the_cast_from_the_sheets(world: &mut bevy::ecs::world::World) {
     use ambition_characters::prepared::{activate_staged_revision, RevisionOutcome};
     let (Some(pack), Some(support)) = (
         world.get_resource::<crate::pack::SelectedContentPack>().map(|selected| selected.0.clone()),
-        world.get_resource::<ambition_combat::technique::InstalledTechniques>().map(|installed| installed.0.clone()),
+        ambition_combat::technique::technique_support(world),
     ) else {
         return;
     };
@@ -2219,10 +2216,7 @@ pub fn request_reload(
     // `MoveReload::NoTechniqueSupport`), but only when this generation stages a
     // cast. A generation that stages no cast does not consult techniques.
     let support = if stages_cast {
-        match world
-            .get_resource::<ambition_combat::technique::InstalledTechniques>()
-            .map(|installed| installed.0.clone())
-        {
+        match ambition_combat::technique::technique_support(world) {
             Some(support) => Some(support),
             None => {
                 discard_staged_reload(world);

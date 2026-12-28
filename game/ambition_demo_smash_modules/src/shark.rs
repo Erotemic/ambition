@@ -5,8 +5,8 @@
 //! Use simulation time for removal. Peers can have different camera views.
 
 use ambition_combat_port::{
-    BodyPresses, BodyPressesPort, BodyRoomPort, DismissPort, Dismiss, DismountPort, Dismount, DismountWhy, FighterSpecial,
-    FighterSpecialPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, InPlayPort, Ride, RidePort, Saddle,
+    BodyPresses, BodyPressesPort, BodyRoomPort, DismissPort, Dismiss, DismountPort, Dismount, DismountWhy, MoveEffect,
+    MoveEffectPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, InPlayPort, Ride, RidePort, Saddle,
     SaddlePort, StatusTickPort, SummonRide, SummonRidePort, TumblingPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -72,7 +72,7 @@ pub fn module() -> ModuleDescriptor {
         entries: vec![
             entry(
                 SUMMON_RIDE,
-                FighterSpecialPort::KEY,
+                MoveEffectPort::KEY,
                 SUMMON_RIDE,
                 Vec::new(),
                 Vec::new(),
@@ -113,7 +113,7 @@ pub fn module() -> ModuleDescriptor {
 
 /// The ride a press summons. Every value is the move's, which admission
 /// checked, so a missing one is a fault.
-pub fn ride_of(special: &FighterSpecial) -> Result<SummonRide, Fault> {
+pub fn ride_of(special: &MoveEffect) -> Result<SummonRide, Fault> {
     let number = |path: &'static str| special.need(path);
     let character_id = special.text("character_id").ok_or(Fault::Module("character_id".into()))?;
     let entry_speed = special.number("entry_speed").filter(|v| *v > 0.0);
@@ -199,7 +199,7 @@ pub fn mount_tick_of(departure: &Departure, saddle: Saddle, x: f32, room_width: 
 
 /// Summon her ride, and hold the status that ends it.
 fn summon(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let ride = ride_of(&special)?;
     inv.submit::<SummonRidePort>(ride)?;
     inv.submit::<HoldStatusPort>(HoldStatus { kind: RIDING.into(), held: true })
@@ -244,7 +244,7 @@ mod tests {
     use super::*;
     use ambition_combat_port::SpecialParam;
 
-    fn special() -> FighterSpecial {
+    fn special() -> MoveEffect {
         let params = [
             ("half_extents[0]", 48.0),
             ("half_extents[1]", 22.0),
@@ -258,7 +258,7 @@ mod tests {
         .map(|(path, n)| (path.to_string(), SpecialParam::Number(n)))
         .chain(std::iter::once(("character_id".to_string(), SpecialParam::Text("npc_burning_flying_shark".into()))))
         .collect();
-        FighterSpecial { position: [100.0, 200.0], facing: 1.0, params }
+        MoveEffect { position: [100.0, 200.0], facing: 1.0, params, ..Default::default() }
     }
 
     /// The move's character, size, health, lease and boarding go into the

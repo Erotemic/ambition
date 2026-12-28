@@ -14,7 +14,7 @@
 //! mechanic crate it already depends on.
 
 pub use ambition_entity_catalog::{
-    check_hydrates, NestedReferences, ParamCheck, TechniqueConflict, TechniqueDelivery,
+    check_hydrates, DeclaredKind, DeclaredParam, NestedReferences, ParamCheck, TechniqueConflict, TechniqueDelivery,
     TechniqueOffer, TechniqueParams, TechniqueRefusal, TechniqueSupport,
 };
 
@@ -43,3 +43,73 @@ pub use ambition_entity_catalog::{
 /// Neither dependency reverses.
 #[derive(bevy::prelude::Resource, Default)]
 pub struct InstalledTechniques(pub TechniqueSupport);
+
+/// Who answers a key that no Rust statement declares.
+const A_MODULE: &str = "a module entry";
+
+/// Every technique that this composition answers: the declared ones, and each
+/// key that an admitted module entry on `move_effect` or `struck` binds. The
+/// entry's `params` are what an author may state. `None`: this composition
+/// installs no techniques.
+pub fn technique_support(world: &bevy::prelude::World) -> Option<TechniqueSupport> {
+    let admitted = world.get_resource::<ambition_extension_host::AdmittedExtensions>();
+    support_with(world, admitted.map(|admitted| &*admitted.0))
+}
+
+/// [`technique_support`] as it would be with the modules of `admitted`.
+pub fn support_with(
+    world: &bevy::prelude::World,
+    admitted: Option<&ambition_extension_host::Admitted>,
+) -> Option<TechniqueSupport> {
+    use ambition_extension_sdk::Port as _;
+    let mut support = world.get_resource::<InstalledTechniques>()?.0.clone();
+    let mut answered: std::collections::BTreeMap<&str, TechniqueOffer> = Default::default();
+    for entry in admitted.iter().flat_map(|admitted| &admitted.entries) {
+        let trigger = &entry.descriptor.trigger;
+        let delivery = if trigger.port == ambition_combat_port::MoveEffectPort::KEY {
+            TechniqueDelivery::Action
+        } else if trigger.port == ambition_combat_port::StruckPort::KEY {
+            TechniqueDelivery::OnHit
+        } else {
+            continue;
+        };
+        if support.offer(&trigger.selector).is_some() {
+            continue;
+        }
+        let offer = answered.entry(trigger.selector.as_ref()).or_insert_with(|| TechniqueOffer {
+            owner: A_MODULE,
+            params: TechniqueParams::Declared { by: entry.path.clone(), params: Vec::new() },
+            references: NestedReferences::None,
+            delivery,
+        });
+        if offer.delivery != delivery {
+            offer.delivery = TechniqueDelivery::Either;
+        }
+        let TechniqueParams::Declared { params, .. } = &mut offer.params else { continue };
+        for param in &entry.descriptor.params {
+            // Several entries can answer one key; each states what it reads.
+            match params.iter_mut().find(|known| known.name == param.name) {
+                Some(known) => known.required |= param.initial.is_none(),
+                None => params.push(DeclaredParam {
+                    name: param.name.to_string(),
+                    kind: declared_kind(&param.kind),
+                    required: param.initial.is_none(),
+                }),
+            }
+        }
+    }
+    for (key, offer) in answered {
+        support.declare(key, offer).expect("a declared key was left out above");
+    }
+    Some(support)
+}
+
+fn declared_kind(kind: &ambition_extension_sdk::FieldKind) -> DeclaredKind {
+    use ambition_extension_sdk::FieldKind;
+    match kind {
+        FieldKind::Bool => DeclaredKind::Flag,
+        FieldKind::Vec2 => DeclaredKind::Point,
+        FieldKind::Text { max_bytes } => DeclaredKind::Text { max_bytes: *max_bytes as usize },
+        _ => DeclaredKind::Number,
+    }
+}

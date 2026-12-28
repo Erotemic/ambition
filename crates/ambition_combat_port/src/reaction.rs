@@ -28,7 +28,7 @@ use crate::special::SpecialParam;
 /// * **Read model** — world units, +Y down. `parry` names this parry for
 ///   [`AnswerParryPort`] (this tick only). `params` are the sustained
 ///   effect's authored params, each leaf by its path, as
-///   [`crate::FighterSpecial`] gives a move's.
+///   [`crate::MoveEffect`] gives a move's.
 pub struct ParriedPort;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -122,7 +122,7 @@ impl Port for AnswerParryPort {
 /// * **Operation** — a strike landed on the scope body this tick, and the
 ///   volume that landed authors an on-hit effect whose key is the selector
 ///   (`smash.mark_body`). `params` are that effect's authored params, each
-///   leaf by its path, as [`crate::FighterSpecial`] gives a move's.
+///   leaf by its path, as [`crate::MoveEffect`] gives a move's.
 /// * **Owner** — `ambition_combat::extension::reaction`, which reads
 ///   `OnHitEffectMessage`.
 /// * **Scope** — the body that was struck, so the module's records and
@@ -223,7 +223,7 @@ ambition_extension_sdk::port_record! {
         /// Phase-local parry index for answer_parry.
         parry: u32,
         contact: [f32; 2],
-        params: Vec<(String, SpecialParam)> as ambition_extension_sdk::structure::TextMap<SpecialParam>,
+        params: Vec<(String, SpecialParam)> as crate::special::Params,
     }
 }
 ambition_extension_sdk::port_record! {
@@ -239,7 +239,7 @@ ambition_extension_sdk::port_record! {
         contact: [f32; 2],
         /// Opaque credit token of the striker, or "0" when absent.
         striker: u64 as crate::blast::CreditToken,
-        params: Vec<(String, SpecialParam)> as ambition_extension_sdk::structure::TextMap<SpecialParam>,
+        params: Vec<(String, SpecialParam)> as crate::special::Params,
     }
 }
 ambition_extension_sdk::script_port!(ParriedPort);

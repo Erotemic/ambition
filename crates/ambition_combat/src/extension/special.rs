@@ -1,4 +1,4 @@
-//! The adapters of a fighter's special: `ambition.fighter.special`, the
+//! The adapters of a fighter's special: `ambition.combat.move_effect`, the
 //! stick it aimed with (`ambition.fighter.aimed_stick`),
 //! `ambition.combat.body_strike`, `ambition.combat.sleep_area`,
 //! `ambition.resources.refill` and `ambition.combat.parry_window`. See the
@@ -14,9 +14,9 @@ use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_characters::brain::ActorActionMessage;
 use ambition_combat_port::{
-    BodyStrikePort, FighterSpecial, ParryWindowPort, RefillResourcePort, SleepAreaPort, SpecialParam,
+    BodyStrikePort, MoveEffect, ParryWindowPort, RefillResourcePort, SleepAreaPort, SpecialParam,
 };
-pub use ambition_combat_port::FighterSpecialPort;
+pub use ambition_combat_port::MoveEffectPort;
 /// The change of form a special asks for. Lowered by the runtime, which owns
 /// the wear (`ambition_platformer2d_runtime::form_change`).
 pub use ambition_combat_port::{ChangeForm, ChangeFormPort};
@@ -30,11 +30,11 @@ use bevy::prelude::*;
 
 /// Install the trigger and the special's requests in `technique_execution`.
 pub fn install_for_specials(app: &mut App) {
-    app.install_extension_trigger::<FighterSpecialPort, _>(
+    app.install_extension_trigger::<MoveEffectPort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_combat",
-        queue_fighter_specials
-            .run_if(ambition_extension_host::trigger_is_bound::<FighterSpecialPort>)
+        queue_move_effects
+            .run_if(ambition_extension_host::trigger_is_bound::<MoveEffectPort>)
             .run_if(ambition_platformer2d_core::a_message_waits::<ActorActionMessage>),
     );
     app.install_extension_submitted_request::<BodyStrikePort, _>(TECHNIQUE_EXECUTION, "ambition_combat", lower_body_strikes);
@@ -68,13 +68,17 @@ pub fn aimed_stick_of(world: &World, scope: Entity) -> Option<ambition_combat_po
 
 /// One invocation for each press of a bound special, in the order of the
 /// presses.
-pub fn queue_fighter_specials(
+pub fn queue_move_effects(
     admitted: Res<AdmittedExtensions>,
     mut messages: ReplayMessageReader<ActorActionMessage>,
     mut invocations: ResMut<ExtensionInvocations>,
-    bodies: Query<&ae::BodyKinematics>,
+    bodies: Query<(
+        &ae::BodyKinematics,
+        Option<&crate::moveset::MovePlayback>,
+        Has<ambition_characters::control::DrivingParticipant>,
+    )>,
 ) {
-    let bound = admitted.0.bound_on(&FighterSpecialPort::KEY);
+    let bound = admitted.0.bound_on(&MoveEffectPort::KEY);
     for message in messages.read() {
         let ActionRequest::Special { spec: SpecialActionSpec::Special(key), params } = &message.request else {
             continue;
@@ -82,23 +86,54 @@ pub fn queue_fighter_specials(
         if !bound.contains(key.as_str()) {
             continue;
         }
-        let Ok(kin) = bodies.get(message.actor) else {
+        let Ok((kin, playback, driven)) = bodies.get(message.actor) else {
             continue;
         };
-        let params = special_params(params);
-        invocations.trigger_over::<FighterSpecialPort>(
+        let mut params = special_params(params);
+        fill_declared(&admitted.0, &TECHNIQUE_EXECUTION, &MoveEffectPort::KEY, key, &mut params);
+        // The move that asked can be over: only its own playback names it.
+        let move_id = playback
+            .filter(|playback| Some(playback.instance) == message.move_instance)
+            .map_or_else(String::new, |playback| playback.spec.id.clone());
+        invocations.trigger_over::<MoveEffectPort>(
             &TECHNIQUE_EXECUTION,
             key.clone(),
             message.actor,
             message.move_instance,
             false,
             message.action_interval,
-            FighterSpecial {
+            MoveEffect {
                 position: [kin.pos.x, kin.pos.y],
+                velocity: [kin.vel.x, kin.vel.y],
+                size: [kin.size().x, kin.size().y],
                 facing: kin.facing.signum(),
+                driven,
+                move_id,
                 params,
             },
         );
+    }
+}
+
+/// Put in the first value of each parameter that an entry on `port` and `key`
+/// declares and the author left out.
+pub fn fill_declared(
+    admitted: &ambition_extension_host::Admitted,
+    phase: &ambition_extension_sdk::Phase,
+    port: &ambition_extension_sdk::PortKey,
+    key: &str,
+    params: &mut Vec<(String, SpecialParam)>,
+) {
+    use ambition_combat_port::special::{declared_leaves, param_name};
+    for index in admitted.dispatch().bound_to(phase, port, key) {
+        for declared in &admitted.entries[*index].descriptor.params {
+            if params.iter().any(|(path, _)| param_name(path) == declared.name) {
+                continue;
+            }
+            if let Some(initial) = &declared.initial {
+                params.extend(declared_leaves(&declared.name, initial));
+            }
+        }
     }
 }
 

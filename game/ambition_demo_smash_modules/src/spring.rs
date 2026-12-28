@@ -12,7 +12,7 @@
 //! uses are a record of the plate ([`Plate`]), so a rewind restores them.
 
 use ambition_combat_port::{
-    Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, FighterSpecial, FighterSpecialPort, LaunchToucher,
+    Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect, MoveEffectPort, LaunchToucher,
     LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, Place, SpawnModuleEntityPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -54,7 +54,7 @@ pub fn module() -> ModuleDescriptor {
                 ..EntryDescriptor::new(
                     PLACE_SPRING,
                     TECHNIQUE_EXECUTION,
-                    TriggerBinding { port: FighterSpecialPort::KEY, selector: PLACE_SPRING.into() },
+                    TriggerBinding { port: MoveEffectPort::KEY, selector: PLACE_SPRING.into() },
                     drop_plate,
                 )
             },
@@ -77,7 +77,7 @@ pub fn module() -> ModuleDescriptor {
 
 /// The plate a drop asks for: where it lands (body-local, mirrored by the
 /// fighter's facing), its size and its lifetime. Its params go with it.
-pub fn plate_of(special: &FighterSpecial) -> Result<ModuleEntitySpawn, Fault> {
+pub fn plate_of(special: &MoveEffect) -> Result<ModuleEntitySpawn, Fault> {
     let n = |path| special.need(path);
     let offset = [n("offset[0]")? * special.facing, n("offset[1]")?];
     Ok(ModuleEntitySpawn {
@@ -98,7 +98,7 @@ fn announce(inv: &mut Invocation<'_>, fx: Option<&str>, at: [f32; 2]) -> Result<
 }
 
 fn drop_plate(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let spawn = plate_of(&special)?;
     let at = spawn.at;
     inv.submit::<SpawnModuleEntityPort>(spawn)?;
@@ -155,14 +155,14 @@ mod tests {
         .map(|(path, n)| (path.to_owned(), Number(n)))
         .collect();
         for (facing, x) in [(1.0, 130.0), (-1.0, 70.0)] {
-            let special = FighterSpecial { position: [100.0, 50.0], facing, params: params.clone() };
+            let special = MoveEffect { position: [100.0, 50.0], facing, params: params.clone(), ..Default::default() };
             let spawn = plate_of(&special).unwrap();
             assert_eq!(spawn.at, [x, 68.0], "facing {facing}");
             assert_eq!((spawn.half_extents, spawn.lifetime_s, spawn.kind.as_str()), ([20.0, 6.0], 4.0, PLATE));
             assert_eq!(spawn.params, params);
         }
         let without_lifetime: Vec<_> = params.iter().filter(|(path, _)| path != "lifetime_s").cloned().collect();
-        let special = FighterSpecial { position: [0.0, 0.0], facing: 1.0, params: without_lifetime };
+        let special = MoveEffect { position: [0.0, 0.0], facing: 1.0, params: without_lifetime, ..Default::default() };
         assert!(plate_of(&special).is_err(), "a plate with no lifetime is a fault");
     }
 }

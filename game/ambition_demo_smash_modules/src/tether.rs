@@ -25,7 +25,7 @@
 //! is reeled straight.
 
 use ambition_combat_port::{
-    BodyLine, BodyLinePort, FighterSpecial, FighterSpecialPort, HangOnRope, HangOnRopePort, HoldStatus,
+    BodyLine, BodyLinePort, MoveEffect, MoveEffectPort, HangOnRope, HangOnRopePort, HoldStatus,
     HoldStatusPort, LedgeAheadPort, LetGoOfRope, LetGoOfRopePort, OnGroundPort, SetVelocity, SetVelocityPort,
     StatusTickPort,
 };
@@ -94,7 +94,7 @@ pub fn module() -> ModuleDescriptor {
         entries: vec![
             entry(
                 TETHER_PULL,
-                FighterSpecialPort::KEY,
+                MoveEffectPort::KEY,
                 TETHER_PULL,
                 vec![LedgeAheadPort::KEY, OnGroundPort::KEY],
                 throw,
@@ -109,7 +109,7 @@ pub fn module() -> ModuleDescriptor {
 /// a line bites only the first ledge ahead within the move's reach. Every
 /// number is the move's, which admission checked, so a missing one is a
 /// fault.
-pub fn bite(special: &FighterSpecial, on_ground: bool, ahead: Option<([f32; 2], f32)>) -> Result<Option<Reel>, Fault> {
+pub fn bite(special: &MoveEffect, on_ground: bool, ahead: Option<([f32; 2], f32)>) -> Result<Option<Reel>, Fault> {
     let number = |path: &'static str| special.need(path);
     let reach = number("reach")?;
     if on_ground {
@@ -123,7 +123,7 @@ pub fn bite(special: &FighterSpecial, on_ground: bool, ahead: Option<([f32; 2], 
 
 /// The rope a winched line hangs her on when it bit a ledge above her, or
 /// none (no winch, or a bite too flat to swing from).
-pub fn swing_rope(special: &FighterSpecial, at: [f32; 2], anchor: [f32; 2]) -> Option<HangOnRope> {
+pub fn swing_rope(special: &MoveEffect, at: [f32; 2], anchor: [f32; 2]) -> Option<HangOnRope> {
     let winch = special.number("winch").filter(|winch| *winch > 0.0)?;
     let reach = special.number("reach")?;
     let to = [anchor[0] - at[0], anchor[1] - at[1]];
@@ -261,7 +261,7 @@ fn caught(ahead: &ambition_combat_port::LedgeAhead) -> bool {
 
 /// Throw the line, and pull on the tick it bites.
 fn throw(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let ahead = inv.observe::<LedgeAheadPort>()?.clone();
     let on_ground = *inv.observe::<OnGroundPort>()?;
     let sight = ahead.ledge.map(|ledge| (ledge.anchor, ledge.distance));
@@ -297,12 +297,12 @@ mod tests {
 
     const DT: f32 = 1.0 / 60.0;
 
-    fn special() -> FighterSpecial {
+    fn special() -> MoveEffect {
         let params = [("reach", 150.0), ("speed", 900.0), ("timeout_s", 0.5)]
             .into_iter()
             .map(|(path, n)| (path.to_string(), SpecialParam::Number(n)))
             .collect();
-        FighterSpecial { position: [26.0, 110.0], facing: 1.0, params }
+        MoveEffect { position: [26.0, 110.0], facing: 1.0, params, ..Default::default() }
     }
 
     /// A ledge ahead within reach bites; one past the reach, none at all, and

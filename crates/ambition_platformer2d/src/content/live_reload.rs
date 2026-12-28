@@ -478,9 +478,7 @@ impl CastReload {
         // An absent table is reported, not taken as empty: a revision
         // admitted against the wrong table would refuse or admit the wrong
         // moves.
-        let support = world
-            .get_resource::<crate::combat::technique::InstalledTechniques>()
-            .map(|installed| installed.0.clone())
+        let support = crate::combat::technique::technique_support(world)
             .ok_or("this App installs no technique table")?;
         let catalog = lowered_catalog(pack).ok_or("the pack states no cast")?;
         if let Some((character, _)) = self.carried.iter().find(|(character, _)| !catalog.characters.contains_key(character)) {

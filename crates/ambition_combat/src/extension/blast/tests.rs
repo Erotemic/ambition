@@ -4,7 +4,7 @@
 use super::*;
 use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_characters::brain::ActorActionMessage;
-use ambition_combat_port::{Blast, FighterSpecialPort};
+use ambition_combat_port::{Blast, MoveEffectPort};
 use ambition_extension_host::ExtensionHostPlugin;
 use ambition_extension_sdk::{
     CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor, ModuleKey,
@@ -21,9 +21,9 @@ const DT: f32 = 1.0 / 60.0;
 /// The special's blast; the credit is decimal text, since a param number is
 /// an `f32`.
 fn blast(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let number = |path: &str, or: f32| special.number(path).unwrap_or(or);
-    let at = inv.trigger::<FighterSpecialPort>()?.position;
+    let at = inv.trigger::<MoveEffectPort>()?.position;
     inv.submit::<BlastPort>(Blast {
         center: [number("x", at[0]), at[1]],
         half_extent: [number("half", 40.0), number("half", 40.0)],
@@ -89,7 +89,7 @@ fn app() -> App {
             params: Vec::new(),
             key: "blast".into(),
             phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: BLAST.into() },
+            trigger: TriggerBinding { port: MoveEffectPort::KEY, selector: BLAST.into() },
             reads: vec![],
             writes: vec![],
             requests: vec![BlastPort::KEY],

@@ -8,7 +8,7 @@
 //! The amount is the move's (`params` of its effect), and admission checked
 //! that it hydrates, so a missing one is a fault and not a fill of nothing.
 
-use ambition_combat_port::{FighterSpecial, FighterSpecialPort, RefillResource, RefillResourcePort};
+use ambition_combat_port::{MoveEffect, MoveEffectPort, RefillResource, RefillResourcePort};
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
     ModuleDescriptor, Port, TriggerBinding,
@@ -29,7 +29,7 @@ pub fn module() -> ModuleDescriptor {
             ..EntryDescriptor::new(
                 FILL_METER,
                 TECHNIQUE_EXECUTION,
-                TriggerBinding { port: FighterSpecialPort::KEY, selector: FILL_METER.into() },
+                TriggerBinding { port: MoveEffectPort::KEY, selector: FILL_METER.into() },
                 fill,
             )
         }],
@@ -38,13 +38,13 @@ pub fn module() -> ModuleDescriptor {
 }
 
 /// The refill a move's params ask for.
-pub fn refill_of(special: &FighterSpecial) -> Result<RefillResource, Fault> {
+pub fn refill_of(special: &MoveEffect) -> Result<RefillResource, Fault> {
     let amount = special.need("amount")?;
     Ok(RefillResource { resource: LIMIT.into(), amount })
 }
 
 fn fill(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let refill = refill_of(&special)?;
     inv.submit::<RefillResourcePort>(refill)
 }
@@ -58,7 +58,7 @@ mod tests {
     /// fault.
     #[test]
     fn the_fill_is_what_the_move_authors() {
-        let special = |params: Vec<(String, SpecialParam)>| FighterSpecial { position: [0.0, 0.0], facing: 1.0, params };
+        let special = |params: Vec<(String, SpecialParam)>| MoveEffect { position: [0.0, 0.0], facing: 1.0, params, ..Default::default() };
         assert_eq!(
             refill_of(&special(vec![("amount".into(), SpecialParam::Number(12.0))])).unwrap(),
             RefillResource { resource: LIMIT.into(), amount: 12.0 }

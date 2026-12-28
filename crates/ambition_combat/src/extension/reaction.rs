@@ -214,6 +214,8 @@ pub fn queue_strikes(
         if !bound.contains(strike.effect.key.as_str()) {
             continue;
         }
+        let mut params = super::special::special_params(&strike.effect.params);
+        super::special::fill_declared(&admitted.0, &HIT_REACTION, &StruckPort::KEY, &strike.effect.key, &mut params);
         invocations.trigger::<StruckPort>(
             &HIT_REACTION,
             strike.effect.key.clone(),
@@ -223,7 +225,7 @@ pub fn queue_strikes(
             Struck {
                 contact: [strike.contact.x, strike.contact.y],
                 striker: identities.get(strike.owner).map(super::blast::credit_of).unwrap_or(0),
-                params: super::special::special_params(&strike.effect.params),
+                params,
             },
         );
     }

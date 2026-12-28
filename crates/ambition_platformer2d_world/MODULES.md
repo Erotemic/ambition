@@ -17,6 +17,7 @@
 | [`light_source`](src/light_source.rs) | A lamp in a room: a light that a dark room's light map draws (`docs/systems/camera-and-visual-profiles.md`). |
 | [`mechanism_doors`](src/mechanism_doors.rs) | Doors a script made (`create_mechanism`): each one an object of its own live room. |
 | [`navigation`](src/navigation/mod.rs) | Platformer navigation: where a body can stand in a room, and how it gets from one place to the next, measured by the movement kernel it really runs. |
+| [`object_templates`](src/object_templates.rs) | Named groups of placed things (`object_templates`), which an author puts in a room as one thing. |
 | [`placements`](src/placements.rs) | Authored placement records on the room IR. |
 | [`platforms`](src/platforms/mod.rs) | Authored moving platforms: the spec an editor writes, the motion it resolves to, and the runtime state the simulation advances. |
 | [`rest_points`](src/rest_points.rs) | Placed rest points: where a body may stop to heal and save. |
@@ -27,7 +28,7 @@
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotState` for this crate's own types — the rollback wire format. |
 | [`world_manifest`](src/world_manifest.rs) | Which authored world documents a game ships, and where play starts. |
 
-_20 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_21 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

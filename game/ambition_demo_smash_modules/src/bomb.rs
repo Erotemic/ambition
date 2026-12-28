@@ -12,7 +12,7 @@
 //! no fighter is credited.
 
 use ambition_combat_port::{
-    Blast, BlastPort, CreditPort, EndModuleEntity, EndModuleEntityPort, FighterSpecial, FighterSpecialPort, ItemState,
+    Blast, BlastPort, CreditPort, EndModuleEntity, EndModuleEntityPort, MoveEffect, MoveEffectPort, ItemState,
     ItemStatePort, ModuleEntityTick, ModuleEntityTickPort, ModuleItemSpawn, SpawnModuleItemPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -48,7 +48,7 @@ pub fn module() -> ModuleDescriptor {
                 ..EntryDescriptor::new(
                     DROP_BOMB,
                     TECHNIQUE_EXECUTION,
-                    TriggerBinding { port: FighterSpecialPort::KEY, selector: DROP_BOMB.into() },
+                    TriggerBinding { port: MoveEffectPort::KEY, selector: DROP_BOMB.into() },
                     drop_bomb,
                 )
             },
@@ -73,7 +73,7 @@ pub fn module() -> ModuleDescriptor {
 /// mirrored by facing), carrying the move's params for its ticks. Every
 /// number is the move's, which admission checked (`check_drop_bomb_params`),
 /// so a missing one is a fault.
-pub fn drop_of(special: &FighterSpecial) -> Result<ModuleItemSpawn, Fault> {
+pub fn drop_of(special: &MoveEffect) -> Result<ModuleItemSpawn, Fault> {
     let number = |path: &'static str| special.need(path);
     let item = special.text("item_id").ok_or(Fault::Module("item_id".into()))?.to_owned();
     let at = [
@@ -120,7 +120,7 @@ pub fn advance(
 }
 
 fn drop_bomb(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     inv.submit::<SpawnModuleItemPort>(drop_of(&special)?)
 }
 
@@ -168,7 +168,7 @@ mod tests {
     /// The drop is the move's item at its offset, mirrored by facing.
     #[test]
     fn a_drop_is_the_moves_item_at_its_mirrored_offset() {
-        let special = FighterSpecial { position: [100.0, 50.0], facing: -1.0, params: params() };
+        let special = MoveEffect { position: [100.0, 50.0], facing: -1.0, params: params(), ..Default::default() };
         let spawn = drop_of(&special).unwrap();
         assert_eq!((spawn.kind.as_str(), spawn.item.as_str()), (BOMB, "polygon_bomb"));
         assert_eq!(spawn.at, [80.0, 46.0]);

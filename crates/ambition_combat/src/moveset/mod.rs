@@ -3738,12 +3738,14 @@ pub fn trigger_moveset_moves(
     // the parameter limit, with whether a press enters this body's moves at
     // their strike (`PressesEnterAtStrike`).
     // With them, the held items that a move's `equips` names.
-    (combats, enters_at_strike, collision, in_rooms, items): (
+    // And the moves that modules ordered in this tick.
+    (combats, enters_at_strike, collision, in_rooms, items, ordered): (
         Query<&ambition_characters::actor::BodyCombat>,
         Query<(), bevy::prelude::With<crate::components::PressesEnterAtStrike>>,
         ambition_platformer2d_world::collision::CollisionWorld,
         Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         ambition_characters::held_items::HeldItems,
+        Query<&crate::extension::intent::OrderedMove>,
     ),
     // THE RECOVERY BUDGET. Taken mutably and looked up by entity like the guard
     // above, and for the same reason: starting a recovery is a SPEND.
@@ -3824,6 +3826,7 @@ pub fn trigger_moveset_moves(
             || buffer.pogo > 0.0
             || frame.taunt_pressed()
             || frame.fire.is_some()
+            || ordered.contains(entity)
         {
             candidates.push(entity);
         }
@@ -4083,7 +4086,13 @@ pub fn trigger_moveset_moves(
         // the air was still able to pummel and throw because the exact-verb
         // lookup did not read the gate its own repertoire had authored.
         type Resolution<'a> = (Option<MoveSpec>, &'a [&'a str], ProposedVerb);
-        let (spec, verb_names, proposer): Resolution = if holding_captive {
+        // An ordered move comes before a press. It cancels nothing: a playing
+        // move, or a hand on a captive, leaves the order unanswered.
+        let order = ordered.get(entity).ok().filter(|_| playback.is_none() && !holding_captive);
+        let (spec, verb_names, proposer): Resolution = if let Some(order) = order {
+            let spec = moveset.0.move_by_id(&order.id).filter(|spec| spec.gates.permits(grounded));
+            (spec.cloned(), &[], ProposedVerb::Unbuffered)
+        } else if holding_captive {
             // ⛔ THE RULESET'S LATCH, read off the ruleset's own component. A
             // hold with no `SmashHoldState` is one this ruleset has no throw
             // vocabulary for, and it arms nothing.

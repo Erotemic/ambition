@@ -1418,6 +1418,14 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "composition data: the installed observation projections and request decoders, frozen at admission",
     ),
     (
+        "ambition_extension_host::admission::PortNames",
+        "composition data: the names authors write for the ports, read only for the text of a refusal; written at build only",
+    ),
+    (
+        "ambition_extension_host::ask::ConditionLines",
+        "composition data: three functions that prepare and answer a condition line, installed at build only; each answer is read from the world on the tick that asks",
+    ),
+    (
         "ambition_extension_host::exec::ScopePace",
         "composition callback: each invocation reads canonical room pace and membership; the captured SystemState holds ECS access metadata",
     ),

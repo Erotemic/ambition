@@ -42,6 +42,7 @@ pub fn module() -> ModuleDescriptor {
         entries: vec![
             EntryDescriptor {
                 replies: Vec::new(),
+                asks: Vec::new(),
                 key: "charge".into(), phase: phases::TECHNIQUE_EXECUTION,
                 trigger: TriggerBinding { port: TechniqueUsePort::KEY, selector: PROVIDER.into() },
                 reads: vec![], writes: vec![Charge::KEY], requests: vec![SpendManaPort::KEY, SpawnModuleEntityPort::KEY], after: vec![],
@@ -50,6 +51,7 @@ pub fn module() -> ModuleDescriptor {
             },
             EntryDescriptor {
                 replies: Vec::new(),
+                asks: Vec::new(),
                 key: "pulse".into(), phase: phases::MODULE_ENTITY_TICK,
                 trigger: TriggerBinding { port: ModuleEntityTickPort::KEY, selector: KIND.into() },
                 reads: vec![], writes: vec![Cadence::KEY],

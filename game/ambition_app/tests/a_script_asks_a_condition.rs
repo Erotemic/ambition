@@ -44,7 +44,7 @@ fn a_flag_changes_the_answer_on_the_next_tick_and_a_rewind_agrees() {
     let root = world.query_filtered::<Entity, With<RoomInstanceRoot>>().single(world).unwrap();
     let seen = world.get::<BodyRecords>(root).unwrap().get(&SchemaKey::new("ask_probe", "seen", 1)).unwrap();
     let count = |field| match seen.get(FieldRef(field)).unwrap() {
-        Value::U32(count) => count,
+        Value::U32(count) => *count,
         other => panic!("{other:?}"),
     };
     assert_eq!(count(0), 5, "the flag was not seen on the next tick");

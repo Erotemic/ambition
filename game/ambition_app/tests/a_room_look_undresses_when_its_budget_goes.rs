@@ -105,8 +105,11 @@ fn a_look_takes_its_ink_back_on_potato_keeps_its_authored_art_and_gives_it_again
     // inked a sign. With none of these the round trip compares nothing.
     assert!(dressed.pieces > 0, "premise: the hub's look is presented: {dressed:?}");
     assert!(dressed.look_doors > 0, "premise: no door has the look's art: {dressed:?}");
-    let inked = dressed.signs.iter().filter(|sign| sign.3 >= 4 && sign.2 != Some(PLAIN_EDGE)).count();
-    assert!(inked > 0, "premise: no sign has the look's ink and halo: {dressed:?}");
+    // The colours count, and not the text copies: a sign that no view can come
+    // to is hidden, and a hidden sign gets its copies when it shows.
+    let inked_signs: Vec<_> = dressed.signs.iter().filter(|sign| sign.2 != Some(PLAIN_EDGE)).collect();
+    assert!(inked_signs.iter().any(|sign| sign.3 >= 4), "premise: no sign shows the look's ink and halo: {dressed:?}");
+    let inked = inked_signs.len();
 
     set_tier(&mut app, VisualQualityProfile::Potato);
     let plain = dress(&mut app);

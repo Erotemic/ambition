@@ -369,6 +369,18 @@ impl RoomEditor {
     }
 
     // Geometry and card operations already save when the gesture ends.
+    /// An edit of a card, by its id in the recipe and its middle in the room:
+    /// the levels of one room can each have a card of that id.
+    fn card_op(&self, op: &str, id: &str, mut edit: serde_json::Value) -> serde_json::Value {
+        edit["op"] = op.into();
+        edit["id"] = recipe_id(id).into();
+        if let Some(object) = self.objects.iter().find(|object| object.kind == Kind::Card && object.id == id) {
+            let at = self.room_point(object.rect.center());
+            edit["at"] = serde_json::json!([at.x.round(), at.y.round()]);
+        }
+        edit
+    }
+
     fn send(&mut self, action: &str, ops: serde_json::Value) {
         if self.pending.is_some() || self.dirty() {
             self.status = "Finish the current edit first.".into();
@@ -498,6 +510,7 @@ fn survey(
             depth,
         });
     }
+    name_each_card(&mut editor.objects);
     let prop_entities: std::collections::HashMap<&str, (Entity, f32)> =
         props.iter().map(|(entity, prop, at)| (prop.id.as_str(), (entity, at.translation().z))).collect();
     for (index, prop) in spec.props.iter().enumerate() {
@@ -798,8 +811,8 @@ fn point(
     if kind == Kind::Card {
         for (key, dz) in [(KeyCode::PageUp, 50.0), (KeyCode::PageDown, -50.0)] {
             if keys.just_pressed(key) {
-                let card = recipe_id(&id);
-                editor.send("apply", serde_json::json!([{"op": "move_card", "id": card, "dz": dz}]));
+                let op = editor.card_op("move_card", &id, serde_json::json!({"dz": dz}));
+                editor.send("apply", serde_json::json!([op]));
                 return;
             }
         }
@@ -840,11 +853,26 @@ fn recipe_id(id: &str) -> &str {
 /// pair too (`move_exit`).
 const EDGE_EXIT: &str = "edge exit";
 
+/// Two cards of one id, from two levels of the room, are two objects: the
+/// second from the left gets a mark that [`recipe_id`] takes off again.
+fn name_each_card(objects: &mut [Object]) {
+    let mut by_place: Vec<usize> = (0..objects.len()).collect();
+    by_place.sort_by(|&a, &b| objects[a].rect.min.x.total_cmp(&objects[b].rect.min.x));
+    let mut seen: std::collections::HashMap<String, usize> = Default::default();
+    for index in by_place {
+        let nth = seen.entry(objects[index].id.clone()).or_default();
+        *nth += 1;
+        if *nth > 1 {
+            objects[index].id = format!("{}@#{nth}", objects[index].id);
+        }
+    }
+}
+
 fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
     let round = |v: f32| (v * 10.0).round() / 10.0;
     let edge = kind == Kind::Door && editor.objects.iter().any(|object| object.id == id && object.art == EDGE_EXIT);
     let op = match kind {
-        Kind::Card => serde_json::json!({"op": "move_card", "id": recipe_id(id), "dx": round(dx), "dy": round(dy)}),
+        Kind::Card => editor.card_op("move_card", id, serde_json::json!({"dx": round(dx), "dy": round(dy)})),
         Kind::Door if edge => serde_json::json!({"op": "move_exit", "id": id, "dx": dx.round(), "dy": dy.round()}),
         _ => {
             let mut op = serde_json::json!({"op": "move_prop", "iid": id, "dx": dx.round(), "dy": dy.round()});
@@ -891,7 +919,7 @@ fn duplicate(editor: &mut RoomEditor) {
 /// [`remove_from_recipe`] is the edit that reaches them.
 fn remove(editor: &mut RoomEditor, kind: Kind, id: &str) {
     let op = match kind {
-        Kind::Card => serde_json::json!({"op": "hide_card", "id": recipe_id(id)}),
+        Kind::Card => editor.card_op("hide_card", id, serde_json::json!({})),
         _ => serde_json::json!({"op": "remove_prop", "iid": id}),
     };
     editor.selected = None;
@@ -900,8 +928,9 @@ fn remove(editor: &mut RoomEditor, kind: Kind, id: &str) {
 
 /// Take a card out of its recipe, and so out of every room the recipe dresses.
 fn remove_from_recipe(editor: &mut RoomEditor, id: &str) {
+    let op = editor.card_op("remove_card", id, serde_json::json!({}));
     editor.selected = None;
-    editor.send("apply", serde_json::json!([{"op": "remove_card", "id": recipe_id(id)}]));
+    editor.send("apply", serde_json::json!([op]));
 }
 
 /// Hide the cards of the hidden bands; show them all again on close.
@@ -1147,10 +1176,12 @@ fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<Developer
                     ui.add_enabled_ui(!dirty, |ui| ui.horizontal(|ui| {
                         if object.kind == Kind::Card {
                             if ui.button("Nearer").clicked() {
-                                editor.send("apply", serde_json::json!([{"op": "move_card", "id": recipe_id(&object.id), "dz": 50}]));
+                                let op = editor.card_op("move_card", &object.id, serde_json::json!({"dz": 50}));
+                                editor.send("apply", serde_json::json!([op]));
                             }
                             if ui.button("Deeper").clicked() {
-                                editor.send("apply", serde_json::json!([{"op": "move_card", "id": recipe_id(&object.id), "dz": -50}]));
+                                let op = editor.card_op("move_card", &object.id, serde_json::json!({"dz": -50}));
+                                editor.send("apply", serde_json::json!([op]));
                             }
                         }
                         if ui.button("Duplicate").clicked() {
@@ -1468,6 +1499,19 @@ mod tests {
     fn a_mirrored_copy_is_edited_in_its_recipe() {
         assert_eq!(recipe_id("tree-1@2"), "tree-1");
         assert_eq!(recipe_id("tree-1"), "tree-1");
+    }
+
+    /// The levels of a room can each have a card of one id. Each is an object
+    /// of its own, and its edit says where it is.
+    #[test]
+    fn two_cards_of_one_id_are_two_objects() {
+        let mut far = card(Vec::new(), false);
+        far.rect = Rect::new(400.0, 0.0, 500.0, 100.0);
+        let mut editor = RoomEditor { room_size: Vec2::new(1000.0, 200.0), objects: vec![far, card(Vec::new(), false)], ..Default::default() };
+        name_each_card(&mut editor.objects);
+        assert_eq!(editor.objects.iter().map(|object| object.id.as_str()).collect::<Vec<_>>(), ["tree-1@2@#2", "tree-1@2"]);
+        let op = editor.card_op("move_card", "tree-1@2@#2", serde_json::json!({"dz": 50}));
+        assert_eq!(op, serde_json::json!({"op": "move_card", "id": "tree-1", "dz": 50, "at": [950.0, 50.0]}));
     }
 
     #[test]

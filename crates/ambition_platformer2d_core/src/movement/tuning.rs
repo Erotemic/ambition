@@ -939,6 +939,14 @@ impl AxisLocomotion {
         self.run_accel + self.ground_friction
     }
 
+    /// Ground braking rate with the stick against the motion.
+    pub(crate) fn ground_brake(&self) -> f32 {
+        match self.horizontal_law {
+            AxisHorizontalLaw::Responsive => self.responsive_ground_brake(),
+            AxisHorizontalLaw::Momentum(law) => law.ground_reverse_accel.max(law.ground_coast_decel),
+        }
+    }
+
     /// Ground braking rate with no steering input.
     pub fn ground_coast_deceleration(&self) -> f32 {
         match self.horizontal_law {

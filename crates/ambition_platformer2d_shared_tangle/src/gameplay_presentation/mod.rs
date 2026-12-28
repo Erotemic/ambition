@@ -995,6 +995,12 @@ pub struct ActiveGameplayPresentationProfiles(pub GameplayPresentationProfiles);
 // Resolved product
 // ---------------------------------------------------------------------------
 
+/// The size in pixels of what a composition with no window draws to: a capture,
+/// an offscreen render, a headless acceptance run. A window wins over it. With
+/// neither, no layout is resolved, and each view keeps its default size.
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct HeadlessDisplaySurface(pub ae::Vec2);
+
 /// THE resolved presentation layout, shared by every consumer.
 ///
 /// No camera, HUD, touch, pointer, or transition system should independently

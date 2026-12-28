@@ -401,10 +401,6 @@ pub(super) fn draw(editor: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
 }
 
 pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
-    if editor.palette.as_ref().is_some_and(|palette| palette["several_levels"] == true) {
-        ui.colored_label(ui.visuals().warn_fg_color, "This room is made of several LDtk levels, and the editor cannot save it. Edit its zones in LDtk.");
-        return;
-    }
     let known: Option<Vec<String>> = editor.palette.as_ref().and_then(|palette| palette["zone_fields"].as_array())
         .map(|names| names.iter().filter_map(|name| name.as_str().map(str::to_owned)).collect());
     let missing = |names: &[&str]| -> Option<String> {

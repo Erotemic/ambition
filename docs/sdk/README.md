@@ -113,10 +113,16 @@ use ambition_platformer2d::app::prelude::*;
 
 fn main() {
     PlatformerApp::windowed("My Game")
+        .mount(ambition_standard_game::StandardGame) // keys, pad, settings pages
         .mount(MyModule::default())
         .run();
 }
 ```
+
+`ambition_standard_game::run("My Game", MyModule::default())` is the same in one
+line. `StandardGame` gives what a game does not state. To state the keys
+yourself, call `module.controls(..)`; a game with its own input says
+`module.no_controls()`. A window with none of the three is refused.
 
 Your module's `define` needs at least this much, and the last two are not
 optional in practice:
@@ -296,6 +302,7 @@ launcher instead of inside one of them:
 
 ```rust
 PlatformerApp::windowed("My Collection")
+    .mount(ambition_standard_game::StandardGame)
     .start_at_launcher()
     .mount(FirstGame::default())
     .mount(SecondGame::default())

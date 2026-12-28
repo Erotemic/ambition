@@ -553,6 +553,11 @@ pub struct PlatformLook {
     /// rail.
     #[serde(default)]
     pub rolls_px: Option<f32>,
+    /// It is drawn as in a mirror: a locomotive at the west end of its train is
+    /// the same drawing as one at the east end. The places in this look are
+    /// those of the drawing, before the mirror.
+    #[serde(default)]
+    pub mirrored: bool,
     /// It goes along a second track: it is drawn behind the room's scenery (a
     /// station), and so behind each platform that passes it.
     #[serde(default)]

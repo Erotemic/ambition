@@ -51,7 +51,7 @@ pub const MAP_TEXELS: UVec2 = UVec2::new(160, 90);
 /// motion inside a frame shows no edge.
 const MAP_MARGIN: f32 = 1.25;
 #[derive(Component)]
-#[require(crate::rendering::AnimatedWorldSpriteTint)]
+#[require(crate::rendering::WorldSprite)]
 pub struct DarknessVeil;
 
 /// The room's ambient color (sRGB), darkness, and lights.

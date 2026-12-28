@@ -7,7 +7,7 @@ use bevy::{camera::visibility::RenderLayers, prelude::*};
 use super::{
     painted_area::PaintedAreas,
     card_camera_transform, orbit::CardViewOrbit, CardMeshes, CardPaintDepth, CardProjection, CardScope,
-    physical_paint, CardViewMode, CardViewSettings, FlatCardMaterial, TextureQuad, PLAY_PLANE_Z,
+    physical_paint, CardSkinMut, CardViewMode, CardViewSettings, FlatCardMaterial, TextureQuad, PLAY_PLANE_Z,
 };
 use crate::rendering::{
     camera::coverage::{GameplayOutputs, OutputFootprint},
@@ -137,7 +137,7 @@ pub(super) fn realize(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<FlatCardMaterial>>,
     (mut cache, mut areas): (ResMut<CardMeshes>, ResMut<PaintedAreas>),
-    mut cards: Query<(&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform,
+    mut cards: Query<(&mut Mesh3d, CardSkinMut, &mut Transform,
         &mut GlobalTransform, &mut CardScope, &mut CardPaintDepth, &mut Visibility),
         (With<SpatialBackdrop>, Without<Camera2d>)>,
     mut by_source: Local<RetainedEntities<Entity>>,
@@ -259,18 +259,18 @@ pub(super) fn realize(
             rect: Rect::from_corners(Vec2::ZERO, Vec2::ONE), page: Vec2::ONE,
             size: Vec2::ONE, anchor: Vec2::ZERO, flip: [panel.flip_x, false],
         }, &mut meshes));
-        let material = cache.parallax_material(source, &drawn, image_size, &mut materials);
+        let skin = cache.parallax_skin(source, &drawn, image_size, &mut materials);
         let card_place = Transform::from_translation(quad.center().extend(z)).with_scale(quad.size().extend(1.0));
         let scope = CardScope::Backdrop(source);
         // The card paints at the physical depth it is placed at, so it keeps
         // its place in the shared order of cards; the layer classification
         // only breaks ties between panels at one depth.
         let paint = physical_paint(z, layer.z);
-        if let Some((mut old_mesh, mut old_material, mut transform, mut global, mut old_scope, mut old_paint, mut visible)) =
+        if let Some((mut old_mesh, mut old_skin, mut transform, mut global, mut old_scope, mut old_paint, mut visible)) =
             by_source.get(&source).and_then(|card| cards.get_mut(*card).ok())
         {
             old_mesh.set_if_neq(Mesh3d(mesh));
-            old_material.set_if_neq(MeshMaterial3d(material));
+            old_skin.show(skin);
             transform.set_if_neq(card_place);
             global.set_if_neq(GlobalTransform::from(card_place));
             old_scope.set_if_neq(scope);
@@ -278,7 +278,7 @@ pub(super) fn realize(
             visible.set_if_neq(Visibility::Inherited);
         } else {
             let card = commands.spawn((
-                SpatialBackdrop, scope, Mesh3d(mesh), MeshMaterial3d(material), card_place,
+                SpatialBackdrop, scope, Mesh3d(mesh), skin, card_place,
                 GlobalTransform::from(card_place), paint, Visibility::Inherited,
                 RenderLayers::none(), Name::new("Spatial backdrop card"),
             )).id();

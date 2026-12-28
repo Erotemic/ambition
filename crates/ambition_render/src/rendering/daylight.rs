@@ -59,7 +59,7 @@ use super::darkness::{carried_at, LightCarriers};
 use super::lamps::{pack, reach_image, room_lamps, GridKey, Lamp, LampsPlugin, LampsUniform, ReachWrites, RoomShadows};
 use super::planar_mesh::{install_planar_material, PreparedPlanarMesh};
 use super::view_isolation::lighting_layers;
-use super::AnimatedWorldSpriteTint;
+use super::WorldSprite;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// Over the world and the parallax foreground (`FOREGROUND_PARALLAX_Z`), under the UI.
@@ -332,7 +332,7 @@ impl DaylightAssets<'_> {
             self.mesh.as_deref(), self.images.as_deref_mut(),
             self.veils.as_deref_mut(), self.glows.as_deref_mut(),
         ) else {
-            veil.insert((PreparedSpriteFrame::colored(tint, Vec2::splat(VEIL_SIZE)).with_plane(), AnimatedWorldSpriteTint));
+            veil.insert((PreparedSpriteFrame::colored(tint, Vec2::splat(VEIL_SIZE)).with_plane(), WorldSprite));
             return DaylightForView { veil: veil_entity, shading: None };
         };
 

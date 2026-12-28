@@ -213,7 +213,16 @@ links to.
 
 - [`engine/architecture-review-2026-12-27.md`](engine/architecture-review-2026-12-27.md)
   — composability, the SDK, what scripts cannot do and what is missing against
-  Godot and Unity, tested against the source, with an ordered plan in three lanes.
+  Godot and Unity, tested against the source, in four lanes. Its build plans:
+  - [`engine/defaults-and-overrides.md`](engine/defaults-and-overrides.md) — a number, a row, a script or a part: how a game changes a default.
+  - [`engine/public-entry-point.md`](engine/public-entry-point.md) — keys, sound, doors, neutral art, packages and a starter for another game.
+  - [`engine/painted-tiles.md`](engine/painted-tiles.md) — draw the tiles that LDtk paints.
+  - [`engine/own-movement-kernel.md`](engine/own-movement-kernel.md) — a movement kernel that a game writes.
+  - [`engine/script-ports.md`](engine/script-ports.md) — what a script can call: a verdict and a design for each engine port.
+  - [`engine/game-rules-in-scripts.md`](engine/game-rules-in-scripts.md) — lives, timers, tables, events, modifiers and commands with no Rust.
+  - [`engine/declared-panels-and-looks.md`](engine/declared-panels-and-looks.md) — theme, HUD, shops, lists and shader looks as rows.
+  - [`engine/held-items-as-data.md`](engine/held-items-as-data.md) — a weapon is one row.
+  - [`engine/object-templates.md`](engine/object-templates.md) — build a thing once, place it in many rooms.
 - [`engine/architecture.md`](engine/architecture.md) — the owner page: converged
   shape, the rules workspace policies cite, decomposition doctrine, target
   authorities, standing decisions and the Engine 1.0 program map.

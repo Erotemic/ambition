@@ -8,6 +8,7 @@ use bevy::camera::{
     visibility::{NoFrustumCulling, RenderLayers},
 };
 use bevy::ecs::{component::ComponentId, system::SystemParam};
+use bevy::mesh::MeshTag;
 use bevy::pbr::Material;
 use bevy::prelude::*;
 
@@ -135,7 +136,7 @@ impl PortalMeshClips<'_, '_> {
             .clone_with_opt_in(piece, move |builder| {
                 builder.without_required_components(|builder| {
                     builder
-                        .allow::<CardPaintDepth>()
+                        .allow::<(CardPaintDepth, MeshTag)>()
                         .allow_by_ids(material_components);
                 });
             });

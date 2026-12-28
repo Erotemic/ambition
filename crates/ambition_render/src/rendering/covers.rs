@@ -23,7 +23,7 @@ use bevy::sprite::Anchor;
 
 use super::actors::BoundSpriteQuality;
 use super::moving_platforms::{MovingPlatformVisual, PlatformLooks, FRONT_LAYER_Z};
-use super::primitives::{AnimatedWorldSpriteTint, FeatureVisual, PlayerVisual, PropVisual};
+use super::primitives::{FeatureVisual, PlayerVisual, PropVisual};
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// How long the outside takes to go or to come back.
@@ -36,7 +36,7 @@ const ORDER_STEP: f32 = 0.01;
 
 /// The outside of the picture that is its parent.
 #[derive(Component, Debug)]
-#[require(crate::rendering::WorldSprite, AnimatedWorldSpriteTint)]
+#[require(crate::rendering::WorldSprite)]
 pub struct PictureCover {
     /// The box inside, from the place of the picture (y up).
     inside: Rect,

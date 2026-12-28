@@ -206,9 +206,15 @@ fn install_egui_inspectors(app: &mut App) {
                     )
                     .before(EguiPreUpdateSet::BeginPass),
             );
+        // The input readers fill what the pass reads, so they wait with it. They
+        // run before the latch: a panel reads its first input one frame after it
+        // opens.
         app.configure_sets(
             bevy::app::PreUpdate,
-            EguiPreUpdateSet::BeginPass.run_if(developer_egui_pass_wanted),
+            (
+                EguiPreUpdateSet::ProcessInput.run_if(developer_egui_pass_wanted),
+                EguiPreUpdateSet::BeginPass.run_if(developer_egui_pass_wanted),
+            ),
         );
         // ⛔⛔ THREE SETS, NOT TWO — AND THE THIRD COST 28,353 ERRORS A RUN.
         // The first version of this gated `BeginPass` and `EndPass` only, having

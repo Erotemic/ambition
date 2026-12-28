@@ -2,7 +2,7 @@
     characters: {
         "npc_galwah": (
             display_name: "Galwah",
-            manifest: "sprites/full/galwah_spritesheet.ron",
+            manifest: "sprites/full/galwah_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(168.0),

@@ -1,0 +1,38 @@
+// Galwah is quick on his feet and light, and he falls fast. He lives on spacing:
+// long lunges that lose to a patient fighter. First balance pass.
+(
+    character: "npc_galwah",
+    knockback_weight: Some(0.9),
+    body: Some((
+        max_run_speed: Some(362.0), initial_dash_speed: Some(404.0),
+        run_accel: Some(600.0), ground_friction: Some(760.0),
+        max_air_speed: Some(238.0), air_accel: Some(860.0),
+        gravity: Some(1120.0), max_fall_speed: Some(330.0),
+        fast_fall_speed: Some(520.0), jump_speed: Some(470.0),
+        double_jump_speed: Some(440.0), dodge_roll_speed: Some(385.0),
+    )),
+    move_damage: {
+        "galwah_jab": [2],
+        "galwah_jab_2": [2],
+        "galwah_jab_3": [5],
+        "galwah_attack_side": [9],
+        "galwah_attack_up": [7],
+        "galwah_attack_down": [6],
+        "galwah_dash_attack": [9],
+        "galwah_smash_forward": [16],
+        "galwah_smash_up": [14],
+        "galwah_smash_down": [11, 11],
+        "galwah_air_neutral": [8],
+        "galwah_air_forward": [10],
+        "galwah_air_back": [11],
+        "galwah_air_up": [8],
+        "galwah_air_down": [12],
+        "galwah_permutation": [8],
+        "galwah_window_visit": [7],
+        "galwah_pummel": [1],
+        "galwah_throw_forward": [7],
+        "galwah_throw_back": [8],
+        "galwah_throw_up": [7],
+        "galwah_throw_down": [6],
+    },
+)

@@ -242,6 +242,8 @@ fn merge_secondary_worlds(
             None => {}
         }
     }
+    // Last: a slot can name a thing of any level.
+    project.place_objects(&manifest.object_templates);
 }
 
 /// One secondary world: its on-disk copy, else its embedded text, else `None`.

@@ -40,6 +40,7 @@ fn project_with_one_switch(on_activate: Option<&str>) -> LdtkProject {
     }
     LdtkProject {
         defs: Default::default(),
+        object_problems: Vec::new(),
         json_version: "1.5.3".into(),
         levels: vec![LdtkLevel {
             identifier: "symmetry_room".into(),

@@ -1717,6 +1717,45 @@
       ]
     },
     {
+      "identifier": "Object",
+      "probe_size": [
+        64,
+        96
+      ],
+      "consumed_elsewhere": true,
+      "note": "one use of a row of the game's `object_templates` file. Its parts take its place when the map is read (`LdtkProject::place_objects`), so this row has no conversion of its own.",
+      "fields": [
+        {
+          "name": "template",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "toll_gate",
+          "note": "the name of the template. A name that the game does not have refuses the map, with the names that it has."
+        },
+        {
+          "name": "id",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "north_gate",
+          "note": "the id of this use. A part has the id `<id>/<part>`, which the save knows it by. Absent, the iid."
+        },
+        {
+          "name": "params",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "price=5; look=gate",
+          "note": "`name=value; name=value`: what differs from the defaults of the template."
+        },
+        {
+          "name": "flip_x",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "mirror the places of the parts left to right in the box of the template."
+        }
+      ]
+    },
+    {
       "identifier": "StitchedBoundary",
       "probe_size": [
         16,

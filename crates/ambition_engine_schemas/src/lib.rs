@@ -44,6 +44,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         game_look_schema(),
         door_locks_schema(),
         world_manifest_schema(),
+        object_templates_schema(),
         actor_creation_rules_schema(),
         breakable_creation_rules_schema(),
         fracture_materials_schema(),
@@ -226,6 +227,20 @@ pub fn world_manifest_schema() -> ambition_content_pack::SchemaRegistration {
         "A game's world declaration: the room a fresh session starts in, and \
          each world file by its id, the first one required.",
         world_manifest_problems,
+    )
+}
+
+/// Named groups of placed things that an `Object` of a map places.
+pub fn object_templates_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::object_templates::{object_template_problems, ObjectTemplates, OBJECT_TEMPLATES_SCHEMA};
+    ambition_content_pack::rules_schema::<ObjectTemplates>(
+        OBJECT_TEMPLATES_SCHEMA,
+        1,
+        ambition_platformer2d_world::rooms::WORLD_CAPABILITY,
+        "Groups of placed things by name: parameters, slots and parts. An \
+         `Object` in a map places one, and each part is an ordinary thing of \
+         the room.",
+        object_template_problems,
     )
 }
 

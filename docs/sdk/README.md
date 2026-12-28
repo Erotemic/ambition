@@ -35,6 +35,7 @@ builds native room destructibles with collision, art, and optional respawn. Scri
 cancellation, and rollback delivery. [Inventory exchanges](inventory-exchanges.md)
 apply exact item and wallet changes through the native owner.
 [Held items](held-items.md) are one row of data each: a sword, a gun, a lantern.
+[Object templates](object-templates.md) name a group of placed things (a gate and its lever), which a map places as one thing.
 [Game look](game-look.md) is one file for the camera, the room changes and the words of a game.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.

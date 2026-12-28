@@ -1,7 +1,8 @@
 # Reusable authored world composition
 
 **State:** open. Local references and native construction of mechanisms are
-built (W1, W2, W4). Authored placement and reuse (W3) is open. **Scope:** a
+built (W1, W2, W4), and so is authored placement (W3). Reuse by scripts (W3) is
+open. **Scope:** a
 reusable mechanism whose parts refer to each other. The
 [work queues](../queues/README.md) select work.
 
@@ -81,11 +82,11 @@ platform key, so it can have no lifetime facet. The owner is
 
 ### W3 — expose placement and reuse through existing authoring tools
 
-**Open.** The design and its steps are in [object templates](object-templates.md).
+A placement in LDtk selects a definition, with its parameters and external
+slots (2026-12-28). The rest is open, with its steps in
+[object templates](object-templates.md).
 
-1. Let an LDtk placement select a prepared definition, with its parameters and
-   external slots. Let scripted creation select the same definition. Use one
-   expansion and one binding path.
+1. Let scripted creation select the same definition, with the same expansion.
 2. Show the expanded parts, the local references, the external slots and their
    source in the existing inspection tools. This is a view of prepared content.
    It is not an editor database.

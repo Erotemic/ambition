@@ -83,6 +83,8 @@ pub struct WorldManifest {
     pub worlds: Vec<WorldSource>,
     /// Baked `ron-room` docs appended to the composed room set.
     pub ron_rooms: Vec<RonRoomSource>,
+    /// What an `Object` of a world document places.
+    pub object_templates: crate::object_templates::ObjectTemplates,
 }
 
 impl WorldManifest {
@@ -183,6 +185,7 @@ impl AuthoredWorldManifest {
                 })
                 .collect(),
             ron_rooms: Vec::new(),
+            object_templates: Default::default(),
         }
     }
 }
@@ -241,6 +244,7 @@ mod tests {
         WorldManifest {
             entry_room: "start".to_string(),
             ron_rooms: Vec::new(),
+            object_templates: Default::default(),
             worlds: vec![
                 source("world.primary", "primary.ldtk", true),
                 source("world.side_a", "side_a.ldtk", false),

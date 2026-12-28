@@ -82,7 +82,7 @@ story that we can trust.
    steps, so follow the plan. Take these first, in order:
    1. [The public entry point](../engine/public-entry-point.md#steps), steps 2 and 4 (sound with a simple tune, doors). Step 1, the keys and Exit, is built. Step 3 (save) is on hold.
 
-   Then C2, [object templates](../engine/object-templates.md) and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
+   Then C2, [object templates](../engine/object-templates.md) (placed groups are built; next a script on one) and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
    Do not advertise any of it: Jon decides when it is usable.
 
 ## Story route

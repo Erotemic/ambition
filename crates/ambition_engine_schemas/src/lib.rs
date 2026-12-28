@@ -41,8 +41,11 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         // A gate portal belongs with the world's rooms. The world IR does not
         // link the content pack, so its rows are registered here.
         gate_portals_schema(),
+        game_look_schema(),
+        ui_theme_schema(),
         door_locks_schema(),
         world_manifest_schema(),
+        object_templates_schema(),
         actor_creation_rules_schema(),
         breakable_creation_rules_schema(),
         fracture_materials_schema(),
@@ -50,6 +53,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         particle_looks_schema(),
         action_delivery_rules_schema(),
         object_behavior_rules_schema(),
+        script_tables_schema(),
         // Capability schemas remain owned by the capability that can interpret them.
         ambition_items::content_schema::item_catalog_schema(),
         ambition_items::content_schema::held_item_art::held_item_art_schema(),
@@ -95,6 +99,18 @@ pub fn fracture_materials_schema() -> ambition_content_pack::SchemaRegistration 
         "vfx",
         "Material responses, sound cues, and default profiles for prop looks.",
         problems,
+    )
+}
+
+/// Rows that a game's own modules read (`this.tables`).
+pub fn script_tables_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_extension_host::tables::{AuthoredTables, SCRIPT_TABLES_SCHEMA};
+    ambition_content_pack::rules_schema::<AuthoredTables>(
+        SCRIPT_TABLES_SCHEMA,
+        1,
+        ambition_platformer2d_world::rooms::WORLD_CAPABILITY,
+        "Tables that the game's scripts read: a shape in the kinds of script state, and rows by name.",
+        AuthoredTables::problems,
     )
 }
 
@@ -183,6 +199,36 @@ pub fn gate_portals_schema() -> ambition_content_pack::SchemaRegistration {
     )
 }
 
+/// The `game_look` schema: how a game looks and feels, each field optional
+/// (`ambition_platformer2d_world::game_look::GameLook`).
+pub fn game_look_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::game_look::{game_look_problems, GameLook, GAME_LOOK_SCHEMA};
+    use ambition_platformer2d_world::rooms::WORLD_CAPABILITY;
+    ambition_content_pack::rules_schema::<GameLook>(
+        GAME_LOOK_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "How a game looks and feels in its own rooms. A field that is absent \
+         is the engine's default.",
+        game_look_problems,
+    )
+}
+
+/// The `ui_theme` schema: the colours of a game's menus, boxes and readouts
+/// (`ambition_platformer2d_world::ui_theme::UiTheme`).
+pub fn ui_theme_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::rooms::WORLD_CAPABILITY;
+    use ambition_platformer2d_world::ui_theme::{AuthoredUiTheme, UI_THEME_SCHEMA};
+    ambition_content_pack::rules_schema::<AuthoredUiTheme>(
+        UI_THEME_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "The colours of a game's menus, boxes and readouts, by role. A role \
+         that is absent has the colour of the engine theme that `like` names.",
+        AuthoredUiTheme::problems,
+    )
+}
+
 /// The `door_locks` schema: a game's door locks, by the loading zone each
 /// one holds (`ambition_platformer2d_world::rooms::DoorLockRows`).
 pub fn door_locks_schema() -> ambition_content_pack::SchemaRegistration {
@@ -210,6 +256,20 @@ pub fn world_manifest_schema() -> ambition_content_pack::SchemaRegistration {
         "A game's world declaration: the room a fresh session starts in, and \
          each world file by its id, the first one required.",
         world_manifest_problems,
+    )
+}
+
+/// Named groups of placed things that an `Object` of a map places.
+pub fn object_templates_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::object_templates::{object_template_problems, ObjectTemplates, OBJECT_TEMPLATES_SCHEMA};
+    ambition_content_pack::rules_schema::<ObjectTemplates>(
+        OBJECT_TEMPLATES_SCHEMA,
+        1,
+        ambition_platformer2d_world::rooms::WORLD_CAPABILITY,
+        "Groups of placed things by name: parameters, slots and parts. An \
+         `Object` in a map places one, and each part is an ordinary thing of \
+         the room.",
+        object_template_problems,
     )
 }
 

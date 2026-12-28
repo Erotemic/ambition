@@ -40,7 +40,7 @@ pub const USED_CAPABILITIES: ambition_platformer2d::platformer::capability::Used
         .without(Capability::BossEncounters)
         .without(Capability::Dialogue)
         .without(Capability::HeldUse)
-        .without(Capability::FighterSpecials)
+        .without(Capability::MoveEffects)
         .without(Capability::Mounts)
         .without(Capability::Encounters)
         .without(Capability::Captures)
@@ -276,6 +276,7 @@ fn authored_act(file: &str, world: &str, room_id: &str) -> Result<RoomSpec, Vec<
     let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(world)
         .map_err(|error| vec![format!("{file}: {error}")])?;
     let room_set = project
+        .in_folder("game://worlds/")
         .to_room_set_with_entry(room_id, &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine())
         .map_err(|errors| errors.into_iter().map(|error| format!("{file}: {error}")).collect::<Vec<_>>())?;
     room_set
@@ -1370,7 +1371,7 @@ fn take_the_controls_at_the_goal(
     // The rate is `act.outro_brake_per_second` in his rules file.
     let brake = crate::rules::sanic_rules(&packs).act.outro_brake_per_second;
     let keep = (1.0 - brake * time.sim_dt()).clamp(0.0, 1.0);
-    if let ae::MotionModel::SurfaceMomentum(momentum) = &mut *motion {
+    if let Some(momentum) = motion.momentum_mut() {
         // A brake has no airborne answer (the kinematic velocity below
         // handles that), so ignore the `false` return.
         momentum.scale_tangential_speed(keep);

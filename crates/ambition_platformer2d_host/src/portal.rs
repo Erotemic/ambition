@@ -1522,6 +1522,10 @@ mod host_adapter {
                         ambition_portal2d_presentation::PortalViewConeMode,
                         ambition_portal2d_presentation::PortalViewConeRule,
                     >,
+                    ambition_platformer2d_runtime::project_live_room_rules::<
+                        ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook,
+                        ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook,
+                    >,
                 )
                     .in_set(PortalObservationSet)
                     .before(apply_portal_camera_continuity),
@@ -1921,8 +1925,9 @@ mod tests {
     fn the_host_projects_the_active_rooms_portal_rules() {
         use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
         use ambition_platformer2d_world::rooms::{RoomMetadata, RoomSet, RoomSpec};
+        use ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook;
         use ambition_portal2d_presentation::{
-            PortalCameraTransitMode, PortalCameraTransitRule, PortalViewConeMode,
+            LiveRoomRules, PortalCameraTransitMode, PortalCameraTransitRule, PortalViewConeMode,
             PortalViewConeRule,
         };
 
@@ -1960,6 +1965,7 @@ mod tests {
         app.init_resource::<ambition_sim_view::GroundItemsView>();
         app.declare_rules(RulesScope::Mode("fight"), PortalCameraTransitMode::Pop);
         app.declare_rules(RulesScope::Mode("fight"), PortalViewConeMode::Static);
+        app.declare_rules(RulesScope::Mode("fight"), PortalLineLook::Partners);
         ambition_platformer2d_world::rooms::insert_room_set(
             app.world_mut(),
             RoomSet::from_parts_or_panic(
@@ -1975,6 +1981,7 @@ mod tests {
             (
                 *app.world().resource::<PortalCameraTransitRule>(),
                 *app.world().resource::<PortalViewConeRule>(),
+                app.world().resource::<LiveRoomRules<PortalLineLook>>().0.iter().map(|(_, look)| *look).collect::<Vec<_>>(),
             )
         };
 
@@ -1983,12 +1990,13 @@ mod tests {
             (
                 PortalCameraTransitRule(Some(PortalCameraTransitMode::Pop)),
                 PortalViewConeRule(Some(PortalViewConeMode::Static)),
+                vec![PortalLineLook::Partners],
             ),
             "the arena's game stated its portal presentation and no reader got it"
         );
         assert_eq!(
             visit(&mut app, "home"),
-            (PortalCameraTransitRule(None), PortalViewConeRule(None)),
+            (PortalCameraTransitRule(None), PortalViewConeRule(None), vec![PortalLineLook::Own]),
             "the arena's portal presentation followed the player home"
         );
     }

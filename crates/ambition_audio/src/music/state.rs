@@ -316,3 +316,8 @@ pub enum MusicTransitionClock {
 
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MusicGoalPublication;
+
+/// The player of the music has done this frame's work: what it reports is
+/// final for the frame.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct MusicPlaybackAdvanced;

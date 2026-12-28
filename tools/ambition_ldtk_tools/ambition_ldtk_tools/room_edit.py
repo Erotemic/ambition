@@ -31,7 +31,7 @@ import json
 import shutil
 from pathlib import Path
 
-from . import dressing
+from . import areas, dressing
 from .ldtk.locate import find_world
 
 BASELINES = dressing.STATE / "baselines"
@@ -79,6 +79,7 @@ def new_issues(before: list[dict], after: list[dict]) -> list[dict]:
 def edit(room: str, ops: list[dict], out: Path, *, dry_run: bool = False, force: bool = False) -> dict:
     from .edit.semantic_diff import compare
 
+    room, ops = areas.one_level(room, ops, dressing._table()[1])
     world = find_world(room)
     report = dressing.prepare(room, ops)
     stage = report["stage"]

@@ -8,12 +8,20 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-#[derive(Clone, Debug, Deserialize)]
+use super::paint::{LdtkDefs, LdtkTile, ResolvedPaint};
+
+#[derive(Clone, Debug, Default, Deserialize)]
 pub struct LdtkProject {
     #[serde(rename = "jsonVersion")]
     pub json_version: String,
     #[serde(default)]
     pub levels: Vec<LdtkLevel>,
+    /// Read by [`Self::resolve_paint`], which drops them.
+    #[serde(default)]
+    pub defs: LdtkDefs,
+    /// What [`Self::place_objects`] found.
+    #[serde(skip)]
+    pub objects: super::objects::PlacedObjects,
 }
 
 /// Bevy resource wrapper so other systems (encounter loader) can read
@@ -29,6 +37,7 @@ impl LdtkProject {
         for layer in self.levels.iter_mut().flat_map(|level| &mut level.layer_instances) {
             layer.int_grid_csv = Vec::new();
             layer.grid_tiles = Vec::new();
+            layer.auto_layer_tiles = Vec::new();
         }
     }
 }
@@ -57,7 +66,7 @@ pub struct LdtkLevel {
     pub layer_instances: Vec<LdtkLayerInstance>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 pub struct LdtkLayerInstance {
     #[serde(rename = "__identifier")]
     pub identifier: String,
@@ -75,12 +84,29 @@ pub struct LdtkLayerInstance {
     /// Only populated for layers whose `__type == "IntGrid"`.
     #[serde(default, rename = "intGridCsv")]
     pub int_grid_csv: Vec<i32>,
-    /// Hand-painted tile placements. Only populated for layers
-    /// whose `__type == "Tiles"`. We don't yet decode each tile's
-    /// individual fields here — the test/validator surface only
-    /// needs to know that a layer has SOME tiles.
+    /// The tiles of a layer whose `__type == "Tiles"`.
     #[serde(default, rename = "gridTiles")]
-    pub grid_tiles: Vec<serde_json::Value>,
+    pub grid_tiles: Vec<LdtkTile>,
+    /// The tiles that the rules of an `AutoLayer` or `IntGrid` layer made.
+    #[serde(default, rename = "autoLayerTiles")]
+    pub auto_layer_tiles: Vec<LdtkTile>,
+    #[serde(default, rename = "layerDefUid")]
+    pub layer_def_uid: i32,
+    #[serde(default, rename = "__tilesetDefUid")]
+    pub tileset_def_uid: Option<i32>,
+    #[serde(default = "opaque", rename = "__opacity")]
+    pub opacity: f32,
+    #[serde(default, rename = "__pxTotalOffsetX")]
+    pub px_total_offset_x: i32,
+    #[serde(default, rename = "__pxTotalOffsetY")]
+    pub px_total_offset_y: i32,
+    /// Set by [`LdtkProject::resolve_paint`].
+    #[serde(skip)]
+    pub resolved: Option<ResolvedPaint>,
+}
+
+fn opaque() -> f32 {
+    1.0
 }
 
 fn default_grid_size() -> i32 {
@@ -180,7 +206,7 @@ mod project_lookup_tests {
             grid_size: 16,
             entity_instances: ents,
             int_grid_csv: Vec::new(),
-            grid_tiles: Vec::new(),
+            ..Default::default()
         }
     }
 

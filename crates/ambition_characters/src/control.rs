@@ -642,6 +642,9 @@ pub enum ControlHold {
     /// names its application. Projected from the claims, so one issuer's
     /// release leaves another's claim holding.
     Claimed = 1 << 8,
+    /// The body speaks or listens in a talk that people near it overhear, and
+    /// stands still for it.
+    Talk = 1 << 9,
 }
 
 /// Authorities currently suppressing ordinary control. Holds are claims on a

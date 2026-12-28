@@ -32,6 +32,12 @@ pub struct PassageLookView {
     pub transit: f32,
 }
 
+impl PassageLookView {
+    /// A body that is in the world and not drawn: inside a vehicle, or the
+    /// voice of a platform.
+    pub const UNSEEN: Self = Self { scale: 1.0, alpha: 0.0, shade: 0.0, transit: 0.0 };
+}
+
 /// The doors and gates passages are going through this tick.
 ///
 /// Each by its live room and zone id: a zone id is unique in its room only
@@ -107,6 +113,8 @@ pub(crate) fn rebuild_passage_views(
     // A rider inside its mount is not drawn.
     riders: Query<(Entity, &ambition_mount::RidingOn), Without<ZonePassage>>,
     enclosing: Query<&ambition_mount::MountSlot, With<ambition_mount::EnclosesRider>>,
+    // The voice of a platform is not drawn: the platform is.
+    voices: Query<Entity, (With<ambition_platformer2d_world::placements::VoiceOf>, Without<ZonePassage>)>,
     rooms: LiveRooms,
 ) {
     let mut next = PassageViews::default();
@@ -145,11 +153,14 @@ pub(crate) fn rebuild_passage_views(
         .iter()
         .filter(|(rider, riding)| enclosing.get(riding.mount).is_ok_and(|slot| slot.rider == Some(*rider)))
         .map(|(rider, _)| rider)
+        .chain(&voices)
         .collect();
     for rider in &inside {
-        let unseen = PassageLookView { scale: 1.0, alpha: 0.0, shade: 0.0, transit: 0.0 };
+        if let Some(actors) = actors.as_deref_mut() {
+            actors.hide(*rider);
+        }
         if !stale.contains(*rider) {
-            commands.entity(*rider).try_insert(unseen);
+            commands.entity(*rider).try_insert(PassageLookView::UNSEEN);
         }
     }
     for entity in stale.iter().filter(|entity| !inside.contains(entity)) {

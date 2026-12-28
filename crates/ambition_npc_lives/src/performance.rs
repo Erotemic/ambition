@@ -2,6 +2,7 @@
 
 use crate::life::{Doing, Life, LifeBook, PLAY};
 use ambition_platformer2d_actor::body::prop_contacts::PropContacts;
+use ambition_platformer2d_actor::body::attention::Turning;
 use crate::seating::{self, FurniturePlace, FurnitureUse, Posture};
 use ambition_combat::hand::RepertoireQuery;
 use ambition_held_items::{GroundItem, HeldMaterialBasis, ItemCustody, ItemReleaseWorld};
@@ -32,7 +33,7 @@ pub(crate) fn seated_place(contacts: &PropContacts, room: &RoomSpec, slot: &str)
     let contact = prop.point("contact:seat")?;
     let focus = prop.point("contact:play")?;
     (contact.y < floor.y && (focus.x - floor.x).abs() > 1.0)
-        .then_some(FurniturePlace { floor, contact, focus: Some(focus), hands: prop.point("contact:hands") })
+        .then_some(FurniturePlace { floor, contact, focus: Some(focus), hands: prop.point("contact:hands"), turning: Turning::Fixed })
 }
 
 /// The occurrence in the actor's hand, and the station that owns its claim.
@@ -228,7 +229,7 @@ pub(crate) fn attend_sitters(
     let mut order: Vec<_> = sitters.iter().map(|(body, id, ..)| (id.clone(), body)).collect();
     order.sort();
     for (_, body) in order {
-        let Ok((_, _, sitting, kin, form, chair, borrowed)) = sitters.get_mut(body) else { continue };
+        let Ok((_, _, sitting, kin, _, chair, borrowed)) = sitters.get_mut(body) else { continue };
         let Some(sitting) = sitting else {
             if let Some(mut chair) = chair.filter(|chair| book.instruments.contains_key(&chair.slot) && !chair.rises()) {
                 chair.rise();
@@ -238,8 +239,8 @@ pub(crate) fn attend_sitters(
         let (Some(room), true) = (rooms.spec_of(body), rooms.live().of(body) == Some(sitting.room)) else { continue };
         match book.instruments.get(&sitting.slot) {
             Some(Instrument::Seated { .. }) if chair.is_none() => {
-                let supported = Posture::Chair.idle(&book, form.id()).zip(landmarks.as_ref())
-                    .is_some_and(|(row, landmarks)| Posture::Chair.supported(landmarks, body, row));
+                let supported = landmarks.as_ref()
+                    .is_some_and(|landmarks| Posture::Chair.supported(landmarks, body, Posture::Chair.idle()));
                 let key = (sitting.room, sitting.slot.clone());
                 let place = seated_place(&contacts, room, &sitting.slot).filter(|_| supported && !taken.contains(&key));
                 if let Some(place) = place {

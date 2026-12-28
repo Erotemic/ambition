@@ -60,7 +60,7 @@ pub use snapshot::{face_toward, BrainSnapshot, GuardFact, OwnMoveFact, RouteStep
 pub use state_machine::{
     tick_simple_state_machine, AuthoredWorldPatrolLane, ChargeCrashCfg, ChargeCrashState,
     MeleeBruteCfg, MeleeBruteState, PatrolCfg, PatrolState, SkirmisherCfg, SkirmisherState,
-    SniperCfg, SniperState, StateMachineCfg, WandererCfg, NPC_PATROL_SPEED,
+    SniperCfg, SniperState, StateMachineCfg, STAND_TURN_MAX_HALF_WIDTH, WandererCfg, NPC_PATROL_SPEED,
 };
 
 use ambition_platformer2d_core as ae;
@@ -218,13 +218,6 @@ impl Brain {
     pub fn retains_target_belief(&self) -> bool {
         matches!(self, Self::StateMachine(StateMachineCfg::MeleeBrute { cfg, state })
             if cfg.navigates && state.nav.committed())
-    }
-
-    /// Whether the body turns to face whoever talks to it
-    /// ([`StateMachineCfg::turns_to_talk`]).
-    pub fn turns_to_talk(&self) -> bool {
-        let Self::StateMachine(sm) = self;
-        sm.turns_to_talk()
     }
 
     pub fn stand_still() -> Self {

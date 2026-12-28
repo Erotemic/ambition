@@ -79,7 +79,7 @@ impl LocomotionState {
         wall: &crate::body_clusters::BodyWallState,
         flight: &crate::body_clusters::BodyFlightState,
     ) -> Self {
-        let crate::movement::MotionModel::AxisSwept(axis) = model else {
+        let Some(axis) = model.axis() else {
             return if ground.on_ground {
                 LocomotionState::Grounded
             } else {

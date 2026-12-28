@@ -216,19 +216,19 @@ pub(crate) fn release_departure(model: &mut MotionModel, clusters: &mut BodyClus
     clusters.flight.frame_run = 0.0;
     clusters.wall.on_wall = false;
     clusters.wall.wall_normal_x = 0.0;
-    match model {
-        MotionModel::AxisSwept(axis) => {
-            // Wall engagement and the ledge anchor were facts of the departure
-            // point; axis maneuver TIME facts (coyote, buffers, dash timers)
-            // are deliberately kept.
-            axis.state.wall_hold = crate::WallHold::None;
-            axis.state.ledge_grab = None;
-            axis.state.wire = None;
-        }
-        MotionModel::SurfaceMomentum(momentum) => {
-            momentum.state = super::surface_momentum::SurfaceMotion::Airborne;
-        }
-        MotionModel::AdhesiveCrawler(crawler) => crawler.detach(),
+    if let Some(axis) = model.axis_mut() {
+        // Wall engagement and the ledge anchor were facts of the departure
+        // point; axis maneuver TIME facts (coyote, buffers, dash timers)
+        // are deliberately kept.
+        axis.state.wall_hold = crate::WallHold::None;
+        axis.state.ledge_grab = None;
+        axis.state.wire = None;
+    }
+    if let Some(momentum) = model.momentum_mut() {
+        momentum.state = super::surface_momentum::SurfaceMotion::Airborne;
+    }
+    if let Some(crawler) = model.crawler_mut() {
+        crawler.detach();
     }
 }
 

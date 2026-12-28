@@ -100,10 +100,8 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
             .map(|seat| seat.0 as u32);
         let gravity = world.get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>(body)
             .map_or(0.0, |frame| frame.get().acceleration().y);
-        let terminal_speed = match world.get::<ae::MotionModel>(body) {
-            Some(ae::MotionModel::AxisSwept(axis)) => axis.params.locomotion.max_fall_speed * kin.material.scale(),
-            _ => f32::INFINITY,
-        };
+        let terminal_speed = world.get::<ae::MotionModel>(body).and_then(ae::MotionModel::axis)
+            .map_or(f32::INFINITY, |axis| axis.params.locomotion.max_fall_speed * kin.material.scale());
         Some(ambition_portal_port::RecoverySpace {
             half: kin.half_extent().into(), size: geometry.size.into(),
             spawn: geometry.spawn.into(),

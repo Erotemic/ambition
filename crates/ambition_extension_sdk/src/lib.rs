@@ -23,6 +23,7 @@
 pub mod digest;
 mod data;
 pub mod action;
+pub mod ask;
 pub mod object;
 pub use object::ObjectRef;
 mod choices;
@@ -38,13 +39,17 @@ pub mod abi;
 pub mod call_arena;
 pub mod script;
 pub mod structure;
+pub mod table;
 
 pub use invoke::{InvocationClock, Fault, HostParts, Invocation, Observation, OwnedPayload, Payload, StagedRequest};
+pub use ask::AskSpec;
 pub use contract::DeclarationDifference;
 pub use module::{
     phases, CodeIdentity, EntryCode, EntryDescriptor, EntryFn, IdlePolicy, Limits, ModuleDescriptor, ModuleKey, Phase,
     TriggerBinding,
 };
+pub use module::ParamSpec;
+pub use table::{EntryTables, ScriptTable, TableRow, Tables};
 pub use port::{decode_erased, encode_erased, DecodeFn, EncodeFn, Port, PortKey, PortRole};
 pub use schema::{
     Attachment, FieldDecl, FieldKind, FieldRef, Record, RefKind, SaveEligibility, SchemaKey, StateSchema,
@@ -61,7 +66,7 @@ pub struct ApiVersion {
 
 /// The API version of this SDK. A module records the version it was built
 /// against in its descriptor.
-pub const API_VERSION: ApiVersion = ApiVersion { major: 0, minor: 4 };
+pub const API_VERSION: ApiVersion = ApiVersion { major: 0, minor: 6 };
 
 /// A name in a descriptor. Static modules use `&'static str`; a loaded module
 /// can own its strings.

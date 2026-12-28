@@ -182,11 +182,6 @@ impl Plugin for SimCoreResourcesPlugin {
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockWants>()
             // `CameraEaseState` is NOT here any more: it is per-VIEW state and
             // lives on the local view entity, spawned by `CameraObservationPlugin`.
-            // The tuning below stays global — it is authored feel, one game-wide
-            // answer, not something a second observer would disagree about.
-            .init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraEaseTuning>()
-            .init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraShakeTuning>()
-            .init_resource::<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>()
             // Track B: the rollback-registered slot a lifecycle op records into
             // under a rollback host, committed on a confirmed frame.
             .init_resource::<ambition_platformer2d_session::lifecycle_commit::PendingLifecycleCommit>()

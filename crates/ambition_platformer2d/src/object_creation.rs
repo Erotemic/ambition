@@ -46,6 +46,8 @@ impl Plugin for ObjectCreationPlugin {
     fn build(&self, app: &mut App) {
         crate::breakable_creation::install(app);
         install(app);
+        #[cfg(feature = "ldtk")]
+        crate::object_template_creation::install(app);
     }
 }
 

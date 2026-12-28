@@ -32,21 +32,55 @@
 use std::sync::{Arc, Mutex};
 
 use ambition_extension_host::ModuleBackend;
+use ambition_extension_sdk::EntryTables;
 use ambition_extension_sdk::abi;
 use ambition_extension_sdk::digest::digest_bytes;
 use ambition_extension_sdk::{CodeIdentity, ModuleDescriptor, ModuleKey, Name};
-use wasmi::{Config, Engine, Global, Instance, Linker, Memory, Module, Store, TypedFunc, Val};
+use wasmi::{Caller, Config, Engine, Global, Instance, Linker, Memory, Module, Store, TypedFunc, Val};
 
 /// The work one invocation may do, in fuel units (about one per executed
 /// instruction). Generous: a fan of seven shots costs a few thousand.
 pub const DEFAULT_FUEL: u64 = 20_000_000;
+
+/// The one import of a guest.
+const TABLE_ROW: (&str, &str) = ("ambition", "table_row");
+
+/// The tables of the call that runs.
+type CallTables = Vec<(Name, Arc<ambition_extension_sdk::ScriptTable>)>;
+
+/// `ambition::table_row`: write the row's bytes when they fit, and give their
+/// length, or `u32::MAX` for no such row.
+fn table_row(
+    mut caller: Caller<'_, CallTables>,
+    table: u32, table_len: u32, row: u32, row_len: u32, out: u32, cap: u32,
+) -> Result<u32, wasmi::Error> {
+    let memory = caller
+        .get_export("memory")
+        .and_then(wasmi::Extern::into_memory)
+        .ok_or_else(|| wasmi::Error::new("the module exports no `memory`"))?;
+    let text = |at: u32, len: u32| {
+        let (at, len) = (at as usize, len as usize);
+        at.checked_add(len)
+            .and_then(|end| memory.data(&caller).get(at..end))
+            .and_then(|bytes| std::str::from_utf8(bytes).ok())
+            .map(str::to_owned)
+            .ok_or_else(|| wasmi::Error::new("table_row: a name is not text in this module's memory"))
+    };
+    let (table, row) = (text(table, table_len)?, text(row, row_len)?);
+    let found = caller.data().iter().find(|(name, _)| *name == table).and_then(|(_, table)| table.row(&row));
+    let Some(bytes) = found.map(|row| row.encode()) else { return Ok(u32::MAX) };
+    if bytes.len() <= cap as usize {
+        memory.write(&mut caller, out as usize, &bytes).map_err(|e| wasmi::Error::new(format!("table_row: {e}")))?;
+    }
+    Ok(bytes.len() as u32)
+}
 
 /// Why a `.wasm` file could not become modules.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
     /// The bytes are not a valid module.
     Compile(String),
-    /// The module does not have the `ambition-ext-3` exports, or imports
+    /// The module does not have the `ambition-ext-5` exports, or imports
     /// something.
     Abi(String),
     /// `amb_describe` failed or returned bytes that do not decode.
@@ -96,9 +130,9 @@ impl WasmModules {
         config.compilation_mode(wasmi::CompilationMode::Eager);
         let engine = Engine::new(&config);
         let module = Module::new(&engine, bytes).map_err(|e| LoadError::Compile(e.to_string()))?;
-        if let Some(import) = module.imports().next() {
+        if let Some(import) = module.imports().find(|import| (import.module(), import.name()) != TABLE_ROW) {
             return Err(LoadError::Abi(format!(
-                "a module imports nothing; this one imports {}::{}",
+                "a module imports `ambition::table_row` and nothing else; this one imports {}::{}",
                 import.module(),
                 import.name()
             )));
@@ -126,10 +160,11 @@ impl WasmModules {
         Ok((this, modules))
     }
 
-    fn instantiate(&self) -> Result<(Store<()>, Instance, Memory), String> {
-        let mut store = Store::new(&self.engine, ());
+    fn instantiate(&self) -> Result<(Store<CallTables>, Instance, Memory), String> {
+        let mut store = Store::new(&self.engine, CallTables::new());
         store.set_fuel(self.fuel).map_err(|e| e.to_string())?;
-        let linker = Linker::<()>::new(&self.engine);
+        let mut linker = Linker::<CallTables>::new(&self.engine);
+        linker.func_wrap(TABLE_ROW.0, TABLE_ROW.1, table_row).map_err(|e| format!("table_row: {e}"))?;
         let instance = linker
             .instantiate_and_start(&mut store, &self.module)
             .map_err(|e| format!("instantiate: {e}"))?;
@@ -189,7 +224,7 @@ impl WasmModules {
         })
     }
 
-    fn read_packed(store: &Store<()>, memory: Memory, packed: u64) -> Result<Vec<u8>, String> {
+    fn read_packed(store: &Store<CallTables>, memory: Memory, packed: u64) -> Result<Vec<u8>, String> {
         let ptr = (packed >> 32) as usize;
         let len = (packed & 0xffff_ffff) as usize;
         let mut out = vec![0u8; len];
@@ -273,7 +308,7 @@ fn restorable_globals(bytes: &[u8]) -> Result<Vec<String>, String> {
 /// A started instance, the image it started from, and the two entries a
 /// call uses.
 struct Held {
-    store: Store<()>,
+    store: Store<CallTables>,
     memory: Memory,
     alloc: TypedFunc<u32, u32>,
     invoke: TypedFunc<(u32, u32, u32, u32), u64>,
@@ -326,7 +361,7 @@ fn trap(e: wasmi::Error) -> String {
 }
 
 impl ModuleBackend for WasmModules {
-    fn invoke(&self, module: u32, entry: u32, input: &[u8]) -> Result<Vec<u8>, String> {
+    fn invoke(&self, module: u32, entry: u32, input: &[u8], tables: &EntryTables) -> Result<Vec<u8>, String> {
         let reusable = self.restorable.is_ok();
         let taken = if reusable {
             self.held.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take()
@@ -338,6 +373,7 @@ impl ModuleBackend for WasmModules {
             None => self.start()?,
         };
         held.store.set_fuel(self.fuel).map_err(|e| e.to_string())?;
+        *held.store.data_mut() = tables.to_vec();
         let result = held.call(module, entry, input);
         if reusable && held.restore() {
             *self.held.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(held);
@@ -447,6 +483,40 @@ mod tests {
         assert!(matches!(WasmModules::load(&bytes), Err(LoadError::Abi(_))));
     }
 
+    /// A guest reads one row of a table of its call, and learns that a row is
+    /// not there or does not fit.
+    #[test]
+    fn a_guest_asks_its_host_for_a_row() {
+        use ambition_extension_sdk::{FieldDecl, FieldKind, Record, ScriptTable, TableRow, Value};
+        let shape = vec![FieldDecl::new(1, "seconds", FieldKind::U32)];
+        let row = Record::from_values(vec![Value::U32(90)]);
+        let table = Arc::new(ScriptTable::new(shape, [("one".to_owned(), row)]).unwrap());
+        let tables = [(Name::from("levels"), table.clone())];
+        let description = abi::describe(&[]);
+        let data: String = description.iter().map(|byte| format!("\\{byte:02x}")).collect();
+        // The entry number is the length of the row's name: 3 asks for `one`.
+        // The module number is the room it has for the answer.
+        let wat = format!(r#"(module
+            (import "ambition" "table_row" (func $row (param i32 i32 i32 i32 i32 i32) (result i32)))
+            (memory (export "memory") 1)
+            (data (i32.const 0) "{data}")
+            (data (i32.const 512) "levels")
+            (data (i32.const 600) "one more")
+            (func (export "amb_alloc") (param i32) (result i32) (i32.const 1024))
+            (func (export "amb_describe") (result i64) (i64.const {length}))
+            (func (export "amb_invoke") (param i32 i32 i32 i32) (result i64) (local $len i32)
+                (local.set $len (call $row (i32.const 512) (i32.const 6) (i32.const 600) (local.get 1) (i32.const 2048) (local.get 0)))
+                (if (i32.eq (local.get $len) (i32.const -1)) (then (return (i64.const 0))))
+                (i64.or (i64.shl (i64.const 2048) (i64.const 32)) (i64.extend_i32_u (local.get $len)))))"#, length = description.len());
+        let (modules, _) = WasmModules::load(&wat::parse_str(&wat).unwrap()).unwrap();
+        let bytes = modules.invoke(256, 3, &[], &tables).unwrap();
+        assert_eq!(TableRow::decode(&bytes).unwrap(), table.row("one").unwrap());
+        assert!(modules.invoke(256, 8, &[], &tables).unwrap().is_empty(), "no such row");
+        assert!(modules.invoke(256, 3, &[], &[]).unwrap().is_empty(), "the next call has its own tables");
+        let short = modules.invoke(2, 3, &[], &tables).unwrap();
+        assert_eq!((short.len(), short.iter().any(|byte| *byte != 0)), (bytes.len(), false), "a row that does not fit is not written");
+    }
+
     /// Fuel ends a runaway entry with a fault, the same on every machine.
     #[test]
     fn an_entry_that_never_returns_runs_out_of_fuel() {
@@ -464,7 +534,7 @@ mod tests {
         let bytes = wat::parse_str(&wat).unwrap();
         let (modules, described) = WasmModules::load_with_fuel(&bytes, 10_000).unwrap();
         assert!(described.is_empty());
-        let fault = modules.invoke(0, 0, &[]).unwrap_err();
+        let fault = modules.invoke(0, 0, &[], &[]).unwrap_err();
         assert!(fault.contains("fuel"), "{fault}");
     }
 
@@ -501,7 +571,7 @@ mod tests {
         let (modules, _) = WasmModules::load(&bytes).unwrap();
         assert_eq!(modules.reuses_instances(), Ok(()));
         for _ in 0..3 {
-            assert_eq!(modules.invoke(0, 0, &[]).unwrap(), vec![1, 1, 1]);
+            assert_eq!(modules.invoke(0, 0, &[], &[]).unwrap(), vec![1, 1, 1]);
         }
         assert!(modules.held.lock().unwrap().is_some(), "the instance was kept for reuse");
     }
@@ -514,7 +584,7 @@ mod tests {
         let (modules, _) = WasmModules::load(&bytes).unwrap();
         assert!(modules.reuses_instances().is_err());
         for _ in 0..3 {
-            assert_eq!(modules.invoke(0, 0, &[]).unwrap(), vec![1, 1, 1]);
+            assert_eq!(modules.invoke(0, 0, &[], &[]).unwrap(), vec![1, 1, 1]);
         }
     }
 
@@ -525,7 +595,7 @@ mod tests {
         let bytes = counting_module(r#"(global $count (export "count") (mut i32) (i32.const 0))"#, true);
         let (modules, _) = WasmModules::load(&bytes).unwrap();
         for _ in 0..3 {
-            assert_eq!(modules.invoke(0, 0, &[]).unwrap(), vec![1, 1, 2]);
+            assert_eq!(modules.invoke(0, 0, &[], &[]).unwrap(), vec![1, 1, 2]);
         }
     }
 }
@@ -557,7 +627,7 @@ mod m1_measurement_tests {
         // module table and the decode, and runs no entry.
         let start = std::time::Instant::now();
         for _ in 0..n {
-            let _ = modules.invoke(0, 0, &[0xff]);
+            let _ = modules.invoke(0, 0, &[0xff], &[]);
         }
         let call = start.elapsed().as_secs_f64() * 1e6 / n as f64;
         println!(

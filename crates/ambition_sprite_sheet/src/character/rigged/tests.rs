@@ -1211,6 +1211,55 @@ fn a_hurt_face_keeps_the_pose_it_is_worn_in() {
     assert_eq!((out[0].part, out[1].part), (0, 1), "the arm and the skull are the walk's");
 }
 
+/// A seated body speaks with the face of its standing talk row: the mouth takes
+/// the place of the mouth at rest, though each has a track of its own, and goes
+/// where the seated head is. A head drawn from another side keeps its face.
+#[test]
+fn a_seated_head_speaks_with_the_face_of_the_talk_row() {
+    let text = r#"(
+        schema_version: 2,
+        target: "toy",
+        pages: ["toy_parts.png"],
+        frame_size: (64, 64),
+        feet_pixel: (32.0, 60.0),
+        parts: [
+            (name: "head", page: 0, rect: (0, 0, 4, 4), pivot: (2.0, 2.0)),
+            (name: "shut", page: 0, rect: (4, 0, 4, 4), pivot: (2.0, 2.0)),
+            (name: "open", page: 0, rect: (8, 0, 4, 4), pivot: (2.0, 2.0)),
+            (name: "hat", page: 0, rect: (12, 0, 4, 4), pivot: (2.0, 2.0)),
+            (name: "head_side", page: 0, rect: (16, 0, 4, 4), pivot: (2.0, 2.0)),
+        ],
+        tracks: ["head", "face_mouth__neutral__rest", "face_mouth__neutral__a", "hat"],
+        clips: {
+            "talk": (frame_duration_s: 0.1, frames: [
+                [(part: 0, at: (0.0, -40.0), rotation: 0.0, scale: (1.0, 1.0), track: 0),
+                 (part: 2, at: (3.0, -36.0), rotation: 0.0, scale: (1.0, 1.0), track: 2)],
+            ]),
+            "chair_sit_idle": (frame_duration_s: 0.1, frames: [
+                [(part: 0, at: (-10.0, -20.0), rotation: 0.5, scale: (1.0, 1.0), track: 0),
+                 (part: 1, at: (-9.0, -17.0), rotation: 0.5, scale: (1.0, 1.0), track: 1),
+                 (part: 3, at: (-10.0, -24.0), rotation: 0.5, scale: (1.0, 1.0), track: 3)],
+            ]),
+            "sleep": (frame_duration_s: 0.1, frames: [
+                [(part: 4, at: (9.0, -6.0), rotation: 1.5, scale: (1.0, 1.0), track: 0),
+                 (part: 1, at: (9.0, -5.0), rotation: 1.5, scale: (1.0, 1.0), track: 1)],
+            ]),
+        },
+    )"#;
+    let asset = RiggedSpriteAsset::from_published_ron(text).expect("a schema-2 flipbook");
+    let mut out = Vec::new();
+    asset.tween_into("chair_sit_idle", 0, 0.0, &mut out).unwrap();
+    assert!(asset.speak_as("talk", 0, &mut out));
+    assert_eq!(out.iter().map(|draw| draw.part).collect::<Vec<_>>(), [0, 2, 3], "one mouth, under the hat");
+    let (c, s) = (0.5_f32.cos(), 0.5_f32.sin());
+    let mouth = Vec2::new(-10.0 + c * 3.0 - s * 4.0, -20.0 + s * 3.0 + c * 4.0);
+    assert!(out[1].at.distance(mouth) < 1.0e-4 && (out[1].rotation - 0.5).abs() < 1.0e-6, "{:?}", out[1]);
+    asset.tween_into("sleep", 0, 0.0, &mut out).unwrap();
+    let lying = out.clone();
+    assert!(!asset.speak_as("talk", 0, &mut out));
+    assert_eq!(out, lying);
+}
+
 /// A layer rides the head through any row: authored about the head at rest
 /// (`idle`'s first frame), its draws move with the skull; its `behind` draws
 /// go under the body and the rest over it. Drawn mirrored, it is mirrored

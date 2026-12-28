@@ -100,6 +100,7 @@ impl Plugin for AmbitionAudioBackendPlugin {
                     .insert_resource(AudioChannel::<MainTrack>::default());
             }
         }
+        app.init_asset_loader::<crate::tune::TuneLoader>();
         app.insert_resource(AudioBackendState {
             mode,
             device_backend_installed: mode == AudioOutputMode::Device,

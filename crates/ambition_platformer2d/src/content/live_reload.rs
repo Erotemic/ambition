@@ -101,6 +101,32 @@ impl EmbeddedPackReloadPlugin {
 }
 
 impl EmbeddedPackReloadPlugin {
+    /// The pack's `game_look`, stated for `scope` once at start
+    /// (`state_game_look`), stated again at each publication that changes it.
+    pub fn game_look(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::game_look::{state_game_look, GameLook, GAME_LOOK_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(GAME_LOOK_SCHEMA, move |world, pack| {
+                state_game_look(world, scope, ambition_content_pack::lowered_rules::<GameLook>(pack, GAME_LOOK_SCHEMA));
+            })],
+        }
+    }
+
+    /// The pack's `ui_theme`, stated for `scope` once at start
+    /// (`state_ui_theme`), stated again at each publication that changes it.
+    pub fn ui_theme(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::ui_theme::{state_ui_theme, AuthoredUiTheme, UI_THEME_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(UI_THEME_SCHEMA, move |world, pack| {
+                state_ui_theme(world, scope, ambition_content_pack::lowered_rules::<AuthoredUiTheme>(pack, UI_THEME_SCHEMA));
+            })],
+        }
+    }
+
     /// The pack's `particle_looks`, declared in `scope` once at start
     /// (`declare_particle_looks`), stated again at each publication that
     /// changes them.
@@ -236,6 +262,13 @@ impl EmbeddedPackReloadPlugin {
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
+    /// The pack's `script_tables`, stated once at start as `provider`'s
+    /// (`state_script_tables`), stated again at each publication that changes
+    /// them. A call reads the new rows from the next tick.
+    pub fn script_tables(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
+        Self { pack, live: &[], restated: vec![Restater::script_tables(provider)] }
+    }
+
     /// The pack's `held_items`, stated once at start as `provider`'s
     /// (`state_held_items`), stated again at each publication that changes
     /// them. An item in a hand keeps the row it was picked up with.
@@ -361,6 +394,23 @@ impl Restater {
         })
     }
 
+    /// `provider`'s `script_tables`. A pack that takes away a table a running
+    /// entry names is refused: change the script first.
+    pub fn script_tables(provider: &'static str) -> Self {
+        use ambition_extension_host::tables::SCRIPT_TABLES_SCHEMA;
+        Self::shared_rows(SCRIPT_TABLES_SCHEMA, move |world, pack| {
+            let mut tables = world.get_resource::<ambition_extension_host::ScriptTables>().cloned().unwrap_or_default();
+            tables.state(provider, super::script_tables(pack)?);
+            if let Some(admitted) = world.get_resource::<ambition_extension_host::AdmittedExtensions>() {
+                let lost = tables.unresolved(&admitted.0);
+                if !lost.is_empty() {
+                    return Err(lost.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "));
+                }
+            }
+            Ok(Box::new(move |world: &mut World| world.insert_resource(tables)))
+        })
+    }
+
     /// `provider`'s `held_items`.
     pub fn held_items(provider: &'static str) -> Self {
         use ambition_characters::held_items::content_schema::{lowered_held_items, HELD_ITEMS_SCHEMA};
@@ -441,9 +491,7 @@ impl CastReload {
         // An absent table is reported, not taken as empty: a revision
         // admitted against the wrong table would refuse or admit the wrong
         // moves.
-        let support = world
-            .get_resource::<crate::combat::technique::InstalledTechniques>()
-            .map(|installed| installed.0.clone())
+        let support = crate::combat::technique::technique_support(world)
             .ok_or("this App installs no technique table")?;
         let catalog = lowered_catalog(pack).ok_or("the pack states no cast")?;
         if let Some((character, _)) = self.carried.iter().find(|(character, _)| !catalog.characters.contains_key(character)) {
@@ -1077,6 +1125,52 @@ mod tests {
         save_and_look(&mut app, &root.join("data/room_rules.ron"), "(heavy_hit_damage: Some(30))");
         assert_eq!(heavy_line(&app), Some(30));
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// A game states its look for its own rooms, and a saved file changes it
+    /// there only: the rooms of the host keep the engine's look.
+    #[test]
+    fn a_games_look_is_its_own_rooms_and_follows_the_saved_file() {
+        use crate::platformer::camera_ease::CameraShakeTuning;
+        use crate::world::game_look::{look_of_mode, TransitionLook};
+        use crate::world::scoped_rules::{DeclaredRules, RulesScope};
+
+        let (pack, root) = pack_with("game_look", "data/game_look.ron", "game_look",
+            "(camera: (shake: (max_amplitude_px: 3.0)), transition: Cut(color: (1.0, 1.0, 1.0)))");
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        pack.state_game_look(&mut app, RulesScope::Mode("guest"));
+        let looks = |app: &App| {
+            [Some("guest"), None].map(|mode| {
+                let shake = look_of_mode(app.world().get_resource::<DeclaredRules<CameraShakeTuning>>(), mode);
+                (shake.max_amplitude_px, look_of_mode(app.world().get_resource::<DeclaredRules<TransitionLook>>(), mode))
+            })
+        };
+        let engine = (CameraShakeTuning::default().max_amplitude_px, TransitionLook::default());
+        assert_eq!(looks(&app), [(3.0, TransitionLook::Cut { color: [1.0; 3] }), engine]);
+
+        save_and_look(&mut app, &root.join("data/game_look.ron"), "(camera: (shake: (max_amplitude_px: 5.0)))");
+        assert_eq!(looks(&app), [(5.0, TransitionLook::default()), engine], "an absent field is the engine's again");
+    }
+
+    /// A game states the colours of its menus for its own rooms, and a saved
+    /// file changes them there only.
+    #[test]
+    fn a_games_theme_is_its_own_rooms_and_follows_the_saved_file() {
+        use crate::world::scoped_rules::{ActiveRoom, DeclaredRules, RulesScope};
+        use crate::world::ui_theme::UiTheme;
+        let (pack, root) = pack_with("ui_theme", "data/ui_theme.ron", "ui_theme", r##"(like: "engine.paper", colors: (cursor: "#ff0000"))"##);
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        pack.state_ui_theme(&mut app, RulesScope::Mode("guest"));
+        let theme = |app: &App, mode| {
+            app.world().resource::<DeclaredRules<UiTheme>>().governing(ActiveRoom::live(mode)).map(|theme| (theme.colors.cursor, theme.colors.text))
+        };
+        let colors = |name| UiTheme::engine(name).unwrap().colors;
+        assert_eq!(theme(&app, Some("guest")), Some(([1.0, 0.0, 0.0, 1.0], colors("engine.paper").text)));
+        assert_eq!(theme(&app, None), None);
+        save_and_look(&mut app, &root.join("data/ui_theme.ron"), r#"(like: "engine.arcade")"#);
+        assert_eq!(theme(&app, Some("guest")), Some((colors("engine.arcade").cursor, colors("engine.arcade").text)));
     }
 
     /// The ladder restater a demo gives states the scope's ladder again: the

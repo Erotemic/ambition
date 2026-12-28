@@ -57,6 +57,7 @@ pub mod errand;
 pub mod journey;
 pub mod ladder;
 pub mod follow;
+pub mod furniture;
 pub mod lead;
 pub(crate) mod companion;
 pub mod condition;
@@ -82,6 +83,7 @@ pub use rally::WitnessedThreat;
 pub use rally::rally_allies_to_the_fight;
 pub use steps::BodyStep;
 pub mod prop_contacts;
+pub mod attention;
 mod beat_cues;
 pub use beat_cues::play_beat_cues;
 mod reactions;
@@ -115,7 +117,7 @@ pub use pet::{
     apply_pet_requests, project_pet_holds,
 };
 #[cfg(feature = "dialogue")]
-pub use talk_spacing::{TALK_GAP, TalkSpacing, space_the_talkers};
+pub use talk_spacing::{TALK_GAP, TalkSpacing, claim_the_talkers, space_the_talkers};
 #[cfg(test)]
 mod mount_pair_tests;
 
@@ -501,6 +503,74 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .after(ambition_platformer2d_shared_tangle::lifecycle::BodyCustodySettled),
         );
         app.add_systems(sim, tick_actor_brains.in_set(ActorDecisionSet::Decide));
+        // Chairs, couches and beds.
+        app.init_resource::<ambition_platformer2d_interaction::SeatOffers>();
+        app.init_resource::<furniture::ListedSeats>();
+        app.init_resource::<furniture::TaskStances>();
+        app.add_systems(
+            sim,
+            furniture::offer_seats
+                .run_if(
+                    any_with_component::<furniture::FurnitureUse>
+                        .or_else(any_with_component::<ambition_characters::control::DrivingParticipant>)
+                        .or_else(|offers: Res<ambition_platformer2d_interaction::SeatOffers>| !offers.0.is_empty()),
+                )
+                .in_set(BodyStep::SeatsOffered)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
+                .after(ambition_characters::control::PrimarySlotInputCommit)
+                .before(ambition_platformer2d_interaction::InteractSelectionSet),
+        );
+        app.add_systems(
+            sim,
+            (
+                furniture::advance.run_if(any_with_component::<furniture::FurnitureUse>),
+                furniture::press
+                    .after(ambition_platformer2d_interaction::InteractSelectionSet)
+                    .run_if(any_with_component::<ambition_characters::control::DrivingParticipant>),
+            )
+                .chain()
+                .in_set(BodyStep::SeatsTaken)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(BodyStep::VisitsSettled)
+                .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
+        );
+        app.add_systems(
+            sim,
+            furniture::state_stances
+                .run_if(
+                    any_with_component::<furniture::FurnitureUse>
+                        .or_else(any_with_component::<attention::Stance>)
+                        .or_else(|tasks: Res<furniture::TaskStances>| !tasks.0.is_empty()),
+                )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .in_set(BodyStep::RestStated),
+        );
+        // The talks turn their bodies before the brains look at the world.
+        app.init_resource::<attention::AttentionClaims>();
+        app.configure_sets(
+            sim,
+            (BodyStep::RestStated, BodyStep::Attention, ActorDecisionSet::Targeting)
+                .chain(),
+        );
+        app.add_systems(
+            sim,
+            attention::turn_to_attention
+                .run_if(
+                    any_with_component::<attention::Attention>
+                        .or_else(any_with_component::<attention::TurnedAside>)
+                        .or_else(any_with_component::<attention::FacedByScript>)
+                        .or_else(|claims: Res<attention::AttentionClaims>| !claims.is_empty()),
+                )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .in_set(BodyStep::Attention),
+        );
+        app.add_systems(
+            sim,
+            attention::attention_holds_the_eye
+                .run_if(any_with_component::<attention::Attention>)
+                .in_set(ActorDecisionSet::Decide)
+                .after(tick_actor_brains),
+        );
         app.add_systems(
             sim,
             (

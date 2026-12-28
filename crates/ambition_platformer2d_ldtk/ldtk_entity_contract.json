@@ -993,6 +993,13 @@
           "note": "the id of a MovingPlatform in the same active area that the NPC stands on when it is built, wherever the platform is then: a passenger on a train that keeps a timetable. Its place along the platform is where the two are drawn. An id the area does not have is refused when the area is built. Absent stands it on the ground."
         },
         {
+          "name": "voice_of",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "loco",
+          "note": "the id of a MovingPlatform in the same active area with a `stands_up`: the NPC is its voice. The body is not drawn, it goes with the platform at the height it is placed, and it can be talked to only while the platform stands in its other form. Not with `rides`. A platform the area does not have, or one with no other form, is refused when the area is built."
+        },
+        {
           "name": "pose",
           "presence": "optional",
           "on_invalid": "open",
@@ -1706,6 +1713,45 @@
          "on_invalid": "open",
          "sample": "actor.talk_to npc_valley_gatekeeper gate_reader",
          "note": "one authored command call for a press that does not satisfy `requires`. Absent does nothing."
+        }
+      ]
+    },
+    {
+      "identifier": "Object",
+      "probe_size": [
+        64,
+        96
+      ],
+      "consumed_elsewhere": true,
+      "note": "one use of a row of the game's `object_templates` file. Its parts take its place when the map is read (`LdtkProject::place_objects`), so this row has no conversion of its own.",
+      "fields": [
+        {
+          "name": "template",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "toll_gate",
+          "note": "the name of the template. A name that the game does not have refuses the map, with the names that it has."
+        },
+        {
+          "name": "id",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "north_gate",
+          "note": "the id of this use. A part has the id `<id>/<part>`, which the save knows it by. Absent, the iid."
+        },
+        {
+          "name": "params",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "price=5; look=gate",
+          "note": "`name=value; name=value`: what differs from the defaults of the template."
+        },
+        {
+          "name": "flip_x",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "mirror the places of the parts left to right in the box of the template."
         }
       ]
     },

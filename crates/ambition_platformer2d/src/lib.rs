@@ -14,8 +14,11 @@ mod engine_preset;
 mod breakable_creation;
 #[cfg(feature = "ambition_breakables")]
 mod object_creation;
+#[cfg(all(feature = "ambition_breakables", feature = "ldtk"))]
+mod object_template_creation;
 pub mod autopilot;
 pub mod demo_shell;
+pub mod game;
 /// Asset install for a game that DRAWS, and the sheet rows a content reload
 /// restates. The install rides the `ambition_render` capability edge, because
 /// its Startup ordering anchor is `ambition_render`'s; the sheet restaters do
@@ -27,6 +30,7 @@ pub mod world_flow;
 pub mod prelude;
 pub mod scripted_input;
 pub mod session;
+pub mod title_screen;
 
 /// The platformer experience-provider protocol (authoring identity + the one
 /// shared preparation/activation lifecycle). Lives in
@@ -312,6 +316,13 @@ pub mod content {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             (**self).fmt(f)
         }
+    }
+
+    /// The `script_tables` a pack states; none when it has no such source.
+    pub fn script_tables(pack: &PreparedContentPack) -> Result<ambition_extension_host::tables::ProviderTables, String> {
+        use ambition_extension_host::tables::{AuthoredTables, SCRIPT_TABLES_SCHEMA};
+        ambition_content_pack::lowered_rules::<AuthoredTables>(pack, SCRIPT_TABLES_SCHEMA)
+            .map_or_else(|| Ok(Default::default()), |tables| tables.prepare().map_err(|problems| problems.join("; ")))
     }
 
     /// No schemas of the game's own.
@@ -888,6 +899,27 @@ pub mod content {
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::room_rules(self, scope));
         }
 
+        /// State the pack's `ui_theme` for the rooms of `scope`: the colours of
+        /// the menus and boxes over them. The theme of the host's own scope is
+        /// also the one of its title and launcher.
+        pub fn state_ui_theme(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::world::ui_theme::{state_ui_theme, AuthoredUiTheme, UI_THEME_SCHEMA};
+            let generation = self.selected_in(app.world());
+            let theme = Self::stated(&generation, UI_THEME_SCHEMA, |pack| ambition_content_pack::lowered_rules::<AuthoredUiTheme>(pack, UI_THEME_SCHEMA));
+            state_ui_theme(app.world_mut(), scope, Some(theme));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::ui_theme(self, scope));
+        }
+
+        /// State the pack's `game_look` for the rooms of `scope`: how the game
+        /// looks and feels there. The rooms of another game keep theirs.
+        pub fn state_game_look(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::world::game_look::{state_game_look, GameLook, GAME_LOOK_SCHEMA};
+            let generation = self.selected_in(app.world());
+            let look = Self::stated(&generation, GAME_LOOK_SCHEMA, |pack| ambition_content_pack::lowered_rules::<GameLook>(pack, GAME_LOOK_SCHEMA));
+            state_game_look(app.world_mut(), scope, Some(look));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::game_look(self, scope));
+        }
+
         /// Declare the pack's `particle_looks` in `scope`.
         pub fn declare_particle_looks(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
             let generation = self.selected_in(app.world());
@@ -921,6 +953,17 @@ pub mod content {
             let generation = self.selected_in(app.world());
             app.state_platform_looks(provider, Self::stated(&generation, PLATFORM_LOOKS_SCHEMA, lowered_platform_looks));
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::platform_looks(self, provider));
+        }
+
+        /// State the pack's `script_tables` as `provider`'s: rows that the
+        /// game's modules read as `this.tables`. Use the provider id of those
+        /// modules.
+        pub fn state_script_tables(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            let generation = self.selected_in(app.world());
+            let tables = script_tables(&generation).unwrap_or_else(|problem| panic!("{problem}"));
+            app.init_resource::<ambition_extension_host::ScriptTables>();
+            app.world_mut().resource_mut::<ambition_extension_host::ScriptTables>().state(provider, tables);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::script_tables(self, provider));
         }
 
         /// State the pack's `held_items` as `provider`'s: what each item does
@@ -1827,7 +1870,7 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
-    pub use ambition_platformer2d_world::{scoped_rules, governing_rules};
+    pub use ambition_platformer2d_world::{game_look, governing_rules, scoped_rules, ui_theme};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
     /// Cosmetic debris (the `secondary_motion` and `physics_debris`
@@ -1858,7 +1901,7 @@ pub mod world {
 
     pub use ambition_platformer2d_world::{
         authored_room_commands, collision, debug_label, gated_lock_walls, mechanism_doors, navigation, placements, platforms,
-        rest_points, rooms, world_manifest,
+        object_templates, rest_points, rooms, world_manifest,
     };
 }
 // Re-exported so a game can name bevy TYPES through `crate::bevy::…`. NOTE:

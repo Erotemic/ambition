@@ -1461,6 +1461,7 @@ pub fn add_music_playback(app: &mut App) {
         .add_systems(
             PostUpdate,
             advance_music_playback
+                .in_set(super::MusicPlaybackAdvanced)
                 .after(bevy_kira_audio::AudioSystemSet::PlayTypedChannels)
                 .after(bevy_kira_audio::AudioSystemSet::PlayDynamicChannels),
         );

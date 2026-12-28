@@ -797,6 +797,31 @@ impl AmbitionGameSaveData {
         &self.occurrences
     }
 
+    /// Whether the two saves differ only in what goes on with time: the pixels
+    /// of `Placed` rows, and the sections `goes_on` names. The same rows are
+    /// `Placed` in the same rooms, and the same sections are there.
+    pub fn same_but_for_time(&self, other: &Self, goes_on: impl Fn(&str) -> bool) -> bool {
+        let same_row = |a: &PersistedOccurrence, b: &PersistedOccurrence| {
+            use PersistedWhereabouts::Placed;
+            a == b
+                || a.id == b.id && a.mint == b.mint && a.origin == b.origin
+                    && matches!((&a.whereabouts, &b.whereabouts), (Placed { room, .. }, Placed { room: other, .. }) if room == other)
+        };
+        let rows = self.occurrences.len() == other.occurrences.len()
+            && self.occurrences.iter().zip(other.occurrences.iter()).all(|(a, b)| same_row(a, b));
+        if !rows || !self.sections.keys().eq(other.sections.keys()) {
+            return false;
+        }
+        let mut other = other.clone();
+        other.occurrences = self.occurrences.clone();
+        for (key, section) in &mut other.sections {
+            if goes_on(key) {
+                section.clone_from(&self.sections[key]);
+            }
+        }
+        *self == other
+    }
+
     /// This save with each named `Placed` row at a newer position: the
     /// live pose of an object lying in a live room, which the simulation's save
     /// holds only as of its last cut (IR3/IR4). A row is changed only where it

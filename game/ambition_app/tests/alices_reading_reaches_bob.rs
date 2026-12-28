@@ -25,6 +25,25 @@ pub(crate) fn send_alice_to_workshop(app: &mut App) {
     run_line(app, "actor.travel_to npc_alice intro_wake_room alice_visit goes_on_its_way alice_at_the_workshop");
 }
 
+/// Wait until Garrett has walked up to Alice and they greet each other. Alice is at
+/// the desk first: who talks to her before he comes hears her call him over.
+fn wait_for_the_greeting(app: &mut App) {
+    press_through_scenes(app, "npc_alice");
+    let mut trail = Vec::new();
+    for tick in 0..60 * 20 {
+        if flag(app, "intro_greeting_started") {
+            return;
+        }
+        app.update();
+        if tick % 10 == 0 {
+            let (host, guest) = (npc(app, "npc_creator"), npc(app, "npc_alice"));
+            let at = |body| { let kin = app.world().get::<BodyKinematics>(body).unwrap(); (kin.pos.x.round(), kin.pos.y.round()) };
+            trail.push((at(host), at(guest)));
+        }
+    }
+    panic!("Garrett and Alice did not greet each other in 20 s: {trail:?}");
+}
+
 /// The shipped shell session, in the hub.
 pub(crate) fn the_shipped_session() -> App {
     the_shipped_session_accepting_joins(false)
@@ -447,6 +466,7 @@ fn alice_survey_map_reaches_bob() {
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
     send_alice_to_workshop(&mut app);
+    wait_for_the_greeting(&mut app);
     converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
     assert_eq!(bag(&app, FIELD_SURVEY), 1);
     assert!(marked(&app, BOB));
@@ -474,6 +494,7 @@ fn scout_can_decline_alices_errand() {
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), ALICE);
     send_alice_to_workshop(&mut app);
+    wait_for_the_greeting(&mut app);
     let lines = converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
     assert!(lines.iter().any(|line| line.contains("That's all right.")));
     assert!(flag(&app, "map_survey.hobford_lower_meadow.npc_bob"));
@@ -492,7 +513,7 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), ALICE);
     press_through_scenes(&mut app, "npc_creator");
-    wait_for_speaker(&mut app, "npc_alice");
+    wait_for_the_greeting(&mut app);
     let garrett = npc(&mut app, "npc_creator");
     let alice = npc(&mut app, "npc_alice");
     use ambition_platformer2d::actors::body::direction::Posed;

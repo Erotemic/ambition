@@ -24,7 +24,7 @@ use crate::load_presentation::{
 use crate::platformer::schedule::GameMode;
 use crate::render::rendering::presentation_settling::{PresentationSettling, PresentationSettlingSet};
 use crate::render::rendering::room_transition_cover::{
-    spawn_room_transition_cover, CoverStroke, RoomTransitionCover, RoomTransitionCoverAnimationSet, RoomTransitionStyles,
+    spawn_room_transition_cover, CoverStroke, RoomTransitionCover, RoomTransitionCoverAnimationSet, RoomTransitionLooks,
 };
 use crate::render::rendering::UnclaimedFeatureViews;
 use crate::sim::Platformer2dSimulationPhase;
@@ -303,7 +303,6 @@ pub(crate) fn install_room_transition_presentation(app: &mut App) {
         .add_systems(PostUpdate, place_transition_surfaces.before(bevy::ui::UiSystems::Prepare))
         .init_resource::<RoomTransitionPresentationState>()
         .init_resource::<RoomTransitionTelemetry>()
-        .init_resource::<RoomTransitionStyles>()
         .init_resource::<RoomPreparationPrefetchState>()
         .add_systems(
             Update,
@@ -384,7 +383,7 @@ fn drive_room_transition_presentation(
     // the engine animates it out and despawns it.
     mut covers: Query<(Entity, &mut RoomTransitionCover, Option<&TransitionSurface>)>,
     surfaces: TransitionSurfaces,
-    (styles, held_ready): (Res<RoomTransitionStyles>, Option<Res<crate::render::held_frame::HeldFrameReady>>),
+    (looks, held_ready): (RoomTransitionLooks, Option<Res<crate::render::held_frame::HeldFrameReady>>),
     // Features the sim published that no render family has drawn yet. The cover
     // waits on these: see the retirement block below.
     //
@@ -434,7 +433,7 @@ fn drive_room_transition_presentation(
         if !runtime.entries.contains_key(&sequence) {
             let target = surfaces.target(&active_snapshot);
             let held_view = held_ready.as_ref().filter(|ready| ready.get()).and_then(|_| surfaces.view(target));
-            let style = styles.resolve(&active_snapshot.source_room_id, active_snapshot.target_room_id());
+            let style = looks.of_change(&active_snapshot.source_room_id, active_snapshot.target_room_id());
             let style = if held_view.is_some() { style } else { style.without_hold() };
             let mut from_coverage = 0.0f32;
             for (entity, cover, previous_target) in &covers {

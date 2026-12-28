@@ -117,7 +117,7 @@ pub(crate) fn update_actor(
         // (`reset_body_clusters`), and a crawler takes hold again by its
         // own contact rule.
         em.flight.fly_enabled = false;
-        if let ambition_platformer2d_core::movement::MotionModel::AdhesiveCrawler(crawler) = motion_model {
+        if let Some(crawler) = motion_model.crawler_mut() {
             crawler.detach();
         }
         let still = ambition_characters::actor::control::ActorControlFrame::neutral();
@@ -270,7 +270,7 @@ fn integrate_body(
     // axis params: its pace is its DRIVER's, asked of the live policy like
     // the flight speed above, so a policy a provocation installs paces the
     // body on its next step; its fall is the body's resolved tuning.
-    if let ae::movement::MotionModel::AdhesiveCrawler(crawler) = motion_model {
+    if let Some(crawler) = motion_model.crawler_mut() {
         crawler.params = ae::CrawlerParams {
             crawl_speed: em.config.tuning.crawl_speed(&em.policy.0),
             max_fall_speed: resolved_tuning.max_fall_speed,

@@ -246,6 +246,9 @@ struct SceneCaptureConfig {
     geometry_subject: Option<String>,
     /// Draw the navigation graph in the shot (`--nav-overlay`).
     nav_overlay: bool,
+    /// Hide the touch controls (`--no-touch-controls`), as a player with a pad or
+    /// a keyboard does in the settings.
+    no_touch_controls: bool,
     /// The active route declares the player highlight glow
     /// (`--player-glow`), as a provider's `with_player_glow` does.
     player_glow: bool,
@@ -2102,6 +2105,7 @@ impl SceneCaptureConfig {
         let mut geometry_subject = None;
         let mut combat_overlay = false;
         let mut nav_overlay = false;
+        let mut no_touch_controls = false;
         let mut player_glow = false;
         let mut device = None;
         let mut boss_hp: Option<f32> = None;
@@ -2193,6 +2197,10 @@ impl SceneCaptureConfig {
                     if option == "--geometry-overlay" { geometry_overlay = Some(value); }
                     else { geometry_subject = Some(value); }
                     2
+                }
+                "--no-touch-controls" => {
+                    no_touch_controls = true;
+                    1
                 }
                 "--nav-overlay" => {
                     nav_overlay = true;
@@ -3074,6 +3082,7 @@ impl SceneCaptureConfig {
                 geometry_subject,
                 combat_overlay,
                 nav_overlay,
+                no_touch_controls,
                 player_glow,
                 device,
                 boss_hp,
@@ -3146,6 +3155,7 @@ impl SceneCaptureConfig {
             geometry_subject,
             combat_overlay,
             nav_overlay,
+            no_touch_controls,
             player_glow,
             device,
             boss_hp,
@@ -3289,6 +3299,9 @@ fn silence_dev_overlays(
     mut settings: ResMut<ambition_platformer2d::persistence::settings::UserSettings>,
     mut developer: Option<ResMut<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>>,
 ) {
+    if config.no_touch_controls && settings.controls.touch_controls_visible {
+        settings.controls.touch_controls_visible = false;
+    }
     if config.dev_overlays {
         return;
     }
@@ -3873,7 +3886,7 @@ fn apply_capture_snapshot(
     >,
     room_set: ambition_platformer2d::world::rooms::SoleLiveRoomSpec,
     user_settings: Res<ambition_platformer2d::persistence::settings::UserSettings>,
-    ease_tuning: Res<ambition_platformer2d::platformer::camera_ease::CameraEaseTuning>,
+    ease_look: ambition_platformer2d::world::game_look::Look<ambition_platformer2d::platformer::camera_ease::CameraEaseTuning>,
     // `CameraViewState` is a component on the local view. A capture app
     // stages one view, so write that one.
     mut view_states: Query<
@@ -3931,7 +3944,7 @@ fn apply_capture_snapshot(
             viewport_px: ae::Vec2::new(config.size.x as f32, config.size.y as f32),
             aspect_policy: user_settings.video.camera_aspect,
             framing: user_settings.video.camera_framing,
-            ease_tuning: *ease_tuning,
+            ease_tuning: ease_look.of_room(None),
             reference_frame: if config.camera_roll.is_some() {
                 ae::CameraReferenceFrame::SubjectFrame
             } else { active_spec.metadata.view_frame.unwrap_or(ae::CameraReferenceFrame::WorldFixed) },

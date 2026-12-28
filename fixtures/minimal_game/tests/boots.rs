@@ -53,16 +53,12 @@ fn preparing_art_with_no_declared_cast_is_refused_and_names_both_fixes() {
 
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience(minimal_game::MINIMAL_EXPERIENCE)
-                .launcher_route(minimal_game::MINIMAL_LAUNCHER_ROUTE)
-                .gameplay_route(minimal_game::MINIMAL_GAMEPLAY_ROUTE)
-                .playable(
-                    "probe",
-                    "probe",
-                    minimal_game::minimal_experience::MINIMAL_CHARACTER_ID,
-                    minimal_game::minimal_experience::MINIMAL_ROOM_ID,
-                    vec![minimal_game::minimal_experience::minimal_room()],
+                .game(
+                    GameDescription::new(minimal_game::MINIMAL_EXPERIENCE, "probe")
+                        .summary("probe")
+                        .start(minimal_game::minimal_experience::MINIMAL_ROOM_ID, minimal_game::minimal_experience::MINIMAL_CHARACTER_ID),
                 )
+                .rooms(vec![minimal_game::minimal_experience::minimal_room()])
                 .no_audio();
             // and says nothing at all about characters
         }
@@ -97,18 +93,14 @@ fn declaring_no_cast_and_a_starting_character_is_refused() {
 
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience(minimal_game::MINIMAL_EXPERIENCE)
-                .launcher_route(minimal_game::MINIMAL_LAUNCHER_ROUTE)
-                .gameplay_route(minimal_game::MINIMAL_GAMEPLAY_ROUTE)
+                .game(
+                    GameDescription::new(minimal_game::MINIMAL_EXPERIENCE, "contradiction")
+                        .summary("declares an empty roster and then names a protagonist")
+                        .start(minimal_game::minimal_experience::MINIMAL_ROOM_ID, minimal_game::minimal_experience::MINIMAL_CHARACTER_ID),
+                )
                 .no_characters()
                 .no_audio()
-                .playable(
-                    "contradiction",
-                    "declares an empty roster and then names a protagonist",
-                    minimal_game::minimal_experience::MINIMAL_CHARACTER_ID,
-                    minimal_game::minimal_experience::MINIMAL_ROOM_ID,
-                    vec![minimal_game::minimal_experience::minimal_room()],
-                );
+                .rooms(vec![minimal_game::minimal_experience::minimal_room()]);
         }
     }
 
@@ -139,17 +131,13 @@ fn a_game_that_will_never_start_reports_why() {
 
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience(minimal_game::MINIMAL_EXPERIENCE)
-                .launcher_route(minimal_game::MINIMAL_LAUNCHER_ROUTE)
-                .gameplay_route(minimal_game::MINIMAL_GAMEPLAY_ROUTE)
+                .game(
+                    GameDescription::new(minimal_game::MINIMAL_EXPERIENCE, "voiceless")
+                        .summary("declares no audio, so preparation will refuse it")
+                        .start(minimal_game::minimal_experience::MINIMAL_ROOM_ID, minimal_game::minimal_experience::MINIMAL_CHARACTER_ID),
+                )
                 .characters(minimal_game::minimal_experience::MINIMAL_ROSTER_RON)
-                .playable(
-                    "voiceless",
-                    "declares no audio, so preparation will refuse it",
-                    minimal_game::minimal_experience::MINIMAL_CHARACTER_ID,
-                    minimal_game::minimal_experience::MINIMAL_ROOM_ID,
-                    vec![minimal_game::minimal_experience::minimal_room()],
-                );
+                .rooms(vec![minimal_game::minimal_experience::minimal_room()]);
             // and never says `no_audio()`
         }
     }
@@ -199,18 +187,14 @@ fn a_starting_character_no_roster_contains_is_refused_at_build() {
 
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience(minimal_game::MINIMAL_EXPERIENCE)
-                .launcher_route(minimal_game::MINIMAL_LAUNCHER_ROUTE)
-                .gameplay_route(minimal_game::MINIMAL_GAMEPLAY_ROUTE)
+                .game(
+                    GameDescription::new(minimal_game::MINIMAL_EXPERIENCE, "ghost")
+                        .summary("starts as somebody who does not exist")
+                        .start(minimal_game::minimal_experience::MINIMAL_ROOM_ID, "nobody_authored_this_character"),
+                )
                 .characters(minimal_game::minimal_experience::MINIMAL_ROSTER_RON)
                 .no_audio()
-                .playable(
-                    "ghost",
-                    "starts as somebody who does not exist",
-                    "nobody_authored_this_character",
-                    minimal_game::minimal_experience::MINIMAL_ROOM_ID,
-                    vec![minimal_game::minimal_experience::minimal_room()],
-                );
+                .rooms(vec![minimal_game::minimal_experience::minimal_room()]);
         }
     }
 
@@ -365,17 +349,14 @@ fn two_modules_with_distinct_experiences_compose_together() {
         }
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience("second_game")
-                .gameplay_route("second_game/play")
+                .game(
+                    GameDescription::new("second_game", "Second Game")
+                        .summary("mounted beside the minimal game")
+                        .start(minimal_game::minimal_experience::MINIMAL_ROOM_ID, "my_hero"),
+                )
                 .characters(MINIMAL_CHARACTER_ROSTER_RON)
                 .no_audio()
-                .playable(
-                    "Second Game",
-                    "mounted beside the minimal game",
-                    "my_hero",
-                    minimal_game::minimal_experience::MINIMAL_ROOM_ID,
-                    vec![minimal_game::minimal_experience::minimal_room()],
-                );
+                .rooms(vec![minimal_game::minimal_experience::minimal_room()]);
         }
     }
 
@@ -485,19 +466,14 @@ fn the_published_one_character_roster_composes_and_runs() {
         }
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience("from_the_docs")
-                .launcher_route("from_the_docs/menu")
-                .gameplay_route("from_the_docs/play")
+                .game(
+                    GameDescription::new("from_the_docs", "From The Docs")
+                        .summary("built from the published roster constant")
+                        .start(minimal_game::minimal_experience::MINIMAL_ROOM_ID, "my_hero"),
+                )
                 .characters(MINIMAL_CHARACTER_ROSTER_RON)
                 .no_audio()
-                .playable(
-                    "From The Docs",
-                    "built from the published roster constant",
-                    // Keep the published roster and its documented character ID aligned.
-                    "my_hero",
-                    minimal_game::minimal_experience::MINIMAL_ROOM_ID,
-                    vec![minimal_game::minimal_experience::minimal_room()],
-                );
+                .rooms(vec![minimal_game::minimal_experience::minimal_room()]);
         }
     }
 
@@ -534,17 +510,14 @@ fn a_multi_game_host_can_start_at_its_launcher() {
         }
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience("second_game")
-                .gameplay_route("second_game/play")
+                .game(
+                    GameDescription::new("second_game", "Second Game")
+                        .summary("the other game this host ships")
+                        .start(minimal_game::minimal_experience::MINIMAL_ROOM_ID, "my_hero"),
+                )
                 .characters(MINIMAL_CHARACTER_ROSTER_RON)
                 .no_audio()
-                .playable(
-                    "Second Game",
-                    "the other game this host ships",
-                    "my_hero",
-                    minimal_game::minimal_experience::MINIMAL_ROOM_ID,
-                    vec![minimal_game::minimal_experience::minimal_room()],
-                );
+                .rooms(vec![minimal_game::minimal_experience::minimal_room()]);
         }
     }
 
@@ -629,20 +602,15 @@ fn the_sdk_worked_room_example_compiles_and_runs() {
         }
         fn define(&self, module: &mut ModuleDraft) {
             module
-                .experience("from_the_readme")
-                .launcher_route("from_the_readme/menu")
-                .gameplay_route("from_the_readme/play")
+                .game(
+                    GameDescription::new("from_the_readme", "From The Readme")
+                        .start("my_room", "my_hero"),
+                )
                 .characters(MINIMAL_CHARACTER_ROSTER_RON)
                 .no_audio()
                 // `my_hero` is the id MINIMAL_CHARACTER_ROSTER_RON declares —
                 // the connection the README now states and this pins.
-                .playable(
-                    "From The Readme",
-                    "…",
-                    "my_hero",
-                    "my_room",
-                    vec![my_room()],
-                );
+                .rooms(vec![my_room()]);
         }
     }
 

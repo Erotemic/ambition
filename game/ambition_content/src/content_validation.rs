@@ -149,6 +149,7 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     if let Err(errors) = crate::world_preparation::validate_breakable_placements(&rooms, Some(pack)) {
         report.extend_errors(errors);
     }
+    refuse_doors_that_nothing_joins(pack, project, &rooms, &links, &mut report);
     warn_of_hall_doors_with_no_way_back(&links, &mut report);
     if let Some(music) = music {
         validate_room_music_tracks(project, music, &mut not_generated);
@@ -159,6 +160,14 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     let written = validate_quest_conditions(&sprite_content, pack, &rooms, music, &mut report, &mut not_generated);
     crate::story_links::validate(pack, project, &rooms, written, &mut report);
     validate_cutscene_bindings(pack, project, &mut report);
+    let lives = ambition_content_schemas::npc_lives::lowered_npc_lives(pack);
+    report.warnings.extend(crate::overheard::checks::advice(
+        &crate::overheard::embedded_scenes().0,
+        &rooms,
+        character_catalog,
+        sprite_content,
+        &|character| lives.is_some_and(|lives| lives.lives.contains_key(character)),
+    ));
     let boss_catalog = crate::bosses::boss_catalog_of(&sprite_content, pack);
     if let Some(music) = music {
         validate_boss_music_tracks(music, &boss_catalog, &mut not_generated);
@@ -235,6 +244,34 @@ fn validate_room_links(
         }
     }
     report.extend_errors(crate::hotel::validate(&world, locked_zone));
+}
+
+/// Each door of the complete game is joined to another. Not judged here: a
+/// ring of the gate network (a dial joins it), a template of a room source (the
+/// source states its exits, and `hotel::validate` judges them), and the arrival
+/// of one level of a long room, which has the name of the level.
+fn refuse_doors_that_nothing_joins(
+    pack: &ambition_content_pack::PreparedContentPack,
+    project: &LdtkProject,
+    rooms: &[ambition_platformer2d::world::rooms::RoomSpec],
+    links: &[ambition_platformer2d::world::rooms::RoomLink],
+    report: &mut ContentValidationReport,
+) {
+    let gates = crate::gate_network::lowered_gate_network_and_words(pack).0;
+    let templates = crate::hotel::templates();
+    let named_by_level = |door: &ambition_platformer2d::world::rooms::UnjoinedZone| {
+        project.levels.iter().any(|level| level.identifier == door.zone && level.active_area() == door.room)
+    };
+    report.extend_errors(
+        ambition_platformer2d::world::rooms::unjoined_zones(rooms, links)
+            .into_iter()
+            .filter(|door| {
+                !gates.rings.iter().any(|ring| ring.room == door.room && ring.zone == door.zone)
+                    && !templates.contains(&door.room.as_str())
+                    && !named_by_level(door)
+            })
+            .map(|door| format!("{door}; give it a target_room and a target_zone")),
+    );
 }
 
 /// A door out of the Hall of Bosses whose room has no way back to the Hall:
@@ -1028,6 +1065,39 @@ mod tests {
         assert!(has_door, "a target with a space after it is its trimmed value: '{name}'");
     }
 
+    /// A door whose link is taken away, on both sides, is refused by its room
+    /// and its name. The control is `validates_ldtk_loading_zone_targets`.
+    #[test]
+    fn a_door_that_nothing_joins_is_refused() {
+        let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+        let mut project = LdtkProject::load_default_for_dev(&crate::worlds::world_manifest()).expect("embedded LDtk loads");
+        let zones = |project: &LdtkProject| -> Vec<(String, String, String, Option<String>, Option<String>)> {
+            project.levels.iter().flat_map(|level| {
+                let area = level.active_area();
+                level.all_entity_instances().filter(|entity| entity.identifier == "LoadingZone")
+                    .filter_map(move |entity| Some((entity.iid.clone(), area.clone(), field_text(entity, "id")?, field_text(entity, "target_room"), field_text(entity, "target_zone"))))
+                    .collect::<Vec<_>>()
+            }).collect()
+        };
+        let all = zones(&project);
+        let (iid, room, zone) = all.iter()
+            .find(|(_, room, zone, target, _)| target.is_some()
+                && !all.iter().any(|(_, _, _, to_room, to_zone)| to_room.as_deref() == Some(room) && to_zone.as_deref() == Some(zone)))
+            .map(|(iid, room, zone, ..)| (iid.clone(), room.clone(), zone.clone()))
+            .expect("a door that only its own field joins");
+        for entity in project.levels.iter_mut().flat_map(|level| level.layer_instances.iter_mut()).flat_map(|layer| layer.entity_instances.iter_mut()) {
+            if entity.iid == iid {
+                set_field(&mut entity.field_instances, "target_room", serde_json::Value::Null);
+                set_field(&mut entity.field_instances, "target_zone", serde_json::Value::Null);
+            }
+        }
+        let report = validate_content_graph(&sprite_content, crate::pack::shipped(), None, &project, &crate::worlds::world_manifest(), &crate::character_catalog::shipped_catalog());
+        assert!(
+            report.errors.iter().any(|error| error.contains(&format!("the loading zone '{zone}' of room '{room}' leads nowhere"))),
+            "{:?}", report.errors
+        );
+    }
+
     /// A link to a zone that its target room does not have is refused once.
     /// The world owner only warns of it, because a partial room set keeps the
     /// exits of its rooms. This validator holds the complete game.
@@ -1239,7 +1309,7 @@ mod tests {
             report
                 .errors
                 .iter()
-                .all(|error| !error.contains("LoadingZone")),
+                .all(|error| !error.contains("LoadingZone") && !error.contains("loading zone")),
             "loading zone validation failed: {:?}",
             report.errors
         );

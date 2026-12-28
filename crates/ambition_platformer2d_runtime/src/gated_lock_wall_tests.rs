@@ -37,6 +37,8 @@ fn project_with_one_wall(gated_by: Option<&str>) -> LdtkProject {
         fields.push(field("gated_by", gated_by));
     }
     LdtkProject {
+        defs: Default::default(),
+        objects: Default::default(),
         json_version: "1.5.3".into(),
         levels: vec![LdtkLevel {
             identifier: "alice_relay".into(),
@@ -76,7 +78,7 @@ fn project_with_one_wall(gated_by: Option<&str>) -> LdtkProject {
                     },
                 ],
                 int_grid_csv: Vec::new(),
-                grid_tiles: Vec::new(),
+                ..Default::default()
             }],
         }],
     }

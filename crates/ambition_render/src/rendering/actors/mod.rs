@@ -614,8 +614,9 @@ pub fn sync_visuals(
                 false
             }
             Some((previous_entity, previous_camera)) => {
+                // A tenth of the frame's scale: an easing camera is not news.
                 previous_entity.distance(entity_scale) > 1.0e-3
-                    || (previous_camera - camera_scale).abs() > 1.0e-4
+                    || (previous_camera - camera_scale).abs() > 0.1 * previous_camera.abs()
             }
         };
         if moved {

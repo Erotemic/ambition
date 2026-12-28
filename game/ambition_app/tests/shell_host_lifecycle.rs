@@ -112,6 +112,8 @@ fn shell_host_app_composed_by(
     app.set_simulation_host(host);
     ambition_app::app::add_simulation_plugins(&mut app);
     compose(&mut app);
+    // Part of `PlatformerHostPlugins`, which this host has not: Exit ends it.
+    app.add_plugins(ambition_platformer2d::host::HostExitPlugin);
     app
 }
 

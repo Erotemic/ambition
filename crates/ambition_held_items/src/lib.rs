@@ -203,8 +203,7 @@ impl Plugin for HeldItemSimulationPlugin {
             sim,
             capture_resting_item_poses
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::CheckpointCapture)
-                .before(ambition_platformer2d_shared_tangle::lifecycle::compact_ended_mints_at_checkpoint)
-                .before(ambition_platformer2d_shared_tangle::lifecycle::capture_occurrence_baseline)
+                .before(ambition_platformer2d_shared_tangle::lifecycle::OccurrenceLedgerCapture)
                 .run_if(ambition_platformer2d_core::a_message_waits::<
                     ambition_platformer2d_shared_tangle::lifecycle::CheckpointCommitted,
                 >),

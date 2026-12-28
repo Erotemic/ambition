@@ -102,7 +102,7 @@ pub fn install_techniques<M>(
 /// declares it, as for [`install_techniques`].
 ///
 /// The module must answer `key` on each road the offer's delivery names: an
-/// entry on `ambition.fighter.special` for a press (`Action`), on
+/// entry on `ambition.combat.move_effect` for a press (`Action`), on
 /// `ambition.combat.struck` for an on-hit effect (`OnHit`), both for `Either`.
 /// A module that does not answer the key is a composition error and panics at
 /// build time. A composition with no extension host admits no
@@ -116,7 +116,7 @@ pub fn install_module_technique(
 ) {
     use ambition_extension_host::ExtensionAppExt as _;
     use ambition_extension_sdk::Port as _;
-    let press = ambition_combat::extension::special::FighterSpecialPort::KEY;
+    let press = ambition_combat::extension::special::MoveEffectPort::KEY;
     let strike = ambition_combat::extension::reaction::StruckPort::KEY;
     let roads: &[_] = match offer.delivery {
         TechniqueDelivery::Action => &[press],
@@ -154,10 +154,12 @@ pub fn install_module_technique(
 /// a `BTreeMap` of offers is the cheap way to say "this value, as an argument"
 /// rather than threading a borrow through an exclusive-world call.
 fn close_preparation_barrier_with_installed_techniques(world: &mut bevy::ecs::world::World) {
-    let Some(support) = world
-        .get_resource::<InstalledTechniques>()
-        .map(|installed| installed.0.clone())
-    else {
+    // The modules answer techniques too, so they are admitted first. A runner
+    // did it in `finish`; an app that is driven by hand did not.
+    if world.contains_resource::<ambition_extension_host::ExtensionOutbox>() {
+        ambition_extension_host::admit_world(world);
+    }
+    let Some(support) = ambition_combat::technique::technique_support(world) else {
         // Nothing installed anything: `ambition_characters`' own backstop folds
         // the cast unchecked, which is the right answer when there is no
         // admission authority to check against.
@@ -306,7 +308,9 @@ impl Plugin for CombatSchedulePlugin {
                     // and re-proposes an unspent press. The trigger below is the
                     // one seam that can accept — and therefore spend — one.
                     ambition_combat::moveset::buffer_combat_action_presses,
-                    ambition_combat::moveset::trigger_moveset_moves,
+                    ambition_combat::moveset::trigger_moveset_moves
+                        .in_set(ambition_combat::moveset::MoveStep::Started),
+                    ambition_combat::extension::intent::settle_ordered_moves,
                 )
                     .chain()
                     .in_set(GameplayGated),
@@ -358,7 +362,9 @@ impl Plugin for CombatSchedulePlugin {
                 // the fighter's bare-handed shot on the frame it drew the gun.
                 ambition_combat::held_items::brandish_the_playing_move_s_weapon
                     .in_set(GameplayGated),
-                ambition_combat::moveset::dispatch_move_events.in_set(GameplayGated),
+                ambition_combat::moveset::dispatch_move_events
+                    .in_set(ambition_combat::moveset::MoveStep::EventsSent)
+                    .in_set(GameplayGated),
                 // A boss's strike read-model is projected from its move after
                 // `dispatch_move_events` by the boss plugin
                 // (`project_boss_attack_state_from_move`).

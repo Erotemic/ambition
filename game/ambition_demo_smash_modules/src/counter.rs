@@ -16,7 +16,7 @@
 //! riposte and a Witch-Time slow differ only in that data.
 
 use ambition_combat_port::{
-    AnswerParry, AnswerParryPort, FighterSpecial, FighterSpecialPort, Parried, ParriedPort, ParryWindow,
+    AnswerParry, AnswerParryPort, MoveEffect, MoveEffectPort, Parried, ParriedPort, ParryWindow,
     ParryWindowPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -37,7 +37,7 @@ pub fn module() -> ModuleDescriptor {
                 ..EntryDescriptor::new(
                     COUNTER,
                     TECHNIQUE_EXECUTION,
-                    TriggerBinding { port: FighterSpecialPort::KEY, selector: COUNTER.into() },
+                    TriggerBinding { port: MoveEffectPort::KEY, selector: COUNTER.into() },
                     stance,
                 )
             },
@@ -100,13 +100,13 @@ fn answer(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 /// The window a stance's params ask for. A stance that does not say whether
 /// it absorbs does not.
-pub fn window_of(special: &FighterSpecial) -> Result<ParryWindow, Fault> {
+pub fn window_of(special: &MoveEffect) -> Result<ParryWindow, Fault> {
     let window_s = special.need("window_s")?;
     Ok(ParryWindow { window_s, absorbs_projectiles: special.flag("absorbs_projectiles").unwrap_or(false) })
 }
 
 fn stance(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let window = window_of(&special)?;
     inv.submit::<ParryWindowPort>(window)
 }
@@ -120,10 +120,11 @@ mod tests {
     /// fault.
     #[test]
     fn the_window_is_what_the_stance_authors() {
-        let special = |params: Vec<(&str, SpecialParam)>| FighterSpecial {
+        let special = |params: Vec<(&str, SpecialParam)>| MoveEffect {
             position: [0.0, 0.0],
             facing: 1.0,
             params: params.into_iter().map(|(path, value)| (path.to_string(), value)).collect(),
+            ..Default::default()
         };
         assert_eq!(
             window_of(&special(vec![

@@ -1,6 +1,6 @@
 # The way in for another game
 
-**State:** design, not started (2026-12-27). Read from the code; nothing was built or run.
+**State:** step 1 is built (2026-12-28). The rest is a design, read from the code.
 **Asked by:** Jon, 2026-12-27: "make it easy to author a game … that's distinct from exactly what I'm doing. We should offer defaults, like nice looking defaults".
 **Scope:** the front door with sound, save, doors and a HUD; plain sheets and sounds; a neutral player for `project.ron`; developer tools for each game; one package command; a starter and its guide.
 **Owner of the problem:** [G1](architecture-review-2026-12-27.md#g1--the-front-door-has-sound-save-doors-and-a-hud), [G3](architecture-review-2026-12-27.md#g3--plain-art-and-sound-files), [G4](architecture-review-2026-12-27.md#g4--a-player-that-is-not-ambition), [G5](architecture-review-2026-12-27.md#g5--one-command-makes-a-build-for-a-friend), [G6](architecture-review-2026-12-27.md#g6--a-starter-project-and-one-page-that-teaches-it), [G7](architecture-review-2026-12-27.md#g7--the-tools-to-see-a-game-belong-to-each-game).
@@ -211,55 +211,22 @@ So a game that Ambition hosts can replace its HUD, but not Ambition's pause menu
 
 Each step is one commit, unless it says more. Steps 1 to 4 are useful alone.
 
-### 1. A windowed game that you can play (S)
+### 1. A windowed game that you can play: built 2026-12-28
 
-**Found while reading:** `spawn_primary_input_participant` (`crates/ambition_platformer2d_runtime/src/input.rs`) uses `BindingDefaults` or an empty scheme. Only our own apps insert it. So a game on
-`PlatformerApp` has **no key and no pad button**. Not run, but `BindingRecipe::resolve` with no scheme gives an empty map. No test sees it, because the tests write the control frame.
+`opinions/ambition_standard_game` has `StandardGame`, `standard(title, game)` and `run(title, game)`. `ModuleDraft::{controls, no_controls, defaults}` and `GameDefaults` are in
+`crates/ambition_platformer2d/src/app.rs`. The host ends the process on `ShellEvent::ExitRequested` (`HostExitPlugin`). `fixtures/external_consumer/tests/plays_with_keys.rs` walks with a
+real key and leaves with Exit. Step 4 takes the title out of the two functions.
 
-1. Fix the wrong attribute in `app.rs`: `#[cfg(feature = "rollback")]` and the comment of `rollback(..)` stand on `profile(..)`. So `profile` is absent without rollback. Move them down.
-2. New crate `opinions/ambition_standard_game` (workspace member; add it to the policies that list crates): `pub struct StandardGame` (a `GameModule` with no experience), `standard(game)`, `run(game)`.
-3. `GameDefaults` with `controls` and `plugins`; `ModuleDraft::{defaults, controls, no_controls}`. `install_into` inserts the bindings before the engine group.
-4. A `Display::Window` face with no answer is a declaration problem: `no controls: mount StandardGame, or say controls(..) or no_controls()`. Headless and `NoGpu` do not ask.
-5. `install_into` allows a module with no experience if another module has one. Check `draft.experiences.first()`: the primary is the first **experience**, not the first module.
-6. **The Exit row does nothing outside Ambition:** only `game/ambition_app/src/app/shell_host.rs` turns `ShellEvent::ExitRequested` into `AppExit`. Move that system to `PlatformerHostPlugins`.
-7. `DebugVizPlugin::default()` in a windowed build with `debug_assertions`. `VsyncPlugin` (not on web) and the two pause pages from `opinions/ambition_menu_opinions` in `StandardGame`.
+### 2. Sound: built 2026-12-28
 
-**Test** in `fixtures/external_consumer/tests/gameplay.rs`: a `without_gpu` app with `StandardGame`, press the right arrow in `ButtonInput<KeyCode>`, the body moves.
-**Done when** `outlander_visible` can be played with keys and left with Exit.
+- `Platformer2dAudioPlugin::for_provider(id)` makes the music library at startup, in `AudioInitSet`. The three copies are deleted. Each windowed composition of `PlatformerApp` installs it; only a real window opens the sound device.
+- `m.sounds(..)`, `m.music(..)`, `GameDefaults::{sounds, music}`. A pack of the module that states audio needs no call. The defaults live in `AudioCatalogRegistry` (`set_defaults`), which completes each provider when it registers and when
+  its pack is reloaded, so there is no `game_audio` function for two callers to share.
+- `crates/ambition_audio/src/tune.rs` plays `*.tune.ron`, a text file of notes. `opinions/ambition_standard_game/src/` has `standard.tune.ron` and `sounds.ron`. The notes are a first guess: **nobody has listened to them yet.**
+- An experience with no audio at all is still refused when the session starts, not when the app is built, because a capability can register audio itself. The message names the three ways out.
+- Left for step 4: the field `default_music`.
 
-### 2. Sound (M)
-
-1. `Platformer2dAudioPlugin` gets the start of the library: `Platformer2dAudioPlugin::for_provider(id)` runs, at `Startup` in `PresentationSetupSet`, what `setup_mary_o_audio_library` does. Delete the three
-   copies: Mary-O's app, Sanic's app and `install_audio_library` in `game/ambition_app/src/app/scene_setup.rs`. The last one resolves paths through `Platformer2dAssetCatalog`: keep that for all.
-2. `install_into` adds the plugin for each windowed face with the feature `audio`. `Offscreen` and `NoGpu` get `AudioOutputMode::Recording`.
-3. `m.sounds(SfxRegistry)`, `m.music(MusicRegistry)`. A pack that states them is used without a call. One function builds the fragment:
-   `game_audio(provider, music, sfx, defaults) -> AudioCatalogFragment`. It adds each default row whose id the game does not state and does not list in `silent`.
-   `EmbeddedPack::audio` **and** `EmbeddedPackReloadPlugin::audio` call it; else the first reload of a sound file takes the default sounds away.
-4. **The default tune**, a commit of its own (S). Jon, 2026-12-27: a new game gets very, very simple music, and the music generator does not have to go with it.
-   So the tune is text that the engine plays, as a waveform row of a sound effect is.
-   - New `crates/ambition_audio/src/tune.rs`: `Tune { bpm, beats_per_bar, voices: Vec<TuneVoice { wave: WaveformSpec, volume, notes: String }> }`, `Tune::render(sample_rate) -> KiraAudioSource`, and `TuneLoader`, a Bevy
-     `AssetLoader` for `*.tune.ron` that gives a `KiraAudioSource`. **A track stays a path.** `AudioLibrary`, `music_preparation`, the asset catalog and the content check all read `resolved_asset_path()`, so none of them changes.
-   - **Notes:** `C4` is one beat, `C4:2` is two, `-` is a rest, `F#3` and `Bb3` are the black keys, and `|` ends a bar. A bar with the wrong number of beats or an unknown note is refused with the voice and the bar.
-   - **Render** at 22,050 Hz. Take the oscillators out of `audio_source_from_sfx_spec` into one function that both use. Each note has 0.02 s of attack and falls to nothing over 1.5 times its length. The length of the buffer is exactly `bars * beats * 60 / bpm`,
-     and a tail that goes past the end is added at the start, so the loop has no gap and no click.
-   - The file is in the program: `embedded_asset!` in `opinions/ambition_standard_game`, and the track is `(id: "standard.tune", display_name: "Standard tune", asset_path: "embedded://ambition_standard_game/standard.tune.ron")`.
-     Not run: check that our asset setup keeps Bevy's `embedded` source. If it does not, put the file in the library of step 6.
-   - It is the `default_track` of a `MusicRegistry` that `game_audio` uses only when the game states no music and `default_music` is true. Never mix it with a game's own tracks. (The field `default_music` comes with step 4.)
-
-   ```ron
-   // opinions/ambition_standard_game/data/standard.tune.ron. The notes are a first guess: tune by ear. Keep it plain and quiet.
-   ( bpm: 84.0, beats_per_bar: 4, voices: [
-       ( wave: Triangle, volume: 0.22, notes: "C3:4 | A2:4 | F2:4 | G2:4 | C3:4 | A2:4 | F2:2 G2:2 | C3:4" ),
-       ( wave: Sine, volume: 0.16, notes: "E4 G4 C5:2 | A4:3 G4 | F4 A4 G4:2 | D4:3 - | E4 G4 C5:2 | D5 C5 A4:2 | A4 F4 G4 D4 | C4:3 -" ),
-   ] )
-   ```
-
-   An author can write a `.tune.ron` for their own game too: it is the first music that needs no tool.
-   *Rejected:* a rendered file in the starter library. It is a binary to build and to fetch, for 23 seconds of simple notes.
-5. The refusal for an experience with neither (`AuthoredCatalogFragments::validate`) names the words: `mount StandardGame, state sounds, or say no_audio()`. Raise it at declaration, not at activation.
-
-**Trap.** `MusicRegistry::validate` refuses an empty list, so "no music" is `None`, never an empty registry.
-**Test** in `fixtures/minimal_game/tests/boots.rs`: with `StandardGame`, a jump gives a `SfxPlaybackRecord` with `SfxSourceKind::Procedural`; with a game row for `Jump`, the game's own. In `tune.rs`: a tune of two bars has the exact number of frames, and a short bar is refused by its number.
+**Trap.** `MusicRegistry::validate` refuses an empty list, so a game with "no music" states `None`. `MusicRegistry::none()` is only for the library of a host.
 
 ### 3. Save and settings (M): on hold
 
@@ -278,37 +245,29 @@ Today `PersistenceRoot::default()` is the shared data folder, the settings file 
 stand-alone demos, start new once. Write no migration: no save of any game must be kept.
 **Test** in `fixtures/external_consumer/tests/gameplay.rs`: take 3 coins, save, build the app again on the same `PersistenceRoot::at(tmp)`, the wallet has 3. (`persist_inventory_to_save` in `ambition_platformer2d_items` writes the wallet, and `DurableSaveHorizonPlugin` installs it for each composition. I did not run it outside Ambition.)
 
-### 4. The description, doors, HUD, first items (L; needs 1)
+### 4. The description, doors, HUD, first items (L)
 
-1. `GameDescription`, `ModuleDraft::game`, the default `manifest()`. `playable` goes. `experience_installer` reads the description. The field `save` comes with step 3, `without` and `opens_on` with step 5, `schema`, `modules` and `implementations` with step 9: no field exists before something reads it.
-2. Build the `RoomSet` in the **declaration** pass with `RoomSet::try_from_parts(start, rooms, links)`. Today `experience_installer` logs the error and installs nothing. Each problem is one line: an unknown start room with the
-   list of rooms; each `UnresolvedLink`, which has a good `Display`. Keep the set in the draft and hand it to the installer.
-3. `RoomLink::both_ways((room, zone), (room, zone))` and `one_way`, in `room_graph.rs`.
-4. `m.world(PackText)` and `description.worlds`: read with `LdtkProject`, convert with `to_room_set_with_entry`. Doors between LDtk rooms come from their loading zones, as now. A game has code rooms or worlds, not both.
-5. `m.hud(HudDeclaration)` calls `with_hud`; the drawer (`DeclaredHudPlugin`) is there already. The default is `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). If that is not built yet, declare two slots here, health and
-   coins, in `StandardGame`, filled by one system from `PlayerHudFacts`; the `hud` work deletes them. Leave the `HP / MP / $` HUD of `ambition_app` alone: it is Ambition's look.
-6. `PlatformerPresentationPlugin` installs the dialogue box (feature `dialogue`) and the cutscene text (`sync_cutscene_ui`, `fit_to_reading_rect::<CutsceneOverlayRoot>`). Delete the copies in the demo apps and in `ambition_app`. The room loading cover is there
-   already: `PlatformerAssetsPlugin` adds it.
-   Before [Part](defaults-and-overrides.md) exists, a game's own box still wins: install the default only if `DialogPresentationOwner` is absent, after the modules.
-7. `start.items` through `with_initial_inventory`; the loading text is `title`, not `Prepare {id}`.
+**Built 2026-12-28.** `crates/ambition_platformer2d/src/game.rs` has `GameDescription` (`id`, `title`, `summary`, `start.room`, `start.character`, `assets`) and the rule that finds the starting character. `ModuleDraft` has `game`, `rooms`,
+`links` and `hud`; `playable` is gone. `GameModule::manifest` has a default. `PlatformerApp::for_game()` takes the title of the first game, so `standard(game)` and `run(game)` need none. The rooms and the doors are joined when the game is
+declared: an unknown start room, room or zone is refused with its name. `StandardGame` shows a health bar, and coins once there are some. The plain dialogue box is installed when no module draws one, and `CutsceneUiPlugin` draws the
+cutscene cards of each game. `m.world(..)` takes the rooms and doors of an LDtk file, beside rooms in code or alone, and `start_with(item, count)` fills the first bag. `fixtures/external_consumer` has two linked rooms, one sound of its own and no HUD of its own; `tests/plays_with_keys.rs` plays it with real keys.
 
-**Test:** extend the refusal tests at the end of `app.rs` with an unknown start room and a bad link; in the consumer, walk through the door and back.
-**Done when** `fixtures/external_consumer` has two linked rooms and a health bar, with no line that names a routes constant.
+**Left:**
 
-### 5. The title and pause of a game that is not Ambition (M; needs `Part`)
+1. `default_music`, `window` and `profile`. The description gets its serde form with step 9, which is the first to read it from a file.
+2. Hearts in place of the bar come with `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). The two standard slots go then.
 
-Do the first commits of `Part` (`Hud`, `Pause`, `Title`) from [defaults and overrides](defaults-and-overrides.md#2-parts-that-can-be-left-out-or-replaced) first, or in this step.
+### 5. The title and pause of a game that is not Ambition (M)
 
-1. Move `title_screen.rs` to `crates/ambition_platformer2d/src/title_screen.rs` (features `basic_shell_presentation` + `ambition_render`). `TitleLook` becomes an engine schema `title_look` with `Default` = the numbers of today's
-   `title_look.ron`. Take `engine_card_s` out: it is Ambition's run-in and stays in the app.
-2. One experience in the host: heading = `title`, tab `Play` in place of `Games`, footer `Enter plays`. Several: as now (`ShellLauncherPresentation`).
-3. The backdrop is the theme of the start room, unless `launcher_look` says another. No art or no parallax budget: the window over the theme's flat colour.
-4. `opens_on`: a `Display::Window` face opens on the title; every other face opens in the room, so no test changes. `start_at_launcher()` still asks for the title.
-5. `ambition_app` uses the moved plugin with its own row.
-6. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
+**Built 2026-12-28.** `crates/ambition_platformer2d/src/title_screen/` (feature `title_screen`) is the title screen that `ambition_app` had. `TitleLook` is a resource with a default, and `title_look_schema` reads it from a file of a pack; Ambition's row
+names its two scenes. The hold of Ambition's engine card is in its `cover_look`. A host of one game has the game's name as heading, a tab and a row `Play` (`ShellLauncherPresentation::of_one_game`). The scene is the backdrop of the
+start room, else a flat colour. A real window opens on the title (`OpensOn`), and every other face in the room. The pause menu was in the shell already. `m.replace(Part::Title, ..)` and `m.without(Part::Pause)` take the place of a part. `fixtures/external_consumer/tests/plays_with_keys.rs` goes from the title into the
+game and back.
+
+**Left:**
+
+1. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
    `GoTo(the session's route)` or `QuitToHome`. The new session reads the save, so "again" means "from the last save"; with no save the game starts new. From a guest, `game.quit` leaves the guest's own session and `game.again` is refused. Confidence 60% in `GoTo` for the running route: read `router.rs` first.
-
-**Test** in `fixtures/minimal_game/tests/boots.rs`: with `start_at_launcher()` the app opens on the title, confirm starts the room, pause then quit returns to the title. One more: a module that replaces `Part::Title` draws, and the basic one does not.
 
 ### 6. Neutral art (M; needs 1)
 

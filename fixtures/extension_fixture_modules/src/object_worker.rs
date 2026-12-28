@@ -26,7 +26,7 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     let entry = |key: &'static str, trigger, run, requests: Vec<_>, replies: Vec<_>| EntryDescriptor {
-        replies, key: key.into(), phase: ACTOR_THINK,
+        replies, asks: Vec::new(), tables: Vec::new(), params: Vec::new(), key: key.into(), phase: ACTOR_THINK,
         trigger: TriggerBinding {port: trigger, selector: key.into()},
         reads: vec![BehaviorContextPort::KEY], writes: vec![Memory::KEY], requests,
         after: Vec::new(), limits: Limits {max_requests: 1}, on_idle: IdlePolicy::Invoke,

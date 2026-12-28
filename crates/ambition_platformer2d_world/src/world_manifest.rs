@@ -36,8 +36,8 @@ pub struct WorldSource {
     pub id: AssetId,
     /// Display name for the world map, if the game supplies one.
     pub map_title: Option<String>,
-    /// Bevy `AssetPath` for the file (the backend's tile-render spine loads
-    /// it; a game typically roots it in its own registered asset source, e.g.
+    /// Bevy `AssetPath` for the file (the pictures of its tilesets are named
+    /// from its folder; a game typically roots it in its own registered asset source, e.g.
     /// `game://worlds/sandbox.ldtk`).
     pub asset_path: String,
     /// Absolute desktop file path for loading and hot reload. Composition
@@ -60,6 +60,14 @@ pub struct WorldSource {
     pub required: bool,
 }
 
+impl WorldSource {
+    /// The folder of the file as an asset path (`game://worlds/`): where the
+    /// paths in the file start.
+    pub fn folder(&self) -> &str {
+        self.asset_path.rfind('/').map_or("", |slash| &self.asset_path[..=slash])
+    }
+}
+
 /// A game's world declaration: which authored world documents exist and where
 /// play starts.
 ///
@@ -75,6 +83,8 @@ pub struct WorldManifest {
     pub worlds: Vec<WorldSource>,
     /// Baked `ron-room` docs appended to the composed room set.
     pub ron_rooms: Vec<RonRoomSource>,
+    /// What an `Object` of a world document places.
+    pub object_templates: crate::object_templates::ObjectTemplates,
 }
 
 impl WorldManifest {
@@ -175,6 +185,7 @@ impl AuthoredWorldManifest {
                 })
                 .collect(),
             ron_rooms: Vec::new(),
+            object_templates: Default::default(),
         }
     }
 }
@@ -215,43 +226,6 @@ pub fn world_manifest_problems(manifest: &AuthoredWorldManifest) -> Vec<String> 
     problems
 }
 
-/// The Bevy `AssetPath` string the tile-render spine loads for a manifest
-/// row: the embedded copy when this build carries one, else the row's
-/// authored `asset_path` (typically a game-registered asset source on
-/// desktop, e.g. `game://worlds/sandbox.ldtk`).
-///
-/// A program whose own asset tree holds the world file (the tree a packaged
-/// program carries, the installed `assets/` directory of a Steam Deck
-/// install, an APK) loads that file ([`world_bevy_asset_path_in`]).
-pub fn world_bevy_asset_path(source: &WorldSource) -> String {
-    world_bevy_asset_path_in(source, ambition_asset_manager::exe_bundle::ExeBundle::running_program_tree_holds)
-}
-
-/// [`world_bevy_asset_path`] for a program whose asset tree holds the paths
-/// `tree_holds` answers for.
-///
-/// A world file names each tileset image by a path from itself
-/// (`../sprites/full/tiles.png`). The embedded copy is one file with nothing
-/// beside it, so its images resolve to `embedded://<crate>/sprites/full/tiles.png`
-/// and do not load. The world file of the program's tree has the images
-/// beside it, so a row that the tree holds loads from there, embedded copy or
-/// not.
-pub fn world_bevy_asset_path_in(source: &WorldSource, tree_holds: impl Fn(&str) -> bool) -> String {
-    // Each asset source of a packaged or installed program reads the one flat
-    // tree, so the path in the tree is the authored path with no source name.
-    let in_the_tree = source
-        .asset_path
-        .split_once("://")
-        .map_or(source.asset_path.as_str(), |(_, path)| path);
-    if tree_holds(in_the_tree) {
-        return source.asset_path.clone();
-    }
-    match (source.embedded_text, source.embedded_bevy_path) {
-        (Some(_), Some(path)) => format!("embedded://{path}"),
-        _ => source.asset_path.clone(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,6 +244,7 @@ mod tests {
         WorldManifest {
             entry_room: "start".to_string(),
             ron_rooms: Vec::new(),
+            object_templates: Default::default(),
             worlds: vec![
                 source("world.primary", "primary.ldtk", true),
                 source("world.side_a", "side_a.ldtk", false),
@@ -297,93 +272,6 @@ mod tests {
             vec!["world.side_a", "world.side_b"],
             "declaration order is merge order"
         );
-    }
-
-    /// A manifest row's embedded copy WINS over its authored asset path.
-    ///
-    /// The bundled/web profiles register the embedded bytes under
-    /// `embedded_bevy_path`; the `game://` source exists only on a loose
-    /// desktop checkout. The same row with no embedded copy must resolve to
-    /// the authored path, so a reader that always or never embeds fails.
-    #[test]
-    fn embedded_rows_resolve_to_the_embedded_path_and_loose_rows_do_not() {
-        let mut source = WorldSource {
-            id: AssetId::new("world.primary"),
-            map_title: None,
-            asset_path: "game://worlds/primary.ldtk".to_string(),
-            loose_path: None,
-            embedded_text: None,
-            embedded_scenery: None,
-            embedded_bevy_path: None,
-            required: true,
-        };
-        assert_eq!(
-            world_bevy_asset_path(&source),
-            "game://worlds/primary.ldtk",
-            "a row with no embedded copy loads its authored asset path"
-        );
-        source.embedded_text = Some("{}");
-        source.embedded_bevy_path = Some("worlds/primary.ldtk");
-        assert_eq!(
-            world_bevy_asset_path(&source),
-            "embedded://worlds/primary.ldtk",
-            "a row that carries embedded bytes loads them, not the loose source"
-        );
-    }
-
-    /// A packaged program holds the world file beside the tileset images the
-    /// file names, and the embedded copy has no file beside it. The first
-    /// packaged build loaded the embedded copy and logged `Path not found:
-    /// ambition_content/sprites/full/intro_lab_tileset.png`.
-    #[test]
-    fn a_packaged_program_loads_the_world_file_of_its_own_tree() {
-        let bundle = |name: &str, files: &[(&str, &[u8])]| {
-            let exe = std::env::temp_dir().join(format!("ambition-world-manifest-{}-{name}", std::process::id()));
-            ambition_asset_manager::exe_bundle::write_bundle(b"program", files, &exe).expect("the bundle is written");
-            let bundle = ambition_asset_manager::exe_bundle::ExeBundle::open(&exe)
-                .expect("the file is read")
-                .expect("the file carries a bundle");
-            // The index is in memory, and this arm asks only what it holds.
-            std::fs::remove_file(&exe).expect("the file is removed");
-            bundle
-        };
-        let source = WorldSource {
-            id: AssetId::new("world.primary"),
-            map_title: None,
-            asset_path: "game://worlds/primary.ldtk".to_string(),
-            loose_path: None,
-            embedded_text: Some("{}"),
-            embedded_scenery: None,
-            embedded_bevy_path: Some("worlds/primary.ldtk"),
-            required: true,
-        };
-        assert_eq!(
-            world_bevy_asset_path_in(&source, |_| false),
-            "embedded://worlds/primary.ldtk",
-            "the control: with no bundle the embedded copy wins, as before"
-        );
-        let holds_the_world = bundle("holds", &[("worlds/primary.ldtk", b"{}"), ("sprites/full/tiles.png", b"png")]);
-        assert_eq!(
-            world_bevy_asset_path_in(&source, |path| holds_the_world.contains(path)),
-            "game://worlds/primary.ldtk"
-        );
-        let holds_another_world = bundle("another", &[("worlds/another.ldtk", b"{}")]);
-        assert_eq!(
-            world_bevy_asset_path_in(&source, |path| holds_another_world.contains(path)),
-            "embedded://worlds/primary.ldtk",
-            "a bundle that does not hold this world cannot serve it"
-        );
-        // An installed tree on the disk (a Steam Deck install) answers the same
-        // question for a program with no bundle.
-        let installed = std::env::temp_dir().join(format!("ambition-world-installed-{}", std::process::id()));
-        std::fs::create_dir_all(installed.join("worlds")).unwrap();
-        std::fs::write(installed.join("worlds/primary.ldtk"), b"{}").unwrap();
-        assert_eq!(
-            world_bevy_asset_path_in(&source, |path| installed.join(path).is_file()),
-            "game://worlds/primary.ldtk",
-            "an installed tree that holds the world serves it, tilesets beside it"
-        );
-        std::fs::remove_dir_all(&installed).unwrap();
     }
 
     fn authored(worlds: &[(&str, &str, bool)]) -> AuthoredWorldManifest {

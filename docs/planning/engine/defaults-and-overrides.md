@@ -1,6 +1,6 @@
 # Defaults and overrides
 
-**Status:** design, not started (2026-12-27). Read from the code; nothing was built. Lane D of the
+**Status:** `game_look` is built ([guide](../../sdk/game-look.md)); step 1 has what is left of it. The rest is design (2026-12-27). Lane D of the
 [architecture review](architecture-review-2026-12-27.md).
 
 **Ruling (Jon, 2026-12-27).** It must be easy to author a game, and one that is distinct from Ambition. The engine offers
@@ -60,8 +60,9 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Combat rules | yes, `room_rules` | yes, for each game | yes | no | Enough |
 | Moves, characters, bosses | yes | yes | yes | techniques | Enough |
 | Held items | yes | yes, `like` too | – | – | [An item with a script](held-items-as-data.md#1-an-item-with-a-script) |
-| Camera ease, shake, framing | a Rust resource | **no** | yes | yes | Step 1 |
-| Labels, nameplates, shadows, daylight, transitions, area cards | a Rust resource | **no** | no | in part | Steps 1 and 2 |
+| Camera ease, shake, finishing zoom | yes, `game_look` | for each game | yes | yes | A look for one room (step 1) |
+| Labels, nameplates, shadows, room changes, portal line | yes, `game_look` | for each game | no | in part | Step 2 |
+| Daylight, area cards | in Rust | for each game | no | in part | An engine schema (step 1) |
 | Particles, ignition, projectiles, props, platforms | yes | yes | by name | no | Enough |
 | HUD | Rust | Rust | **no** | `DeclaredHudPlugin` | [Panels and looks](declared-panels-and-looks.md) |
 | Menu, dialogue and pause style | about 80 colours in the code of 12 files | **no** | no | dialogue only | The same page, then step 2 |
@@ -69,52 +70,30 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Animation clips | – | rows of the sheet | from a closed list of about 70 | no | Step 3 |
 | Sound and music | yes | yes | yes | yes | Enough |
 
-**The main fault is the scope, not the lack of numbers.** Fifteen look and feel types are one Bevy `Resource` for the whole process:
-`DaylightStyle`, `GroundShadowRooms`, `PlatformLooks`, `RoomTransitionStyles`, `AreaCards`, `ActorNameplateSettings`,
-`WorldLabelLayoutSettings`, `CameraEaseTuning`, `CameraShakeTuning`, `FinishZoomTuning`, `CastFramingTuning`, `PortalTuning`,
-`PortalGlowStyle`, `PortalViewConeConfig`, `FeelTuning`. When Ambition hosts Sanic, the second game to insert one changes the first.
-[ADR 0033](../../adr/0033-death-is-a-state-the-ruleset-resolves.md) solved this for rules with `DeclaredRules<T>` and `RulesScope`. Presentation did not follow.
+A look belongs to a game, not to the process: a new look type is a field of `GameLook`, or is stated as `DeclaredRules<T>` for a `RulesScope`.
+[ADR 0033](../../adr/0033-death-is-a-state-the-ruleset-resolves.md) has the reason.
 
 ## Steps
 
-### 1. `game_look`: one file for how a game looks and feels
+### 1. `game_look`: what is left
 
-One schema with optional fields, on the pattern of `room_rules` (`crates/ambition_combat/src/room_rules.rs`): checked in the pack, declared for
-a scope, stated again by a reload.
+`GameLook`, `state_game_look` and the reader `Look<T>` are in `ambition_platformer2d_world::game_look`; the schema is registered in
+`ambition_engine_schemas`. `state_game_look` takes `GameLook` apart, so the compiler asks about a new field. Left, each S:
 
-```ron
-// data/game_look.ron: every field is optional
-(
-    camera: ( ease: (up_s: 0.25, across_s: 0.12), shake: (scale: 0.5), look_ahead: 60.0 ),
-    transition: ( style: "iris", seconds: 0.35 ),
-    shadows: true,
-    nameplates: ( show: "when_near" ),
-    area_card: None,                     // this game has none
-    portals: ( glow: "engine.portal.blue" ),
-)
-```
+- **A look for one room.** A level field `look` (one RON text), merged over the game's by field, for `camera`, `transition` and `ground_shadows`.
+- **Daylight and area cards as data for each game.** Their types are for each scope now, but only Ambition has a schema for them.
+- **`FeelTuning`** goes to `room_rules`, because it changes the simulation. **`PortalTuning`** is split: its physics to `room_rules`, its picture here.
+- **`PlatformLooks`** is stated by kind for each provider. Two providers with one kind are refused at the start, not kept apart by scope.
+- **`PortalViewConeConfig`** has the player's settings and a developer's inspector as its writers. A game states its `PortalViewConeMode`.
 
-- **Types.** `GameLook` in `ambition_platformer2d_shared_tangle::gameplay_presentation`, beside `GameplayPresentationProfile`, which the
-  provider already carries for each experience. Each field is `Option<T>`, where `T` is the type that exists today with
-  `#[serde(default, deny_unknown_fields)]`, so a row may state one number of it.
-- **Lower.** `state_game_look(world, scope, look, Statement)` states each field as `DeclaredRules<T>`. Copy `state_room_rules`; its exhaustive
-  destructuring makes the compiler ask about a new field.
-- **Read.** A `SystemParam` `Look<T>`: `look.of_view(view)` and `look.of_room(room)` give `DeclaredRules<T>::governing(..)`, else `T::default()`.
-  No system reads the bare resource after its type has moved.
-- **Room.** A room states the same fields in a level field `look` (one RON text), merged over the game's by field. Only the fields that
-  make sense for a room are allowed: `camera`, `transition`, `shadows`, `daylight`. Others are refused by name.
-- **Settings.** `ScreenShake` and flash limits of the player's settings multiply after the look is read, in the one place that they do now.
-
-**Order of the move**, one commit for each line, because each is useful alone:
-`CameraEaseTuning` + `CameraShakeTuning` + `FinishZoomTuning` + `CastFramingTuning`; `RoomTransitionStyles`; `AreaCards`; `ActorNameplateSettings` +
-`WorldLabelLayoutSettings`; `DaylightStyle` + `GroundShadowRooms`; the portal looks. `PlatformLooks` has a schema already: only its scope
-changes. `FeelTuning` goes to `room_rules`, because it changes the simulation. `PortalTuning` is split: its physics to `room_rules`, its picture here.
-
-**Trap.** `CameraEaseTuning` is read in the camera snapshot, which runs for each view. Read by the room of the view's subject, not by "the" room.
-**Test:** one app, two hosted rooms, two looks; each view reads its own. One test for the mechanism, not one for each field.
-**Size** M in all; S for each line.
+`CastFramingTuning` needs no move: a match writes it at its start and takes it back at its end.
+**Trap.** A system that has a view reads the look of the room of that view, not of "the" room, which is no room while two are live.
 
 ### 2. Parts that can be left out or replaced
+
+**The first part is built 2026-12-28.** `ModuleDraft::without(Part)` and `ModuleDraft::replace(Part, plugin)` for `Title`, `Pause`, `Hud` and `Dialogue`, for the whole composition: the engine's plugin is not installed, or draws nothing, so
+no picture is left behind and `PartRoot` is not needed yet. Two modules that take one part are refused. `Part` in `crates/ambition_platformer2d/src/app.rs` names what each replacement reads. The test is `a_game_replaces_the_title_and_leaves_parts_out`
+in `fixtures/external_consumer`. **Left:** a part by scope, so that a hosted game replaces it and the host does not (`PartOwner`, below); the split of `SessionRoomVisualsPlugin`; the parts of the world. A game's own HUD needs no `Part` in a host: each game declares its readouts.
 
 A **part** is one thing on the screen with one owner. The dialogue box is the pattern that works today: `DialogPresentationSet`,
 `claim_dialog_presentation`, and `DefaultDialogUiPlugin` as a plain fallback. Make that the rule for each part.
@@ -175,7 +154,7 @@ defaults prove the road. Start with particles, the UI theme and portals. **Size*
 
 Each engine part and phase is in a **public** set. A game can order against it, and with Bevy 0.19's `App::remove_systems_in_set` it can
 remove it and add its own. Write this in `docs/sdk/` as the last road, with two warnings: a removed simulation set changes rollback, and both
-players must have the same build. Item C2 of the review publishes the sets that are missing. **Size** S.
+players must have the same build. The sets that games order on are published (`MoveStep`, `EntityArtApplied` and others). **Size** S.
 
 ### 6. The proof: a game that is not Ambition
 
@@ -196,14 +175,9 @@ Say it plainly in the guide, with the reason:
 
 ## Rules for each new feature
 
-They go in `docs/sdk/README.md` when step 1 lands. They are for the reviewer of a change, not for a new check script.
-
-1. A number that a player can see or feel is a field with a default, not a constant.
-2. No new look or feel type is a bare `Resource`. It is a field of `game_look` or `room_rules`, or a row.
-3. A default has no name of a game in it.
-4. A new part has a public read model from its first day.
+They are in [the SDK guide](../../sdk/README.md#rules-for-a-new-feature).
 
 ## Order
 
-Step 1 first: it is small, it helps Ambition's own hosted games today, and it is the pattern for the rest. Then 3 and 4 (S each), then 2 with the
+Steps 3 and 4 first (S each), then 2 with the
 [panels and looks](declared-panels-and-looks.md) work, then 6. The kernel does not wait for any of them except step 3 for its pose.

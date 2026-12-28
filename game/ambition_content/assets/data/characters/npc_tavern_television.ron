@@ -6,6 +6,7 @@
             display_name: "The Compass's Television",
             manifest: "sprites/full/household_crt_tv_front_spritesheet.ron",
             tier: Basement,
+            in_talk: KeepsSide,
             body_kind: Standard,
             // A large set, about 75 cm high.
             standing_height: Some(36.0),

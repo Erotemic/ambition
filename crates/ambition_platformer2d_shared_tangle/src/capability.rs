@@ -35,7 +35,7 @@ pub enum Capability {
     /// removable from the engine group. The traversal and combat techniques
     /// the runtime installs (teleport, trapdoor, pogo bounce) are not in it:
     /// platformers use them.
-    FighterSpecials,
+    MoveEffects,
     /// Portals: their pose, input warp, gun and shots, transit guards,
     /// eviction and transit. What they publish for other systems (the carves,
     /// the passages) and their cleanup are not in it, so a room with no portal
@@ -71,7 +71,7 @@ impl Capability {
         Capability::BossEncounters,
         Capability::HeldUse,
         Capability::Inventory,
-        Capability::FighterSpecials,
+        Capability::MoveEffects,
         Capability::Portals,
         Capability::Mounts,
         Capability::Encounters,
@@ -98,7 +98,7 @@ impl Capability {
             Capability::BossEncounters => "boss-encounters",
             Capability::HeldUse => "held-use",
             Capability::Inventory => "inventory",
-            Capability::FighterSpecials => "fighter-specials",
+            Capability::MoveEffects => "fighter-specials",
             Capability::Portals => "portals",
             Capability::Mounts => "mounts",
             Capability::Encounters => "encounters",
@@ -127,7 +127,7 @@ impl Capability {
             Capability::Dialogue
             | Capability::HeldUse
             | Capability::Inventory
-            | Capability::FighterSpecials
+            | Capability::MoveEffects
             | Capability::Portals
             | Capability::Mounts
             | Capability::Encounters

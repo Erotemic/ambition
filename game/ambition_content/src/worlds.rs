@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use ambition_platformer2d_world::object_templates::{ObjectTemplates, OBJECT_TEMPLATES_SCHEMA};
 use ambition_platformer2d_world::world_manifest::{AuthoredWorldManifest, WorldManifest, WorldRoots, WORLD_MANIFEST_SCHEMA};
 
 /// `(file, text)` of each world file `data/worlds.ron` lists, embedded by
@@ -44,7 +45,8 @@ pub fn manifest_from_pack(
 ) -> Result<WorldManifest, String> {
     let authored = ambition_content_pack::lowered_rules::<AuthoredWorldManifest>(pack, WORLD_MANIFEST_SCHEMA)
         .ok_or("the selected pack has no world_manifest source")?;
-    Ok(authored.manifest(roots))
+    let object_templates = ambition_content_pack::lowered_rules::<ObjectTemplates>(pack, OBJECT_TEMPLATES_SCHEMA).cloned().unwrap_or_default();
+    Ok(WorldManifest { object_templates, ..authored.manifest(roots) })
 }
 
 fn host_manifest(pack: &ambition_content_pack::PreparedContentPack) -> WorldManifest {
@@ -569,6 +571,7 @@ mod tests {
             .expect("the shipped worlds compose");
         let mut owners: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for room in set.rooms().iter() {
+            assert!(room.paint.layers.is_empty(), "`{}` is painted, and no room of Ambition is", room.id);
             let ids = room
                 .placements
                 .iter()

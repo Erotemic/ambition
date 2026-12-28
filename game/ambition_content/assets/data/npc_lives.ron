@@ -25,12 +25,12 @@
                     (name: "a working day", subtasks: ["be_at_lab", "work", "talk_if_due"]),
                 ],
                 "be_home": [
-                    (name: "already home", when: [Eq("at", Is(Sym("home")))], subtasks: []),
+                    (name: "already home", when: [Eq("at_home", Is(Bool(true)))], subtasks: []),
                     (name: "walk home", subtasks: ["go_home"]),
                 ],
                 "sleep_till_work": [(name: "in the cot", subtasks: ["go_to_bed", "claim_bed", "sleep", "leave_bed"])],
                 "be_at_lab": [
-                    (name: "already in the lab", when: [Eq("at", Is(Sym("lab")))], subtasks: []),
+                    (name: "already in the lab", when: [Eq("at_lab", Is(Bool(true)))], subtasks: []),
                     (name: "walk to the lab", subtasks: ["go_to_lab"]),
                 ],
                 "work": [
@@ -59,7 +59,7 @@
             },
             primitive: {
                 // Each has a place to go for the night.
-                "go_home": (effects: [Set("at", Sym("home"))], action: (verb: "go_to", target: Some("$home"))),
+                "go_home": (effects: [Set("at_home", Bool(true)), Set("at_lab", Bool(false))], action: (verb: "go_to", target: Some("$home"))),
                 "go_to_bed": (action: (verb: "go_to", target: Some("$bed"))),
                 "claim_bed": (action: (verb: "claim", target: Some("$bed"))),
                 "sleep": (action: (verb: "sleep", target: Some("$bed"))),
@@ -68,8 +68,8 @@
                 "look_at_orrery": (action: (verb: "use", target: Some("eureka_observatory_orrery_5"))),
                 "walk_to_cot": (action: (verb: "go_to", target: Some("$home"))),
                 "write_it_down": (action: (verb: "use", target: Some("$home"))),
-                "go_to_lab": (effects: [Set("at", Sym("lab"))], action: (verb: "go_to", target: Some("$lab"))),
-                "go_to_lunch": (effects: [Set("at", Sym("lab"))], action: (verb: "go_to", target: Some("lunch"))),
+                "go_to_lab": (effects: [Set("at_lab", Bool(true)), Set("at_home", Bool(false))], action: (verb: "go_to", target: Some("$lab"))),
+                "go_to_lunch": (effects: [Set("at_lab", Bool(true)), Set("at_home", Bool(false))], action: (verb: "go_to", target: Some("lunch"))),
                 "eat": (effects: [Set("ate", Bool(true))], action: (verb: "use", target: Some("lunch"))),
                 "go_to_bench": (action: (verb: "go_to", target: Some("workbench"))),
                 "claim_bench": (
@@ -2084,7 +2084,6 @@
                 "bed_hour": Int(22),
             },
             facts: {
-                "at": Sym("lab"),
                 "experiments": Int(0),
             },
             // Each day starts unfed and with nothing said yet.
@@ -2096,6 +2095,8 @@
                 "eureka_talk": "Coulomba! The coil held at forty amps this morning.",
             },
             observes: {
+                "at_home": AtPlace("nikobolt_night"),
+                "at_lab": AtPlace("coil_lab_floor"),
                 "bench_free": Free("workbench"),
                 "partner_here": Present("npc_science_coulomba"),
             },
@@ -2115,7 +2116,6 @@
                 "bed_hour": Int(22),
             },
             facts: {
-                "at": Sym("lab"),
                 "experiments": Int(0),
             },
             // Each day starts unfed and with nothing said yet.
@@ -2127,6 +2127,8 @@
                 "eureka_talk": "Forty? Then it will hold fifty. After lunch, Nikobolt.",
             },
             observes: {
+                "at_home": AtPlace("coulomba_night"),
+                "at_lab": AtPlace("coil_lab_floor"),
                 "bench_free": Free("workbench"),
                 "partner_here": Present("npc_science_nikobolt"),
             },
@@ -2207,29 +2209,6 @@
         "quine_stage_guitar": Portable(item: "quine_loose_guitar", row: "band_guitar"),
         "quine_stage_bass": Portable(item: "quine_loose_bass", row: "band_bass"),
         "quine_stage_microphone": Portable(item: "quine_loose_microphone", row: "band_vocals"),
-    },
-    seated_rows: {
-        "npc_hobford_bard_mara": "chair_sit_idle",
-        "npc_hobford_bard_roan": "chair_sit_idle",
-        "npc_frontier_pianist": "chair_sit_idle",
-        "npc_frontier_drummer": "chair_sit_idle",
-        "npc_quine_roger_tailor": "chair_sit_idle",
-        "npc_twin_connie_composite": "chair_sit_idle",
-        "npc_hotel_58008_reyes": "chair_sit_idle",
-        "npc_hotel_58008_grandmother": "chair_sit_idle",
-        "npc_hotel_58008_coulomba": "chair_sit_idle",
-        "npc_hotel_58008_echo": "chair_sit_idle",
-        "npc_hotel_58008_tea_keeper": "chair_sit_idle",
-        "npc_hotel_58008_boudic_car": "chair_sit_idle",
-        "npc_hotel_58008_celeste": "chair_sit_idle",
-        "npc_hotel_58008_frida": "chair_sit_idle",
-        "player_robot_v3": "chair_sit_idle",
-        "npc_fantasy_knight": "chair_sit_idle",
-        "npc_hobford_gordon": "chair_sit_idle",
-        "npc_hobford_duckworth": "chair_sit_idle",
-        "npc_hobford_cricket": "chair_sit_idle",
-        "npc_hobford_jean_claude": "chair_sit_idle",
-        "npc_hobford_goose": "chair_sit_idle",
     },
     // The timed tasks: a use (an experiment, a meal) takes a quarter of an
     // hour of the day, a rest an hour, a line a few minutes. The executor

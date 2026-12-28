@@ -268,13 +268,7 @@ impl RecoveryLens {
         // born with. A character that authors its own gravity, air accel or jump
         // is probed as itself, and by its own model.
         body.model = match self.kit.model {
-            Some(ae::MotionModelSpec::AxisSwept(params)) => ae::MotionModel::axis_swept(params),
-            Some(ae::MotionModelSpec::SurfaceMomentum(params)) => {
-                ae::MotionModel::surface_momentum(params)
-            }
-            Some(ae::MotionModelSpec::AdhesiveCrawler(params)) => {
-                ae::MotionModel::adhesive_crawler(params)
-            }
+            Some(spec) => ae::MotionModel::of_spec(spec),
             None => ae::MotionModel::axis_swept(self.kit.movement.axis_swept_params()),
         };
         body.kinematics.canonical_size = self.body_size;
@@ -404,7 +398,7 @@ impl RecoveryLens {
             air_jumps_left: at.air_jumps_left,
         };
         let body = self.scratch(moved);
-        ae::movement::recovery::probe_recovery(&self.world, &body, self.frame, self.probe)
+        self.probe_buttons(&body)
     }
 
     /// A tether from `at`: its move's burst, when that alone gets home;
@@ -421,7 +415,7 @@ impl RecoveryLens {
         at_s: f32,
     ) -> ae::movement::recovery::RecoveryOutlook {
         if speed > 0.0 {
-            let burst = ae::movement::recovery::probe_recovery(&self.world, body, self.frame, self.armed(speed, side, at_s));
+            let burst = self.search(body, self.armed(speed, side, at_s));
             if burst.regained() {
                 return burst;
             }
@@ -484,7 +478,27 @@ impl RecoveryLens {
     }
 
     fn probe_buttons(&self, body: &ae::BodyClusterScratch) -> ae::movement::recovery::RecoveryOutlook {
-        ae::movement::recovery::probe_recovery(&self.world, body, self.frame, self.probe)
+        self.search(body, self.probe)
+    }
+
+    /// `probe`, with the effort that steers toward the nearest support first:
+    /// the lens asks whether support is regained, and that effort is the one
+    /// most likely to say so without the others.
+    fn search(
+        &self,
+        body: &ae::BodyClusterScratch,
+        probe: ae::movement::recovery::RecoveryProbe,
+    ) -> ae::movement::recovery::RecoveryOutlook {
+        let probe = probe.toward(self.homeward(body.kinematics.pos));
+        ae::movement::recovery::probe_recovery(&self.world, body, self.frame, probe)
+    }
+
+    /// The side the nearest support is on, or `0` above or below it.
+    fn homeward(&self, from: ae::Vec2) -> f32 {
+        self.nearest_support(from).map_or(0.0, |support| {
+            let across = (support - from).dot(self.frame.side());
+            if across.abs() < 1.0 { 0.0 } else { across }
+        })
     }
 
     /// Whether THROWING `route` from `at` still regains support: the route's own
@@ -509,18 +523,18 @@ impl RecoveryLens {
         route: ambition_entity_catalog::RecoveryRoute,
     ) -> Option<ae::movement::recovery::RecoveryOutlook> {
         use ambition_entity_catalog::RecoveryRoute;
-        use ae::movement::recovery::{probe_recovery, probe_recovery_with};
+        use ae::movement::recovery::probe_recovery_with;
         Some(match route {
             RecoveryRoute::None => return None,
             RecoveryRoute::Burst { speed, side, at_s } => {
-                probe_recovery(&self.world, body, self.frame, self.armed(speed, side, at_s))
+                self.search(body, self.armed(speed, side, at_s))
             }
             RecoveryRoute::Tether { reach, speed, side, at_s } => self.tethered(at, body, reach, speed, side, at_s),
             RecoveryRoute::ReturnToSupport => self.carried(at, None),
             RecoveryRoute::Wire(wire) => {
                 let catch = (wire.at_s / self.probe.dt).round() as usize;
                 let rate = ae::movement::winch_rate_for(wire.rise, wire.lift_s, wire.release_rise);
-                probe_recovery_with(&self.world, body, self.frame, self.probe, |step, scratch| {
+                probe_recovery_with(&self.world, body, self.frame, self.probe.toward(self.homeward(body.kinematics.pos)), |step, scratch| {
                     if step == catch {
                         ae::catch_the_wire(
                             &mut scratch.model, scratch.kinematics.pos, self.frame, wire.rope_length,

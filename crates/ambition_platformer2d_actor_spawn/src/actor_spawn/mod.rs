@@ -321,7 +321,7 @@ impl EnemyActorSpawnPlan {
 
         let mut motion_model = self.enemy.config.tuning.motion_model(&self.enemy.policy.0);
         if self.ceiling_grip {
-            if let MotionModel::AdhesiveCrawler(crawler) = &mut motion_model {
+            if let Some(crawler) = motion_model.crawler_mut() {
                 crawler.state = CrawlerState::attached(ae::Vec2::Y);
                 self.enemy.surface.surface_normal = ae::Vec2::Y;
                 self.enemy.kin.material = self.enemy.kin.material.turned(std::f64::consts::PI)

@@ -225,7 +225,7 @@ pub(super) fn install(app: &mut App) {
         .add_systems(Update, show_dial_damage.after(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot))
         .add_systems(Update, light_dialed_addresses
             .after(drive_gate_terminal)
-            .before(ambition_platformer2d::render::rendering::gate_portal_visuals::sync_ring_lit_glyphs))
+            .before(ambition_platformer2d::render::rendering::RingGlyphsLit))
         .add_systems(Startup, load_glyph_icons)
         .add_systems(Update,
             (initialize_terminal_surfaces,

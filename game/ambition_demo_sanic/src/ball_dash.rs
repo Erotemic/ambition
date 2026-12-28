@@ -116,11 +116,7 @@ pub fn capture_ball_dash_input(
     for (entity, control, techniques, motion, ground, mut input) in &mut bodies {
         *input = if Some(entity) == controlled {
             let grounded_at_capture = ground.on_ground
-                || matches!(
-                    motion,
-                    ambition_platformer2d::actor::MotionModel::SurfaceMomentum(momentum)
-                        if matches!(momentum.state, ae::SurfaceMotion::Riding { .. })
-                );
+                || motion.riding_surface();
             let crouch_held = control.0.locomotion.y >= tuning.crouch_threshold;
             BallDashInput {
                 crouch_released: input.crouch_held && !crouch_held,
@@ -299,9 +295,9 @@ pub fn tick_ball_dash(
         &mut bodies
     {
         let frame = resolved_frame.basis();
-        let ambition_platformer2d::actor::MotionModel::SurfaceMomentum(m) = &mut *motion else {
+        let Some(m) = motion.momentum_mut() else {
             // A Sanic on the AABB path is a Sanic in a different demo. Nothing
-            // here reaches for `MotionModel::AxisSwept`, on purpose: the verb is
+            // here reaches for `MotionModel::axis`, on purpose: the verb is
             // defined against the momentum kernel's `v_t`, and faking it with a
             // velocity write would produce a dash that ignores slopes.
             continue;
@@ -400,7 +396,7 @@ pub fn tick_rolling(
     let tuning = spin_dash_tuning(&packs);
     let mut composed = ambition_platformer2d::world::collision::ComposedRooms::default();
     for (entity, motion, mut kin, base, rolling, frame, room) in &mut bodies {
-        let ambition_platformer2d::actor::MotionModel::SurfaceMomentum(m) = motion else {
+        let Some(m) = motion.momentum() else {
             continue;
         };
         // Airborne, speed is the world velocity's magnitude; riding, it is |v_t|.

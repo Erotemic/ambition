@@ -173,18 +173,12 @@ const RING_PIECES: usize = 240;
 /// cover comes over it: they are parts of one open place.
 fn hold_the_picture_at_a_sky(app: &mut App) {
     use ambition_render::rendering::room_transition_cover::{RoomTransitionStyle, RoomTransitionStyles};
-    let mut styles = app.world_mut().get_resource_or_init::<RoomTransitionStyles>();
-    let before = styles.resolver.take();
-    *styles = std::mem::take(&mut *styles).with_resolver(move |change| {
-        let sky = Planet::with_sky(change.source_room).or_else(|| Planet::with_sky(change.target_room));
-        match sky {
-            Some(planet) => {
-                let [r, g, b] = LOOKS[planet.index()].cloud;
-                Some(RoomTransitionStyle::hold(Color::linear_rgb(r, g, b), 120))
-            }
-            None => before.as_ref().and_then(|resolve| resolve(change)),
-        }
-    });
+    use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
+    app.declare_rules(RulesScope::UntaggedRooms, RoomTransitionStyles::new(|change| {
+        let planet = Planet::with_sky(change.source_room).or_else(|| Planet::with_sky(change.target_room))?;
+        let [r, g, b] = LOOKS[planet.index()].cloud;
+        Some(RoomTransitionStyle::hold(Color::linear_rgb(r, g, b), 120))
+    }));
 }
 
 /// The cloud between the ground of `planet` and its sky (linear light).

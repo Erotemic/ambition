@@ -307,10 +307,7 @@ pub(crate) fn draw_body_debug(
     // Ledge grab / climb debug (anchor + climb target are policy-private
     // internals — a dev overlay is allowed to look).
     if developer_tools.show_combat_preview {
-        let axis_ledge = match motion_model {
-            ae::MotionModel::AxisSwept(axis) => axis.state.ledge_grab.as_ref(),
-            _ => None,
-        };
+        let axis_ledge = motion_model.axis().and_then(|axis| axis.state.ledge_grab.as_ref());
         if let Some(ledge) = axis_ledge {
             let anchor_box = ae::Aabb::new(ledge.contact.anchor, ae::Vec2::splat(5.0));
             let target_box = ae::Aabb::new(ledge.contact.climb_target, size * 0.35);

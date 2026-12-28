@@ -222,7 +222,7 @@ pub(super) fn resolve(
     mut tools: ResMut<DeveloperTools>,
     primary: PrimaryLiveRoomSpec,
     settings: Option<Res<UserSettings>>,
-    ease_tuning: Option<Res<CameraEaseTuning>>,
+    ease_looks: Option<Res<ambition_platformer2d::world::scoped_rules::DeclaredRules<CameraEaseTuning>>>,
     players: Query<&ae::BodyKinematics, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
 ) {
     if !tools.room_editor_visible || !editor.camera.on {
@@ -237,7 +237,7 @@ pub(super) fn resolve(
         viewport_px: ae::Vec2::new(screen.size.x / screen.per_pixel.x, screen.size.y / screen.per_pixel.y),
         aspect_policy: settings.video.camera_aspect,
         framing: settings.video.camera_framing,
-        ease_tuning: ease_tuning.map_or_else(Default::default, |tuning| *tuning),
+        ease_tuning: ambition_platformer2d::world::game_look::look_of_mode(ease_looks.as_deref(), spec.metadata.mode.as_deref()),
         reference_frame: spec.metadata.view_frame.unwrap_or(ae::CameraReferenceFrame::WorldFixed),
         subject_down: None,
     });
@@ -401,10 +401,6 @@ pub(super) fn draw(editor: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
 }
 
 pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
-    if editor.palette.as_ref().is_some_and(|palette| palette["several_levels"] == true) {
-        ui.colored_label(ui.visuals().warn_fg_color, "This room is made of several LDtk levels, and the editor cannot save it. Edit its zones in LDtk.");
-        return;
-    }
     let known: Option<Vec<String>> = editor.palette.as_ref().and_then(|palette| palette["zone_fields"].as_array())
         .map(|names| names.iter().filter_map(|name| name.as_str().map(str::to_owned)).collect());
     let missing = |names: &[&str]| -> Option<String> {

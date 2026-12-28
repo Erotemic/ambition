@@ -73,7 +73,7 @@ impl CapabilityComposition for Capability {
                 .disable::<ambition_platformer2d_items::costumes::CostumesPlugin>(),
             // Not a unit of the engine group (not in `Capability::REMOVABLE`):
             // a game crate installs it, so the group has nothing to leave out.
-            Capability::FighterSpecials => group,
+            Capability::MoveEffects => group,
             // A host of several games leaves portals out when none of its
             // games uses them. Not in `Capability::REMOVABLE`: without the
             // `portal` cargo feature the group has no portal plugin, so a
@@ -125,7 +125,7 @@ impl CapabilityComposition for Capability {
                     || app.is_plugin_added::<ambition_platformer2d_items::costumes::CostumesPlugin>()
             }
             // The engine group never installs it (see `omit`).
-            Capability::FighterSpecials => false,
+            Capability::MoveEffects => false,
             Capability::Portals => {
                 #[cfg(feature = "portal")]
                 return app.is_plugin_added::<crate::portal_schedule::PortalSchedulePlugin>();

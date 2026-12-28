@@ -46,7 +46,9 @@ impl Plugin for SessionRoomVisualsPlugin {
         app.init_resource::<PhysicsSandboxSettings>();
         app.add_systems(
             Update,
-            crate::rendering::present_live_room_visuals.in_set(SessionScopeSet::Presentation),
+            crate::rendering::present_live_room_visuals
+                .in_set(SessionScopeSet::Presentation)
+                .in_set(crate::rendering::RoomVisualsPresented),
         );
         app.add_systems(
             Update,
@@ -69,6 +71,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                     crate::rendering::gate_portal_visuals::sync_portal_sprite_animation,
                     crate::rendering::gate_portal_visuals::sync_portal_ring_animation,
                     crate::rendering::gate_portal_visuals::sync_ring_lit_glyphs
+                        .in_set(crate::rendering::RingGlyphsLit)
                         .after(crate::rendering::gate_portal_visuals::sync_portal_ring_animation),
                     crate::rendering::gate_portal_visuals::sync_wormhole_destination_hue,
                 )
@@ -111,7 +114,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .run_if(crate::rendering::session_presentation_is_ready),
         );
         // The composition that spawns blocks also applies authored per-block art overrides.
-        app.add_systems(Update, crate::rendering::apply_entity_art);
+        app.add_systems(Update, crate::rendering::apply_entity_art.in_set(crate::rendering::EntityArtApplied));
         // After it, so a tile a game names is sized in the frame it is bound.
         app.add_systems(
             Update,
@@ -119,6 +122,7 @@ impl Plugin for SessionRoomVisualsPlugin {
         );
         app.init_resource::<crate::rendering::terrain_skin::TerrainDecorDensity>();
         app.register_type::<crate::rendering::terrain_skin::TerrainDecorDensity>();
+        app.add_plugins(crate::rendering::painted_tiles::PaintedTilesPlugin);
         // The skin of the room's theme goes on its blocks, after a block with art of its own has
         // said so.
         app.add_systems(
@@ -181,8 +185,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
         );
         // The shadow of each body on the ground under it, at the place the body is drawn this
-        // frame. Only in the rooms of a game that asked for it.
-        app.init_resource::<crate::rendering::ground_shadows::GroundShadowRooms>();
+        // frame. Only in the rooms of a game whose look has them.
         app.add_systems(
             Update,
             crate::rendering::ground_shadows::sync_ground_shadows
@@ -190,11 +193,11 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(ambition_sim_view::PresentedPoseSet),
         );
         // The light of the time of day, over the camera's view (a game that
-        // inserts no `DaylightStyle` has none).
+        // states no `DaylightStyle` for its rooms has none).
         app.add_systems(
             Update,
             crate::rendering::daylight::light_the_world
-                .run_if(resource_exists::<crate::rendering::daylight::DaylightStyle>
+                .run_if(resource_exists::<ambition_platformer2d_world::scoped_rules::DeclaredRules<crate::rendering::daylight::DaylightStyle>>
                     .or_else(any_with_component::<crate::rendering::daylight::DaylightVeil>))
                 .after(crate::rendering::ViewCameraSet),
         );
@@ -240,7 +243,7 @@ impl Plugin for SessionRoomVisualsPlugin {
             Update,
             crate::rendering::area_card::show_area_card
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
-                .run_if(resource_exists::<crate::rendering::area_card::AreaCards>),
+                .run_if(resource_exists::<ambition_platformer2d_world::scoped_rules::DeclaredRules<crate::rendering::area_card::AreaCards>>),
         );
         // A boss's slow-motion finish: the picture drained but the boss, and
         // cinema bars (`ambition_boss_encounter::finish`).
@@ -319,6 +322,7 @@ impl Plugin for PlatformerPresentationPlugin {
         app.add_plugins((
             PresentationVisualAnimationPlugin,
             PlayerVisualSchedulePlugin,
+            crate::cutscene::CutsceneUiPlugin,
         ));
     }
 }

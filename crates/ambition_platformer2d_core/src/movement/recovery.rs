@@ -15,7 +15,7 @@ use crate::abilities::{AbilityGrant, AbilitySet};
 use crate::body_clusters::BodyClusterScratch;
 use crate::movement::kernel::{step_motion, MotionStepContext};
 use crate::movement::{
-    ActionEdges, Edge, InputState, MotionModel, MotionModelSpec, MovementAction, ResetCause,
+    ActionEdges, Edge, InputState, MotionModel, MovementAction, ResetCause,
 };
 use crate::{LocalAxes, MotionFrame, World};
 
@@ -31,6 +31,10 @@ pub struct RecoveryProbe {
     /// not a property of the kernel: a heuristic, and the cheapest one, so a
     /// negative under it is a much weaker claim than it looks.
     pub policy: RecoveryPolicy,
+    /// The effort to run first. The others follow in order and wrap around.
+    /// It changes what a search costs and which effort a positive names, not
+    /// whether the search finds support. See [`Self::toward`].
+    pub first_effort: usize,
 }
 
 impl RecoveryProbe {
@@ -44,7 +48,16 @@ impl RecoveryProbe {
             steps: (seconds / dt.max(f32::EPSILON)).ceil().max(0.0) as usize,
             dt,
             policy: RecoveryPolicy::DRIFT_AND_JUMP,
+            first_effort: 0,
         }
+    }
+
+    /// Try the effort that steers toward `side` first: `< 0` and `> 0` are the
+    /// body-local sides, `0` is no steering.
+    pub fn toward(mut self, side: f32) -> Self {
+        let sign = if side == 0.0 { 0.0 } else { side.signum() };
+        self.first_effort = DRIFT_SIDES.iter().position(|tried| *tried == sign).unwrap_or(0);
+        self
     }
 
     /// Search the same horizon with different buttons.
@@ -60,6 +73,7 @@ impl Default for RecoveryProbe {
             steps: Self::DEFAULT_STEPS,
             dt: 1.0 / 60.0,
             policy: RecoveryPolicy::DRIFT_AND_JUMP,
+            first_effort: 0,
         }
     }
 }
@@ -309,7 +323,8 @@ pub fn probe_recovery_with(
 ) -> RecoveryOutlook {
     let mut every_effort_was_reset = true;
     let mut cause = None;
-    for effort in 0..probe.policy.efforts {
+    let efforts = probe.policy.efforts;
+    for effort in (0..efforts).map(|turn| (probe.first_effort + turn) % efforts) {
         match run_effort(world, body, frame, probe, effort, &timeline) {
             EffortOutcome::Regained(steps) => return RecoveryOutlook::Regained { steps, effort },
             EffortOutcome::Reset(reset) => cause = cause.or(Some(reset)),
@@ -495,10 +510,7 @@ fn grant_and_top_up(body: &mut BodyClusterScratch, granted: AbilitySet, authored
 /// has no such thing — a surface-momentum rider and an adhesive crawler do not
 /// jump in the air, and answering with the engine default would invent a verb.
 fn authored_air_jumps(model: &MotionModel) -> u8 {
-    match model.spec() {
-        MotionModelSpec::AxisSwept(params) => params.locomotion.air_jumps,
-        MotionModelSpec::SurfaceMomentum(_) | MotionModelSpec::AdhesiveCrawler(_) => 0,
-    }
+    model.air_jumps()
 }
 
 #[cfg(test)]

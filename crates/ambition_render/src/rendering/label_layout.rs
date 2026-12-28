@@ -22,6 +22,7 @@
 
 use ambition_platformer2d_core as ae;
 use ambition_sim_view::ControlledBodiesView;
+use ambition_platformer2d_world::game_look::{LabelLook, LabelSpacing, Look};
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 use bevy::text::{TextBounds, TextLayoutInfo};
@@ -206,48 +207,6 @@ impl super::per_view::FollowsEachView for WorldLabel {
     }
 }
 
-/// Tunables for the placement pass.
-#[derive(Resource, Clone, Debug)]
-pub struct WorldLabelLayoutSettings {
-    /// When disabled, labels keep their anchors and their owner opacity.
-    /// Room bounds still apply.
-    pub enabled: bool,
-    /// Empty space required between two labels' boxes, world px.
-    pub padding_px: f32,
-    /// Maximum vertical distance from the anchor, in world pixels.
-    /// The pass hides the label if there is no space in this range.
-    pub max_displacement_px: f32,
-    /// Opacity multiplier for a label that overlaps a driven body. Low enough
-    /// that the body shows through, high enough that the label stays legible.
-    pub occluded_opacity: f32,
-    /// Seconds for an opacity change to reach ~63% of its new target. Zero
-    /// makes every change a hard cut.
-    pub opacity_ease_secs: f32,
-    /// How much of a driven body's box area a label must cover before it
-    /// yields. Stops a one-pixel graze from dimming a whole sign.
-    pub min_body_coverage: f32,
-    /// Fallback advance width per character, as a fraction of font size. Used
-    /// only until Bevy's text pipeline measures the label.
-    pub fallback_advance_ratio: f32,
-    /// Fallback line height as a fraction of font size, same caveat.
-    pub fallback_line_ratio: f32,
-}
-
-impl Default for WorldLabelLayoutSettings {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            padding_px: 3.0,
-            max_displacement_px: 96.0,
-            occluded_opacity: 0.3,
-            opacity_ease_secs: 0.09,
-            min_body_coverage: 0.05,
-            fallback_advance_ratio: 0.5,
-            fallback_line_ratio: 1.25,
-        }
-    }
-}
-
 /// System set for the placement pass. It must run after every family has
 /// published its anchor for the frame.
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
@@ -258,6 +217,11 @@ pub struct WorldLabelLayoutSet;
 /// system that changes a label's look for every view runs between the two.
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct WorldLabelCopySet;
+
+/// The second part of [`WorldLabelLayoutSet`]: each label gets its place and its
+/// opacity. A label's colour is final before it.
+#[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct WorldLabelPlacementSet;
 
 /// An axis-aligned box in Bevy world space, centred on `center`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -335,7 +299,7 @@ fn bounded_anchor(anchor: Vec2, size: Vec2, bounds: Option<Rect>) -> Vec2 {
 pub(crate) fn resolve_label_layout(
     labels: &mut [LabelPlacement],
     subjects: &[LabelBox],
-    settings: &WorldLabelLayoutSettings,
+    settings: &LabelLook,
 ) {
     labels.sort_by(|a, b| {
         a.family
@@ -440,7 +404,7 @@ pub(crate) fn label_size(
     measured: Option<Vec2>,
     text: &str,
     font_size: f32,
-    settings: &WorldLabelLayoutSettings,
+    settings: &LabelLook,
 ) -> Vec2 {
     if let Some(size) = measured {
         if size.x > 0.0 && size.y > 0.0 {
@@ -556,7 +520,7 @@ pub fn layout_world_labels(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
         ambition_platformer2d_core::RoomGeometry,
     >,
-    settings: Res<WorldLabelLayoutSettings>,
+    look: Look<LabelLook>,
     time: Res<Time>,
     // A draw system draws every view. `PresentedViewState` resolves the one
     // view a single main camera shows and refuses when there are several.
@@ -584,27 +548,6 @@ pub fn layout_world_labels(
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
 ) {
-    let ease = ease_fraction(settings.opacity_ease_secs, time.delta_secs());
-    if !settings.enabled {
-        for (mut label, text, font, layout, mut transform, mut visibility, mut text_color, style, ..) in
-            &mut labels
-        {
-            let mut translation = label.anchor;
-            if label.bounds.is_some() {
-                let size = label_size(layout.map(|layout| layout.size), text.as_str(), label_font_px(font), &settings);
-                translation = bounded_anchor(label.anchor.truncate(), size, label.bounds).extend(label.anchor.z);
-            }
-            if transform.translation != translation {
-                transform.translation = translation;
-            }
-            let opacity = label.owner_opacity;
-            label.rendered_opacity = opacity;
-            visibility.set_if_neq(visibility_for(opacity));
-            text_color.set_if_neq(TextColor(with_opacity(style.unwrap_or(&label.style).text, opacity)));
-        }
-        return;
-    }
-
     // No views: nobody to lay out text for. A composed host spawns the view
     // at plugin build time, so this means no observation seam.
     if views.is_empty() {
@@ -634,6 +577,28 @@ pub fn layout_world_labels(
         else {
             continue;
         };
+        let settings = look.of_room(room);
+        if settings.spacing == LabelSpacing::AsAuthored {
+            for (mut label, text, font, layout, mut transform, mut visibility, mut text_color, style, key, stamp) in &mut labels {
+                if on_hand.drawn_for(key.copied()) != Some(view_entity) || is_elsewhere(stamp, room) {
+                    continue;
+                }
+                let mut translation = label.anchor;
+                if label.bounds.is_some() {
+                    let size = label_size(layout.map(|layout| layout.size), text.as_str(), label_font_px(font), &settings);
+                    translation = bounded_anchor(label.anchor.truncate(), size, label.bounds).extend(label.anchor.z);
+                }
+                if transform.translation != translation {
+                    transform.translation = translation;
+                }
+                let opacity = label.owner_opacity;
+                label.rendered_opacity = opacity;
+                visibility.set_if_neq(visibility_for(opacity));
+                text_color.set_if_neq(TextColor(with_opacity(style.unwrap_or(&label.style).text, opacity)));
+            }
+            continue;
+        }
+        let ease = ease_fraction(settings.opacity_ease_secs, time.delta_secs());
         let zoom = resolved.and_then(|resolved| resolved.frame()).map_or(1.0, |frame| {
             // A match closes its base view and not its zoom, so measure the
             // view that they make together, in shipped default views.
@@ -906,8 +871,9 @@ fn sync_world_label_outlines(
     }
 }
 
+/// The placement pass is in this app: a composition without it draws no label.
 #[derive(Resource)]
-struct WorldLabelLayoutInstalled;
+pub struct WorldLabelLayoutInstalled;
 
 /// The generic world-label capability: the settings, the placement pass, and
 /// the typeface pass. Anything that spawns a [`WorldLabel`] needs this plugin,
@@ -949,7 +915,7 @@ impl Plugin for WorldLabelLayoutPlugin {
         // re-keys roots through `Commands`; the placement pass then selects
         // labels by that key. Without the flush, copies place one frame late and a
         // re-keyed root spends a frame in a dead view.
-        app.init_resource::<WorldLabelLayoutSettings>().add_systems(
+        app.add_systems(
             Update,
             (
                 (
@@ -963,7 +929,7 @@ impl Plugin for WorldLabelLayoutPlugin {
                     // the frame it appears; before placement, which measures
                     // the text.
                     super::control_legend::write_control_legends,
-                    layout_world_labels,
+                    layout_world_labels.in_set(WorldLabelPlacementSet),
                     sync_world_label_outlines,
                     // After the pass writes the sign's colour (its fade).
                     super::control_legend::place_legend_glyphs,
@@ -1082,8 +1048,8 @@ mod tests {
         assert_eq!(app.world().get::<TextFont>(outline), Some(font));
     }
 
-    fn settings() -> WorldLabelLayoutSettings {
-        WorldLabelLayoutSettings {
+    fn settings() -> LabelLook {
+        LabelLook {
             padding_px: 0.0,
             max_displacement_px: 30.0,
             ..Default::default()
@@ -1199,7 +1165,7 @@ mod tests {
 
     #[test]
     fn a_label_that_cannot_be_placed_is_hidden_rather_than_stacked() {
-        let cfg = WorldLabelLayoutSettings {
+        let cfg = LabelLook {
             max_displacement_px: 0.0,
             ..settings()
         };
@@ -1382,8 +1348,14 @@ mod tests {
         const TARGET_BELOW: ae::Vec2 = ae::Vec2::new(400.0, 1300.0);
         const TARGET_ABOVE: ae::Vec2 = ae::Vec2::new(400.0, -700.0);
 
-        fn settings() -> WorldLabelLayoutSettings {
-            WorldLabelLayoutSettings {
+        fn stated(look: LabelLook) -> ambition_platformer2d_world::scoped_rules::DeclaredRules<LabelLook> {
+            let mut looks = ambition_platformer2d_world::scoped_rules::DeclaredRules::default();
+            looks.declare(ambition_platformer2d_world::scoped_rules::RulesScope::EveryRoom, look);
+            looks
+        }
+
+        fn settings() -> LabelLook {
+            LabelLook {
                 padding_px: 0.0,
                 // Room for several lifts of a 15px label, so no test depends on the
                 // budget running out.
@@ -1432,7 +1404,7 @@ mod tests {
                 &mut world,
                 room(),
             );
-            world.insert_resource(settings());
+            world.insert_resource(stated(settings()));
             world.init_resource::<Time>();
 
             let first = spawn_view(&mut world, 0, first_target);
@@ -1518,7 +1490,7 @@ mod tests {
                 tall,
                 ae::RoomGeometry(ae::World::new("tall", ae::Vec2::new(800.0, 4000.0), ae::Vec2::new(50.0, 50.0), Vec::new())),
             );
-            world.insert_resource(settings());
+            world.insert_resource(stated(settings()));
             world.init_resource::<Time>();
             let views = [(0, LiveRoomInstance::ACTIVATION, 300.0), (1, tall, 2000.0)].map(|(id, room, middle)| {
                 let view = spawn_view(&mut world, id, TARGET_BELOW);
@@ -1564,7 +1536,7 @@ mod tests {
             insert_live_room_component(&mut world, room());
             let guest = LiveRoomInstance::ACTIVATION.next();
             spawn_live_room(&mut world, guest, room());
-            world.insert_resource(settings());
+            world.insert_resource(stated(settings()));
             world.init_resource::<Time>();
             let view = spawn_view(&mut world, 0, TARGET_BELOW);
             world.entity_mut(view).insert(ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot(Some(
@@ -1590,7 +1562,7 @@ mod tests {
             use ambition_sim_view::camera_snapshot::{ResolvedCameraFrame, ResolvedCameraSnapshot};
             let mut world = World::new();
             ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(&mut world, room());
-            world.insert_resource(settings());
+            world.insert_resource(stated(settings()));
             world.init_resource::<Time>();
             let view = spawn_view(&mut world, 0, TARGET_BELOW);
             let frame = ResolvedCameraFrame {
@@ -1637,7 +1609,7 @@ mod tests {
                 &mut world,
                 room(),
             );
-            world.insert_resource(settings());
+            world.insert_resource(stated(settings()));
             world.init_resource::<Time>();
 
             let view = spawn_view(&mut world, 0, TARGET_BELOW);

@@ -1,6 +1,11 @@
 # Agent 2: story spine
 
-**In hand:** items 8 (step 4) and 9 (toothbrush session, sub-agent, 2026-12-27). Item 6 needs a person: watch and hear the recorded run.
+**In hand:** items 8 and 9 (toothbrush session, sub-agent, 2026-12-28): the dialogue box beside the buttons, and
+sleep rows for the townspeople. The session takes nothing after them: the usage is held low for a time.
+
+**Order:** 9, 8, then the people who must watch: 6 and 7.
+
+Item 6 needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.
@@ -19,11 +24,10 @@ keep their cursors. A milestone is a declared fact that they share.
    watches and hears it, and judges its feel. The film is not in git; make it with
    `scripts/dev/act_zero_walk.sh`.
 7. **[A character that leads you keeps your pace](../engine/leading-the-player.md).** Built. Left: play or film three walks and judge the numbers.
-8. **[Let any player sit on any chair or couch](../engine/sit-on-any-seat.md).** (Jon, 2026-12-27.) Steps 1 to 3 are done. Open:
-   more bodies that can sit (step 4), and the move into the engine (step 5).
-9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) An overheard talk draws text and
-   never touches the bodies. Step 1 (Mara Town's placements) and step 2 (draw the `talk` row) are small and show at once.
-   The default must be right for each posture (standing, seated, lying), with a warning where the art is missing and an override.
+8. **[Let any player sit on any chair or couch](../engine/sit-on-any-seat.md).** (Jon, 2026-12-27.) Built. Open: the skirts of the two dwarfs and the kimono, and the
+   main cast, who have a rig of their own.
+9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) Built, cutscenes too. Open: optional talk rows for seated
+   and lying people.
 
 ## Acceptance
 

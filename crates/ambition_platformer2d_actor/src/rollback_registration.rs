@@ -182,11 +182,22 @@ where
         "actor.posed",
         |posed| posed.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::furniture::FurnitureUse>(
+        OWNER,
+        "actor.furniture_use",
+        |seat| seat.probe(),
+    );
     // A body whose placement says how it starts, until its first tick.
     registrar.rollback_component_clone_probed::<ambition_platformer2d_world::placements::BodyStart>(
         OWNER,
         "actor.body_start",
         |start| start.probe(),
+    );
+    // The voice of a platform: where it is, and whether it answers now.
+    registrar.rollback_component_clone_probed::<ambition_platformer2d_world::placements::VoiceOf>(
+        OWNER,
+        "actor.voice_of",
+        |voice| voice.probe(),
     );
     // A scene's draw or throw: what it does at its beat, its clock, and
     // whether the beat has happened.
@@ -220,6 +231,26 @@ where
         OWNER,
         "derived.voice_held",
         "derived from the gatherings and the chairs each tick, before the ambient bark reads it",
+    );
+    registrar.declare_rollback_derived_component::<crate::body::attention::Attention>(
+        OWNER,
+        "derived.attention",
+        "whom a body attends to: made each tick from the claims of the talks",
+    );
+    registrar.declare_rollback_derived_component::<crate::body::attention::Stance>(
+        OWNER,
+        "derived.stance",
+        "derived from the furniture and the task of a body each tick, before attention reads it",
+    );
+    registrar.rollback_component_clone_probed::<crate::body::attention::TurnedAside>(
+        OWNER,
+        "actor.turned_aside",
+        |turned| turned.probe(),
+    );
+    registrar.rollback_component_clone_probed::<crate::body::attention::FacedByScript>(
+        OWNER,
+        "actor.faced_by_script",
+        |_| 1,
     );
     // The harm residents saw, which the rally reads for a resident's own foe.
     registrar.rollback_resource_clone_checksum::<crate::body::witnesses::ResidentWitnesses>(
@@ -272,6 +303,16 @@ where
         OWNER,
         "derived.seat_offers",
         "rebuilt each tick from the chairs and the seats in reach, just before the Interact selection reads it",
+    );
+    registrar.declare_rollback_derived_resource::<crate::body::furniture::ListedSeats>(
+        OWNER,
+        "derived.listed_seats",
+        "the authored tables, and the seats that the lives claim: written each tick before a seat is offered or taken",
+    );
+    registrar.declare_rollback_derived_resource::<crate::body::furniture::TaskStances>(
+        OWNER,
+        "derived.task_stances",
+        "filled by the routines and emptied by `state_stances` in the same tick",
     );
     registrar.declare_rollback_derived_resource::<ambition_platformer2d_interaction::AwaitedTalks>(
         OWNER,

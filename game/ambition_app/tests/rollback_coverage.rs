@@ -1159,12 +1159,16 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the authored overheard conversations (`assets/data/overheard.ron`), loaded once at app build and never written.",
     ),
     (
-        "ambition_content::overheard::OverheardPlayback",
-        "which overheard conversation is playing and how far it has got: presentation, played in Update from where the player stands and shown as `OverheardView`. The simulation never reads it; after a rewind the next frame picks up from the restored positions.",
+        "ambition_platformer2d_actor::body::attention::AttentionClaims",
+        "whom each talk wants each body to look at, on this tick: every source fills it and `turn_to_attention` empties it in the same `WorldPrep`, so it is empty at each snapshot.",
+    ),
+    (
+        "ambition_sim_view::talking::TalkingBodies",
+        "which bodies are drawn with their mouth moving, on this machine's clock: presentation, filled in Update from the text that types out. The simulation never reads it.",
     ),
     (
         "ambition_content::overheard::OverheardView",
-        "the overheard line the dialogue box shows, derived in Update from `OverheardPlayback`: presentation that takes no input and that the simulation never reads.",
+        "the overheard line the dialogue box shows, derived in Update from `RoomTalks` (registered): presentation that takes no input and that the simulation never reads.",
     ),
     (
         "ambition_platformer2d_shared_tangle::lifecycle::scene_presentation::ScenePresentation",
@@ -1416,6 +1420,18 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_extension_host::exec::InstalledPortCodecs",
         "composition data: the installed observation projections and request decoders, frozen at admission",
+    ),
+    (
+        "ambition_extension_host::admission::PortNames",
+        "composition data: the names authors write for the ports, read only for the text of a refusal; written at build only",
+    ),
+    (
+        "ambition_extension_host::tables::ScriptTables",
+        "content: the rows that modules read, stated at build and again by a reload's publication in the PreUpdate MechanicalEditSet chain (before RunGgrsSystems); never written by the simulation",
+    ),
+    (
+        "ambition_extension_host::ask::ConditionLines",
+        "composition data: three functions that prepare and answer a condition line, installed at build only; each answer is read from the world on the tick that asks",
     ),
     (
         "ambition_extension_host::exec::ScopePace",

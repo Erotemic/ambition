@@ -99,6 +99,9 @@ fn count_and_emit(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 fn entry(key: &'static str, after: Vec<&'static str>) -> EntryDescriptor {
     EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         key: key.into(),
         phase: PHASE,
         trigger: TriggerBinding {
@@ -244,15 +247,137 @@ fn a_port_the_composition_did_not_install_refuses_the_module() {
             port: Emit::KEY,
             role: PortRole::Request,
             phase: PHASE,
+            offered: vec![],
         }]
     );
 }
 
+/// A refusal names the port as the author writes it and says what to do: the
+/// phases that have it, the list it belongs in, or that nothing offers it.
 #[test]
-fn a_port_installed_in_another_phase_does_not_count() {
-    let mut offers = offers();
-    offers[2].phase = Phase::new("later");
-    assert!(admit(API_VERSION, &offers, &[DeclaredModule::from(module(vec![entry("a", vec![])]))]).is_err());
+fn a_refused_port_says_where_it_is_offered() {
+    let refused = |offers: &[PortOffer], mut entry: EntryDescriptor, reads: bool| {
+        if reads {
+            entry.requests.retain(|key| *key != Emit::KEY);
+            entry.reads.push(Emit::KEY);
+        }
+        let names = PortNames([(Emit::KEY, "emit".to_owned())].into());
+        let refusals = admit(API_VERSION, offers, &[DeclaredModule::from(module(vec![entry]))]).unwrap_err();
+        refusals.iter().map(|refusal| refusal.text(&names)).collect::<Vec<_>>().join("\n")
+    };
+    let a = || entry("a", vec![]);
+    let mut elsewhere = offers();
+    let emit = elsewhere.iter_mut().find(|offer| offer.key == Emit::KEY).unwrap();
+    emit.phase = Phase::new("later");
+    assert_eq!(
+        refused(&elsewhere, a(), false),
+        format!("test::counter/a: `emit` is not offered in `{}`. It is offered in `later`.", PHASE.0)
+    );
+    assert_eq!(
+        refused(&offers(), a(), true),
+        "test::counter/a: `emit` is a request. Put it in `requests`, not in `reads`."
+    );
+    let mut without = offers();
+    without.retain(|offer| offer.key != Emit::KEY);
+    assert!(refused(&without, a(), false).starts_with("test::counter/a: no part of this game offers `emit`."));
+}
+
+#[derive(Resource, Default)]
+struct AnswerCalls(std::sync::atomic::AtomicU32);
+
+/// A vocabulary of three lines. `mine` is about the subject.
+fn condition_lines() -> ConditionLines {
+    ConditionLines {
+        prepare: |_, line| match line {
+            "yes" | "unknown" | "mine" => {
+                Ok(PreparedLine { question: Arc::new(line.to_owned()), of_subject: line == "mine" })
+            }
+            other => Err(format!("{other:?} is not a line")),
+        },
+        room_of: |_, _| Some(1),
+        answer: |world, line, subject, _| {
+            world.resource::<AnswerCalls>().0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            match line.question.downcast_ref::<String>().unwrap().as_str() {
+                "yes" => Some(true),
+                "mine" => Some(world.get::<Poked>(subject).unwrap().0 == 1),
+                _ => None,
+            }
+        },
+    }
+}
+
+fn asks(mut entry: EntryDescriptor, asks: &[(&'static str, &'static str)]) -> EntryDescriptor {
+    fn run(inv: &mut Invocation<'_>) -> Result<(), Fault> {
+        let as_number = |answer| match answer {
+            Some(true) => 1,
+            Some(false) => 0,
+            None => 9,
+        };
+        let seen = as_number(inv.ask("sure")?) * 100 + as_number(inv.ask("nobody")?) * 10 + as_number(inv.ask("own")?);
+        assert!(matches!(inv.ask("absent"), Err(Fault::UndeclaredAsk(_))));
+        let poke = *inv.trigger::<Poke>()?;
+        inv.submit::<Emit>((poke, seen, 0.0))
+    }
+    entry.asks = asks.iter().map(|(name, line)| ambition_extension_sdk::AskSpec::new(*name, *line)).collect();
+    entry.run = EntryCode::Native(run);
+    entry
+}
+
+const CONDITIONS: &[(&str, &str)] = &[("sure", "yes"), ("nobody", "unknown"), ("own", "mine")];
+
+/// Linked and loaded code read the same answers. A line about the room is
+/// answered one time for all entries and bodies; `mine` one time for each body.
+#[test]
+fn an_entry_reads_the_answers_to_its_conditions() {
+    for portable in [false, true] {
+        let mut app = App::new();
+        app.init_schedule(Sim);
+        app.add_plugins(ExtensionHostPlugin::new(Sim))
+            .init_resource::<Lowered>()
+            .init_resource::<SimTick>()
+            .init_resource::<ambition_time::WorldTime>()
+            .init_resource::<AnswerCalls>()
+            .insert_resource(condition_lines())
+            .install_extension_trigger::<Poke, _>(PHASE, "test", collect_pokes)
+            .install_extension_observation::<Height>(PHASE, "test", height_of)
+            .install_extension_request::<Emit, _>(PHASE, "test", lower_emits);
+        let declared = module(vec![asks(entry("a", vec![]), CONDITIONS), asks(entry("b", vec![]), CONDITIONS)]);
+        if portable {
+            let (backend, modules) = loaded(vec![declared]);
+            app.add_loaded_extension_modules("asks.wasm", backend, modules, false);
+        } else {
+            app.add_extension_module(declared);
+        }
+        app.finish();
+        app.world_mut().spawn((Poked(1), Tall(2.0)));
+        app.world_mut().spawn((Poked(2), Tall(2.0)));
+        step(&mut app);
+        assert_eq!(app.world().resource::<ExtensionFaults>().total, 0, "{:?}", app.world().resource::<ExtensionFaults>().recent);
+        let mut seen: Vec<_> = app.world().resource::<Lowered>().0.iter().map(|(_, _, (poke, seen, _))| (*poke, *seen)).collect();
+        seen.sort_unstable();
+        assert_eq!(seen, [(1, 191), (1, 191), (2, 190), (2, 190)]);
+        assert_eq!(app.world().resource::<AnswerCalls>().0.load(std::sync::atomic::Ordering::Relaxed), 4);
+    }
+}
+
+#[test]
+fn a_condition_that_cannot_be_asked_refuses_the_module() {
+    let refused = |lines: Option<ConditionLines>, conditions: &[(&'static str, &'static str)]| {
+        let mut world = World::new();
+        if let Some(lines) = lines {
+            world.insert_resource(lines);
+        }
+        let mut admitted =
+            admit(API_VERSION, &offers(), &[module(vec![asks(entry("a", vec![]), conditions)]).into()]).unwrap();
+        let refusals = crate::ask::prepare(&world, &mut admitted).unwrap_err();
+        refusals.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n")
+    };
+    assert_eq!(
+        refused(Some(condition_lines()), &[("sure", "yes"), ("open", "yse")]),
+        "test::counter/a: the condition `open` cannot be asked: \"yse\" is not a line"
+    );
+    assert!(refused(Some(condition_lines()), &[("a", "yes"), ("a", "mine")]).contains("have this name"));
+    assert!(refused(None, &[("sure", "yes")]).contains("this game answers no conditions"));
 }
 
 #[test]
@@ -615,6 +740,9 @@ fn each_phase_lowers_only_the_requests_its_own_invocations_submitted() {
     }
     let entry_in = |key: &'static str, phase: Phase| EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         key: key.into(),
         phase,
         trigger: TriggerBinding {
@@ -772,13 +900,17 @@ fn a_hand_driven_app_is_admitted_on_its_first_tick_and_a_second_finish_is_harmle
     assert_eq!(app.world().resource::<Lowered>().0.len(), 2);
 }
 
-/// The guest half of `ambition-ext-3`, run in this process: the same bytes a
+/// The guest half of `ambition-ext-5`, run in this process: the same bytes a
 /// WebAssembly module would receive and return, without an interpreter.
 struct InProcess(Vec<ModuleDescriptor>);
 
 impl ModuleBackend for InProcess {
-    fn invoke(&self, module: u32, entry: u32, input: &[u8]) -> Result<Vec<u8>, String> {
-        Ok(ambition_extension_sdk::abi::invoke(&self.0, module, entry, input))
+    fn invoke(&self, module: u32, entry: u32, input: &[u8], tables: &ambition_extension_sdk::EntryTables) -> Result<Vec<u8>, String> {
+        // As a compiled guest reads a row: its bytes, from the host.
+        let ask = |table: &str, row: &str| {
+            tables.iter().find(|(name, _)| name == table).and_then(|(_, table)| table.row(row)).map(|row| row.encode())
+        };
+        Ok(ambition_extension_sdk::abi::invoke(&self.0, module, entry, input, ambition_extension_sdk::Tables::Host(&ask)))
     }
 
     fn module_index(&self, key: &ambition_extension_sdk::ModuleKey) -> Option<u32> {
@@ -978,6 +1110,45 @@ fn count_by_ten(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let count = record.get(COUNT).ok().and_then(Value::as_u32).unwrap_or(0) + 10;
     record.set(COUNT, Value::U32(count)).ok();
     inv.submit::<Emit>((poke, count, height))
+}
+
+/// The same counter module, counting by the number of the game's own table.
+fn count_by_row(inv: &mut Invocation<'_>) -> Result<(), Fault> {
+    let poke = *inv.trigger::<Poke>()?;
+    let height = *inv.observe::<Height>()?;
+    let step = inv.row("steps", "one")?.map_or(0.0, |row| row.number("count").unwrap_or(0.0));
+    inv.submit::<Emit>((poke, step as u32, height))
+}
+
+fn steps(count: u32) -> tables::ProviderTables {
+    let text = format!(r#"{{ "steps": ( shape: {{ "count": "u32" }}, rows: {{ "one": ( count: {count} ) }} ) }}"#);
+    ron::from_str::<tables::AuthoredTables>(&text).unwrap().prepare().unwrap()
+}
+
+/// A loaded entry reads the row as the game states it now. A table that no
+/// game states refuses the module by name.
+#[test]
+fn an_entry_reads_the_games_own_table_and_follows_a_reload_of_it() {
+    let mut reader = module(vec![entry("a", vec![])]);
+    reader.entries[0].run = EntryCode::Native(count_by_row);
+    reader.entries[0].tables = vec!["steps".into()];
+    let mut app = loaded_app(true, true);
+    let (backend, published) = loaded(vec![reader]);
+    let missing =
+        reload::stage_loaded_replacement(app.world_mut(), "fixture.wasm", backend.clone(), published.clone(), &[]).unwrap_err();
+    assert!(missing.contains("`steps`") && missing.contains("script_tables"), "{missing}");
+
+    let mut stated = tables::ScriptTables::default();
+    stated.state("test", steps(5));
+    app.insert_resource(stated);
+    reload::stage_loaded_replacement(app.world_mut(), "fixture.wasm", backend, published, &[]).unwrap();
+    assert!(reload::publish_staged_replacement(app.world_mut()));
+    app.world_mut().spawn((Poked(1), Tall(2.0)));
+    step(&mut app);
+    app.world_mut().resource_mut::<tables::ScriptTables>().state("test", steps(8));
+    step(&mut app);
+    let counts: Vec<u32> = app.world().resource::<Lowered>().0.iter().map(|l| l.2 .1).collect();
+    assert_eq!(counts, [5, 8]);
 }
 
 #[test]

@@ -212,6 +212,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
+ "ambition_platformer2d_world",
  "bevy",
 ]
 
@@ -315,6 +316,7 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_time",
  "bevy",
+ "bevy_system_sleep",
  "libc",
  "ron 0.11.0",
  "serde",
@@ -741,6 +743,7 @@ name = "ambition_platformer2d_host"
 version = "0.1.0"
 dependencies = [
  "ambition_camera_presentation",
+ "ambition_game_shell",
  "ambition_input",
  "ambition_persistence",
  "ambition_platformer2d_core",
@@ -2296,6 +2299,15 @@ dependencies = [
  "bevy_macro_utils",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "bevy_system_sleep"
+version = "0.1.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_utils",
 ]
 
 [[package]]

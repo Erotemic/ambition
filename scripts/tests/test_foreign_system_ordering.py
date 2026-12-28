@@ -134,7 +134,12 @@ MEASURE = REPO / "scripts" / "measure/measure_foreign_system_ordering.py"
 # 22 -> 21 on 2026-12-06: the render crate's label mirror row left, and its two
 # new rows against the portal carry became `PortalCarrySet`, the shape every
 # row above is owed.
-CAPABILITY_ORDERING_CEILING = 21
+#
+# 21 -> 0 on 2026-12-28: each capability orders on a published set
+# (`MoveStep`, `PortalSet::{Toggle, Fire, Clear}`, `EntityArtApplied`,
+# `RoomVisualsPresented`, `BodySpritesPlaced`, ..). Four of the 21 were the
+# measure: a system that the crate installs itself, and a function that returns a set.
+CAPABILITY_ORDERING_CEILING = 0
 # ⭐⭐ 78 -> 75 BY THE FIRST CAPABILITY-OWNED PLUGIN (prerequisite C2).
 # `ambition_mount` now ships `MountPlugin` + `install_mount_simulation_systems`,
 # so the runtime adds a PLUGIN and says which schedule and which phase instead
@@ -168,7 +173,9 @@ CAPABILITY_ORDERING_CEILING = 21
 #
 # ⛔ 137 -> 153 ON 2026-11-28, the same two weeks: the twelve capability rows
 # above and four composition rows. Re-baselined with them, not excused.
-TOTAL_ORDERING_CEILING = 153
+#
+# 153 -> 107 on 2026-12-28, with the capability half and the same measure.
+TOTAL_ORDERING_CEILING = 107
 
 
 def _module():
@@ -263,22 +270,8 @@ def test_the_capability_split_is_not_degenerate() -> None:
     assert not module.is_binary_root("crates/ambition_demo_smash/src/lib.rs")
     assert module.is_binary_root("game/ambition_app/src/main.rs")
 
-    # ⛔⛔ AND THE CAPABILITY BUCKET IS FLOORED AGAIN, because it stopped being
-    # empty. The floor moved OFF it when the count reached zero and the comment
-    # below records why; the zero turned out to be a spelling the census could
-    # not see, so the population is back and so is its floor. A bucket at zero
-    # and a bucket the classifier emptied look identical from here.
-    _, capability_rows = _rows()
-    assert capability_rows, (
-        "zero capability-written orderings. That was believed once and was an "
-        "artifact of the census requiring a `::` in the path; a zero here means "
-        "the classifier collapsed or the measure stopped resolving `use` aliases"
-    )
-
-    # ⛔⛔ THIS ARM USED TO SAY "zero would be excellent news and is not what this
-    # tree contains", floored on the CAPABILITY bucket. It went to zero — which
-    # turned out to be a SPELLING, not a fix — so the floor had moved here rather
-    # than being deleted. Both are floored now.
+    # The capability bucket is empty since 2026-12-28, so its control is a
+    # planted tree (`test_a_planted_capability_ordering_is_counted`).
     ordering, _ = _rows()
     assert ordering, (
         "zero foreign orderings ANYWHERE, capability and composition alike. That "
@@ -287,42 +280,30 @@ def test_the_capability_split_is_not_degenerate() -> None:
     )
 
 
-def test_the_measure_still_sees_a_bare_imported_name() -> None:
-    """⭐⭐ THE POSITIVE CONTROL FOR `use`-ALIAS RESOLUTION, AND THE CEILING
-    CANNOT SUBSTITUTE FOR IT.
+def test_a_planted_capability_ordering_is_counted(tmp_path, monkeypatch) -> None:
+    """The positive control for a ceiling of zero: a small tree with one
+    capability crate that orders on another crate's system through a bare `use`
+    name, and the two forms that are not the defect."""
+    def crate(name: str, source: str) -> None:
+        folder = tmp_path / "crates" / name / "src"
+        folder.mkdir(parents=True)
+        (folder.parent / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n', encoding="utf-8")
+        (folder / "lib.rs").write_text(source, encoding="utf-8")
 
-    ⛔⛔ A ceiling only sees the number GROWING. Revert `expand_aliases` in the
-    measure and the capability count falls from 10 to 2 — comfortably under the
-    ceiling, with the anti-vacuity floor still satisfied by the two survivors —
-    so every assertion in this file stays green while the census goes blind
-    again to the exact population it was corrected to see. That is how the zero
-    happened the first time.
-
-    ⇒ Pin one edge that exists ONLY in the bare spelling.
-    `game/ambition_content/src/portal/plugin.rs` writes
-    `.after(portal_fire_system)` against a name imported from
-    `ambition_portal2d`; there is no `::` in that call, so a census that cannot
-    resolve the file's `use` tree cannot see it. (`publish_portal_carves`, the
-    first specimen, left that file before 2026-11-28.)
-    """
+    crate("ambition_gun", "pub fn fire() {}\npub fn load() {}\npub struct Step;\nimpl Step { pub fn of() -> Step { Step } }\n")
+    crate(
+        "ambition_rules",
+        "use ambition_gun::{fire, load};\n"
+        "fn build(app: &mut App) {\n"
+        "    app.add_systems(Update, a.after(fire));\n"
+        "    app.add_systems(Update, load);\n"
+        "    app.add_systems(Update, b.after(load).after(ambition_gun::Step::of()));\n"
+        "}\n",
+    )
     module = _module()
-    rows = {
-        (r[0], r[1], r[2])
-        for r in module.findings(include_local=False)
-        if r[3] == "foreign" and r[4] == "ordering"
-    }
-    bare = (
-        "ambition_content",
-        "ambition_portal2d::portal_fire_system",
-        "game/ambition_content/src/portal/plugin.rs",
-    )
-    assert bare in rows, (
-        "the measure no longer sees `.after(portal_fire_system)` — a foreign "
-        "ordering written through a bare `use` import. Either alias resolution "
-        "regressed and the census is back to counting one import style, or that "
-        "edge was genuinely repaired, in which case repoint this control at "
-        "another bare row rather than deleting it"
-    )
+    monkeypatch.setattr(module, "REPO", tmp_path)
+    rows = {r[1] for r in module.findings(include_local=False) if r[4] == "ordering"}
+    assert rows == {"ambition_gun::fire"}
 
 
 def test_the_measure_still_sees_a_cross_crate_chain() -> None:

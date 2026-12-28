@@ -7,8 +7,12 @@
 // Each scene that can play is heard before one repeats. `pace` (default 1.0)
 // divides the time that a line stays up after it is typed: 2.0 is quicker.
 //
-// Lines are `(speaker character id, words)`. Every speaker of a line must be
-// in `speakers`. For a joinable scene, give each speaker a Talk node.
+// Lines are `(speaker, words)`: a character id, or `@` and the `id` of one
+// placement, where a room has two bodies of one character. Every speaker of a line
+// must be in `speakers`. The speakers turn to each other by themselves, each in
+// its own posture, and need no more here. To change that for one of them:
+// `stage: {"npc_x": (look: Away, posture: Lying)}`. `far: true`: they call to each
+// other from afar. `acts: [(3, "shrug")]`: line 3 (from 0) has that gesture. For a joinable scene, give each speaker a Talk node.
 // Interact opens that node. Use the story facts to end the public lines.
 (
     scenes: [
@@ -71,6 +75,7 @@
             id: "war_room_sisters",
             speakers: ["npc_mallory", "npc_eve"],
             earshot: 260.0,
+            far: true,
             lines: [
                 ("npc_eve", "You moved the relay schedule. I noticed."),
                 ("npc_mallory", "You notice everything. That's what worries me."),
@@ -277,8 +282,8 @@
                 ("npc_frontier_telegraphist", "I'm going to send that to Copper as soon as we stop."),
             ],
         ),
-        // Mara Town: the residents agree that they are all very competent. Two of
-        // Mara Voss share one id, and the box cannot tell them apart. Nor can they.
+        // Mara Town: the residents agree that they are all very competent. The box
+        // cannot tell the two of Mara Voss apart. Nor can they.
         (
             id: "mara_competence_at_the_gate",
             speakers: ["npc_mara_warden", "npc_mara_voss"],
@@ -341,17 +346,18 @@
         ),
         (
             id: "mara_competence_of_two_vosses",
-            speakers: ["npc_mara_elara", "npc_mara_voss"],
+            speakers: ["npc_mara_elara", "@mara_voss_with_the_wrench", "@mara_voss_with_the_other_wrench"],
             earshot: 420.0,
+            far: true,
             pace: 1.6,
             repeat_after: Some(60.0),
             lines: [
-                ("npc_mara_voss", "Pass me the wrench, Mara."),
-                ("npc_mara_voss", "I already have, Mara."),
-                ("npc_mara_voss", "I knew you would."),
-                ("npc_mara_voss", "I knew you'd know."),
+                ("@mara_voss_with_the_wrench", "Pass me the wrench, Mara."),
+                ("@mara_voss_with_the_other_wrench", "I already have, Mara."),
+                ("@mara_voss_with_the_wrench", "I knew you would."),
+                ("@mara_voss_with_the_other_wrench", "I knew you'd know."),
                 ("npc_mara_elara", "You two are like a well-oiled machine."),
-                ("npc_mara_voss", "Thank you. We oiled it."),
+                ("@mara_voss_with_the_other_wrench", "Thank you. We oiled it."),
             ],
         ),
         (
@@ -454,6 +460,7 @@
             id: "springtime_the_goat",
             speakers: ["npc_springtime_frith", "npc_springtime_smudge"],
             earshot: 760.0,
+            far: true,
             lines: [
                 ("npc_springtime_frith", "Is that one yours, over there?"),
                 ("npc_springtime_smudge", "That's an empty wall."),

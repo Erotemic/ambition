@@ -23,10 +23,12 @@ pub mod force;
 pub mod group;
 pub mod hold;
 mod launch;
+pub mod intent;
 pub mod ledge;
 pub mod lightning;
 pub mod module_entity;
 pub mod motion;
+pub mod place;
 pub mod ray;
 pub mod reaction;
 pub mod reception;
@@ -37,6 +39,7 @@ pub mod riding;
 pub mod slow;
 pub mod special;
 pub mod status;
+pub mod surroundings;
 pub mod targets;
 pub mod body_query;
 pub mod technique;
@@ -69,9 +72,12 @@ pub use contact::{
 pub use hold::{BodyHold, BodyHoldPort};
 pub use ledge::{BodyLine, BodyLinePort, LedgeAhead, LedgeAheadPort, LedgeSight, OnGroundPort, LEDGE_SEARCH_REACH};
 pub use special::{
-    AimedStick, AimedStickPort, BodyStrike, BodyStrikePort, ChangeForm, ChangeFormPort, FighterSpecial, FighterSpecialPort, Mend, MendPort, Recoil, RecoilPort, SeizeStruck, SeizeStruckPort, ParryWindow,
+    AimedStick, AimedStickPort, BodyStrike, BodyStrikePort, ChangeForm, ChangeFormPort, MoveEffect, MoveEffectPort, Mend, MendPort, Recoil, RecoilPort, SeizeStruck, SeizeStruckPort, ParryWindow,
     ParryWindowPort, RefillResource, RefillResourcePort, SleepArea, SleepAreaPort, SpecialParam,
 };
+pub use intent::{Intent, INTENT_DOMAIN, IntentPort, Verb};
+pub use place::Toward;
+pub use surroundings::{Gap, Side, Surroundings, SurroundingsPort, SURROUNDINGS_REACH};
 pub use lightning::{Lightning, LightningAura, LightningAuraPort, LightningPort};
 pub use launch::LaunchDirection;
 pub use ray::{ArtPart, HeldRay, HeldRayPort, PartSpot, Spot};

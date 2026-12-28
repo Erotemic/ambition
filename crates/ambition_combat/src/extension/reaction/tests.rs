@@ -66,6 +66,9 @@ fn app() -> App {
         entries: vec![
             EntryDescriptor {
                 replies: Vec::new(),
+                asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "answer".into(),
                 phase: HIT_REACTION,
                 trigger: TriggerBinding { port: ParriedPort::KEY, selector: STANCE.into() },
@@ -79,6 +82,9 @@ fn app() -> App {
             },
             EntryDescriptor {
                 replies: Vec::new(),
+                asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "struck".into(),
                 phase: HIT_REACTION,
                 trigger: TriggerBinding { port: StruckPort::KEY, selector: EFFECT.into() },

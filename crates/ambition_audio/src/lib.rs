@@ -36,6 +36,8 @@ pub mod spatial;
 #[cfg(feature = "kira")]
 pub mod sfx_loops;
 #[cfg(feature = "kira")]
+pub mod tune;
+#[cfg(feature = "kira")]
 pub mod web_unlock;
 
 pub use mix::{MusicMix, SfxMix};

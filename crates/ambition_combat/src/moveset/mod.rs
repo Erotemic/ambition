@@ -100,6 +100,15 @@ mod swing_readout;
 pub use admission::{MoveAdmission, MoveAdmissionReads, OutOfShieldForecast};
 
 pub use event_dispatch::dispatch_move_events;
+
+/// Two points of a tick's moves that a ruleset orders its own systems on.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MoveStep {
+    /// The accepted presses have started their moves.
+    Started,
+    /// The events of the live moves are sent, after the move clocks advanced.
+    EventsSent,
+}
 pub use hit_verdicts::{mark_move_playback_landed_hits, mark_move_playback_resolved_hits};
 pub use swing_readout::*;
 pub mod frame_readout;
@@ -1706,7 +1715,7 @@ pub fn advance_move_playback(
                     continue;
                 }
                 if let MoveEventKind::ReleaseGrip = &ev.kind {
-                    if let Some(ae::MotionModel::AdhesiveCrawler(crawler)) = motion.as_deref_mut() {
+                    if let Some(crawler) = motion.as_deref_mut().and_then(|motion| motion.crawler_mut()) {
                         crawler.detach();
                     }
                     continue;
@@ -1751,8 +1760,8 @@ pub fn advance_move_playback(
                     // the model, which ends the ride for an off-surface burst
                     // and sets the run for one along the floor. A push, not a
                     // hit; a hit already waiting this tick keeps the slot.
-                    match (motion.as_deref(), flight.as_deref_mut()) {
-                        (Some(ae::MotionModel::SurfaceMomentum(_)), Some(flight)) => {
+                    match (motion.as_deref().and_then(|motion| motion.momentum()), flight.as_deref_mut()) {
+                        (Some(_), Some(flight)) => {
                             if flight.pending_launch_state().is_empty() {
                                 flight.stage_launch(resolved, true, Default::default());
                             }
@@ -3729,12 +3738,14 @@ pub fn trigger_moveset_moves(
     // the parameter limit, with whether a press enters this body's moves at
     // their strike (`PressesEnterAtStrike`).
     // With them, the held items that a move's `equips` names.
-    (combats, enters_at_strike, collision, in_rooms, items): (
+    // And the moves that modules ordered in this tick.
+    (combats, enters_at_strike, collision, in_rooms, items, ordered): (
         Query<&ambition_characters::actor::BodyCombat>,
         Query<(), bevy::prelude::With<crate::components::PressesEnterAtStrike>>,
         ambition_platformer2d_world::collision::CollisionWorld,
         Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         ambition_characters::held_items::HeldItems,
+        Query<&crate::extension::intent::OrderedMove>,
     ),
     // THE RECOVERY BUDGET. Taken mutably and looked up by entity like the guard
     // above, and for the same reason: starting a recovery is a SPEND.
@@ -3815,6 +3826,7 @@ pub fn trigger_moveset_moves(
             || buffer.pogo > 0.0
             || frame.taunt_pressed()
             || frame.fire.is_some()
+            || ordered.contains(entity)
         {
             candidates.push(entity);
         }
@@ -3859,7 +3871,7 @@ pub fn trigger_moveset_moves(
         let ceiling_grip = motion_models.get(entity).is_ok_and(|model| {
             model.grips_ceiling(kin.material, body_frame.down)
         });
-        let overhead_anchor_distance = if matches!(motion_models.get(entity), Ok(ae::MotionModel::AxisSwept(_))) {
+        let overhead_anchor_distance = if motion_models.get(entity).is_ok_and(|model| model.axis().is_some()) {
             moveset.overhead_anchor_distance(
                 collision.room(in_rooms.get(entity).ok()), entity, kin.pos, body_frame.down,
             )
@@ -4074,7 +4086,13 @@ pub fn trigger_moveset_moves(
         // the air was still able to pummel and throw because the exact-verb
         // lookup did not read the gate its own repertoire had authored.
         type Resolution<'a> = (Option<MoveSpec>, &'a [&'a str], ProposedVerb);
-        let (spec, verb_names, proposer): Resolution = if holding_captive {
+        // An ordered move comes before a press. It cancels nothing: a playing
+        // move, or a hand on a captive, leaves the order unanswered.
+        let order = ordered.get(entity).ok().filter(|_| playback.is_none() && !holding_captive);
+        let (spec, verb_names, proposer): Resolution = if let Some(order) = order {
+            let spec = moveset.0.move_by_id(&order.id).filter(|spec| spec.gates.permits(grounded));
+            (spec.cloned(), &[], ProposedVerb::Unbuffered)
+        } else if holding_captive {
             // ⛔ THE RULESET'S LATCH, read off the ruleset's own component. A
             // hold with no `SmashHoldState` is one this ruleset has no throw
             // vocabulary for, and it arms nothing.

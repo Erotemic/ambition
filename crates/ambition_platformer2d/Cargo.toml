@@ -209,6 +209,9 @@ ui = ["ambition_platformer2d_actor/ui", "ambition_conversation?/ui"]
 bevy_ui_menu = ["ambition_platformer2d_actor/bevy_ui_menu", "ambition_menu/bevy_ui_menu"]
 kaleidoscope_menu = ["ambition_platformer2d_actor/kaleidoscope_menu", "ambition_menu/kaleidoscope_menu"]
 relativity = ["dep:ambition_relativity", "dep:ambition_relativity2d"]
+# The title screen: the launcher over a drifting scene. The basic shell draws
+# the menu, so a face with that and a renderer has it.
+title_screen = ["basic_shell_presentation", "ambition_render", "dep:ambition_menu", "ambition_menu?/bevy_ui_menu"]
 basic_shell_presentation = [
     "load_presentation",
     "ambition_game_shell/basic_presentation",
@@ -220,6 +223,8 @@ basic_shell_presentation = [
 load_presentation = ["dep:ambition_load_presentation", "ambition_platformer2d_provider/load_presentation"]
 
 [dependencies]
+# The look of the title screen is read from a file.
+serde = { workspace = true }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_world_returns = { path = "../ambition_world_returns" }
 # Breakable props, and the script ports that create them with actors
@@ -353,6 +358,10 @@ bevy = { version = "0.19.1", default-features = false, features = [
 # no tree to watch.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 notify = "8.2"
+
+[[example]]
+name = "script_port_reference"
+required-features = ["script_modules", "portal"]
 
 [dev-dependencies]
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet", features = ["test-support"] }

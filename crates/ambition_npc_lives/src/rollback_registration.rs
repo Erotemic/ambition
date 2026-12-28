@@ -14,11 +14,6 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "actor.life",
         |life| life.probe(),
     );
-    registrar.rollback_component_clone_probed::<crate::seating::FurnitureUse>(
-        OWNER,
-        "actor.furniture_use",
-        |chair| chair.probe(),
-    );
     registrar.rollback_component_clone_probed::<crate::performance::PlayingItem>(
         OWNER,
         "actor.playing_item",

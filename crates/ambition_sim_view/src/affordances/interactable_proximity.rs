@@ -69,6 +69,7 @@ pub(crate) type Talkers<'w, 's> = Query<
         Option<&'static ambition_platformer2d_core::DepthPlane>,
         bevy::prelude::Has<ambition_combat::components::RequiresFacing>,
         Option<&'static ActorInteraction>,
+        Option<&'static ambition_platformer2d_world::placements::VoiceOf>,
     ),
     (With<FeatureSimEntity>, With<ambition_combat::components::ActorIdentity>,
         Or<(With<ActorInteraction>, With<ambition_characters::actor::CharacterForm>)>),

@@ -83,6 +83,12 @@ pub struct CheckpointEstablish;
 #[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct CheckpointCapture;
 
+/// The part of [`CheckpointCapture`] that reads the ledger of authored
+/// occurrences: the rows of ended mints go, then the baseline copies the rest.
+/// A domain that writes a row at a checkpoint writes it before this set.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct OccurrenceLedgerCapture;
+
 /// Where the checkpoint request is taken to the lifecycle slot.
 ///
 /// ⚠ IT NO LONGER CONTAINS THE RESTORE. Domain application moved to
@@ -242,7 +248,7 @@ impl Plugin for LifecycleCheckpointHorizonPlugin {
         app.init_resource::<super::AuthoredOccurrences>()
             .add_systems(
                 sim,
-                (capture_occurrence_baseline, capture_custody_baseline)
+                (capture_occurrence_baseline.in_set(OccurrenceLedgerCapture), capture_custody_baseline)
                     .in_set(CheckpointCapture),
             )
             // The ended mints' rows go BEFORE the baseline copies the ledger.
@@ -250,6 +256,7 @@ impl Plugin for LifecycleCheckpointHorizonPlugin {
                 sim,
                 compact_ended_mints_at_checkpoint
                     .before(capture_occurrence_baseline)
+                    .in_set(OccurrenceLedgerCapture)
                     .in_set(CheckpointCapture),
             )
             .add_systems(

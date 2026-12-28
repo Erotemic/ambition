@@ -1,6 +1,6 @@
 # A movement kernel of your own
 
-**Status:** design, not started (2026-12-27). Read from the code; nothing was built. Item G9 of the
+**Status:** steps 1 and 2 are built (2026-12-28). The rest is a design, read from the code. Item G9 of the
 [architecture review](architecture-review-2026-12-27.md).
 **Ruling (Jon, 2026-12-27):** a game must be able to write its own movement kernel "if they really, really, really want to".
 **Owner of the general rule:** [defaults and overrides](defaults-and-overrides.md). This page is its deepest rung.
@@ -167,37 +167,17 @@ returns `false` and the step ends; `try_motion` then retries as it does for the 
 
 ## Steps
 
-One commit each. Steps 1 and 2 change no behaviour.
+One commit each.
 
-### 1. One question for "is this an axis body?"
+Step 1 is built: outside the kernel no code matches on a variant. It asks `MotionModel::axis()`, `momentum()` or `crawler()` (each with a `_mut` form),
+`is_crawler()`, `crawler_attached()` or `riding_surface()`. `settled.rs` keeps its two matches, because its proof is about the variant and not about the walker.
 
-`MotionModel` gets `axis() -> Option<&AxisSweptMotion>`, `axis_mut()`, `riding_surface()` and `is_crawler()`. Replace the outside matches
-on a variant with them. By `git grep -E 'MotionModel::(AxisSwept|SurfaceMomentum|AdhesiveCrawler)'` there are 38 files that are not
-tests. These are the ones that matter:
+Step 2 is built (`crates/ambition_platformer2d_core/src/movement/custom.rs`): `MotionModel::Custom` holds the kernel's id, its bytes and the walker. Nothing makes such a body
+yet, and the walker takes each of its ticks. What the code has and the types above do not say:
 
-- `combat/src/`: `ledge_trump.rs`, `moveset/mod.rs`, `exchange.rs`; `combat_port/src/wielded.rs`; `abilities/src/extension.rs`
-- `actor/src/`: `body/{perception,movement,integration}.rs`, `body/actors/update.rs`, `body/damage/actor_hit.rs`, `body_mode/mechanics/mod.rs`
-- `characters/src/actor/body_step.rs`, `session/src/rooms/systems.rs`, `portal2d/src/extension.rs`, `sim_view/src/{facts,pose_view}.rs`
-- `core/src/movement/{authority,facts}.rs`, `core/src/{body_clusters,ability_projection,player_state}.rs`
-
-Leave the matches in `model.rs`, `kernel.rs` and `motion_codec.rs`: they are the owners. A match that asks "is it **not** an axis body"
-to choose the crawler or the rider becomes `is_crawler()` or `riding_surface()`.
-**Test:** the existing suites of these crates. **Size** M.
-
-### 2. The variant, with no way to reach it
-
-- `MotionModel::Custom(CustomMotion)`, `MotionModelSpec::Custom { kernel, params }`, `MotionModelKind::Custom`. The compiler lists every match to finish.
-- `axis()` returns the walker. The projections return `traits`. `apply_spec`: the same kernel keeps its state and takes the new
-  parameters; another kernel starts new.
-- Codec: tag 3, then id, both buffers, the walker (the same bytes that tag 0 writes) and the traits.
-- `halt`: zero the velocity, let go of the walker's ledge as today, and tell the kernel nothing. It sees `velocity() == 0`.
-- `step_admitted_motion`: scale the walker's parameters by the material as for an axis body. A custom kernel reads lengths and speeds
-  through `KernelBody`, which converts them, so its own bytes are not scaled.
-- Air righting: 8.0, as an axis body. `Attached` support gives the crawler's 28.0.
-
-**Tests:** a round trip of the codec with both buffers full; `apply_spec` keeps state; `size_of::<MotionModel>()` before and after in the
-commit message. If the enum grows by more than 600 bytes, put `CustomMotion` in a `Box`: it is `Clone`, and only a custom body pays.
-**Size** M.
+- `Custom` is a `Box`, so the enum is as large as before (1104 bytes).
+- The spec has the walker's parameters too: a route map and a recovery probe make a body from the spec alone.
+- `KernelTraits` has `brake` and `coast` for the stopping distance, and `ground_speed` is an `Option`. When the walker took the last step, the answers are read from it live.
 
 ### 3. The table and the call
 

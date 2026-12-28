@@ -73,6 +73,8 @@ whole number or truth (`world.value_is bridge.state lowered`);
 count is 0). The gate stays with its owner: the gated wall's writer puts its
 solid in the room while the condition does not hold, exactly as for a flag.
 
+A script that needs the answer itself asks the same line
+([conditions in a script](script-conditions.md)), and does not read a wall for it.
 A script opens such a wall by writing the value, hears the write's outcome,
 and reads the wall's state through `lock_walls`, an `actor_think` observation
 of its own room's gated walls: `this.observe.lock_walls.walls` is a list of

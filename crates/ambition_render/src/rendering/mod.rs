@@ -36,6 +36,23 @@ pub struct SpriteVisualSync;
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct BodyOwnedDrawableSync;
 
+/// Each body's sprite is placed, sized and tinted for this frame. The fallback
+/// bodies and the overlays come after it; [`SpriteVisualSync`] is wider.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct BodySpritesPlaced;
+
+/// The sprites, blocks and props of a room that became live this frame exist.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RoomVisualsPresented;
+
+/// The art that an entity names ([`EntityArt`]) is bound to its sprite.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct EntityArtApplied;
+
+/// The glyphs of each gate ring are lit from its phase and its dial.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RingGlyphsLit;
+
 /// The colour space the art was composited in: gamma (stored sRGB values).
 ///
 /// The published frames are composited from stored sRGB values (the renderer's
@@ -206,6 +223,7 @@ pub use per_view::{
     ViewCopy, ViewCopySet, ViewFollowerReport, ViewSight, ViewSightSet, ViewSights,
 };
 pub mod planar_mesh;
+pub mod painted_tiles;
 pub use sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 mod wielded_item_visuals;
 mod supported_carry;
@@ -262,14 +280,14 @@ pub use label_layout::{
     WorldLabelFamily,
     WorldLabelCopySet,
     WorldLabelLayoutPlugin,
-    WorldLabelLayoutSet,
-    WorldLabelLayoutSettings,
+    WorldLabelLayoutSet, WorldLabelPlacementSet,
+    WorldLabelLayoutInstalled,
     WorldLabelOutline,
     WorldLabelStyle,
 };
 pub use nameplates::{
     sync_actor_nameplates, ActorNameplatePresentationPlugin, ActorNameplateSet,
-    ActorNameplateSettings, ActorNameplateVisual, DoorNameplateSource,
+    ActorNameplateVisual, DoorNameplateSource,
 };
 #[cfg(feature = "portal_render")]
 pub use parallax::sync_portal_capture_parallax_layers;
@@ -772,7 +790,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 // Fallback for a bare `PlayerVisual` with no worn identity (a
                 // minimal shell): prepare its frame before `sync_visuals` places it.
                 actors::ensure_player_visual_sprite,
-                actors::sync_visuals.in_set(SpriteVisualSync),
+                actors::sync_visuals.in_set(SpriteVisualSync).in_set(BodySpritesPlaced),
                 actors::upgrade_actor_sprites,
                 // Grouped: player and prop quality refreshes touch disjoint entities,
                 // so they need no order. Nesting also keeps this tuple within Bevy's
@@ -791,7 +809,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 // cover the parts.
                 actors::animate_bosses.run_if(bevy::prelude::any_with_component::<ambition_sprite_sheet::boss::BossAnimator>).in_set(actors::BossAnimation).in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
                 actors::animate_player.in_set(actors::CharacterAnimation),
-                (actors::start_bark_poses, actors::animate_characters.in_set(actors::CharacterAnimation)).chain(),
+                ((actors::start_bark_poses, actors::speakers_of_the_bubbles_talk.run_if(bevy::prelude::resource_exists::<ambition_sim_view::talking::TalkingBodies>)), actors::animate_characters.in_set(actors::CharacterAnimation)).chain(),
                 (actors::animate_props, world::show_props_by_their_flags, train_times::write_train_times),
                 #[cfg(not(target_os = "android"))]
                 hit_flash::sync_hit_flash_overlays

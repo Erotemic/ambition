@@ -782,27 +782,23 @@ pub struct GameplayPresentationProfile {
     /// rectangle. Separate from [`Self::hud`] because a game may well want its
     /// score in the surround while its controls still overlay, or the reverse.
     pub controls: ControlPlacementPolicy,
-    /// How the camera EASES and SHAKES for this route.
-    ///
-    /// The zoom rates, the snap epsilon and the shake ceiling were single global
-    /// resources and constants, so two games in one host could not ease or shake
-    /// differently — a one-game-shaped limit sitting in the middle of a
-    /// multi-game host. They ride the route-keyed profile now, beside viewport
-    /// and framing, because they are the same KIND of fact: how this experience
-    /// wants to be looked at.
-    pub camera_feel: CameraFeelPolicy,
 }
 
-/// The camera's feel for one route: how fast it eases, how hard it shakes.
-///
-/// Defaults are exactly the historical constants, so a route that declares
-/// nothing — the launcher, a menu, a provider that opted out — behaves as it
-/// always did. That is what makes this safe to put in front of every game at
-/// once.
-#[derive(Clone, Copy, Debug, PartialEq, Default)]
-pub struct CameraFeelPolicy {
-    pub ease: crate::camera_ease::CameraEaseTuning,
-    pub shake: crate::camera_ease::CameraShakeTuning,
+/// The colour of the side of a portal's line that is away from the room.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+pub enum PortalLineLook {
+    /// The line has one colour. Its partner's is seen through the portal.
+    #[default]
+    Own,
+    /// The colour of the partner portal: for a game with no windows, or one
+    /// that wants each line to say where it leads.
+    Partners,
+}
+
+impl From<Option<PortalLineLook>> for PortalLineLook {
+    fn from(stated: Option<PortalLineLook>) -> Self {
+        stated.unwrap_or_default()
+    }
 }
 
 impl GameplayPresentationProfile {
@@ -834,12 +830,6 @@ impl GameplayPresentationProfile {
 
     pub fn with_occlusion_aware_framing(mut self, profile: SoftFramingProfile) -> Self {
         self.framing = SubjectFramingPolicy::OcclusionAware(profile);
-        self
-    }
-
-    /// Declare this route's camera feel.
-    pub fn with_camera_feel(mut self, feel: CameraFeelPolicy) -> Self {
-        self.camera_feel = feel;
         self
     }
 
@@ -1000,6 +990,12 @@ pub struct ActiveGameplayPresentationProfiles(pub GameplayPresentationProfiles);
 // Resolved product
 // ---------------------------------------------------------------------------
 
+/// The size in pixels of what a composition with no window draws to: a capture,
+/// an offscreen render, a headless acceptance run. A window wins over it. With
+/// neither, no layout is resolved, and each view keeps its default size.
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct HeadlessDisplaySurface(pub ae::Vec2);
+
 /// THE resolved presentation layout, shared by every consumer.
 ///
 /// No camera, HUD, touch, pointer, or transition system should independently
@@ -1099,8 +1095,30 @@ impl ResolvedGameplayPresentation {
                 reading.max.x = actions.rect.min.x.max(safe.max.x - inset);
             }
         }
-        reading
+        // Text under a button cannot be read, and a box with no height shows
+        // none. Then the art of the thumb controls counts, and not the whole
+        // region that they keep.
+        let reserved = |occlusion: &&ScreenOcclusion| occlusion.purpose.reserves_reading_space();
+        let good = reading.size().cmpge(Self::READING_GOOD_SIZE).all()
+            && !self.occlusions.iter().filter(reserved).any(|occlusion| occlusion.rect.overlaps(reading));
+        if good {
+            return reading;
+        }
+        let art: Vec<ScreenRect> = self
+            .occlusions
+            .iter()
+            .filter(reserved)
+            .filter(|occlusion| !matches!(occlusion.purpose,
+                ScreenOcclusionPurpose::VirtualMovementStick | ScreenOcclusionPurpose::VirtualActionCluster))
+            .map(|occlusion| occlusion.rect)
+            .chain(self.controls.drawn.iter().copied())
+            .collect();
+        resolve::widest_free_rect(self.display_safe_rect, &art, Self::READING_GOOD_SIZE).unwrap_or(reading)
     }
+
+    /// A box of this size (px) fits a speaker, some lines of text and a choice.
+    /// [`Self::reading_rect`] looks for more room when it has less.
+    pub const READING_GOOD_SIZE: ae::Vec2 = ae::Vec2::new(200.0, 200.0);
 
     /// The fraction of the safe display [`Self::reading_rect`] will never carve
     /// below. Wide rather than tall: a dialogue can scroll, and a line of text

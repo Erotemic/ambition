@@ -445,6 +445,8 @@ impl LdtkProject {
             }
         }
 
+        let paint = super::paint::room_paint(area_id, levels, [min_x as i32, min_y as i32], &mut errors);
+
         if !errors.is_empty() {
             return Err(errors);
         }
@@ -588,6 +590,8 @@ impl LdtkProject {
             lock_walls,
             switch_commands,
             cutscene_triggers,
+            paint,
+            object_scripts: self.objects.scripts.iter().filter(|(area, _)| area == area_id).map(|(_, script)| script.clone()).collect(),
         })
     }
 
@@ -1093,6 +1097,7 @@ fn standard_converters() -> &'static BTreeMap<&'static str, LdtkEntityConverter>
         map.insert("EncounterTrigger", convert_encounter_trigger);
         map.insert("CutsceneTrigger", convert_cutscene_trigger);
         map.insert("LockWall", convert_lock_wall);
+        map.insert(super::objects::OBJECT_ENTITY, super::objects::convert_object);
         // Read by its own consumer from the raw LdtkProject; not in the emission stream.
         map.insert("StitchedBoundary", convert_consumed_elsewhere);
         map
@@ -1162,6 +1167,7 @@ mod tests {
         WorldManifest {
             entry_room: "central_hub_complex".to_string(),
             ron_rooms: Vec::new(),
+            object_templates: Default::default(),
             worlds: vec![
                 source("world.sandbox_ldtk", "sandbox.ldtk", true),
                 source("world.intro_ldtk", "intro.ldtk", false),
@@ -1208,6 +1214,8 @@ mod tests {
         let mut instances = vec![entity_at("PlayerStart", [32, 400], [16, 32], &[])];
         instances.extend(entities);
         LdtkProject {
+            defs: Default::default(),
+            objects: Default::default(),
             json_version: "1.5.3".into(),
             levels: vec![LdtkLevel {
                 iid: "level-iid".into(),
@@ -1229,7 +1237,7 @@ mod tests {
                     grid_size: 16,
                     entity_instances: instances,
                     int_grid_csv: Vec::new(),
-                    grid_tiles: Vec::new(),
+                    ..Default::default()
                 }],
             }],
         }
@@ -1291,7 +1299,7 @@ mod tests {
         level.layer_instances.push(LdtkLayerInstance {
             identifier: "Terrain".into(), layer_type: "IntGrid".into(),
             c_wid: 40, c_hei: 30, grid_size: 16, int_grid_csv: csv,
-            entity_instances: vec![], grid_tiles: vec![],
+            entity_instances: vec![], ..Default::default()
         });
         let room = project.to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine()).unwrap();
         let rock = &room.rooms()[0].props[0];

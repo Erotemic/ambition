@@ -22,6 +22,7 @@ pub(super) fn spawn_node<Action>(
     focused: Option<crate::MenuFocusKey>,
     assets: Option<&AssetServer>,
     font: Option<&bevy::text::FontSource>,
+    theme: &UiTheme,
 ) -> Option<Entity> where
     Action: Clone + Send + Sync + 'static,
 {
@@ -93,7 +94,7 @@ pub(super) fn spawn_node<Action>(
                 font,
                 Some(*slot),
         )),
-        MenuNode::Control { .. } => spawn_control(body, menu, surface, node, focused, assets, font),
+        MenuNode::Control { .. } => spawn_control(body, menu, surface, node, focused, assets, font, theme),
     }
 }
 
@@ -176,23 +177,17 @@ pub(super) struct ControlLook {
 
 /// One rule for the spawn and for the restyle, so a control that gets the
 /// cursor later looks like one that spawned with it.
-pub(super) fn control_look(kind: MenuControlKind, state: &MenuVisualState) -> ControlLook {
+pub(super) fn control_look(colors: &UiColors, kind: MenuControlKind, state: &MenuVisualState) -> ControlLook {
     // A dimmed control is grey only while the cursor is elsewhere: the
     // cursor is drawn on it like on any other control.
     let dimmed_away = state.dimmed && !(state.focused || state.hovered);
     ControlLook {
         background: if state.disabled || dimmed_away {
-            to_color(MenuColor::DISABLED)
+            ink(colors.row_off)
         } else {
-            control_bg(kind, state.focused, state.selected, state.hovered, state.important)
+            control_bg(colors, kind, state.focused, state.selected, state.hovered, state.important)
         },
-        // Black only on the bright gold highlight: the teal selected-only
-        // background is dark, so it keeps light text.
-        text: if state.focused && !state.disabled {
-            Color::BLACK
-        } else {
-            Color::srgba(0.90, 0.94, 1.0, 0.98)
-        },
+        text: ink(if state.focused && !state.disabled { colors.text_on_cursor } else { colors.text }),
         // Dim when not available, warm when selected, white otherwise.
         icon: if state.disabled || state.dimmed {
             Color::srgba(0.55, 0.58, 0.66, 0.55)
@@ -330,6 +325,7 @@ fn spawn_control<Action>(
     focused: Option<crate::MenuFocusKey>,
     assets: Option<&AssetServer>,
     font: Option<&bevy::text::FontSource>,
+    theme: &UiTheme,
 ) -> Option<Entity> where
     Action: Clone + Send + Sync + 'static,
 {
@@ -339,7 +335,7 @@ fn spawn_control<Action>(
     let (rect, kind) = (*rect, *kind);
     let state = control_state(node, focused)?;
     let parts = ControlParts::of(node, assets.is_some())?;
-    let look = control_look(kind, &state);
+    let look = control_look(&theme.colors, kind, &state);
     let is_scrollbar = kind == MenuControlKind::Scrollbar;
     let mut control = body.spawn((
         crate::MenuSurface(menu),
@@ -356,6 +352,7 @@ fn spawn_control<Action>(
         // The kind, not generic, so one restyle system serves every menu
         // whatever its action type.
         super::AmbitionMenuControlKind(kind),
+        super::MenuTheme(*theme),
         state,
         Name::new(if is_scrollbar { "scrollbar" } else { "control" }),
     ));
@@ -388,7 +385,7 @@ fn spawn_control<Action>(
         if let Some(thumb) = thumb.filter(|_| parts.thumb) {
             c.spawn((
                 thumb_node(thumb),
-                BackgroundColor(Color::srgba(0.85, 0.78, 0.30, 0.96)),
+                BackgroundColor(ink(theme.colors.scroll_thumb)),
                 BevyUiMenuScrollbarThumb,
                 // The track owns the drag (it has `BevyUiMenuScrollbar`
                 // and the handlers). Without `IGNORE`, a press on the

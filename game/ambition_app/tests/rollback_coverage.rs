@@ -1426,6 +1426,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "composition data: the names authors write for the ports, read only for the text of a refusal; written at build only",
     ),
     (
+        "ambition_platformer2d::title_screen::look::TitleLook",
+        "content: how the title screen looks, stated at build or by a content reload; the simulation neither reads nor writes it",
+    ),
+    (
         "ambition_extension_host::tables::ScriptTables",
         "content: the rows that modules read, stated at build and again by a reload's publication in the PreUpdate MechanicalEditSet chain (before RunGgrsSystems); never written by the simulation",
     ),

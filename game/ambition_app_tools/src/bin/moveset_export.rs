@@ -742,6 +742,7 @@ fn coverage_json(
         }
     }
 
+    let held_items = ambition_platformer2d::character::held_items(world);
     let sheets = shared_baked_sheet_registry(world.resource::<SpriteContent>());
     let characters: Vec<_> = registry.iter().filter(|(_, c)| c.provider == "ambition")
         .map(|(id, prepared)| {
@@ -751,7 +752,7 @@ fn coverage_json(
             let ranged = prepared.kit.action_set().and_then(|set| set.ranged.as_ref());
             let moves: Vec<_> = contract.into_iter().flat_map(|kit| &kit.moves).map(|spec| {
                 let reaching_verbs = verbs.get(&spec.id).map(Vec::as_slice).unwrap_or(&[]);
-                let mut row = move_json(spec, reaching_verbs, contract, ranged,
+                let mut row = move_json(spec, reaching_verbs, contract, ranged, held_items,
                     prepared.sheet_sizing.and_then(|sizing| sizing.standing_height).unwrap_or(0.0));
                 row["first_published_clip_candidate"] = json!(sheet.and_then(|sheet|
                     std::iter::once(&spec.clip.clip).chain(&spec.clip.fallbacks)

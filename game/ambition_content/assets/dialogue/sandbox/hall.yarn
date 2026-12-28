@@ -2492,11 +2492,11 @@ Hamid Rahimi: Don't touch anything that hums.
 
 title: hall_npc_station_pell
 ---
-Gus Pell: Soup's on. Crackers by the door, if the ring got you.
+Gus Pell: Crackers and ginger ale by the door, if the ring got you.
 -> Where does the food come from?
-    Gus Pell: Grown upstairs, or through the gate. The soup is both.
+    Gus Pell: Grown upstairs, or through the gate. The ginger ale is both.
 -> I'm a robot. I don't eat.
-    Gus Pell: A robot? More soup for the rest of us.
+    Gus Pell: A robot? More crackers for the rest of us.
 ===
 
 title: hall_npc_station_wen

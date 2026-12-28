@@ -1,7 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** item 11 (toothbrush session, 2026-12-28): step 6 of the public entry point (neutral art), and one piece of the held
-items (lane C). The session takes nothing after them: the usage is held low for a time.
+**In hand:** item 11 (toothbrush session, 2026-12-28): step 6 of the public entry point (neutral art). The session takes nothing after them: the usage is held low for a time.
 
 **Order.** The numbers of the items are only names.
 
@@ -212,6 +211,10 @@ and 2.8.
 
 ## Requests
 
+- **Two red tests of 2026-12-28.** `the_prop_sheets_are_the_packs_rows`: the art of the locomotives is not published.
+  `art_inspection_reports_missing_music_without_hiding_characters`: the track `gram_reaper_boss` is missing. Nobody has looked into it.
+- **The ponytail throw of the Projectile Polygon has no art.** It draws as a plain orange bolt.
+- **Click through a save of a room of several levels** in the room editor (S140). Its tests cover only the logic.
 
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.

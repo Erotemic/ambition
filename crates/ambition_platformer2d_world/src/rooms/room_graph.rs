@@ -422,6 +422,39 @@ pub fn unresolved_links(rooms: &[RoomSpec], links: &[RoomLink]) -> Vec<Unresolve
     unresolved
 }
 
+/// A door that does nothing: a loading zone that no link starts or ends at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnjoinedZone {
+    pub room: String,
+    pub zone: String,
+}
+
+impl std::fmt::Display for UnjoinedZone {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "the loading zone '{}' of room '{}' leads nowhere, and nothing arrives through it", self.zone, self.room)
+    }
+}
+
+/// The loading zones of `rooms` that no link of `links` joins, in the order of
+/// the rooms. A zone that leads nowhere on purpose ([`WAY_OUT_ZONE_PREFIX`]) is
+/// not one of them. Ask it of a complete game: another part can hold the link.
+///
+/// [`WAY_OUT_ZONE_PREFIX`]: super::WAY_OUT_ZONE_PREFIX
+pub fn unjoined_zones(rooms: &[RoomSpec], links: &[RoomLink]) -> Vec<UnjoinedZone> {
+    let joined: std::collections::BTreeSet<(&str, &str)> = links
+        .iter()
+        .flat_map(|link| [(link.from_room.as_str(), link.from_zone.as_str()), (link.to_room.as_str(), link.to_zone.as_str())])
+        .collect();
+    rooms
+        .iter()
+        .flat_map(|room| room.loading_zones.iter().map(move |zone| (room, zone)))
+        .filter(|(room, zone)| {
+            !zone.id.starts_with(super::WAY_OUT_ZONE_PREFIX) && !joined.contains(&(room.id.as_str(), zone.id.as_str()))
+        })
+        .map(|(room, zone)| UnjoinedZone { room: room.id.clone(), zone: zone.id.clone() })
+        .collect()
+}
+
 /// One hop of a route over rooms ([`RoomSet::route`]): leave room `from`
 /// by its zone `zone`, and arrive in room `to`.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -544,10 +544,10 @@ pub fn update_declared_hud_gauges(
 pub fn update_declared_hud(
     readouts: Res<HudReadouts>,
     presentation: Option<Res<ResolvedGameplayPresentation>>,
-    mut slots: Query<(&DeclaredHudSlot, &DeclaredHudSpec, &mut Text, &mut TextFont, &mut TextColor)>,
+    mut slots: Query<(&DeclaredHudSlot, &DeclaredHudSpec, &mut Text, &mut TextFont, &mut TextColor, &mut UiTransform)>,
 ) {
     let panel_scale = presentation.map_or(1.0, |presentation| panel_scale(&presentation));
-    for (slot, spec, mut text, mut font, mut color) in &mut slots {
+    for (slot, spec, mut text, mut font, mut color, mut transform) in &mut slots {
         let readout = readouts.get(&slot.0);
         // A results card draws its own words (`results_card`).
         let next = readout
@@ -563,8 +563,8 @@ pub fn update_declared_hud(
         // The punch: a readout that was just hit draws bigger for the same beat
         // as the freeze, because both come from the same number.
         //
-        // The base size comes from the declaration, not the current font, so the
-        // scale does not compound.
+        // The node is scaled and the font keeps its size. Each new font size makes
+        // a glyph atlas that Bevy keeps for the run, and lays the text out again.
         let emphasis = readout
             .and_then(|readout| readout.standing_of())
             .map(|standing| standing.emphasis.clamp(0.0, 1.0))
@@ -572,12 +572,15 @@ pub fn update_declared_hud(
         // A fighter panel scales with the screen, and its percent with it.
         let panelled = readout.is_some_and(|readout| readout.standing_of().is_some());
         let base = slot.1 * if panelled { panel_scale } else { 1.0 };
-        let wanted = base * (1.0 + emphasis * HUD_PUNCH_GAIN);
+        let punch = Vec2::splat(1.0 + emphasis * HUD_PUNCH_GAIN);
+        if transform.scale != punch {
+            transform.scale = punch;
+        }
         // Read-compare-write: a `Mut` deref marks the component changed, so the
         // settled case must not touch it. This pass is the only writer of HUD
         // sizes, so every value is a `Px`.
-        if !matches!(font.font_size, FontSize::Px(px) if (px - wanted).abs() <= 0.01) {
-            font.font_size = FontSize::Px(wanted);
+        if !matches!(font.font_size, FontSize::Px(px) if (px - base).abs() <= 0.01) {
+            font.font_size = FontSize::Px(base);
         }
     }
 }
@@ -1083,26 +1086,18 @@ mod punch_tests {
                     font_size: FontSize::Px(16.0),
                     ..Default::default()
                 },
+                UiTransform::default(),
             ))
             .id();
         for _ in 0..frames {
             app.update();
         }
-        // The assertions compare pixel counts, so unwrap the unit here. This
-        // pass only writes `Px`.
-        match app
-            .world()
-            .get::<TextFont>(node)
-            .expect("still a node")
-            .font_size
-        {
-            FontSize::Px(px) => px,
-            other => panic!("the HUD punch wrote a non-pixel font size: {other:?}"),
-        }
+        // A punch makes no new font size: each one is a glyph atlas for the run.
+        assert_eq!(app.world().get::<TextFont>(node).unwrap().font_size, FontSize::Px(16.0));
+        16.0 * app.world().get::<UiTransform>(node).unwrap().scale.x
     }
 
-    /// The punch must not compound, which is why the node stores its declared
-    /// size.
+    /// The punch must not compound.
     ///
     /// A scale of the current size multiplies every frame. A single-tick test
     /// cannot see that, so this one runs sixty ticks.

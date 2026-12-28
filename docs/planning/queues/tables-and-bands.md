@@ -1,6 +1,9 @@
 # Agent 4: tables and bands
 
-**In hand:** item 8 (toothbrush session, sub-agent, 2026-12-28): `hud`, `panels` and `looks`, then the rest of lane B. Item 6 and a listen to the rain need people.
+**In hand:** item 8 (toothbrush session, sub-agent, 2026-12-28): only `hud`. The session takes nothing after it: the
+usage is held low for a time.
+
+**Order:** 8 (`panels`, `ui_theme`, `looks`). Items 6 and 7 need people.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.

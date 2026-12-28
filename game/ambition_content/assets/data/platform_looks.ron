@@ -250,6 +250,10 @@
     "frontier_loco_anthony_thracite": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76),
         engine: Some((chimney_px: (458.0, 301.0), headlight_px: Some((581.0, 383.0)), faces_right: true, beat_px: 75.0,
             beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake"))),
+    // The one that takes the freight back west.
+    "frontier_loco_wee_willie_clinker": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76), mirrored: true,
+        engine: Some((chimney_px: (458.0, 287.0), headlight_px: Some((581.0, 383.0)), faces_right: false, beat_px: 75.0,
+            beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake"))),
     "frontier_line_logs": (row: "idle", frame_px: (1096.0, 440.0), span_px: (28.0, 1084.0), top_px: 212.0,
         running_gear: [
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 404.0), radius_px: 36.0),

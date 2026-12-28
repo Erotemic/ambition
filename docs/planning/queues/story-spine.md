@@ -1,5 +1,10 @@
 # Agent 2: story spine
 
+**In hand:** items 8 and 9 (toothbrush session, sub-agent, 2026-12-28): the dialogue box beside the buttons, and
+sleep rows for the townspeople. The session takes nothing after them: the usage is held low for a time.
+
+**Order:** 9, 8, then the people who must watch: 6 and 7.
+
 Item 6 needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and

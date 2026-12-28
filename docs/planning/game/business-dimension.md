@@ -159,16 +159,18 @@ log: the story wants the player to find the sign, not to be sent to it.
 
 | Step | What does it |
 | --- | --- |
-| The **HELP WANTED** sign is on the pavement of Surprise Supplies | `help_wanted_sign`, `supplies.VACANCY`: `ninja_village_rank_awarded` is set and `business_vacancy_filled` is not. |
+| The **HELP WANTED** sign is on the pavement of Surprise Supplies | `help_wanted_sign`, `supplies.VACANCY`: `zorlack_clan_story_done` is set and `business_vacancy_filled` is not. |
 | Rhea tells what she needs | She sets `business_vacancy_known`. |
 | Scout takes the lead to Zorlack in the Shadow Dojo | `ninja_leader__lead` sets `business_vacancy_filled`. He leaves the dojo, the clan calls Scout its leader, and he is in the warehouse. He still spars in the Bamboo Pass on his day off. |
 | Scout holds the loading dock (`business_loading_dock`) | A shutter stands in its way in until he has the post. The fight is `business_supplies.takeover`: three waves of hostile takeovers. |
 | Zorlack gets his letter from Slop Solutions | `business_zorlack_supplies__offer` sets `business_zorlack_promoted`. He is in the office over the atrium, and Janet and Moira speak of him. |
 | The epilogue: a hostile takeover of Surprise Supplies, for Janet | `business_zorlack_slop__merger` sets `business_merged`. Janet is by the stair of the works. |
 
-The flag that opens the vacancy is the rank of the ninja village, because it is
-the milestone of Pirates and Ninjas that is in the game now. Change `VACANCY`
-when his own quests are there.
+**He is only in Pirates and Ninjas until much later** (Jon, 2026-12-28: "his
+story takes him to the business dimension much later"). `zorlack_clan_story_done`
+opens the vacancy, and nothing in the game sets it yet: set it at the end of his
+story with the clan. Until then no player finds the sign, and he stays in the
+dojo. The developer's flag tools can set it. His conference look has no room.
 
 ## Next
 

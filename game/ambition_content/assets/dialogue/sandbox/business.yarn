@@ -319,7 +319,7 @@ title: business_rhea
 ===
 title: business_rhea__topics
 ---
--> I read the sign outside. <<if verdict("world.flag_set", "ninja_village_rank_awarded") == "satisfied" and verdict("world.flag_set", "business_vacancy_filled") == "not_satisfied">>
+-> I read the sign outside. <<if verdict("world.flag_set", "zorlack_clan_story_done") == "satisfied" and verdict("world.flag_set", "business_vacancy_filled") == "not_satisfied">>
     <<command "world.set_flag" "business_vacancy_known" true>>
     Rhea: My shipping lead retired. Somebody jumped out of a crate at him. It was the ninth time that week.
     Rhea: I need someone who has run a crew, who can get a load through an ambush, and who doesn't mind surprises.

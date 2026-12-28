@@ -1495,11 +1495,12 @@ def validate_project(
             # test comes to the part by the level's name.
             continue
         if (area, zone_id) not in arrived_through and area not in templates:
-            errors.append(
+            # A warning: a game can join the zone in code (`ModuleDraft::links`).
+            warnings.append(
                 f"LoadingZone {zone_id!r} in {source_level!r} names no target and "
                 "nothing arrives through it; give it a target_room/target_zone, "
-                "point a zone at it, or begin its id with way_out_ if only a "
-                "scene sends bodies out there"
+                "point a zone at it, join it in the game's `links(..)`, or begin "
+                "its id with way_out_ if only a scene sends bodies out there"
             )
 
     for area, level_names in levels_by_area.items():

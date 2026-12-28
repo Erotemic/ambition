@@ -28,11 +28,20 @@ pub enum PortalSet {
     InputAdapter,
     /// Fire, toggle, and projectile systems (gameplay-gated by the host).
     WeaponAndProjectiles,
+    /// The toggles of a generator's selected end, in
+    /// [`PortalSet::WeaponAndProjectiles`] and before [`PortalSet::Fire`].
+    Toggle,
+    /// A fire intent becomes a shot, in [`PortalSet::WeaponAndProjectiles`]. A
+    /// host's shot stepper runs after it.
+    Fire,
     /// Ownership maintenance that runs even when gameplay is gated: orphan cleanup and
     /// aerial-roll readiness. Chained after [`PortalSet::WeaponAndProjectiles`].
     WeaponMaintenance,
     /// Reset-time portal and gravity cleanup.
     RoomReset,
+    /// `ClearPortals` closes the portals, in [`PortalSet::RoomReset`]. A host
+    /// writes the message before it.
+    Clear,
     /// Temporary ability suppression while crossing a portal aperture.
     TransitGuards,
     /// Eviction of bodies straddling a plane that moved or closed since the

@@ -645,8 +645,8 @@ impl KoProbe {
         let tumble_speed = app
             .world()
             .get::<ambition_platformer2d::actor::MotionModel>(seat1)
-            .and_then(|model| match model {
-                ambition_platformer2d::actor::MotionModel::AxisSwept(axis) => {
+            .and_then(|model| match model.axis() {
+                Some(axis) => {
                     Some(axis.params.abilities.tumble_speed)
                 }
                 _ => None,
@@ -781,8 +781,8 @@ impl KoProbe {
         self.app
             .world()
             .get::<ambition_platformer2d::actor::MotionModel>(self.victim)
-            .and_then(|m| match m {
-                ambition_platformer2d::actor::MotionModel::AxisSwept(axis) => {
+            .and_then(|m| match m.axis() {
+                Some(axis) => {
                     axis.state.ledge_grab
                 }
                 _ => None,
@@ -1443,8 +1443,8 @@ impl KoProbe {
                     .is_some_and(|c| c.is_in_hitlag() || c.is_in_hitstun());
                 let tumbling = w
                     .get::<ambition_platformer2d::actor::MotionModel>(self.victim)
-                    .is_some_and(|m| match m {
-                        ambition_platformer2d::actor::MotionModel::AxisSwept(axis) => {
+                    .is_some_and(|m| match m.axis() {
+                Some(axis) => {
                             axis.state.tumble_timer > 0.0
                         }
                         _ => false,
@@ -1576,8 +1576,8 @@ impl KoProbe {
         self.app
             .world()
             .get::<ambition_platformer2d::actor::MotionModel>(self.victim)
-            .is_some_and(|m| match m {
-                ambition_platformer2d::actor::MotionModel::AxisSwept(axis) => {
+            .is_some_and(|m| match m.axis() {
+                Some(axis) => {
                     let s = &axis.state;
                     s.knockdown_timer > 0.0
                         || s.getup_invuln_timer > 0.0
@@ -1703,8 +1703,8 @@ impl KoProbe {
                 .unwrap_or_default();
             let tumbling = w
                 .get::<ambition_platformer2d::actor::MotionModel>(self.victim)
-                .is_some_and(|m| match m {
-                    ambition_platformer2d::actor::MotionModel::AxisSwept(axis) => axis.state.tumble_timer > 0.0,
+                .is_some_and(|m| match m.axis() {
+                Some(axis) => axis.state.tumble_timer > 0.0,
                     _ => false,
                 });
             let grounded = w

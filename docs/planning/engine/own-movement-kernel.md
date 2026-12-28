@@ -1,6 +1,6 @@
 # A movement kernel of your own
 
-**Status:** design, not started (2026-12-27). Read from the code; nothing was built. Item G9 of the
+**Status:** step 1 is built (2026-12-28). The rest is a design, read from the code. Item G9 of the
 [architecture review](architecture-review-2026-12-27.md).
 **Ruling (Jon, 2026-12-27):** a game must be able to write its own movement kernel "if they really, really, really want to".
 **Owner of the general rule:** [defaults and overrides](defaults-and-overrides.md). This page is its deepest rung.
@@ -167,22 +167,10 @@ returns `false` and the step ends; `try_motion` then retries as it does for the 
 
 ## Steps
 
-One commit each. Steps 1 and 2 change no behaviour.
+One commit each. Step 2 changes no behaviour.
 
-### 1. One question for "is this an axis body?"
-
-`MotionModel` gets `axis() -> Option<&AxisSweptMotion>`, `axis_mut()`, `riding_surface()` and `is_crawler()`. Replace the outside matches
-on a variant with them. By `git grep -E 'MotionModel::(AxisSwept|SurfaceMomentum|AdhesiveCrawler)'` there are 38 files that are not
-tests. These are the ones that matter:
-
-- `combat/src/`: `ledge_trump.rs`, `moveset/mod.rs`, `exchange.rs`; `combat_port/src/wielded.rs`; `abilities/src/extension.rs`
-- `actor/src/`: `body/{perception,movement,integration}.rs`, `body/actors/update.rs`, `body/damage/actor_hit.rs`, `body_mode/mechanics/mod.rs`
-- `characters/src/actor/body_step.rs`, `session/src/rooms/systems.rs`, `portal2d/src/extension.rs`, `sim_view/src/{facts,pose_view}.rs`
-- `core/src/movement/{authority,facts}.rs`, `core/src/{body_clusters,ability_projection,player_state}.rs`
-
-Leave the matches in `model.rs`, `kernel.rs` and `motion_codec.rs`: they are the owners. A match that asks "is it **not** an axis body"
-to choose the crawler or the rider becomes `is_crawler()` or `riding_surface()`.
-**Test:** the existing suites of these crates. **Size** M.
+Step 1 is built: outside the kernel no code matches on a variant. It asks `MotionModel::axis()`, `momentum()` or `crawler()` (each with a `_mut` form),
+`is_crawler()`, `crawler_attached()` or `riding_surface()`. `settled.rs` keeps its two matches, because its proof is about the variant and not about the walker.
 
 ### 2. The variant, with no way to reach it
 

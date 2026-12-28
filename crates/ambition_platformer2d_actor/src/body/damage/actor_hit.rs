@@ -633,9 +633,7 @@ pub(crate) fn apply_actor_hit(
         // its own contact rule re-attaches it. Archetypes authored with
         // `cling_breaks_on_hit: false` hold on when hit.
         if !killed && em.config.tuning.cling_breaks_on_hit {
-            if let ambition_platformer2d_core::movement::MotionModel::AdhesiveCrawler(crawler) =
-                motion_model
-            {
+            if let Some(crawler) = motion_model.crawler_mut() {
                 let peel = em.surface.surface_normal * CLING_DETACH_POP_SPEED;
                 crawler.detach();
                 em.ground.on_ground = false;

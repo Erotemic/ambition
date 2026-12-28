@@ -591,6 +591,7 @@ impl LdtkProject {
             switch_commands,
             cutscene_triggers,
             paint,
+            object_scripts: self.objects.scripts.iter().filter(|(area, _)| area == area_id).map(|(_, script)| script.clone()).collect(),
         })
     }
 
@@ -1214,7 +1215,7 @@ mod tests {
         instances.extend(entities);
         LdtkProject {
             defs: Default::default(),
-            object_problems: Vec::new(),
+            objects: Default::default(),
             json_version: "1.5.3".into(),
             levels: vec![LdtkLevel {
                 iid: "level-iid".into(),

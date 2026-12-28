@@ -1155,7 +1155,7 @@ fn blink_reticle(
     model: &ambition_platformer2d_core::MotionModel,
 ) -> Option<BlinkReticle> {
     use ambition_platformer2d_core as ae;
-    let ae::MotionModel::AxisSwept(axis) = model else {
+    let Some(axis) = model.axis() else {
         return None;
     };
     let intent = ae::movement::BlinkIntent::preparing(

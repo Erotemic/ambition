@@ -43,6 +43,9 @@ pub use systems::{a_conversation_is_open_or_held, dialog_input, dialog_pointer_i
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DialogFrameSet {
     Input,
+    /// The part of [`Self::Input`] for the main conversation. The conversations
+    /// beside it take their input after it.
+    MainInput,
     Narrative,
 }
 

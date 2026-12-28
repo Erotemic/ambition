@@ -1469,12 +1469,7 @@ fn sample(
                     ),
                     combat.hitstun_timer,
                     kin.vel.length(),
-                    match model {
-                        Some(ae::MotionModel::AxisSwept(axis)) => {
-                            axis.params.abilities.tumble_speed
-                        }
-                        _ => 0.0,
-                    },
+                    model.and_then(|model| model.axis()).map_or(0.0, |axis| axis.params.abilities.tumble_speed),
                     playback.map(|p| {
                         // The hit boxes live at this tick, body-local, facing +x.
                         let boxes: Vec<((f32, f32), (f32, f32))> = p
@@ -1504,10 +1499,7 @@ fn sample(
                     }),
                     facts.copied(),
                     shield.copied(),
-                    match model {
-                        Some(ae::MotionModel::AxisSwept(axis)) => Some(axis.state.tech_press_timer),
-                        _ => None,
-                    },
+                    model.and_then(|model| model.axis()).map(|axis| axis.state.tech_press_timer),
                     kin.pos.x,
                     captured.is_some(),
                     combat.recoil_lock_timer,

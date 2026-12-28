@@ -7,6 +7,12 @@ use ambition_platformer2d_actor_spawn::character_body::{
     grant_prepared_character_body, KitOwnership, ProjectedCharacterKit,
 };
 
+/// The prepared characters are on their live bodies, in
+/// `PlayerInputSet::CharacterProjection`. What changes a body's character in
+/// that set does it before.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PreparedCharactersProjected;
+
 /// Project prepared character-authored combat/presentation facts onto bodies.
 ///
 /// Identity is the worn character. Prepared registry
@@ -199,6 +205,7 @@ impl Plugin for ActorCharacterPlugin {
                 //
                 // A phase name cannot make that mistake: the set says where it runs.
                 project_prepared_character_definitions
+                    .in_set(PreparedCharactersProjected)
                     .in_set(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::CharacterProjection),
             );
     }

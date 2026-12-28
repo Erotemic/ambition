@@ -227,7 +227,7 @@ impl Plugin for Platformer2dAudioPlugin {
                 ambition_audio::music::diagnostics::observe_music_playback
                     .after(bevy_kira_audio::AudioSystemSet::PlayTypedChannels)
                     .after(bevy_kira_audio::AudioSystemSet::PlayDynamicChannels)
-                    .after(ambition_audio::music::playback::advance_music_playback),
+                    .after(ambition_audio::music::MusicPlaybackAdvanced),
             );
     }
 }

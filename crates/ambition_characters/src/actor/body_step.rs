@@ -54,7 +54,7 @@ pub fn step_body(
         ctx.input.undamped_axes = None;
         ctx.input.movement = Default::default();
     }
-    if let ae::movement::MotionModel::AxisSwept(axis) = model {
+    if let Some(axis) = model.axis_mut() {
         axis.params = axis_tuning.axis_swept_params();
         axis.params.locomotion.scale_speed(combat.move_speed_scale());
         axis.params.locomotion.apply_effects(clusters.effects);
@@ -85,12 +85,9 @@ pub fn step_body(
         // has no floor game. Announced as the knockdown it is, so its
         // readers (sound, pose, brains) need no crumple of their own.
         combat.crumple_collapse_owed = false;
-        let collapsed = match model {
-            ae::movement::MotionModel::AxisSwept(axis) => {
-                ae::movement::knockdown::collapse_into_knockdown(&mut axis.state, axis.params)
-            }
-            _ => false,
-        };
+        let collapsed = model.axis_mut().is_some_and(|axis| {
+            ae::movement::knockdown::collapse_into_knockdown(&mut axis.state, axis.params)
+        });
         if collapsed {
             ae::movement::pin_body_in_place(clusters.kinematics);
             let mut result = ae::step_motion(model, clusters, ctx);

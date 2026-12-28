@@ -20,6 +20,7 @@ pub mod staged_actors;
 pub mod actor_creation;
 pub mod technique_link;
 pub mod object_behaviors;
+pub mod object_scripts;
 mod record_seeds;
 mod behavior_inbox;
 pub mod behavior_events;

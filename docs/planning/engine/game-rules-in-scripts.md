@@ -50,7 +50,7 @@ that owner: see [consequences that leave a room](../../systems/hosted-multiplaye
 
 ## 1. Less to write (R12)
 
-**Now.** `switch_lab.rhai` has 134 lines for one lever and one barrier. 40 of them declare. `fn command` is copied in five scripts. A shipped script can import
+**Now.** `switch_lab.rhai` has 112 lines for one lever and one barrier. `fn command` is copied in five scripts. A shipped script can import
 only the engine's library, because `add_shipped_script` refuses each other name.
 
 - **`ambition/std.rhai`**, an engine library beside `boss_beats.rhai`: `script`, `on`, `method`, `command`, `reply`, `vec`, `near`, `timer`, `every`,

@@ -14,6 +14,8 @@ mod engine_preset;
 mod breakable_creation;
 #[cfg(feature = "ambition_breakables")]
 mod object_creation;
+#[cfg(all(feature = "ambition_breakables", feature = "ldtk"))]
+mod object_template_creation;
 pub mod autopilot;
 pub mod demo_shell;
 pub mod game;
@@ -1887,7 +1889,7 @@ pub mod world {
 
     pub use ambition_platformer2d_world::{
         authored_room_commands, collision, debug_label, gated_lock_walls, mechanism_doors, navigation, placements, platforms,
-        rest_points, rooms, world_manifest,
+        object_templates, rest_points, rooms, world_manifest,
     };
 }
 // Re-exported so a game can name bevy TYPES through `crate::bevy::…`. NOTE:

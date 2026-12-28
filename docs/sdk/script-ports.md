@@ -1246,6 +1246,22 @@ Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `modu
 | `props` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | `[]` | Breakable props, as `create_breakables` takes them. |
 | `links` | list of { from: text, to: text, kind: one of: grudge \| mount } | `[]` | Native relations between actor keys in this batch. |
 
+## `create_object`
+
+Port `ambition.world.create_object@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `module_entity_tick`, `technique_execution`, `wielded_use`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `reply` | { request: integer (u32), selector: text } | required | `object_created`, with a subject for each part by its name, or `object_refused` with the reason. |
+| `template` | text | required | A row of the game's `object_templates`. Its parts can be an `EnemySpawn` or a `BreakablePlatform`. |
+| `id` | text | required | The id of the object: `{id}` in the texts of the template. |
+| `at` | [x, y] | required | The upper left corner of its box in the caller's room, +Y down. |
+| `params` | schema-selected data | `()` | What differs from the defaults: `#{price: 5}`. |
+| `slots` | table of text to { session: text, allocation_room: integer (u32) or (), sequence: text } | `#{  }` | What the slots of the template name, for its scripts. |
+| `flip_x` | bool | `false` |  |
+
 ## `create_mechanism`
 
 Port `ambition.world.create_mechanism@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.

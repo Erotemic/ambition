@@ -201,10 +201,7 @@ pub fn sample(world: &mut World) -> BTreeMap<usize, FighterTick> {
             let floored = facts.is_some_and(|facts| {
                 facts.knocked_down || facts.getup.is_some() || facts.evade_committed
             });
-            let shield_rules = match model {
-                Some(ae::MotionModel::AxisSwept(axis)) => Some(axis.params.abilities.shield),
-                _ => None,
-            };
+            let shield_rules = model.and_then(|model| model.axis()).map(|axis| axis.params.abilities.shield);
             let free_of_hits = combat.hard_lock_timer() <= 0.0
                 && !combat.is_in_hitstun()
                 && !combat.is_in_hitlag();

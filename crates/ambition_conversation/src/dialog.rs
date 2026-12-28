@@ -56,6 +56,7 @@ impl Plugin for YarnBindingsPlugin {
             .after(ambition_input::InputSet::ResolveContext)
             .in_set(ambition_input::MenuFrameConsume)
             .in_set(ambition_dialog::DialogFrameSet::Input)
+            .in_set(ambition_dialog::DialogFrameSet::MainInput)
             .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
             .run_if(ambition_dialog::a_conversation_is_open_or_held)
             .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(
@@ -68,7 +69,7 @@ impl Plugin for YarnBindingsPlugin {
             Update,
             (ambition_dialog::slot_dialog_input, ambition_dialog::slot_dialog_reveal_tick)
                 .chain()
-                .after(ambition_dialog::dialog_reveal_tick)
+                .after(ambition_dialog::DialogFrameSet::MainInput)
                 .after(ambition_input::InputSet::ResolveContext)
                 .in_set(ambition_input::MenuFrameConsume)
                 .in_set(ambition_dialog::DialogFrameSet::Input)

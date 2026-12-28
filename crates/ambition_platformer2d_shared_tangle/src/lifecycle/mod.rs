@@ -72,7 +72,7 @@ pub use durable_horizon::{DurableHorizonSet, DurableRestoreSet, SaveRestored};
 pub use horizon::{
     CheckpointCapture, CheckpointCommitted, CheckpointEstablish, CheckpointEstablishRequested,
     CheckpointDomainApply, CheckpointRestore, CheckpointRestoreInputs, FreshRunRestore,
-    LifecycleCheckpointHorizonPlugin, ResetToCheckpoint, RetainedPoseCapture,
+    LifecycleCheckpointHorizonPlugin, OccurrenceLedgerCapture, ResetToCheckpoint, RetainedPoseCapture,
     adopt_pinned_lifecycle_baselines,
 };
 pub use markers::{

@@ -1449,6 +1449,7 @@
         (path: "data/platform_looks.ron", schema: "platform_looks", version: 1),
         // Its worlds: the room play starts in, and each world file.
         (path: "data/worlds.ron", schema: "world_manifest", version: 1),
+        (path: "data/object_templates.ron", schema: "object_templates", version: 1),
         // The gate portals its rooms hold, by loading zone.
         (path: "data/gate_portals.ron", schema: "gate_portals", version: 1),
         // The locks on its doors, by loading zone.

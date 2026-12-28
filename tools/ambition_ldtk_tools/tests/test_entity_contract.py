@@ -492,41 +492,12 @@ def test_an_entity_missing_from_defs_is_left_to_its_existing_owner():
     ], "the field rule started reporting a whole missing entity again"
 
 
-def test_the_shipped_sandbox_drift_is_a_ratchet_rather_than_a_floor():
-    """⛔ A SET, NOT A COUNT. Closing drift is green; NEW drift reddens.
+def test_the_shipped_sandbox_offers_each_field_of_the_contract():
+    """The sandbox offers each field of the contract, for the entities it has.
 
-    Measured 2026-09-17 over `sandbox.ldtk`. A submodule bump that grows this set
-    is the finding — the worlds live in `game/ambition_map_assets`, so an entity
-    definition can gain a field there without anything in this repo noticing.
-
-    ⛔ **A SUBSET ASSERTION IS BLIND TO THE RULE GOING SILENT** — stubbing
-    `contract_authorability_issues` to `return []` leaves this arm GREEN, and a
-    floor here would instead redden the day somebody legitimately closes the
-    drift. So the anti-vacuity control is NOT in this test: it is the two
-    synthetic arms above, which assert PRESENCE against hand-built defs and both
-    fail under that stub. Keep them.
+    `def sync-contract` gives a map what this names. The two arms above prove
+    that the rule can speak.
     """
     project = json.loads(default_sandbox_ldtk().read_text())
-    measured = {
-        ("contract.field_absent_from_defs", "CameraZone", "scroll_policy"),
-        ("contract.field_absent_from_defs", "EnemySpawn", "facing"),
-        ("contract.field_absent_from_defs", "PortalGunSpawn", "pair"),
-        # Recorded 2026-12-18: the contract rules on these for the worlds that
-        # author them (`fantasy.ldtk` and `math.ldtk` define some of them), and
-        # the sandbox's editor definitions never offered them, so no sandbox
-        # room sets them. Give its definitions a field when a room needs it.
-        ("contract.field_absent_from_defs", "BossSpawn", "arrives_in"),
-        ("contract.field_absent_from_defs", "BossSpawn", "present_when"),
-        ("contract.field_absent_from_defs", "BossSpawn", "wakes_when"),
-        ("contract.field_absent_from_defs", "MovingPlatform", "lift_called"),
-        ("contract.field_absent_from_defs", "NpcSpawn", "arrives_in"),
-        ("contract.field_absent_from_defs", "Prop", "support_base"),
-        ("contract.field_absent_from_defs", "Prop", "support_surface"),
-    }
     found = _authorability(project)
-    assert found <= measured, (
-        f"sandbox.ldtk grew authoring drift the contract did not have on "
-        f"2026-09-17: {sorted(found - measured)}. Either the editor definition "
-        f"lost a field the contract rules on, or the contract grew a rule for a "
-        f"field the editor never offered"
-    )
+    assert not found, f"run `def sync-contract` on sandbox.ldtk: {sorted(found)}"

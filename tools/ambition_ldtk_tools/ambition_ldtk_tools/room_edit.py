@@ -31,7 +31,7 @@ import json
 import shutil
 from pathlib import Path
 
-from . import areas, dressing
+from . import areas, dressing, scenery_shapes
 from .ldtk.locate import find_world
 
 BASELINES = dressing.STATE / "baselines"
@@ -96,7 +96,7 @@ def edit(room: str, ops: list[dict], out: Path, *, dry_run: bool = False, force:
         result = {
             "room": room, "edits": report["lines"], "files": report["files"], "changes": report["changes"],
             "new_issues": found, "diff": diff,
-            "cue_check": [c for c in dressing.cue_check(report["after"], also=set(report["touched_props"])) if c["covered"]],
+            "cue_check": [c for c in dressing.cue_check(report["after"], also=set(report["touched_props"]), shapes=scenery_shapes.Shapes()) if c["covered"]],
             "footing": dressing.footing(report["after"], set(report["touched_props"])),
             "renders": {"before": str(dressing.picture(report["before"], out / "before.png", touched)),
                         "after": str(dressing.picture(report["after"], out / "after.png", touched)),

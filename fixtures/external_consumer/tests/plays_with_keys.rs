@@ -48,9 +48,9 @@ fn the_game_plays_its_own_jump_the_standard_landing_and_the_standard_tune() {
     let mut app = outlander::stepped_windowed_app();
     outlander::activate_outlander(&mut app).expect("the session starts");
     let sounds = app.world().resource::<AudioCatalogRegistry>().sfx_for(outlander::OUTLANDER_EXPERIENCE).expect("sounds").clone();
-    let pitch = |id| sounds.spec_for_id(id).map(|spec| spec.frequency);
-    assert_eq!(pitch(ids::PLAYER_JUMP), Some(outlander::OUTLANDER_JUMP_HZ), "a cue that the game states is the game's");
-    assert!(pitch(ids::PLAYER_LAND).is_some(), "a cue that it does not state is the standard one");
+    let file = |id| sounds.spec_for_id(id).map(|spec| spec.sample.as_deref());
+    assert_eq!(file(ids::PLAYER_JUMP), Some(Some(outlander::OUTLANDER_JUMP_FILE)), "a cue that the game states is the game's");
+    assert_eq!(file(ids::PLAYER_LAND), Some(None), "a cue that it does not state is the standard one");
 
     let mut heard = Vec::new();
     for tick in 0..240 {
@@ -60,8 +60,8 @@ fn the_game_plays_its_own_jump_the_standard_landing_and_the_standard_tune() {
         app.update();
         heard.extend(app.world().resource::<SfxPlaybackState>().played_this_pass.iter().map(|played| (played.id, played.source.kind)));
     }
-    for id in [ids::PLAYER_JUMP, ids::PLAYER_LAND] {
-        assert!(heard.contains(&(id, SfxSourceKind::Procedural)), "{id} was not heard in {heard:?}");
+    for cue in [(ids::PLAYER_JUMP, SfxSourceKind::Sample), (ids::PLAYER_LAND, SfxSourceKind::Procedural)] {
+        assert!(heard.contains(&cue), "{cue:?} was not heard in {heard:?}");
     }
 
     assert_eq!(app.world().resource::<MusicPlaybackState>().active_track(), "standard.tune");
@@ -130,11 +130,11 @@ fn the_player_walks_into_the_painted_cave() {
     assert!(painted, "the ground of the map is drawn from its tiles");
 }
 
-/// Outlander declares no HUD, so the window shows the standard health bar. It
-/// has no coins, so no count of them.
+/// Outlander declares no HUD, so the window shows the engine's basic one: its
+/// health as hearts. It has no coins, so no count of them.
 #[test]
-fn the_window_shows_the_standard_health_bar() {
-    use ambition_platformer2d::platformer::gameplay_presentation::HudReadouts;
+fn the_window_shows_the_hearts_of_the_basic_hud() {
+    use ambition_platformer2d::platformer::gameplay_presentation::{HudFigure, HudReadouts};
 
     let mut app = outlander::stepped_windowed_app();
     outlander::activate_outlander(&mut app).expect("the session starts");
@@ -142,9 +142,10 @@ fn the_window_shows_the_standard_health_bar() {
         app.update();
     }
     let readouts = app.world().resource::<HudReadouts>();
-    let health = readouts.get(&ambition_standard_game::HEALTH_SLOT.into()).expect("a health bar");
-    assert_eq!(health.fill(), Some(1.0), "{health:?}");
-    assert!(!readouts.holds(ambition_standard_game::COINS_SLOT));
+    let hearts = readouts.get(&"hearts".into()).expect("the health of the player");
+    let Some(HudFigure::Pips { full, of, .. }) = &hearts.figure else { panic!("{hearts:?}") };
+    assert!(*of > 0 && *full == *of as f32, "{hearts:?}");
+    assert!(!readouts.holds("coins"));
 }
 
 /// The title screen has the name of the game. Enter plays, and Quit in the

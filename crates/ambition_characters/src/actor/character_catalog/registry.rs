@@ -228,6 +228,8 @@ impl CharacterCatalogFragment {
 #[derive(Resource, Clone, Debug, Default)]
 pub struct CharacterCatalogRegistry {
     fragments: BTreeMap<String, CharacterCatalogFragment>,
+    /// The sheet of a row that names none.
+    default_sheet: Option<String>,
 }
 
 impl CharacterCatalogRegistry {
@@ -249,6 +251,12 @@ impl CharacterCatalogRegistry {
         self.fragments
             .insert(fragment.provider_id.clone(), fragment);
         Ok(())
+    }
+
+    /// The manifest path of the sheet that a character without one has, also
+    /// one that is registered or reloaded later.
+    pub fn set_default_sheet(&mut self, manifest: impl Into<String>) {
+        self.default_sheet = Some(manifest.into());
     }
 
     pub fn providers(&self) -> impl Iterator<Item = &str> {
@@ -363,6 +371,12 @@ impl CharacterCatalogRegistry {
                     });
                 }
                 let mut entry = entry.clone();
+                if entry.manifest.is_empty() {
+                    match &self.default_sheet {
+                        Some(sheet) => entry.manifest = sheet.clone(),
+                        None => problems.push(format!("character '{character_id}' names no sheet: write `manifest`, or mount defaults that have one")),
+                    }
+                }
                 let display = entry.display_name.trim();
                 if let Some(first) = display_names.insert(display.to_owned(), character_id.clone()) {
                     problems.push(format!("characters '{first}' and '{character_id}' share display_name '{display}'"));

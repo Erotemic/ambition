@@ -11,6 +11,27 @@ use ambition_sprite_sheet::{
 use bevy::prelude::*;
 use std::path::Path;
 
+/// A library that gives a game what the game does not have: its files on this
+/// computer, or in the program.
+pub struct DefaultLibrary {
+    /// The `library.json` of the library.
+    pub manifest: std::path::PathBuf,
+    /// The library in the program. Its files on disk are then not read.
+    pub embedded: Option<&'static [&'static EmbeddedLibrary]>,
+}
+
+impl DefaultLibrary {
+    /// Import it. A program that was moved to another computer has no such
+    /// folder, and a game without these pictures still plays: it shows plain
+    /// shapes, and the log says why.
+    pub fn import(&self, world: &mut World) {
+        let paths = [self.manifest.to_string_lossy().into_owned()];
+        if let Err(problem) = import(world, Path::new(""), &paths, self.embedded) {
+            bevy::log::warn!("The standard pictures are absent, so the game shows plain shapes: {problem}");
+        }
+    }
+}
+
 /// Select libraries for the host. A conflicting selection is refused.
 pub fn install(
     world: &mut World,

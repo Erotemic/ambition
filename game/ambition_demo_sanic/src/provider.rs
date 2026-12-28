@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+#[cfg(test)]
 use ambition_platformer2d::content::hole;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::gameplay_presentation::profiles;
@@ -156,55 +157,12 @@ impl Plugin for SanicExperiencePlugin {
         // Speed is the whole game: soft velocity-aware framing on every
         // platform, so the camera leads the runner instead of trailing it.
         .with_presentation_profiles(profiles::high_speed_full_bleed())
-        // The ring tally. One declared readout; the engine never learns what a
-        // ring is — `publish_sanic_ring_readout` writes the word "RINGS".
-        .with_hud(
-            ambition_platformer2d::platformer::gameplay_presentation::HudDeclaration::new()
-                .slot(
-                    ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec::new(RINGS_HUD_SLOT)
-                        .with_region(ambition_platformer2d::platformer::gameplay_presentation::SurroundRegion::Top)
-                        .with_font_size(22.0)
-                        .with_color([1.0, 0.85, 0.25, 1.0]),
-                )
-                // The clock of the act, beside the rings.
-                .slot(
-                    ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec::new(TIME_HUD_SLOT)
-                        .with_region(ambition_platformer2d::platformer::gameplay_presentation::SurroundRegion::Top)
-                        .with_order(1)
-                        .with_font_size(22.0)
-                        .with_color([0.96, 0.97, 1.0, 1.0]),
-                )
-                // The name of the act, for its first seconds.
-                .slot(
-                    ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec::new(TITLE_HUD_SLOT)
-                        .with_order(98)
-                        .with_font_size(34.0)
-                        .with_color([1.0, 1.0, 1.0, 1.0])
-                        .centered(),
-                )
-                // The results card. Published only while the act is cleared, so it
-                // needs no hide path — an unpublished slot draws nothing.
-                .slot(
-                    ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec::new(RESULTS_HUD_SLOT)
-                        .with_order(99)
-                        .with_font_size(30.0)
-                        .with_color([1.0, 0.94, 0.60, 1.0])
-                        .centered(),
-                ),
-        )
         .with_defense_presentation(
             ambition_platformer2d::platformer::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
         .install(app, sanic_prepared_session_world);
-        // Sanic's readouts, only while Sanic is on screen: in the hub, another
-        // game's player has HUD facts too.
-        app.add_systems(
-            bevy::prelude::Update,
-            bevy::prelude::IntoScheduleConfigs::run_if(
-                publish_sanic_ring_readout,
-                ambition_platformer2d::game_shell::shell_scope_is_on_screen_or_routing(SANIC_EXPERIENCE),
-            ),
-        );
+        crate::hud_values::install(app);
+        crate::pack::PACK.state_hud(app, SANIC_GAMEPLAY_ROUTE);
         app.add_plugins(SanicRulesPlugin::hosted());
     }
 }
@@ -253,96 +211,8 @@ fn read_sanic_world(
     Ok(active.with_world(room_set, geometry))
 }
 
-/// The slot id Sanic's ring tally publishes into. Opaque to the engine.
-pub const RINGS_HUD_SLOT: &str = "sanic_rings";
-
-/// The end-of-act results card.
-pub const RESULTS_HUD_SLOT: &str = "sanic_results";
-
-/// The clock of the act.
-pub const TIME_HUD_SLOT: &str = "sanic_time";
-
-/// The name of the act, shown as it begins.
-pub const TITLE_HUD_SLOT: &str = "sanic_title";
-
-/// Publish the ring count into the declared HUD.
-///
-/// Rings are ordinary `currency:1` pickups: the shared economy credits the
-/// collector's `BodyWallet`, and `PlayerHudFacts` republishes that balance
-/// for the controlled subject every tick. This reads the fact, names it
-/// "RINGS", and hands it to the slot.
-fn publish_sanic_ring_readout(
-    facts: bevy::prelude::Res<ambition_platformer2d::sim_view::PlayerHudFacts>,
-    act: bevy::prelude::Query<&crate::SanicActState>,
-    runner: bevy::prelude::Query<
-        bevy::prelude::Entity,
-        bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
-    >,
-    // The room the runner is in: its act has the name the title card shows.
-    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
-    mut readouts: bevy::prelude::ResMut<ambition_platformer2d::platformer::gameplay_presentation::HudReadouts>,
-    packs: ambition_platformer2d::content::SelectedPacks,
-) {
-    if !facts.present {
-        return;
-    }
-    let (rules, text) = (crate::rules::sanic_rules(&packs), crate::text::sanic_text(&packs));
-    readouts.set_labelled(RINGS_HUD_SLOT, crate::text::line(&text, "hud.rings"), facts.balance);
-
-    // The clock: the act's own, which stops when the act is cleared.
-    let running = act.iter().find_map(|state| match state.phase {
-        crate::SanicActPhase::Running => Some(state.elapsed),
-        crate::SanicActPhase::Cleared { .. } => None,
-    });
-    match running.or_else(|| {
-        act.iter().find_map(|state| match state.phase {
-            crate::SanicActPhase::Cleared { time, .. } => Some(time),
-            crate::SanicActPhase::Running => None,
-        })
-    }) {
-        Some(seconds) => readouts.set_labelled(TIME_HUD_SLOT, crate::text::line(&text, "hud.time"), crate::act_clock_text(seconds)),
-        None => readouts.clear_slot(TIME_HUD_SLOT),
-    }
-
-    // The name of the act, while the act is young.
-    let title = running
-        .filter(|elapsed| *elapsed < rules.act.title_seconds)
-        .and_then(|_| runner.single().ok())
-        .and_then(|runner| rooms.spec_of(runner))
-        .and_then(|spec| crate::act_title(&rules, &spec.id));
-    match title {
-        Some((name, number)) => readouts.set(
-            TITLE_HUD_SLOT,
-            ambition_platformer2d::platformer::gameplay_presentation::HudReadout::bare(title_card(&text, &name, number)),
-        ),
-        None => readouts.clear_slot(TITLE_HUD_SLOT),
-    }
-
-    // The results card, published only while the act is cleared.
-    match act.iter().find_map(|state| match state.phase {
-        crate::SanicActPhase::Cleared { time, rings, .. } => Some((time, rings)),
-        crate::SanicActPhase::Running => None,
-    }) {
-        Some((time, rings)) => readouts.set(
-            RESULTS_HUD_SLOT,
-            ambition_platformer2d::platformer::gameplay_presentation::HudReadout::bare(results_card(&rules, &text, time, rings)),
-        ),
-        None => readouts.clear_slot(RESULTS_HUD_SLOT),
-    }
-}
-
-/// The card while an act is young: its name and its number.
-pub fn title_card(text: &ambition_platformer2d::content::ShownText, name: &str, number: u8) -> String {
-    text.fill("card.act_title", &[hole("name", &name), hole("number", &number)])
-}
-
-/// The card when an act is cleared after `time` seconds with `rings` held.
-pub fn results_card(rules: &crate::rules::SanicRules, text: &ambition_platformer2d::content::ShownText, time: f32, rings: i32) -> String {
-    text.fill(
-        "card.act_clear",
-        &[hole("time", &crate::act_time_text(time)), hole("rings", &rings), hole("score", &crate::act_score(rules, time, rings))],
-    )
-}
+#[cfg(test)]
+use crate::hud_values::{results_card, title_card};
 
 #[cfg(test)]
 mod tests {

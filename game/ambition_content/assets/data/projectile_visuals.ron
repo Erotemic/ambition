@@ -767,6 +767,16 @@
         label: "pca_charge_shot_tier5",
         expiry_vfx: None,
     ),
+    // The throw of her ponytail. It has no art of its own yet, so this is the
+    // plain bolt that a shot with no look draws.
+    "polygon_bolt": (
+        source: SolidColor(rgba: (1.0, 0.45, 0.18, 0.95)),
+        size: Body(min: 8.0, scale: 1.0),
+        rotation: FlipToTravel,
+        debug_tint: (1.0, 0.45, 0.18, 1.0),
+        label: "projectile",
+        expiry_vfx: None,
+    ),
     // The Projectile Polygon's charge shot, in five tiers told apart by shape
     // (tier 1 a bare pellet, tier 3 an orbiting arc, tier 5 a compression
     // ring), not by scale. `Body` sizing, so the drawn ball follows the hitbox

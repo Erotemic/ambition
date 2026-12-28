@@ -31,6 +31,31 @@ impl ContentKind for HeldItemRef {
     const NOUN: &'static str = "held item";
 }
 
+/// One look of a shot: a row of `projectile_visuals`, which the projectile
+/// capability owns.
+pub struct ProjectileVisualRef;
+
+impl ContentKind for ProjectileVisualRef {
+    const SCHEMA: &'static str = "projectile_visual";
+    const NOUN: &'static str = "projectile look";
+}
+
+/// The looks that a shot names: its own, and one for each tier of its charge.
+/// The empty name is the look of a shot that names none.
+pub(crate) fn shot_looks<'a>(
+    visual: Option<&'a str>,
+    charge: Option<&'a crate::brain::RangedCharge>,
+    declared_by: &'a ContentId,
+) -> impl Iterator<Item = ambition_content_pack::PendingRef> + 'a {
+    let tiers = charge.into_iter().flat_map(|charge| charge.visuals.iter().map(|look| ("ranged.charge.visuals", look.as_str())));
+    visual
+        .map(|look| ("ranged.visual", look))
+        .into_iter()
+        .chain(tiers)
+        .filter(|(_, look)| !look.is_empty())
+        .map(|(field, look)| UnresolvedContentRef::<ProjectileVisualRef>::new(look).pending(declared_by.clone(), field))
+}
+
 /// `field` of `declared_by` names the held item `id`.
 pub fn held_item_ref(id: &str, declared_by: ContentId, field: &'static str) -> ambition_content_pack::PendingRef {
     UnresolvedContentRef::<HeldItemRef>::new(id).pending(declared_by, field)
@@ -50,7 +75,14 @@ impl ContentSchemaHandler for HeldItemsSchema {
         for (id, row) in &rows {
             // A base of the engine is part of what the row says.
             let base = row.like.as_deref().and_then(engine_base);
-            out.define(facet.content_id_in(HELD_ITEM_SCHEMA, id), format!("{row:?}{base:?}"));
+            let item = facet.content_id_in(HELD_ITEM_SCHEMA, id);
+            out.define(item.clone(), format!("{row:?}{base:?}"));
+            if let Some(Some(shot)) = &row.ranged {
+                let charge = shot.charge.as_ref().and_then(Option::as_ref);
+                for look in shot_looks(shot.visual.as_ref().and_then(Option::as_deref), charge, &item) {
+                    out.refer(look);
+                }
+            }
         }
         out.lower(rows);
     }

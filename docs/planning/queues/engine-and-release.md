@@ -1,7 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** item 11 (toothbrush session, 2026-12-28): steps 6 and 7 of the public entry point, and one piece of the held
-items (lane C). The session takes nothing after them: the usage is held low for a time.
+**In hand:** nothing. The toothbrush session paused on 2026-12-28.
 
 **Order.** The numbers of the items are only names.
 
@@ -105,7 +104,7 @@ story that we can trust.
 | Cart to the inn | `the_opening_is_played_from_the_cart_to_the_inn` | PASS 2026-12-25, 15 min |
 | The Barrows first | `the_opening_is_played_the_barrows_first` | PASS 2026-12-25, 12 min |
 | Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | PASS 2026-12-25 |
-| Night raid | `scout_defends_the_workshop_at_night` | PASS 2026-12-25 |
+| Night raid | `scout_defends_the_workshop_at_night` | **FAIL** 2026-12-28 ([item 11](story-spine.md#items)) |
 | Start at each milestone, Act Zero and the arrival | `a_run_begins_at_each_milestone_*` | PASS 2026-12-25 |
 | The bear, the warrant, the trial and the salt line | `the_cartographers_go_home_by_halfway_siding` | PASS 2026-12-25 |
 | The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | PASS 2026-12-25 |
@@ -212,6 +211,14 @@ and 2.8.
 
 ## Requests
 
+- **Three more findings of 2026-12-28.** `engine_policies` fails with four findings (`ambition_entity_catalog`, `furniture.rs`,
+  `trains.rs`). `the_generic_presentation_face_places_world_labels` of Mary-O fails (needs `--features visible`). Seven moving
+  platforms in Ambition's maps have no picture of their own: six draw the shared one now, and one that is higher than wide is a block.
+- **Look at the basic HUD over a white cloud** of the starter art. Its dark plate was seen only on a dark background.
+- **Two red tests of 2026-12-28.** `the_prop_sheets_are_the_packs_rows`: the art of the locomotives is not published.
+  `art_inspection_reports_missing_music_without_hiding_characters`: the track `gram_reaper_boss` is missing. Nobody has looked into it.
+- **The ponytail throw of the Projectile Polygon has no art.** It draws as a plain orange bolt.
+- **Click through a save of a room of several levels** in the room editor (S140). Its tests cover only the logic.
 
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.

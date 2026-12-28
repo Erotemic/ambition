@@ -385,7 +385,13 @@ pub fn main_with_args(raw: Vec<String>, game_schemas: fn() -> Vec<SchemaRegistra
                         return std::process::ExitCode::FAILURE;
                     }
                 },
-                Report::Summary => print!("{}", pack.summary()),
+                Report::Summary => {
+                    print!("{}", pack.summary());
+                    // The game says the same when it starts.
+                    for id in ambition_items::content_schema::held_item_art::held_items_without_art(&pack) {
+                        eprintln!("warning: the held item `{id}` has no `held_item_art` row; it draws as a plain bundle");
+                    }
+                }
                 Report::Schemas | Report::SchemaIdentity => unreachable!("answered before the pack is read"),
             }
             std::process::ExitCode::SUCCESS

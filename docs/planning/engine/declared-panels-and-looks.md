@@ -1,6 +1,6 @@
 # Panels, HUD and looks that a game declares
 
-**Status:** design (2026-12-27), read from the code. The colours of A are built. Items R5, R8 and R10 of the
+**Status:** design (2026-12-27), read from the code. The colours of A, and B, are built. Items R8 and R10 of the
 [architecture review](architecture-review-2026-12-27.md).
 
 **Rulings (Jon, 2026-12-27).** Games declare simple panels. Defaults look good, and presentation can always be replaced.
@@ -42,48 +42,9 @@ What is left:
 
 ## B. `hud`
 
-### Now
-
-The model is good: `HudDeclaration`, `HudSlotSpec` and `HudReadouts` (`shared_tangle/src/gameplay_presentation/hud.rs`), drawn by `DeclaredHudPlugin`. Only Rust can
-state a slot and fill it, so Mary-O, Sanic, Smash and Twintrack each have a system that copies numbers into strings. `HudReadouts` is one
-resource for the process: it cannot say two different things to two views.
-
-### What an author writes
-
-```ron
-// data/hud.ron
-(
-    slots: {
-        "hearts": ( region: "top_left",  show: Pips(value: "body.health", of: "body.max_health", icon: "ui/heart.png") ),
-        "coins":  ( region: "top_right", show: Text("{wallet.coins:03}"), icon: "ui/coin.png" ),
-        "clock":  ( region: "top",       show: Text("{world.seconds}"), when: "world.value_is race on" ),
-        "stamina":( region: "bottom",    show: Gauge("script.stamina") ),
-    },
-)
-```
-
-### Design
-
-- **Sources** are a closed list with one reader for each, registered by the crate that owns the value (`app.hud_source("wallet.coins", read)`):
-  `body.health`, `body.max_health`, `body.health_part`, `body.breath`, `wallet.coins`, `item.<id>`, `quest.title`, `room.name`, `clock.day`, `match.time`,
-  `match.stocks`, `world.<key>` (a [world value](../../sdk/world-values.md)) and `script.<key>`. A wrong name is refused at admission with the
-  nearest one. `world.<key>` cannot be checked, because a script makes it: it draws nothing until somebody writes it. `docs/sdk/` gets the list from the registry, as the ports do.
-- **`script.<key>`**: the request `hud_value { key, value }` (number or text), in each body phase and story phase. It is kept with the module's state, so it
-  rewinds, and it goes away with the behaviour that wrote it. This is R5.
-- **Figures:** `Text` (Rust's format rules for width and decimals), `Gauge`, `Pips` (full, half and empty pictures; above 20 it draws a number) and the two that
-  exist (`Standing`, `Results`).
-- **`when`** is a condition line, prepared as a door's is.
-- **For each view.** `HudReadouts` is keyed by `(HudAudience, HudSlotId)`: `Shared` or `Seat(n)`. A source about a body reads the subject of that view.
-  Rust games that fill it now use `Shared` and do not change.
-- The data HUD lowers to `HudDeclaration`, so `with_hud` in Rust and the file make the same thing. Both in one game are refused.
-
-### Steps
-
-1. The key with the audience; the drawer places one set in each view. **S.**
-2. `hud_source` and the readers. **S.** 3. The schema, `Pips`, `when`. **M.** 4. `hud_value`. **S.**
-5. Mary-O's and Sanic's HUD become files, and their fill systems go. If a readout cannot be written, a source is missing: add it. **S.**
-6. The default: a game with a body that has health and no `hud` file gets hearts and coins from `engine.hud.basic`. `hud: ()` is an
-   empty HUD. **S.**
+[The readouts over a game](../../sdk/hud.md) are built, with `engine.hud.basic` as the HUD of a game that states none. Mary-O and Sanic state theirs in a file.
+Ambition keeps its own row of meters (`ambition_render::hud`), and Smash its fighter panels (`Standing`, `Results`), which only Rust fills. No body has a breath yet,
+so there is no `body.breath`.
 
 ---
 

@@ -34,7 +34,7 @@ pub mod perf_probe;
 pub mod runtime_census;
 pub mod sim_plugin;
 
-pub use hot_reload::{poll_world_source_changes, WorldSourceHotReload};
+pub use hot_reload::{apply_saved_edits, poll_world_source_changes, saved_edits_apply, WorldSourceHotReload};
 pub use persistence::DeveloperPersistenceSchedulePlugin;
 pub use sim_plugin::{DevInspectorMirrorSet, DevToolsSimPlugin};
 

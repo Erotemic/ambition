@@ -221,42 +221,12 @@ impl Plugin for MaryOExperiencePlugin {
         // A fixed 4:3 gameplay rectangle everywhere; the surround belongs to
         // HUD and controls rather than to the level.
         .with_presentation_profiles(profiles::fixed_four_by_three())
-        // Four readouts across the reserved top surround — this profile keeps
-        // a 4:3 gameplay rectangle precisely so the HUD has somewhere to live
-        // that is not over the level.
-        .with_hud(
-            ambition_platformer2d::platformer::gameplay_presentation::HudDeclaration::new()
-                .slot(hud_slot(SCORE_HUD_SLOT))
-                .slot(hud_slot(COINS_HUD_SLOT))
-                .slot(hud_slot(TIME_HUD_SLOT))
-                .slot(hud_slot(LIVES_HUD_SLOT))
-                // The transient card: level title on entry, course-clear tally
-                // on the flag. One slot for both, because they never overlap —
-                // you are either starting the level or finishing it.
-                .slot(
-                    ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec::new(CARD_HUD_SLOT)
-                        .with_order(99)
-                        .with_font_size(34.0)
-                        .with_color([1.0, 0.96, 0.72, 1.0])
-                        .centered(),
-                )
-                // The boss of a castle: its name and a gauge of its health.
-                .slot(
-                    ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec::new(BOSS_HUD_SLOT)
-                        .with_order(98)
-                        .with_font_size(26.0)
-                        .with_color([0.94, 0.94, 0.98, 1.0])
-                        .centered(),
-                ),
-        )
         .with_defense_presentation(
             ambition_platformer2d::platformer::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
         .install(app, mary_o_prepared_session_world);
-        app.add_systems(
-            bevy::prelude::Update,
-            bevy::prelude::IntoScheduleConfigs::in_set(publish_mary_o_readouts, crate::MaryOPresentationSet),
-        );
+        crate::hud_values::install(app);
+        crate::pack::PACK.state_hud(app, MARY_O_GAMEPLAY_ROUTE);
         app.add_plugins(MaryORulesPlugin::hosted());
     }
 }
@@ -304,163 +274,9 @@ fn read_mary_o_world(
     Ok(active.with_world(room_set, geometry))
 }
 
-/// Slot ids Mary-O publishes into. Opaque to the engine.
-pub const SCORE_HUD_SLOT: &str = "mary_o_score";
-pub const COINS_HUD_SLOT: &str = "mary_o_coins";
-pub const TIME_HUD_SLOT: &str = "mary_o_time";
-pub const LIVES_HUD_SLOT: &str = "mary_o_lives";
-pub const CARD_HUD_SLOT: &str = "mary_o_card";
-/// The name and the health of a boss, while the player is in its fight.
-pub const BOSS_HUD_SLOT: &str = "mary_o_boss";
-
-/// One readout in Mary-O's house style: top surround, chunky, white.
-fn hud_slot(id: &str) -> ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec {
-    ambition_platformer2d::platformer::gameplay_presentation::HudSlotSpec::new(id)
-        .with_region(ambition_platformer2d::platformer::gameplay_presentation::SurroundRegion::Top)
-        .with_font_size(20.0)
-        .with_color([0.97, 0.97, 0.99, 1.0])
-}
-
-/// Publish Mary-O's readouts from the state that already owns them.
-///
-/// Score and lives ride `MaryOLevelState` (the mode-scoped entity that already
-/// carried the level clock); coins come from the shared economy's `BodyWallet`
-/// through `PlayerHudFacts`, the same fact Sanic's ring tally reads — a coin and
-/// a ring are the same `currency` pickup wearing different art.
-fn publish_mary_o_readouts(
-    level: bevy::prelude::Query<&crate::MaryOLevelState>,
-    // The end of her room's level (each live room has its own).
-    sequences: bevy::prelude::Query<(
-        &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
-        &crate::flag::FlagSequence,
-    )>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    facts: bevy::prelude::Res<ambition_platformer2d::sim_view::PlayerHudFacts>,
-    // The room she is in, for the title its level authors.
-    rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
-    // The readouts are the primary player's (`PlayerHudFacts` above).
-    player: bevy::prelude::Query<
-        bevy::prelude::Entity,
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
-    >,
-    // The boss she fights, when she is near one that is alive.
-    // The name is the body's own (`ActorIdentity`, from her catalog's
-    // `display_name`), so a rename in the catalog reaches the HUD.
-    bodies: bevy::prelude::Query<(
-        bevy::prelude::Entity,
-        &ambition_platformer2d::combat::actor_tuning::ActorConfig,
-        &ambition_platformer2d::characters::actor::BodyHealth,
-        &ambition_platformer2d::engine_core::BodyKinematics,
-        &ambition_platformer2d::actor::ActorIdentity,
-    )>,
-    her: bevy::prelude::Query<
-        &ambition_platformer2d::engine_core::BodyKinematics,
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
-    >,
-    mut readouts: bevy::prelude::ResMut<ambition_platformer2d::platformer::gameplay_presentation::HudReadouts>,
-    packs: ambition_platformer2d::content::SelectedPacks,
-) {
-    let mary_o_generation = packs.of(&crate::pack::PACK);
-    let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
-    let Ok(level) = level.single() else {
-        return;
-    };
-    let her_room = player.single().ok().and_then(|her| live.of(her));
-    let flag = sequences.iter().find(|(room, _)| Some(**room) == her_room).map(|(_, sequence)| sequence);
-    let boss = her.single().ok().and_then(|her| {
-        bodies.iter().find(|(body, config, health, kin, _)| {
-            crate::void_lizard::is_void_lizard_brain(&config.brain)
-                && live.of(*body) == her_room
-                && health.alive()
-                && (kin.pos.x - her.pos.x).abs() <= crate::void_lizard::SIGHT
-        })
-    });
-    match boss {
-        Some((_, _, health, _, identity)) => readouts.set(
-            BOSS_HUD_SLOT,
-            ambition_platformer2d::platformer::gameplay_presentation::HudReadout::gauge(
-                identity.name.to_uppercase(),
-                format!("{}/{}", health.health.current, health.health.max),
-                health.health.current as f32 / (health.health.max.max(1)) as f32,
-            ),
-        ),
-        None => readouts.clear_slot(BOSS_HUD_SLOT),
-    }
-    let title = rooms
-        .as_ref()
-        .zip(player.single().ok())
-        .and_then(|(rooms, player)| rooms.spec_of(player))
-        .and_then(|spec| spec.metadata.title.as_deref());
-    // Zero-padded like the arcade original: the game owns its formatting, the
-    // engine just draws the string.
-    readouts.set_labelled(SCORE_HUD_SLOT, crate::text::line(mary_o_pack, "hud.score"), format!("{:06}", level.score));
-    readouts.set_labelled(
-        COINS_HUD_SLOT,
-        crate::text::line(mary_o_pack, "hud.coins"),
-        format!("{:02}", facts.present.then_some(facts.balance).unwrap_or(0)),
-    );
-    readouts.set_labelled(
-        TIME_HUD_SLOT,
-        crate::text::line(mary_o_pack, "hud.time"),
-        format!("{:03}", level.time_remaining.max(0.0).ceil() as u32),
-    );
-    readouts.set_labelled(LIVES_HUD_SLOT, crate::text::line(mary_o_pack, "hud.lives"), level.lives);
-
-    // The card is published ONLY while it should be on screen. An unpublished
-    // slot draws nothing, so "stop showing it" needs no hide path and no
-    // despawn — the card retires itself when the game stops talking about it.
-    match card_text(mary_o_pack, level, flag, title) {
-        Some(text) => readouts.set(
-            CARD_HUD_SLOT,
-            ambition_platformer2d::platformer::gameplay_presentation::HudReadout::bare(text),
-        ),
-        None => readouts.clear_slot(CARD_HUD_SLOT),
-    }
-}
-
-/// What the card says right now, or `None` when no card is up.
-///
-/// Course-clear WINS over the intro: grabbing the flag inside the intro window
-/// is a legitimate (if unlikely) speedrun, and it should read as a clear rather
-/// than as the title still hanging around.
-///
-/// The intro names the room by the `title` its level authors, so a new level
-/// is titled in the level file. A room with no title shows only her lives.
-fn card_text(mary_o_pack: &ambition_platformer2d::content::PreparedContentPack, level: &crate::MaryOLevelState,
-    flag: Option<&crate::flag::FlagSequence>,
-    title: Option<&str>,
-) -> Option<String> {
-    let text = crate::text::mary_o_text(mary_o_pack);
-    if let Some(score) = flag.and_then(|f| f.score()) {
-        let total = format!("{:06}", level.score.saturating_add(score));
-        return Some(text.fill("card.course_clear", &[("score", &total)]));
-    }
-    (level.intro_card > 0.0).then(|| match title {
-        Some(title) => text.fill("card.intro", &[hole("title", &title), hole("lives", &level.lives)]),
-        None => text.fill("card.intro_untitled", &[("lives", &level.lives)]),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The intro card's words are her text file's, with the title and her
-    /// lives filled; a room with no title has its own line.
-    #[test]
-    fn her_cards_say_what_her_text_file_states() {
-        let mary_o_generation = crate::pack::PACK.prepared();
-        let text = crate::text::mary_o_text(&mary_o_generation);
-        let level = crate::MaryOLevelState { intro_card: 1.0, lives: 3, ..crate::MaryOLevelState::starting(&crate::rules::shipped_rules()) };
-        assert_eq!(
-            card_text(&crate::pack::PACK.prepared(), &level, None, Some("WORLD 1-2")),
-            Some(text.fill("card.intro", &[hole("title", &"WORLD 1-2"), hole("lives", &3)]))
-        );
-        assert!(card_text(&crate::pack::PACK.prepared(), &level, None, Some("WORLD 1-2")).unwrap().contains("WORLD 1-2"), "the card names the level");
-        assert_eq!(card_text(&crate::pack::PACK.prepared(), &level, None, None), Some(text.fill("card.intro_untitled", &[("lives", &3)])));
-        let gone = crate::MaryOLevelState { intro_card: 0.0, ..level };
-        assert_eq!(card_text(&crate::pack::PACK.prepared(), &gone, None, Some("WORLD 1-2")), None, "the card retires after its time");
-    }
 
     /// Each id her ranged actions author has a look, and the look is the
     /// pack file's row: an edit to the file is drawn at the next start.

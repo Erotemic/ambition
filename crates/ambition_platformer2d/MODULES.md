@@ -20,9 +20,10 @@
 | [`rollback`](src/rollback.rs) | Supported rollback session entry points. |
 | [`scripted_input`](src/scripted_input.rs) | Drive scripted local input through the production participant pipeline. |
 | [`session`](src/session.rs) | Canonical live session-world surface. |
+| [`title_screen`](src/title_screen/mod.rs) | The title screen: the launcher's menu over a scene that drifts. |
 | [`world_flow`](src/world_flow/mod.rs) | Prepare room assets and covers for visible platformer hosts. |
 
-_15 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_16 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -279,10 +279,9 @@ fn the_presentation_plugin_adds_no_hud_and_no_menu() {
     // that marker. Pinning the demo's own HUD to EXACTLY what it declared means
     // neither side can drift without a failure — too few and the demo's feature
     // regressed, too many and something else is wearing its marker.
-    use ambition_demo_mary_o::provider as p;
     assert_eq!(
         declared_hud_slots(&app),
-        [p::SCORE_HUD_SLOT, p::COINS_HUD_SLOT, p::TIME_HUD_SLOT, p::LIVES_HUD_SLOT, p::CARD_HUD_SLOT, p::BOSS_HUD_SLOT],
+        ["score", "coins", "time", "lives", "boss", "card"],
         "this demo declares its score, coins, time, lives, the transient card and the boss gauge"
     );
     assert_eq!(

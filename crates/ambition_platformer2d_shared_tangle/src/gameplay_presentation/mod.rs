@@ -27,6 +27,7 @@ mod defense;
 mod entrance;
 mod glow;
 mod hud;
+mod hud_file;
 mod presets;
 mod resolve;
 
@@ -48,9 +49,13 @@ pub use control_regions::{
 // learns what any of it means. Pairs with `hud_region` below, which already
 // owned WHERE a HUD may live.
 pub use hud::{
-    ActiveHudDeclaration, HudDeclaration, HudDeclarationCatalog, HudFace, HudFigure, HudReadout,
-    HudReadouts, HudResults, HudResultsRow, HudResultsWinner, HudSlotId, HudSlotSpec, HudStanding,
+    ActiveHudDeclaration, HudAudience, HudDeclaration, HudDeclarationCatalog, HudFace, HudFigure, HudReadout,
+    HudKey, HudPlace, HudReadouts, HudResults, HudResultsRow, HudResultsWinner, HudSlotId, HudSlotSpec, HudStanding,
     NameplateTints,
+};
+pub use hud_file::{
+    hex_color, HudFile, HudSeatView, HudSeats, HudShow, HudSource, HudSourceAppExt, HudSources, HudSubject, HudValue,
+    HudValuesSet, HudWhose, BASIC_HUD, ENGINE_PICTURES, HUD_SCHEMA, MOST_PIPS,
 };
 pub use presets::profiles;
 pub use resolve::{resolve_gameplay_presentation, GameplayPresentationInput};

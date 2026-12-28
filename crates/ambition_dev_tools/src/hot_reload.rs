@@ -19,12 +19,15 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use bevy::ecs::change_detection::DetectChangesMut;
-use bevy::prelude::{Local, Res, ResMut, Resource, Time};
+use bevy::prelude::{Local, Res, ResMut, Resource, Time, World};
 
 /// Watch state for the authored world file the developer controls can reload.
 #[derive(Resource, Clone, Debug)]
 pub struct WorldSourceHotReload {
     pub pending: bool,
+    /// The developer's one switch for saved edits, off at the start. While it
+    /// is off no source file is looked at ([`saved_edits_apply`]): not the
+    /// world, and not the content, the dialogue, the tuning or the sprites.
     pub auto_apply: bool,
     pub last_modified: Option<SystemTime>,
     pub last_status: String,
@@ -157,6 +160,21 @@ impl WorldSourceHotReload {
     }
 }
 
+/// Whether the running game takes the files that a developer saves: the
+/// condition of each watch over source files. An app with no developer
+/// controls has no switch, so there a watch that is installed works.
+pub fn saved_edits_apply(switch: Option<Res<WorldSourceHotReload>>) -> bool {
+    switch.is_none_or(|switch| switch.auto_apply)
+}
+
+/// Turn the switch of [`saved_edits_apply`] on or off. Nothing without
+/// developer controls.
+pub fn apply_saved_edits(world: &mut World, on: bool) {
+    if let Some(mut switch) = world.get_resource_mut::<WorldSourceHotReload>() {
+        switch.auto_apply = on;
+    }
+}
+
 fn modified_time_for(path: &Path) -> Result<SystemTime, String> {
     fs::metadata(path)
         .and_then(|metadata| metadata.modified())
@@ -193,8 +211,9 @@ pub fn poll_world_source_changes(
     }
     *poll_timer = 0.35;
     // Reading the armed paths is not a change to them.
-    if state.bypass_change_detection().watch_path.is_none() {
-        return; // Profile doesn't support watching — stay idle.
+    let armed = state.bypass_change_detection();
+    if !armed.auto_apply || armed.watch_path.is_none() {
+        return; // Switched off, or the profile doesn't support watching.
     }
     let Ok(modified) = state.bypass_change_detection().newest_modified() else {
         return;

@@ -65,6 +65,7 @@ pub use baked_sheet_rons::SpriteContent;
 pub mod boss;
 pub mod character;
 pub mod fx;
+pub mod grid;
 pub mod game_assets;
 pub mod sprite_packs;
 
@@ -75,6 +76,7 @@ pub mod portrait;
 // The `prop_sheets` schema: a game's prop sheets, as data in its pack.
 pub mod prop_sheets;
 pub mod rooflines;
+pub mod scenery_shapes;
 pub mod sheet_mechanics;
 mod snapshot_impls;
 pub use portrait::{
@@ -1155,6 +1157,11 @@ pub trait AuthoredSheetAppExt {
     /// sheet at plugin build is a broken character. Fail early, not as a
     /// placeholder rectangle later.
     fn register_character_sheet_ron(&mut self, file_root: &str, ron: &str) -> &mut Self;
+
+    /// Register sheets from plain pictures ([`grid`]).
+    ///
+    /// Panics on a sheet that cannot be drawn, with its name and the reason.
+    fn register_sprite_grids(&mut self, sheets: &grid::GridSheets) -> &mut Self;
 }
 
 impl AuthoredSheetAppExt for App {
@@ -1166,6 +1173,20 @@ impl AuthoredSheetAppExt for App {
         match authored.insert_ron(file_root, ron) {
             Ok(_) => {}
             Err(message) => panic!("{message}"),
+        }
+        let sheets = authored.clone();
+        self.init_resource::<SpriteContent>();
+        self.world_mut().resource_mut::<SpriteContent>().set_registered(&sheets);
+        self
+    }
+
+    fn register_sprite_grids(&mut self, sheets: &grid::GridSheets) -> &mut Self {
+        self.init_resource::<crate::character::sheets::AuthoredSheets>();
+        let mut authored = self.world_mut().resource_mut::<crate::character::sheets::AuthoredSheets>();
+        for (name, grid) in sheets {
+            if let Err(problem) = authored.insert_grid(name, grid) {
+                panic!("{problem}");
+            }
         }
         let sheets = authored.clone();
         self.init_resource::<SpriteContent>();

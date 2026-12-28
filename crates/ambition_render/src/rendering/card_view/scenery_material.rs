@@ -54,7 +54,7 @@ impl Material for SceneryCardMaterial {
     }
 }
 
-/// The opaque interior of a card (`SceneryCardSpec::core`), drawn in the
+/// The opaque interior of a card (`PictureShape::core`), drawn in the
 /// opaque pass before the cards: its depth hides the parts of deeper cards
 /// behind it before they are shaded. It shades as [`SceneryCardMaterial`]
 /// and discards any texel that is not opaque, so a stale interior can only

@@ -47,6 +47,7 @@ registers the route says `experience(id)`, `launcher_route(..)` and
 | `no_audio()` | yes, unless `StandardGame` is mounted, or the game states `sounds(..)`, `music(..)` or a pack with audio |
 | `controls(bindings)` / `no_controls()` | a window needs one of them, or `StandardGame`: the keys and buttons, or your own input |
 | `defaults(defaults)` | for a module of defaults such as `StandardGame`: what a game gets where it states nothing |
+| `sheet(picture, GridSheet)` | a character sheet from a plain picture: [pictures and sounds](pictures-and-sounds.md) |
 | `sounds(registry)` / `music(registry)` | optional: the game's own; `StandardGame` gives the cues that it does not state |
 | `room(metadata)` | only without `game` — picks block/biome art at `Startup` |
 | `hud(declaration)` | optional: the readouts of this game; `StandardGame` shows health, and coins once there are some. An empty declaration is no HUD |

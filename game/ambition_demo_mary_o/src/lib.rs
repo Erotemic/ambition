@@ -41,6 +41,7 @@ pub mod pipe_signs;
 pub mod plane;
 pub mod plant;
 pub mod powerups;
+pub mod hud_values;
 pub mod provider;
 #[cfg(feature = "render")]
 pub mod quasar_shader;

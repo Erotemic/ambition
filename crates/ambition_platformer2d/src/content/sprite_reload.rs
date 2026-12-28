@@ -24,6 +24,9 @@ const LOOK_EVERY: Duration = Duration::from_secs(1);
 
 /// Whether to poll native sprite publications for live editor changes.
 ///
+/// It works while the developer takes saved edits
+/// ([`ambition_dev_tools::saved_edits_apply`]).
+///
 /// Set this resource before installing `SpriteSheetReloadPlugin` to override
 /// platform defaults. Android disables the watcher by default, avoiding its
 /// filesystem scans and wakeups. Other development builds keep hot reload.
@@ -67,18 +70,21 @@ impl Plugin for SpriteSheetReloadPlugin {
         if *app.world().resource::<SpriteSheetWatchPolicy>() == SpriteSheetWatchPolicy::Disabled {
             return;
         }
-        app.add_systems(Startup, move |world: &mut World| {
+        // The first look costs a scan of the tree, so the watch begins when the
+        // developer first asks for saved edits, and finds what is saved after.
+        let begin = (move |world: &mut World| {
             let libraries = world.get_resource::<ContentLibraries>().cloned().unwrap_or_default();
             if libraries.iter().all(|library| library.is_embedded()) { return; }
             let watch = SpriteSheetWatch::new(world.resource::<ambition_sprite_sheet::SpriteContent>(), libraries);
             if !manual { watch.look_in_the_background(); }
             world.insert_resource(watch);
-        });
+        }).run_if(not(resource_exists::<SpriteSheetWatch>)).run_if(ambition_dev_tools::saved_edits_apply);
+        let take = take_what_the_watch_found.run_if(ambition_dev_tools::saved_edits_apply);
         let publish = publish_the_staged_sheets
             .run_if(|watch: Option<Res<SpriteSheetWatch>>| watch.is_some_and(|watch| watch.is_staged()));
         #[cfg(feature = "ambition_render")]
         let publish = publish.before(crate::world_flow::RoomArtReadinessSet);
-        app.add_systems(Update, (take_what_the_watch_found, publish).chain());
+        app.add_systems(Update, (begin, take, publish).chain());
     }
 }
 

@@ -60,7 +60,28 @@ where
         capability: CapabilityId::new(capability),
         disposition: RuntimeDisposition::Runtime,
         doc,
-        handler: Arc::new(RulesSchema::<T> { id, problems, refs, read: PhantomData }),
+        handler: Arc::new(RulesSchema::<T> { id, problems, refs, rows: |_| Vec::new(), row: id, read: PhantomData }),
+    }
+}
+
+/// [`rules_schema`] of a file that is a map of rows which other files name.
+/// Each row that `rows` gives (its name, and what it says) is content of the
+/// kind `row`, so a wrong name elsewhere is refused with the names that exist.
+pub fn rules_schema_of_rows<T>(
+    id: &'static str,
+    version: u32,
+    capability: &str,
+    doc: &'static str,
+    problems: fn(&T) -> Vec<String>,
+    row: &'static str,
+    rows: fn(&T) -> Vec<(String, String)>,
+) -> SchemaRegistration
+where
+    T: DeserializeOwned + Debug + Send + Sync + 'static,
+{
+    SchemaRegistration {
+        handler: Arc::new(RulesSchema::<T> { id, problems, refs: |_, _| Vec::new(), rows, row, read: PhantomData }),
+        ..rules_schema::<T>(id, version, capability, doc, problems)
     }
 }
 
@@ -77,6 +98,9 @@ struct RulesSchema<T> {
     id: &'static str,
     problems: fn(&T) -> Vec<String>,
     refs: fn(&T, &ContentId) -> Vec<PendingRef>,
+    rows: fn(&T) -> Vec<(String, String)>,
+    /// The kind of each of `rows`.
+    row: &'static str,
     read: PhantomData<fn() -> T>,
 }
 
@@ -94,6 +118,9 @@ where
         };
         let id = facet.content_id_in(self.id, "rules");
         out.define(id.clone(), format!("{authored:?}"));
+        for (name, says) in (self.rows)(&authored) {
+            out.define(facet.content_id_in(self.row, name), says);
+        }
         for problem in (self.problems)(&authored) {
             out.report(
                 facet

@@ -1,0 +1,8 @@
+// The readouts of the project: the engine's hearts and coins, and the charge
+// that `modules/pulse_forge.rhai` shows while the button is held.
+(
+    like: "engine.hud.basic",
+    slots: {
+        "charge": (region: "bottom", show: Gauge(value: "script.charge", text: "PULSE"), size: 20.0, color: "#ffd27a"),
+    },
+)

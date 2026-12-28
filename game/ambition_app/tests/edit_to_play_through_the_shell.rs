@@ -285,6 +285,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
         assert!(written > 10, "the export wrote {written} source(s), so the watch would read a directory that is not this build's content");
         let watch = ContentSourceWatch::new(root.clone(), sim.world());
         sim.world_mut().insert_resource(watch);
+        ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
         let requested = |sim: &Sim| sim.world().resource::<ContentSourceWatch>().requested;
         let step_until = |sim: &mut Sim, done: &dyn Fn(&mut Sim) -> bool, what: &str| {
             let mut frames = 0;
@@ -444,6 +445,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
         let file = dir.join("platformer_defaults.ron");
         std::fs::write(&file, &shipped).unwrap();
         sim.world_mut().insert_resource(MovementDefaultsWatch::new(file.clone()));
+        ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
         let applied = |sim: &Sim| sim.world().resource::<MovementDefaultsWatch>().applied;
         let raised = shipped_jump + 70.0;
         std::thread::sleep(std::time::Duration::from_millis(20));
@@ -555,6 +557,7 @@ fn a_boss_tuning_saved_while_the_game_runs_is_played() {
         // As the host installs it: the compile is on a thread.
         let watch = ContentSourceWatch::new(root.clone(), sim.world()).in_background();
         sim.world_mut().insert_resource(watch);
+        ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
         std::thread::sleep(std::time::Duration::from_millis(20));
         let path = root.join("data/boss_profiles.ron");
         let text = std::fs::read_to_string(&path).unwrap();
@@ -641,6 +644,7 @@ fn a_boss_art_key_saved_while_the_game_runs_is_played() {
         ambition_content::pack::export_sources_to(&root).expect("sources export");
         let watch = ContentSourceWatch::new(root.clone(), sim.world());
         sim.world_mut().insert_resource(watch);
+        ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
         std::thread::sleep(std::time::Duration::from_millis(20));
         let path = root.join("data/boss_art_keys.ron");
         let text = std::fs::read_to_string(&path).unwrap();
@@ -707,6 +711,7 @@ fn a_content_file_saved_under_a_local_timeline_rebases_it() {
         ambition_content::pack::export_sources_to(&root).expect("sources export");
         let watch = ContentSourceWatch::new(root.clone(), sim.world());
         sim.world_mut().insert_resource(watch);
+        ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
         std::thread::sleep(std::time::Duration::from_millis(20));
         export_with_the_subject_retimed(&root);
         let mut frames = 0;
@@ -854,6 +859,7 @@ fn a_script_and_its_content_change_together_or_not_at_all() {
         assert!(ambition_content::pack::export_sources_to(&root).expect("sources export") > 10);
         let watch = ContentSourceWatch::new(root.clone(), sim.world());
         sim.world_mut().insert_resource(watch);
+        ambition_platformer2d::dev_tools::apply_saved_edits(sim.world_mut(), true);
         for _ in 0..40 {
             sim.step(common::base());
         }

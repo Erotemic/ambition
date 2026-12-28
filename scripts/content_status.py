@@ -92,10 +92,12 @@ def publishes(family: str, unit: str) -> bool:
 
     The same rule as `ContentLibrary::missing_families` in Rust. The sprite
     renderer publishes the `sprites` family as `target:`, `atlas:` and
-    `wardrobe:` units.
+    `wardrobe:` units, and one scene, skin or sky part of `backgrounds` as
+    `theme:`, `skin:` or `sky:`.
     """
     producer = "producer:" + family
     return (unit == producer or unit.startswith(producer + ":")
+            or (family == "backgrounds" and unit.startswith(("theme:", "skin:", "sky:")))
             or (family == "sprites" and unit.startswith(("target:", "atlas:", "wardrobe:"))))
 
 

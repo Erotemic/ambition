@@ -312,7 +312,7 @@ impl RoomNavigation {
             self.take_built(Some(key));
         }
         self.graphs.get_or_build_measured(key, world, exits,
-            bevy::tasks::ComputeTaskPool::try_get().map(|pool| &**pool))
+            bevy::tasks::AsyncComputeTaskPool::try_get().map(|pool| &**pool))
     }
 }
 

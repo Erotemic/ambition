@@ -20,7 +20,7 @@ use std::f32::consts::TAU;
 use std::io::Cursor;
 use std::sync::Arc;
 
-use crate::spec::{SfxRegistry, SfxSpec, WaveformSpec};
+use crate::spec::{SfxRegistry, SfxSpec, SfxVoice, WaveformSpec};
 
 pub fn audio_source_from_sfx_clip(clip: sfx::SfxClip) -> Result<KiraAudioSource, String> {
     let cursor = Cursor::new(clip.bytes.to_vec());
@@ -37,6 +37,41 @@ pub fn audio_source_from_sfx_clip(clip: sfx::SfxClip) -> Result<KiraAudioSource,
 /// to re-derive this value if the corpus changes.
 pub const PROCEDURAL_CUE_REFERENCE_RMS_DBFS: f32 = -11.0;
 
+/// The sound files that the registered providers name, by asset path. They load
+/// before a cue asks for one, so the first jump is heard.
+#[derive(Resource, Default)]
+pub struct SfxSamples {
+    files: HashMap<String, Handle<KiraAudioSource>>,
+}
+
+impl SfxSamples {
+    fn get<'a>(&self, path: &str, sources: &'a Assets<KiraAudioSource>) -> Option<(&Handle<KiraAudioSource>, &'a KiraAudioSource)> {
+        let handle = self.files.get(path)?;
+        Some((handle, sources.get(handle)?))
+    }
+}
+
+/// Load each sound file that a provider names, when the providers change.
+pub fn load_sfx_samples(
+    catalogs: Res<crate::catalog::AudioCatalogRegistry>,
+    server: Res<AssetServer>,
+    mut samples: ResMut<SfxSamples>,
+) {
+    let named = catalogs.providers().filter_map(|provider| catalogs.sfx_for(provider)).flat_map(|registry| &registry.sfx);
+    for spec in named {
+        if let Ok(SfxVoice::Sample(path)) = spec.voice() {
+            samples.files.entry(path).or_insert_with_key(|path| server.load(path.clone()));
+        }
+    }
+}
+
+/// `source` at `gain`, as a source of its own: every road that plays a cue then
+/// plays it alike.
+fn at_gain(source: &KiraAudioSource, gain: f32) -> KiraAudioSource {
+    let frames: Vec<Frame> = source.sound.frames.iter().map(|frame| Frame::new(frame.left * gain, frame.right * gain)).collect();
+    KiraAudioSource { sound: StaticSoundData { frames: Arc::from(frames), ..source.sound.clone() } }
+}
+
 /// Deterministically synthesize one provider-authored procedural cue.
 ///
 /// [`SfxSpec::volume`] is a loudness trim, not a peak amplitude. The cue body
@@ -49,7 +84,7 @@ pub const PROCEDURAL_CUE_REFERENCE_RMS_DBFS: f32 = -11.0;
 /// The target fixes the level of the body; the envelope applied afterwards is
 /// sound design. The noise mix is included in the measurement, because noise
 /// changes RMS.
-pub fn audio_source_from_sfx_spec(spec: &SfxSpec, sample_rate: u32) -> KiraAudioSource {
+fn audio_source_from_wave(waveform: WaveformSpec, spec: &SfxSpec, sample_rate: u32) -> KiraAudioSource {
     let sample_rate = sample_rate.max(8_000);
     let duration = spec.duration.max(0.01);
     let frame_count = ((duration * sample_rate as f32).ceil() as usize).max(2);
@@ -64,7 +99,7 @@ pub fn audio_source_from_sfx_spec(spec: &SfxSpec, sample_rate: u32) -> KiraAudio
         let progress = (t / duration).clamp(0.0, 1.0);
         let frequency = spec.frequency + (spec.frequency_end - spec.frequency) * progress;
         phase = (phase + TAU * frequency.max(1.0) / sample_rate as f32) % TAU;
-        let tone = oscillator(spec.waveform, phase);
+        let tone = oscillator(waveform, phase);
         noise_state = noise_state
             .wrapping_mul(1_664_525)
             .wrapping_add(1_013_904_223);
@@ -148,6 +183,8 @@ fn procedural_body_gain(body: &[f32], volume: f32) -> f32 {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SfxSourceKind {
     Procedural,
+    /// A sound file of the game.
+    Sample,
     Bank,
 }
 
@@ -187,6 +224,9 @@ pub enum SfxSourceMiss {
     /// The provider's bank is loaded, has no entry for this cue, and no
     /// The bank is loaded, has no entry, and no procedural fallback exists.
     NotInBank,
+    /// The cue is a sound file that is not loaded: it loads still, or the
+    /// path is wrong (the asset server says which).
+    SampleNotLoaded,
     /// The bank has the clip but it does not decode, and there is no
     /// procedural fallback. The content exists and is broken.
     DecodeFailed,
@@ -198,6 +238,7 @@ impl std::fmt::Display for SfxSourceMiss {
             Self::NoProviderBank => "no bank is registered for this provider (yet)",
             Self::BankLoadFailed => "the provider's bank asset failed to load",
             Self::NotInBank => "the provider's bank has no entry for it",
+            Self::SampleNotLoaded => "its sound file is not loaded",
             Self::DecodeFailed => {
                 "the provider's bank entry failed to decode (the decoder's own \
                  message is at debug level)"
@@ -223,6 +264,7 @@ impl ProviderSfxHandleCache {
         procedural: Option<&SfxRegistry>,
         bank: Option<&dyn SfxProvider>,
         bank_fingerprint: Option<u64>,
+        samples: &SfxSamples,
         audio_sources: &mut Assets<KiraAudioSource>,
     ) -> Result<ResolvedSfxHandle, SfxSourceMiss> {
         let key = (provider_id.to_owned(), id);
@@ -264,17 +306,30 @@ impl ProviderSfxHandleCache {
                     None
                 }
             });
+        let authored = procedural.and_then(|registry| registry.spec_for_id(id).map(|spec| (registry, spec)));
         let resolved = from_bank.or_else(|| {
-            procedural
-                .and_then(|registry| registry.spec_for_id(id).map(|spec| (registry, spec)))
-                .map(|(registry, spec)| ResolvedSfxHandle {
-                    handle: audio_sources
-                        .add(audio_source_from_sfx_spec(spec, registry.sample_rate)),
-                    source: SfxSourceIdentity {
-                        kind: SfxSourceKind::Procedural,
-                        fingerprint: procedural_sfx_fingerprint(registry.sample_rate, spec),
-                    },
-                })
+            let (registry, spec) = authored?;
+            let fingerprint = procedural_sfx_fingerprint(registry.sample_rate, spec);
+            let (handle, kind) = match spec.voice().ok()? {
+                SfxVoice::Wave(wave) => {
+                    let source = audio_source_from_wave(wave, spec, registry.sample_rate);
+                    (audio_sources.add(source), SfxSourceKind::Procedural)
+                }
+                SfxVoice::Sample(path) => {
+                    let Some((file, source)) = samples.get(&path, audio_sources) else {
+                        miss = SfxSourceMiss::SampleNotLoaded;
+                        return None;
+                    };
+                    let handle = if spec.volume == 1.0 {
+                        file.clone()
+                    } else {
+                        let quieter = at_gain(source, spec.volume);
+                        audio_sources.add(quieter)
+                    };
+                    (handle, SfxSourceKind::Sample)
+                }
+            };
+            Some(ResolvedSfxHandle { handle, source: SfxSourceIdentity { kind, fingerprint } })
         });
         match resolved {
             Some(resolved) => {
@@ -305,7 +360,7 @@ fn cached_sfx_source_is_current(
     match (bank_fingerprint, cached.kind) {
         (Some(fingerprint), SfxSourceKind::Bank) => cached.fingerprint == fingerprint,
         (Some(_), _) => false,
-        (None, SfxSourceKind::Procedural) => procedural_fingerprint == Some(cached.fingerprint),
+        (None, SfxSourceKind::Procedural | SfxSourceKind::Sample) => procedural_fingerprint == Some(cached.fingerprint),
         (None, _) => true,
     }
 }
@@ -395,10 +450,11 @@ impl SfxPlaybackState {
 /// tests, not a perceptual audio hash.
 fn procedural_sfx_fingerprint(sample_rate: u32, spec: &SfxSpec) -> u64 {
     let waveform = match spec.waveform {
-        WaveformSpec::Sine => 0_u32,
-        WaveformSpec::Square => 1,
-        WaveformSpec::Triangle => 2,
-        WaveformSpec::Saw => 3,
+        Some(WaveformSpec::Sine) => 0_u32,
+        Some(WaveformSpec::Square) => 1,
+        Some(WaveformSpec::Triangle) => 2,
+        Some(WaveformSpec::Saw) => 3,
+        None => 4,
     };
     let words = [
         sample_rate,
@@ -415,6 +471,7 @@ fn procedural_sfx_fingerprint(sample_rate: u32, spec: &SfxSpec) -> u64 {
     for word in words {
         bytes.extend_from_slice(&word.to_le_bytes());
     }
+    bytes.extend_from_slice(spec.sample.as_deref().unwrap_or_default().as_bytes());
     ambition_sfx::fnv1a_64(&bytes)
 }
 
@@ -444,7 +501,8 @@ mod tests {
             sfx: vec![SfxSpec {
                 cue: Some(SoundCueKey::Dash),
                 id: None,
-                waveform: WaveformSpec::Square,
+                waveform: Some(WaveformSpec::Square),
+                sample: None,
                 frequency,
                 frequency_end: frequency * 0.5,
                 duration: 0.1,
@@ -460,7 +518,8 @@ mod tests {
         SfxSpec {
             cue: None,
             id: Some("probe".to_owned()),
-            waveform,
+            waveform: Some(waveform),
+            sample: None,
             frequency: 600.0,
             frequency_end: 900.0,
             duration: 0.2,
@@ -472,7 +531,7 @@ mod tests {
     }
 
     fn rendered_rms_db(spec: &SfxSpec) -> f32 {
-        let source = audio_source_from_sfx_spec(spec, 44_100);
+        let source = audio_source_from_wave(spec.waveform.unwrap(), spec, 44_100);
         let frames = &source.sound.frames;
         let mean_square = frames
             .iter()
@@ -483,7 +542,7 @@ mod tests {
     }
 
     fn rendered_peak(spec: &SfxSpec) -> f32 {
-        audio_source_from_sfx_spec(spec, 44_100)
+        audio_source_from_wave(spec.waveform.unwrap(), spec, 44_100)
             .sound
             .frames
             .iter()
@@ -571,7 +630,7 @@ mod tests {
 
         let body_level = |spec: &SfxSpec| {
             // The first 20 ms: past the 5 ms attack, before either release.
-            let source = audio_source_from_sfx_spec(spec, 44_100);
+            let source = audio_source_from_wave(spec.waveform.unwrap(), spec, 44_100);
             let window = &source.sound.frames[441..882];
             let mean_square = window
                 .iter()
@@ -601,10 +660,10 @@ mod tests {
         let id = SoundCueKey::Dash.sfx_id();
 
         let a = cache
-            .handle_for("a", id, Some(&a_registry), None, None, &mut assets)
+            .handle_for("a", id, Some(&a_registry), None, None, &SfxSamples::default(), &mut assets)
             .expect("provider a authors Dash");
         let b = cache
-            .handle_for("b", id, Some(&b_registry), None, None, &mut assets)
+            .handle_for("b", id, Some(&b_registry), None, None, &SfxSamples::default(), &mut assets)
             .expect("provider b authors Dash");
 
         assert_eq!(a.source.kind, SfxSourceKind::Procedural);
@@ -648,7 +707,7 @@ mod tests {
         let id = SfxId::from_static("late.bank.cue");
         assert_eq!(
             cache
-                .handle_for("late", id, None, None, None, &mut assets)
+                .handle_for("late", id, None, None, None, &SfxSamples::default(), &mut assets)
                 .err(),
             Some(SfxSourceMiss::NoProviderBank),
             "the source is unavailable before its provider bank arrives, and says \
@@ -658,5 +717,36 @@ mod tests {
             cache.handles.get(&("late".to_owned(), id)).is_none(),
             "a miss is not cached, so late provider content remains observable"
         );
+    }
+
+    /// A cue can be a sound file. It is silent until the file is loaded, then
+    /// it plays at the volume that its row states.
+    #[test]
+    fn a_cue_plays_a_sound_file_at_its_volume_once_it_is_loaded() {
+        let row: SfxSpec = ron::from_str(r#"(cue: Some(Jump), sample: "sfx/jump.wav", volume: 0.5)"#).unwrap();
+        assert_eq!(row.voice(), Ok(SfxVoice::Sample("game://sfx/jump.wav".into())));
+        let registry = SfxRegistry { sample_rate: 44_100, sfx: vec![row], silent: Vec::new(), variation: Default::default() };
+        registry.validate().unwrap();
+        let id = SoundCueKey::Jump.sfx_id();
+        let mut sources = Assets::<KiraAudioSource>::default();
+        let mut cache = ProviderSfxHandleCache::default();
+        let mut samples = SfxSamples::default();
+        let ask = |cache: &mut ProviderSfxHandleCache, samples: &SfxSamples, sources: &mut Assets<KiraAudioSource>| {
+            cache.handle_for("game", id, Some(&registry), None, None, samples, sources)
+        };
+        assert_eq!(ask(&mut cache, &samples, &mut sources).err(), Some(SfxSourceMiss::SampleNotLoaded));
+
+        let mut file = silent_audio_source(44_100);
+        file.sound.frames = Arc::from(vec![Frame::new(0.8, -0.4); 4]);
+        let file = sources.add(file);
+        samples.files.insert("game://sfx/jump.wav".into(), file);
+        let played = ask(&mut cache, &samples, &mut sources).expect("the file is loaded");
+        assert_eq!(played.source.kind, SfxSourceKind::Sample);
+        let frame = sources.get(&played.handle).unwrap().sound.frames[0];
+        assert_eq!((frame.left, frame.right), (0.4, -0.2));
+
+        let both = r#"(cue: Some(Jump), sample: "a.wav", waveform: Sine, frequency: 1.0, duration: 1.0)"#;
+        assert!(ron::from_str::<SfxSpec>(both).unwrap().voice().unwrap_err().contains("both"));
+        assert!(ron::from_str::<SfxSpec>("(cue: Some(Jump))").unwrap().voice().is_err());
     }
 }

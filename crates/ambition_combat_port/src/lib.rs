@@ -22,6 +22,7 @@ pub mod custody;
 pub mod force;
 pub mod group;
 pub mod hold;
+pub mod hud;
 mod launch;
 pub mod intent;
 pub mod ledge;

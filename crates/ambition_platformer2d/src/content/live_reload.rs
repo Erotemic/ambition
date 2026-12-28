@@ -114,6 +114,31 @@ impl EmbeddedPackReloadPlugin {
         }
     }
 
+    /// The pack's `hud`, stated for `route` once at start (`state_hud`),
+    /// stated again at each publication that changes it. A file that names a
+    /// value or a condition that this game does not have is refused.
+    pub fn hud(pack: &'static EmbeddedPack, route: &'static str) -> Self {
+        use crate::platformer::gameplay_presentation::{HudDeclarationCatalog, HudFile, HUD_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater {
+                schemas: vec![HUD_SCHEMA],
+                prepare: std::sync::Arc::new(move |world, pack| {
+                    let file = ambition_content_pack::lowered_rules::<HudFile>(pack, HUD_SCHEMA).cloned().unwrap_or_default();
+                    let hud = file.declaration();
+                    let problems = crate::runtime::hud_values::hud_problems(world, &hud);
+                    if !problems.is_empty() {
+                        return Err(problems.join("; "));
+                    }
+                    Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| {
+                        world.resource_mut::<HudDeclarationCatalog>().restate(route, Some(hud));
+                    }))
+                }),
+            }],
+        }
+    }
+
     /// The pack's `ui_theme`, stated for `scope` once at start
     /// (`state_ui_theme`), stated again at each publication that changes it.
     pub fn ui_theme(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
@@ -580,7 +605,7 @@ impl Plugin for EmbeddedPackReloadPlugin {
             app.init_resource::<EmbeddedPackWatches>().add_systems(
                 Update,
                 (
-                    look_at_the_pack_sources,
+                    look_at_the_pack_sources.run_if(ambition_dev_tools::saved_edits_apply),
                     // Exclusive, so only while a pack waits.
                     publish_the_staged_pack_between_sessions
                         .run_if(|watches: Res<EmbeddedPackWatches>| watches.any_staged()),

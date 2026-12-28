@@ -162,19 +162,6 @@ pub struct SceneryCardSpec {
     /// `[x0, y0, x1, y1]`, y down. `None` shows all of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip: Option<[f32; 4]>,
-    /// The fully opaque interior of the art's frame: disjoint rectangles,
-    /// each normalized `[x0, y0, x1, y1]` of the logical frame, y down, before
-    /// the mirror. An occlusion hint only: a renderer may draw it first to
-    /// hide what is behind it, and never shows a texel of it that is not
-    /// opaque.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub core: Vec<[f32; 4]>,
-    /// Where the art's frame has any art: rectangles, each normalized
-    /// `[x0, y0, x1, y1]` of the logical frame, y down, before the mirror,
-    /// whose union holds every texel that is not clear. A renderer may draw
-    /// only these; empty draws the whole frame.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cover: Vec<[f32; 4]>,
     /// Room units the card's ground continues below its box: its art's last
     /// row of texels, stretched down. A landform's flat cut bottom then reads
     /// as more of the same ground from any camera, never as an edge in the
@@ -282,7 +269,7 @@ mod scenery_card_tests {
         SceneryCardSpec {
             id: "c".into(), kind: "k".into(), plane: SceneryPlane::Xy,
             min: ae::Vec2::ZERO, size: ae::Vec2::new(300.0, 100.0), depth: 0.0, flip_x, paint: 0,
-            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, core: Vec::new(), cover: Vec::new(), skirt: 0.0, foot: 1.0, frame: 0, animated: false,
+            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, skirt: 0.0, foot: 1.0, frame: 0, animated: false,
         }
     }
 

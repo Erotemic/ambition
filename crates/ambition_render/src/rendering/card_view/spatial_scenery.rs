@@ -15,6 +15,7 @@ use ambition_platformer2d_shared_tangle::camera_layers::CARD_VIEW_LAYER;
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_sprite_sheet::game_assets::GameAssets;
 use ambition_sprite_sheet::prop_sheets::PropSheets;
+use ambition_sprite_sheet::SpriteContent;
 
 use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials, SceneryCoreMaterial};
 use super::{bending_mesh_for_quads, mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
@@ -22,7 +23,7 @@ use crate::rendering::per_view::ViewCopy;
 use crate::rendering::rain::{RoomSkies, RoomSky};
 use ambition_platformer2d_world::rooms::SceneryPlane;
 use crate::rendering::vessel_order::DrawTie;
-use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard, PLAY_PLANE_CARD};
+use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard, PLAY_PLANE_CARD, WHOLE_FRAME};
 
 /// How far behind the play plane a card must stand for its opaque interior
 /// to write depth: behind every band the card view paints out of physical
@@ -91,7 +92,7 @@ pub(super) fn blow_the_scenery(
 pub(super) fn realize_spatial_scenery(
     mut commands: Commands,
     cards: Query<(Entity, Ref<SpatialSceneryCard>, Ref<InheritedVisibility>, Option<&SceneryBatch>, Has<SceneryBatched>, &DrawTie), Without<ViewCopy>>,
-    (assets, prop_sheets): (Option<Res<GameAssets>>, Option<Res<PropSheets>>),
+    (assets, prop_sheets, content): (Option<Res<GameAssets>>, Option<Res<PropSheets>>, Option<Res<SpriteContent>>),
     images: Res<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
     (time, quality): (Option<Res<Time>>, Option<Res<crate::quality::ResolvedVisualQuality>>),
@@ -138,7 +139,10 @@ pub(super) fn realize_spatial_scenery(
     // A reloaded sheet can move every frame of its pages; a new quality
     // budget can draw more or fewer of the cards.
     let reloaded = assets.as_ref().is_some_and(|assets| assets.is_changed())
+        || content.as_ref().is_some_and(|content| content.is_changed())
         || quality.as_ref().is_some_and(|quality| quality.is_changed());
+    let content = content.as_deref().map(ambition_sprite_sheet::baked_sheet_rons::current);
+    let shape_of = |card: &SpatialSceneryCard| content.as_ref()?.scenery_shapes().get(&card.spec.kind, card.spec.frame);
     let deepest = quality.as_ref().and_then(|quality| quality.budget.parallax.scenery_depth);
     let placed = std::cell::OnceCell::new();
     for (entity, card, visibility, batch, batched, _) in &cards {
@@ -171,15 +175,10 @@ pub(super) fn realize_spatial_scenery(
             for member in &members {
                 let asset = assets.characters.prop_asset_for_kind(&member.spec.kind)?;
                 // Only the parts of the frame with art: the clear part of a
-                // large card is never rasterized. A cover is of one frame, so
+                // large card is never rasterized. A shape is of one frame, so
                 // a looping card draws whole.
-                if member.spec.cover.is_empty() || member.spec.animated {
-                    drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed, None)?.into_iter().map(|piece| (*member, piece)));
-                } else {
-                    for rect in &member.spec.cover {
-                        drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed, Some(*rect))?.into_iter().map(|piece| (*member, piece)));
-                    }
-                }
+                let cover = shape_of(member).filter(|_| !member.spec.animated).map_or(&WHOLE_FRAME[..], |shape| &shape.cover);
+                drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed, cover)?.into_iter().map(|piece| (*member, piece)));
             }
             Some(drawn)
         }).flatten();
@@ -256,14 +255,15 @@ pub(super) fn realize_spatial_scenery(
         }
         // The opaque interior: drawn first, it hides what is behind it
         // before that is shaded.
-        let core_drawn: Vec<(&SpatialSceneryCard, DrawnPiece)> = if shown.visible && card.spec.opacity >= 1.0 && card.spec.depth < CORE_BEHIND {
+        let core_drawn: Vec<(&SpatialSceneryCard, DrawnPiece)> = if shown.visible && card.spec.opacity >= 1.0 && card.spec.depth < CORE_BEHIND && card.spec.plane == SceneryPlane::Xy {
             let (layouts, images) = (&*layouts, &*images);
             assets.as_deref().map(|assets| {
                 members.iter().flat_map(|member| {
-                    let asset = assets.characters.prop_asset_for_kind(&member.spec.kind);
-                    member.spec.core.iter().filter_map(move |rect| {
-                        Some(drawn_pieces(&member.spec, asset?, layouts, images, elapsed, Some(*rect))?.into_iter().map(move |piece| (*member, piece)))
-                    }).flatten()
+                    let pieces = shape_of(member).filter(|shape| !shape.core.is_empty()).and_then(|shape| {
+                        let asset = assets.characters.prop_asset_for_kind(&member.spec.kind)?;
+                        drawn_pieces(&member.spec, asset, layouts, images, elapsed, &shape.core)
+                    });
+                    pieces.into_iter().flatten().map(|piece| (*member, piece))
                 }).collect()
             }).unwrap_or_default()
         } else {
@@ -406,7 +406,7 @@ mod tests {
                 id: "c".into(), kind: "k".into(), plane,
                 min: ambition_platformer2d_core::Vec2::new(x, y),
                 size: ambition_platformer2d_core::Vec2::new(300.0, 100.0), depth: -250.0, flip_x: false, paint: 0,
-                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, core: Vec::new(), cover: Vec::new(), skirt: 0.0, foot: 1.0, frame: 0, animated: false,
+                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, skirt: 0.0, foot: 1.0, frame: 0, animated: false,
             },
             room_size: Vec2::new(1200.0, 600.0),
         }

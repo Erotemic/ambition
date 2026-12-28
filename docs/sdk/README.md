@@ -37,7 +37,7 @@ apply exact item and wallet changes through the native owner.
 [Held items](held-items.md) are one row of data each: a sword, a gun, a lantern.
 [Object templates](object-templates.md) name a group of placed things (a gate and its lever), which a map places as one thing.
 [Game look](game-look.md) is one file for the camera, the room changes and the words of a game.
-[The colours of menus and boxes](ui-theme.md) are another.
+[The readouts over a game](hud.md) and [the colours of menus and boxes](ui-theme.md) are two more.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.
 [Contact consumption](contact-consumption.md) commits a contacted destructible
@@ -345,7 +345,8 @@ declare one with `characters(MINIMAL_CHARACTER_ROSTER_RON)` and a minimal module
 reaches it fine.
 
 **Everything you need is on this page and in
-[api-reference.md](api-reference.md).** You should not have to read engine
+[api-reference.md](api-reference.md)**, and your own art and sound are in
+[pictures and sounds](pictures-and-sounds.md). You should not have to read engine
 source to write a game — that is this SDK's acceptance test, not a courtesy.
 
 `fixtures/minimal_game` and `fixtures/external_consumer` remain the engine's own

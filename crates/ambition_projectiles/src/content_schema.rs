@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, SchemaRegistration};
+use ambition_content_pack::{lowered_rules, rules_schema, rules_schema_of_rows, PreparedContentPack, SchemaRegistration};
 
 use crate::visual::{ProjectileArt, ProjectileArtSource, ProjectileRenderSize};
 
@@ -19,6 +19,8 @@ pub const PROJECTILES_CAPABILITY: &str = "projectiles";
 
 /// The authored FILE kind: a game's projectile looks.
 pub const PROJECTILE_VISUALS_SCHEMA: &str = "projectile_visuals";
+/// One look, which a shot names (`ambition_characters` refers to this kind).
+pub const PROJECTILE_VISUAL_SCHEMA: &str = "projectile_visual";
 
 /// A game's projectile looks, by visual id.
 pub type ProjectileLooks = BTreeMap<String, ProjectileArt>;
@@ -94,7 +96,7 @@ fn problems(looks: &ProjectileLooks) -> Vec<String> {
 
 /// The schema.
 pub fn projectile_visuals_schema() -> SchemaRegistration {
-    rules_schema::<ProjectileLooks>(
+    rules_schema_of_rows::<ProjectileLooks>(
         PROJECTILE_VISUALS_SCHEMA,
         1,
         PROJECTILES_CAPABILITY,
@@ -102,6 +104,8 @@ pub fn projectile_visuals_schema() -> SchemaRegistration {
          source of the pixels, the size, the rotation, the debug tint, the trace \
          label and the effect at expiry.",
         problems,
+        PROJECTILE_VISUAL_SCHEMA,
+        |looks| looks.iter().map(|(id, art)| (id.clone(), format!("{art:?}"))).collect(),
     )
 }
 

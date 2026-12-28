@@ -1,0 +1,14 @@
+color #2a0f18
+circle 19 22 17
+circle 45 22 17
+poly 4.6 31 59.4 31 32 62
+poly 19 14 45 14 45 36 19 36
+color #e2354a
+circle 19 22 12.5
+circle 45 22 12.5
+poly 8.4 28.6 55.6 28.6 32 55.4
+poly 21 17.5 43 17.5 43 34 21 34
+color #2a0f18
+poly 29 10.5 35 10.5 32 17.6
+color #ff9aa0
+ellipse 16.5 19.5 4.6 6.2

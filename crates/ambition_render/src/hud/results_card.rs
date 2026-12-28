@@ -49,7 +49,7 @@ pub(super) fn draw_results_card(
     mut images: ResMut<RetainedHudImages>,
     drawn: Query<(Entity, &ResultsCard)>,
 ) {
-    let results = slots.iter().find_map(|slot| readouts.get(&slot.0)?.results_of());
+    let results = slots.iter().find_map(|slot| readouts.of(&slot.0)?.results_of());
     let rect = presentation.gameplay_rect;
     let mut current = false;
     for (entity, card) in &drawn {

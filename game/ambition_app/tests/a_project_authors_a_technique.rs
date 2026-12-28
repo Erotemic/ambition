@@ -110,6 +110,13 @@ fn fired(sim: &Platformer2dSimHarness, body: Entity) -> u32 {
     }
 }
 
+/// The fill of the `charge` readout. A full charge is one second.
+fn charge_bar(sim: &Platformer2dSimHarness) -> Option<f32> {
+    let readouts = sim.world().resource::<ambition_platformer2d::presentation::HudReadouts>();
+    assert!(readouts.holds("hearts"), "the HUD file begins with the engine's hearts");
+    readouts.get(&"charge".into())?.fill()
+}
+
 #[test]
 fn a_project_declares_and_runs_a_charged_technique_through_rollback() {
     let project = Project::load(&example()).unwrap();
@@ -138,8 +145,10 @@ fn a_project_declares_and_runs_a_charged_technique_through_rollback() {
             .any(|e| e.path == "pulse_forge::emitter/pulse")
     );
     ready(&mut sim);
+    assert_eq!(charge_bar(&sim), None, "no charge, no bar");
     charge(&mut sim, 40);
     let seconds = charged_seconds(&mut sim);
+    assert_eq!(charge_bar(&sim), Some(seconds), "the project's HUD file shows what the script says");
     assert!(
         seconds > 0.0,
         "holding the authored slot populates its record"
@@ -155,6 +164,7 @@ fn a_project_declares_and_runs_a_charged_technique_through_rollback() {
     );
     release(&mut sim);
     assert_eq!(charged_seconds(&mut sim), 0.0, "release spends the charge");
+    assert_eq!(charge_bar(&sim), None, "the script took the bar back");
     assert!(
         emitter(&mut sim).is_some(),
         "release spawns the authored entity kind"
@@ -473,8 +483,8 @@ fn ignition_feedback_is_current_on_the_technique_press_and_release_cuts() {
     use ambition_platformer2d::vfx::ignition_leases::IgnitionLeases;
 
     let spec = source().replace(
-        r#"requests: ["spend_mana", "spawn_module_entity"], limit: 2"#,
-        r#"requests: ["spend_mana", "spawn_module_entity", "ignition"], limit: 3"#,
+        r#"requests: ["spend_mana", "spawn_module_entity", "hud_value"], limit: 3"#,
+        r#"requests: ["spend_mana", "spawn_module_entity", "hud_value", "ignition"], limit: 4"#,
     ).replace("    let c = this.state.charge;", r#"    let c = this.state.charge;
     let intensity = if this.trigger.released { 0.0 } else { 1.25 };
     this.requests.push(request("ignition", #{key: "charge", intensity: intensity}));"#);

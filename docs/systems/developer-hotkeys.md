@@ -26,7 +26,7 @@ the actions and names no key.
 | `F9` | Request bounded GGRS rollback proof |
 | `F10` | Quit session to the home route |
 | `F11` | Validate/apply pending LDtk content |
-| `F12` | Toggle LDtk auto-apply |
+| `F12` | Take saved edits, on or off (off at the start): maps, content, dialogue, tuning and sprites. While it is off the game looks at no source file |
 | `Shift+F11` | Room editor: select, move and remove the room's cards, props, doors and placements in the game (`dev/room_editor.rs`) |
 
 These bindings are defaults, not an additional gameplay input layer. Add or

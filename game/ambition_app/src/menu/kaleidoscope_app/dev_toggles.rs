@@ -273,7 +273,7 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
             let r = &mut *ctx.ldtk_reload;
             r.auto_apply = !r.auto_apply;
             r.last_status = format!(
-                "LDtk auto-apply {}",
+                "saved edits {}",
                 if r.auto_apply { "enabled" } else { "disabled" }
             );
         }

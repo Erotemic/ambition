@@ -3298,11 +3298,11 @@ impl StagedCharacterOverrides {
     /// folded registry. Refuse on serialization failure: an error
     /// message is not a valid fingerprint for a prepared generation.
     pub fn deterministic_dump(&self) -> Result<String, String> {
-        use bevy::tasks::{ComputeTaskPool, ParallelSlice, TaskPool};
+        use bevy::tasks::{AsyncComputeTaskPool, ParallelSlice, TaskPool};
         // Each character's text is its own, so the pool writes them and the
         // parts are joined in id order.
         let cast: Vec<_> = self.by_id.iter().collect();
-        let parts = cast.par_splat_map(ComputeTaskPool::get_or_init(TaskPool::default), None, |_, cast| {
+        let parts = cast.par_splat_map(AsyncComputeTaskPool::get_or_init(TaskPool::default), None, |_, cast| {
             let mut out = String::new();
             for (id, staged) in cast {
                 let rendered = ron::to_string(&staged.inner).map_err(|error| {

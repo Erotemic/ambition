@@ -85,6 +85,8 @@ pub mod causal {
 /// registry.register(my_capability::my_schema())?;      // a capability's own
 /// let pack = crate::content::compile_dir(path, &registry, &assets)?;
 /// ```
+pub mod libraries;
+
 #[cfg(feature = "content_pack")]
 pub mod content {
     pub use ambition_content_pack::*;
@@ -165,7 +167,7 @@ pub mod content {
     /// );
     /// definition.with_moveset(PACK.moveset("hero"))
     /// ```
-    pub mod libraries;
+    pub use crate::libraries;
 
     pub struct EmbeddedPack {
         libraries: Option<&'static [&'static ambition_asset_manager::content_library::EmbeddedLibrary]>,
@@ -897,6 +899,26 @@ pub mod content {
             let rules = Self::stated(&generation, ROOM_RULES_SCHEMA, lowered_room_rules).clone();
             crate::combat::room_rules::declare_room_rules(app, scope, rules);
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::room_rules(self, scope));
+        }
+
+        /// The pack's `hud` as a declaration, for a game that gives it to
+        /// its description.
+        pub fn hud(&'static self) -> crate::platformer::gameplay_presentation::HudDeclaration {
+            use crate::platformer::gameplay_presentation::{HudFile, HUD_SCHEMA};
+            Self::stated(&self.prepared(), HUD_SCHEMA, |pack| ambition_content_pack::lowered_rules::<HudFile>(pack, HUD_SCHEMA)).declaration()
+        }
+
+        /// State the pack's `hud` for the gameplay route `route`, and again at
+        /// each publication that changes it.
+        ///
+        /// # Panics
+        ///
+        /// When the route has a HUD from Rust.
+        pub fn state_hud(&'static self, app: &mut bevy::prelude::App, route: &'static str) {
+            use crate::platformer::gameplay_presentation::HudDeclarationCatalog;
+            app.init_resource::<HudDeclarationCatalog>();
+            app.world_mut().resource_mut::<HudDeclarationCatalog>().insert(route, self.hud());
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::hud(self, route));
         }
 
         /// State the pack's `ui_theme` for the rooms of `scope`: the colours of
@@ -1846,7 +1868,7 @@ pub mod view {
     /// leak ADR 0031 exists to close, and "the test needed it" is how those get
     /// made.
     #[cfg(feature = "ambition_render")]
-    pub use ambition_render::rendering::ParallaxLayerVisual;
+    pub use ambition_render::rendering::{ParallaxLayerVisual, ParallaxPanel};
 }
 
 /// Rollback, as a supported session mode.

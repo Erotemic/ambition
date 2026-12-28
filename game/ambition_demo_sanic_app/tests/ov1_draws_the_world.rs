@@ -341,10 +341,9 @@ fn the_presentation_plugin_adds_no_hud_and_no_menu() {
     // that marker. Pinning the demo's own HUD to EXACTLY what it declared means
     // neither side can drift without a failure — too few and the demo's feature
     // regressed, too many and something else is wearing its marker.
-    use ambition_demo_sanic::provider as p;
     assert_eq!(
         declared_hud_slots(&app),
-        [p::RINGS_HUD_SLOT, p::TIME_HUD_SLOT, p::TITLE_HUD_SLOT, p::RESULTS_HUD_SLOT],
+        ["rings", "time", "title", "results"],
         "this demo declares its ring counter, its clock, the act's title card and the end-of-act results card"
     );
     assert_eq!(

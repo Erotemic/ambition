@@ -459,6 +459,7 @@ fn survey(
     primary: PrimaryLiveRoomSpec,
     cards: Query<(Entity, &SpatialSceneryCard, &GlobalTransform, Option<&InRoomInstance>)>,
     props: Query<(Entity, &PropVisual, &GlobalTransform)>,
+    pictures: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
 ) {
     if !tools.room_editor_visible {
         return;
@@ -477,6 +478,7 @@ fn survey(
         editor.camera.on = on;
         editor.room = spec.id.clone();
     }
+    let pictures = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&pictures);
     editor.objects.clear();
     editor.room_size = Vec2::new(spec.world.size.x, spec.world.size.y);
     let world = &spec.world;
@@ -503,7 +505,7 @@ fn survey(
             rank: (plane_z(depth), card.spec.paint, order.get(card.spec.id.as_str()).copied().unwrap_or(0)),
             rect: Rect::from_center_half_size(center.truncate(), half),
             scale,
-            cover: card.spec.cover.clone(),
+            cover: pictures.scenery_shapes().get(&card.spec.kind, card.spec.frame).map_or_else(Vec::new, |shape| shape.cover.clone()),
             flip: card.spec.flip_x,
             entity: Some(entity),
             art: card.spec.kind.clone(),

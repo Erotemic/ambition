@@ -1002,6 +1002,16 @@ const PACK_RULES: &[PackRules] = &[
             state_game_look(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, GAME_LOOK_SCHEMA));
         },
     },
+    // With no file, Ambition has its own row of meters
+    // (`ambition_render::hud`). A project of its host can state a HUD.
+    PackRules {
+        domain: ambition_platformer2d_shared_tangle::gameplay_presentation::HUD_SCHEMA,
+        state: |world, pack, _| {
+            use ambition_platformer2d_shared_tangle::gameplay_presentation::{HudDeclarationCatalog, HudFile, HUD_SCHEMA};
+            let hud = ambition_content_pack::lowered_rules::<HudFile>(pack, HUD_SCHEMA).map(HudFile::declaration);
+            world.get_resource_or_init::<HudDeclarationCatalog>().restate(crate::provider::AMBITION_GAMEPLAY_ROUTE, hud);
+        },
+    },
     PackRules {
         domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
         state: |world, pack, _| {
@@ -2645,7 +2655,8 @@ pub fn register(app: &mut bevy::prelude::App) {
                 crate::content_watch::watch_content_sources
                     .before(break_the_publication_lease_when_the_boundary_closes)
                     .before(ambition_platformer2d::game_shell::AmbitionGameShellSet::Commands)
-                    .run_if(shell_is_installed),
+                    .run_if(shell_is_installed)
+                    .run_if(ambition_platformer2d::dev_tools::saved_edits_apply),
             );
             // The dialogue: the running Yarn project's own files. See
             // `crate::content_watch::yarn`. Only where a project is loaded.
@@ -2665,7 +2676,8 @@ pub fn register(app: &mut bevy::prelude::App) {
                 app.add_systems(
                     bevy::prelude::Update,
                     crate::content_watch::watch_yarn_sources
-                        .run_if(bevy::prelude::resource_exists::<bevy_yarnspinner::prelude::YarnProject>),
+                        .run_if(bevy::prelude::resource_exists::<bevy_yarnspinner::prelude::YarnProject>)
+                        .run_if(ambition_platformer2d::dev_tools::saved_edits_apply),
                 );
             }
         }

@@ -1,16 +1,15 @@
 (
     characters: {
         // Will Force, the Science Horse: QED-TV's anchor (renderer
-        // `data/townsfolk/eureka_will_force.chargen.yaml`; his hair, his
-        // moustache and his bow tie are the overlay
-        // `data/overlays/will_force.overlay.svg`).
+        // `data/townsfolk/eureka_will_force.chargen.yaml`; his head is his
+        // own, `chargen/toon/portraits.py`). He is seven feet tall.
         "npc_will_force": (
             display_name: "Will Force",
             cast: (importance: Primary),
             manifest: "sprites/full/eureka_will_force_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            height_cm: Some(190.0),
+            height_cm: Some(213.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

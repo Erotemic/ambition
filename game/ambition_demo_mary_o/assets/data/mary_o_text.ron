@@ -7,12 +7,6 @@
 // Not here: a level's title (the level file's `title` field), a boss's name
 // (its character row), and the rescue's words (its cutscene).
 {
-    // The four readouts across the top. The game pads the numbers, as the
-    // arcade original does.
-    "hud.score": "SCORE",
-    "hud.coins": "COINS",
-    "hud.time": "TIME",
-    "hud.lives": "LIVES",
     // The card when she takes the flag. `{score}` is the total with the
     // flag's points, six digits.
     "card.course_clear": "COURSE CLEAR    {score}",

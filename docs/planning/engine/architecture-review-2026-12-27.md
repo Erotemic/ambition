@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R3, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R5: [`ui_theme`](declared-panels-and-looks.md#a-ui_theme), then `hud` |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R5: [`hud`](declared-panels-and-looks.md#b-hud) |
 | **C. Composition** | [What held items have left](held-items-as-data.md); C3 and C5 have their steps here; [object templates](object-templates.md) and the public sets are built | C3 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
@@ -187,7 +187,7 @@ engine ports have no name there. [A move calls a script](../../sdk/script-moves.
 
 **Now (97%).** `HudReadouts` is a good typed model with one kind of writer: Rust. No pack schema and no port names it.
 
-**Plan:** [`hud`](declared-panels-and-looks.md#b-hud), after [`ui_theme`](declared-panels-and-looks.md#a-ui_theme).
+**Plan:** [`hud`](declared-panels-and-looks.md#b-hud), with the roles that [`ui_theme`](declared-panels-and-looks.md#a-ui_theme) has left.
 **Done when** Sanic's three values come from data, and `pulse_forge` shows a key count. **Size** M.
 
 ### R6 — numbers that an effect can change

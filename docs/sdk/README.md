@@ -147,6 +147,10 @@ Doors join the rooms:
 .links([RoomLink::both_ways(("cave", "east"), ("exit", "west"))]) // (room, loading zone)
 ```
 
+Rooms drawn in LDtk come with `.world(content_text!("assets/worlds/cave.ldtk"))`,
+and their loading zones are the doors ([how to draw one](../recipes/ldtk-authoring.md)).
+`GameDescription::start_with("lantern", 1)` puts an item in the first bag.
+
 `GameDescription::assets(folder)` names the folder of the game's own files, which
 a path then reads as `game://…`. A start room, a character or a door that does
 not exist is refused when the app is built, with the names that do.

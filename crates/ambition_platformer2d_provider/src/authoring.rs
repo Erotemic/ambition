@@ -23,7 +23,7 @@ use crate::world_source::IntoPreparedSource;
 /// preparation/activation lifecycle.
 ///
 /// [`install`]: PlatformerExperienceAuthoring::install
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct PlatformerExperienceAuthoring {
     pub experience_id: String,
     pub route_id: String,
@@ -347,7 +347,7 @@ impl PlatformerExperienceAuthoring {
                 .resource_mut::<crate::SessionContentsCatalog>()
                 .declare(&self.experience_id, contents);
         }
-        if let Some(bag) = self.initial_inventory {
+        if let Some(bag) = self.initial_inventory.clone() {
             app.init_resource::<ambition_platformer2d_items::starting_bag::InitialInventories>();
             app.world_mut()
                 .resource_mut::<ambition_platformer2d_items::starting_bag::InitialInventories>()

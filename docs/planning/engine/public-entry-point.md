@@ -250,14 +250,12 @@ stand-alone demos, start new once. Write no migration: no save of any game must 
 **Built 2026-12-28.** `crates/ambition_platformer2d/src/game.rs` has `GameDescription` (`id`, `title`, `summary`, `start.room`, `start.character`, `assets`) and the rule that finds the starting character. `ModuleDraft` has `game`, `rooms`,
 `links` and `hud`; `playable` is gone. `GameModule::manifest` has a default. `PlatformerApp::for_game()` takes the title of the first game, so `standard(game)` and `run(game)` need none. The rooms and the doors are joined when the game is
 declared: an unknown start room, room or zone is refused with its name. `StandardGame` shows a health bar, and coins once there are some. The plain dialogue box is installed when no module draws one, and `CutsceneUiPlugin` draws the
-cutscene cards of each game. `fixtures/external_consumer` has two linked rooms, one sound of its own and no HUD of its own; `tests/plays_with_keys.rs` plays it with real keys.
+cutscene cards of each game. `m.world(..)` takes the rooms and doors of an LDtk file, beside rooms in code or alone, and `start_with(item, count)` fills the first bag. `fixtures/external_consumer` has two linked rooms, one sound of its own and no HUD of its own; `tests/plays_with_keys.rs` plays it with real keys.
 
 **Left:**
 
-1. `m.world(PackText)` and `description.worlds`: read with `LdtkProject`, convert with `to_room_set_with_entry`. Doors between LDtk rooms come from their loading zones, as now. A game has code rooms or worlds, not both.
-2. `start.items` through `with_initial_inventory`. Its type is a plain function, so it cannot hold the list of a description: change it to a boxed closure first.
-3. `default_music`, `window` and `profile`. The description gets its serde form with step 9, which is the first to read it from a file.
-4. Hearts in place of the bar come with `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). The two standard slots go then.
+1. `default_music`, `window` and `profile`. The description gets its serde form with step 9, which is the first to read it from a file.
+2. Hearts in place of the bar come with `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). The two standard slots go then.
 
 ### 5. The title and pause of a game that is not Ambition (M; needs `Part`)
 

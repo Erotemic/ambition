@@ -1,6 +1,7 @@
 //! A game that the engine has never heard of adds a sword: one row of data, its
 //! art and a placement, through the public builder, with no Rust for the item.
 
+use crate::game::GameDescription;
 use bevy::prelude::*;
 
 use super::EmbeddedPack;

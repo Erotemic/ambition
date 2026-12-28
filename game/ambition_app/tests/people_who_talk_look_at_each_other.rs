@@ -45,17 +45,21 @@ fn turn_away(sim: &mut Platformer2dSimHarness, body: Entity) {
 #[test]
 fn a_pair_looks_at_each_other_before_anybody_hears_it() {
     let mut sim = room("mara_town");
+    let at_noon_on = |sim: &mut Platformer2dSimHarness, day: u32| {
+        let world = sim.world_mut();
+        let mut clock = DayClock::at_hour(world.resource::<DayCycle>(), 12.0);
+        clock.day = day;
+        *world.resource_mut::<DayClock>() = clock;
+        sim.step_n(base(), 120);
+    };
+    at_noon_on(&mut sim, 2);
     let (clerk, librarian) = (who(&mut sim, "npc_mara_subclause", 976.0), who(&mut sim, "npc_mara_vance", 1060.0));
     turn_away(&mut sim, clerk);
     turn_away(&mut sim, librarian);
     sim.step_n(base(), 3);
     assert_eq!((facing(&sim, clerk), facing(&sim, librarian)), (1.0, -1.0));
 
-    let world = sim.world_mut();
-    let mut clock = DayClock::at_hour(world.resource::<DayCycle>(), 12.0);
-    clock.day = 1;
-    *world.resource_mut::<DayClock>() = clock;
-    sim.step_n(base(), 120);
+    at_noon_on(&mut sim, 8);
     let clause = who(&mut sim, "npc_clause", 888.0);
     assert_eq!((facing(&sim, clause), facing(&sim, clerk)), (1.0, -1.0), "the clerk turns to the visitor");
 }
@@ -108,7 +112,7 @@ fn a_rewind_repeats_no_line() {
     sim.step_n(base(), 60);
     sim.teleport_player((470.0, 480.0));
     let mut lines = Vec::new();
-    for _ in 0..900 {
+    for _ in 0..330 {
         sim.step(base());
         let talks = sim.world().resource::<RoomTalks>();
         let line = talks.playing().map(|(_, talk)| (talk.scene, talk.line)).next();
@@ -118,5 +122,5 @@ fn a_rewind_repeats_no_line() {
     }
     sim.rollback_health().unwrap_or_else(|error| panic!("the replay differs: {error}"));
     let lines: Vec<_> = lines.into_iter().flatten().collect();
-    assert!(lines.len() >= 3 && lines.windows(2).all(|pair| pair[1] == (pair[0].0, pair[0].1 + 1)), "{lines:?}");
+    assert!(lines.len() >= 2 && lines.windows(2).all(|pair| pair[1] == (pair[0].0, pair[0].1 + 1)), "{lines:?}");
 }

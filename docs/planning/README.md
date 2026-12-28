@@ -93,6 +93,7 @@ links to.
 - [Act Zero continuity](game/act-zero-continuity.md) — checks of the opening across choices and room changes.
 - [`game/level-1.md`](game/level-1.md) — Hobford and the opening rooms: the current build.
 - [`game/hobford-polish.md`](game/hobford-polish.md) — Hobford: polish passes, routes and residents.
+- [The salt mine trip](game/salt-mine-trip.md) — a party that travels with the player and costs them no time; the slug; who can double jump.
 - [`game/workshop-raid-simulation-and-staging.md`](game/workshop-raid-simulation-and-staging.md) — the workshop raid: simulation and staging.
 - [Act Zero playtest guide](game/act-zero-playtest.md) — observations, prior fixes and checks in the current build.
 - [`game/vision.md`](game/vision.md) — Ambition game vision.

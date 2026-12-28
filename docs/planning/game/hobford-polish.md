@@ -216,6 +216,9 @@ without the trace.
 
 ### Periodic adventures
 
+**Next: [the salt mine trip](salt-mine-trip.md)** (Jon, 2026-12-28): the party keeps the player's pace, comes through doors with them, and
+does not wait for its own stragglers.
+
 Sir Cumference, Gordon, Duckworth, Cricket, and Jean-Claude can leave
 the Plough every third morning or on request. They meet at the cave
 mouth, inspect the salt seam, and return through the woods. Scout can

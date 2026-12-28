@@ -2,7 +2,7 @@
 
 **In hand:** nothing.
 
-**Order:** 10, 9, 8, then the people who must watch: 6 and 7.
+**Order:** 12, 10, 9, 8, then the people who must watch: 6 and 7.
 
 Item 6 needs a person: watch and hear the recorded run.
 
@@ -32,6 +32,8 @@ keep their cursors. A milestone is a declared fact that they share.
    at the ramp, because a slope is handled like a jump. The change is for everyone who walks.
 11. **`scout_defends_the_workshop_at_night` fails** (2026-12-28, also without the changes of that day). It passed on
    2026-12-25. Find the change that broke it.
+12. **[The salt mine trip](../game/salt-mine-trip.md).** (Jon, 2026-12-28.) The party keeps the player's pace, comes through doors with them, goes in when
+   they go in, and fights as five people. Also the slug that turns too fast, and who can double jump. Steps 1, 5 and 6 are small.
 
 ## Acceptance
 

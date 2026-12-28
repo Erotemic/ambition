@@ -533,7 +533,7 @@ mod tests {
         people[2].posture = Posture::Asleep;
         assert_eq!(cast_of(&scene(&["elara", "voss"]), &people), None);
         let mut asleep = scene(&["elara", "voss"]);
-        asleep.stage = ron::from_str("{\"elara\": (posture: Some(Asleep))}").expect("a stage");
+        asleep.stage = ron::from_str("{\"elara\": (posture: Asleep)}").expect("a stage");
         assert_eq!(cast_of(&asleep, &people), Some(vec![2, 1]));
     }
 

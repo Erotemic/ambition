@@ -440,6 +440,30 @@ impl ambition_platformer2d::rollback::DomainDeclaration for OutlanderExperienceP
     }
 }
 
+/// Outlander's own jump, one octave above the standard one.
+pub const OUTLANDER_JUMP_HZ: f32 = 660.0;
+
+fn outlander_sounds() -> ambition_platformer2d::audio::spec::SfxRegistry {
+    use ambition_platformer2d::audio::spec::{SfxRegistry, SfxSpec, SoundCueKey, WaveformSpec};
+    SfxRegistry {
+        sample_rate: 44_100,
+        sfx: vec![SfxSpec {
+            cue: Some(SoundCueKey::Jump),
+            id: None,
+            waveform: WaveformSpec::Sine,
+            frequency: OUTLANDER_JUMP_HZ,
+            frequency_end: 990.0,
+            duration: 0.1,
+            volume: 0.2,
+            attack: 0.004,
+            release: 0.05,
+            noise: 0.0,
+        }],
+        silent: Vec::new(),
+        variation: Default::default(),
+    }
+}
+
 // ── §host ───────────────────────────────────────────────────────────────────
 /// Outlander declares only consumer-owned policy: identity, assets, routes,
 /// room, and content. Engine composition and ordering stay in
@@ -461,9 +485,9 @@ impl ambition_platformer2d::app::GameModule for OutlanderModule {
             .launcher_route(OUTLANDER_LAUNCHER_ROUTE)
             .gameplay_route(OUTLANDER_GAMEPLAY_ROUTE)
             .room(outlander_room().metadata)
-            // Declared silence, on the draft — Outlander authors no sound and
-            // now has a word for saying so.
-            .no_audio()
+            // One sound of its own. In a window `StandardGame` gives the
+            // others, and a tune.
+            .sounds(outlander_sounds())
             .playable(
                 "Outlander",
                 "External-consumer architecture proof",

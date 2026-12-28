@@ -13,6 +13,8 @@ crate-type = ["rlib"]
 # The music core (director, intent, cue catalog), the playback library and the
 # Kira channels.
 ambition_audio = { path = "../ambition_audio", features = ["kira"] }
+# The path of a music track that the game's asset catalog knows.
+ambition_asset_manager = { path = "../ambition_asset_manager" }
 # The music intent reads these states: room, encounter, boss and conversation.
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
@@ -33,5 +35,4 @@ bevy = { version = "0.19.1", default-features = false, features = ["ui_api"] }
 
 [dev-dependencies]
 ambition_boss_encounter = { path = "../ambition_boss_encounter", features = ["test-support"] }
-ambition_asset_manager = { path = "../ambition_asset_manager" }
 ron = { workspace = true }

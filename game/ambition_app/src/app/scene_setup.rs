@@ -7,38 +7,8 @@
 #![allow(clippy::too_many_arguments)]
 
 use bevy::prelude::*;
-#[cfg(feature = "audio")]
-use ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog;
-#[cfg(feature = "audio")]
-use ambition_platformer2d::audio::library::AudioLibrary;
-#[cfg(feature = "audio")]
-use ambition_platformer2d::content::MusicRegistry;
 use ambition_platformer2d::render::rendering::{HudText, QuestPanelText};
 use ambition_platformer2d::render::ui_fonts::{UiFontWeight, UiFonts};
-
-/// Insert the shared music cache and its playback state.
-/// The active audio selection controls playback authority.
-#[cfg(feature = "audio")]
-pub fn install_audio_library(
-    commands: &mut Commands,
-    catalog: &Platformer2dAssetCatalog,
-    music_registry: &MusicRegistry,
-) {
-    // Resolve music-track ids through the sandbox asset catalog so the
-    // library stores catalog-blessed paths (the generic library takes a
-    // resolver closure instead of naming the catalog type).
-    let resolve_track_path = |id: &str| {
-        catalog.path_for(
-            &ambition_platformer2d::asset_manager::platformer_assets::ids::music_track(id),
-        )
-    };
-    let (audio_library, music_state) = AudioLibrary::new_with_playback_state(
-        music_registry,
-        Some(&resolve_track_path),
-    );
-    commands.insert_resource(audio_library);
-    commands.insert_resource(music_state);
-}
 
 /// HOST-resident presentation scaffolding: the primary + front-HUD cameras.
 /// Spawned once at startup and never owned by a gameplay session — the

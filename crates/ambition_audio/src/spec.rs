@@ -177,6 +177,17 @@ impl SfxRegistry {
             .collect()
     }
 
+    /// Add each cue of `standard` that this registry neither states nor keeps
+    /// silent.
+    pub fn add_missing(&mut self, standard: &Self) {
+        let silent = self.silent_ids();
+        for spec in &standard.sfx {
+            if spec.sfx_id().is_ok_and(|id| !silent.contains(&id) && self.spec_for_id(id).is_none()) {
+                self.sfx.push(spec.clone());
+            }
+        }
+    }
+
     /// The ids this provider keeps silent ([`Self::silent`]).
     pub fn silent_ids(&self) -> BTreeSet<SfxId> {
         self.silent.iter().map(|id| SfxId::new(id)).collect()
@@ -296,6 +307,12 @@ pub struct MusicRegistry {
 }
 
 impl MusicRegistry {
+    /// No music. [`Self::validate`] refuses it: a provider with no music
+    /// states no registry. Only a host's library is made from it.
+    pub fn none() -> Self {
+        Self { default_track: String::new(), tracks: Vec::new() }
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if self.tracks.is_empty() {
             return Err("music registry must contain at least one track".to_string());

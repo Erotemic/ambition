@@ -62,7 +62,7 @@ pub fn init_sandbox_resources(app: &mut App) {
             catalogs
                 .music_for(ambition_content::AMBITION_CONTENT_PROVIDER)
                 .cloned()
-                .unwrap_or_else(super::setup_systems::no_music),
+                .unwrap_or_else(ambition_platformer2d::content::MusicRegistry::none),
             catalogs
                 .sfx_for(ambition_content::AMBITION_CONTENT_PROVIDER)
                 .expect("Ambition SFX fragment registered")
@@ -187,7 +187,7 @@ fn init_host_resources_without_ambition(app: &mut App) {
             catalogs
                 .music_for(ambition_content::AMBITION_CONTENT_PROVIDER)
                 .cloned()
-                .unwrap_or_else(super::setup_systems::no_music),
+                .unwrap_or_else(ambition_platformer2d::content::MusicRegistry::none),
             catalogs
                 .sfx_for(ambition_content::AMBITION_CONTENT_PROVIDER)
                 .expect("Ambition SFX fragment registered")

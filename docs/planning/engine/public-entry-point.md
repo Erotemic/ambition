@@ -217,39 +217,16 @@ Each step is one commit, unless it says more. Steps 1 to 4 are useful alone.
 `crates/ambition_platformer2d/src/app.rs`. The host ends the process on `ShellEvent::ExitRequested` (`HostExitPlugin`). `fixtures/external_consumer/tests/plays_with_keys.rs` walks with a
 real key and leaves with Exit. Step 4 takes the title out of the two functions.
 
-### 2. Sound (M)
+### 2. Sound: built 2026-12-28
 
-1. `Platformer2dAudioPlugin` gets the start of the library: `Platformer2dAudioPlugin::for_provider(id)` runs, at `Startup` in `PresentationSetupSet`, what `setup_mary_o_audio_library` does. Delete the three
-   copies: Mary-O's app, Sanic's app and `install_audio_library` in `game/ambition_app/src/app/scene_setup.rs`. The last one resolves paths through `Platformer2dAssetCatalog`: keep that for all.
-2. `install_into` adds the plugin for each windowed face with the feature `audio`. `Offscreen` and `NoGpu` get `AudioOutputMode::Recording`.
-3. `m.sounds(SfxRegistry)`, `m.music(MusicRegistry)`. A pack that states them is used without a call. One function builds the fragment:
-   `game_audio(provider, music, sfx, defaults) -> AudioCatalogFragment`. It adds each default row whose id the game does not state and does not list in `silent`.
-   `EmbeddedPack::audio` **and** `EmbeddedPackReloadPlugin::audio` call it; else the first reload of a sound file takes the default sounds away.
-4. **The default tune**, a commit of its own (S). Jon, 2026-12-27: a new game gets very, very simple music, and the music generator does not have to go with it.
-   So the tune is text that the engine plays, as a waveform row of a sound effect is.
-   - New `crates/ambition_audio/src/tune.rs`: `Tune { bpm, beats_per_bar, voices: Vec<TuneVoice { wave: WaveformSpec, volume, notes: String }> }`, `Tune::render(sample_rate) -> KiraAudioSource`, and `TuneLoader`, a Bevy
-     `AssetLoader` for `*.tune.ron` that gives a `KiraAudioSource`. **A track stays a path.** `AudioLibrary`, `music_preparation`, the asset catalog and the content check all read `resolved_asset_path()`, so none of them changes.
-   - **Notes:** `C4` is one beat, `C4:2` is two, `-` is a rest, `F#3` and `Bb3` are the black keys, and `|` ends a bar. A bar with the wrong number of beats or an unknown note is refused with the voice and the bar.
-   - **Render** at 22,050 Hz. Take the oscillators out of `audio_source_from_sfx_spec` into one function that both use. Each note has 0.02 s of attack and falls to nothing over 1.5 times its length. The length of the buffer is exactly `bars * beats * 60 / bpm`,
-     and a tail that goes past the end is added at the start, so the loop has no gap and no click.
-   - The file is in the program: `embedded_asset!` in `opinions/ambition_standard_game`, and the track is `(id: "standard.tune", display_name: "Standard tune", asset_path: "embedded://ambition_standard_game/standard.tune.ron")`.
-     Not run: check that our asset setup keeps Bevy's `embedded` source. If it does not, put the file in the library of step 6.
-   - It is the `default_track` of a `MusicRegistry` that `game_audio` uses only when the game states no music and `default_music` is true. Never mix it with a game's own tracks. (The field `default_music` comes with step 4.)
+- `Platformer2dAudioPlugin::for_provider(id)` makes the music library at startup, in `AudioInitSet`. The three copies are deleted. Each windowed composition of `PlatformerApp` installs it; only a real window opens the sound device.
+- `m.sounds(..)`, `m.music(..)`, `GameDefaults::{sounds, music}`. A pack of the module that states audio needs no call. The defaults live in `AudioCatalogRegistry` (`set_defaults`), which completes each provider when it registers and when
+  its pack is reloaded, so there is no `game_audio` function for two callers to share.
+- `crates/ambition_audio/src/tune.rs` plays `*.tune.ron`, a text file of notes. `opinions/ambition_standard_game/src/` has `standard.tune.ron` and `sounds.ron`. The notes are a first guess: **nobody has listened to them yet.**
+- An experience with no audio at all is still refused when the session starts, not when the app is built, because a capability can register audio itself. The message names the three ways out.
+- Left for step 4: the field `default_music`.
 
-   ```ron
-   // opinions/ambition_standard_game/data/standard.tune.ron. The notes are a first guess: tune by ear. Keep it plain and quiet.
-   ( bpm: 84.0, beats_per_bar: 4, voices: [
-       ( wave: Triangle, volume: 0.22, notes: "C3:4 | A2:4 | F2:4 | G2:4 | C3:4 | A2:4 | F2:2 G2:2 | C3:4" ),
-       ( wave: Sine, volume: 0.16, notes: "E4 G4 C5:2 | A4:3 G4 | F4 A4 G4:2 | D4:3 - | E4 G4 C5:2 | D5 C5 A4:2 | A4 F4 G4 D4 | C4:3 -" ),
-   ] )
-   ```
-
-   An author can write a `.tune.ron` for their own game too: it is the first music that needs no tool.
-   *Rejected:* a rendered file in the starter library. It is a binary to build and to fetch, for 23 seconds of simple notes.
-5. The refusal for an experience with neither (`AuthoredCatalogFragments::validate`) names the words: `mount StandardGame, state sounds, or say no_audio()`. Raise it at declaration, not at activation.
-
-**Trap.** `MusicRegistry::validate` refuses an empty list, so "no music" is `None`, never an empty registry.
-**Test** in `fixtures/minimal_game/tests/boots.rs`: with `StandardGame`, a jump gives a `SfxPlaybackRecord` with `SfxSourceKind::Procedural`; with a game row for `Jump`, the game's own. In `tune.rs`: a tune of two bars has the exact number of frames, and a short bar is refused by its number.
+**Trap.** `MusicRegistry::validate` refuses an empty list, so a game with "no music" states `None`. `MusicRegistry::none()` is only for the library of a host.
 
 ### 3. Save and settings (M): on hold
 

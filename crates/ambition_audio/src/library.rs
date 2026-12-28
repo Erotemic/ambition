@@ -208,8 +208,10 @@ impl AudioLibrary {
         music_registry: &MusicRegistry,
         resolve_track_path: Option<&dyn Fn(&str) -> Option<String>>,
     ) -> Self {
-        if let Err(error) = music_registry.validate() {
-            warn!("invalid music registry: {error}");
+        if *music_registry != MusicRegistry::none() {
+            if let Err(error) = music_registry.validate() {
+                warn!("invalid music registry: {error}");
+            }
         }
         let music_tracks = music_registry
             .tracks

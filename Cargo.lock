@@ -2223,6 +2223,8 @@ dependencies = [
  "ambition_input_opinions",
  "ambition_menu_opinions",
  "ambition_platformer2d",
+ "bevy",
+ "ron 0.11.0",
 ]
 
 [[package]]

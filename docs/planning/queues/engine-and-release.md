@@ -81,7 +81,7 @@ story that we can trust.
 11. **[The architecture review](../engine/architecture-review-2026-12-27.md#the-order), lanes A, C and D.** (Jon, 2026-12-27.) Each item has a plan with its
    steps, so follow the plan. Take these first, in order:
    2. [`game_look`](../engine/defaults-and-overrides.md#1-game_look-one-file-for-how-a-game-looks-and-feels): one hosted game can change the look of another now.
-   3. [The public entry point](../engine/public-entry-point.md#steps), steps 2 and 4 (sound with a simple tune, doors). Step 1, the keys and Exit, is built. Step 3 (save) is on hold.
+   3. [The public entry point](../engine/public-entry-point.md#steps), step 4 (the description, doors). Steps 1 and 2, the keys, Exit and sound, are built. Step 3 (save) is on hold.
    4. [Painted tiles](../engine/painted-tiles.md), steps 1 to 3.
 
    Then C2, [object templates](../engine/object-templates.md) and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).

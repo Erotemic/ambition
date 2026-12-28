@@ -61,7 +61,7 @@ fn fixture() -> (App, PathBuf, MusicRegistry) {
     .init_resource::<ambition_persistence::settings::UserSettings>()
     .insert_resource(ambition_audio::AudioOutputMode::Recording)
     .add_message::<ambition_sfx::OwnedSfxMessage>()
-    .add_plugins(Platformer2dAudioPlugin);
+    .add_plugins(Platformer2dAudioPlugin::for_provider("test"));
     let (mut library, state) = AudioLibrary::new_with_playback_state(&registry, None);
     library
         .resolve_track_handle("title", app.world().resource::<AssetServer>())

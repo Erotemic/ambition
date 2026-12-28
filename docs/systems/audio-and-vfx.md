@@ -28,6 +28,28 @@ Ambition's cue catalog is
 validates references and required audio files. Generated audio is rendered and
 published during authoring, not regenerated when the game starts.
 
+## The sound of a new game
+
+`StandardGame` (`opinions/ambition_standard_game`) gives a game what it does not
+state: about 25 synthesized cues (`sounds.ron`) and one quiet tune. The rule is
+`AudioDefaults` in the audio catalog, so a reload of a pack is completed too. A
+game that borrows the resident bank gets no default cue, because a stated cue
+wins over a clip of the bank. `silent` in an `sfx_registry` takes one cue away;
+`no_audio()` takes them all.
+
+A track can be a text file of notes. `*.tune.ron` (`ambition_audio::tune`) is
+rendered when it loads, and a track names it as it names an `.ogg` file:
+
+```ron
+(bpm: 84.0, beats_per_bar: 4, voices: [
+    (wave: Triangle, volume: 0.22, notes: "C3:4 | A2:2 G2:2"),
+    (wave: Sine, volume: 0.16, notes: "E4 G4 C5:2 | - F#4 Bb4 C5"),
+])
+```
+
+`C4` is one beat, `C4:2` is two, `-` is a rest, and `|` ends a bar. A bar with
+the wrong number of beats is refused with its voice and its number.
+
 ## Adaptive music
 
 An encounter binding selects music by fight phase or wave. A room binding

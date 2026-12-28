@@ -1,6 +1,6 @@
 # Panels, HUD and looks that a game declares
 
-**Status:** design, not started (2026-12-27). Read from the code; nothing was built. Items R5, R8 and R10 of the
+**Status:** design (2026-12-27), read from the code. The colours of A are built. Items R5, R8 and R10 of the
 [architecture review](architecture-review-2026-12-27.md).
 
 **Rulings (Jon, 2026-12-27).** Games declare simple panels. Defaults look good, and presentation can always be replaced.
@@ -24,60 +24,19 @@ Do them in this order. C draws with A, and the default HUD of B draws with A.
 
 ## A. `ui_theme`
 
-### Now
+[The colours by role](../../sdk/ui-theme.md) are built for the menus, the shell and the default dialogue box. The type is in
+`ambition_platformer2d_world::ui_theme`, because the renderer does not link the menu crate. A host gets the theme from `MenuWindow::theme()` or `host_theme()`.
 
-About 80 colours are literals in 12 engine files: `ambition_menu/src/render/bevy_ui/{mod,text,spawn}.rs`, `render/src/dialog_ui.rs`,
-`render/src/hud/declared.rs`, `game_shell/src/{basic_presentation,pause_menu}.rs`, `touch_input`, `load_presentation`. The font is one family whose files
-`ui_fonts.rs` fixes. So each game's menu is gold on navy blue, which is Ambition's look.
+What is left:
 
-### What an author writes
+1. The literals of the declared HUD (`render/src/hud/declared.rs`: the plate, the meter), the load screen, the touch buttons and the map tab. Add the roles
+   `good`, `bad`, `meter` and `meter_full` with the HUD. A colour with no role is a finding: give it to the nearest role, or keep it if it belongs to one picture. **S.**
+2. Today's colours are the default and are Ambition's look. Move them to Ambition's own pack as its `ui_theme`, and make `engine.night` the default. Mary-O, Sanic and
+   Smash choose one or state their own. First take one still of each menu in each engine theme with `capture_scene`: nobody has looked at them yet. **S.**
+3. `font` (three files; `UiFonts` keeps its families; a missing file keeps the engine's font and warns), `scale` (the player's text size multiplies it last), the panel
+   picture (Bevy's nine-slice `ImageNode`) and the `sounds` for a move and an accept. **S.**
 
-```ron
-// data/ui_theme.ron
-(
-    like: "engine.paper",
-    colors: ( cursor: "#d9482b", panel: "#f4ecd8f0" ),
-    font: ( text: "fonts/Vollkorn.ttf", title: "fonts/Rye.ttf" ),
-    panel: ( picture: Some("ui/frame.png"), slice: 12, corner: 0.0 ),
-    sounds: ( move: "ui.tick", accept: "ui.stamp" ),
-)
-```
-
-### Design
-
-- **Roles, not places.** The literals fall into these roles:
-
-  | Role | Used for |
-  | --- | --- |
-  | `backdrop` | behind a full screen |
-  | `panel`, `panel_edge` | a box and its border |
-  | `row`, `row_chosen`, `row_off` | a row, a chosen value, a row that is not available |
-  | `cursor` | the focus. Never the same as `row_chosen` ([the flat menu's rule](flat-menu-polish.md#the-rules-now)) |
-  | `text`, `text_dim`, `text_on_cursor`, `title` | words |
-  | `good`, `bad`, `meter`, `meter_full` | a gauge, a refusal, a price that you cannot pay |
-
-- `UiTheme { colors, font, scale, panel, cursor_picture, sounds }` in `ambition_menu`, which draws and which the shell, HUD and dialogue may
-  depend on. Each field has a default; `like` names one engine theme.
-- **`UiThemes`** is `DeclaredRules<Arc<UiTheme>>`. The launcher and the title use the theme of the host. A menu inside a game uses the theme of
-  the first local view's room.
-- **Engine themes:** `engine.night` (dark, blue-grey), `engine.paper` (light), `engine.arcade` (black, bright, square corners). None is Ambition's gold on navy; that
-  becomes the row `ambition` in Ambition's own pack, so Ambition does not change. Check the contrast of text on its box when the row is
-  read: under 4.5 to 1 is a warning with both colours.
-- `UiFonts` takes its three files from the theme and keeps its families (`PRODUCT_FAMILY` and so on). A missing font file keeps the engine's font
-  and warns.
-- The player's text size multiplies `scale` last.
-
-### Steps
-
-1. The type, the schema, `DeclaredRules`, and one engine theme with **today's exact values**. Nothing looks different. **S.**
-2. Move the literals, one file in each commit: menu, shell, dialogue, HUD, loading, touch. A colour with no role is a finding: give it to the
-   nearest role, or keep it as a constant if it belongs to one picture. **M.**
-3. Rename today's values to `ambition` and put them in Ambition's pack. Add the three engine themes. Mary-O, Sanic and Smash choose one or state their
-   own. Take one still of each menu in each theme with `capture_scene`. **S.**
-4. Fonts, the panel picture (Bevy's nine-slice `ImageNode`) and the sounds. **S.**
-
-**Trap.** `MenuPageModel` carries `MenuColor` values that hosts choose. Give it `MenuInk::{Role(UiRole), Fixed(MenuColor)}`, or each host paints over the theme.
-**Trap.** The cube menu (`ambition_menu_kaleidoscope`) compares nodes to decide what to redraw. A theme change must change the compared value.
+**Trap.** The cube menu (`ambition_menu_kaleidoscope`) compares nodes to decide what to redraw and has its own colours. A theme change must change the compared value.
 
 ---
 

@@ -35,7 +35,7 @@ pub use ambition_platformer2d_runtime::profile;
 pub mod prelude {
     pub use super::{
         host_status, AssetSource, CompositionError, Display, GameDefaults, GameModule, HostStatus, ModuleDraft,
-        ModuleManifest, PlatformerApp, SessionMode, StartAt, EMPTY_CHARACTER_ROSTER_RON,
+        ModuleManifest, Part, PlatformerApp, SessionMode, StartAt, EMPTY_CHARACTER_ROSTER_RON,
         MINIMAL_CHARACTER_ROSTER_RON,
     };
     pub use bevy::prelude::App;
@@ -287,6 +287,25 @@ impl GameDefaults {
     }
 }
 
+/// A part of the window that the engine draws, and that a game can leave out
+/// ([`ModuleDraft::without`]) or draw itself ([`ModuleDraft::replace`]).
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    /// The title screen. It shows `game_shell::ShellLauncherState` (the cursor)
+    /// over the rows of `game_shell::ShellExperienceRegistry`. The shell moves
+    /// the cursor and starts the row also when a game draws it.
+    Title,
+    /// The pause menu. A game's own opens on its own key and sends
+    /// `game_shell::ShellCommand`.
+    Pause,
+    /// The readouts over play. `sim_view::PlayerHudFacts` has the player's
+    /// health and coins.
+    Hud,
+    /// The box that dialogue is read in. It shows `sim_view::DialogView`.
+    Dialogue,
+}
+
 /// A character roster with nothing in it.
 ///
 /// A value obtainable only by brute-forcing diagnostics is a value the engine knows and would not
@@ -393,6 +412,10 @@ pub struct ModuleDraft {
     /// What the game gets where it states nothing, with the module of it.
     defaults: Option<(String, GameDefaults)>,
     conflicts: Vec<String>,
+    /// The parts that the engine does not draw, with the module that said so.
+    parts: Vec<(String, Part)>,
+    /// The plugins that draw some of them.
+    replacements: Vec<CapabilityInstaller>,
     /// Each content pack a module ships, with the module that declared it.
     #[cfg(feature = "content_pack")]
     content_packs: Vec<(String, &'static crate::content::EmbeddedPack)>,
@@ -589,6 +612,27 @@ impl ModuleDraft {
             Some((first, _)) => self.conflicts.push(format!("both `{first}` and `{owner}` state the controls of this game; a game has one set")),
             None => self.controls = Some((owner, controls)),
         }
+        self
+    }
+
+    /// Leave a part of the engine out of this game's window.
+    pub fn without(&mut self, part: Part) -> &mut Self {
+        let owner = self.defining.clone();
+        match self.parts.iter().find(|(_, taken)| *taken == part) {
+            Some((first, _)) => self.conflicts.push(format!("both `{first}` and `{owner}` take the place of {part:?}")),
+            None => self.parts.push((owner, part)),
+        }
+        self
+    }
+
+    /// Draw a part of the window with a plugin of this game, in place of the
+    /// engine's. See [`Part`] for what each one can read. A face with no
+    /// window part installs none.
+    pub fn replace<M>(&mut self, part: Part, plugins: impl Plugins<M> + Send + 'static) -> &mut Self {
+        self.without(part);
+        self.replacements.push(Box::new(move |app: &mut App| {
+            app.add_plugins(plugins);
+        }));
         self
     }
 
@@ -873,7 +917,8 @@ pub struct PlatformerApp {
     /// This keeps one composition authority while avoiding a public mode commitment.
     rollback_participants: Option<usize>,
     game_assets: bool,
-    start_at: StartAt,
+    /// What the caller asked for. None: the game says ([`crate::game::OpensOn`]).
+    start_at: Option<StartAt>,
     manifests: Vec<ModuleManifest>,
     draft: ModuleDraft,
     /// The supported profile this game composes, when it leaves capabilities
@@ -1006,6 +1051,9 @@ impl PlatformerApp {
             profile,
         } = self;
         let defaults = draft.defaults.take().map(|(_, defaults)| defaults).unwrap_or_default();
+
+        let left_out: Vec<Part> = draft.parts.iter().map(|(_, part)| *part).collect();
+        let engine_draws = |part| !left_out.contains(&part);
 
         let sources: Vec<AssetSource> = manifests
             .into_iter()
@@ -1284,7 +1332,7 @@ impl PlatformerApp {
         #[cfg(feature = "ambition_render")]
         let first_room = room_sets.first().and_then(Option::as_ref).map(|rooms| rooms.activation_spec().metadata.clone());
         for (experience, room_set) in draft.experiences.iter().zip(room_sets) {
-            if let Some(installer) = room_set.and_then(|rooms| experience_installer(experience, rooms, defaults.hud.as_ref())) {
+            if let Some(installer) = room_set.and_then(|rooms| experience_installer(experience, rooms, defaults.hud.as_ref().filter(|_| engine_draws(Part::Hud)))) {
                 capabilities.push(installer);
             }
         }
@@ -1313,12 +1361,13 @@ impl PlatformerApp {
             })
             .collect();
 
-        crate::provider::ShellComposition::new(
+        let shell = crate::provider::ShellComposition::new(
             primary_id,
             primary_launcher.clone(),
             primary_gameplay,
-        )
-        .install(
+        );
+        let shell = if engine_draws(Part::Pause) { shell } else { shell.without_pause_menu() };
+        shell.install(
             app,
             DeclaredCapabilities(std::sync::Mutex::new(capabilities)),
         );
@@ -1353,6 +1402,13 @@ impl PlatformerApp {
         if rollback_participants.is_some() {
             crate::rollback::start_the_timeline_with_the_session_world(app);
         }
+
+        // A person who opens a window sees the title first. Every other face
+        // opens in the room.
+        let opens_on_title = cfg!(feature = "title_screen")
+            && matches!(face, Face::Windowed { display: Display::Window, .. })
+            && draft.experiences[0].game.as_ref().is_some_and(|game| game.opens_on == crate::game::OpensOn::Title);
+        let start_at = start_at.unwrap_or(if opens_on_title { StartAt::Launcher } else { StartAt::PrimaryGameplay });
 
         // ── The start policy ──
         //
@@ -1516,6 +1572,19 @@ impl PlatformerApp {
                 if !app.is_plugin_added::<crate::render::rendering::debug_viz::DebugVizPlugin>() {
                     app.add_plugins(crate::render::rendering::debug_viz::DebugVizPlugin::default());
                 }
+                #[cfg(feature = "title_screen")]
+                if engine_draws(Part::Title) {
+                    app.add_plugins(crate::title_screen::TitleScreenPlugin);
+                }
+                // The title of a host of one game is the game's.
+                if let [only] = draft.experiences.as_slice() {
+                    if let Some(game) = &only.game {
+                        app.insert_resource(crate::game_shell::ShellLauncherPresentation::of_one_game(game.display_title()));
+                    }
+                }
+                app.world_mut()
+                    .get_resource_or_init::<crate::game_shell::ShellLauncherPresentation>()
+                    .drawn = engine_draws(Part::Title);
                 #[cfg(feature = "audio")]
                 {
                     // Only a real window opens the sound device of the computer.
@@ -1529,8 +1598,11 @@ impl PlatformerApp {
                 for install in defaults.windowed {
                     install(app);
                 }
+                for install in draft.replacements {
+                    install(app);
+                }
                 // The plain box, for a game whose modules draw none.
-                if !app.world().contains_resource::<crate::render::dialog_ui::DialogPresentationOwner>() {
+                if engine_draws(Part::Dialogue) && !app.world().contains_resource::<crate::render::dialog_ui::DialogPresentationOwner>() {
                     app.add_plugins(crate::presentation::DefaultDialogUiPlugin);
                 }
             }
@@ -1566,7 +1638,7 @@ impl PlatformerApp {
     /// What a host that ships several games needs, and what `game/ambition_app`
     /// wrote by hand before this existed.
     pub fn start_at_launcher(mut self) -> Self {
-        self.start_at = StartAt::Launcher;
+        self.start_at = Some(StartAt::Launcher);
         self
     }
 
@@ -1641,7 +1713,7 @@ impl PlatformerApp {
             session: SessionMode::FixedStep,
             rollback_participants: None,
             game_assets: false,
-            start_at: StartAt::PrimaryGameplay,
+            start_at: None,
             manifests: Vec::new(),
             draft: ModuleDraft::default(),
             profile: None,
@@ -1825,6 +1897,8 @@ fn experience_installer(experience: &ExperienceDraft, room_set: RoomSet, standar
     Some(Box::new(move |app: &mut App| {
         // The geometry is of the room that the set activates, so the two cannot
         // name different rooms.
+        let look = &room_set.activation_spec().metadata.visual_profile;
+        let scene = look.backdrop.clone().or_else(|| look.parallax_theme.clone());
         let geometry = crate::engine_core::RoomGeometry(room_set.activation_spec().world.clone());
         let prepared = crate::runtime::PreparedPlatformerSource::new(
             id.clone(),
@@ -1832,15 +1906,20 @@ fn experience_installer(experience: &ExperienceDraft, room_set: RoomSet, standar
             geometry,
             crate::session::StartingCharacter::new(starting_character.clone()),
         );
-        crate::provider::PlatformerExperienceAuthoring::new(
+        let authoring = crate::provider::PlatformerExperienceAuthoring::new(
             id.clone(),
             route.clone(),
             label.clone(),
             description.clone(),
             label.clone(),
             crate::provider::AuthoredCatalogFragments::new(starting_character.clone(), id.clone()),
-        )
-        .with_defense_presentation(
+        );
+        // The title screen shows the scene of the first room.
+        let authoring = match scene.clone() {
+            Some(scene) => authoring.with_launcher_look(scene),
+            None => authoring,
+        };
+        authoring.with_defense_presentation(
             ambition_platformer2d_shared_tangle::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
         .with_hud(hud)
@@ -2213,6 +2292,22 @@ mod tests {
         assert!(cave.world.blocks.iter().any(|block| block.aabb.max.y - block.aabb.min.y == 8.0), "the shelf of the object stands in the cave");
         let broken = rooms(Cave("{".into())).expect_err("a broken map").join("\n");
         assert!(broken.contains("cave.ldtk"), "{broken}");
+    }
+
+    /// One part has one owner.
+    #[test]
+    fn two_modules_cannot_both_take_one_part() {
+        struct Own(&'static str);
+        impl GameModule for Own {
+            fn manifest(&self) -> ModuleManifest {
+                ModuleManifest::new(self.0)
+            }
+            fn define(&self, module: &mut ModuleDraft) {
+                module.without(Part::Pause);
+            }
+        }
+        let refused = PlatformerApp::headless().mount(Own("one")).mount(Own("two")).try_build().expect_err("two owners").to_string();
+        assert!(refused.contains("`one` and `two`") && refused.contains("Pause"), "{refused}");
     }
 
     /// The hazard, as a module: it routes without ever naming an experience.

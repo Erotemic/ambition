@@ -91,6 +91,10 @@ A look belongs to a game, not to the process: a new look type is a field of `Gam
 
 ### 2. Parts that can be left out or replaced
 
+**The first part is built 2026-12-28.** `ModuleDraft::without(Part)` and `ModuleDraft::replace(Part, plugin)` for `Title`, `Pause`, `Hud` and `Dialogue`, for the whole composition: the engine's plugin is not installed, or draws nothing, so
+no picture is left behind and `PartRoot` is not needed yet. Two modules that take one part are refused. `Part` in `crates/ambition_platformer2d/src/app.rs` names what each replacement reads. The test is `a_game_replaces_the_title_and_leaves_parts_out`
+in `fixtures/external_consumer`. **Left:** a part by scope, so that a hosted game replaces it and the host does not (`PartOwner`, below); the split of `SessionRoomVisualsPlugin`; the parts of the world. A game's own HUD needs no `Part` in a host: each game declares its readouts.
+
 A **part** is one thing on the screen with one owner. The dialogue box is the pattern that works today: `DialogPresentationSet`,
 `claim_dialog_presentation`, and `DefaultDialogUiPlugin` as a plain fallback. Make that the rule for each part.
 

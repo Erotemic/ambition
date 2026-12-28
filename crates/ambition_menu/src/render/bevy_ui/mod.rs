@@ -7,6 +7,7 @@
 //! generic over page/action ids and shares the backend-agnostic model with
 //! other menu presentations.
 
+use crate::ui_theme::{UiColors, UiTheme};
 use bevy::ecs::relationship::RelatedSpawnerCommands;
 use bevy::prelude::*;
 use bevy::picking::hover::PickingInteraction;
@@ -119,6 +120,8 @@ pub struct BevyUiMenuView<'a, PageId, Action> {
     /// cursor, drawn with a focus ring. `None` means focus is in the body; the
     /// active tab is still highlighted via [`BevyUiMenuTab::active`].
     pub focused_tab: Option<usize>,
+    /// The colours: [`MenuWindow::theme`].
+    pub theme: UiTheme,
 }
 
 /// The surface of a menu that covers the display.
@@ -126,6 +129,7 @@ pub struct BevyUiMenuView<'a, PageId, Action> {
 pub struct MenuWindow<'w, 's> {
     windows: Query<'w, 's, &'static Window, With<bevy::window::PrimaryWindow>>,
     cameras: Query<'w, 's, &'static Camera, With<IsDefaultUiCamera>>,
+    themes: crate::ui_theme::UiThemes<'w, 's>,
 }
 
 impl MenuWindow<'_, '_> {
@@ -136,6 +140,24 @@ impl MenuWindow<'_, '_> {
             .or_else(|| self.cameras.iter().find_map(Camera::logical_target_size))
             .unwrap_or(Vec2::new(1280.0, 720.0))
     }
+
+    /// The theme of a menu over the live room.
+    pub fn theme(&self) -> UiTheme {
+        self.themes.here()
+    }
+
+    /// The theme of the program's own screens: a title, a launcher.
+    pub fn host_theme(&self) -> UiTheme {
+        self.themes.host()
+    }
+}
+
+/// The theme that a control or a tab was drawn with, for its restyle.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+pub struct MenuTheme(pub UiTheme);
+
+fn ink([r, g, b, a]: crate::ui_theme::Ink) -> Color {
+    Color::srgba(r, g, b, a)
 }
 
 /// Convert a renderer-neutral [`MenuColor`] into a Bevy [`Color`].
@@ -189,10 +211,10 @@ fn hover_lift(base: Color, hovered: bool) -> Color {
     )
 }
 
-/// Background tint for a control: focused is gold, selected is teal,
-/// important is accented, disabled and the scrollbar track are dim, plain
-/// controls are neutral blue. A hover lightens the fill (see [`hover_lift`]).
+/// Background tint for a control. A hover lightens the fill (see
+/// [`hover_lift`]).
 fn control_bg(
+    colors: &UiColors,
     kind: MenuControlKind,
     focused: bool,
     selected: bool,
@@ -200,59 +222,43 @@ fn control_bg(
     important: bool,
 ) -> Color {
     if matches!(kind, MenuControlKind::Scrollbar) {
-        return Color::srgba(0.10, 0.11, 0.16, 0.92);
+        return ink(colors.scroll_track);
     }
-    hover_lift(control_rest_bg(focused, selected, important), hovered)
+    hover_lift(control_rest_bg(colors, focused, selected, important), hovered)
 }
 
 /// A control's fill before hover.
-fn control_rest_bg(focused: bool, selected: bool, important: bool) -> Color {
+fn control_rest_bg(colors: &UiColors, focused: bool, selected: bool, important: bool) -> Color {
     // Focused (keyboard/controller cursor) and selected (equipped/active
     // setting) must look different; both together are brightest. The cube
     // shows the cursor with a separate focus ring; the flat backend folds it
     // into the background.
-    match (focused, selected) {
-        // Highlighted and selected: brightest gold.
-        (true, true) => Color::srgba(0.99, 0.82, 0.34, 0.98),
-        // Highlighted only: gold cursor color.
-        (true, false) => Color::srgba(0.85, 0.70, 0.20, 0.96),
-        // Selected only: muted teal, distinct from the gold cursor.
-        (false, true) => Color::srgba(0.16, 0.42, 0.46, 0.96),
-        // Plain.
-        (false, false) => {
-            if important {
-                Color::srgba(0.20, 0.30, 0.50, 0.96)
-            } else {
-                Color::srgba(0.09, 0.12, 0.26, 0.96)
-            }
-        }
-    }
+    ink(match (focused, selected) {
+        (true, true) => colors.cursor_bright,
+        (true, false) => colors.cursor,
+        (false, true) => colors.row_chosen,
+        (false, false) if important => colors.row_important,
+        (false, false) => colors.row,
+    })
 }
 
-/// The focus ring of a tab under the keyboard/controller cursor.
-const TAB_FOCUS_RING: Color = Color::srgba(0.99, 0.82, 0.34, 1.0);
+/// The width of the focus ring of a tab under the keyboard/controller cursor.
 const TAB_FOCUS_RING_PX: f32 = 3.0;
 
-/// A tab's fill: gold when it is the active tab, dark blue otherwise, and
-/// lightened by a pointer hover (see [`hover_lift`]). Keyboard focus is the
+/// A tab's fill: the cursor's when it is the active tab, and lightened by a pointer hover (see [`hover_lift`]). Keyboard focus is the
 /// border ring, not the fill, so focus and hover can show at the same time.
-fn tab_bg(active: bool, hovered: bool) -> Color {
-    let base = if active {
-        Color::srgba(0.85, 0.70, 0.20, 0.98)
-    } else {
-        Color::srgba(0.10, 0.13, 0.22, 0.94)
-    };
-    hover_lift(base, hovered)
+fn tab_bg(colors: &UiColors, active: bool, hovered: bool) -> Color {
+    hover_lift(ink(if active { colors.cursor } else { colors.tab }), hovered)
 }
 
-fn tab_text(active: bool) -> Color {
-    if active { Color::BLACK } else { Color::srgba(0.85, 0.90, 0.98, 0.98) }
+fn tab_text(colors: &UiColors, active: bool) -> Color {
+    ink(if active { colors.text_on_cursor } else { colors.text })
 }
 
 /// The ring always has its width, so the tab's text box does not change when
 /// the cursor comes.
-fn tab_ring(focused: bool) -> BorderColor {
-    BorderColor::all(if focused { TAB_FOCUS_RING } else { Color::NONE })
+fn tab_ring(colors: &UiColors, focused: bool) -> BorderColor {
+    BorderColor::all(if focused { ink(colors.cursor_bright) } else { Color::NONE })
 }
 
 /// The pointer is over a control or tab. `Pressed` also means "under the
@@ -328,6 +334,7 @@ where
     Action: Clone + Send + Sync + 'static,
 {
     let active_tab = view.active_tab.min(view.tabs.len().saturating_sub(1));
+    let colors = &view.theme.colors;
     // Full-screen scrim: centers the panel and dims/blocks the world behind it.
     let root = commands
         .spawn((
@@ -339,9 +346,7 @@ where
                 align_items: AlignItems::Center,
                 ..default()
             },
-            // 0.55 black dims gameplay enough to read the panel and keeps the
-            // scene visible.
-            BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.55)),
+            BackgroundColor(ink(colors.backdrop)),
             // On top of the gameplay HUD so the menu's buttons get the pointer.
             GlobalZIndex(1000),
             BevyUiMenuRoot,
@@ -360,11 +365,10 @@ where
                 flex_direction: FlexDirection::Column,
                 ..default()
             },
-            // Translucent dark window (0.90), so content reads clearly with a
-            // hint of the world behind. The model's `page.background` is
+            // The model's `page.background` is
             // near-transparent for the cube's opaque face, so the flat renderer
             // supplies this backing.
-            BackgroundColor(Color::srgba(0.07, 0.09, 0.14, 0.90)),
+            BackgroundColor(ink(colors.panel)),
             BevyUiMenuPanel,
             Name::new("menu panel"),
         ))
@@ -407,8 +411,9 @@ where
                             },
                             // A tab spawns unhovered; `restyle_bevy_ui_menu_tabs`
                             // follows the pointer and the cursor in place.
-                            BackgroundColor(tab_bg(state.active, false)),
-                            tab_ring(state.focused),
+                            BackgroundColor(tab_bg(colors, state.active, false)),
+                            tab_ring(colors, state.focused),
+                            MenuTheme(view.theme),
                             crate::MenuSurface(view.menu),
                             state,
                             Name::new(format!("tab[{i}]")),
@@ -425,7 +430,7 @@ where
                                 // without `TextFont` gets the default one,
                                 // which is the ASCII subset.
                                 fit.text_font(font),
-                                TextColor(tab_text(state.active)),
+                                TextColor(tab_text(colors, state.active)),
                             ));
                         })
                         .id();
@@ -451,11 +456,11 @@ where
             let mut nodes = Vec::with_capacity(view.page.nodes.len());
             body.with_children(|body| {
                 for node in &view.page.nodes {
-                    let entity = spawn_node(body, view.menu, view.surface, node, view.focused, assets, font);
+                    let entity = spawn_node(body, view.menu, view.surface, node, view.focused, assets, font, &view.theme);
                     nodes.push(entity.map(|entity| (entity, node.clone())));
                 }
             });
-            body.insert(body::RenderedBody { nodes, tabs, font: font.cloned() });
+            body.insert(body::RenderedBody { nodes, tabs, font: font.cloned(), theme: view.theme });
         });
     });
 
@@ -677,17 +682,17 @@ pub fn sync_bevy_ui_menu_hover(
 /// changes. Same hover rule as the controls.
 fn restyle_bevy_ui_menu_tabs(
     mut tabs: Query<
-        (&BevyUiMenuTab, &PickingInteraction, &Children, &mut BackgroundColor, &mut BorderColor),
+        (&BevyUiMenuTab, &MenuTheme, &PickingInteraction, &Children, &mut BackgroundColor, &mut BorderColor),
         Or<(Changed<PickingInteraction>, Changed<BevyUiMenuTab>)>,
     >,
     mut texts: Query<&mut TextColor>,
 ) {
-    for (tab, interaction, children, mut background, mut border) in &mut tabs {
-        background.set_if_neq(BackgroundColor(tab_bg(tab.active, pointer_over(*interaction))));
-        border.set_if_neq(tab_ring(tab.focused));
+    for (tab, MenuTheme(theme), interaction, children, mut background, mut border) in &mut tabs {
+        background.set_if_neq(BackgroundColor(tab_bg(&theme.colors, tab.active, pointer_over(*interaction))));
+        border.set_if_neq(tab_ring(&theme.colors, tab.focused));
         let mut labels = texts.iter_many_mut(children);
         while let Some(mut color) = labels.fetch_next() {
-            color.set_if_neq(TextColor(tab_text(tab.active)));
+            color.set_if_neq(TextColor(tab_text(&theme.colors, tab.active)));
         }
     }
 }
@@ -705,6 +710,7 @@ fn restyle_bevy_ui_menu_controls(
             &MenuVisualState,
             &mut BackgroundColor,
             &AmbitionMenuControlKind,
+            Option<&MenuTheme>,
         ),
         Changed<MenuVisualState>,
     >,
@@ -712,8 +718,9 @@ fn restyle_bevy_ui_menu_controls(
     mut texts: Query<&mut TextColor>,
     mut icons: Query<&mut ImageNode, With<text::MenuIcon>>,
 ) {
-    for (entity, state, mut background, kind) in &mut controls {
-        let look = spawn::control_look(kind.0, state);
+    for (entity, state, mut background, kind, theme) in &mut controls {
+        let theme = theme.copied().unwrap_or_default().0;
+        let look = spawn::control_look(&theme.colors, kind.0, state);
         for child in children.iter_descendants(entity) {
             if let Ok(mut color) = texts.get_mut(child) {
                 color.set_if_neq(TextColor(look.text));

@@ -13,6 +13,7 @@ pub(super) struct RenderedBody<Action: Send + Sync + 'static> {
     /// Each tab with its label.
     pub(super) tabs: Vec<(Entity, String)>,
     pub(super) font: Option<bevy::text::FontSource>,
+    pub(super) theme: UiTheme,
 }
 
 /// Access the live bodies of flat menus.
@@ -29,7 +30,7 @@ impl<Action: Clone + PartialEq + Send + Sync + 'static> BevyUiMenuPageBodies<'_,
     /// Change the tree under `root` in place to show `view`.
     ///
     /// Returns `false`, and changes nothing, when `root` has no tree or when
-    /// its font or its tab labels differ. The caller then spawns a new tree.
+    /// its font, its theme or its tab labels differ. The caller then spawns a new tree.
     pub fn update<PageId>(
         &mut self,
         commands: &mut Commands,
@@ -45,6 +46,7 @@ impl<Action: Clone + PartialEq + Send + Sync + 'static> BevyUiMenuPageBodies<'_,
             return false;
         };
         if rendered.font.as_ref() != font
+            || rendered.theme != view.theme
             || !rendered.tabs.iter().map(|(_, label)| label).eq(view.tabs.iter().map(|tab| &tab.label))
         {
             return false;
@@ -79,7 +81,7 @@ impl<Action: Clone + PartialEq + Send + Sync + 'static> BevyUiMenuPageBodies<'_,
                     show_state(&mut body.commands(), states, entity, state);
                 }
                 let entity = kept.or_else(|| {
-                    spawn_node(body, view.menu, view.surface, node, view.focused, assets, font)
+                    spawn_node(body, view.menu, view.surface, node, view.focused, assets, font, &view.theme)
                 });
                 rendered.nodes.push(entity.map(|entity| (entity, node.clone())));
             }

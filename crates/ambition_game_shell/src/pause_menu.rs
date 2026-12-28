@@ -756,6 +756,7 @@ fn activate_pause_entry(
 
 #[derive(PartialEq)]
 struct PausePresentation {
+    theme: ambition_menu::ui_theme::UiTheme,
     title: &'static str,
     page: Option<ShellPausePageId>,
     /// The cursor's place in `rows`. `None` while its row is scrolled away.
@@ -793,6 +794,7 @@ impl PausePresentation {
         let capture_hint = menu.owner.filter(|owner| context.captures(menu, *owner))
             .and_then(|_| page?.capture_hint);
         Self {
+            theme: context.screen.theme(),
             title: page.map_or(if context.in_session() { "Paused" } else { "Settings" }, |page| page.title),
             page: menu.page(),
             focused,
@@ -841,7 +843,7 @@ fn render_shell_pause_menu(
         5.0,
         heading,
         MenuTextAlign::Center,
-        MenuColor::WHITE,
+        view_model.theme.colors.title.into(),
     );
     let slots = view_model.slots;
     for (index, (entry, label, value)) in view_model.rows.iter().enumerate() {
@@ -889,7 +891,7 @@ fn render_shell_pause_menu(
             "Up / Down select \u{b7} Left / Right adjust \u{b7} Enter confirms \u{b7} Esc closes"
         },
         MenuTextAlign::Center,
-        MenuColor::WHITE,
+        view_model.theme.colors.text.into(),
     );
 
     let tabs = [BevyUiMenuTabSpec::new(PausePage::Root, heading)];
@@ -901,6 +903,7 @@ fn render_shell_pause_menu(
         surface: context.screen.surface(),
         focused: view_model.focused.map(|index| MenuFocusKey::of(MenuControlKind::Action, slots.rect(index))),
         focused_tab: None,
+        theme: view_model.theme,
     };
     let font = menu_font.as_deref().and_then(|font| font.0.as_ref());
     if roots.iter().any(|root| bodies.update(&mut commands, root, &view, asset_server.as_deref(), font)) {

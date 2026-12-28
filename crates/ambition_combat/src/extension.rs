@@ -982,9 +982,11 @@ fn lower_body_holds(
 
 pub mod blast;
 pub mod contact;
+pub mod intent;
 pub mod reaction;
 pub mod special;
 pub mod status;
+pub mod surroundings;
 pub mod targets;
 pub mod body_query;
 pub mod think;

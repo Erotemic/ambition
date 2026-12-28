@@ -590,7 +590,7 @@ def test_the_schedule_map_gap_is_measured_not_assumed():
     (`853f4bdf3`), so it did not change. Ten joined — the extension request
     adapters `lower_contact_bounces`, `lower_dismounts`, `lower_lightning`,
     `lower_lightning_auras`, `lower_module_item_spawns`, `lower_parry_answers`,
-    `lower_summon_rides`, and `queue_fighter_specials`, `queue_parries`,
+    `lower_summon_rides`, and `queue_move_effects`, `queue_parries`,
     `queue_strikes` — and three left (`lower_effects`,
     `lower_module_entity_spawns`, `lower_wielded_bursts`).
 

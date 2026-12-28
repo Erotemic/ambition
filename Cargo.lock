@@ -1388,6 +1388,7 @@ dependencies = [
  "ambition_world_returns",
  "bevy",
  "notify",
+ "serde",
  "serde_json",
 ]
 

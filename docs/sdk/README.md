@@ -37,6 +37,7 @@ apply exact item and wallet changes through the native owner.
 [Held items](held-items.md) are one row of data each: a sword, a gun, a lantern.
 [Object templates](object-templates.md) name a group of placed things (a gate and its lever), which a map places as one thing.
 [Game look](game-look.md) is one file for the camera, the room changes and the words of a game.
+[The colours of menus and boxes](ui-theme.md) are another.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.
 [Contact consumption](contact-consumption.md) commits a contacted destructible
@@ -50,7 +51,8 @@ credit, reflection, and script-authored parry windows.
 [World values](world-values.md) are named state the save keeps and every room reads,
 written only through the confirmed world road. [Conditions in a script](script-conditions.md)
 are the questions of a lock wall or a quest, asked by an entry.
-[Tables of a game](script-tables.md) are its own rows of numbers and words. [Projectile outcomes](projectile-outcomes.md) report native creation,
+[Tables of a game](script-tables.md) are its own rows of numbers and words. [A move calls a script](script-moves.md) with the numbers that its file states.
+[An enemy with a script for a brain](script-enemies.md) presses buttons and sees walls and gaps. [Projectile outcomes](projectile-outcomes.md) report native creation,
 interception, clash spending, and retirement through bounded observer queues.
 
 ## Before any of that: your `Cargo.toml`
@@ -183,6 +185,12 @@ windowed face still composes and runs:
 ```rust
 PlatformerApp::for_game().mount(MyModule::default()).without_gpu().build()
 ```
+
+A window opens on the title screen: the game's name, Play, Settings and Exit,
+over the backdrop of the first room when it names one. `opens_in_the_room()` on
+the description leaves it out. Insert a `title_screen::TitleLook` to change how it
+looks. Every other face opens in the room, and `start_at_launcher()` asks for the
+title there.
 
 A bare `run()` there panics inside `bevy_winit`, and the message depends on
 which flavour of "no display" you have — neither mentions Ambition:

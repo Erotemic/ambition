@@ -42,6 +42,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         // link the content pack, so its rows are registered here.
         gate_portals_schema(),
         game_look_schema(),
+        ui_theme_schema(),
         door_locks_schema(),
         world_manifest_schema(),
         object_templates_schema(),
@@ -210,6 +211,21 @@ pub fn game_look_schema() -> ambition_content_pack::SchemaRegistration {
         "How a game looks and feels in its own rooms. A field that is absent \
          is the engine's default.",
         game_look_problems,
+    )
+}
+
+/// The `ui_theme` schema: the colours of a game's menus, boxes and readouts
+/// (`ambition_platformer2d_world::ui_theme::UiTheme`).
+pub fn ui_theme_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::rooms::WORLD_CAPABILITY;
+    use ambition_platformer2d_world::ui_theme::{AuthoredUiTheme, UI_THEME_SCHEMA};
+    ambition_content_pack::rules_schema::<AuthoredUiTheme>(
+        UI_THEME_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "The colours of a game's menus, boxes and readouts, by role. A role \
+         that is absent has the colour of the engine theme that `like` names.",
+        AuthoredUiTheme::problems,
     )
 }
 

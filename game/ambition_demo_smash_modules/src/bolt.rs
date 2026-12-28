@@ -19,8 +19,8 @@
 //! peer. A bolt whose caster has left the match owns its own hit.
 
 use ambition_combat_port::{
-    Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, FighterSpecial,
-    FighterSpecialPort, LaunchToucher, LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort,
+    Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect,
+    MoveEffectPort, LaunchToucher, LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort,
     MoveModuleEntity, MoveModuleEntityPort, Place, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpecialParam,
     ToucherCreditsPort,
 };
@@ -66,7 +66,7 @@ pub fn module() -> ModuleDescriptor {
                 ..EntryDescriptor::new(
                     STEERED_BOLT,
                     TECHNIQUE_EXECUTION,
-                    TriggerBinding { port: FighterSpecialPort::KEY, selector: STEERED_BOLT.into() },
+                    TriggerBinding { port: MoveEffectPort::KEY, selector: STEERED_BOLT.into() },
                     fire,
                 )
             },
@@ -98,7 +98,7 @@ pub fn module() -> ModuleDescriptor {
 /// params and the caster's facing. Every number is the move's, which
 /// admission checked (`check_steered_bolt_params`), so a missing one is a
 /// fault.
-pub fn bolt_of(special: &FighterSpecial) -> Result<ModuleEntitySpawn, Fault> {
+pub fn bolt_of(special: &MoveEffect) -> Result<ModuleEntitySpawn, Fault> {
     let number = |path: &'static str| special.need(path);
     let radius = number("radius")?;
     let mut params = special.params.clone();
@@ -220,7 +220,7 @@ pub fn turn_toward(velocity: [f32; 2], toward: [f32; 2], max_turn: f32) -> [f32;
 }
 
 fn fire(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     inv.submit::<SpawnModuleEntityPort>(bolt_of(&special)?)
 }
 

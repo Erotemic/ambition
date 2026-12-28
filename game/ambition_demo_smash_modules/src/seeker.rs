@@ -17,8 +17,8 @@
 //! move's interval.
 
 use ambition_combat_port::{
-    Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, FighterSpecial,
-    FighterSpecialPort, MarkedFoe, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, MoveModuleEntity,
+    Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect,
+    MoveEffectPort, MarkedFoe, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, MoveModuleEntity,
     MoveModuleEntityPort, Place, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpawnerFoesPort, SpecialParam,
     ToucherCreditsPort,
 };
@@ -60,7 +60,7 @@ pub fn module() -> ModuleDescriptor {
                 ..EntryDescriptor::new(
                     SEEKER,
                     TECHNIQUE_EXECUTION,
-                    TriggerBinding { port: FighterSpecialPort::KEY, selector: SEEKER.into() },
+                    TriggerBinding { port: MoveEffectPort::KEY, selector: SEEKER.into() },
                     fire,
                 )
             },
@@ -84,7 +84,7 @@ pub fn module() -> ModuleDescriptor {
 /// The shot a press fires: at the move's offset (body-local, mirrored by
 /// facing), as big as its radius, for its lifetime, carrying the move's
 /// params and the caster's facing.
-pub fn shot_of(special: &FighterSpecial) -> Result<ModuleEntitySpawn, Fault> {
+pub fn shot_of(special: &MoveEffect) -> Result<ModuleEntitySpawn, Fault> {
     let number = |path: &'static str| special.need(path);
     let radius = number("radius")?;
     let mut params = special.params.clone();
@@ -180,7 +180,7 @@ pub fn advance(
 }
 
 fn fire(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     inv.submit::<SpawnModuleEntityPort>(shot_of(&special)?)
 }
 

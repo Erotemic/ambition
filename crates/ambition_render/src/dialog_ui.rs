@@ -15,6 +15,7 @@ use bevy::log::info;
 use bevy::prelude::*;
 
 use crate::ui_fonts::{UiFontWeight, UiFonts};
+use ambition_platformer2d_world::ui_theme::{UiTheme, UiThemes};
 use ambition_sim_view::{DialogView, SlotDialogView};
 #[cfg(test)]
 use ambition_sim_view::{LocalView, LocalViewId, ViewParticipant, ViewPlacement};
@@ -205,6 +206,8 @@ pub fn sync_default_dialog_ui(
     surface: ParticipantSurface,
     mut previous_rect: Local<bevy::platform::collections::HashMap<DialogBoxSource, Option<Rect>>>,
     mut logged_font_state: Local<bool>,
+    themes: UiThemes,
+    mut previous_theme: Local<Option<Option<UiTheme>>>,
 ) {
     // A box whose view is gone goes with it.
     for (entity, source) in &overlays {
@@ -212,11 +215,14 @@ pub fn sync_default_dialog_ui(
             commands.entity(entity).despawn();
         }
     }
+    let theme = themes.stated_here();
+    let theme_changed = previous_theme.replace(theme) != Some(theme);
+    let ink = BoxInk::of(theme.as_ref());
     let fonts_changed = ui_fonts.as_ref().is_some_and(|fonts| fonts.is_changed());
     for (source, dialogue, changed) in views.iter() {
         let rect = surface.rect(dialogue.input_owner);
         let layout_changed = previous_rect.insert(source, rect) != Some(rect);
-        if !changed && !fonts_changed && !layout_changed {
+        if !changed && !fonts_changed && !layout_changed && !theme_changed {
             continue;
         }
         for (entity, root) in &overlays {
@@ -227,7 +233,50 @@ pub fn sync_default_dialog_ui(
         if !dialogue.active || rect.is_none() {
             continue;
         }
-        spawn_default_dialog_box(&mut commands, source, dialogue, rect.unwrap(), ui_fonts.as_deref(), &surface, &mut logged_font_state);
+        spawn_default_dialog_box(&mut commands, source, dialogue, rect.unwrap(), ui_fonts.as_deref(), &surface, &mut logged_font_state, &ink);
+    }
+}
+
+/// The colours of the default box: of the stated theme, else its own.
+struct BoxInk {
+    panel: Color,
+    edge: Color,
+    title: Color,
+    body: Color,
+    hint: Color,
+    row: Color,
+    row_text: Color,
+    cursor: Color,
+    cursor_text: Color,
+}
+
+impl BoxInk {
+    fn of(theme: Option<&UiTheme>) -> Self {
+        let Some(UiTheme { colors }) = theme else {
+            return Self {
+                panel: Color::srgba(0.025, 0.030, 0.045, 0.95),
+                edge: Color::srgba(0.42, 0.78, 1.00, 0.86),
+                title: Color::srgb(0.82, 0.94, 1.00),
+                body: Color::srgb(0.93, 0.96, 1.00),
+                hint: Color::srgba(0.66, 0.76, 0.88, 0.96),
+                row: Color::srgba(0.10, 0.13, 0.20, 0.74),
+                row_text: Color::srgb(0.82, 0.90, 1.0),
+                cursor: Color::srgba(0.95, 0.78, 0.32, 0.96),
+                cursor_text: Color::srgb(0.18, 0.06, 0.04),
+            };
+        };
+        let ink = |[r, g, b, a]: ambition_platformer2d_world::ui_theme::Ink| Color::srgba(r, g, b, a);
+        Self {
+            panel: ink(colors.panel),
+            edge: ink(colors.panel_edge),
+            title: ink(colors.title),
+            body: ink(colors.text),
+            hint: ink(colors.text_dim),
+            row: ink(colors.row),
+            row_text: ink(colors.text),
+            cursor: ink(colors.cursor),
+            cursor_text: ink(colors.text_on_cursor),
+        }
     }
 }
 
@@ -239,6 +288,7 @@ fn spawn_default_dialog_box(
     ui_fonts: Option<&UiFonts>,
     surface: &ParticipantSurface,
     logged_font_state: &mut bool,
+    ink: &BoxInk,
 ) {
 
     let title = format!(
@@ -325,8 +375,8 @@ fn spawn_default_dialog_box(
                     border_radius: BorderRadius::all(Val::Px(20.0)),
                     ..default()
                 },
-                BackgroundColor(Color::srgba(0.025, 0.030, 0.045, 0.95)),
-                BorderColor::all(Color::srgba(0.42, 0.78, 1.00, 0.86)),
+                BackgroundColor(ink.panel),
+                BorderColor::all(ink.edge),
                 Name::new("Default Dialogue Panel"),
                 DefaultDialogPanel,
             ))
@@ -334,12 +384,12 @@ fn spawn_default_dialog_box(
                 parent.spawn((
                     Text::new(title),
                     dialog_font(24.0, UiFontWeight::Semibold),
-                    TextColor(Color::srgb(0.82, 0.94, 1.00)),
+                    TextColor(ink.title),
                 ));
                 parent.spawn((
                     Text::new(dialogue.body.clone()),
                     dialog_font(20.0, UiFontWeight::Regular),
-                    TextColor(Color::srgb(0.93, 0.96, 1.00)),
+                    TextColor(ink.body),
                     Node {
                         width: Val::Percent(100.0),
                         ..default()
@@ -353,6 +403,7 @@ fn spawn_default_dialog_box(
                         idx == selected,
                         selected_marker,
                         &dialog_font,
+                        ink,
                     );
                 }
 
@@ -372,7 +423,7 @@ fn spawn_default_dialog_box(
                         footer.spawn((
                             Text::new(hint),
                             dialog_font(14.0, UiFontWeight::Regular),
-                            TextColor(Color::srgba(0.66, 0.76, 0.88, 0.96)),
+                            TextColor(ink.hint),
                             TextLayout::new(Justify::Right, LineBreak::WordBoundary),
                             Node {
                                 width: Val::Percent(100.0),
@@ -405,17 +456,9 @@ fn spawn_default_dialog_choice_row(
     selected: bool,
     selected_marker: &str,
     dialog_font: &impl Fn(f32, UiFontWeight) -> TextFont,
+    ink: &BoxInk,
 ) {
-    let bg = if selected {
-        Color::srgba(0.95, 0.78, 0.32, 0.96)
-    } else {
-        Color::srgba(0.10, 0.13, 0.20, 0.74)
-    };
-    let fg = if selected {
-        Color::srgb(0.18, 0.06, 0.04)
-    } else {
-        Color::srgb(0.82, 0.90, 1.0)
-    };
+    let (bg, fg) = if selected { (ink.cursor, ink.cursor_text) } else { (ink.row, ink.row_text) };
     let marker = if selected { selected_marker } else { " " };
     parent
         .spawn((

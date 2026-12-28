@@ -19,7 +19,7 @@
 //! that they hydrate, so a missing one is a fault and not a dash of nothing.
 
 use ambition_combat_port::{
-    FighterSpecial, FighterSpecialPort, Foe, FoesPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort,
+    MoveEffect, MoveEffectPort, Foe, FoesPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort,
     StatusTickPort,
 };
 use ambition_extension_sdk::{native_module, 
@@ -69,14 +69,14 @@ pub fn module() -> ModuleDescriptor {
             entry(TICK, StatusTickPort::KEY, HOMING, Vec::new(), carry),
             // After the carry: a dash pressed while one carries replaces it
             // and is not spent twice on that tick.
-            entry(HOMING_DASH, FighterSpecialPort::KEY, HOMING_DASH, vec![tick_path], dash),
+            entry(HOMING_DASH, MoveEffectPort::KEY, HOMING_DASH, vec![tick_path], dash),
         ],
         ..module
     }
 }
 
 /// The dash a move's params ask for, committed to the fighter's facing.
-pub fn dash_of(special: &FighterSpecial) -> Result<Dash, Fault> {
+pub fn dash_of(special: &MoveEffect) -> Result<Dash, Fault> {
     let number = |path: &'static str| special.need(path);
     Ok(Dash {
         remaining_s: number("duration_s")?,
@@ -135,7 +135,7 @@ fn advance(inv: &mut Invocation<'_>, from: [f32; 2], mut dash: Dash) -> Result<(
 
 /// Start a dash, or replace the one the fighter has. It carries on this tick.
 fn dash(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let dash = dash_of(&special)?;
     advance(inv, special.position, dash)
 }
@@ -160,10 +160,11 @@ mod tests {
     /// speed is a fault.
     #[test]
     fn the_dash_is_what_the_move_authors() {
-        let special = |params: &[(&str, f32)]| FighterSpecial {
+        let special = |params: &[(&str, f32)]| MoveEffect {
             position: [0.0, 0.0],
             facing: -1.0,
             params: params.iter().map(|(path, n)| (path.to_string(), SpecialParam::Number(*n))).collect(),
+            ..Default::default()
         };
         let mut params = vec![("duration_s", 0.28), ("speed", 900.0), ("cone_degrees", 60.0), ("max_range", 320.0)];
         assert_eq!(dash_of(&special(&params)).unwrap(), Dash { commanded: [-1.0, 0.0], ..dash() });

@@ -372,6 +372,17 @@ Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `modu
 | `text` | text | required | The words of the caption. |
 | `duration_s` | number | `2.0` | How long it shows, in seconds. |
 
+## `hud_value`
+
+Port `ambition.hud.value@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `module_entity_tick`, `technique_execution`, `wielded_use`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `key` | text | required | The name after `script.` in `hud.ron`. |
+| `value` | one of: a number \| text \| a bool or () | required | What it says now; `()` takes it back. |
+
 ## `held_ray`
 
 Port `ambition.combat.held_ray@7`, request: `this.requests.push(request("<alias>", #{ .. }))`.

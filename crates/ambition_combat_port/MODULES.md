@@ -15,6 +15,7 @@
 | [`force`](src/force.rs) | A field of force a module holds over a region of its room: a wind, a tide, the low weight of space. |
 | [`group`](src/group.rs) | The ports of a coordinated group: the bodies of one room that share a tag decide together, in one invocation (`docs/planning/engine/extension-domain-contracts.md`). |
 | [`hold`](src/hold.rs) | A body held by another: seized, carried at a point, pummelled, thrown, released. |
+| [`hud`](src/hud.rs) | A value that a script shows on the HUD. |
 | [`intent`](src/intent.rs) | The buttons of a body whose brain is a module. |
 | [`launch`](src/launch.rs) | The axes of an authored hit's launch direction. |
 | [`ledge`](src/ledge.rs) | A body and the stage's ledges: the facts a move that reaches for a ledge reads, and the line the player sees while it does. |
@@ -38,7 +39,7 @@
 | [`whereabouts`](src/whereabouts.rs) | Where the things a scope's records name are (runtime authoring audit P5 step 3). |
 | [`wielded`](src/wielded.rs) | The held-item domain's extension ports: a body uses the item it holds, pays for it from its resource bank, and is heard doing it. |
 
-_31 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_32 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -44,6 +44,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         gate_portals_schema(),
         game_look_schema(),
         ui_theme_schema(),
+        hud_schema(),
         door_locks_schema(),
         world_manifest_schema(),
         object_templates_schema(),
@@ -212,6 +213,21 @@ pub fn game_look_schema() -> ambition_content_pack::SchemaRegistration {
         "How a game looks and feels in its own rooms. A field that is absent \
          is the engine's default.",
         game_look_problems,
+    )
+}
+
+/// The `hud` schema: the readouts of a game
+/// (`ambition_platformer2d_shared_tangle::gameplay_presentation::HudFile`).
+pub fn hud_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_shared_tangle::gameplay_presentation::{HudFile, HUD_SCHEMA};
+    use ambition_platformer2d_world::rooms::WORLD_CAPABILITY;
+    ambition_content_pack::rules_schema::<HudFile>(
+        HUD_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "The readouts of a game: what each one shows, where it stands and when \
+         it is up. With no slot, the game has no HUD.",
+        HudFile::problems,
     )
 }
 

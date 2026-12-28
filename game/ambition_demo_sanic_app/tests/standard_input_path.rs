@@ -13,7 +13,7 @@ use bevy::input::ButtonInput;
 use bevy::prelude::*;
 
 use ambition_platformer2d::characters::control::{PlayerSlot, SlotControls};
-use ambition_platformer2d::engine_core::ControlFrame;
+use ambition_platformer2d::engine_core::{ControlButton, ControlFrame};
 
 fn player_pos_x(app: &mut App) -> f32 {
     let mut q = app.world_mut().query_filtered::<
@@ -257,9 +257,9 @@ fn peaceful_sanic_filters_host_combat_inputs_before_effects() {
             .world()
             .resource::<SlotControls>()
             .get(PlayerSlot::PRIMARY);
-        slot_saw_attack |= slot.attack_pressed;
-        slot_saw_shield |= slot.shield_held;
-        slot_saw_projectile |= slot.projectile_pressed || slot.projectile_held;
+        slot_saw_attack |= slot.pressed(ControlButton::ATTACK);
+        slot_saw_shield |= slot.held(ControlButton::SHIELD);
+        slot_saw_projectile |= slot.pressed(ControlButton::PROJECTILE) || slot.held(ControlButton::PROJECTILE);
 
         let (control, shield_active, melee_swinging) = {
             let mut q = app.world_mut().query_filtered::<(
@@ -371,7 +371,7 @@ fn down_plus_x_revs_and_releasing_down_launches_the_ball_dash() {
             .world()
             .resource::<SlotControls>()
             .get(PlayerSlot::PRIMARY);
-        slot_saw_attack |= slot.attack_pressed;
+        slot_saw_attack |= slot.pressed(ControlButton::ATTACK);
 
         let (charge, mode, anim) = {
             let mut q = app.world_mut().query_filtered::<(
@@ -441,7 +441,7 @@ fn down_plus_x_revs_and_releasing_down_launches_the_ball_dash() {
                     ambition_platformer2d::engine_core::SurfaceMotion::Riding { v_t, .. } => v_t.abs(),
                     ambition_platformer2d::engine_core::SurfaceMotion::Airborne => kin.vel.length(),
                 },
-                MotionModel::AxisSwept(_) | MotionModel::AdhesiveCrawler(_) => 0.0,
+                MotionModel::AxisSwept(_) | MotionModel::AdhesiveCrawler(_) | MotionModel::Custom(_) => 0.0,
             };
             (rolling.is_some(), speed, *dash, *technique_input)
         };

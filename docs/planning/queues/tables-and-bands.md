@@ -1,9 +1,11 @@
 # Agent 4: tables and bands
 
-**In hand:** item 8 (toothbrush session, sub-agent, 2026-12-28): only `hud`. The session takes nothing after it: the
-usage is held low for a time.
+**In hand:** nothing.
 
 **Order:** 8 (`panels`, `ui_theme`, `looks`). Items 6 and 7 need people.
+
+`panels` is started on the branch `wip/panels` of GitHub (2026-12-28). Its three shop tests pass. Rows that a script gives, and
+the drawing, are not tested. Next: merge main into it, run `a_panel_in_the_world`, and look at a panel.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -34,7 +36,7 @@ with the 2.5D view; another build offers no instrument.
 
 8. **[The architecture review](../engine/architecture-review-2026-12-27.md#lane-b-scripts), lane B: what scripts cannot do.** (Jon, 2026-12-27.)
    It is here because this queue has room. Each item has a plan with its steps, so follow the plan. Take these first, in order:
-   1. [`hud`, then `panels`, and what `ui_theme` has left](../engine/declared-panels-and-looks.md): a shop with no Rust.
+   1. [`panels`, then `looks`, and what `ui_theme` has left](../engine/declared-panels-and-looks.md): a shop with no Rust.
 
    The rest of the three plans follows in their own order.
 

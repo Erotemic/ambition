@@ -26,6 +26,7 @@ mod behavior_inbox;
 pub mod behavior_events;
 pub mod world_posts;
 pub mod world_values;
+pub mod hud_values;
 pub mod trains;
 pub mod removal;
 mod mechanism_creation;

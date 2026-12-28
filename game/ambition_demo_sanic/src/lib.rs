@@ -367,6 +367,7 @@ pub mod autoplay;
 pub mod monitors;
 mod select;
 pub mod pack;
+pub mod hud_values;
 pub mod provider;
 pub mod rules;
 pub mod scenery;

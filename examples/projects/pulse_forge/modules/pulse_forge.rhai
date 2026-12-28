@@ -21,7 +21,7 @@ fn declare() {
         entries: [
             #{ key: "charge", phase: "technique_execution",
                trigger: #{ port: "technique_use", selector: "pulse_forge" },
-               writes: ["emitter.charge"], requests: ["spend_mana", "spawn_module_entity"], limit: 2,
+               writes: ["emitter.charge"], requests: ["spend_mana", "spawn_module_entity", "hud_value"], limit: 3,
                idle: "reset" },
             #{ key: "pulse", phase: "module_entity_tick",
                trigger: #{ port: "module_entity_tick", selector: "pulse_forge.emitter" },
@@ -47,6 +47,9 @@ fn charge() {
         }
         c.seconds = 0.0;
     }
+    // The bar of `content/hud.ron`. `()` takes it down.
+    let shown = if c.seconds > 0.0 { c.seconds / global::MAX_CHARGE_S } else { () };
+    this.requests.push(request("hud_value", #{ key: "charge", value: shown }));
     this.state.charge = c;
 }
 

@@ -31,6 +31,7 @@
 | [`feature_interaction_order_tests`](src/feature_interaction_order_tests.rs) | The `FeatureInteraction` cross-domain order, asserted as the app composes it. |
 | [`form_change`](src/form_change.rs) | A special's change of form (`ambition.body.change_form`): the fighter wears another look of its own character, as a conversation's `<<transform>>` makes a body do, through the one wear ([`ambition_combat::wear::wear_look`]). |
 | [`gravity`](src/gravity/mod.rs) | Gravity-zone mechanic. |
+| [`hud_values`](src/hud_values.rs) | The values of a HUD that a game states as data (`ambition_platformer2d_shared_tangle::gameplay_presentation::hud_file`): the engine's sources, the values of scripts, and the publishing of both. |
 | [`ignition`](src/ignition.rs) | Lower body-owned feedback at its existing extension phase. |
 | [`input`](src/input.rs) | Device input, participant seating, context claims, and frame publication adapters. |
 | [`input_drive`](src/input_drive.rs) | Backend-neutral authored input delivery for simulation drivers. |
@@ -86,7 +87,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_79 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_80 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

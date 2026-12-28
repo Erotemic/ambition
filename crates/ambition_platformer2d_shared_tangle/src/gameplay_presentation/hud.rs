@@ -31,6 +31,86 @@ impl HudSlotId {
     }
 }
 
+/// Whose copy of a slot this is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum HudAudience {
+    /// One readout for the whole screen.
+    #[default]
+    Shared,
+    /// The readout of one local seat, drawn in that seat's view.
+    Seat(u8),
+}
+
+/// One readout on the screen.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct HudKey {
+    pub audience: HudAudience,
+    pub slot: HudSlotId,
+}
+
+impl From<HudSlotId> for HudKey {
+    fn from(slot: HudSlotId) -> Self {
+        Self { audience: HudAudience::Shared, slot }
+    }
+}
+
+/// The corner or the edge of a view that a slot stands at. In a profile that
+/// keeps a strip beside the game, it is the same place of that strip.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
+#[serde(try_from = "String")]
+pub enum HudPlace {
+    #[default]
+    TopLeft,
+    Top,
+    TopRight,
+    BottomLeft,
+    Bottom,
+    BottomRight,
+}
+
+impl HudPlace {
+    const WORDS: [(&'static str, Self); 6] = [
+        ("top_left", Self::TopLeft),
+        ("top", Self::Top),
+        ("top_right", Self::TopRight),
+        ("bottom_left", Self::BottomLeft),
+        ("bottom", Self::Bottom),
+        ("bottom_right", Self::BottomRight),
+    ];
+
+    fn region(self) -> SurroundRegion {
+        match self {
+            Self::TopLeft | Self::Top | Self::TopRight => SurroundRegion::Top,
+            Self::BottomLeft | Self::Bottom | Self::BottomRight => SurroundRegion::Bottom,
+        }
+    }
+
+    /// The top left corner of a thing of `size` at this place of a rectangle,
+    /// `margin` from its edges and `before` further in.
+    pub fn corner(self, min: ae::Vec2, max: ae::Vec2, size: ae::Vec2, margin: ae::Vec2, before: f32) -> ae::Vec2 {
+        let x = match self {
+            Self::TopLeft | Self::BottomLeft => min.x + margin.x,
+            Self::Top | Self::Bottom => (min.x + max.x - size.x) * 0.5,
+            Self::TopRight | Self::BottomRight => max.x - margin.x - size.x,
+        };
+        let y = match self.region() {
+            SurroundRegion::Bottom => max.y - margin.y - before - size.y,
+            _ => min.y + margin.y + before,
+        };
+        ae::Vec2::new(x, y)
+    }
+}
+
+impl TryFrom<String> for HudPlace {
+    type Error = String;
+    fn try_from(word: String) -> Result<Self, String> {
+        let known = Self::WORDS.iter().find(|(known, _)| *known == word);
+        known.map(|(_, place)| *place).ok_or_else(|| {
+            format!("{word:?} is not a place of the HUD; there are {}", Self::WORDS.map(|(word, _)| word).join(", "))
+        })
+    }
+}
+
 impl From<&str> for HudSlotId {
     fn from(id: &str) -> Self {
         Self::new(id)
@@ -72,6 +152,20 @@ pub struct HudSlotSpec {
     /// the readout vanishes on its own when the game stops publishing, because
     /// an unpublished slot draws nothing.
     pub centered: bool,
+    /// Where it stands over the game.
+    pub place: HudPlace,
+    /// What it shows, for a slot that fills itself.
+    pub show: Option<super::HudShow>,
+    /// A picture before its words: a file, or one of
+    /// [`ENGINE_PICTURES`](super::ENGINE_PICTURES).
+    pub icon: Option<String>,
+    /// The condition line that it is up for.
+    pub when: Option<String>,
+    /// It draws nothing while its first value is zero.
+    pub hide_zero: bool,
+    /// A dark plate stands behind its words, so that they read over any
+    /// background. A row of pictures has an ink outline and needs none.
+    pub plate: bool,
 }
 
 impl HudSlotSpec {
@@ -88,7 +182,26 @@ impl HudSlotSpec {
             font_size: 18.0,
             color: [0.94, 0.96, 1.0, 0.98],
             centered: false,
+            place: HudPlace::TopLeft,
+            show: None,
+            icon: None,
+            when: None,
+            hide_zero: false,
+            plate: false,
         }
+    }
+
+    /// Stand at `place`, over the game or in the strip beside it.
+    pub fn at(mut self, place: HudPlace) -> Self {
+        self.place = place;
+        self.region = place.region();
+        self
+    }
+
+    /// Fill this slot from its sources, with no system of the game.
+    pub fn showing(mut self, show: super::HudShow) -> Self {
+        self.show = Some(show);
+        self
     }
 
     /// Centre this readout — the transient-card shape. See [`Self::centered`].
@@ -136,6 +249,26 @@ pub struct HudDeclaration {
 impl HudDeclaration {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The HUD of a game that states none ([`BASIC_HUD`](super::BASIC_HUD)):
+    /// the health of the body as hearts, and its coins once it has some.
+    pub fn basic() -> Self {
+        use super::HudShow;
+        let hearts = HudShow::Pips {
+            value: "body.health".into(),
+            of: "body.max_health".into(),
+            icon: "engine.heart".into(),
+            each: 0.0,
+        };
+        let mut coins = HudSlotSpec::new("coins").showing(HudShow::Text("{wallet.coins}".into()));
+        coins.icon = Some("engine.coin".into());
+        coins.hide_zero = true;
+        coins.font_size = 24.0;
+        coins.plate = true;
+        let mut hearts = HudSlotSpec::new("hearts").with_font_size(24.0).showing(hearts);
+        hearts.plate = true;
+        Self::new().slot(hearts).slot(coins)
     }
 
     /// Declare one readout. Order defaults to declaration order, so the common
@@ -190,6 +323,8 @@ pub struct HudReadout {
     /// dead", not an integer. Games that want a number keep publishing one;
     /// this is additive and `None` behaves exactly as before.
     pub figure: Option<HudFigure>,
+    /// The picture before the words.
+    pub icon: Option<String>,
 }
 
 /// The non-textual VALUE a readout carries.
@@ -223,6 +358,9 @@ pub enum HudFigure {
     /// How a match ended: who won, and a row for each fighter. The renderer
     /// draws a card in place of the readout's text.
     Results(HudResults),
+    /// A row of `of` pictures, `full` of them filled. A part of a picture is
+    /// drawn as a part.
+    Pips { icon: String, full: f32, of: u32 },
 }
 
 /// One face: an image and the part of it to draw, as
@@ -327,6 +465,7 @@ impl HudReadout {
             label: label.into(),
             value: value.into(),
             figure: None,
+            icon: None,
         }
     }
 
@@ -340,6 +479,7 @@ impl HudReadout {
             } else {
                 0.0
             })),
+            icon: None,
         }
     }
 
@@ -353,6 +493,7 @@ impl HudReadout {
             label: label.into(),
             value: value.into(),
             figure: Some(HudFigure::Standing(standing)),
+            icon: None,
         }
     }
 
@@ -360,7 +501,7 @@ impl HudReadout {
     pub fn fill(&self) -> Option<f32> {
         match &self.figure {
             Some(HudFigure::Gauge(fill)) => Some(*fill),
-            Some(HudFigure::Standing(_) | HudFigure::Results(_)) | None => None,
+            _ => None,
         }
     }
 
@@ -368,7 +509,7 @@ impl HudReadout {
     pub fn standing_of(&self) -> Option<&HudStanding> {
         match &self.figure {
             Some(HudFigure::Standing(standing)) => Some(standing),
-            Some(HudFigure::Gauge(_) | HudFigure::Results(_)) | None => None,
+            _ => None,
         }
     }
 
@@ -386,7 +527,18 @@ impl HudReadout {
             label: String::new(),
             value: text.into(),
             figure: Some(HudFigure::Results(results)),
+            icon: None,
         }
+    }
+
+    /// `full` of `of` pictures.
+    pub fn pips(icon: impl Into<String>, full: f32, of: u32) -> Self {
+        Self { figure: Some(HudFigure::Pips { icon: icon.into(), full, of }), ..Self::default() }
+    }
+
+    pub fn with_icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
+        self
     }
 
     /// A readout with no label — the game formats the whole string itself.
@@ -395,6 +547,7 @@ impl HudReadout {
             label: String::new(),
             value: value.into(),
             figure: None,
+            icon: None,
         }
     }
 
@@ -421,12 +574,12 @@ pub struct NameplateTints(pub BTreeMap<String, [f32; 3]>);
 /// a readout conditionally without the declaration changing.
 #[derive(Resource, Clone, Debug, Default)]
 pub struct HudReadouts {
-    by_slot: BTreeMap<HudSlotId, HudReadout>,
+    by_key: BTreeMap<HudKey, HudReadout>,
 }
 
 impl HudReadouts {
     pub fn set(&mut self, id: impl Into<HudSlotId>, readout: HudReadout) {
-        self.by_slot.insert(id.into(), readout);
+        self.by_key.insert(id.into().into(), readout);
     }
 
     /// Convenience for the overwhelmingly common `LABEL value` case.
@@ -439,27 +592,45 @@ impl HudReadouts {
         self.set(id, HudReadout::new(label, value.to_string()));
     }
 
+    /// The readout of the whole screen.
     pub fn get(&self, id: &HudSlotId) -> Option<&HudReadout> {
-        self.by_slot.get(id)
+        self.of(&id.clone().into())
+    }
+
+    /// The readout of one audience.
+    pub fn of(&self, key: &HudKey) -> Option<&HudReadout> {
+        self.by_key.get(key)
+    }
+
+    /// Set, or with `None` stop, the readout of one audience.
+    pub fn put(&mut self, key: HudKey, readout: Option<HudReadout>) {
+        match readout {
+            Some(readout) => {
+                self.by_key.insert(key, readout);
+            }
+            None => {
+                self.by_key.remove(&key);
+            }
+        }
     }
 
     /// Stop publishing one slot. It then draws nothing — which is how a
     /// transient card retires without a hide path or a despawn.
     pub fn clear_slot(&mut self, id: impl Into<HudSlotId>) {
-        self.by_slot.remove(&id.into());
+        self.by_key.remove(&id.into().into());
     }
 
     pub fn clear(&mut self) {
-        self.by_slot.clear();
+        self.by_key.clear();
     }
 
     /// Whether slot `id` holds a readout.
     pub fn holds(&self, id: impl Into<HudSlotId>) -> bool {
-        self.by_slot.contains_key(&id.into())
+        self.by_key.contains_key(&id.into().into())
     }
 
     pub fn is_empty(&self) -> bool {
-        self.by_slot.is_empty()
+        self.by_key.is_empty()
     }
 }
 
@@ -474,8 +645,28 @@ pub struct HudDeclarationCatalog {
 }
 
 impl HudDeclarationCatalog {
+    /// State the HUD of a route, once.
+    ///
+    /// # Panics
+    ///
+    /// When the route has one already: a game states its HUD in Rust or in a
+    /// file, not in both.
     pub fn insert(&mut self, route_id: impl Into<String>, declaration: HudDeclaration) {
-        self.by_route.insert(route_id.into(), declaration);
+        let route = route_id.into();
+        assert!(!self.by_route.contains_key(&route), "the route `{route}` has two HUDs: state it in `hud.ron` or in Rust");
+        self.by_route.insert(route, declaration);
+    }
+
+    /// State the HUD of a route again, from new content. `None` takes it back.
+    pub fn restate(&mut self, route_id: &str, declaration: Option<HudDeclaration>) {
+        match declaration {
+            Some(declaration) => self.by_route.insert(route_id.to_owned(), declaration),
+            None => self.by_route.remove(route_id),
+        };
+    }
+
+    pub fn declared(&self) -> impl Iterator<Item = (&str, &HudDeclaration)> {
+        self.by_route.iter().map(|(route, declaration)| (route.as_str(), declaration))
     }
 
     pub fn get(&self, route_id: &str) -> Option<&HudDeclaration> {

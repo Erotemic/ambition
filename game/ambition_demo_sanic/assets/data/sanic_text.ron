@@ -6,9 +6,6 @@
 //
 // Not here: an act's name (`acts` in `sanic_rules.ron`).
 {
-    // The two readouts. `{time}` on the card is the game's clock text.
-    "hud.rings": "RINGS",
-    "hud.time": "TIME",
     // The card while an act is young: its name and its number.
     "card.act_title": "{name}    ACT {number}",
     // The card when an act is cleared: its time, the rings held and the

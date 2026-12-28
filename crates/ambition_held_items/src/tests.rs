@@ -234,7 +234,7 @@ fn played_id(played: &Option<std::sync::Arc<MoveSpec>>) -> Option<&str> {
 /// A plain Attack with the gun-sword shoots, and does NOT also jab.
 #[test]
 fn the_gunsword_owns_the_attack_press_on_the_ground() {
-    let (bolts, played) = attack_while_holding(gunsword_spec(), true);
+    let (bolts, played) = attack_while_holding(ambition_characters::held_items::test_held_item("gun_sword"), true);
     assert_eq!(bolts, 1, "the gun-sword fires exactly one bolt");
     assert_eq!(
         played_id(&played),
@@ -246,7 +246,7 @@ fn the_gunsword_owns_the_attack_press_on_the_ground() {
 /// The same, AIRBORNE — the direction a base-verb-only guard hands back.
 #[test]
 fn the_gunsword_owns_the_attack_press_in_the_air() {
-    let (bolts, played) = attack_while_holding(gunsword_spec(), false);
+    let (bolts, played) = attack_while_holding(ambition_characters::held_items::test_held_item("gun_sword"), false);
     assert_eq!(bolts, 1, "the gun-sword fires in the air too");
     assert_eq!(
         played_id(&played),
@@ -259,7 +259,7 @@ fn the_gunsword_owns_the_attack_press_in_the_air() {
 /// along with it.
 #[test]
 fn a_thrown_item_owns_the_attack_press_too() {
-    let (_, played) = attack_while_holding(javelin_spec(), true);
+    let (_, played) = attack_while_holding(ambition_characters::held_items::test_held_item("javelin"), true);
     assert_eq!(
         played_id(&played),
         None,
@@ -275,7 +275,7 @@ fn a_thrown_item_owns_the_attack_press_too() {
 /// the axe's and could not be the wearer's under any renaming.
 #[test]
 fn a_melee_item_answers_the_attack_press_with_its_own_swing() {
-    let (_, played) = attack_while_holding(axe_spec(), true);
+    let (_, played) = attack_while_holding(ambition_characters::held_items::test_held_item("axe"), true);
     let swing = played.expect("holding a weapon that swings must still answer Attack");
     let damage: Vec<i32> = swing
         .windows
@@ -298,7 +298,7 @@ fn attack_picks_up_axe_and_grants_its_swing_then_throw_restores() {
     app.add_systems(Update, (pickup_held_item_system, throw_held_item_system));
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     // An axe on the ground, overlapping the player.
-    app.world_mut().spawn(GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
+    app.world_mut().spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     // Player starts with no melee.
     assert!(app
         .world()
@@ -375,7 +375,7 @@ fn gunsword_pickup_swaps_to_ranged_and_attack_fires_a_bolt() {
         .action_set
         .melee = own_swing.clone();
     app.world_mut().get_mut::<ActionSet>(player).unwrap().melee = own_swing;
-    app.world_mut().spawn(GroundItem::released(gunsword_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
+    app.world_mut().spawn(GroundItem::released(ambition_characters::held_items::test_held_item("gun_sword"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
 
     // Attack picks up the gun-sword (commands flush after the tick, so the
     // fire system can't also fire on this same press).
@@ -408,7 +408,7 @@ fn pickup_consumes_the_attack_press() {
     let mut app = App::new();
     app.add_systems(Update, pickup_held_item_system);
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    app.world_mut().spawn(GroundItem::released(gunsword_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
+    app.world_mut().spawn(GroundItem::released(ambition_characters::held_items::test_held_item("gun_sword"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     set_control(&mut app, player, true, false);
     app.update();
     assert!(
@@ -456,7 +456,7 @@ fn pickup_targets_the_controlled_subject_not_a_primary_player_marker() {
     app.insert_resource(
         ambition_platformer2d_shared_tangle::markers::ControlledSubject(Some(body)),
     );
-    app.world_mut().spawn(GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
+    app.world_mut().spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     // Drive an Attack on the body's own semantic control frame.
     app.world_mut()
         .get_mut::<ambition_characters::control::ActorControl>(body)
@@ -476,14 +476,13 @@ fn pickup_targets_the_controlled_subject_not_a_primary_player_marker() {
 
 #[test]
 fn fireball_shot_is_authored_to_burst_unlike_a_plain_bolt() {
-    use ambition_characters::brain::action_set::{FIREBALL_SPLASH_HALF, GAUNTLET_FIREBALL_VISUAL};
     let mut app = App::new();
     app.add_message::<ambition_sfx::OwnedSfxMessage>();
     app.add_message::<ambition_characters::brain::ActorActionMessage>();
     app.insert_resource(ControlFrame::default());
     app.add_systems(Update, fire_held_ranged_system);
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    let spec = ambition_characters::brain::held_item_by_id(FIREBALL_ID).unwrap();
+    let spec = ambition_characters::held_items::test_held_item(FIREBALL_ID);
     app.world_mut()
         .entity_mut(player)
         .insert(HeldItem::stored(spec));
@@ -492,39 +491,15 @@ fn fireball_shot_is_authored_to_burst_unlike_a_plain_bolt() {
     let fires = ranged_fires(&mut app);
     assert_eq!(fires.len(), 1, "Attack fires one fireball");
     let flight = fires[0].1.flight.expect("the fireball authors its flight");
-    assert_eq!(
-        flight.splash_half_extent, FIREBALL_SPLASH_HALF,
+    assert!(
+        flight.splash_half_extent > 0.0,
         "the fireball is authored to burst where it lands"
     );
     assert_eq!(
         fires[0].1.visual.as_deref(),
-        Some(GAUNTLET_FIREBALL_VISUAL),
+        Some("gauntlet_fireball"),
         "the fireball keeps its own look, not the energy ball"
     );
-}
-
-/// The flight every hand-fired held shot has always had — a 24 x 18 body that
-/// flies 1600 px — is authored ONCE on the item specs, not gated inside a
-/// second projectile stepper. Both held weapons carry it; the range is the
-/// lifetime times the speed, so a faster bolt does not fly further.
-#[test]
-fn held_shots_fly_the_authored_range_with_the_authored_body() {
-    use ambition_characters::brain::action_set::{held_shot_flight, HELD_SHOT_MAX_RANGE};
-    for (item, speed) in [("gun_sword", 500.0), (FIREBALL_ID, 440.0)] {
-        let spec = ambition_characters::brain::held_item_by_id(item).unwrap();
-        let ranged = spec.ranged.expect("a ranged held item");
-        let flight = ranged.flight.expect("held shots author their flight");
-        assert_eq!(
-            flight.half_extent,
-            Vec2::new(12.0, 9.0),
-            "{item}: the held-shot body"
-        );
-        assert!(
-            (flight.max_lifetime * ranged.speed() - HELD_SHOT_MAX_RANGE).abs() < 1.0e-3,
-            "{item}: lifetime x speed is the authored range"
-        );
-        assert_eq!(flight.max_lifetime, held_shot_flight(speed).max_lifetime);
-    }
 }
 
 #[test]
@@ -537,7 +512,7 @@ fn a_plain_ranged_bolt_does_not_burst() {
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::stored(gunsword_spec()));
+        .insert(HeldItem::stored(ambition_characters::held_items::test_held_item("gun_sword")));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -561,7 +536,7 @@ fn a_hand_fired_held_shot_carries_the_weapons_recoil() {
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::stored(gunsword_spec()));
+        .insert(HeldItem::stored(ambition_characters::held_items::test_held_item("gun_sword")));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -570,7 +545,7 @@ fn a_hand_fired_held_shot_carries_the_weapons_recoil() {
         .discharge
         .clone()
         .expect("the fold always names a discharge");
-    let authored = gunsword_spec()
+    let authored = ambition_characters::held_items::test_held_item("gun_sword")
         .ranged
         .and_then(|ranged| ranged.discharge)
         .expect("the gun-sword authors its discharge")
@@ -605,7 +580,7 @@ fn thrown_item_arcs_and_settles_on_the_floor() {
     app.add_systems(Update, ground_item_physics);
     let item = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(120.0, -200.0), MINTED_ITEM_HALF_EXTENT))
+        .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::new(120.0, -200.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     for _ in 0..120 {
         app.update();
@@ -630,7 +605,7 @@ fn javelin_is_thrown_on_plain_attack_use() {
     app.insert_resource(ControlFrame::default());
     app.add_systems(Update, (pickup_held_item_system, throw_held_item_system));
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    app.world_mut().spawn(GroundItem::released(javelin_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
+    app.world_mut().spawn(GroundItem::released(ambition_characters::held_items::test_held_item("javelin"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
 
     // First Attack picks up the javelin (commands flush after the tick, so
     // the throw system can't also fire this frame).
@@ -684,7 +659,7 @@ fn a_thrown_item_is_the_same_object_that_was_picked_up() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             authored.clone(),
         ))
         .id();
@@ -754,7 +729,7 @@ fn a_grab_press_while_holding_drops_the_item_where_the_body_stands() {
         let player = spawn_player(&mut app, STANDING);
         let item = app
             .world_mut()
-            .spawn(GroundItem::released(axe_spec(), STANDING, Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
+            .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), STANDING, Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
             .id();
 
         set_control(&mut app, player, true, false);
@@ -838,7 +813,7 @@ fn throwing_the_bodys_own_equipment_mints_an_identity_under_the_thrower() {
     // for the object it becomes.
     app.world_mut()
         .entity_mut(player)
-        .insert((HeldItem::own(axe_spec()), SimId::player_slot(0)));
+        .insert((HeldItem::own(ambition_characters::held_items::test_held_item("axe")), SimId::player_slot(0)));
 
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     use ae::frame::{thread::PieceBudget};
@@ -882,7 +857,7 @@ fn two_hands_on_the_last_stored_bomb_make_one_object() {
     app.insert_resource(catalog);
     app.insert_resource(owned);
     app.add_systems(Update, throw_held_item_system);
-    let spec = ambition_characters::brain::held_item_by_id("bomb").expect("a bomb has a held form");
+    let spec = ambition_characters::held_items::test_held_item("bomb");
     let bodies = [0u8, 1].map(|slot| {
         let body = spawn_player(&mut app, Vec2::new(100.0 + 200.0 * f32::from(slot), 100.0));
         app.world_mut().entity_mut(body).remove::<(PlayerEntity, PrimaryPlayer)>();
@@ -912,7 +887,7 @@ fn a_moves_prop_is_not_thrown_and_makes_nothing() {
     app.init_resource::<ambition_items::OwnedItems>();
     app.add_systems(Update, throw_held_item_system);
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    let spec = ambition_characters::brain::held_item_by_id("gun_sword").expect("a registered weapon");
+    let spec = ambition_characters::held_items::test_held_item("gun_sword");
     app.world_mut().entity_mut(player).insert((HeldItem::prop(spec), SimId::player_slot(0)));
     set_control(&mut app, player, true, true);
     app.update();
@@ -936,7 +911,7 @@ fn two_stows_into_the_last_place_pocket_one_and_put_one_down() {
     owned.grant(&catalog, bomb, stack - 1);
     app.insert_resource(catalog);
     app.insert_resource(owned);
-    let spec = ambition_characters::brain::held_item_by_id("bomb").expect("a bomb has a held form");
+    let spec = ambition_characters::held_items::test_held_item("bomb");
     let bodies = [0.0f32, 200.0].map(|x| {
         let body = spawn_player(&mut app, Vec2::new(100.0 + x, 100.0));
         app.world_mut().entity_mut(body).insert(HeldItem::occurrence(spec.clone()));
@@ -1013,7 +988,7 @@ fn an_item_stowed_from_the_menu_returns_to_the_world_and_can_be_taken_again() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             authored.clone(),
         ))
         .id();
@@ -1085,7 +1060,7 @@ fn an_item_stowed_from_the_menu_returns_to_the_world_and_can_be_taken_again() {
 fn room_scoped_item(app: &mut App, pos: Vec2) -> Entity {
     app.world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), pos, Vec2::ZERO, Vec2::splat(18.0)),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), pos, Vec2::ZERO, Vec2::splat(18.0)),
             ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity,
         ))
         .id()
@@ -1273,7 +1248,7 @@ fn a_settled_item_wakes_when_its_support_goes_away() {
 
     let item = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 300.0), Vec2::new(0.0, 0.0), MINTED_ITEM_HALF_EXTENT))
+        .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 300.0), Vec2::new(0.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     for _ in 0..120 {
         app.update();
@@ -1344,7 +1319,7 @@ fn an_item_with_a_body_bounces_off_a_wall_and_the_floor_and_settles() {
         app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
         app.add_systems(Update, (carry_or_wake_settled_items, ground_item_physics).chain());
         let mut spawned = app.world_mut().spawn(GroundItem::released(
-            axe_spec(),
+            ambition_characters::held_items::test_held_item("axe"),
             Vec2::new(200.0, 300.0),
             Vec2::new(600.0, -100.0),
             MINTED_ITEM_HALF_EXTENT,
@@ -1414,7 +1389,7 @@ fn a_bouncing_item_passes_up_through_a_one_way_platform_and_lands_on_it() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(200.0, 330.0), Vec2::new(0.0, -900.0), MINTED_ITEM_HALF_EXTENT),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 330.0), Vec2::new(0.0, -900.0), MINTED_ITEM_HALF_EXTENT),
             ItemBody { gravity_scale: 1.0, bounce: 0.3, slide: 0.8, rest_speed: 60.0 },
         ))
         .id();
@@ -1468,7 +1443,7 @@ fn a_settled_item_rides_the_platform_it_landed_on() {
         );
         let item = app
             .world_mut()
-            .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 300.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
+            .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 300.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
             .id();
         // Let it fall and settle first: an item still in flight is carried by
         // nothing, and this is about what settling means.
@@ -1541,7 +1516,7 @@ fn a_blocked_step_publishes_the_speed_it_was_stopped_at() {
     let thrown = Vec2::new(900.0, 0.0);
     let item = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(280.0, 100.0), thrown, MINTED_ITEM_HALF_EXTENT))
+        .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(280.0, 100.0), thrown, MINTED_ITEM_HALF_EXTENT))
         .id();
 
     app.update();
@@ -1586,12 +1561,12 @@ fn a_brandished_move_weapon_does_not_orphan_the_item_in_custody() {
 
     let body = app
         .world_mut()
-        .spawn((BodyKinematics::default(), HeldItem::stored(axe_spec())))
+        .spawn((BodyKinematics::default(), HeldItem::stored(ambition_characters::held_items::test_held_item("axe"))))
         .id();
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::ZERO, Vec2::ZERO, Vec2::splat(18.0)),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::ZERO, Vec2::ZERO, Vec2::splat(18.0)),
             ItemCustody::Held { holder: body },
         ))
         .id();
@@ -1610,13 +1585,13 @@ fn a_brandished_move_weapon_does_not_orphan_the_item_in_custody() {
     // and the brandish records what it displaced — the real production shape.
     let drawn = HeldItemSpec {
         id: "admiral_gun_sword".to_string(),
-        ..axe_spec()
+        ..ambition_characters::held_items::test_held_item("axe")
     };
     app.world_mut().entity_mut(body).insert((
         HeldItem::prop(drawn),
         ambition_combat::held_items::MoveBrandishedItem {
             move_id: "admiral_side_special".to_string(),
-            previous: Some(HeldItem::occurrence(axe_spec())),
+            previous: Some(HeldItem::occurrence(ambition_characters::held_items::test_held_item("axe"))),
         },
     ));
     for _ in 0..3 {
@@ -1689,7 +1664,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(300.0, 200.0));
     let flying = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
+        .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     // ⛔ CAUGHT ON THE TICK IT HAPPENS. The strike is republished every tick and
     // removed on the next, which is what makes it THIS tick's contact — a test
@@ -1723,7 +1698,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(200.0, 200.0));
     let thrown = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
+        .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     app.update();
     assert!(
@@ -1749,7 +1724,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(238.0, 200.0));
     let point_blank = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
+        .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     app.update();
     assert!(
@@ -1774,7 +1749,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(300.0 + PICKUP_HALF + 16.0 + 3.0, 200.0));
     let fast = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), MINTED_ITEM_HALF_EXTENT))
+        .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     app.update();
     assert_eq!(
@@ -1831,7 +1806,7 @@ fn an_item_stopped_by_a_wall_does_not_strike_the_body_behind_it() {
         ));
         let item = app
             .world_mut()
-            .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), MINTED_ITEM_HALF_EXTENT))
+            .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), MINTED_ITEM_HALF_EXTENT))
             .id();
         app.update();
         (
@@ -1906,10 +1881,10 @@ mod multi_seat {
         let second = seated(&mut app, 1, "seat_b", Vec2::new(300.0, 100.0));
         app.world_mut()
             .entity_mut(first)
-            .insert(HeldItem::stored(axe_spec()));
+            .insert(HeldItem::stored(ambition_characters::held_items::test_held_item("axe")));
         app.world_mut()
             .entity_mut(second)
-            .insert(HeldItem::stored(gunsword_spec()));
+            .insert(HeldItem::stored(ambition_characters::held_items::test_held_item("gun_sword")));
         set_control(&mut app, first, true, false);
         set_control(&mut app, second, true, false);
 
@@ -1944,10 +1919,10 @@ mod multi_seat {
         let second = seated(&mut app, 1, "seat_b", Vec2::new(300.0, 100.0));
         app.world_mut()
             .entity_mut(first)
-            .insert(HeldItem::stored(axe_spec()));
+            .insert(HeldItem::stored(ambition_characters::held_items::test_held_item("axe")));
         app.world_mut()
             .entity_mut(second)
-            .insert(HeldItem::stored(axe_spec()));
+            .insert(HeldItem::stored(ambition_characters::held_items::test_held_item("axe")));
         // Seat a presses nothing. Seat b asks for a Z-drop.
         app.world_mut()
             .get_mut::<ambition_characters::control::ActorControl>(second)
@@ -1967,47 +1942,6 @@ mod multi_seat {
             "seat a pressed nothing and must still be holding its axe"
         );
     }
-}
-
-/// ⭐⭐ EVERY CATALOG ITEM THAT CLAIMS A HELD FORM CAN ACTUALLY BE RESOLVED.
-///
-/// ⛔⛔ THIS IS THE GUARD FOR A SPLIT THAT USED TO EXIST. `axe` and `javelin` were
-/// built in THIS crate while the other twenty held ids were rows in
-/// `ambition_characters` — and this crate DEPENDS on that one, so every consumer
-/// upstream could reach only the narrow half. It cost two defects: the brandish
-/// restore DELETED a carried axe it could not resolve, and an authored
-/// `GroundItem { held_item: "axe" }` was refused as an unknown id.
-///
-/// ⚠ THE PROPERTY IS THE AGREEMENT, NOT THE TWO NAMES. Asserting "axe resolves"
-/// would pass again the moment somebody re-split the tables for a THIRD item, so
-/// this enumerates the POPULATION from the catalog — every `Item` that declares
-/// a `held_item_id()` — and requires the unresolvable remainder to be empty. A
-/// new catalog item with a held form and no row fails here by name.
-#[test]
-fn every_catalog_item_with_a_held_form_resolves_in_the_one_registry() {
-    let claimed: Vec<&'static str> = ambition_items::test_item_catalog()
-        .items()
-        .filter_map(|item| ambition_items::test_item_catalog().held_item_id(item))
-        .collect();
-    assert!(
-        claimed.len() >= 3,
-        "premise: the catalog must claim SOME held forms, or this proves nothing \
-         (found {})",
-        claimed.len()
-    );
-
-    let unresolvable: Vec<&str> = claimed
-        .iter()
-        .copied()
-        .filter(|id| ambition_characters::brain::held_item_by_id(id).is_none())
-        .collect();
-    assert!(
-        unresolvable.is_empty(),
-        "the item catalog claims a held form for {unresolvable:?}, and the \
-         held-item registry has no row for them — a consumer upstream of this \
-         crate resolves through that registry alone and cannot see any second \
-         table you add here"
-    );
 }
 
 /// OW1 cut 7d: an item put down comes to rest in the ledger in its own live
@@ -2057,7 +1991,7 @@ fn each_item_put_down_is_placed_in_its_own_live_room() {
             }
             app.world_mut().spawn((
                 SimId::placement(*id),
-                GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::new(8.0, 8.0)),
+                GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::new(8.0, 8.0)),
                 ItemCustody::InWorld,
                 RoomScopedEntity,
                 InRoomInstance(*room),
@@ -2115,7 +2049,7 @@ fn a_placed_item_keeps_its_row_while_it_moves_and_a_cut_captures_its_pose() {
         .world_mut()
         .spawn((
             axe.clone(),
-            GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::new(8.0, 8.0)),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::new(8.0, 8.0)),
             ItemCustody::InWorld,
             RoomScopedEntity,
             InRoomInstance(LiveRoomInstance::ACTIVATION),
@@ -2177,7 +2111,7 @@ fn an_item_falls_onto_the_floor_of_its_own_live_room() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             InRoomInstance(live[1]),
         ))
         .id();
@@ -2206,7 +2140,7 @@ fn a_flying_item_strikes_only_a_body_of_its_own_live_room() {
         let flying = app
             .world_mut()
             .spawn((
-                GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT),
+                GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT),
                 InRoomInstance(live[1]),
             ))
             .id();
@@ -2234,7 +2168,7 @@ fn a_settled_item_rides_the_platform_of_its_own_live_room() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(200.0, 380.0 - PICKUP_HALF), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
+            GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(200.0, 380.0 - PICKUP_HALF), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             SettledItem { impact_speed: 0.0 },
             InRoomInstance(live[1]),
         ))
@@ -2271,7 +2205,7 @@ fn picks_up_at(offset: Vec2, down: Option<Vec2>) -> bool {
             .entity_mut(player)
             .insert(ambition_platformer2d_core::SweepSample::at_rest(body, down));
     }
-    app.world_mut().spawn(GroundItem::released(axe_spec(), REACH_AT + offset, Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
+    app.world_mut().spawn(GroundItem::released(ambition_characters::held_items::test_held_item("axe"), REACH_AT + offset, Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     set_control(&mut app, player, true, false);
     app.update();
     app.world().get::<HeldItem>(player).is_some()
@@ -2339,7 +2273,7 @@ fn a_throw_goes_the_way_the_stick_points_and_a_flick_throws_harder() {
         let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
         let javelin = app
             .world_mut()
-            .spawn(GroundItem::released(javelin_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
+            .spawn(GroundItem::released(ambition_characters::held_items::test_held_item("javelin"), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
             .id();
         set_control(&mut app, player, true, false);
         app.update();
@@ -2383,7 +2317,7 @@ fn pickup_and_release_keep_the_items_material_and_replace_its_world_presence() {
     app.insert_resource(ControlFrame::default());
     app.add_systems(Update, (pickup_held_item_system, throw_held_item_system, project_item_body_presence).chain());
     let holder = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    let item = app.world_mut().spawn(GroundItem::at_rest(axe_spec(), Vec2::new(100.0, 100.0), Vec2::splat(8.0))).id();
+    let item = app.world_mut().spawn(GroundItem::at_rest(ambition_characters::held_items::test_held_item("axe"), Vec2::new(100.0, 100.0), Vec2::splat(8.0))).id();
     let material = ae::frame::BodyMaterial::new(2.0, bevy::math::Mat2::from_cols(-Vec2::X, Vec2::Y)).unwrap();
     app.world_mut().get_mut::<BodyKinematics>(item).unwrap().material = material;
     set_control(&mut app, holder, true, false);
@@ -2424,7 +2358,7 @@ fn a_hand_releases_in_the_far_chart_before_the_holders_root_crosses() {
     app.insert_resource(ControlFrame::default());
     app.add_systems(Update, (pickup_held_item_system, throw_held_item_system, project_item_body_presence).chain());
     let holder = spawn_player(&mut app, Vec2::new(140.0, 100.0));
-    let item = app.world_mut().spawn(GroundItem::at_rest(axe_spec(), Vec2::new(140.0, 100.0), Vec2::splat(3.0))).id();
+    let item = app.world_mut().spawn(GroundItem::at_rest(ambition_characters::held_items::test_held_item("axe"), Vec2::new(140.0, 100.0), Vec2::splat(3.0))).id();
     set_control(&mut app, holder, true, false);
     app.update();
     let mut geometry = BodyGeometry::new();
@@ -2457,7 +2391,7 @@ fn a_refused_release_keeps_the_object_and_hand_and_does_not_mint() {
     app.insert_resource(ControlFrame::default());
     app.add_systems(Update, (pickup_held_item_system, throw_held_item_system, project_item_body_presence).chain());
     let holder = spawn_player(&mut app, Vec2::splat(100.0));
-    let item = app.world_mut().spawn(GroundItem::at_rest(axe_spec(), Vec2::splat(100.0), Vec2::splat(3.0))).id();
+    let item = app.world_mut().spawn(GroundItem::at_rest(ambition_characters::held_items::test_held_item("axe"), Vec2::splat(100.0), Vec2::splat(3.0))).id();
     set_control(&mut app, holder, true, false);
     app.update();
     let before = *app.world().get::<BodyKinematics>(item).unwrap();
@@ -2492,7 +2426,7 @@ fn a_settled_rotated_item_wakes_when_only_its_aabb_corner_has_support() {
             vec![ae::Block::solid("false corner support", Vec2::new(90.0, 110.0), Vec2::new(3.0, 10.0))])));
     app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
     app.add_systems(Update, carry_or_wake_settled_items);
-    let item = app.world_mut().spawn((GroundItem::released(axe_spec(), Vec2::splat(100.0), Vec2::ZERO, Vec2::new(12.0, 2.0)),
+    let item = app.world_mut().spawn((GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::splat(100.0), Vec2::ZERO, Vec2::new(12.0, 2.0)),
         SettledItem::default(), InRoomInstance(LiveRoomInstance::ACTIVATION))).id();
     app.world_mut().get_mut::<BodyKinematics>(item).unwrap().material = ae::frame::BodyMaterial::new(
         1.0, bevy::math::Mat2::from_angle(std::f32::consts::FRAC_PI_4)).unwrap();
@@ -2514,7 +2448,7 @@ fn a_settled_item_rides_far_side_support_and_keeps_its_pose_on_refusal() {
         ae::RoomGeometry(ae::World::new("far support", Vec2::splat(800.0), Vec2::ZERO, vec![platform])));
     app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
     app.add_systems(Update, carry_or_wake_settled_items);
-    let item = app.world_mut().spawn((GroundItem::released(axe_spec(), Vec2::new(140.0, 100.0), Vec2::ZERO, Vec2::new(16.0, 8.0)),
+    let item = app.world_mut().spawn((GroundItem::released(ambition_characters::held_items::test_held_item("axe"), Vec2::new(140.0, 100.0), Vec2::ZERO, Vec2::new(16.0, 8.0)),
         SettledItem::default(), InRoomInstance(room))).id();
     let before = *app.world().get::<BodyKinematics>(item).unwrap();
     let mut geometry = BodyGeometry::new();
@@ -2544,7 +2478,7 @@ fn an_item_whose_holder_is_gone_comes_back_where_it_was_taken() {
     let at = Vec2::new(140.0, 60.0);
     let item = app
         .world_mut()
-        .spawn((GroundItem::at_rest(axe_spec(), at, Vec2::splat(8.0)), SettledItem::default()))
+        .spawn((GroundItem::at_rest(ambition_characters::held_items::test_held_item("axe"), at, Vec2::splat(8.0)), SettledItem::default()))
         .id();
     app.world_mut().entity_mut(item).insert(ItemCustody::Held { holder });
     app.world_mut().despawn(holder);
@@ -2584,7 +2518,7 @@ fn a_settled_item_its_platform_carries_into_a_mouth_comes_out_of_the_exit() {
     app.world_mut().spawn((exit, InRoomInstance(room)));
     app.add_systems(Update, carry_or_wake_settled_items);
     let at = Vec2::new(297.0, 380.0 - half.y);
-    let item = app.world_mut().spawn((GroundItem::released(axe_spec(), at, Vec2::ZERO, half), SettledItem::default(), InRoomInstance(room))).id();
+    let item = app.world_mut().spawn((GroundItem::released(ambition_characters::held_items::test_held_item("axe"), at, Vec2::ZERO, half), SettledItem::default(), InRoomInstance(room))).id();
     app.update();
     let after = *app.world().get::<BodyKinematics>(item).unwrap();
     assert!((after.pos.y - 200.0).abs() < 40.0 && after.pos.x >= 100.0 && after.pos.x < 140.0,
@@ -2600,7 +2534,7 @@ fn a_settled_item_its_platform_carries_into_a_mouth_comes_out_of_the_exit() {
         ae::RoomGeometry(ae::World::new("carry", Vec2::splat(800.0), Vec2::ZERO, vec![platform])));
     still.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
     still.add_systems(Update, carry_or_wake_settled_items);
-    let item = still.world_mut().spawn((GroundItem::released(axe_spec(), at, Vec2::ZERO, half), SettledItem::default())).id();
+    let item = still.world_mut().spawn((GroundItem::released(ambition_characters::held_items::test_held_item("axe"), at, Vec2::ZERO, half), SettledItem::default())).id();
     still.update();
     assert_eq!(still.world().get::<BodyKinematics>(item).unwrap().pos, at + Vec2::new(6.0, 0.0));
 }

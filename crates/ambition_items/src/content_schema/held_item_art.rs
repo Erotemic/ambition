@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 
+use ambition_characters::held_items::content_schema::lowered_held_items;
 use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, SchemaRegistration};
 use serde::Deserialize;
 
@@ -88,6 +89,18 @@ pub fn held_item_art_schema() -> SchemaRegistration {
          its size in the world and where the hand holds it.",
         problems,
     )
+}
+
+/// The ids of the pack's held items that have no row here. A row with no item
+/// is right: a picture can be that of another state of an item, or of a prop.
+pub fn held_items_without_art(pack: &PreparedContentPack) -> Vec<String> {
+    let art = lowered_held_item_art(pack);
+    lowered_held_items(pack)
+        .into_iter()
+        .flat_map(|rows| rows.iter())
+        .filter(|(id, _)| art.is_none_or(|art| !art.contains_key(*id)))
+        .map(|(id, _)| id.to_owned())
+        .collect()
 }
 
 /// The rows the pack states, or `None` when it has no `held_item_art` source.

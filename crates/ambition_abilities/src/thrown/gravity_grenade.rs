@@ -181,7 +181,7 @@ mod tests {
 
     fn grenade_ground(vel: ae::Vec2) -> impl Bundle {
         GroundItem::released(
-            ambition_characters::brain::held_item_by_id(GRAVITY_GRENADE_ID).unwrap(),
+            ambition_characters::held_items::test_held_item(GRAVITY_GRENADE_ID),
             ae::Vec2::new(100.0, 100.0),
             vel,
             ae::Vec2::splat(16.0),

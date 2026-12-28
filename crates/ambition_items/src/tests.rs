@@ -265,14 +265,6 @@ fn a_carried_object_counts_beside_the_stored_ones() {
 }
 
 #[test]
-fn held_item_ids_point_at_real_specs() {
-    // The three wired weapons resolve to a known held-item spec.
-    assert_eq!(shipped().held_item_id(crate::test_item("gunsword")), Some("gun_sword"));
-    assert_eq!(shipped().held_item_id(crate::test_item("gunsword")), Some("gun_sword"));
-    assert!(ambition_characters::brain::held_item_by_id("gun_sword").is_some());
-}
-
-#[test]
 fn held_item_id_round_trips_through_reverse_lookup() {
     for item in shipped().items() {
         if let Some(id) = shipped().held_item_id(item) {

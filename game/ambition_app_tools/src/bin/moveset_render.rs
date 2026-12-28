@@ -1007,7 +1007,9 @@ fn render_pair(
     }
     if let Some(item) = req.hold {
         // In the hand of the body that is seated, as a pickup leaves it.
-        let spec = ambition_platformer2d::characters::brain::held_item_by_id(item)
+        let spec = ambition_platformer2d::character::held_items(app.world())
+            .get(item)
+            .cloned()
             .ok_or_else(|| format!("'{item}' is not a held item (`--hold`)"))?;
         app.world_mut().entity_mut(subject_entity)
             .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));

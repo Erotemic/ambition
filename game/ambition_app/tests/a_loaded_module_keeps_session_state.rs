@@ -49,7 +49,7 @@ fn a_loaded_modules_session_record_counts_every_press_through_rollback() {
             let world = sim.world_mut();
             let mut q = world.query_filtered::<Entity, PrimaryPlayerOnly>();
             let player = q.single(world).expect("primary player exists");
-            let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
+            let spec = ambition_platformer2d::characters::held_items::test_held_item("shockwave");
             world
                 .entity_mut(player)
                 .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
@@ -112,7 +112,7 @@ fn a_loaded_graph_module_closes_a_loop_the_same_way_through_rollback() {
             let world = sim.world_mut();
             let mut q = world.query_filtered::<Entity, PrimaryPlayerOnly>();
             let player = q.single(world).expect("primary player exists");
-            let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
+            let spec = ambition_platformer2d::characters::held_items::test_held_item("shockwave");
             world
                 .entity_mut(player)
                 .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
@@ -210,7 +210,7 @@ fn a_module_file_replaced_while_the_game_runs_takes_over() {
         let world = sim.world_mut();
         let mut q = world.query_filtered::<Entity, PrimaryPlayerOnly>();
         let player = q.single(world).expect("primary player exists");
-        let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
+        let spec = ambition_platformer2d::characters::held_items::test_held_item("shockwave");
         world
             .entity_mut(player)
             .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
@@ -418,7 +418,7 @@ fn holding_the_shockwave(sim: &mut Platformer2dSimHarness) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<Entity, PrimaryPlayerOnly>();
     let player = q.single(world).expect("primary player exists");
-    let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("shockwave");
     world
         .entity_mut(player)
         .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));

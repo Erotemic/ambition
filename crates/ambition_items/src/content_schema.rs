@@ -20,6 +20,7 @@ pub mod worn_gear;
 
 use std::sync::Arc;
 
+use ambition_characters::held_items::content_schema::held_item_ref;
 use ambition_content_pack::{
     CapabilityId, ContentId, ContentKind, ContentSchemaHandler, DiagnosticCode, FacetOutcome,
     FacetSource, RuntimeDisposition, SchemaId, SchemaRegistration, SchemaVersion,
@@ -269,6 +270,9 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
         // `None` means "not equippable"; `Some("")` means somebody started
         // wiring one and stopped. The first is a decision, the second is a
         // half-edit that equips nothing and reports nothing.
+        if let Some(held) = row.held_item_id.as_deref().filter(|held| !held.trim().is_empty()) {
+            out.refer(held_item_ref(held, id.clone(), "held_item_id"));
+        }
         if row
             .held_item_id
             .as_deref()

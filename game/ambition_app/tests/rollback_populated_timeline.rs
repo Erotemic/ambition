@@ -221,8 +221,7 @@ fn populate(sim: &mut Platformer2dSimHarness) {
     // so the fixture and the road agree on the shape rather than the fixture
     // inventing one.
     {
-        let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave")
-            .expect("`shockwave` is an authored held item: trex_boss's signature gauntlet");
+        let spec = ambition_platformer2d::characters::held_items::test_held_item("shockwave");
         // ⚠ THE SUBJECT ITSELF IS THE PARENT, not another `mint()`. A death
         // drop's parent is the body that died, and `death_drop` derives from it
         // rather than taking a sequence number — so borrowing one of the four

@@ -34,6 +34,9 @@ fn registry() -> SchemaRegistry {
         .register(item_catalog_schema())
         .expect("fresh registry");
     registry
+        .register(ambition_characters::held_items::content_schema::held_items_schema())
+        .expect("fresh registry");
+    registry
 }
 
 fn draft(name: &str, items: &str) -> ContentPackDraft {
@@ -41,6 +44,10 @@ fn draft(name: &str, items: &str) -> ContentPackDraft {
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("temp dir");
     std::fs::write(root.join("items.ron"), items).expect("write items");
+    // The held items that the rows of these tests name.
+    let held: Vec<String> =
+        (0..=ITEM_COUNT + 9).map(|slot| format!("\"held_{slot}\": ()")).chain(["\"bomb\": ()".to_owned()]).collect();
+    std::fs::write(root.join("held_items.ron"), format!("{{{}}}", held.join(", "))).expect("write held items");
     ContentPackDraft::read_manifest(
         root,
         ContentPackManifest {
@@ -53,6 +60,10 @@ fn draft(name: &str, items: &str) -> ContentPackDraft {
                 library: None, path: "items.ron".into(),
                 schema: SchemaId::new(ITEM_CATALOG_SCHEMA),
                 version: ITEM_CATALOG_VERSION,
+            }, SourceDeclaration {
+                library: None, path: "held_items.ron".into(),
+                schema: SchemaId::new(ambition_characters::held_items::content_schema::HELD_ITEMS_SCHEMA),
+                version: SchemaVersion(1),
             }],
         },
     )

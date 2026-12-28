@@ -32,7 +32,7 @@ fn equip_a_bomb(sim: &mut Platformer2dSimHarness) {
                 ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
             >| {
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ambition_platformer2d::items::test_item("bomb"))
+                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ambition_platformer2d::characters::held_items::test_held_items(), ambition_platformer2d::items::test_item("bomb"))
                     .expect("the bomb is a held item");
                 ambition_platformer2d::held_items::empty_hand(&mut commands, player, &mut repertoire);
                 ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));

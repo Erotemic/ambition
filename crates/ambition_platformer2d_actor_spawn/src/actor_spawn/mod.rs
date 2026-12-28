@@ -166,6 +166,7 @@ pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteCon
     scope: &mut RootScope,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     req: &SpawnActorRequest,
     // Applies to whichever body the request builds.
     fate: RecordedFate,
@@ -206,6 +207,7 @@ pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteCon
                 &mut scope.reborrow(),
                 authored_sheets,
                 prepared,
+                held_items,
                 //  no placement, so no placement-authored policy. A staged
                 // actor is built from a REQUEST rather than from a level, and
                 // `EnemySpawnSpec::new` leaves `brain_profile` absent — so an
@@ -562,6 +564,7 @@ impl NpcActorSpawnPlan {
         self, sprite_content: &ambition_sprite_sheet::SpriteContent,
         scope: &mut RootScope,
         prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+        held_items: &ambition_characters::held_items::HeldItemCatalog,
     ) -> Entity {
         // Sprite-metadata render size lives on the SHARED `ActorRenderSize`
         // component so it survives a hostile flip (otherwise the body-sized
@@ -654,7 +657,7 @@ impl NpcActorSpawnPlan {
         if let Some(character) = worn {
             match prepared.get(&character) {
                 Some(definition) => {
-                    initialize_prepared_character(&sprite_content, &mut scope.reborrow(), definition, prepared.generation());
+                    initialize_prepared_character(&sprite_content, held_items, &mut scope.reborrow(), definition, prepared.generation());
                     attach_character_mount_role(sprite_content, &mut scope.entity_scope(), definition, body_size);
                 }
                 None => {
@@ -701,6 +704,7 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
     scope: &mut RootScope,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     id: impl Into<String>,
     world_pos: ae::Vec2,
     half_size: ae::Vec2,
@@ -826,7 +830,7 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
     // A summon wears its character like a placement does, so its identity is
     // `CharacterForm` rather than only the config's sprite id. The grant writes
     // no health or contact tuning, so the per-summon overrides above stand.
-    initialize_prepared_character(&sprite_content, &mut scope.reborrow(), definition, prepared.generation());
+    initialize_prepared_character(&sprite_content, held_items, &mut scope.reborrow(), definition, prepared.generation());
     // The authored mount role captured above, on the body that now exists.
     if let Some(mount) = mount_role.as_ref() {
         attach_mount_role_from(
@@ -872,17 +876,19 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
 /// `SeatBodyRules::body_over`). An unregistered held item is a WARNING, not a
 /// refusal: the body is fine without it.
 fn initialize_prepared_character(sprite_content: &ambition_sprite_sheet::SpriteContent,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     scope: &mut RootScope,
     definition: &ambition_characters::prepared::PreparedCharacterDefinition,
     generation: ambition_characters::prepared::CharacterCatalogGeneration,
 ) {
-    initialize_prepared_character_with(sprite_content, scope, definition, generation, crate::character_body::KitOwnership::Grant);
+    initialize_prepared_character_with(sprite_content, held_items, scope, definition, generation, crate::character_body::KitOwnership::Grant);
 }
 
 /// [`initialize_prepared_character`], for a road that owns the body's kit: a
 /// boss, whose repertoire is its encounter's authored moveset
 /// (`KitOwnership::CallerResolved`).
 pub fn initialize_prepared_character_with(sprite_content: &ambition_sprite_sheet::SpriteContent,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     scope: &mut RootScope,
     definition: &ambition_characters::prepared::PreparedCharacterDefinition,
     generation: ambition_characters::prepared::CharacterCatalogGeneration,
@@ -892,7 +898,7 @@ pub fn initialize_prepared_character_with(sprite_content: &ambition_sprite_sheet
         definition.id.as_str(),
     ));
     let held = definition.held_item.as_deref().and_then(|id| {
-        let spec = ambition_characters::brain::held_item_by_id(id);
+        let spec = held_items.get(id).cloned();
         if spec.is_none() {
             bevy::log::warn!(
                 "character `{}` holds `{id}`, which is not a registered held item",
@@ -950,6 +956,7 @@ pub fn spawn_enemy_with_faction_into(sprite_content: &ambition_sprite_sheet::Spr
     scope: &mut RootScope,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     // The published controller policies, so this PLACEMENT may name one.
     // See `EnemySpawnSpec::brain_profile`.
     profiles: &ambition_characters::actor::character_catalog::BrainProfileRegistry,
@@ -1090,7 +1097,7 @@ pub fn spawn_enemy_with_faction_into(sprite_content: &ambition_sprite_sheet::Spr
         }
         // IT WEARS ITSELF, so its kit comes from its character rather than from
         // `enemy.spec.melee`.
-        initialize_prepared_character(&sprite_content, &mut scope.reborrow(), definition, prepared.generation());
+        initialize_prepared_character(&sprite_content, held_items, &mut scope.reborrow(), definition, prepared.generation());
         //  a body that states no mount gets no role, and that is the whole
         // rule now. The other arm read the archetype row this placement's brain
         // key happened to name — which for every migrated character was the
@@ -1489,6 +1496,7 @@ pub fn spawn_interactable_into(sprite_content: &ambition_sprite_sheet::SpriteCon
     catalog: &CharacterCatalog,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     // ⭐⭐ THE RUNTIME COMPONENT AND ITS AUTHORED NAME, NOT THE AUTHORED SPEC.
     // This took `Authored<InteractableSpec>` and converted it here with
     // `body::spawn_static::interactable_from_authored` — an
@@ -1544,7 +1552,7 @@ pub fn spawn_interactable_into(sprite_content: &ambition_sprite_sheet::SpriteCon
             RecordedFate::Provoked => plan.provoke(prepared),
             RecordedFate::AsAuthored => {}
         }
-        plan.spawn_into(&sprite_content, &mut scope.reborrow(), prepared);
+        plan.spawn_into(&sprite_content, &mut scope.reborrow(), prepared, held_items);
     } else if let ambition_interaction::InteractionKind::Custom(payload) = &interactable.kind {
         if let Some(activation) = ambition_platformer2d_interaction::switches::SwitchActivation::parse_custom(payload) {
             scope.insert_session_scoped((
@@ -1581,6 +1589,7 @@ pub fn spawn_encounter_mob_into(sprite_content: &ambition_sprite_sheet::SpriteCo
     // The prepared cast — the body authority for every encounter mob that
     // names a character. `kind` is controller policy, not an alternate body key.
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     encounter_id: impl Into<String>,
     mob: crate::EncounterMobSeed<'_>,
 ) {
@@ -1683,7 +1692,7 @@ pub fn spawn_encounter_mob_into(sprite_content: &ambition_sprite_sheet::SpriteCo
     // The mob wears its authored character, so identity/kit state follows the
     // same character seam used by the other body-construction roads.
     if let Some(definition) = definition {
-        initialize_prepared_character(&sprite_content, &mut scope.reborrow(), definition, prepared.generation());
+        initialize_prepared_character(&sprite_content, held_items, &mut scope.reborrow(), definition, prepared.generation());
         if definition.autonomous_profile.is_some() {
             use ambition_characters::control::brain_binding::{AuthoredBrainContext, BrainBinding};
             scope.insert((

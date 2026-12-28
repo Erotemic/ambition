@@ -29,7 +29,7 @@ fn player(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, i32) {
 
 /// A coconut in the world at `at`, not at rest: it falls from there.
 fn loose_coconut(sim: &mut Platformer2dSimHarness, at: ae::Vec2) -> Entity {
-    let spec = ambition_platformer2d::characters::brain::held_item_by_id("coconut").expect("the coconut is a held item");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("coconut");
     sim.world_mut().spawn(GroundItem::at_rest(spec, at, ae::Vec2::new(9.0, 7.5))).id()
 }
 

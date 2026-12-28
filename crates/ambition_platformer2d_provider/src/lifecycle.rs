@@ -310,6 +310,8 @@ pub(crate) struct PlatformerPreparation<'w> {
         // The procedural modules the session runs (D6). See
         // `MechanicalRegistries::extension_modules`.
         Option<Res<'w, ambition_platformer2d_runtime::extension_composition::ExtensionGeneration>>,
+        // What each held item does. See `MechanicalRegistries::held_items`.
+        ambition_characters::held_items::HeldItems<'w>,
     ),
     epochs: ResMut<'w, ContentEpochSequence>,
     audio_catalogs: Res<'w, ambition_audio::catalog::AudioCatalogRegistry>,
@@ -658,6 +660,13 @@ impl PlatformerPreparation<'_> {
         // ⛔ ONE CAPTURE for the fingerprint and the freeze: the boss catalog
         // this transaction publishes. See `candidate_bosses_for`.
         let frozen_bosses = self.candidate_bosses_for(transaction);
+        // Likewise for the held items.
+        let frozen_held_items = candidate_held_items_for(
+            &self.content_inputs.11,
+            self.content_inputs.2.as_deref(),
+            transaction.barrier.load_id.as_str(),
+        )
+        .clone();
         let content = match canonical(
             self.content_inputs.3.as_deref(),
             ambition_characters::prepared::StagedCharacterOverrides::deterministic_dump,
@@ -690,6 +699,7 @@ impl PlatformerPreparation<'_> {
                     self.content_inputs.8.as_deref(),
                     self.content_inputs.9.as_deref(),
                 ),
+                held_items: Some(frozen_held_items.deterministic_dump()),
                 extension_modules: self.content_inputs.10.as_deref().map(|g| g.0.clone()),
                 sprite_content: Some(ambition_sprite_sheet::baked_sheet_rons::current(&self.sprite_content).mechanics_digest().to_owned()),
             })
@@ -752,6 +762,7 @@ impl PlatformerPreparation<'_> {
                 mechanical: SessionMechanics {
                     construction_schemas: self.content_inputs.0.as_deref().cloned().unwrap_or_default(),
                     sprite_content: self.sprite_content.clone(),
+                    held_items: frozen_held_items,
                     sheets: self
                         .content_inputs
                         .4
@@ -948,6 +959,7 @@ pub fn prepare_platformer_content_for_app(
         app.world()
             .get_resource::<ambition_characters::perception::PerceptionExtentOverride>(),
     );
+    let held_items = Some(ambition_characters::held_items::held_items(app.world()).deterministic_dump());
     let extension_modules = app
         .world()
         .get_resource::<ambition_platformer2d_runtime::extension_composition::ExtensionGeneration>()
@@ -968,6 +980,7 @@ pub fn prepare_platformer_content_for_app(
             prepared_cast,
             authored_sheets,
             boss_catalog,
+            held_items,
             developer_construction,
             extension_modules,
             sprite_content: Some(ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).mechanics_digest().to_owned()),
@@ -1051,6 +1064,7 @@ pub fn install_direct_session_root(
         construction_schemas: world.get_resource::<ambition_platformer2d_shared_tangle::construction::ConstructionSchemaCatalog>()
             .cloned().unwrap_or_default(),
         sprite_content: world.resource::<ambition_sprite_sheet::SpriteContent>().clone(),
+        held_items: ambition_characters::held_items::held_items(world).clone(),
         sheets: world
             .get_resource::<ambition_sprite_sheet::character::sheets::AuthoredSheets>()
             .cloned()
@@ -1197,6 +1211,16 @@ pub(crate) fn candidate_bosses_for(
         Some(Some(candidate)) => Some(candidate.clone()),
         Some(None) | None => active.cloned(),
     }
+}
+
+/// The held items this transaction publishes, or the App's when it publishes
+/// none: the same rule as [`candidate_cast_for`].
+pub(crate) fn candidate_held_items_for<'a>(
+    active: &'a ambition_characters::held_items::HeldItemCatalog,
+    pending: Option<&'a ambition_platformer2d_runtime::PendingGenerationInputs>,
+    load_id: &str,
+) -> &'a ambition_characters::held_items::HeldItemCatalog {
+    pending.and_then(|claim| claim.held_items_for(load_id)).unwrap_or(active)
 }
 
 /// The audio catalog registry `load_id`'s transaction publishes, or the App's
@@ -1416,6 +1440,9 @@ pub struct MechanicalRegistries {
     /// developer tools, which is what an unset environment variable has always
     /// meant and is a real state rather than a missing value.
     pub developer_construction: Option<String>,
+    /// What each held item does. Two Apps whose swords differ are not the same
+    /// content.
+    pub held_items: Option<String>,
     /// ⛔ **THE PROCEDURAL MODULES THE SESSION RUNS** (D6): the declared
     /// extension modules, with each loaded module's byte digest —
     /// `ExtensionGeneration`. Two Apps with a different `.wasm` file run
@@ -1653,6 +1680,7 @@ pub fn prepare_platformer_content(
         prepared_cast,
         authored_sheets,
         boss_catalog,
+        held_items,
         developer_construction,
         extension_modules,
         sprite_content,
@@ -1668,6 +1696,7 @@ pub fn prepare_platformer_content(
         ("characters.definitions", prepared_cast),
         ("characters.authored-sheets", authored_sheets),
         ("boss.catalog", boss_catalog),
+        ("items.held", held_items),
         // ⛔ THE IMMUTABLE DEVELOPER KNOBS THAT CHANGE THE CONSTRUCTED ROSTER.
         // See `MechanicalRegistries::developer_construction`.
         ("construction.developer", developer_construction),
@@ -2711,6 +2740,7 @@ fn session_contents_services(
         &mechanical.sprite_content,
         characters,
         &mechanical.sheets,
+        &mechanical.held_items,
     )
     .with_forced_brains(&mechanical.forced_brains);
     if let Some(prepared) = cast.cast() {
@@ -3074,6 +3104,7 @@ mod mechanical_registries_reach_the_identity {
             catalog: None,
             audio: None,
             adaptive_cues: None,
+            held_items: None,
         };
 
         // ⛔ THE ASSERTION THE ARM IS FOR.
@@ -3156,6 +3187,7 @@ mod mechanical_registries_reach_the_identity {
             catalog: None,
             audio: Some(candidate.clone()),
             adaptive_cues: None,
+            held_items: None,
         };
         assert!(
             candidate_audio_for(&live, Some(&mine), "shell.game.7")

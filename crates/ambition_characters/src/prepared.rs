@@ -446,6 +446,7 @@ pub struct AdmissionRefusal {
 pub fn admission_refusals(
     installed: &ambition_entity_catalog::TechniqueSupport,
     prepared: &PreparedCharacterRegistry,
+    held_items: &crate::held_items::HeldItemCatalog,
 ) -> Vec<AdmissionRefusal> {
     let mut refusals: Vec<AdmissionRefusal> = Vec::new();
     for (id, definition) in prepared.iter() {
@@ -495,12 +496,10 @@ pub fn admission_refusals(
                 let Some(offer) = installed.offer(&effect.key) else {
                     continue;
                 };
-                // ⭐ HELD ITEMS, checked against the registry that answers them
-                // at runtime — `held_item_by_id` is in THIS crate, so the id an
-                // author wrote is resolvable at preparation exactly as it is at
-                // fire time.
+                // The held items the effect names, against the catalog that
+                // answers them when the move fires.
                 for named in offer.references.held_items(effect) {
-                    if crate::brain::action_set::held_item_by_id(&named).is_none() {
+                    if held_items.get(&named).is_none() {
                         refusals.push(AdmissionRefusal {
                             character: id.to_string(),
                             detail: format!(
@@ -563,6 +562,9 @@ pub fn admission_refusals(
 #[derive(bevy::prelude::Resource, Default)]
 pub struct StagedCastRevision {
     by_id: BTreeMap<ambition_entity_catalog::CharacterId, StagedCharacter>,
+    /// The held items of the generation this cast belongs to, when it changes
+    /// them: a move can name an item that the same edit adds. `None`: the App's.
+    pub held_items: Option<crate::held_items::HeldItemCatalog>,
 }
 
 // ⚠ `cfg(test)` ALONE, unlike every other `test-support` item in this file.
@@ -728,7 +730,7 @@ pub fn take_admitted_revision(
     let admission = admit_staged_revision(world, support);
     if !matches!(admission, RevisionAdmission::NothingStaged) {
         if let Some(mut revision) = world.get_resource_mut::<StagedCastRevision>() {
-            revision.by_id.clear();
+            *revision = StagedCastRevision::default();
         }
     }
     admission
@@ -916,7 +918,10 @@ pub fn admit_staged_revision(
         }
     }
 
-    let authorities = CastAuthorities::from_world(world);
+    let mut authorities = CastAuthorities::from_world(world);
+    if let Some(held_items) = world.get_resource::<StagedCastRevision>().and_then(|revision| revision.held_items.as_ref()) {
+        authorities.held_items = held_items.clone();
+    }
 
     // The candidate: the live cast with the edits folded over it. Built as a
     // separate value so a refusal cannot have touched the published one.
@@ -928,7 +933,7 @@ pub fn admit_staged_revision(
     // ⚠ ADMITTED AGAINST THE WHOLE CANDIDATE, not against the edit alone: a
     // summon in an edited move may name a character the edit did not touch, and
     // an edit may REMOVE the definition some untouched move was naming.
-    let mut refusals = admission_refusals(support, &candidate);
+    let mut refusals = admission_refusals(support, &candidate, &authorities.held_items);
     refusals.extend(worn_ids_dropped_by(world, &candidate));
     if !refusals.is_empty() {
         return RevisionAdmission::Refused { refusals, previous };
@@ -996,6 +1001,7 @@ pub fn admit_revision_with_catalog(
         catalog: Some(assembled.catalog.clone()),
         profiles: Some(assembled.brain_profiles.clone()),
         declarations: Some(assembled.declarations.clone()),
+        held_items: revision.held_items.as_ref().unwrap_or(crate::held_items::held_items(world)).clone(),
     };
     let mut authored = overrides.by_id.clone();
     for character in &staged {
@@ -1011,7 +1017,7 @@ pub fn admit_revision_with_catalog(
         &authorities,
         previous,
     );
-    let mut refusals = admission_refusals(support, &candidate);
+    let mut refusals = admission_refusals(support, &candidate, &authorities.held_items);
     refusals.extend(worn_ids_dropped_by(world, &candidate));
     if !refusals.is_empty() {
         return RevisionAdmission::Refused { refusals, previous };
@@ -1033,7 +1039,7 @@ pub fn take_admitted_revision_with_catalog(
     let admission = admit_staged_revision_with_catalog(world, support, catalog);
     if !matches!(admission, RevisionAdmission::NothingStaged) {
         if let Some(mut revision) = world.get_resource_mut::<StagedCastRevision>() {
-            revision.by_id.clear();
+            *revision = StagedCastRevision::default();
         }
     }
     admission
@@ -2026,6 +2032,7 @@ pub(crate) struct CastAuthorities {
     /// The POLICY authority, published beside the catalog.
     profiles: Option<crate::actor::character_catalog::BrainProfileRegistry>,
     declarations: Option<crate::actor::character_catalog::ProviderDeclarations>,
+    held_items: crate::held_items::HeldItemCatalog,
 }
 
 impl CastAuthorities {
@@ -2035,6 +2042,7 @@ impl CastAuthorities {
             catalog: world.get_resource::<cc::CharacterCatalog>().cloned(),
             profiles: world.get_resource::<cc::BrainProfileRegistry>().cloned(),
             declarations: world.get_resource::<cc::ProviderDeclarations>().cloned(),
+            held_items: crate::held_items::held_items(world).clone(),
         }
     }
 }
@@ -2683,6 +2691,7 @@ pub fn prepare_and_finalize_against_for_test(
         catalog: catalog.cloned(),
         profiles,
         declarations: None,
+        held_items: Default::default(),
     };
     FinalizedCharacter {
         prepared: finalize_character(prepared, &authorities),
@@ -2718,6 +2727,7 @@ pub fn prepare_cast_for_test(
         catalog: Some(catalog.clone()),
         profiles: Some(profiles),
         declarations: None,
+        held_items: Default::default(),
     };
     finalize_cast(
         cast,
@@ -3733,7 +3743,7 @@ pub(crate) fn admit_and_finalize_cast(
         // staged after its rider, and it may name one this round is about to
         // withhold.
         let candidate = finalize_cast(kept.iter().cloned(), authorities, previous);
-        let round = admission_refusals(support, &candidate);
+        let round = admission_refusals(support, &candidate, &authorities.held_items);
         if round.is_empty() {
             return AdmittedCast {
                 registry: candidate,

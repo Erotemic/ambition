@@ -41,7 +41,7 @@ fn layer(rows: &[&str]) -> LdtkLayerInstance {
         grid_size: 16,
         entity_instances: Vec::new(),
         int_grid_csv: csv,
-        grid_tiles: Vec::new(),
+        ..Default::default()
     }
 }
 

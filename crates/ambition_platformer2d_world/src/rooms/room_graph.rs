@@ -65,6 +65,10 @@ pub struct RoomSpec {
     /// Authored cutscene trigger volumes in this room.
     #[serde(default)]
     pub cutscene_triggers: Vec<crate::rooms::CutsceneTriggerSpec>,
+    /// The tiles that the map paints. Render-only, and not serialized: see
+    /// [`RoomPaint`](crate::rooms::RoomPaint).
+    #[serde(skip)]
+    pub paint: crate::rooms::RoomPaint,
 }
 
 impl RoomSpec {
@@ -108,6 +112,7 @@ impl RoomSpec {
             lock_walls: Vec::new(),
             switch_commands: Vec::new(),
             cutscene_triggers: Vec::new(),
+            paint: Default::default(),
         }
     }
 

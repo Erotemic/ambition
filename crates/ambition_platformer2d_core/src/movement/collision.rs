@@ -104,6 +104,12 @@ pub(super) fn sweep_player_axis_clusters(
     carrier: Option<u64>,
 ) -> Option<AxisConstraintConflict> {
     let delta = axis_vec(axis, delta_along);
+    if refusal.is_none() && moves_in_the_open(world, kinematics, delta, *admission) {
+        if delta_along != 0.0 {
+            kinematics.pos += delta;
+        }
+        return None;
+    }
     let policy = BodyCollisionPolicy {
         body_mode,
         env_contact,
@@ -270,6 +276,40 @@ pub(super) fn sweep_player_axis_clusters(
     }
     resolve_material_axis_repair(world, kinematics, ground, wall, policy, axis,
         prev_feet_coord, drop_through, gravity_dir, contacts, *admission, refusal, RepairStage::AfterSweep)
+}
+
+/// Whether nothing of the room is near the path of a body that moves by
+/// `delta`: the sweep and its repairs would meet nothing. `false` where they
+/// would have more to say than that: a portal, a scaled or a paired body, or
+/// numbers near the limits of the chart.
+fn moves_in_the_open(
+    world: &World,
+    kinematics: &crate::BodyKinematics,
+    delta: Vec2,
+    admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+) -> bool {
+    /// Farther than each contact band reaches past the material.
+    const CLEARANCE: Vec2 = Vec2::splat(4.0);
+    /// The chart resolves a feature of one pixel well inside this.
+    const FAR: f32 = 65_536.0;
+    let plain = admission.is_none_or(|admission| admission.links.is_empty() && admission.budget.max_pieces > 0)
+        && kinematics.material.is_unit_scale()
+        && matches!(kinematics.material.profile(), crate::frame::EnvironmentalProfile::Rectangle)
+        && kinematics.canonical_size.is_finite()
+        && kinematics.canonical_size.min_element() >= 1.0;
+    if !plain {
+        return false;
+    }
+    let body = kinematics.aabb();
+    let path = Aabb {
+        min: body.min.min(body.min + delta) - CLEARANCE,
+        max: body.max.max(body.max + delta) + CLEARANCE,
+    };
+    // A number that is not finite fails here as well.
+    path.min.min_element() > -FAR && path.max.max_element() < FAR
+        && path.min.is_finite() && path.max.is_finite()
+        && !world.blocks.any_swept_near(path)
+        && !world.chains.any_swept_near(path)
 }
 
 /// At an approaching rim contact, make the smallest clear move along the opening.

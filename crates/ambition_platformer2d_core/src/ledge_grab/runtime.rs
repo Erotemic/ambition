@@ -1034,6 +1034,11 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     if deliberate_descent(axis_state, input, rules) || input.ledge_catch == super::LedgeCatchGate::Refuse {
         return false;
     }
+    let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
+    // In the open air there is no lip, and no support to land on.
+    if !anything_in_reach(world, clusters.kinematics, swept_from, reach) {
+        return false;
+    }
     // A move's snap window: a lip in reach catches at any speed, input or none.
     let snap = input.ledge_catch == super::LedgeCatchGate::Snap;
     // A body whose feet are in resting contact with a support is walking or
@@ -1052,7 +1057,6 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         )
         .is_some()
     };
-    let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
     let mut contact: Option<LedgeContact> = None;
     let requested =
         requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input, rules.grab_intent_deadzone);
@@ -1296,6 +1300,17 @@ fn vault_in_reach(
         return VaultRead::None;
     }
     VaultRead::Go(lip)
+}
+
+/// Whether any geometry is where a ledge probe of this tick could look: a
+/// superset of every probe's region.
+fn anything_in_reach(world: &World, body: &crate::BodyKinematics, swept_from: Option<Vec2>, reach: LedgeReach) -> bool {
+    let from = swept_from.unwrap_or(body.pos);
+    let around = Vec2::splat(
+        2.0 * body.size().max_element() + reach.up + reach.down + reach.horizontal + reach.roll_overshoot + 16.0,
+    );
+    let area = crate::Aabb { min: body.pos.min(from) - around, max: body.pos.max(from) + around };
+    world.blocks.any_swept_near(area) || world.chains.any_swept_near(area)
 }
 
 /// A body that rises at `rise` goes `height` higher on its own.

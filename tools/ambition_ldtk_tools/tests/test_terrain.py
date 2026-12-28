@@ -92,6 +92,8 @@ def test_the_layers_paint_their_cells_and_draw_them(tmp_path):
     assert instances == order, "instances follow the defs' order"
     terrain.ensure_painted_layers(project, tmp_path / "room.ldtk")
     assert len(project["defs"]["layers"]) == 4, "idempotent"
+    tags = {layer["identifier"]: layer.get("uiFilterTags") for layer in project["defs"]["layers"]}
+    assert tags["Terrain"] == tags["Track"] == ["editor"], "the game does not draw the palette"
 
     terrain.paint(project, "room", "Terrain", {(0, 3): 1, (1, 3): 1, (2, 2): 2})
     instance = next(

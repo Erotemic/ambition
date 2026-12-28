@@ -460,17 +460,29 @@ impl<T: Spatial> Layered<T> {
         });
     }
 
-    /// Visible base entries with bounds that touch `region`.
-    fn base_near(&self, region: Aabb, swept: bool) -> impl Iterator<Item = u32> + '_ {
-        self.note_region_read(region);
-        let cache = &self.base.grids[usize::from(swept)];
-        let index = cache.get_or_init(|| {
+    fn base_index(&self, swept: bool) -> &BoundIndex {
+        self.base.grids[usize::from(swept)].get_or_init(|| {
             let bounds: Vec<_> = self.base.items.iter()
                 .map(|item| if swept { item.swept_bounds() } else { item.spatial_bounds() })
                 .collect();
             let grid = RangeGrid::build(bounds.iter().copied());
             BoundIndex { bounds, grid }
-        });
+        })
+    }
+
+    /// Whether [`Self::swept_near`] has an entry. It makes no list.
+    pub fn any_swept_near(&self, region: Aabb) -> bool {
+        self.note_region_read(region);
+        let index = self.base_index(true);
+        let hidden = self.hidden();
+        index.grid.any_near(region, |i| touches(index.bounds[i as usize], region) && hidden.binary_search(&i).is_err())
+            || self.additions_near(region, true).next().is_some()
+    }
+
+    /// Visible base entries with bounds that touch `region`.
+    fn base_near(&self, region: Aabb, swept: bool) -> impl Iterator<Item = u32> + '_ {
+        self.note_region_read(region);
+        let index = self.base_index(swept);
         let hidden = self.hidden();
         index.grid.near(region)
             .filter(move |i| hidden.binary_search(i).is_err() && touches(index.bounds[*i as usize], region))

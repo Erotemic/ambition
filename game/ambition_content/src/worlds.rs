@@ -569,6 +569,7 @@ mod tests {
             .expect("the shipped worlds compose");
         let mut owners: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for room in set.rooms().iter() {
+            assert!(room.paint.layers.is_empty(), "`{}` is painted, and no room of Ambition is", room.id);
             let ids = room
                 .placements
                 .iter()

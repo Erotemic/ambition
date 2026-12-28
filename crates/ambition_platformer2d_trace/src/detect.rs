@@ -282,7 +282,10 @@ pub fn build_frame(
     }
 }
 
-/// Snapshot all active moving platforms into trace shapes.
+/// How far from the player a frame records moving platforms (px).
+const PLATFORM_REACH: f32 = 2_048.0;
+
+/// Snapshot the moving platforms near the player into trace shapes.
 fn build_moving_platform_states(
     clusters: &ae::BodyClustersMut<'_>,
     moving_platforms: &[ambition_platformer2d_world::platforms::MovingPlatformState],
@@ -300,6 +303,7 @@ fn build_moving_platform_states(
     };
     moving_platforms
         .iter()
+        .filter(|p| ((p.pos - player_pos).abs() - p.size * 0.5).max_element() <= PLATFORM_REACH)
         .map(|p| {
             let aabb = p.aabb();
             let player_distance = (player_pos - p.pos).length();

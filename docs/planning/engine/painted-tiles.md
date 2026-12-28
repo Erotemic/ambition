@@ -82,8 +82,8 @@ it. In a room of several levels the game uses the middle of the room, and the ed
 ## What is left
 
 1. **The starter project** ([public entry point](public-entry-point.md), step 11): make `examples/starter/worlds/cave.ldtk` with `world starter`, open it in LDtk 1.5.3,
-   paint, save, and see that the game shows the same. Our maps pass the official schema; no person opened one of these in the editor yet.
-2. One painted room in `fixtures/external_consumer`.
+   paint, save, and see that the game shows the same. Our maps pass the official schema; no person opened one of these in the editor yet. `fixtures/external_consumer/assets/worlds/cave.ldtk`
+   is a map of this type in a game of another repository, with a test.
 
 ## Left out
 

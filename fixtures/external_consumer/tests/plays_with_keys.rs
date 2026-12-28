@@ -99,6 +99,37 @@ fn the_player_walks_through_the_door_and_back() {
     walk_to(KeyCode::ArrowRight, outlander::OUTLANDER_ROOM_ID);
 }
 
+/// The cave is a map file, two doors to the west. Its floor holds the player,
+/// and it is drawn with the tiles that the map names.
+#[test]
+fn the_player_walks_into_the_painted_cave() {
+    use ambition_platformer2d::render::rendering::painted_tiles::PaintedMesh;
+    use ambition_platformer2d::world::rooms::sole_live_room_spec;
+
+    let mut app = outlander::stepped_windowed_app();
+    outlander::activate_outlander(&mut app).expect("the session starts");
+    app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::ArrowLeft);
+    let arrived = (0..1200).any(|_| {
+        app.update();
+        sole_live_room_spec(app.world()).is_some_and(|spec| spec.id == outlander::OUTLANDER_CAVE_ID)
+    });
+    assert!(arrived, "the doors to the west lead to the cave");
+    for _ in 0..60 {
+        app.update();
+    }
+    let feet = {
+        let kin = app.world_mut().query_filtered::<&BodyKinematics, With<PrimaryPlayer>>().single(app.world()).expect("one player");
+        kin.pos.y + kin.half_extent().y
+    };
+    assert!((feet - 496.0).abs() < 2.0, "the player stands on the drawn floor, not at {feet}");
+    let painted = (0..600).any(|_| {
+        app.update();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        app.world_mut().query_filtered::<(), With<PaintedMesh>>().iter(app.world()).count() > 0
+    });
+    assert!(painted, "the ground of the map is drawn from its tiles");
+}
+
 /// Outlander declares no HUD, so the window shows the standard health bar. It
 /// has no coins, so no count of them.
 #[test]

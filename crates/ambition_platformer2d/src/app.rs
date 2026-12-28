@@ -349,6 +349,8 @@ struct ExperienceDraft {
     links: Vec<RoomLink>,
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
     worlds: Vec<crate::content::PackText>,
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    object_templates: Option<crate::content::PackText>,
     hud: Option<crate::platformer::gameplay_presentation::HudDeclaration>,
     declared_silence: bool,
     sounds: Option<crate::audio::spec::SfxRegistry>,
@@ -443,6 +445,8 @@ impl ModuleDraft {
             links: Vec::new(),
             #[cfg(all(feature = "ldtk", feature = "content_pack"))]
             worlds: Vec::new(),
+            #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+            object_templates: None,
             hud: None,
             declared_silence: false,
             sounds: None,
@@ -539,6 +543,18 @@ impl ModuleDraft {
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
     pub fn world(&mut self, map: crate::content::PackText) -> &mut Self {
         self.on_current("world", move |e| e.worlds.push(map))
+    }
+
+    /// The file of the groups that an `Object` in the maps of [`Self::world`]
+    /// places ([`crate::world::object_templates`]). A template with a script
+    /// needs a content pack, as its script does.
+    ///
+    /// ```ignore
+    /// module.object_templates(ambition_platformer2d::content_text!("assets/worlds/object_templates.ron"));
+    /// ```
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    pub fn object_templates(&mut self, templates: crate::content::PackText) -> &mut Self {
+        self.on_current("object_templates", move |e| e.object_templates = Some(templates))
     }
 
     /// The doors between the rooms: [`RoomLink::both_ways`] and
@@ -1724,9 +1740,18 @@ fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Ve
     #[allow(unused_mut)]
     let (mut rooms, mut links) = (experience.rooms.clone(), experience.links.clone());
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    let templates = match &experience.object_templates {
+        None => Default::default(),
+        Some(file) => file
+            .text()
+            .map_err(|problem| vec![problem])
+            .and_then(|text| crate::world::object_templates::ObjectTemplates::from_ron(&text))
+            .map_err(|problems| problems.into_iter().map(|problem| format!("`{id}`: {}: {problem}", file.file)).collect::<Vec<_>>())?,
+    };
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
     for map in &experience.worlds {
         let assets = experience.game.as_ref().and_then(|game| game.assets.as_deref());
-        let (map_rooms, map_links) = rooms_of_map(map, assets)
+        let (map_rooms, map_links) = rooms_of_map(map, assets, &templates)
             .map_err(|problems| problems.into_iter().map(|problem| format!("`{id}`: {problem}")).collect::<Vec<_>>())?;
         rooms.extend(map_rooms);
         links.extend(map_links);
@@ -1763,7 +1788,11 @@ fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Ve
 /// The rooms and the doors of one map file. `assets` is the folder that
 /// `game://` reads.
 #[cfg(all(feature = "ldtk", feature = "content_pack"))]
-fn rooms_of_map(map: &crate::content::PackText, assets: Option<&str>) -> Result<(Vec<RoomSpec>, Vec<RoomLink>), Vec<String>> {
+fn rooms_of_map(
+    map: &crate::content::PackText,
+    assets: Option<&str>,
+    templates: &crate::world::object_templates::ObjectTemplates,
+) -> Result<(Vec<RoomSpec>, Vec<RoomLink>), Vec<String>> {
     use crate::ldtk_map::{LdtkProject, LdtkVocabulary};
     let file = std::path::Path::new(map.file);
     let named = |problem: String| format!("{}: {problem}", map.file);
@@ -1773,6 +1802,7 @@ fn rooms_of_map(map: &crate::content::PackText, assets: Option<&str>) -> Result<
     if let Some(folder) = below_assets.and_then(std::path::Path::to_str) {
         project = project.in_folder(&format!("game://{}/", folder.replace('\\', "/")));
     }
+    project.place_objects(templates);
     project
         .to_room_parts(&Default::default(), &LdtkVocabulary::engine())
         .map_err(|problems| problems.into_iter().map(named).collect())
@@ -2151,13 +2181,24 @@ mod tests {
                     {{"__identifier": "PlayerStart", "iid": "{id}_start", "px": [160, 200], "width": 16, "height": 16, "fieldInstances": []}}]}}]}}"#
         );
         let map = format!(r#"{{"jsonVersion": "1.5.3", "levels": [{}, {}]}}"#, level("cave", 0), level("exit", 640));
+        // The cave has one object of a template.
+        let map = map.replacen(
+            r#""entityInstances": ["#,
+            r#""entityInstances": [{"__identifier": "Object", "iid": "o", "px": [32, 200], "width": 32, "height": 32,
+                "fieldInstances": [{"__identifier": "id", "__value": "crates"}, {"__identifier": "template", "__value": "shelf"}]},"#,
+            1,
+        );
         struct Cave(String);
         impl GameModule for Cave {
             fn define(&self, module: &mut ModuleDraft) {
                 let map: &'static str = self.0.clone().leak();
                 module
                     .game(GameDescription::new("coin_cave", "").start("exit", "hero"))
-                    .world(PackText { file: "/game/assets/worlds/cave.ldtk", embedded: Some(map) });
+                    .world(PackText { file: "/game/assets/worlds/cave.ldtk", embedded: Some(map) })
+                    .object_templates(PackText {
+                        file: "/game/assets/worlds/object_templates.ron",
+                        embedded: Some(r#"{"shelf": (size: (32, 32), parts: {"top": (noun: "Solid", at: (0, 0), size: (32, 8))})}"#),
+                    });
             }
         }
         let rooms = |cave: Cave| {
@@ -2168,6 +2209,8 @@ mod tests {
         let set = rooms(Cave(map)).expect("the map is a world").expect("a game has rooms");
         assert_eq!(set.activation_spec().id, "exit");
         assert_eq!(set.rooms().len(), 2);
+        let cave = set.rooms().iter().find(|room| room.id == "cave").expect("the cave");
+        assert!(cave.world.blocks.iter().any(|block| block.aabb.max.y - block.aabb.min.y == 8.0), "the shelf of the object stands in the cave");
         let broken = rooms(Cave("{".into())).expect_err("a broken map").join("\n");
         assert!(broken.contains("cave.ldtk"), "{broken}");
     }

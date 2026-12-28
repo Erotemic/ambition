@@ -30,7 +30,8 @@ There is no tree of objects at run time: a part knows its object by its id.
 
 ## What is left
 
-1. **A game that states its map with `ModuleDraft::world`** has no road for its templates yet, so an `Object` in that map is refused with a message.
+1. **`create_object` in a game with no content pack.** Its maps place templates (`ModuleDraft::object_templates`), but the port reads the templates from the
+   `WorldManifest`, which such a game does not have. The port then refuses, with a message.
 2. **A tick for an object.** The room script of `switch_lab` still finds the lever, to wake it twice a second: a press whose notification was lost is then paid. A trigger that
    an object's own script can have each tick (or each half second) deletes that code. It is a port, so it belongs to [script ports](script-ports.md).
 

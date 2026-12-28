@@ -118,11 +118,10 @@ def test_a_landing_pad_that_names_no_target_validates():
     )
 
 
-def test_a_landing_pad_nothing_arrives_through_is_still_refused():
-    errors, _warnings = _write_and_validate(_one_way_project(pad_is_targeted=False))
-    assert any(
-        "nothing arrives through it" in e for e in errors
-    ), f"a dead zone must still be an error, got {errors!r}"
+def test_a_landing_pad_nothing_arrives_through_is_named():
+    """A warning, because a game can join the zone in its code."""
+    _errors, warnings = _write_and_validate(_one_way_project(pad_is_targeted=False))
+    assert any("nothing arrives through it" in e for e in warnings), warnings
 
 
 def test_half_a_target_is_refused():
@@ -141,7 +140,7 @@ def test_half_a_target_is_refused():
 
 if __name__ == "__main__":
     test_a_landing_pad_that_names_no_target_validates()
-    test_a_landing_pad_nothing_arrives_through_is_still_refused()
+    test_a_landing_pad_nothing_arrives_through_is_named()
     test_half_a_target_is_refused()
     print("LoadingZone landing-pad tests: PASS")
 

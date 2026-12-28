@@ -32,6 +32,8 @@ pub const OUTLANDER_EXPERIENCE: &str = "outlander";
 pub const OUTLANDER_CHARACTER_ID: &str = "outlander_wanderer";
 pub const OUTLANDER_ROOM_ID: &str = "outlander_ridge";
 pub const OUTLANDER_HOLLOW_ID: &str = "outlander_hollow";
+/// The room that is drawn in LDtk, `assets/worlds/cave.ldtk`.
+pub const OUTLANDER_CAVE_ID: &str = "outlander_cave";
 pub const OUTLANDER_ENEMY_BRAIN_KEY: &str = "outlander_sentry";
 pub const OUTLANDER_SENTRY_CHARACTER_ID: &str = "outlander_sentry";
 pub const OUTLANDER_SENTRY_ID: &str = "outlander_sentry_0";
@@ -139,7 +141,8 @@ pub fn outlander_room() -> RoomSpec {
     room
 }
 
-/// The room to the west of the ridge: a floor, and the door back.
+/// The room to the west of the ridge: a floor, the door back, and the door to
+/// the cave.
 pub fn outlander_hollow() -> RoomSpec {
     let size = Vec2::new(960.0, 540.0);
     let floor_top = 492.0;
@@ -152,6 +155,7 @@ pub fn outlander_hollow() -> RoomSpec {
     let mut room = RoomSpec::new(OUTLANDER_HOLLOW_ID, world);
     room.metadata.mode = Some(OUTLANDER_EXPERIENCE.to_owned());
     room.loading_zones.push(edge_door("east", Vec2::new(size.x - 24.0, floor_top - 120.0)));
+    room.loading_zones.push(edge_door("west", Vec2::new(0.0, floor_top - 120.0)));
     room
 }
 
@@ -516,7 +520,11 @@ impl ambition_platformer2d::app::GameModule for OutlanderModule {
                     .assets(outlander_asset_root()),
             )
             .rooms([outlander_room(), outlander_hollow()])
-            .links([RoomLink::both_ways((OUTLANDER_ROOM_ID, "west"), (OUTLANDER_HOLLOW_ID, "east"))])
+            .world(ambition_platformer2d::content_text!("assets/worlds/cave.ldtk"))
+            .links([
+                RoomLink::both_ways((OUTLANDER_ROOM_ID, "west"), (OUTLANDER_HOLLOW_ID, "east")),
+                RoomLink::both_ways((OUTLANDER_HOLLOW_ID, "west"), (OUTLANDER_CAVE_ID, "east")),
+            ])
             // One sound of its own. In a window `StandardGame` gives the
             // others, and a tune.
             .sounds(outlander_sounds())

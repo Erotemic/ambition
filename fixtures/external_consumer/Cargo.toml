@@ -68,6 +68,9 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-f
     # Rollback is now an explicit backend capability rather than an unconditional
     # cost of naming the facade, so this consumer must ask for what it uses.
     "rollback",
+    # One of its rooms is a map file that is drawn in LDtk.
+    "ldtk",
+    "content_pack",
 ] }
 bevy = { version = "0.19.1", default-features = false }
 # The keys, the pad and the settings pages that Outlander does not state.

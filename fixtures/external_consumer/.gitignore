@@ -6,6 +6,7 @@ Cargo.lock
 # assets — and generating it is what makes "a consumer owns its art" a fact the
 # fixture can exercise instead of a claim about plumbing.
 /assets/sprites/outlander_spritesheet.png
+/assets/worlds/cave_tiles.png
 
 # The release artifact, built by scripts/package/package_outlander.py.
 /dist

@@ -92,3 +92,4 @@ it is another thing. The subjects of `object_created` have the names of the part
 
 A game that reads its map from a text and has no pack states the templates itself:
 `LdtkProject::from_json_str(MAP)?.with_objects(&ObjectTemplates::from_ron(TEMPLATES)?)`.
+A game of `ModuleDraft::world(..)` states the file: `module.object_templates(content_text!("assets/worlds/object_templates.ron"))`.

@@ -235,6 +235,16 @@
     "frontier_loco_contrary_mary": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76),
         engine: Some((chimney_px: (458.0, 300.0), headlight_px: Some((581.0, 383.0)), faces_right: true, beat_px: 75.0,
             beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake"))),
+    // The three that pull the same trains west (`rail_line.LOCO_WEST`), in a mirror.
+    "frontier_loco_miss_muffler": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76), mirrored: true,
+        engine: Some((chimney_px: (458.0, 287.0), headlight_px: Some((581.0, 383.0)), faces_right: false, beat_px: 75.0,
+            beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake"))),
+    "frontier_loco_georgie_porter": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76), mirrored: true,
+        engine: Some((chimney_px: (458.0, 290.0), headlight_px: Some((581.0, 383.0)), faces_right: false, beat_px: 75.0,
+            beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake"))),
+    "frontier_loco_humpty_dumper": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76), mirrored: true,
+        engine: Some((chimney_px: (458.0, 302.0), headlight_px: Some((581.0, 383.0)), faces_right: false, beat_px: 75.0,
+            beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake"))),
     // Anthony Thracite's freight (`targets/props/frontier_line_freight.py`,
     // `rail_line.FREIGHT_CARS`), which goes round the High Belt.
     "frontier_loco_anthony_thracite": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76),

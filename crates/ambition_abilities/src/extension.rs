@@ -367,12 +367,10 @@ fn wielder_of(
         mana: crate::mana::level(bank).map(|level| level.current),
         names_spawns,
         cooldown_ready: cooldown.is_none_or(|cooldown| cooldown.ready()),
-        swept: matches!(model, Some(ambition_platformer2d_core::movement::MotionModel::AxisSwept(_))),
-        on_rope: matches!(
-            model,
-            Some(ambition_platformer2d_core::movement::MotionModel::AxisSwept(axis))
-                if axis.state.wire.is_some_and(|wire| wire.held)
-        ),
+        swept: model.is_some_and(|model| model.axis().is_some()),
+        on_rope: model
+            .and_then(|model| model.axis())
+            .is_some_and(|axis| axis.state.wire.is_some_and(|wire| wire.held)),
     }
 }
 
@@ -672,8 +670,8 @@ fn ledge_ahead_of(world: &World, scope: Entity) -> Option<ambition_combat_port::
     let wall_normal_x = -kin.facing.signum();
     let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(scope);
     // The reach of the body's own ledge rules.
-    let reach = match world.get::<ambition_platformer2d_core::movement::MotionModel>(scope) {
-        Some(ambition_platformer2d_core::movement::MotionModel::AxisSwept(axis)) => {
+    let reach = match world.get::<ambition_platformer2d_core::movement::MotionModel>(scope).and_then(|model| model.axis()) {
+        Some(axis) => {
             ambition_platformer2d_core::ledge_grab::LedgeReach::of_rules(axis.params.abilities.ledge, kin.material)
         }
         _ => ambition_platformer2d_core::ledge_grab::LedgeReach::of(kin.material),

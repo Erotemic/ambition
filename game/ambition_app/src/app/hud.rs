@@ -290,8 +290,8 @@ pub(super) fn update_hud(
         })
         .unwrap_or_default();
     // Debug readout of the axis policy's private hang state (dev-tool read).
-    let ledge_line = match hud_model {
-        ae::MotionModel::AxisSwept(axis) => axis
+    let ledge_line = match hud_model.axis() {
+        Some(axis) => axis
             .state
             .ledge_grab
             .as_ref()

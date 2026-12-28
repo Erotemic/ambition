@@ -1715,7 +1715,7 @@ pub fn advance_move_playback(
                     continue;
                 }
                 if let MoveEventKind::ReleaseGrip = &ev.kind {
-                    if let Some(ae::MotionModel::AdhesiveCrawler(crawler)) = motion.as_deref_mut() {
+                    if let Some(crawler) = motion.as_deref_mut().and_then(|motion| motion.crawler_mut()) {
                         crawler.detach();
                     }
                     continue;
@@ -1760,8 +1760,8 @@ pub fn advance_move_playback(
                     // the model, which ends the ride for an off-surface burst
                     // and sets the run for one along the floor. A push, not a
                     // hit; a hit already waiting this tick keeps the slot.
-                    match (motion.as_deref(), flight.as_deref_mut()) {
-                        (Some(ae::MotionModel::SurfaceMomentum(_)), Some(flight)) => {
+                    match (motion.as_deref().and_then(|motion| motion.momentum()), flight.as_deref_mut()) {
+                        (Some(_), Some(flight)) => {
                             if flight.pending_launch_state().is_empty() {
                                 flight.stage_launch(resolved, true, Default::default());
                             }
@@ -3868,7 +3868,7 @@ pub fn trigger_moveset_moves(
         let ceiling_grip = motion_models.get(entity).is_ok_and(|model| {
             model.grips_ceiling(kin.material, body_frame.down)
         });
-        let overhead_anchor_distance = if matches!(motion_models.get(entity), Ok(ae::MotionModel::AxisSwept(_))) {
+        let overhead_anchor_distance = if motion_models.get(entity).is_ok_and(|model| model.axis().is_some()) {
             moveset.overhead_anchor_distance(
                 collision.room(in_rooms.get(entity).ok()), entity, kin.pos, body_frame.down,
             )

@@ -147,7 +147,7 @@ pub fn project_body_abilities(
             }
         }
         if !desired.blink {
-            if let MotionModel::AxisSwept(axis) = &mut *model {
+            if let Some(axis) = model.axis_mut() {
                 axis.state.blink = None;
             }
         }

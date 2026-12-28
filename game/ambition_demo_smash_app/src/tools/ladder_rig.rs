@@ -1671,7 +1671,7 @@ fn place_at(
                 contact.anchor,
                 TransitVelocity::Zero,
             );
-            if let ambition_platformer2d::actor::MotionModel::AxisSwept(axis) = &mut *model {
+            if let Some(axis) = model.axis_mut() {
                 axis.state.ledge_grab = Some(LedgeGrabState::hanging(contact));
             }
         }

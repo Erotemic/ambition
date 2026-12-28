@@ -394,7 +394,7 @@ impl BodyMotionFacts {
         // is axis-swept state, so the old `else { return default() }` gave a
         // crawler a facts block claiming it was not crawling — which is the exact
         // reason its one consumer went on reading the spawn-time flag instead.
-        if matches!(model, MotionModel::AdhesiveCrawler(_)) {
+        if model.is_crawler() {
             return Self {
                 adhesive_crawling: true,
                 ..Self::default()
@@ -405,7 +405,7 @@ impl BodyMotionFacts {
         // axis body commits at. Without this arm every surface-momentum body
         // (Sanic) published `running: false` at any speed, and the animation
         // ladder drew `walk` at 780 px/s.
-        if let MotionModel::SurfaceMomentum(momentum) = model {
+        if let Some(momentum) = model.momentum() {
             let running = match momentum.state {
                 crate::movement::surface_momentum::SurfaceMotion::Riding { v_t, .. } => {
                     v_t.abs()
@@ -419,7 +419,7 @@ impl BodyMotionFacts {
                 ..Self::default()
             };
         }
-        let MotionModel::AxisSwept(axis) = model else {
+        let Some(axis) = model.axis() else {
             return Self::default();
         };
         let state = &axis.state;
@@ -502,7 +502,7 @@ mod tests {
     #[test]
     fn axis_maneuvers_project_to_semantic_facts() {
         let mut model = MotionModel::axis_swept(AxisSweptParams::default());
-        let MotionModel::AxisSwept(axis) = &mut model else {
+        let Some(axis) = model.axis_mut() else {
             unreachable!();
         };
         axis.state.dash_timer = 0.1;
@@ -531,7 +531,7 @@ mod tests {
         let params = MomentumParams::default();
         let riding_at = |v_t: f32| {
             let mut model = MotionModel::surface_momentum(params);
-            let MotionModel::SurfaceMomentum(momentum) = &mut model else {
+            let Some(momentum) = model.momentum_mut() else {
                 unreachable!();
             };
             momentum.state = SurfaceMotion::Riding {

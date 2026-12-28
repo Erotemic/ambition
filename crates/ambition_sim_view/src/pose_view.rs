@@ -1650,13 +1650,10 @@ pub fn rebuild_launched_bodies_view(
                     vel: kin.vel,
                     size: kin.size(),
                     launch_beat_secs: combat.map_or(0.0, |c| c.recoil_lock_timer),
-                    tumble_speed: match model {
-                        Some(ambition_platformer2d_core::MotionModel::AxisSwept(axis)) => {
-                            axis.params.abilities.tumble_speed
-                        }
-                        // A policy with no floor game has no launch threshold.
-                        _ => 0.0,
-                    },
+                    // A policy with no floor game has no launch threshold.
+                    tumble_speed: model
+                        .and_then(|model| model.axis())
+                        .map_or(0.0, |axis| axis.params.abilities.tumble_speed),
                     room: live.of(entity),
                 })
             }),

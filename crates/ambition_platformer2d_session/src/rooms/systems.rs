@@ -894,7 +894,7 @@ pub fn contribute_loading_zone_walls(
         walls.extend(border_walls(spec.world.size).map(|wall| (room, wall, WallFor::Crawlers, Vec::new())));
     }
     for (entity, kin, model) in &bodies {
-        let clings = matches!(model, Some(ae::MotionModel::AdhesiveCrawler(crawler)) if crawler.state.is_attached());
+        let clings = model.is_some_and(|model| model.crawler_attached());
         let travels = travellers.contains(&entity);
         let Some(room) = rooms.live().of(entity) else { continue };
         let body = kin.aabb();

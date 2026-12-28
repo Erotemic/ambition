@@ -77,7 +77,7 @@ pub fn resolve_ledge_trumps(
         if out_of_play {
             continue;
         }
-        let ae::MotionModel::AxisSwept(axis) = &*model else {
+        let Some(axis) = model.axis() else {
             continue;
         };
         // HANGING, not climbing: a body already pulling itself up has left the
@@ -162,7 +162,7 @@ pub fn resolve_ledge_trumps(
         // the pop below as a world-axis bug and the finding was REFUSED on the
         // reading that its input was world-X too — from the NAME. The name was
         // the stale thing; the consumer was the bug.
-        let outward = if let ae::MotionModel::AxisSwept(axis) = &*model {
+        let outward = if let Some(axis) = model.axis() {
             axis.state
                 .ledge_grab
                 .as_ref()
@@ -189,7 +189,7 @@ pub fn resolve_ledge_trumps(
             // the window goes with the edge. It was bought with airtime this
             // body no longer has, and a falling fighter that kept it would be
             // the safest thing on the stage.
-            if let ae::MotionModel::AxisSwept(axis) = &mut *model {
+            if let Some(axis) = model.axis_mut() {
                 axis.state.ledge_invuln_timer = 0.0;
             }
             // The declared lockout: how long the loser cannot act.

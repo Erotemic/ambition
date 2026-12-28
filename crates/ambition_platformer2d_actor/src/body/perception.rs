@@ -1299,10 +1299,7 @@ pub(crate) fn perception_body_for(
     // the fallback below reads a PRESENT non-axis model (a crawler has no
     // air-dodge window, so "no window open, no endlag" is the honest answer for
     // one) — never a missing component, which the signature now forbids.
-    let axis_motion = match motion_model {
-        ae::MotionModel::AxisSwept(axis) => *axis,
-        _ => ae::AxisSweptMotion::default(),
-    };
+    let axis_motion = motion_model.axis().copied().unwrap_or_default();
     let burst_maneuver = ae::resolve_burst_maneuver(
         body.abilities,
         body.ground,
@@ -1315,10 +1312,7 @@ pub(crate) fn perception_body_for(
         seen: SelfView {
             stop_distance: ground_stop_distance(motion_model, body.kin.vel, gravity_down),
             ground_coast_decel: motion_model.ground_coast_deceleration(),
-            slash_recoil: match motion_model {
-                ae::MotionModel::AxisSwept(axis) => axis.params.abilities.slash_recoil,
-                _ => 0.0,
-            },
+            slash_recoil: motion_model.axis().map_or(0.0, |axis| axis.params.abilities.slash_recoil),
             pos: body.kin.pos,
             vel: body.kin.vel,
             facing: body.kin.facing,

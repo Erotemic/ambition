@@ -35,7 +35,7 @@ pub use content_schema::{
     ACTION_SET_PRESET_SCHEMA, AXIS_TUNING_PRESET_SCHEMA, BRAIN_PRESET_SCHEMA, CHARACTERS_CAPABILITY,
     CHARACTER_CATALOG_SCHEMA, CHARACTER_CATALOG_VERSION, CHARACTER_SCHEMA, LOCOMOTION_PRESET_SCHEMA,
 };
-pub use entry::{
+pub use entry::{picture_path,
     InTalk, InWater,
     ActionSetPreset, AxisTuningSpec, BarkSituation, BodyInsets, PetAffectionEffect, PettingSpec, BrainPreset, CharacterBarks, CharacterCues, CharacterBodyKind,
     CastImportance, CharacterCast, CharacterCatalogData, CharacterCatalogEntry, CharacterPortraitRef, ColorShiftSpec,

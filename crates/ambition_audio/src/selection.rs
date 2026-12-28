@@ -798,7 +798,8 @@ mod tests {
         SfxSpec {
             cue: Some(cue),
             id: None,
-            waveform: WaveformSpec::Sine,
+            waveform: Some(WaveformSpec::Sine),
+            sample: None,
             frequency: 440.0,
             frequency_end: 440.0,
             duration: 0.1,

@@ -283,23 +283,19 @@ game and back.
 **Missing art** is not an error: with no producer run, the game shows flat blocks and the placeholder body, and logs one line with the command that makes the art.
 **Test:** none for pictures. Look at one capture of the starter room and put it in the commit's report.
 
-### 7. Sheets and sounds from plain files (M; needs 2)
+### 7. Sheets and sounds from plain files (M)
 
-1. `GridSheet` (serde) in `crates/ambition_sprite_sheet/src/grid.rs`, with `to_record(&self, name) -> Result<SheetRecord, String>`: `row_index = line`, `rects` from the cell, `duration_secs = 1 / fps` and `duration_ms` from it,
-   feet at the middle of the bottom edge, `body_metrics: None`. Optional: `feet: (x, y)`, `faces_left`, `smooth: true`.
-2. Schema `sprite_grids` in `ambition_sprite_sheet::content_schema`, listed in `ambition_engine_schemas`. Install: `AuthoredSheets` gets `insert_record`, and `SpriteContent::set_registered`, as `register_character_sheet_ron` does. Reload: a `Restater`
-   on `sprite_grids`, prepared with the cast. A catalog row names the sheet by its key, `manifest: "hero"`.
-3. **Pixel art is blurred today:** the App uses `ImagePlugin::default()`, which is linear. Load a grid image with a nearest sampler (`load_builder().with_settings(..)`, as `fire_shader.rs` in Mary-O does), unless `smooth`.
-   Trap: Bevy keeps the settings of the **first** load of a path, so all roads to this image must use one helper, `load_grid_image`.
-4. Aseprite JSON, array form (`frames`, `meta.frameTags`): each tag is a row, each frame has its own duration, so `SheetRow` needs the mean until it has a list. State that in the field's comment.
-5. A row name that no animation uses is a **warning** in the content check, with the nearest names. With [clips by name](defaults-and-overrides.md#3-clips-by-name), a row is also a clip, so the text says "only a move or a script can play it".
-6. `SfxSpec`: `waveform: Option<WaveformSpec>`, the numbers `#[serde(default)]`, new `sample: Option<String>`. `SfxSpec::source() -> Result<SfxSource, String>` with `SfxSource::{Wave, Sample}`: exactly one.
-   `ProviderSfxHandleCache::handle_for` gives `asset_server.load("game://" + path)` with the new `SfxSourceKind::Sample`; its fingerprint is the path and the volume. `volume` is then a gain, 1.0 by default.
-   Load all samples of a provider when it becomes active and keep the handles, else the first jump is silent. The decoder has WAV and OGG already.
-7. Delete `from_renderer_output` (`crates/ambition_sfx/src/lib.rs`): it has no caller.
+**Built 2026-12-28.** [Pictures and sounds from plain files](../../sdk/pictures-and-sounds.md) is the guide. `crates/ambition_sprite_sheet/src/grid.rs` has `GridSheet`, the schema `sprite_grids` and the manifest that a grid stands for. A sheet is keyed by
+the path of its picture, and a catalog row names the same path, so no other name joins the two. The picture is loaded with sharp pixels by the one road that loads sheets. `SfxSpec` has `sample` beside `waveform`, exactly one of them; the files of each
+provider load when it registers. `external_consumer` uses both, from files that its `build.rs` writes.
 
-**Test:** in `ambition_sprite_sheet`, a grid of 2 rows gives the right rectangles and times. In `external_consumer`, whose `build.rs` already writes a PNG: write a short WAV there too, state both files, and check the drawn frame and the record of the played sample.
-Then delete `OUTLANDER_SHEET_RON` and its call.
+**Left:**
+
+1. A live reload of `sprite_grids`: a `Restater`, prepared with the cast. Today an edit needs a restart.
+2. Aseprite JSON, array form (`frames`, `meta.frameTags`): each tag is a row, each frame has its own duration, so `SheetRow` needs the mean until it has a list. State that in the field's comment.
+3. A row name that no animation uses is a **warning** in the content check, with the nearest names. With [clips by name](defaults-and-overrides.md#3-clips-by-name), a row is also a clip, so the text says "only a move or a script can play it".
+4. The content check does not look for the files of `sample` and of a grid. The asset server names a missing one when the game runs.
+5. Delete `from_renderer_output` (`crates/ambition_sfx/src/lib.rs`): it has no caller.
 
 ### 8. The developer tools belong to each game (M; needs 4)
 

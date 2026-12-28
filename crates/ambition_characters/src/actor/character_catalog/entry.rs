@@ -707,7 +707,9 @@ pub struct CharacterCatalogEntry {
     /// Sprite-sheet RON manifest path, relative to the sandbox asset
     /// root. Today the manifest carries grid/frame info; future
     /// catalog work moves animation timing here too. The sheet image is
-    /// [`Self::spritesheet`], which this path gives.
+    /// [`Self::spritesheet`], which this path gives. A row with none has the
+    /// sheet of [`super::registry::CharacterCatalogRegistry::set_default_sheet`].
+    #[serde(default)]
     pub manifest: String,
     /// Optional close-up portrait sheet. This presentation asset is
     /// deliberately independent of the gameplay sprite sheet.

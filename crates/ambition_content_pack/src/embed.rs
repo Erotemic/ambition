@@ -275,7 +275,7 @@ impl LibrarySource {
                 }
             }
             let payload =
-                (metadata || library.manifest.embedded.contains(&logical)).then_some(physical);
+                (metadata || is_embedded(&library.manifest.embedded, &logical)).then_some(physical);
             files.push(FileSource {
                 logical,
                 address,
@@ -312,6 +312,11 @@ impl LibrarySource {
         }
         code.push_str("] }");
     }
+}
+
+/// If the list `embedded` of a library names the file, or a folder of it.
+fn is_embedded(embedded: &[String], logical: &str) -> bool {
+    embedded.iter().any(|name| logical.strip_prefix(name.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')))
 }
 
 fn prepare_metadata(

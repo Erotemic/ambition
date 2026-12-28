@@ -5,7 +5,8 @@ Run from any directory:
 
     python scripts/regen/generate_background_assets.py
 
-The script writes PNG layers into the runtime package's `assets/backgrounds` tree.
+The script writes PNG layers into the `backgrounds` folder of the selected
+library (`AMBITION_CONTENT_LIBRARY`; the shared library is the default).
 """
 
 from __future__ import annotations
@@ -22,13 +23,15 @@ def main() -> int:
     root = repo_root()
     tool_root = root / "tools" / "ambition_background_renderer"
     sys.path.insert(0, str(tool_root))
+    sys.path.insert(0, str(root / "scripts"))
 
+    from lib.content_libraries import generated_root
     from ambition_background_renderer.cli import main as renderer_main
 
     return renderer_main(
         [
             "--out",
-            str(root / "game" / "ambition_content_library" / "generated" / "runtime" / "backgrounds"),
+            str(generated_root(root) / "backgrounds"),
             "--profile",
             "all",
         ]

@@ -172,7 +172,7 @@ New file `crates/ambition_platformer2d/src/game.rs`. `#[serde(default, deny_unkn
 pub struct GameDefaults {
     pub controls: Option<BindingDefaults>,
     pub sounds: Option<SfxRegistry>,        // rows for ids that the game does not state
-    pub room_theme: Option<String>,         // for a room that names no `visual_theme`
+    pub room_theme: Option<String>,         // for a room that names no `parallax_theme`
     pub character_sheet: Option<String>,    // for a catalog row with no `manifest`
     pub fonts: Option<UiThemeFont>,         // for a `ui_theme` that leaves `font` out; the type is that page's
     pub plugins: Vec<DefaultPlugin>,        // pause pages: Box<dyn FnOnce(&mut App) + Send + Sync>
@@ -184,10 +184,10 @@ pub struct GameDefaults {
 | Keys, pad, touch | `ambition_input_opinions::defaults()` | the game's `GameControls`; the player's remap wins | `m.controls(..)` |
 | Sounds | `opinions/ambition_standard_game/data/sounds.ron`: about 25 waveform rows (12 cues, `ui.menu.*`, coin, door). **Text, so no binary** | `sfx_registry` | `m.sounds(..)`, `no_audio()` |
 | Music | `standard.tune`: one very simple loop, two voices, 23 s. **A text file of notes**, so no recording and no generator goes with the engine | `music_registry` replaces it whole; `default_music: false` for silence | `m.music(..)`, `no_audio()` |
-| Font | Inter and JetBrains Mono (open licence), fetched by `scripts/regen/grab_font_assets.py`. Absent: Bevy's own font | `ui_theme.font` | – |
+| Font | Inter and JetBrains Mono (open licence), in the library `ambition_starter`. Absent: Bevy's own font | `ui_theme.font` | – |
 | Colours of menus, dialogue, HUD | the theme `engine.night` | `ui_theme` | – |
-| Backdrop and ground | new room theme `starter`: soft hills, earth and grass (step 6) | level field `visual_theme`; `"none"` for flat shapes | `Part::Terrain`, `Part::Backdrop` |
-| Hero | new renderer target `starter_hero`, a plain figure with 12 rows (step 6) | `manifest` or `sprite_grids` | – |
+| Backdrop and ground | room theme `starter`: soft hills, earth and grass | level field `parallax_theme`; `"none"` for flat shapes | `Part::Terrain`, `Part::Backdrop` |
+| Hero | renderer target `starter_hero`, a traveller in a hood, with 12 rows | `manifest` or `sprite_grids` | – |
 | HUD | `engine.hud.basic`: hearts, and coins when there are some | `hud` | `Part::Hud` |
 | Title and launcher | today's title of `ambition_app`: the drifting backdrop of the start room, the game's title, Play / Settings / Exit | `title_look` row | `Part::Title`, `Part::Launcher` |
 | Pause | `ShellPauseMenuPlugin` with the video and rebind pages | more pages with `ShellPausePages::register`; a panel | `Part::Pause` |
@@ -272,17 +272,21 @@ game and back.
 
 ### 6. Neutral art (M; needs 1)
 
-1. A second content library: `opinions/ambition_standard_game/library/` with `library.json`, id `ambition_starter`, in the form of `game/ambition_content_library`. It holds the fonts, the theme `starter`, `starter_hero`, a coin, a door, a chest, a switch and the
-   tileset of [painted tiles](painted-tiles.md), and its own `data/room_themes.json`. `--library` and `AMBITION_CONTENT_LIBRARY` choose the library for the regen scripts. `generate_background_assets.py` has the shared library's path as its default: read the variable there.
-   The theme: one `Skin("starter", ..)` row in `terrain/skins.py` with the materials of `forest` and colours of its own, and four backdrop layers.
-   **Trap: names.** A game can import `ambition_shared` too, and two libraries must not hold one theme, recipe or role id. So do not reuse `forest` or the ids `font.*`. The fonts are named by path in `GameDefaults::fonts` (`content://ambition_starter/fonts/…`). That field waits for fonts in [`ui_theme`](declared-panels-and-looks.md#a-ui_theme) (its step 4); until then a game has Bevy's own font.
-2. New target `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/starter_hero.py`: a plain figure, rows `idle walk run jump fall land_recovery slash hit death crouch ledge_grab wall_grab`. No face or colour of one of our characters.
-3. `StandardGame` selects the library in the App (`content::libraries::import`). Its names are `content://ambition_starter/…`.
-4. `room_theme` and `character_sheet` of `GameDefaults` are applied in the installer: `metadata.visual_theme` when absent, and `manifest` when empty (make it `#[serde(default)]` in `character_catalog/entry.rs`).
+**Built 2026-12-28.** `opinions/ambition_standard_game/library/` is the library `ambition_starter`: 4 MB with its four quality tiers and two fonts. [Its README](../../../opinions/ambition_standard_game/library/README.md) says what is in it, how to make it
+(`./scripts/regen/starter_library.sh`) and how a game replaces each thing. The drawings are the renderer's targets `starter_hero`, `starter_entities` and `starter_tileset`, the scene and the skin `starter`.
 
-**Why a second library:** the package of a one-room game is 5.7 GB today, because it carries `ambition_shared`. This one should be under 40 MB (a guess).
-**Missing art** is not an error: with no producer run, the game shows flat blocks and the placeholder body, and logs one line with the command that makes the art.
-**Test:** none for pictures. Look at one capture of the starter room and put it in the commit's report.
+- `GameDefaults::{library, room_theme, character_sheet}`. The theme goes into the field `parallax_theme` of a room that has none (the engine draws from that field; nothing reads the older `visual_theme`). The theme `none` is flat shapes.
+  The sheet goes to `CharacterCatalogRegistry::set_default_sheet`, so also a character of a pack that is reloaded has it. A row with no `manifest` in a game with no default sheet is refused when the cast is joined.
+- A library can **yield** (`"yields": true` in `library.json`): another library that declares the same role wins. So the starter's coin and fonts have the engine's own role names, and a game can select `ambition_shared` beside it.
+- `content_library.SCENERY_OWNERS` of the renderer says which library publishes the scene and skin `starter`, so Ambition's own library does not have them.
+- The Cargo feature `static_content` puts the library in the program. `package_outlander.py` uses it.
+- `fixtures/external_consumer/src/first_game.rs` is a game that names no theme and no sheet; `outlander_picture OUT.png --first [--title] [--walk=TICKS]` draws it.
+- With no art the game starts: `tests/a_game_with_no_art.rs`.
+
+**Left:**
+
+1. The white text and bar of the HUD are hard to read on a bright sky. They need a plate or an outline: [`hud`](declared-panels-and-looks.md#b-hud).
+2. The rows `slash`, `ledge_grab` and `wall_grab` were seen as pictures, not in play: no game with the standard hero has a sword or a ledge yet.
 
 ### 7. Sheets and sounds from plain files (M; needs 2)
 
@@ -382,7 +386,7 @@ Written before its needs, the page would teach workarounds.
 - **Several games in one process.** `GameDefaults`, `PrimarySaveOwner` and the host parts are for the **first** experience. Everything else that a game states has its provider id or its scope. Do not add a resource that a second game would overwrite.
 - **Order.** `install_into` does: declare, admit packs, sources, foundation, cast and audio, engine group, host, shell and capabilities, assets, presentation. Controls and defaults go in before the engine group. Engine parts go in **after** the capabilities.
 - **`AssetPlugin` seals its sources.** The bundle, `game://`, `project://` and the library go in before the foundation.
-- **Two peers.** The room record is in the session's fingerprint, and with it the default `visual_theme`: two peers need the same defaults, so the same build. Only `ambition_content` puts the fingerprint of its pack there (`SelectedContentIdentity`), and that resource is one for the App.
+- **Two peers.** The room record is in the session's fingerprint, and with it the default `parallax_theme`: two peers need the same defaults, so the same build. Only `ambition_content` puts the fingerprint of its pack there (`SelectedContentIdentity`), and that resource is one for the App.
   `install_pack` writes it for the first experience only. Then peers with other packs are refused, as in Ambition.
 - **Loop of crates.** `ambition_dev_ui` and `ambition_standard_game` depend on the facade. The facade and the crates below must not name them.
 - **The policy test.** New crates go into the allowlists of `tests/ambition_workspace_policy/policies/` and the lists in `scripts/checks/check_absence_contracts.py` in the same commit. Add no new policy.

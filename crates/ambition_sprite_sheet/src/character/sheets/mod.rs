@@ -328,6 +328,10 @@ struct AuthoredRecord {
 }
 
 impl AuthoredSheets {
+    pub fn keys(&self) -> impl Iterator<Item = &str> {
+        self.by_target.keys().map(String::as_str)
+    }
+
     /// The same mechanical projection used for library sheet records.
     pub fn deterministic_dump(&self) -> String {
         crate::sheet_mechanics::sheet_mechanics_digest(self.by_target.values().map(|held| &held.record))
@@ -468,13 +472,14 @@ pub(crate) fn mechanics_digest_of(index: &HashMap<String, SheetRecord>) -> Strin
     crate::sheet_mechanics::sheet_mechanics_digest(keys.into_iter().map(|key| &index[key]))
 }
 
-/// Every baked sheet key ([`SheetRecord::key`]), sorted: the names a
-/// character's `sheet` reference resolves against. These are keys, never rig
+/// Every sheet key ([`SheetRecord::key`]) of the libraries and of the sheets
+/// that a game registered itself, sorted: the names a character's `sheet` reference resolves against. These are keys, never rig
 /// targets (many sheets share one rig). The list is baked, so a provider does
 /// not need to supply it to catch a typo.
 pub fn available_sheet_keys(content: &crate::SpriteContent) -> Vec<&str> {
-    let mut out: Vec<&str> = crate::shared_baked_sheet_registry(content).keys().collect();
+    let mut out: Vec<&str> = crate::shared_baked_sheet_registry(content).keys().chain(content.registered_keys()).collect();
     out.sort_unstable();
+    out.dedup();
     out
 }
 

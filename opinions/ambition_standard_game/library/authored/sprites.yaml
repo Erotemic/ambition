@@ -1,0 +1,10 @@
+# What a new game has before it draws its own. Each target is named here: a new
+# target of the renderer does not come in by itself.
+collections:
+  runtime: [starter_hero, starter_entities, starter_tileset]
+
+static_props: {}
+
+# The loops whose pictures between two frames come from the parts of the hero.
+tween_rows:
+  starter_hero: [idle, walk, run, fall, ledge_grab, wall_grab]

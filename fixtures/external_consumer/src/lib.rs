@@ -6,6 +6,9 @@
 
 use bevy::prelude::*;
 
+#[cfg(feature = "visible")]
+pub mod first_game;
+
 use ambition_platformer2d::world::prelude::*;
 
 /// The game's own assets. Packaged builds read the artifact directory.
@@ -601,13 +604,17 @@ pub fn stepped_title_app() -> App {
 }
 
 /// Draw the game with no window, and write what it shows after `ticks` to a
-/// PNG file: its title screen, or its first room.
+/// PNG file: its title screen, or its first room. For the first `walk`
+/// ticks the player goes to the right, with jumps. `first`: the game of
+/// [`first_game`] in place of Outlander.
 #[cfg(feature = "picture")]
-pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<(), String> {
+pub fn picture(output: std::path::PathBuf, ticks: usize, walk: usize, title: bool, first: bool) -> Result<(), String> {
     use ambition_platformer2d::render::capture::{
         install_capture_cameras, request_capture, setup_capture_target, CaptureProgress, CaptureSettings, CaptureTarget,
     };
-    let game = windowed_game().offscreen();
+    use ambition_platformer2d::sim::{ControlButton, ControlButtons};
+    let (game, room) = if first { (first_game::first_game(), first_game::MEADOW) } else { (windowed_game(), OUTLANDER_ROOM_ID) };
+    let game = game.offscreen();
     let mut app = if title { game.start_at_launcher() } else { game }.build();
     app.insert_resource(CaptureSettings { output, size: UVec2::new(1280, 720), include_ui: true })
         .init_resource::<CaptureProgress>()
@@ -616,9 +623,12 @@ pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<
     ambition_platformer2d::app::finish_stepped_app(&mut app);
     ambition_platformer2d::app::enable_manual_stepping(&mut app);
     if !title {
-        activate_outlander(&mut app)?;
+        activate_room(&mut app, room)?;
     }
-    for _ in 0..ticks {
+    for tick in 0..walk + ticks {
+        if tick < walk {
+            drive_control_frame(&mut app, ambition_platformer2d::sim::ControlFrame { axis_x: 1.0, buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, tick % 90 == 40).hold_if(ControlButton::JUMP, tick % 90 > 40), ..Default::default() });
+        }
         app.update();
     }
     app.world_mut()
@@ -779,11 +789,16 @@ pub fn run_outlander_walkthrough(app: &mut App) -> Result<OutlanderRunReport, St
 /// room root, which the commit publishes, not of the room set, which names its
 /// activation room from the moment it is prepared.
 pub fn activate_outlander(app: &mut App) -> Result<usize, String> {
+    activate_room(app, OUTLANDER_ROOM_ID)
+}
+
+/// Update until `room` is the live room.
+pub fn activate_room(app: &mut App, room: &str) -> Result<usize, String> {
     let live_room =
         |app: &App| ambition_platformer2d::world::rooms::sole_live_room_spec(app.world()).map(|spec| spec.id.clone());
     for tick in 0..600 {
         app.update();
-        if live_room(app).as_deref() == Some(OUTLANDER_ROOM_ID) {
+        if live_room(app).as_deref() == Some(room) {
             return Ok(tick + 1);
         }
     }

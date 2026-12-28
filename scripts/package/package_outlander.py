@@ -2,7 +2,7 @@
 """Build and verify Outlander's standalone desktop artifact.
 
 Outlander selects no shared content library. Its artifact carries its own
-assets. A smoke run must read those assets from inside the artifact.
+assets, and the program has the standard pictures of a new game in it. A smoke run must read those assets from inside the artifact.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 GAME = REPO / "fixtures" / "external_consumer"
 BINARY = "outlander_visible"
-FEATURES = "visible"
+FEATURES = "standard_pictures"
 SMOKE_FRAMES = "300"
 
 

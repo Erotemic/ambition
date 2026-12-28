@@ -252,6 +252,11 @@ impl SpriteContent {
         self.registered = Arc::new(sheets.clone());
     }
 
+    /// The keys of the sheets that a game registered itself.
+    pub fn registered_keys(&self) -> impl Iterator<Item = &str> {
+        self.registered.keys()
+    }
+
     /// The record of `key`: a registered sheet, else a sheet of a library.
     pub fn record(&self, key: &str) -> Option<&crate::SheetRecord> {
         self.registered.get(key).or_else(|| self.generation.registry().get(key))

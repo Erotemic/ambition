@@ -149,7 +149,8 @@ fn declare(facet: &FacetSource<'_>, catalog: &CharacterCatalogData, out: &mut Fa
             out.refer(crate::held_items::content_schema::held_item_ref(held, id.clone(), "held_item"));
         }
 
-        // An empty path is a finding below, and is not asked of the asset
+        // A row with no sheet can have the default one of its game. An empty
+        // path is not asked of the asset
         // resolver: "" resolves to the asset root itself on most filesystems,
         // so a missing-asset check would pass on the one value that is
         // certainly wrong.
@@ -436,7 +437,6 @@ mod tests {
             ("empty_name", r#""Mole""#, r#""""#, "display_name"),
             ("shared_name", r#""Mole""#, r#""Vole""#, "display_name"),
             ("manifest_not_ron", r#""mole.ron""#, r#""mole.json""#, "manifest"),
-            ("empty_manifest", r#""mole.ron""#, r#""""#, "manifest"),
             (
                 "partial_portrait",
                 "MORE",

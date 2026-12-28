@@ -1,0 +1,6 @@
+{
+  "motes": {
+    "starter": {"count": 10, "velocity": [5.0, 2.0], "wander": 20.0, "wander_rate": 0.06, "size": [1.4, 2.4], "alpha": 0.6, "twinkle": 0.5, "twinkle_rate": 0.5, "front": 0.4}
+  },
+  "water_motion_sources": {"starter": null}
+}

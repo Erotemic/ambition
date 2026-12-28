@@ -28,7 +28,7 @@ const FOOT_TRACKS: [&str; 6] = [
 ];
 
 #[derive(Component)]
-#[require(super::AnimatedWorldSpriteTint)]
+#[require(super::WorldSprite)]
 pub(super) struct SlingString {
     holder: Entity,
     room: LiveRoomInstance,

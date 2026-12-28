@@ -18,7 +18,7 @@ use ambition_platformer2d::engine_core::{config::world_size_to_bevy, BodyKinemat
 use ambition_platformer2d::entity_catalog::{MoveBeats, VolumeShape};
 use ambition_platformer2d::platformer::camera_layers::{RIFF_RENDER_LAYER, RIFF_VIEWS};
 use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms, LiveSessionScope, SpawnSessionScopedExt as _};
-use ambition_platformer2d::render::rendering::{AnimatedWorldSpriteTint, PreparedSpriteFrame, WorldSpriteRaster};
+use ambition_platformer2d::render::rendering::{WorldSprite, PreparedSpriteFrame, WorldSpriteRaster};
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{ClearColorConfig, ImageRenderTarget, RenderTarget};
@@ -148,7 +148,7 @@ fn size_and_place(width: f32) -> (f32, f32) {
 }
 
 /// The picture as a sprite that each world renderer draws, not yet shown.
-/// The 2.5D view draws only a `WorldSprite` (the tint marker requires it), and
+/// The 2.5D view draws only a `WorldSprite` and
 /// reads its color from the prepared frame: change that color with
 /// [`WorldSpriteRaster`], and not on the `Sprite`.
 fn picture_in_the_world(image: Handle<Image>, width: f32) -> impl Bundle {
@@ -158,7 +158,7 @@ fn picture_in_the_world(image: Handle<Image>, width: f32) -> impl Bundle {
         custom_size: Some(Vec2::new(PICTURE.x as f32 / PICTURE.y as f32, 1.0) * size_and_place(width).0),
         ..default()
     };
-    (AnimatedWorldSpriteTint, PreparedSpriteFrame::centered(sprite).with_plane())
+    (WorldSprite, PreparedSpriteFrame::centered(sprite).with_plane())
 }
 
 /// The ground that the riff's strikes hit, from the middle of the fighter:
@@ -190,7 +190,7 @@ fn show_the_riffs(
     geometry: Query<(&RoomGeometry, &LiveRoomInstance)>,
     fighters: Query<(Entity, &MovePlayback, &BodyKinematics)>,
     mut tracks: Query<(Entity, &mut RiffTrack, &mut HighwayTrack, &mut HighwayClock)>,
-    mut pictures: Query<(WorldSpriteRaster, &mut Transform), With<AnimatedWorldSpriteTint>>,
+    mut pictures: Query<(WorldSpriteRaster, &mut Transform), With<WorldSprite>>,
     mut events: MessageWriter<HighwayEvent>,
 ) {
     // Where the picture is: its strike line is on the ground at the feet.
@@ -310,7 +310,6 @@ mod tests {
     /// and the flat view draws the `Sprite`: the fade must reach both.
     #[test]
     fn each_world_renderer_sees_the_picture_fade_in() {
-        use ambition_platformer2d::render::rendering::WorldSprite;
 
         let mut app = App::new();
         let picture = app.world_mut().spawn(picture_in_the_world(Handle::default(), 184.0)).id();

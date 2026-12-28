@@ -420,8 +420,11 @@ def dress_palette(repo: Path, room: str = "") -> dict:
         if str(tool) not in sys.path:
             sys.path.insert(0, str(tool))
         from ambition_ldtk_tools import room_model as model
-        from ambition_ldtk_tools.ldtk.locate import find_world
+        from ambition_ldtk_tools.ldtk.locate import find_world, world_files, worlds_for_levels
 
+        if not worlds_for_levels([room], world_files()):
+            # An area of several levels: no one level has its name, so no edit can be saved.
+            return {**out, "several_levels": True}
         world = find_world(room)
         rooms = model.room(world, room)
         zone = next((d for d in model.project(world)["defs"]["entities"] if d["identifier"] == "CameraZone"), {})

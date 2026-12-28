@@ -5,6 +5,8 @@ use std::marker::PhantomData;
 
 use bevy::camera::visibility::{RenderLayers, VisibilitySystems};
 use bevy::app::AppLabel;
+use bevy::asset::AssetEventSystems;
+use bevy::diagnostic::FrameCount;
 use bevy::prelude::*;
 use bevy::render::RenderApp;
 use bevy::sprite_render::{Material2d, Material2dPlugin, MeshMaterial2d};
@@ -47,10 +49,71 @@ pub fn install_planar_material<M: Material2d>(app: &mut App)
 where
     M::Data: PartialEq + Eq + Hash + Clone,
 {
+    install_planar_material_with::<M>(app, install_planar_mesh_2d::<M>);
+}
+
+/// Register a material with the 2D half of its surfaces: its 2D pipeline, and
+/// what `bindings` adds. All of it sleeps while no material of type `M` exists.
+/// The 2D half also sleeps while no 2D camera shows such a surface, as when
+/// cards show the world: Bevy prepares each change of a material for its 2D
+/// pipeline, drawn or not.
+pub fn install_planar_material_with<M: Material2d>(app: &mut App, bindings: impl FnOnce(&mut App))
+where
+    M::Data: PartialEq + Eq + Hash + Clone,
+{
     sleep_until_painted::<M>(app, |app| {
-        app.add_plugins(Material2dPlugin::<M>::default());
-        install_planar_mesh_2d::<M>(app);
+        // The plugin registers the asset type too, and its copy of the systems
+        // that free and announce the materials sleeps with the 2D half. This
+        // copy does not: other renderers use the materials.
+        app.init_asset::<M>();
+        bevy_system_sleep::sleep_until(app, &[RenderApp.intern()], shown_in_2d::<M>(), |app| {
+            app.add_plugins(Material2dPlugin::<M>::default())
+                .add_systems(PostUpdate, upload_again::<M>.before(AssetEventSystems));
+            bindings(app);
+        });
     });
+}
+
+/// Whether a 2D camera shows a surface of material `M`, or the surface is still
+/// bound for one.
+fn shown_in_2d<M: Material2d>() -> impl FnMut(&World) -> bool + Send + Sync + 'static {
+    let mut bound = bevy_system_sleep::any::<With<MeshMaterial2d<M>>>();
+    let mut cameras: Option<QueryState<(&Camera, Option<&RenderLayers>), With<Camera2d>>> = None;
+    let mut surfaces: Option<QueryState<Option<&RenderLayers>, With<PreparedPlanarMesh<M>>>> = None;
+    move |world| {
+        if !any_asset::<M>(world) {
+            return false;
+        }
+        if bound(world) {
+            return true;
+        }
+        if cameras.is_none() {
+            cameras = world.try_query_filtered();
+        }
+        if surfaces.is_none() {
+            surfaces = world.try_query_filtered();
+        }
+        let (Some(cameras), Some(surfaces)) = (&mut cameras, &mut surfaces) else { return false };
+        cameras.iter(world).filter(|(camera, _)| camera.is_active).any(|(_, mask)| {
+            let mask = mask.unwrap_or_default();
+            surfaces.iter(world).any(|layers| mask.intersects(layers.unwrap_or_default()))
+        })
+    }
+}
+
+/// Say that each material changed, in the first frame that this runs after it
+/// slept. The renderer did not read what changed in the meantime.
+fn upload_again<M: Asset>(mut materials: ResMut<Assets<M>>, frame: Option<Res<FrameCount>>, mut last: Local<Option<u32>>) {
+    let Some(frame) = frame else { return };
+    let slept = last.replace(frame.0).is_none_or(|last| frame.0.wrapping_sub(last) > 1);
+    if slept {
+        let ids: Vec<_> = materials.ids().collect();
+        for id in ids {
+            if let Some(mut material) = materials.get_mut(id) {
+                let _: &mut M = &mut material;
+            }
+        }
+    }
 }
 
 /// Install the 2D bindings for one material type.
@@ -128,5 +191,42 @@ fn bind_meshes<M: Material2d>(
                 .entity(entity)
                 .try_remove::<(Mesh2d, MeshMaterial2d<M>)>();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Component)]
+    struct Paint;
+
+    #[test]
+    fn the_materials_are_announced_again_after_a_sleep() {
+        #[derive(Asset, TypePath)]
+        struct Ink;
+        #[derive(Resource, Default)]
+        struct Announced(usize);
+
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Ink>()
+            .init_resource::<Announced>();
+        bevy_system_sleep::sleep_until(&mut app, &[], bevy_system_sleep::any::<With<Paint>>(), |app| {
+            app.add_systems(PostUpdate, upload_again::<Ink>.before(AssetEventSystems));
+        });
+        app.add_systems(PostUpdate, (|mut read: MessageReader<AssetEvent<Ink>>, mut announced: ResMut<Announced>| {
+            announced.0 += read.read().filter(|event| matches!(event, AssetEvent::Modified { .. })).count();
+        }).after(AssetEventSystems));
+        let _ink = app.world_mut().resource_mut::<Assets<Ink>>().add(Ink);
+        for _ in 0..20 {
+            app.update();
+        }
+        let asleep = app.world().resource::<Announced>().0;
+        app.world_mut().spawn(Paint);
+        for _ in 0..5 {
+            app.update();
+        }
+        assert_eq!(app.world().resource::<Announced>().0, asleep + 1, "once for each wake");
     }
 }

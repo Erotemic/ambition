@@ -46,7 +46,7 @@ So the defaults live beside the opinions, in `opinions/ambition_standard_game`, 
 )
 ```
 
-`ambition_player path/to/project` opens a window with a title screen, sounds, a pause menu, a health bar, a save, and keys and pads that work.
+`ambition_player path/to/project` opens a window with a title screen, sounds, a pause menu, a health bar, a quiet tune, and keys and pads that work.
 
 ```ron
 // the same file, with more of it said
@@ -147,7 +147,8 @@ New file `crates/ambition_platformer2d/src/game.rs`. `#[serde(default, deny_unkn
 | `start.character` | the only row of the cast; else the only one with the tag `player` | Session. No clear answer: refused, with the list |
 | `start.items` | `[]` | `with_initial_inventory` through `PreparedStartingBag` |
 | `window` | `(size: (1280, 720), icon: None, view: Full)` | `install_windowed_foundation`; `view` picks `profiles::fixed_four_by_three()` or the full view |
-| `save` | `Keep` | Step 3. `Never` keeps the save in memory only; settings are still written |
+| `save` | `Keep` | Step 3, on hold: the field comes with it. `Never` keeps the save in memory only; settings are still written |
+| `default_music` | `true` | Step 2. `false`: a game with no music of its own is silent |
 | `opens_on` | `Title` | `StartAt`. `Room` goes straight into play |
 | `without` | `[]` | Each is a `Part`; the same as `module.without(part)` |
 | `profile` | all capabilities | Name of an `EngineProfile` (`level-platformer`, …). Unknown: refused with the names |
@@ -182,7 +183,7 @@ pub struct GameDefaults {
 | --- | --- | --- | --- |
 | Keys, pad, touch | `ambition_input_opinions::defaults()` | the game's `GameControls`; the player's remap wins | `m.controls(..)` |
 | Sounds | `opinions/ambition_standard_game/data/sounds.ron`: about 25 waveform rows (12 cues, `ui.menu.*`, coin, door). **Text, so no binary** | `sfx_registry` | `m.sounds(..)`, `no_audio()` |
-| Music | none. One default song would make each game sound the same | `music_registry` | the same |
+| Music | `standard.tune`: one very simple loop, two voices, 23 s. **A text file of notes**, so no recording and no generator goes with the engine | `music_registry` replaces it whole; `default_music: false` for silence | `m.music(..)`, `no_audio()` |
 | Font | Inter and JetBrains Mono (open licence), fetched by `scripts/regen/grab_font_assets.py`. Absent: Bevy's own font | `ui_theme.font` | – |
 | Colours of menus, dialogue, HUD | the theme `engine.night` | `ui_theme` | – |
 | Backdrop and ground | new room theme `starter`: soft hills, earth and grass (step 6) | level field `visual_theme`; `"none"` for flat shapes | `Part::Terrain`, `Part::Backdrop` |
@@ -234,12 +235,36 @@ Each step is one commit, unless it says more. Steps 1 to 4 are useful alone.
 3. `m.sounds(SfxRegistry)`, `m.music(MusicRegistry)`. A pack that states them is used without a call. One function builds the fragment:
    `game_audio(provider, music, sfx, defaults) -> AudioCatalogFragment`. It adds each default row whose id the game does not state and does not list in `silent`.
    `EmbeddedPack::audio` **and** `EmbeddedPackReloadPlugin::audio` call it; else the first reload of a sound file takes the default sounds away.
-4. The refusal for an experience with neither (`AuthoredCatalogFragments::validate`) names the words: `mount StandardGame, state sounds, or say no_audio()`. Raise it at declaration, not at activation.
+4. **The default tune**, a commit of its own (S). Jon, 2026-12-27: a new game gets very, very simple music, and the music generator does not have to go with it.
+   So the tune is text that the engine plays, as a waveform row of a sound effect is.
+   - New `crates/ambition_audio/src/tune.rs`: `Tune { bpm, beats_per_bar, voices: Vec<TuneVoice { wave: WaveformSpec, volume, notes: String }> }`, `Tune::render(sample_rate) -> KiraAudioSource`, and `TuneLoader`, a Bevy
+     `AssetLoader` for `*.tune.ron` that gives a `KiraAudioSource`. **A track stays a path.** `AudioLibrary`, `music_preparation`, the asset catalog and the content check all read `resolved_asset_path()`, so none of them changes.
+   - **Notes:** `C4` is one beat, `C4:2` is two, `-` is a rest, `F#3` and `Bb3` are the black keys, and `|` ends a bar. A bar with the wrong number of beats or an unknown note is refused with the voice and the bar.
+   - **Render** at 22,050 Hz. Take the oscillators out of `audio_source_from_sfx_spec` into one function that both use. Each note has 0.02 s of attack and falls to nothing over 1.5 times its length. The length of the buffer is exactly `bars * beats * 60 / bpm`,
+     and a tail that goes past the end is added at the start, so the loop has no gap and no click.
+   - The file is in the program: `embedded_asset!` in `opinions/ambition_standard_game`, and the track is `(id: "standard.tune", display_name: "Standard tune", asset_path: "embedded://ambition_standard_game/standard.tune.ron")`.
+     Not run: check that our asset setup keeps Bevy's `embedded` source. If it does not, put the file in the library of step 6.
+   - It is the `default_track` of a `MusicRegistry` that `game_audio` uses only when the game states no music and `default_music` is true. Never mix it with a game's own tracks. (The field `default_music` comes with step 4.)
+
+   ```ron
+   // opinions/ambition_standard_game/data/standard.tune.ron. The notes are a first guess: tune by ear. Keep it plain and quiet.
+   ( bpm: 84.0, beats_per_bar: 4, voices: [
+       ( wave: Triangle, volume: 0.22, notes: "C3:4 | A2:4 | F2:4 | G2:4 | C3:4 | A2:4 | F2:2 G2:2 | C3:4" ),
+       ( wave: Sine, volume: 0.16, notes: "E4 G4 C5:2 | A4:3 G4 | F4 A4 G4:2 | D4:3 - | E4 G4 C5:2 | D5 C5 A4:2 | A4 F4 G4 D4 | C4:3 -" ),
+   ] )
+   ```
+
+   An author can write a `.tune.ron` for their own game too: it is the first music that needs no tool.
+   *Rejected:* a rendered file in the starter library. It is a binary to build and to fetch, for 23 seconds of simple notes.
+5. The refusal for an experience with neither (`AuthoredCatalogFragments::validate`) names the words: `mount StandardGame, state sounds, or say no_audio()`. Raise it at declaration, not at activation.
 
 **Trap.** `MusicRegistry::validate` refuses an empty list, so "no music" is `None`, never an empty registry.
-**Test** in `fixtures/minimal_game/tests/boots.rs`: with `StandardGame`, a jump gives a `SfxPlaybackRecord` with `SfxSourceKind::Procedural`; with a game row for `Jump`, the game's own.
+**Test** in `fixtures/minimal_game/tests/boots.rs`: with `StandardGame`, a jump gives a `SfxPlaybackRecord` with `SfxSourceKind::Procedural`; with a game row for `Jump`, the game's own. In `tune.rs`: a tune of two bars has the exact number of frames, and a short bar is refused by its number.
 
-### 3. Save and settings (M)
+### 3. Save and settings (M): on hold
+
+**Do not build this now (Jon, 2026-12-27): saves do not matter until he says that they do.** Nothing waits for it. Where another step says that it needs "1 to 9", this one is not counted.
+Until then a game of another author writes no save and no settings, as today. The design stays here for that day.
 
 Today `PersistenceRoot::default()` is the shared data folder, the settings file is `ambition/settings.ron` below it, and a save is `<root>/<experience>/sandbox_save.ron`.
 
@@ -250,12 +275,12 @@ Today `PersistenceRoot::default()` is the shared data folder, the settings file 
 5. `save: Never` uses the owner that keeps its save in memory (`save_path_for` gives `None`).
 
 **What this moves.** Ambition's two files stay where they are: `ambition/settings.ron`, `ambition/sandbox_save.ron`. On the web the keys are the same text. The saves of Sanic and Mary-O **inside** Ambition, and the settings of the
-stand-alone demos, start new once. I propose no migration for them.
+stand-alone demos, start new once. Write no migration: no save of any game must be kept.
 **Test** in `fixtures/external_consumer/tests/gameplay.rs`: take 3 coins, save, build the app again on the same `PersistenceRoot::at(tmp)`, the wallet has 3. (`persist_inventory_to_save` in `ambition_platformer2d_items` writes the wallet, and `DurableSaveHorizonPlugin` installs it for each composition. I did not run it outside Ambition.)
 
 ### 4. The description, doors, HUD, first items (L; needs 1)
 
-1. `GameDescription`, `ModuleDraft::game`, the default `manifest()`. `playable` goes. `experience_installer` reads the description. The fields `without` and `opens_on` come with step 5, `schema`, `modules` and `implementations` with step 9: no field exists before something reads it.
+1. `GameDescription`, `ModuleDraft::game`, the default `manifest()`. `playable` goes. `experience_installer` reads the description. The field `save` comes with step 3, `without` and `opens_on` with step 5, `schema`, `modules` and `implementations` with step 9: no field exists before something reads it.
 2. Build the `RoomSet` in the **declaration** pass with `RoomSet::try_from_parts(start, rooms, links)`. Today `experience_installer` logs the error and installs nothing. Each problem is one line: an unknown start room with the
    list of rooms; each `UnresolvedLink`, which has a good `Display`. Keep the set in the draft and hand it to the installer.
 3. `RoomLink::both_ways((room, zone), (room, zone))` and `one_way`, in `room_graph.rs`.
@@ -268,7 +293,7 @@ stand-alone demos, start new once. I propose no migration for them.
 7. `start.items` through `with_initial_inventory`; the loading text is `title`, not `Prepare {id}`.
 
 **Test:** extend the refusal tests at the end of `app.rs` with an unknown start room and a bad link; in the consumer, walk through the door and back.
-**Done when** `fixtures/external_consumer` has two linked rooms, a coin count that survives a restart and a health bar, with no line that names a routes constant.
+**Done when** `fixtures/external_consumer` has two linked rooms and a health bar, with no line that names a routes constant.
 
 ### 5. The title and pause of a game that is not Ambition (M; needs `Part`)
 
@@ -281,7 +306,7 @@ Do the first commits of `Part` (`Hud`, `Pause`, `Title`) from [defaults and over
 4. `opens_on`: a `Display::Window` face opens on the title; every other face opens in the room, so no test changes. `start_at_launcher()` still asks for the title.
 5. `ambition_app` uses the moved plugin with its own row.
 6. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
-   `GoTo(the session's route)` or `QuitToHome`. The new session reads the save, so "again" means "from the last save". From a guest, `game.quit` leaves the guest's own session and `game.again` is refused. Confidence 60% in `GoTo` for the running route: read `router.rs` first.
+   `GoTo(the session's route)` or `QuitToHome`. The new session reads the save, so "again" means "from the last save"; with no save the game starts new. From a guest, `game.quit` leaves the guest's own session and `game.again` is refused. Confidence 60% in `GoTo` for the running route: read `router.rs` first.
 
 **Test** in `fixtures/minimal_game/tests/boots.rs`: with `start_at_launcher()` the app opens on the title, confirm starts the room, pause then quit returns to the title. One more: a module that replaces `Part::Title` draws, and the basic one does not.
 
@@ -413,9 +438,9 @@ Written before its needs, the page would teach workarounds.
 | macOS and Android from the package command | No machine to try macOS; `build_for_android.sh` is for our app |
 | An editor for `project.ron` | The file is 6 lines |
 
-**Order.** The numbers are the order for one agent. For several: 2 and 3 after 1 (each edits `install_into`, so merge often). 4 opens 5, 8, 9 and 10. 6 and 7 fit anywhere after 2. 11 is last.
+**Order.** The numbers are the order for one agent. For several: 2 after 1. 3 is on hold. 4 opens 5, 8, 9 and 10. 6 and 7 fit anywhere after 2. 11 is last.
 
-## For Jon
+## Decided (Jon, 2026-12-27)
 
-1. The saves of Sanic and Mary-O that were made inside Ambition start new once (step 3). Say so if you want them moved.
-2. There is no default music. Say so if a neutral loop should come with the standard game.
+- **Saves** do not matter until he says so. Step 3 is on hold, and no old save must be kept.
+- **Music:** a new game gets one very, very simple tune (step 2). The music generator does not have to go with the engine.

@@ -27,6 +27,7 @@ fn highest_feet(sim: &mut ambition_app::Platformer2dSimHarness, frames: usize, p
 }
 
 #[test]
+#[ignore = "dev check: run when you change the brine cavern of the salt mine"]
 fn the_brine_cavern_is_climbed_by_pogo_to_the_shelf() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 30);
@@ -58,6 +59,7 @@ fn the_brine_cavern_is_climbed_by_pogo_to_the_shelf() {
 /// chimney's funnel, and a pogo off the second lands on the niche, where
 /// the gate authorization device is.
 #[test]
+#[ignore = "dev check: run when you change the brine cavern of the salt mine"]
 fn the_surveyors_chimney_is_climbed_by_pogo_to_the_niche() {
     const DIP: f32 = 448.0;
     const CHIMNEY: [(f32, f32); 2] = [(3208.0, 384.0), (3280.0, 250.0)];

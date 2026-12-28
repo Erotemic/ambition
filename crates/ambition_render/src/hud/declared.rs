@@ -1010,27 +1010,34 @@ impl Plugin for DeclaredHudPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ActiveHudDeclaration>()
             .init_resource::<HudReadouts>();
-        app.add_systems(
-            Update,
-            (
-                spawn_declared_hud,
-                update_declared_hud,
-                // Uses this frame's resolved HUD regions, so a profile that reserves
-                // surround gets the readouts there.
-                place_declared_hud.after(
-                    ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
-                ),
-                // After the placer: a gauge follows its slot's position this frame.
-                update_declared_hud_gauges.after(place_declared_hud),
-                // After the placer for the same reason; it also takes the position
-                // back for a panelled slot.
-                update_declared_hud_panels.after(place_declared_hud),
-                update_declared_hud_meters,
-                super::results_card::draw_results_card,
-            )
-                .chain()
-                .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
-        );
+        let mut a_hud_is_drawn = bevy_system_sleep::any::<With<DeclaredHudRoot>>();
+        let in_use = move |world: &World| {
+            world.get_resource::<ActiveHudDeclaration>().is_some_and(|active| !active.slots().is_empty())
+                || a_hud_is_drawn(world)
+        };
+        bevy_system_sleep::sleep_until(app, &[], in_use, |app| {
+            app.add_systems(
+                Update,
+                (
+                    spawn_declared_hud,
+                    update_declared_hud,
+                    // Uses this frame's resolved HUD regions, so a profile that reserves
+                    // surround gets the readouts there.
+                    place_declared_hud.after(
+                        ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
+                    ),
+                    // After the placer: a gauge follows its slot's position this frame.
+                    update_declared_hud_gauges.after(place_declared_hud),
+                    // After the placer for the same reason; it also takes the position
+                    // back for a panelled slot.
+                    update_declared_hud_panels.after(place_declared_hud),
+                    update_declared_hud_meters,
+                    super::results_card::draw_results_card,
+                )
+                    .chain()
+                    .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
+            );
+        });
         // Outlives any one session, so returning to the select screen does not
         // decode the portraits again.
         app.init_resource::<RetainedHudImages>();

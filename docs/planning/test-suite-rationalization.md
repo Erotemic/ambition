@@ -541,36 +541,17 @@ other steps are judged by. Take a full `app_it` run with six threads and
 --from-log <log> --write`, and the same with `--wide`. Record the number of new
 rows and the time of the lane before and after.
 
-### Step 2: move to `dev_checks/`
+### Step 2 and 3: what is left
 
-Move the file, take its `mod` line out of `app_it.rs`, add it to
-`dev_checks/mod.rs` with a line that says when to run it, and give each test
-`#[ignore = "dev check: ..."]`. Repair the links in the pages that name the
-file (`git grep <module>`). Bodies read.
+Eleven modules and most of `hobford_residents_keep_their_days` moved to `dev_checks/` on 2026-12-27, and five repeated tests
+went: about 60 tests fewer in the default run. Left, with the same reasons as before:
 
-| Tests | Why |
+| Tests | Do this |
 |---|---|
-| `the_high_country` (5), `the_brine_mills` (4), `the_capital_is_a_climb` (3), `the_brine_cavern_is_climbed_by_pogo` (2) | A walk of one place at authored coordinates. |
-| `the_western_line`: the 15 tests from `the_base_kit_crosses_cinder_reach_and_climbs_its_crater` to the end of the file, as `dev_checks::the_western_stretches` | The same. Keep the first 7 in the suite: they are the rules of a moving train. The helpers `stage_at`, `along`, `feet` and `hold` are used by both parts. |
-| `the_wolfs_leaps` (3), `the_inugami_chase` (4) | One boss's feel. Keep them: F4 and F8 of [his plan](game/wolfenstein-fight-and-aura.md) use them. |
-| `the_final_boss_is_made_to_miss` (7), `the_final_boss_briefs_his_agent` (4) | One boss's fight and scenes. |
-| `the_fight_on_the_train` (4), and `the_night_mail` without `a_bounty_goes_in_the_purse` (2) | One scene. That a train carries bodies is tested in `the_western_line`. |
-| `the_voyage_of_the_beagle` (2) | A playthrough of a quest, two times. The runs differ in one choice. |
-| `hobford_band`: `goose_sits_in_on_bass_then_goes_home`, `wren_sits_in_on_the_triangle_two_evenings_a_week` | One resident's evening. The band and the journey have their own tests. |
-| `hobford_residents_keep_their_days`: `anvil_sleeps_at_the_forge_home`, `goose_sleeps_in_his_cottage`, `mutton_sleeps_in_the_bothy` | Keep `kit_and_agnes_sleep_in_the_rented_home` as the one test of going to bed. |
-
-### Step 3: join or remove
-
-| Tests | Do this | What still covers it |
-|---|---|---|
-| `hobford_residents_keep_their_days`: the 6 tests that only call `keeps` | Join them into one test over a table of resident, hour, window and place. They boot the app 20 times to read a plan. If the planner can be asked without an App, put the table in the content crate. | The same rows. Keep `gherkin_goes_in_from_the_rain`. |
-| `hobford_residents_keep_their_days`: 3 of the 4 `scout_overhears_*` tests | Keep `scout_overhears_tuppence_and_temper_argue_the_order`. Remove the others. | `overheard.rs`: `the_shipped_scenes_are_well_formed`, `repeating_scenes_go_round_after_each_is_heard`. |
-| `mara_town_talk_goes_round` | Remove. | `repeating_scenes_go_round_after_each_is_heard`. |
-| `the_ship_of_the_imagination`: `scout_does_not_attack_from_inside_the_ship`, `nothing_reaches_scout_inside_the_ship`, `the_portal_gun_is_not_fired_from_inside_the_ship`, `scout_possesses_nobody_from_inside_the_ship`, `scout_does_not_talk_from_inside_the_ship` | Join them into one test: do each act on foot, board once, do each act again. | `scouts_own_buttons_do_nothing_inside_the_ship` already asserts that no move starts. |
-| `eureka_quine_band::quine_plays_the_evening_set_then_puts_the_instruments_down` | Remove. | `the_inn_band_plays_then_returns_the_guitar` is the same capability. Keep `john_fetches_a_bass_that_lies_away_from_the_stage`, and `hotel_twin_primes` (a stage in a room made from a template). |
-| `a_bomb_opens_the_divers_store::the_same_blows_break_the_wall_when_it_is_not_blast_only` | Remove. It is a control. | The policy: a control needs no permanent slot. |
-| `the_king_leaves_his_bomb_bag` | Remove. It pins where three pickups lie. | Pickups have their own tests. |
-| `shuriken_are_authored_in_rhai` | Keep, without the `4..=5` stars in a second, which pins a tuned rate. Assert more than one. | |
+| `the_night_mail` without `a_bounty_goes_in_the_purse` (2); `hobford_band`: `goose_sits_in_on_bass_then_goes_home`, `wren_sits_in_on_the_triangle_two_evenings_a_week` | Move to `dev_checks/`: one scene, one resident's evening. |
+| `mara_town_talk_goes_round`, `the_king_leaves_his_bomb_bag` | Remove. `repeating_scenes_go_round_after_each_is_heard` and the pickups' own tests cover them. |
+| `the_ship_of_the_imagination`: `scout_does_not_attack_from_inside_the_ship`, `nothing_reaches_scout_inside_the_ship`, `the_portal_gun_is_not_fired_from_inside_the_ship`, `scout_possesses_nobody_from_inside_the_ship`, `scout_does_not_talk_from_inside_the_ship` | Join them into one test: do each act on foot, board once, do each act again. |
+| `shuriken_are_authored_in_rhai` | Keep, without the `4..=5` stars in a second, which pins a tuned rate. Assert more than one. |
 
 ### Step 3b: put the story's playthroughs on the story route
 

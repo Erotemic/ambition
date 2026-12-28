@@ -1,7 +1,7 @@
 (
     characters: {
         // Zorlack 65536 at work: the same man in the same ceremonial garb,
-        // with a tie on top of it (Jon, 2026-12-27). His rooms there place this row; in a match it is one of
+        // with a tie on top of it and dress shoes (Jon, 2026-12-27). His rooms there place this row; in a match it is one of
         // his skins and fights with his moves.
         "npc_ninja_shadow_oni_leader_business": (
             display_name: "Mr. Zorlack",

@@ -55,16 +55,21 @@ const COVER: f32 = 1.1;
 
 pub fn install(app: &mut App) {
     app.world_mut().get_resource_or_init::<PropSheets>().present_elsewhere(CELL_PROP_PREFIX);
-    app.add_systems(
-        Update,
-        (
-            book_cell_fields,
-            (show_cell_props, show_cell_backdrops),
-            step_cell_fields,
-        )
-            .chain()
-            .in_set(SessionScopeSet::Presentation),
-    );
+    let the_pack_has_fields = |world: &World| {
+        world.get_resource::<SelectedContentPack>().is_some_and(|pack| lowered_cell_fields(pack.get()).is_some())
+    };
+    bevy_system_sleep::sleep_until(app, &[], the_pack_has_fields, |app| {
+        app.add_systems(
+            Update,
+            (
+                book_cell_fields,
+                (show_cell_props, show_cell_backdrops),
+                step_cell_fields,
+            )
+                .chain()
+                .in_set(SessionScopeSet::Presentation),
+        );
+    });
     app.configure_sets(Update, ViewCopySet.after(show_cell_backdrops));
 }
 

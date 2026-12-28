@@ -333,6 +333,50 @@ pub fn report_resource_census(
     }
 }
 
+/// When set, each census sample writes how often each resource changed to this
+/// path: `<changed> <frames> <name>`, the most frequent first.
+///
+/// A resource that changes each frame although its value does not makes each
+/// `is_changed` reader do its work again.
+pub const BUSY_RESOURCE_LIST_ENV: &str = "AMBITION_BUSY_RESOURCE_LIST";
+
+/// How many frames of the window each resource changed in.
+#[derive(Default)]
+pub struct ResourceChanges {
+    frames: u32,
+    changed: std::collections::HashMap<bevy::ecs::component::ComponentId, u32>,
+}
+
+pub fn report_busy_resources(
+    world: &World,
+    mut changes: Local<ResourceChanges>,
+    ticks: bevy::ecs::system::SystemChangeTick,
+) {
+    changes.frames += 1;
+    for (id, entity) in world.resource_entities().iter() {
+        let changed = world.get_entity(entity).ok()
+            .and_then(|entity| entity.get_change_ticks_by_id(id))
+            .is_some_and(|at| at.is_changed(ticks.last_run(), ticks.this_run()));
+        if changed {
+            *changes.changed.entry(id).or_default() += 1;
+        }
+    }
+    if world.resource::<RuntimeCensus>().due().is_none() {
+        return;
+    }
+    let window = std::mem::take(&mut *changes);
+    let mut rows: Vec<_> = window.changed.into_iter()
+        .filter_map(|(id, count)| Some((count, world.components().get_info(id)?.name().to_string())))
+        .collect();
+    rows.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let text: String = rows.iter().map(|(count, name)| format!("{count} {} {name}\n", window.frames)).collect();
+    if let Ok(path) = std::env::var(BUSY_RESOURCE_LIST_ENV) {
+        if let Err(error) = std::fs::write(&path, text) {
+            eprintln!("[census] resources could not write {path}: {error}");
+        }
+    }
+}
+
 /// The type name of each resource: the component beside `IsResource` in each
 /// resource entity's archetype.
 pub fn resource_type_names(archetypes: &Archetypes, components: &Components) -> Vec<String> {
@@ -1779,6 +1823,11 @@ impl Plugin for RuntimeCensusPlugin {
                     report_sim_schedule_membership,
                 ),
             );
+        }
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if enabled && std::env::var_os(BUSY_RESOURCE_LIST_ENV).is_some() {
+            app.add_systems(Last, report_busy_resources);
         }
 
         // The boundaries run inside the sim schedule, the hottest schedule in the app.

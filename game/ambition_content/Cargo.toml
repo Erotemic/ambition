@@ -34,6 +34,7 @@ render = [
     "ambition_render/fracture",
     "ambition_platformer2d/secondary_motion",
     "dep:ambition_sprite_fx",
+    "dep:bevy_system_sleep",
     "ambition_platformer2d/ambition_render",
     "ambition_platformer2d/ambition_inventory_ui",
 ]
@@ -124,6 +125,7 @@ ambition_sprite_fx = { path = "../../crates/ambition_sprite_fx", optional = true
 # `content_pack`: the `projectile_visuals` schema Ambition's looks are read through.
 ambition_projectiles = { path = "../../crates/ambition_projectiles", features = ["content_pack"] }
 ambition_render = { path = "../../crates/ambition_render", optional = true }
+bevy_system_sleep = { path = "../../crates/bevy_system_sleep", optional = true }
 # Identity read-model for the content-owned actor overlay presentation
 # (the puppy-slug deep-dream pass reads dream participation from it).
 ambition_sim_view = { path = "../../crates/ambition_sim_view", features = ["dialogue"] }

@@ -32,6 +32,8 @@ use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
 use ambition_platformer2d::render::rendering::retained_drawings::{DrawingScope, RetainedDrawings};
 use ambition_platformer2d::render::rendering::spatial_scenery::{plane_z, SpatialSceneryCard};
 use ambition_platformer2d::render::rendering::{PropVisual, ViewSights};
+use ambition_platformer2d::sim_view::camera_snapshot::ResolvedCameraSnapshot;
+use ambition_platformer2d::sim_view::local_view::PartyLeaderFocus;
 use ambition_platformer2d::world::rooms::{PrimaryLiveRoomSpec, SceneryPlane};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -182,7 +184,7 @@ pub(crate) struct RoomEditor {
 struct Screen {
     centre: Vec2,
     size: Vec2,
-    /// The view of a pan over the view of zoom 1.
+    /// What the screen shows over the view of zoom 1 ([`screen_zoom`]).
     zoom: f32,
     /// Room units per pixel of the window.
     per_pixel: Vec2,
@@ -561,6 +563,11 @@ fn survey(
     editor.objects.sort_by(|a, b| b.rank.partial_cmp(&a.rank).unwrap_or(std::cmp::Ordering::Equal));
 }
 
+/// The zoom that the screen has now: that of a pan, else that of the game's view (`live`).
+fn screen_zoom(tools: &DeveloperTools, live: Option<f32>) -> f32 {
+    if tools.camera_look_at.is_some() { tools.camera_look_scale } else { live.unwrap_or(1.0) }
+}
+
 /// Hover, select, drag, and the keys.
 #[allow(clippy::too_many_arguments)]
 fn point(
@@ -575,7 +582,7 @@ fn point(
     keys: Res<ButtonInput<KeyCode>>,
     mut cards: Query<&mut SpatialSceneryCard>,
     mut transforms: Query<&mut Transform>,
-
+    views: Query<&ResolvedCameraSnapshot, With<PartyLeaderFocus>>,
 ) {
     if !tools.room_editor_visible {
         return;
@@ -634,7 +641,7 @@ fn point(
     editor.screen = units.zip(sight).map(|((per_pixel, centre), sight)| Screen {
         centre: tools.camera_look_at.map_or(centre, |at| Vec2::new(at.x, at.y)),
         size: sight.size,
-        zoom: if tools.camera_look_at.is_some() { tools.camera_look_scale } else { 1.0 },
+        zoom: screen_zoom(&tools, views.iter().find_map(|view| view.frame()).map(|frame| frame.snapshot.zoom_multiplier)),
         per_pixel,
     });
     if !mouse.pressed(MouseButton::Right) {
@@ -1418,6 +1425,15 @@ fn run_dress_script(body: &serde_json::Value, why: &str) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn without_a_pan_the_zoom_of_the_screen_is_that_of_the_view() {
+        let mut tools = DeveloperTools { camera_look_at: None, camera_look_scale: 1.0, ..Default::default() };
+        assert_eq!(screen_zoom(&tools, Some(1.5)), 1.5);
+        tools.camera_look_at = Some(ae::Vec2::ZERO);
+        tools.camera_look_scale = 2.0;
+        assert_eq!(screen_zoom(&tools, Some(1.5)), 2.0);
+    }
 
     fn card(cover: Vec<[f32; 4]>, flip: bool) -> Object {
         Object {

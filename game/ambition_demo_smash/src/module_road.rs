@@ -28,7 +28,6 @@ pub fn app_with(road: Road, modules: &[fn() -> ModuleDescriptor]) -> App {
     let mut app = App::new();
     app.insert_resource(ambition_platformer2d::sprite_sheet::SpriteContent::default());
     app.add_message::<ActorActionMessage>();
-    app.add_message::<ambition_platformer2d::vfx::vfx::VfxInRoom>();
     app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
     app.add_message::<ambition_platformer2d::combat::hitbox::ParriedBodyHit>();
     app.add_message::<ambition_platformer2d::combat::guard::DeflectedBodyHit>();
@@ -41,6 +40,7 @@ pub fn app_with(road: Road, modules: &[fn() -> ModuleDescriptor]) -> App {
     ambition_platformer2d::abilities::extension::install_module_entities(&mut app);
     ambition_platformer2d::combat::extension::blast::install_for_module_entity_tick(&mut app);
     ambition_platformer2d::portal::extension::install_for_technique_execution(&mut app);
+    ambition_platformer2d::abilities::feedback::install(&mut app);
     // A tick a game counts: a module that remembers the tick it acted on
     // (a pair's opening) reads the next one as later.
     app.add_systems(First, |mut tick: ResMut<ambition_platformer2d::time::SimTick>| tick.0 += 1);

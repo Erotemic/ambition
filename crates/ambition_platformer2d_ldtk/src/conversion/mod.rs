@@ -445,6 +445,8 @@ impl LdtkProject {
             }
         }
 
+        let paint = super::paint::room_paint(area_id, levels, [min_x as i32, min_y as i32], &mut errors);
+
         if !errors.is_empty() {
             return Err(errors);
         }
@@ -588,6 +590,7 @@ impl LdtkProject {
             lock_walls,
             switch_commands,
             cutscene_triggers,
+            paint,
         })
     }
 
@@ -1208,6 +1211,7 @@ mod tests {
         let mut instances = vec![entity_at("PlayerStart", [32, 400], [16, 32], &[])];
         instances.extend(entities);
         LdtkProject {
+            defs: Default::default(),
             json_version: "1.5.3".into(),
             levels: vec![LdtkLevel {
                 iid: "level-iid".into(),
@@ -1229,7 +1233,7 @@ mod tests {
                     grid_size: 16,
                     entity_instances: instances,
                     int_grid_csv: Vec::new(),
-                    grid_tiles: Vec::new(),
+                    ..Default::default()
                 }],
             }],
         }
@@ -1291,7 +1295,7 @@ mod tests {
         level.layer_instances.push(LdtkLayerInstance {
             identifier: "Terrain".into(), layer_type: "IntGrid".into(),
             c_wid: 40, c_hei: 30, grid_size: 16, int_grid_csv: csv,
-            entity_instances: vec![], grid_tiles: vec![],
+            entity_instances: vec![], ..Default::default()
         });
         let room = project.to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine()).unwrap();
         let rock = &room.rooms()[0].props[0];

@@ -40,6 +40,7 @@ fn probe() -> ModuleDescriptor {
         schemas: Vec::new(),
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
+            asks: Vec::new(),
             key: "conduct".into(),
             phase: BOSS_CONDUCT,
             trigger: TriggerBinding { port: BossConductPort::KEY, selector: BEHAVIOUR.into() },

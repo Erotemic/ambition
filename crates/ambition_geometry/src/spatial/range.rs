@@ -88,6 +88,25 @@ impl RangeGrid {
         stored.iter().copied().chain(merged)
     }
 
+    /// Whether `accept` takes a candidate of [`Self::near`]. It may be asked
+    /// of one entry more than once, in no order, and it stops at the first yes.
+    pub fn any_near(&self, region: Aabb, mut accept: impl FnMut(u32) -> bool) -> bool {
+        let (x0, y0, x1, y1) = self.cells_of(region);
+        let count = (i64::from(x1) - i64::from(x0) + 1)
+            .saturating_mul(i64::from(y1) - i64::from(y0) + 1);
+        if count > GRID_LARGE_CELLS * 16 {
+            return self.all.iter().any(|entry| accept(*entry));
+        }
+        self.large.iter().any(|entry| accept(*entry))
+            || (x0..=x1).any(|x| {
+                let first = self.cells.partition_point(|(key, _)| *key < (x, y0));
+                self.cells[first..]
+                    .iter()
+                    .take_while(|(key, _)| key.0 == x && key.1 <= y1)
+                    .any(|(_, entries)| entries.iter().any(|entry| accept(*entry)))
+            })
+    }
+
     fn merge_cells(&self, x0: i32, y0: i32, x1: i32, y1: i32) -> Vec<u32> {
         let mut found: Vec<u32> = self.large.clone();
         for x in x0..=x1 {

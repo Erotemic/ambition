@@ -390,3 +390,44 @@ fn the_passengers_ride_in_their_coach() {
         the_passengers_are_seated(&mut sim, &format!("after {wait} ticks"));
     }
 }
+
+/// A locomotive answers a traveler on the rails while they are on their feet,
+/// and not while they are a train. The train is held, and stood up by hand: a
+/// stop comes once in two minutes.
+#[test]
+fn a_locomotive_talks_only_while_they_stand() {
+    use ambition_platformer2d::interaction_runtime::{InteractOperation, InteractSelection};
+    use ambition_platformer2d::world::{placements::VoiceOf, platforms::{FormRiders, MovingPlatformState, PlatformForm}};
+    fn train(sim: &mut Platformer2dSimHarness, change: impl Fn(&mut MovingPlatformState)) {
+        let world = sim.world_mut();
+        for mut set in world.query::<&mut MovingPlatformSet>().iter_mut(world) {
+            set.0.iter_mut().filter(|car| car.id.starts_with(LINE)).for_each(&change);
+        }
+    }
+    fn offered(sim: &mut Platformer2dSimHarness) -> bool {
+        sim.step_n(base(), 3);
+        let world = sim.world_mut();
+        let voices: Vec<_> = world.query::<(bevy::prelude::Entity, &VoiceOf)>().iter(world)
+            .filter(|(_, voice)| voice.ride.platform == format!("{LINE}_loco")).map(|(body, _)| body).collect();
+        let [voice] = voices[..] else { panic!("Tomas has one voice: {voices:?}") };
+        world.resource::<InteractSelection>().0.values()
+            .any(|chosen| chosen.operation == InteractOperation::Talk && chosen.target == Some(voice))
+    }
+    let mut sim = stage_at(DRY_DOCK);
+    train(&mut sim, |car| car.set_throttle(0.0));
+    sim.step_n(base(), 5);
+    let ((x, _), _) = car(&mut sim, LINE, "loco");
+    sim.teleport_player((x, 690.0));
+    assert!(!offered(&mut sim), "a train does not talk");
+    let stand = |car: &mut MovingPlatformState| car.change_form(Some(PlatformForm { row: "robot_idle".into(), seconds: 0.0, left: 0.0, riders: FormRiders::Wait }));
+    train(&mut sim, stand);
+    assert!(offered(&mut sim), "he answers on his feet");
+    sim.step(AgentAction { interact: true, interact_held: true, ..base() });
+    sim.step_n(base(), 2);
+    let mut dialog = sim.world_mut().resource_mut::<ambition_platformer2d::dialog::DialogState>();
+    assert!(dialog.active(), "the press opens his conversation");
+    dialog.close();
+    sim.step_n(base(), 5);
+    train(&mut sim, |car| car.change_form(None));
+    assert!(!offered(&mut sim), "he is a train again");
+}

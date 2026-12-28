@@ -52,13 +52,34 @@ fn is_mayor(world: &World, character: &str) -> bool {
     )
 }
 
+/// Whether `a` and the body of `b` nearest to it look at each other.
+fn they_face(sim: &mut Platformer2dSimHarness, a: &str, b: &str) -> bool {
+    let world = sim.world_mut();
+    let mut cast = world.query::<(&CharacterForm, &BodyKinematics)>();
+    let of = |world: &World, cast: &mut bevy::prelude::QueryState<(&CharacterForm, &BodyKinematics)>, who: &str| {
+        cast.iter(world).filter(|(form, _)| form.id() == who).map(|(_, kin)| *kin).collect::<Vec<_>>()
+    };
+    let (from, to) = (of(world, &mut cast, a), of(world, &mut cast, b));
+    from.iter().flat_map(|a| to.iter().map(move |b| (a, b)))
+        .min_by(|x, y| x.0.pos.distance(x.1.pos).total_cmp(&y.0.pos.distance(y.1.pos)))
+        .is_some_and(|(a, b)| (b.pos.x - a.pos.x) * a.facing > 0.0 && (a.pos.x - b.pos.x) * b.facing > 0.0)
+}
+
 /// Step until `character` is the mayor. There is one hat on each tick.
 fn until_mayor(sim: &mut Platformer2dSimHarness, character: &str, ticks: usize) -> Vec<(String, bool)> {
     let mut trail: Vec<(String, bool)> = Vec::new();
+    let mut in_hand = 0;
     for _ in 0..ticks {
         sim.step(base());
         let now = hats(sim);
         assert_eq!(now.len(), 1, "one hat, in one place: {now:?} after {trail:?}");
+        if !now[0].1 && now[0].0 != character {
+            in_hand += 1;
+            // The giver has the hat in hand: the two look at each other on each tick.
+            if in_hand > 5 {
+                assert!(they_face(sim, &now[0].0.clone(), character), "{} and {character} look away", now[0].0);
+            }
+        }
         let (who, on, _) = now[0].clone();
         if trail.last() != Some(&(who.clone(), on)) {
             trail.push((who, on));

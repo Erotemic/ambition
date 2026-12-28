@@ -75,6 +75,7 @@
             id: "war_room_sisters",
             speakers: ["npc_mallory", "npc_eve"],
             earshot: 260.0,
+            far: true,
             lines: [
                 ("npc_eve", "You moved the relay schedule. I noticed."),
                 ("npc_mallory", "You notice everything. That's what worries me."),
@@ -347,6 +348,7 @@
             id: "mara_competence_of_two_vosses",
             speakers: ["npc_mara_elara", "@mara_voss_with_the_wrench", "@mara_voss_with_the_other_wrench"],
             earshot: 420.0,
+            far: true,
             pace: 1.6,
             repeat_after: Some(60.0),
             lines: [

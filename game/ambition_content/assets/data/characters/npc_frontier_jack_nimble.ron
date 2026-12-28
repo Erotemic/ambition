@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_jack_nimble": (
+            display_name: "Jack Nimble",
+            // A locomotive who is a person. Pulls the Mesa express east. Often early. On the line the train is what is drawn, and this is the voice of it.
+            manifest: "sprites/full/frontier_loco_jack_nimble_spritesheet.ron",
+            tier: Giant,
+            body_kind: Wide,
+            standing_height: Some(108.0),
+            rest_row: Some("robot_idle"),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["frontier", "machine", "locomotive", "peaceful"],
+            barks: (
+                idle: [],
+                hall: ["When does this Hall leave?", "I could have been through here twice."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_jack_nimble"),
+        ),
+    },
+)

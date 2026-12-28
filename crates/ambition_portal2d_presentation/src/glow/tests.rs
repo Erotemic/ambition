@@ -235,10 +235,10 @@ fn no_glow_stays_with_no_session() {
     assert!(glows(&mut app).is_empty(), "a glow stayed after its session");
 }
 
-/// A line has one colour, its own, unless the style asks for its partner's
+/// A line has one colour, its own, unless its game asks for its partner's
 /// on its far side. The partner's colour is seen through the portal.
 #[test]
-fn a_line_has_its_own_colour_and_its_partners_only_when_the_style_asks() {
+fn a_line_has_its_own_colour_and_its_partners_only_when_the_game_asks() {
     let mut app = test_app();
     app.world_mut().spawn(purple_at(100.0));
     app.world_mut().spawn(yellow_at(400.0));
@@ -258,10 +258,15 @@ fn a_line_has_its_own_colour_and_its_partners_only_when_the_style_asks() {
     assert!(plain.iter().all(|(front, back)| front == back), "a line has its partner's colour by default: {plain:?}");
     assert_ne!(plain[0].0, plain[1].0, "premise: the two portals have two colours");
 
-    app.insert_resource(PortalGlowStyle { partner_colour: true });
+    // Another room's look does not reach these lines.
+    let here = ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION;
+    app.insert_resource(crate::LiveRoomRules(vec![(here.next(), PortalLineLook::Partners)]));
+    step(&mut app, 2);
+    assert_eq!(colours(&mut app), plain);
+    app.insert_resource(crate::LiveRoomRules(vec![(here, PortalLineLook::Partners)]));
     step(&mut app, 2);
     let paired = colours(&mut app);
-    assert!(paired.iter().all(|(front, back)| front != back), "the style did not reach the lines: {paired:?}");
+    assert!(paired.iter().all(|(front, back)| front != back), "the look did not reach the lines: {paired:?}");
     // The far side of each line is the near side of the other.
     assert!(paired.iter().all(|(_, back)| paired.iter().any(|(front, _)| front == back)));
 }

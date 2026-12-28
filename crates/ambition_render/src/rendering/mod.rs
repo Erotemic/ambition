@@ -206,6 +206,7 @@ pub use per_view::{
     ViewCopy, ViewCopySet, ViewFollowerReport, ViewSight, ViewSightSet, ViewSights,
 };
 pub mod planar_mesh;
+pub mod painted_tiles;
 pub use sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 mod wielded_item_visuals;
 mod supported_carry;
@@ -263,13 +264,13 @@ pub use label_layout::{
     WorldLabelCopySet,
     WorldLabelLayoutPlugin,
     WorldLabelLayoutSet,
-    WorldLabelLayoutSettings,
+    WorldLabelLayoutInstalled,
     WorldLabelOutline,
     WorldLabelStyle,
 };
 pub use nameplates::{
     sync_actor_nameplates, ActorNameplatePresentationPlugin, ActorNameplateSet,
-    ActorNameplateSettings, ActorNameplateVisual, DoorNameplateSource,
+    ActorNameplateVisual, DoorNameplateSource,
 };
 #[cfg(feature = "portal_render")]
 pub use parallax::sync_portal_capture_parallax_layers;

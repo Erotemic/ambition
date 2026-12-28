@@ -1,4 +1,4 @@
-//! The loaded-module ABI, `ambition-ext-3`: the bytes a host and a guest
+//! The loaded-module ABI, `ambition-ext-4`: the bytes a host and a guest
 //! exchange, and the guest half that runs an entry from them.
 //!
 //! A guest exports three functions and its linear memory, and may export a
@@ -33,7 +33,7 @@ use crate::wire::{self, WireReader, WireError};
 use crate::{Fault, Invocation};
 
 /// The ABI name a loaded module's code identity records.
-pub const ABI: &str = "ambition-ext-3";
+pub const ABI: &str = "ambition-ext-4";
 
 /// The module list a guest publishes.
 pub fn describe(modules: &[ModuleDescriptor]) -> Vec<u8> {
@@ -297,7 +297,7 @@ fn invoke_run(
     Ok(out)
 }
 
-/// Write the `ambition-ext-3` exports for a function that lists this
+/// Write the `ambition-ext-4` exports for a function that lists this
 /// crate's modules. It expands to nothing except on `wasm32`.
 /// If a browser host also links the crate, enable this macro only in
 /// the standalone guest build. The guest exports install its allocator.

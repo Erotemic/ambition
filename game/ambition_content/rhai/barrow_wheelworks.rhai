@@ -9,30 +9,25 @@ fn declare() {
         ]},
     ], entries: [
         #{key: "mechanism", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_barrow_wheelworks"},
-          reads: ["lock_walls"], writes: ["wheelworks.mechanism"], requests: ["story_command"], limit: 9},
+          asks: #{counterweight: "world.switch_on barrow_counterweight", sluice: "world.switch_on barrow_sluice"},
+          writes: ["wheelworks.mechanism"], requests: ["story_command"], limit: 9},
     ]}
 }
 
 fn command(line) { this.requests.push(request("story_command", #{line: line})); }
 
 fn mechanism() {
-    let upper = ();
-    let lower = ();
-    let sluice = ();
-    for wall in this.observe.lock_walls.walls {
-        if wall.id == "wheel_upper_gate" { upper = wall.standing; }
-        if wall.id == "wheel_lower_gate" { lower = wall.standing; }
-        if wall.id == "wheel_sluice_bolt" { sluice = !wall.standing; }
-    }
-    if upper == () || lower == () || upper == lower || sluice == () { return; }
+    let turned = this.asks.counterweight;
+    let sluice = this.asks.sluice;
+    if turned == () || sluice == () { return; }
 
     let state = this.state.mechanism;
     let seconds = if state.ready { global::SECONDS } else { 0.0 };
-    if !state.ready || state.counterweight != upper {
-        let travel = if upper { 48.0 } else { 0.0 };
-        let sheave = if upper { -250.0 } else { 0.0 };
-        let capstan = if upper { -275.0 } else { 0.0 };
-        let crank = if upper { -106.0 } else { 0.0 };
+    if !state.ready || state.counterweight != turned {
+        let travel = if turned { 48.0 } else { 0.0 };
+        let sheave = if turned { -250.0 } else { 0.0 };
+        let capstan = if turned { -275.0 } else { 0.0 };
+        let crank = if turned { -106.0 } else { 0.0 };
         this.command(`set_piece.slide wheel_weight_west 0 ${travel} ${seconds}`);
         this.command(`set_piece.slide wheel_weight_east 0 ${-travel} ${seconds}`);
         this.command(`set_piece.turn wheel_sheave_west ${sheave} ${seconds}`);
@@ -47,7 +42,7 @@ fn mechanism() {
         this.command(`set_piece.turn wheel_sluice ${valve} ${seconds}`);
     }
     state.ready = true;
-    state.counterweight = upper;
+    state.counterweight = turned;
     state.sluice = sluice;
     this.state.mechanism = state;
 }

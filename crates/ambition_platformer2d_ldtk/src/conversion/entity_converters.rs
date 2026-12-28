@@ -693,10 +693,15 @@ pub(super) fn convert_npc_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
     record.present_when = placement_presence(entity)?;
     // A prize behind a stage door arrives behind the playable plane.
     record.arrives_in = spawn_plane(entity, "arrives_in", "NpcSpawn", &record.name)?;
+    let voice_of = field_text(entity, "voice_of");
+    if voice_of.is_some() && field_text(entity, "rides").is_some() {
+        return Err(format!("NpcSpawn `{}` authors `rides` and `voice_of`: it stands on a platform, or it is the voice of one", record.name));
+    }
     record.starts = ambition_platformer2d_world::placements::BodyStart {
+        voice: voice_of.is_some(),
         // The place on the platform is measured when the area has all its
         // platforms (`settle_riders`): until then `along` is the placement's x.
-        rides: field_text(entity, "rides").map(|platform| ambition_platformer2d_world::placements::Ride {
+        rides: field_text(entity, "rides").or(voice_of).map(|platform| ambition_platformer2d_world::placements::Ride {
             platform,
             along: min.x + size.x * 0.5,
         }),
@@ -1002,11 +1007,17 @@ pub(super) fn settle_riders(
 ) -> Vec<String> {
     let mut problems = Vec::new();
     for record in placements {
+        let voice = record.starts.voice;
         let Some(ride) = record.starts.rides.as_mut() else { continue };
         match platforms.iter().find(|platform| platform.id == ride.platform) {
+            // It would never answer.
+            Some(platform) if voice && platform.stands_up.is_none() => problems.push(format!(
+                "`{}` is the voice of `{}`, which has no other form (`stands_up`)",
+                record.name, ride.platform
+            )),
             Some(platform) => ride.along -= platform.start_pos.x,
             None => problems.push(format!(
-                "`{}` rides `{}`, which is not a MovingPlatform id in this active area",
+                "`{}` rides or speaks for `{}`, which is not a MovingPlatform id in this active area",
                 record.name, ride.platform
             )),
         }

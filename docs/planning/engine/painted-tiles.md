@@ -1,12 +1,12 @@
 # Draw the tiles that LDtk paints
 
-**State:** design, not started (2026-12-27). Read from the code; nothing was built or run.
+**State:** steps 1 to 3 are built (2026-12-28): painted ground shows in both views and takes over the default look. Left: steps 4 to 6.
 **Asked by:** Jon, 2026-12-27: "make it easy to author a game … that's distinct from exactly what I'm doing".
 **Scope:** `Tiles` layers, `AutoLayer` layers and the auto tiles of `IntGrid` layers, drawn in the 2D view and in the card view. Collision does not change.
 **Owner of the problem:** [G2](architecture-review-2026-12-27.md#g2--draw-the-tiles-that-ldtk-paints). The rule "tiles are pictures, IntGrid is the truth" is [ADR 0015](../../adr/0015-ldtk-tileset-rendering.md).
 **Beside it:** [public entry point](public-entry-point.md) (the starter), [defaults and overrides](defaults-and-overrides.md) (`Part::Terrain`), [object templates](object-templates.md) (the LDtk `Object` entity).
 
-LDtk is the editor that most people know, and its main act is to paint tiles. Today the engine reads the file and drops every tile. A stranger paints a cave, runs the game and sees grey blocks.
+How an author paints a room now: [the LDtk recipe](../../recipes/ldtk-authoring.md#paint-a-room).
 
 ## What the author does
 
@@ -33,135 +33,33 @@ No line of RON or Rust. The defaults:
 | Row | The room's `visual_theme` still gives the backdrop, the skin of cells with no tile, and doors |
 | Part | `module.replace(Part::Terrain, MyTerrain)`. `MyTerrain` reads `RoomSpec::paint`, which is public |
 
-## The trap that decides the design
+## What is built
 
-The review says that no existing room changes, because no room has painted tiles. **That is wrong.** I counted all our maps:
+| Part | Where |
+| --- | --- |
+| The record of a room: `RoomPaint`, `PaintedLayer`, `PaintedTile`. Not serialized, so not in the fingerprint of the rooms or in a snapshot | `ambition_platformer2d_world::rooms::room_paint` |
+| Reading: definitions, tags, place, picture path. `LdtkProject::resolve_paint` runs for each file before the merge; a map from text needs `in_folder("game://worlds/")` | `ambition_platformer2d_ldtk::paint` |
+| Drawing the ground, and the hand-over from the default look | `ambition_render::rendering::painted_tiles` |
+| The tag `editor` on the palettes of Mary-O and Sanic, and in the tools that write them | `ambition_ldtk_tools.ldtk.paint_tags` |
 
-| Map | Tiles in the file | What they are |
-| --- | --- | --- |
-| `mary_o.ldtk` | 28,236 in the `AutoLayer` `CollisionArt` | Colours for the person who edits |
-| `sanic_speedway`, `sanic_highway`, `sanic_darkness` | 3,722 / 23,438 / 96,137 auto tiles on `Terrain` and `Track` | The same, from `terrain_palette.png` |
-| all others | 0 | – |
+- Our maps hold about 151,000 tiles that are only for the person who edits. The default is still **draw**: a stranger must not have to find a switch.
+- Auto tiles are ground, always: in Mary-O `CollisionArt` is above the entity layer. Only a `Tiles` layer takes its place from the order.
+- Checked in the source of LDtk (`LayerInstance.hx`, `LayerRender.hx`, 2026-12-28): in both lists the first tile is beneath, `f` bit 0 flips x and bit 1 flips y, and a
+  tile is at `px + offset - (tile - grid) * pivot`. **Not checked:** a picture of our game beside one that LDtk exports.
+- Painted ground is at z 2.5: over the block, the theme's skin (to 0.04) and turf (2.0). Doors and ladders are in front of all scenery, so an uncovered one shows over the paint.
+- A tileset is copied into an atlas with a border of 1 pixel that repeats each tile's edge. Measured in captures at 1.14, 1.33 and 2.25 pixels a unit: no line between tiles and no colour of a neighbour.
 
-To draw every tile would paint an editor palette over Sanic and Mary-O. So:
-
-- The default is still **draw**. A stranger must not have to find a switch.
-- Our editor-only layers get the tag `editor`, in the file and in the two tools that write them, in the same commit that starts to read.
-
-**Rejected:** "draw only layers with a tag `game`": each new author would see nothing and not know why. **Rejected:** a list of layer names in the engine: names belong to a game.
-
-Second trap from the same files: in Mary-O the order is `Collision`, `CollisionArt`, then the entity layer `Ambition`. So ground art stands **above** the entities. "Above the entities is in front" is right for hand-painted `Tiles` and wrong for auto tiles.
-The rule is therefore: auto tiles are ground, always; only a `Tiles` layer takes its place from the order. A tag `back` or `front` wins over both, and a parallax factor wins over the order.
-
-## The record of a room
-
-New file `crates/ambition_platformer2d_world/src/rooms/room_paint.rs`.
-
-```rust
-/// What the map paints in a room. Pictures only: collision never reads it.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct RoomPaint { pub ground: PaintedGround, pub layers: Arc<[PaintedLayer]> }
-
-pub enum PaintedGround { Auto, Only, Under }          // Auto is the default
-
-pub struct PaintedLayer {                              // in paint order: the first is beneath
-    pub name: String,
-    pub sheet: TileSheet,
-    pub place: PaintPlace,                             // Back, Ground, Front
-    pub parallax: Option<PaintParallax>,               // { factor: Vec2, scales: bool }
-    pub opacity: f32,
-    pub tiles: Arc<[PaintedTile]>,                     // in the file's order
-}
-pub struct TileSheet { pub image: String, pub tile: u16, pub spacing: u16, pub padding: u16, pub smooth: bool }
-pub struct PaintedTile { pub at: [i32; 2], pub src: [u16; 2], pub flip: u8 }   // room pixels, y down; 16 bytes
-```
-
-`RoomSpec` (`rooms/room_graph.rs`) gets `#[serde(skip)] pub paint: RoomPaint`. **Skip it in both directions:**
-
-- `canonical_rooms` (`crates/ambition_platformer2d_provider/src/world_identity.rs`) writes the RON of each room at each session start and hashes it. 96,000 tiles there would cost much, and two players with another picture could not play together. Paint is not simulation.
-- The rooms sit behind `SharedRooms` (an `Arc`) for rollback, with a checksum of identity only. So paint adds nothing to a snapshot.
-- A room written to RON and read back has no paint. Only tools do that.
-
-Add the field in `RoomSpec::new`, in the literal at the end of `compose_runtime_area`, and in the exhaustive pattern of `reinstatable_authored_requests` (`crates/ambition_platformer2d_construction/src/lib.rs`), where it is ignored.
-
-## Reading the file
-
-In `crates/ambition_platformer2d_ldtk/src/project.rs`:
-
-```rust
-pub struct LdtkTile { pub px: [i32; 2], pub src: [i32; 2], #[serde(default)] pub f: u8, #[serde(default = "one")] pub a: f32 }
-
-pub struct LdtkProject { .., #[serde(default)] pub defs: LdtkDefs }
-pub struct LdtkDefs { pub layers: Vec<LdtkLayerDef>, pub tilesets: Vec<LdtkTilesetDef> }    // all fields serde(default)
-```
-
-- `LdtkLayerDef`: `uid`, `parallaxFactorX`, `parallaxFactorY`, `parallaxScaling`, `tilePivotX`, `tilePivotY`, `uiFilterTags`. `LdtkTilesetDef`: `uid`, `relPath: Option`, `tileGridSize`, `spacing`, `padding`, `tags`.
-- `LdtkLayerInstance`: `grid_tiles` changes from `Vec<serde_json::Value>` to `Vec<LdtkTile>` (only `release_cells` touches it today); new `auto_layer_tiles`, `layer_def_uid`, `tileset_def_uid` (`__tilesetDefUid`), `opacity`, `px_total_offset_x/y`.
-  Derive `Default` for the struct and use `..Default::default()` where code builds one: `project.rs` tests, `conversion/mod.rs` (2), `terrain_tests.rs`, `scenery_file.rs`, `intgrid.rs` tests, and the tests of authored switches and gated walls in `ambition_platformer2d_runtime`.
-- **Resolve before the merge.** `append_levels` puts the levels of many files in one project, and two files can use one uid for two tilesets. New `LdtkProject::resolve_paint(&mut self, folder: &str)` runs for each file: it finds each layer's definition and tileset, and puts
-  `resolved: Option<ResolvedPaint { order, place, sheet, parallax, opacity }>` (serde skip) on the layer instance. It empties the tile lists of layers with the tag `editor`, so the 96,000 tiles of Sanic go at once. Then it drops `defs`.
-- Find the tileset by `__tilesetDefUid`. Do **not** use `__tilesetRelPath`: Mary-O's is null while the uid is set.
-- `folder` is the folder of `WorldSource.asset_path` (`game://worlds/`). `load_default` and `load_secondary` have the source and call `resolve_paint` before `append_levels`. `load_from_path` has none: it returns the raw project, also from its cache.
-  `from_json_str` has none either: its callers (Mary-O, Sanic, a game with `content_text!`) call `project.in_folder("game://worlds/")`, which is `resolve_paint` by value. Painted layers that reach the conversion with no folder give one warning and no paint.
-- The image is `folder` + `relPath` with `..` resolved. A path that leaves the asset source is a conversion **warning** that names the layer and the file. So is a tileset with no file (LDtk's built-in icons have `relPath: null`).
-- Do not use `world_bevy_asset_path` for this. For a build with an embedded map it answers `embedded://…`, and no picture is there. It has no caller: delete it, with `world_bevy_asset_path_in` and their tests.
-- `release_cells` clears `auto_layer_tiles` too.
-
-`compose_runtime_area` (`conversion/mod.rs`) has `offset` for each level. A layer of the room is all layer instances of its levels with the same `layerDefUid`. Tile place: `px + __pxTotalOffset + offset`, less `(tile - grid) * tilePivot`.
-`painted_ground` is a level field; read it beside `visual_theme` in `level_fields.rs`, but put it in `RoomPaint`, not in `RoomMetadata`, which is hashed. An unknown value is an error that lists the three. More than 8 `Ground` layers in one room is an error.
-
-**From memory of the LDtk format, not checked:** in both lists the first tile is beneath; `f` bit 0 flips x and bit 1 flips y; the pivot formula. Check them once against a picture that LDtk exports. The layer's eye button (`visible`) is not read: an author uses it while editing.
-
-## Drawing
-
-New file `crates/ambition_render/src/rendering/painted_tiles.rs`, `PaintedTilesPlugin`, added in `SessionRoomVisualsPlugin` and later in `PartSet(Part::Terrain)`. The pattern is `RoomTerrain` + `lay_room_terrain` + `skin_mesh` in `terrain_skin.rs`.
-
-1. `spawn_room_visuals` spawns one root for a room with paint: `RoomPaintVisual`, `RoomVisual`, `Transform`, `Visibility`, session-scoped with the room's stamp. So it leaves with the room, and `isolate_live_rooms` masks it for split screen.
-2. `lay_painted_tiles` waits for the images, then makes **chunks** of `SKIN_CHUNK` (512 units), one mesh for each layer and square, as children: `PreparedPlanarMesh<ColorMaterial>`, `Transform::from_xyz(0, 0, z)`, `PaintedMesh`. A tile belongs to the square of its middle.
-   Within a mesh the tiles keep the file's order, so overlaps are right. One material for each layer; `opacity` is its alpha; `AlphaMode2d::Blend`.
-3. `hold_for_the_renderer` (`presentation_settling.rs`) gets one more query: a `RoomPaintVisual` that is not ready holds the cover, `painted tiles <image>`. A failed image does **not** hold.
-
-**Order**
+## Drawing what is left
 
 | Place | z in 2D | Card view |
 | --- | --- | --- |
-| Parallax, factor over 0 | `-14.0 + 0.01 * i`: in front of the theme's backdrop (-18 to -15) | `depths.scenery` (z under 0: the backdrop plane). No change |
-| `Back` | `-0.9 + 0.01 * i`: behind chain earth (-0.5), structures (-0.25), doors, ladders | The same |
-| `Ground` | `0.0005 * (i + 1)`: over the block, under the theme skin's fill (0.005), doors (0.01) and ladders (0.02) | `CardDepth::on_plane(TERRAIN_DEPTH + z)`, the rule that `TerrainSkinMesh` has: add `Has<PaintedMesh>` with `z >= 0` to that branch of `realize_color_meshes` |
-| `Front`, and parallax under 0 | `26.0 + 0.01 * i`: over bodies, under front scenery (28) and labels | `depths.scenery` (z over 20: the front plane). No change |
+| Parallax, factor over 0 | `-14.0 + 0.01 * i`: in front of the theme's backdrop (-18 to -15) | `depths.scenery` (z under 0: the backdrop plane) |
+| `Back` | `-0.9 + 0.01 * i`: behind chain earth (-0.5) and structures (-0.25) | The same |
+| `Front`, and parallax under 0 | `26.0 + 0.01 * i`: over bodies, under front scenery (28) and labels | `depths.scenery` (z over 20: the front plane) |
 
-`realize_color_meshes` already draws each `PreparedPlanarMesh<ColorMaterial>`, so the card view needs no new material and no second mesh.
-
-**Seams.** The usual fault: a thin line between two tiles, or a colour of the neighbour in the tileset. The cause here is MSAA (the 2D cameras have 4 samples in some quality levels): at the edge of a quad the texture place goes a little outside the tile.
-Do not use the review's half-texel inset: it makes the outer pixels of pixel art half as wide. Instead, **copy the tileset into an atlas where each tile has a border of 1 pixel that repeats its edge**, and point the UVs at the inner square. That is right for nearest and linear, at each zoom, with no shader.
-
-- `PaintedTilesets` (resource): by `TileSheet`, `{ source: Handle<Image>, atlas: Handle<Image>, state: Loading | Ready | Failed }`. Rooms and layers share it. An entry with no room for 60 s goes away.
-- The source image is loaded with `RenderAssetUsages::MAIN_WORLD`, so it takes no GPU memory. The atlas is `(tile + 2)` for each cell: 27% more than the source for tiles of 16, and it is the only copy on the GPU.
-- Neighbour tiles of a layer use the **same** computed corner positions, not a centre and a half size, so there is no gap.
-- Atlas sampler: nearest, or linear for `smooth`. No mip levels. A tileset with a side over 4096 pixels is refused with a warning.
-- `AssetEvent::Modified` on the source writes the atlas again in place. So a saved PNG shows at once where Bevy watches files.
-
-**Cost** (computed, not measured): 4 corners × 20 bytes + 6 indices × 4 = 104 bytes a tile. A room of 10,000 tiles is 1 MB; one of 96,000 is 10 MB in about 100 meshes, and the camera draws the few that it sees. The record is 16 bytes a tile. Meshes are built once, behind the cover.
-
-## What must not be drawn twice
-
-Three owners can draw one piece of ground: the block's flat look or tile (`spawn_block`), the theme skin (`lay_room_terrain`), and the paint. The rule:
-
-> The default look comes first and is always there. Paint takes a thing over when the paint is on the screen and covers all of it.
-
-So a missing tileset needs no code: the room keeps the look that it has today, and the log names the file.
-
-1. `spawn_room_visuals` puts `PaintFootprint` on each visual that paint can replace: a `Solid` or `OneWay` block with no `art_color` and no lock wall (`is_lock_wall_block`), the earth and turf of a surface chain, a ladder. It is `Rect { min, size }` or `Line(Vec<Vec2>)`, in room pixels.
-2. When a room's paint becomes ready, `take_painted_ground` makes one bit for each cell of the finest grid that a `Ground` tile covers. A footprint is covered if each of its cells is. For a line, test the cells 4 px below the line, each 8 px.
-3. A covered visual gets `PaintedOver { surface: Option<TerrainSurface> }`, `Visibility::Hidden`, and its `TerrainSurface.kind` becomes `TerrainSurfaceKind::Cover`. That kind means "a wall that is drawn its own way": the theme skin draws nothing on it and puts no trim on its neighbours. The room's skin is laid again by its own change detection.
-4. `Only`: each footprint is taken, covered or not. `Under`: none is. `Back`, `Front` and parallax layers never take anything.
-5. A thing with `EntityArt` keeps its art.
-
-This is the method of `RemovedBlockVisual` in `sync_removed_block_visuals`, and the two work together: a block that breaks and comes back is still painted over.
+Check each z against the constants in `rendering/world.rs` and take a picture in a room with a theme: the first table of this plan had the ground under the theme's skin.
+`RoomPaintVisual` lays only `Ground` layers now (`is_ground`). `Back`, `Front` and parallax layers never take anything over.
 **Not taken:** water (it moves; paint its bed on a `back` layer), doors, structures, hazards, props and actors.
-**Rule for authors:** paint only ground that stays. A tile over a brick that breaks stays when the brick is gone. Give such a thing its own picture (`Object`, or an entity's art).
-
-`DebugVizPlugin` (F1) draws the collision over all of it, so a person sees where paint and truth differ. LDtk's own grid view does the same in the editor.
 
 ## Parallax layers
 
@@ -169,7 +67,7 @@ A layer with a factor is placed for each camera, so it cannot be shared by two v
 
 - One entity and **one mesh** for the layer, with no chunks. The per-view copy copies one entity, not its children, and both use one mesh handle.
 - In render space, from the middle of the room: `offset = (camera - room_middle) * factor`. Factor 0 moves with the world, 1 stands still on the screen. With `scales`, the size about the middle is `1 - factor`.
-- **From memory of LDtk, not checked:** the sign, and that LDtk scales by `1 - factor`. Compare one room with the editor before the commit.
+- LDtk scales by `max(0.01, 1 - factorX)` (`LayerDef.getScale`). **Not checked:** the sign of the offset (`Camera.getParallaxOffsetX`). Compare one room with the editor before the commit.
 
 ## Hosted play, guests, reload, possession
 
@@ -185,30 +83,9 @@ A layer with a factor is placed for each camera, so it cannot be shared by two v
 
 ## Steps
 
-### 1. Read and record
-
-`LdtkTile`, `LdtkDefs`, `resolve_paint`, `RoomPaint`, conversion, `painted_ground`. In the same commit:
-
-- Put `"uiFilterTags": ["editor"]` on `CollisionArt`, `WaterArt`, `ClimbableArt` in `mary_o.ldtk` and on `Terrain`, `Track` in the three Sanic maps (`game/ambition_map_assets`, a submodule: commit there and move the pointer), with the canonical writer `edit/ldtk_canonical.py`.
-- Make `edit/editor_art.py` and `terrain.py` in `tools/ambition_ldtk_tools/ambition_ldtk_tools/` write that tag, else the next run of the generator takes it away.
-
-**Test** in the tests of `conversion/mod.rs`: a map of two levels in one area with a `Tiles` layer above the entities, an auto layer with a flip and a layer offset, and an `editor` layer. Expect 2 layers, the right `place`, and one tile at its exact room pixel.
-**Done when** each of our rooms has an empty `RoomPaint`.
-
-### 2. Draw the ground
-
-`painted_tiles.rs` with `Ground`, the atlas, the chunks, the hold and the card view branch. Until step 3 a painted room draws the block below the paint; that is already right for full tiles.
-**Test:** a unit test of the atlas (2 tiles of 2 × 2 pixels: the border repeats the edge) and of one chunk (corners of two neighbours are equal). In `fixtures/external_consumer`: its `build.rs` writes a tileset PNG, one room is a small LDtk text, and the test finds `PaintedMesh`.
-**Done when** a capture of that room in both views shows the tiles with no line between them, also at zoom 1.37.
-
-### 3. Paint takes over the default look
-
-`PaintFootprint`, `take_painted_ground`, the three values of `painted_ground`.
-**Test:** the same room: a covered block is hidden, a block with one bare cell is not, and with a wrong image name no block is hidden and no cover stays up.
-
 ### 4. Behind, in front, parallax
 
-`Back` and `Front`; then parallax as a second commit. **Test:** a unit test of the place from the order and the tags. In the fixture with two views, a parallax layer has two places.
+`Back` and `Front`; then parallax as a second commit. **Test:** a unit test of the place from the order and the tags. In a composition with two views, a parallax layer has two places.
 
 ### 5. The starter map and the tools
 
@@ -224,7 +101,7 @@ Needs step 6 of the [public entry point](public-entry-point.md) (the library). T
 
 ### 6. Words
 
-ADR 0015: status "implemented", the place rule and the four tags. `docs/recipes/ldtk-authoring.md`: half a page, "Paint a room". Delete the sentence there, if any, that tiles are not drawn.
+ADR 0015: status "implemented", the place rule and the four tags. Complete "Paint a room" in `docs/recipes/ldtk-authoring.md` with the layers of step 4.
 
 ## Left out
 
@@ -241,5 +118,6 @@ ADR 0015: status "implemented", the place rule and the four tags. `docs/recipes/
 
 ## Order and size
 
-In sequence: 1 (M), 2 (M), 3 (S), 4 (S + M), 5 (M), 6 (S). After step 2 a painted map already shows in a game. Steps 1 to 3 are what the starter needs.
+In sequence: 4 (S + M), 5 (M), 6 (S). The starter needs no more than what is built.
+Also left: one painted room in `fixtures/external_consumer`, which nobody built for this yet.
 Nothing here waits for `Part`; when `PartSet(Part::Terrain)` exists, the plugin goes into it.

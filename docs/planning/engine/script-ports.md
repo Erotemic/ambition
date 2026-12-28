@@ -1,10 +1,12 @@
 # What a script can call
 
-**State:** design, not started. Read from the code at `f6d2c40065`; nothing was built or run, and the example scripts were not parsed.
+**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), and a refusal says where a port is offered.
+**Left of step 1:** the example `script_port_reference` writes the phases of each port, but it has not run yet (the disk was full). Run it and commit the
+[reference](../../sdk/script-ports.md). The other steps are a design, read from the code at `f6d2c40065`; the example scripts were not parsed.
 **Asked by:** Jon, 2026-12-27.
-**Scope:** the requests, observations and triggers of a script: the 56 engine ports with no script name, feedback in each phase, an enemy's
+**Scope:** the requests, observations and triggers of a script: the 56 engine ports with no script name, an enemy's
 buttons and senses, a driven platform, a body on a path.
-**Owner of the problem:** [R1](architecture-review-2026-12-27.md#r1--the-same-feedback-in-each-phase), [R3](architecture-review-2026-12-27.md#r3--a-move-can-call-a-script),
+**Owner of the problem:** [R3](architecture-review-2026-12-27.md#r3--a-move-can-call-a-script),
 [R4](architecture-review-2026-12-27.md#r4--an-enemy-script-can-press-buttons-and-see-walls), [R9](architecture-review-2026-12-27.md#r9--move-a-platform-take-a-body-along-a-path).
 
 Other pages own the rest. Do not design it here: conditions, tables, events, the script library, modifiers and commands are in
@@ -103,7 +105,7 @@ pub enum Shape { Box([f32; 2]), Circle(f32), Span { to: Where, width: f32 } }  /
 - **A module entity has no `BodyKinematics`.** `ambition_abilities` wraps the resolver: when the scope has `ModuleEntity`, `Body` is `ModuleEntity::pos` and `Ahead` faces +x.
 - **A room script has no body.** `()` is refused: "`x::y/tick` runs for a room, which has no place: give `at: [x, y]`".
 
-**Names.** A new port's key ends with its script name (`ambition.combat.strike` is `strike`). The old keys stay: after step 1 an author sees no key.
+**Names.** A new port's key ends with its script name (`ambition.combat.strike` is `strike`). The old keys stay: an author sees no key.
 No field is a reserved word of Rhai, because a script could not write it: not `throw`, `use`, `with`, `is`, `new`, `default`, `match`, `module`, `do`, `in`, `thread`, `shared`.
 *Rejected:* rename about 40 old keys; nobody reads them. *Rejected:* keep old and new script names together; the repository has one road.
 
@@ -313,32 +315,7 @@ fn came() { if this.trigger.terminal { this.state.lift.moves = false; } }
 ## Steps
 
 Each step is one commit, or more where it says so. It moves every caller (Rhai, linked Rust modules, tests), deletes the old port, and makes the reference again. The ports' `KEY` version goes up when the value
-changes, so a stale `.wasm` is refused by name. The first four steps are each useful alone.
-
-### 1. Feedback in each phase, a readable refusal, a reference with phases (R1). Size S
-
-- New `crates/ambition_abilities/src/feedback.rs`: move there `lower_effects`, `lower_body_sounds`, `lower_bursts`, `lower_cues` (from `extension.rs`) and `lower_camera_shakes`, `lower_lightning`, `lower_attack_marks`,
-  `expire_attack_marks`, the bubble and the caption (from `ambition_boss_encounter/src/conduct.rs`). Write each as `fn lower_x<L: LowersIn>` that drains `L::PHASE`; join the two `drain_*`/`show_*` pairs, because the macro takes
-  one function. Delete the boss crate's own `lower_bursts`.
-- `pub fn install(app)` calls `install_submitted_request_in_body_phases!` for each, adds the messages and `AttackMarks`, and installs `expire_attack_marks::<L>` as maintenance in the seven phases. Remove every other install of these
-  ports: a second one in a phase is `Refusal::DuplicateOffer`. `expire_attack_marks` now splits by "conducted or not"; make that the phase of the mark.
-- Call it **last** in `install_ports` (`crates/ambition_platformer2d_runtime/src/extension_composition.rs`): requests lower in install order, and `()` in `wielded_use` must mean "after the transit".
-- Room: use `LiveRooms::of(scope)` in all of them. `lower_effects` reads the body's stamp now, so an effect of a room script has no room.
-- `Refusal::MissingPort` gets `offered: Vec<(PortRole, Phase)>`, filled in `entry_port_refusals` from `offers`. `Refusal::text(&PortNames)` has a sentence for each arm; `Display` calls it with no names. New resource
-  `PortNames(BTreeMap<PortKey, String>)` in the host; `ExtensionCompositionPlugin` fills it from `script_ports()`. `admit_world` and `reload.rs` print `text`.
-
-```text
-my_game::bog/think: `strike` is not offered in `module_entity_tick`. It is offered in `technique_execution`, `wielded_use`, `boss_conduct`, `actor_think`, `body_contact`.
-my_game::bog/think: `foes` is an observation. Put it in `reads`, not in `requests`.
-my_game::bog/think: no part of this game offers `held_portal_pair`. Its owner is a feature or a plugin that is off.
-```
-
-- Move the example `script_port_reference` to `crates/ambition_platformer2d/examples/`, because `create_objects`, `create_breakables`, `consume_*` and `play_cutscene` are installed outside the runtime crate. It builds
-  `add_headless_foundation(app)` and `PlatformerEnginePlugins::fixed_tick()` (`engine_preset.rs`), calls `finish`, and gives `AdmittedExtensions.0.offers` to `reference_markdown(&offers)`. Each port prints "Offered in: ...", or
-  "Offered only with its plugin". Delete the hand-written phase table at the top of `extension_composition.rs`.
-
-**Test:** `crates/ambition_abilities/src/feedback/tests.rs`, in the form of `extension/force_tests.rs` (a host, a test trigger, one small module): one entry in each of the seven phases asks for `sound` and `camera_shake`, and each message names the
-caller's room. Change the `MissingPort` assertion in `crates/ambition_extension_host/src/tests.rs`. **Done when** the reference shows phases.
+changes, so a stale `.wasm` is refused by name. The first of them are each useful alone.
 
 ### 2. A move calls a script (R3). Size M
 
@@ -474,4 +451,4 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 - The order of drawing for `body_path` (behind a pipe): the art of an enclosure covers it now.
 - Rays through portals, and `strike` in `hit_reaction`: when a game asks.
 
-**Order:** 1, 2, 3 are independent and first. 4 before 5 and 6. 7 and 8 need only 1. 9 last. **Confidence:** the decisions 90%; the size of step 4 and step 6 70%.
+**Order:** 2 and 3 are independent and first. 4 before 5 and 6. 7 and 8 need no other step. 9 last. **Confidence:** the decisions 90%; the size of step 4 and step 6 70%.

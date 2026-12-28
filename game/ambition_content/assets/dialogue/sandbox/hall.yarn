@@ -5766,6 +5766,56 @@ Gorge: I read signs for a living. It has not made me calm.
     Gorge: "Temporary Platform." I helped them paint it. I had brown wool.
 ===
 
+title: hall_npc_frontier_tomas_thomas
+---
+Tomas: Good morning! I've said it to everyone on this floor. The statue is thinking about it.
+-> Do you miss the line?
+    Tomas: A little. Nobody here has a flag. How do you know when to go?
+===
+
+title: hall_npc_frontier_miss_muffler
+---
+Muffler: Hello. No, over here. I've been here the whole time.
+-> You're very quiet.
+    Muffler: Thank you. It's fitted.
+===
+
+title: hall_npc_frontier_jack_nimble
+---
+Jack: Have you finished looking? Good. Next.
+-> Can you stand still?
+    Jack: This is me doing it. Awful, isn't it?
+===
+
+title: hall_npc_frontier_georgie_porter
+---
+Georgie: I've moved all the exhibits a little to the left. They looked heavy.
+-> Did anybody ask you to?
+    Georgie: Nobody ever asks. That's the trouble with people.
+===
+
+title: hall_npc_frontier_contrary_mary
+---
+Mary: They asked me not to lean on the wall. I'm not. It's leaning on me.
+-> May I look at the garden?
+    Mary: No.
+    Mary: You should have said you didn't want to. There are radishes.
+===
+
+title: hall_npc_frontier_humpty_dumper
+---
+Humpty: They offered me a plinth. I said I'd stand on the floor.
+-> Because of the wall?
+    Humpty: Because of the plinth.
+===
+
+title: hall_npc_frontier_anthony_thracite
+---
+Anthony: You've got gas lamps in here. I'm not offended.
+-> What would you use?
+    Anthony: I'd go outside.
+===
+
 title: hall_npc_frontier_alec_boltwin
 ---
 Alec: You are standing in the Hall! Mind the rope!

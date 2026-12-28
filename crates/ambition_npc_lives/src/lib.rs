@@ -175,6 +175,8 @@ impl Plugin for NpcLivesPlugin {
             sim,
             (
                 crate::gathering::attend_to_the_cue.run_if(any_with_component::<crate::seating::FurnitureUse>),
+                crate::office::attend_the_handing_over
+                    .run_if(|book: Res<crate::life::LifeBook>| !book.offices.is_empty()),
                 crate::activity::attend_while_saying.run_if(any_with_component::<crate::life::Life>),
             )
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)

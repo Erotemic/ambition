@@ -254,6 +254,33 @@ type TalkBody<'a> = (
 /// Whether a body is on a journey, and whether it walks a round of its own.
 type Walker<'a> = (Option<&'a Journey>, Option<&'a Brain>, Option<&'a ae::BodyGroundState>);
 
+/// What the story lets be told, and by whom. Derived from the save and the
+/// scenes, and made again when either changes.
+#[derive(Default)]
+pub(super) struct Told {
+    made: bool,
+    /// For each scene.
+    scenes: Vec<bool>,
+    characters: BTreeSet<String>,
+    placed: BTreeSet<SimId>,
+}
+
+impl Told {
+    fn of(scenes: &[OverheardScene], save: Option<&AmbitionGameSave>) -> Self {
+        let flag = |id: &String| save.is_some_and(|save| save.data().flag(id));
+        let told: Vec<bool> = scenes.iter()
+            .map(|scene| !scene.lines.is_empty() && scene.requires.iter().all(flag) && !scene.unless.iter().any(flag))
+            .collect();
+        let speakers = || scenes.iter().zip(&told).filter(|(_, told)| **told).flat_map(|(scene, _)| &scene.speakers);
+        Self {
+            made: true,
+            characters: speakers().cloned().collect(),
+            placed: speakers().filter_map(|speaker| speaker.strip_prefix('@')).map(SimId::placement).collect(),
+            scenes: told,
+        }
+    }
+}
+
 /// Play the talk of each live room, line by line, and say whom each body of it
 /// attends to.
 ///
@@ -274,6 +301,7 @@ pub(super) fn conduct_room_talks(
     mut voices: Query<&mut VoiceHeld>,
     // The scenes whose lying speaker was reported.
     mut noted: Local<BTreeSet<(usize, String)>>,
+    mut told: Local<Told>,
 ) {
     let Some(rooms) = rooms else { return };
     let now = tick.0;
@@ -283,13 +311,10 @@ pub(super) fn conduct_room_talks(
     if talks.writes.iter().any(|(at, _)| at.beyond_the_horizon(now)) {
         talks.writes.retain(|(at, _)| !at.beyond_the_horizon(now));
     }
-    let flag = |id: &String| save.as_deref().is_some_and(|save| save.data().flag(id));
-    let told: Vec<bool> = scenes.0.iter()
-        .map(|scene| !scene.lines.is_empty() && scene.requires.iter().all(flag) && !scene.unless.iter().any(flag))
-        .collect();
-    let speakers = || scenes.0.iter().zip(&told).filter(|(_, told)| **told).flat_map(|(scene, _)| &scene.speakers);
-    let characters: BTreeSet<&str> = speakers().map(String::as_str).collect();
-    let placed: BTreeSet<SimId> = speakers().filter_map(|speaker| speaker.strip_prefix('@')).map(SimId::placement).collect();
+    if !told.made || scenes.is_changed() || save.as_ref().is_some_and(|save| save.is_changed()) {
+        *told = Told::of(&scenes.0, save.as_deref());
+    }
+    let Told { scenes: told, characters, placed, .. } = &*told;
 
     // The people of each room who have something to say, and the players who hear.
     let mut in_rooms: BTreeMap<LiveRoomInstance, (Vec<Person>, Vec<ae::Vec2>)> = BTreeMap::new();
@@ -334,7 +359,7 @@ pub(super) fn conduct_room_talks(
         let at = RoomWrite { room, tick: now };
         let spec = rooms.definition_in(room).map(|definition| definition.spec());
         let gallery = spec.is_some_and(|spec| spec.metadata.gallery);
-        let casts: Vec<Option<Vec<usize>>> = scenes.0.iter().zip(&told)
+        let casts: Vec<Option<Vec<usize>>> = scenes.0.iter().zip(told)
             .map(|(scene, told)| told.then(|| cast_of(scene, &people)).flatten()).collect();
         let find = |id: &SimId| people.iter().position(|person| person.id == *id);
         // One listener hears the whole cast.
@@ -379,7 +404,7 @@ pub(super) fn conduct_room_talks(
                     if people[*member].posture == Posture::Lying && scene.posture(speaker) != Some(Posture::Lying)
                         && noted.insert((index, speaker.clone()))
                     {
-                        warn!("overheard scene `{}`: `{speaker}` lies down and talks in `{}`: state `posture: Some(Lying)` in its `stage`, or wake the person",
+                        warn!("overheard scene `{}`: `{speaker}` lies down and talks in `{}`: state `posture: Lying` in its `stage`, or wake the person",
                             scene.id, spec.map_or("?", |spec| spec.id.as_str()));
                     }
                 }
@@ -533,7 +558,7 @@ mod tests {
         people[2].posture = Posture::Asleep;
         assert_eq!(cast_of(&scene(&["elara", "voss"]), &people), None);
         let mut asleep = scene(&["elara", "voss"]);
-        asleep.stage = ron::from_str("{\"elara\": (posture: Some(Asleep))}").expect("a stage");
+        asleep.stage = ron::from_str("{\"elara\": (posture: Asleep)}").expect("a stage");
         assert_eq!(cast_of(&asleep, &people), Some(vec![2, 1]));
     }
 

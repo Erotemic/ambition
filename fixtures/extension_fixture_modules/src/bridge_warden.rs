@@ -23,6 +23,7 @@ pub fn module() -> ModuleDescriptor {
         key: key.into(), phase: ACTOR_THINK, trigger: TriggerBinding {port: trigger, selector: key.into()},
         reads, writes: vec![Ward::KEY], requests, after: Vec::new(),
         replies: replies.into_iter().map(Into::into).collect(),
+        asks: Vec::new(),
         limits: Limits {max_requests: 1}, on_idle: IdlePolicy::Invoke, run: EntryCode::Native(run),
     };
     ModuleDescriptor {key: ModuleKey::new("fixture", "bridge_warden"), api: API_VERSION,

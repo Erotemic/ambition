@@ -1940,8 +1940,9 @@ mod tests {
 
     use crate::rendering::label_layout::{
         label_size, LabelBox, WorldLabel, WorldLabelFamily, WorldLabelLayoutPlugin,
-        WorldLabelLayoutSet, WorldLabelLayoutSettings,
+        WorldLabelLayoutSet,
     };
+    use ambition_platformer2d_world::game_look::LabelLook;
 
     fn stage() -> ambition_platformer2d_core::World {
         ambition_platformer2d_core::movement::containment::walled_box(
@@ -1955,7 +1956,7 @@ mod tests {
     /// `HostVfxPresentationPlugin` wires them.
     struct SpeechFrame {
         app: App,
-        settings: WorldLabelLayoutSettings,
+        settings: LabelLook,
     }
 
     impl SpeechFrame {
@@ -1989,7 +1990,7 @@ mod tests {
             ));
             Self {
                 app,
-                settings: WorldLabelLayoutSettings::default(),
+                settings: LabelLook::default(),
             }
         }
 

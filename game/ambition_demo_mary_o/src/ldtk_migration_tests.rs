@@ -427,3 +427,11 @@ fn a_bad_world_save_is_refused_with_every_reason() {
     let (rooms, _) = crate::levels_and_links_of(&crate::rules::shipped_rules(), &text).expect("the saved world is played");
     assert!(!rooms.is_empty());
 }
+
+/// The colours of `CollisionArt` are for the person who edits the map.
+#[test]
+fn the_editors_art_is_not_drawn_in_the_game() {
+    let rooms = crate::room_set_of(&crate::mary_o_world_text()).expect("the map converts").into_rooms();
+    let painted: Vec<String> = rooms.into_iter().filter(|room| !room.paint.layers.is_empty()).map(|room| room.id).collect();
+    assert!(painted.is_empty(), "{painted:?}");
+}

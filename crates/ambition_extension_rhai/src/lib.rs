@@ -524,7 +524,7 @@ mod tests {
                ]}],
                entries: [#{ key: "tick", phase: "actor_think",
                    trigger: #{ port: "tick", selector: "clock" },
-                   writes: ["count"], limit: 1
+                   writes: ["count"], asks: #{ open: "world.switch_on a", shut: "world.switch_on b" }, limit: 1
                }]
             }
         }
@@ -541,6 +541,7 @@ mod tests {
             }],
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
+                asks: vec![AskSpec::new("shut", "world.switch_on b"), AskSpec::new("open", "world.switch_on a")],
                 key: "tick".into(), phase: phases::ACTOR_THINK,
                 trigger: TriggerBinding { port: Tick::KEY, selector: "clock".into() },
                 reads: vec![], writes: vec![SchemaKey::new("test", "count", 1)], requests: vec![], after: vec![],
@@ -573,6 +574,7 @@ mod tests {
             ("\"body\"", "\"session\"", ".attachment"),
             ("\"u32\"", "\"i32\"", ".kind"),
             ("limit: 1", "limit: 2", ".limits"),
+            ("switch_on b", "switch_on c", ".asks"),
         ] {
             let candidate = declared_clock(&CLOCK.replace(from, to));
             let differences = native.semantic_differences(&candidate);

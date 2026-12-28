@@ -984,6 +984,14 @@ impl MovingPlatformState {
         self.form.as_ref()
     }
 
+    /// It stands in its other form: the change is over, and it has not begun
+    /// to change back.
+    pub fn has_stood_up(&self) -> bool {
+        self.form.as_ref().is_some_and(|form| {
+            form.left <= 0.0 && self.stands_up.as_ref().is_none_or(|act| form.row == act.stand)
+        })
+    }
+
     /// A body can stand on it: it has its ordinary form.
     pub fn is_footing(&self) -> bool {
         self.form.is_none()

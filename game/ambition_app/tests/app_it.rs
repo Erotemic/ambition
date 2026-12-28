@@ -400,6 +400,7 @@ mod repertoire_publication;
 mod intro_training;
 
 mod scripted_action_results;
+mod a_script_asks_a_condition;
 
 mod scripted_body_queries;
 mod scripted_object_behaviors;

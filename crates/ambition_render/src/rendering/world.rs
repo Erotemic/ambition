@@ -146,6 +146,25 @@ pub fn present_visiting_bodies(
     }
 }
 
+fn footprint_of(aabb: ae::Aabb) -> super::painted_tiles::PaintFootprint {
+    let (min, size) = (aabb.center() - aabb.half_size(), aabb.half_size() * 2.0);
+    super::painted_tiles::PaintFootprint::new(super::painted_tiles::FootprintShape::Rect {
+        min: BVec2::new(min.x, min.y),
+        size: BVec2::new(size.x, size.y),
+    })
+}
+
+/// Let the paint of the room take over `visual` when `block` is plain ground:
+/// one with a colour of its own or the art of a lock wall keeps its look.
+fn give_footprint(commands: &mut Commands, visual: Entity, block: &ae::Block) {
+    if matches!(block.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay)
+        && block.art_color.is_none()
+        && !is_lock_wall_block(&block.name)
+    {
+        commands.entity(visual).insert(footprint_of(block.aabb));
+    }
+}
+
 pub fn spawn_room_visuals(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,
@@ -178,7 +197,16 @@ pub fn spawn_room_visuals(
             .and_then(|zone| game_assets::ParallaxTheme::from_key(&spec.look_zones[zone].terrain))
             .or(theme)
     };
-    spawn_surface_chain_visuals(commands, session_scope, world, &look_at);
+    // The default look of the ground is always there: the paint takes it over.
+    let paint = super::painted_tiles::RoomPaintVisual::new(&spec.paint, BVec2::new(world.size.x, world.size.y));
+    let painted = paint.is_some();
+    if let Some(paint) = paint {
+        commands.spawn_session_scoped(
+            session_scope,
+            (paint, Transform::default(), Visibility::default(), RoomVisual, Name::new("Painted tiles of the room")),
+        );
+    }
+    spawn_surface_chain_visuals(commands, session_scope, world, &look_at, painted);
     if let Some(theme) = theme {
         // Where the decor of the skin must not stand: on a thing of the play.
         let rect = |aabb: &ae::Aabb| {
@@ -258,7 +286,10 @@ pub fn spawn_room_visuals(
         }
         let ground = matches!(block.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay);
         if theme.is_none() || !ground || spec.look_zones.is_empty() {
-            spawn_block(commands, session_scope, world, block, assets, theme);
+            let visual = spawn_block(commands, session_scope, world, block, assets, theme);
+            if painted {
+                give_footprint(commands, visual, block);
+            }
             continue;
         }
         let (centre, half) = (block.aabb.center(), block.aabb.half_size());
@@ -268,7 +299,10 @@ pub fn spawn_room_visuals(
                 .or(theme);
             let mut piece = block.clone();
             piece.aabb = ae::Aabb { min: min.into(), max: max.into() };
-            spawn_block(commands, session_scope, world, &piece, assets, look);
+            let visual = spawn_block(commands, session_scope, world, &piece, assets, look);
+            if painted {
+                give_footprint(commands, visual, &piece);
+            }
         }
     }
     for region in &world.water_regions {
@@ -285,7 +319,10 @@ pub fn spawn_room_visuals(
         if the_room_draws_the_ladder(spec, region) {
             continue;
         }
-        spawn_climbable_region(commands, session_scope, world, region, look_at(region.aabb.center()));
+        let ladder = spawn_climbable_region(commands, session_scope, world, region, look_at(region.aabb.center()));
+        if painted {
+            commands.entity(ladder).insert(footprint_of(region.aabb));
+        }
     }
     for structure in &spec.structures {
         spawn_structure_piece(commands, session_scope, world, structure, look_at(structure.aabb.center()));
@@ -1131,7 +1168,7 @@ fn spawn_climbable_region(
     // The theme the room names, if its ladders take the art of the theme
     // (`terrain_skin::dress_themed_fixtures`).
     theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
-) {
+) -> Entity {
     let size = region.aabb.half_size() * 2.0;
     let render = BVec2::new(size.x, size.y);
     // Over the room's scenery (a ladder up a wall of the room's art is seen
@@ -1198,6 +1235,7 @@ fn spawn_climbable_region(
             }
         });
     }
+    body.id()
 }
 
 /// Where the posts, beams and railings of a built structure draw: behind the
@@ -1325,7 +1363,17 @@ pub fn spawn_surface_chain_visuals(
     world: &ae::World,
     // The theme at a place of the room (`LookZoneSpec`).
     look_at: &dyn Fn(ae::Vec2) -> Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
+    // Whether the room has paint, which can take over its slopes.
+    painted: bool,
 ) {
+    use super::painted_tiles::{FootprintShape, PaintFootprint};
+    let line_of = |chain: &ae::SurfaceChain| {
+        let mut points: Vec<BVec2> = chain.points.iter().map(|at| BVec2::new(at.x, at.y)).collect();
+        if chain.closed {
+            points.extend(points.first().copied());
+        }
+        PaintFootprint::new(FootprintShape::Line(points))
+    };
     use super::chain_skin::{ChainEarth, ChainTurf, TurfFace, FAR_LANE_DIM};
     const THICKNESS: f32 = 8.0;
 
@@ -1333,7 +1381,7 @@ pub fn spawn_surface_chain_visuals(
     let drawn = || world.chains.iter().filter(|chain| !chain.hidden);
     let theme_of = |chain: &ae::SurfaceChain| chain.points.get(chain.points.len() / 2).and_then(|at| look_at(*at));
     for chain in drawn().filter(|chain| chain.filled && !chain.closed) {
-        commands.spawn_session_scoped(
+        let earth = commands.spawn_session_scoped(
             session_scope,
             (
                 ChainEarth::under(world, &chain.points, theme_of(chain)),
@@ -1342,11 +1390,14 @@ pub fn spawn_surface_chain_visuals(
                 Name::new(format!("Filled ground: {}", chain.name)),
                 RoomVisual,
             ),
-        );
+        ).id();
+        if painted {
+            commands.entity(earth).insert(line_of(chain));
+        }
     }
 
     for chain in drawn().filter(|chain| !chain.earth.is_empty()) {
-        commands.spawn_session_scoped(
+        let earth = commands.spawn_session_scoped(
             session_scope,
             (
                 ChainEarth::painted(world, &chain.earth, theme_of(chain)),
@@ -1355,7 +1406,10 @@ pub fn spawn_surface_chain_visuals(
                 Name::new(format!("Painted earth: {}", chain.name)),
                 RoomVisual,
             ),
-        );
+        ).id();
+        if painted {
+            commands.entity(earth).insert(line_of(chain));
+        }
     }
 
     // Track in the air (a loop, the ramp into it) has depth lanes and no earth
@@ -1459,6 +1513,10 @@ pub fn spawn_surface_chain_visuals(
                 let normal = chain.normal(segment_index);
                 let face = TurfFace::of(BVec2::new(normal.x, normal.y));
                 strip.insert(ChainTurf { theme, along, length, lane: depth, face });
+            }
+            // A lane in the air is no ground that the map can paint.
+            if painted && depth == 0 {
+                strip.insert(line_of(chain));
             }
             along += length;
         }
@@ -1726,7 +1784,7 @@ pub fn spawn_block(
     // The theme the room of the block names, if it names one
     // (`terrain_skin`).
     theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
-) {
+) -> Entity {
     let size = block.aabb.half_size() * 2.0;
     let render = BVec2::new(size.x, size.y);
     // Tiled surfaces repeat the kind's tile at native scale so visible edges
@@ -1824,6 +1882,7 @@ pub fn spawn_block(
             size: render,
         });
     }
+    entity.id()
 }
 
 /// Width-to-height aspect of the authored `door_zone.png` (published with

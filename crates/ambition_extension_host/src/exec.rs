@@ -23,6 +23,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use ambition_extension_sdk::ask::AnswersPort;
 use ambition_extension_sdk::abi::{self, InvocationInput, InvocationOutput};
 use ambition_extension_sdk::invoke::{HostParts, Observation, OwnedPayload, Payload};
 use ambition_extension_sdk::{
@@ -614,6 +615,7 @@ pub fn run_phase(phase: Phase) -> impl FnMut(&mut World) {
             bound = Some(BoundReads::bind(&admitted, &codecs));
         }
         let reads = &bound.as_ref().expect("bound above").reads;
+        let mut answers = crate::ask::PhaseAnswers::default();
 
         let mut broadcasts: HashMap<(&PortKey, &str), Vec<usize>> = HashMap::new();
         let mut addressed: HashMap<usize, Vec<usize>> = HashMap::new();
@@ -679,10 +681,17 @@ pub fn run_phase(phase: Phase) -> impl FnMut(&mut World) {
                 invocation.notify(world, InvocationEvent::Started);
                 let result = read_state(world, &admitted, invocation.scope.state, session, &descriptor.writes)
                     .and_then(|state| {
-                        let observations = entry_reads.iter().filter_map(|(port, supply)| {
+                        let mut observations = entry_reads.iter().filter_map(|(port, supply)| {
                             supply(world, ObservationContext { scope: invocation.scope.subject, state_scope: invocation.scope.state, entry: &entry.path, invocation })
                                 .map(|value| Observation { port: port.clone(), value: OwnedPayload::Native(value) })
                         }).collect::<Vec<_>>();
+                        if !entry.asks.is_empty() {
+                            let answered = answers.of(world, &entry.asks, invocation.scope.subject, &entry.path);
+                            observations.push(Observation {
+                                port: AnswersPort::KEY,
+                                value: OwnedPayload::Native(Box::new(answered)),
+                            });
+                        }
                         execute_entry(entry, ambition_extension_sdk::InvocationClock::Simulation { tick, dt },
                             invocation.occurrence, &invocation.port, invocation.value.as_ref(), invocation.encode,
                             &observations, state, &admitted, &codecs, &mut backend_time)
@@ -820,7 +829,7 @@ fn execute_entry(
             encode(trigger, &mut bytes);
             let observations = observations
                 .iter()
-                .filter(|observation| descriptor.reads.contains(&observation.port))
+                .filter(|observation| descriptor.reads.contains(&observation.port) || observation.port == AnswersPort::KEY)
                 .map(|observation| {
                     let bytes = match &observation.value {
                         OwnedPayload::Wire(bytes) => bytes.clone(),
@@ -834,6 +843,11 @@ fn execute_entry(
                                         .view_suppliers
                                         .get(&observation.port)
                                         .map(|(_, encode)| encode)
+                                })
+                                .copied()
+                                .or_else(|| {
+                                    (observation.port == AnswersPort::KEY)
+                                        .then_some(ambition_extension_sdk::encode_erased::<AnswersPort> as EncodeFn)
                                 })
                                 .expect("installed observation codec");
                             let mut bytes = Vec::new();

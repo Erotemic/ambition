@@ -867,6 +867,14 @@ impl ActorAnimIndex {
         }
     }
 
+    /// The body is in the world and is not drawn. It keeps its own row.
+    #[cfg(feature = "simulation")]
+    pub(crate) fn hide(&mut self, body: Entity) {
+        if let Some(&slot) = self.bodies.get(&body) {
+            self.rows[slot].frame.passage_look = Some(crate::PassageLookView::UNSEEN);
+        }
+    }
+
     fn begin_rebuild(&mut self) {
         self.generation = self.generation.wrapping_add(1);
     }

@@ -195,7 +195,7 @@ pub fn present_view_frames(
     // registration were dropped. `shake` above is already a required `Res`,
     // so a host missing this would already fail on `CameraShakeState`.
     finish_zoom: Res<ambition_camera_presentation::FinishZoomState>,
-    finish_zoom_tuning: Res<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>,
+    finish_zoom_look: ambition_platformer2d_world::game_look::Look<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>,
     #[cfg(feature = "portal_render")] mut portal_continuity: PortalCameraContinuityParams,
     // Every gameplay camera, whatever renders it: a view is framed when
     // some camera presents it. `With<MainCamera>`, not `With<Camera2d>`: the
@@ -346,7 +346,7 @@ pub fn present_view_frames(
                 // `scale_factor` is 1.0 when idle. The zoom of the room this view
                 // frames (ISL-1b).
                 orthographic_scale: snapshot.orthographic_scale
-                    * finish_zoom.scale_factor_in(Some(frame.room), *finish_zoom_tuning),
+                    * finish_zoom.scale_factor_in(Some(frame.room), finish_zoom_look.of_room(frame.room)),
             },
         ));
     }
@@ -482,7 +482,6 @@ mod two_views_one_simulation_tests {
         );
         world.init_resource::<CameraShakeState>();
         world.init_resource::<ambition_camera_presentation::FinishZoomState>();
-        world.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>();
 
         let left = spawn_view(&mut world, 0, ae::Vec2::new(100.0, 200.0), 2.0);
         let right = spawn_view(&mut world, 1, ae::Vec2::new(700.0, 500.0), 0.5);
@@ -590,7 +589,6 @@ mod two_views_one_simulation_tests {
         ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(&mut world, room());
         world.init_resource::<CameraShakeState>();
         world.init_resource::<ambition_camera_presentation::FinishZoomState>();
-        world.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>();
         world.init_resource::<PortalCameraContinuityHostView>();
         world.init_resource::<PortalObserverViews>();
         let centers = [ae::Vec2::new(100.0, 200.0), ae::Vec2::new(700.0, 500.0)];
@@ -633,7 +631,6 @@ mod two_views_one_simulation_tests {
         ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(&mut world, room());
         world.init_resource::<CameraShakeState>();
         world.init_resource::<ambition_camera_presentation::FinishZoomState>();
-        world.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>();
         world.init_resource::<PortalCameraContinuitySelection>();
         let center = ae::Vec2::new(400.0, 300.0);
         let view = spawn_view(&mut world, 0, center, 1.0);
@@ -697,7 +694,6 @@ mod two_views_one_simulation_tests {
         ));
         world.init_resource::<CameraShakeState>();
         world.init_resource::<ambition_camera_presentation::FinishZoomState>();
-        world.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>();
         let center = ae::Vec2::new(100.0, 200.0);
         let views = [
             spawn_view_in(&mut world, 0, center, 1.0, LiveRoomInstance::ACTIVATION),
@@ -734,7 +730,6 @@ mod two_views_one_simulation_tests {
         ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(&mut world, room());
         world.init_resource::<CameraShakeState>();
         world.init_resource::<ambition_camera_presentation::FinishZoomState>();
-        world.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomTuning>();
         let center = ae::Vec2::new(300.0, 200.0);
         let view = spawn_view(&mut world, 0, center, 2.0);
         let flat = world

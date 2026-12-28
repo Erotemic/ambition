@@ -13,4 +13,6 @@ crate-type = ["rlib"]
 [dependencies]
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
+# The look of the game of each room (`game_look`).
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 bevy = { version = "0.19.1", default-features = false }

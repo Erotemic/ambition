@@ -174,6 +174,7 @@ fn hold_for_the_renderer(
     // theme's (`dress_themed_doors`): it is not waited on for it.
     doors: Query<(Entity, &ThemedDoor), (Without<TerrainSkinned>, Without<EntityArt>)>,
     fixtures: Query<(Entity, &ThemedFixture), Without<TerrainSkinned>>,
+    (paints, server): (Query<(Entity, &super::painted_tiles::RoomPaintVisual)>, Option<Res<AssetServer>>),
     rooms: LiveRooms,
 ) {
     if let Some(unclaimed) = unclaimed {
@@ -198,6 +199,12 @@ fn hold_for_the_renderer(
     for (entity, fixture) in &fixtures {
         if attempted(fixture.theme) {
             settling.hold_in(rooms.of(entity), format!("fixture art {}", fixture.theme.key()));
+        }
+    }
+    // With no asset server nothing brings a picture.
+    if server.is_some() {
+        for (entity, paint) in paints.iter().filter(|(_, paint)| !paint.is_laid()) {
+            settling.hold_in(rooms.of(entity), format!("painted tiles {}", paint.picture()));
         }
     }
     let compiling = pipelines.map_or(0, |pipelines| pipelines.count());

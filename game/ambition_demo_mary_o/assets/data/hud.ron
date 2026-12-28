@@ -1,0 +1,19 @@
+// Mary-O's readouts (schema `hud`, docs/sdk/hud.md): four across the top, and
+// two cards over the game. A `mary_o.` value is the demo's own
+// (`src/hud_values.rs`); one with no value now draws nothing.
+(
+    slots: {
+        "score": (region: "top_left", show: Text("SCORE {mary_o.score:06}"), size: 20.0, color: "#f7f7fc"),
+        "coins": (region: "top_left", show: Text("COINS {wallet.coins:02}"), size: 20.0, color: "#f7f7fc"),
+        "time": (region: "top_left", show: Text("TIME {mary_o.time:03}"), size: 20.0, color: "#f7f7fc"),
+        "lives": (region: "top_left", show: Text("LIVES {mary_o.lives}"), size: 20.0, color: "#f7f7fc"),
+        // The name and the health of the boss that she is near.
+        "boss": (
+            card: true,
+            show: Gauge(value: "mary_o.boss_health", of: "mary_o.boss_max", text: "{mary_o.boss} {mary_o.boss_health}/{mary_o.boss_max}"),
+            size: 26.0, color: "#f0f0fa",
+        ),
+        // The title of a level when it starts, and the tally at the flag.
+        "card": (card: true, show: Text("{mary_o.card}"), size: 34.0, color: "#fff5b8"),
+    },
+)

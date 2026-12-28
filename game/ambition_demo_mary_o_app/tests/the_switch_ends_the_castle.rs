@@ -349,7 +349,7 @@ fn the_boss_gauge_names_the_boss_as_the_cast_does() {
         app.update();
         app.world()
             .resource::<HudReadouts>()
-            .get(&HudSlotId::from(ambition_demo_mary_o::provider::BOSS_HUD_SLOT))
+            .get(&HudSlotId::from("boss"))
             .map(|readout| readout.text())
     });
     let named = ambition_demo_mary_o::pack::PACK.display_name("void_lizard").to_uppercase();

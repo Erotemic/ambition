@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R3, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R5: [`hud`](declared-panels-and-looks.md#b-hud) |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R8, R10) | R8: [`panels`](declared-panels-and-looks.md#c-panels) |
 | **C. Composition** | [What held items have left](held-items-as-data.md); C3 and C5 have their steps here; [object templates](object-templates.md) and the public sets are built | C3 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
@@ -168,7 +168,6 @@ game rules and screens. Ten ordinary jobs, today:
 | A door that opens with three switches | Data; easier than in Godot | |
 | A double-jump pickup | Data | |
 | A save flag that changes a room | Data; an open room does not change | |
-| A coin counter on the HUD | Coins only; another counter needs Rust | R5 |
 | A new grappling hook | No ray for a script | R3 |
 | A shop | As dialogue only; a screen needs Rust | R8 |
 | A camera that zooms for a boss | Half: a zone is always on | [One condition line in more places](game-rules-in-scripts.md#2-one-condition-line-in-more-places) |
@@ -182,13 +181,6 @@ engine ports have no name there. [A move calls a script](../../sdk/script-moves.
 
 **Plan:** [what a script can call](script-ports.md). It has a verdict for each of the 56: 12 get their own name, 33 join another port, 6 wait and 5 stay native.
 **Done when** the next stage special needs no Rust file: `strike` (step 4) is what it lacks. **Size** L.
-
-### R5 — HUD values from data and scripts
-
-**Now (97%).** `HudReadouts` is a good typed model with one kind of writer: Rust. No pack schema and no port names it.
-
-**Plan:** [`hud`](declared-panels-and-looks.md#b-hud), with the roles that [`ui_theme`](declared-panels-and-looks.md#a-ui_theme) has left.
-**Done when** Sanic's three values come from data, and `pulse_forge` shows a key count. **Size** M.
 
 ### R6 — numbers that an effect can change
 
@@ -316,7 +308,7 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | "Why did this happen" and content checks | Ahead | |
 | Input, rebinding, save format | Equal; the save is not installed for others | G1 |
 | Script speed to edit; live reload | Equal; ahead in keeping state | R12, R13 |
-| Rules of a game in script | Behind | R5, R7, R8 |
+| Rules of a game in script | Behind | R7, R8 |
 | Reusable placed objects | Level | – |
 | Shaders and effects as assets | Behind | R10 |
 | Asset import | Behind | G3 |

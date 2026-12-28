@@ -101,6 +101,7 @@ pub fn install_ports(app: &mut App) {
     crate::behavior_events::install(app);
     crate::world_posts::install(app);
     crate::world_values::install(app);
+    crate::hud_values::install(app);
     crate::actor_creation::install(app);
     crate::mechanism_creation::install(app);
     ambition_platformer2d_items::inventory::install(app);
@@ -397,6 +398,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::CameraShakePort>("camera_shake")
         .add::<ambition_combat_port::SpeechBubblePort>("speech_bubble")
         .add::<ambition_combat_port::CaptionPort>("caption")
+        .add::<ambition_combat_port::hud::HudValuePort>("hud_value")
         .add::<ambition_combat_port::HeldRayPort>("held_ray")
         .add::<ambition_combat_port::LightningPort>("lightning")
         .add::<ambition_combat_port::LightningAuraPort>("lightning_aura")

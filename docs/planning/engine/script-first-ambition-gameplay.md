@@ -71,7 +71,7 @@ These gaps are known and are not in it, or only in part:
 
 1. **Presentation.** `sound`, `effect`, `play_cutscene`, `held_ray`, `drawn_row`,
    `camera_policy` and `camera_intent` work, but not each one in each phase (R1).
-   The HUD, screens and new looks are not Rhai contracts (R5, R8, R10). Do not
+   The HUD, screens and new looks are not Rhai contracts (R8, R10). Do not
    expose a general rendering or UI mutation API.
 2. **Births of placed objects.** A script cannot subscribe to the birth of an
    object that the room places, because its reference does not exist before the

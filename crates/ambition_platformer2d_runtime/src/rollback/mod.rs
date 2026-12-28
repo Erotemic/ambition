@@ -49,6 +49,7 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     crate::obstructions::register_rollback_state(registrar);
     crate::behavior_events::register_rollback_state(registrar);
     crate::world_values::register_rollback_state(registrar);
+    crate::hud_values::register_rollback_state(registrar);
     crate::story_script::register_rollback_state(registrar);
     crate::object_scripts::register_rollback_state(registrar);
     registrar.rollback_component_canonical::<crate::object_behaviors::LocalCallWatches>(ENGINE, "script.local_call_watches");

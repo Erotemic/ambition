@@ -223,11 +223,13 @@ impl QuestRegistry {
             .collect()
     }
 
+    /// The first quest that is under way.
+    pub fn active_quest(&self) -> Option<&crate::quest::QuestState> {
+        self.quests.values().find(|q| q.is_active())
+    }
+
     pub fn active_quest_summary(&self) -> Option<String> {
-        self.quests
-            .values()
-            .find(|q| q.is_active())
-            .map(|q| q.hud_summary())
+        self.active_quest().map(|q| q.hud_summary())
     }
 }
 

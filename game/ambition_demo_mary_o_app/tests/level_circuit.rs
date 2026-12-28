@@ -217,7 +217,6 @@ fn finishing_each_level_carries_you_to_the_other_one() {
 /// room's `title` level field now, and the card reads the active room's.
 #[test]
 fn each_level_opens_with_its_own_title() {
-    use ambition_demo_mary_o::provider::CARD_HUD_SLOT;
     use ambition_platformer2d::presentation::{HudReadouts, HudSlotId};
 
     /// The room's authored title, and the card once it is up.
@@ -229,7 +228,7 @@ fn each_level_opens_with_its_own_title() {
             let card = app
                 .world()
                 .resource::<HudReadouts>()
-                .get(&HudSlotId::from(CARD_HUD_SLOT))
+                .get(&HudSlotId::from("card"))
                 .map(|readout| readout.text())
                 // The last room's clear can still be up on the arrival frame.
                 .filter(|text| !text.starts_with(course_clear));

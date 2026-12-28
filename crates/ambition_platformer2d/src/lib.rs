@@ -899,6 +899,26 @@ pub mod content {
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::room_rules(self, scope));
         }
 
+        /// The pack's `hud` as a declaration, for a game that gives it to
+        /// its description.
+        pub fn hud(&'static self) -> crate::platformer::gameplay_presentation::HudDeclaration {
+            use crate::platformer::gameplay_presentation::{HudFile, HUD_SCHEMA};
+            Self::stated(&self.prepared(), HUD_SCHEMA, |pack| ambition_content_pack::lowered_rules::<HudFile>(pack, HUD_SCHEMA)).declaration()
+        }
+
+        /// State the pack's `hud` for the gameplay route `route`, and again at
+        /// each publication that changes it.
+        ///
+        /// # Panics
+        ///
+        /// When the route has a HUD from Rust.
+        pub fn state_hud(&'static self, app: &mut bevy::prelude::App, route: &'static str) {
+            use crate::platformer::gameplay_presentation::HudDeclarationCatalog;
+            app.init_resource::<HudDeclarationCatalog>();
+            app.world_mut().resource_mut::<HudDeclarationCatalog>().insert(route, self.hud());
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::hud(self, route));
+        }
+
         /// State the pack's `ui_theme` for the rooms of `scope`: the colours of
         /// the menus and boxes over them. The theme of the host's own scope is
         /// also the one of its title and launcher.

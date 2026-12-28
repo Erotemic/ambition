@@ -1861,6 +1861,7 @@ dependencies = [
  "ambition_sim_schedule",
  "ambition_time",
  "bevy",
+ "ron 0.11.0",
  "serde",
  "tracing",
 ]

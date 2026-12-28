@@ -15,8 +15,6 @@ pub struct SanicText;
 
 impl TextKeys for SanicText {
     const KEYS: &'static [TextKey] = &[
-        TextKey::plain("hud.rings"),
-        TextKey::plain("hud.time"),
         TextKey::with("card.act_title", &["name", "number"]),
         TextKey::with("card.act_clear", &["time", "rings", "score"]),
         TextKey::plain("sign.loop"),

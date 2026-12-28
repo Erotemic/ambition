@@ -15,10 +15,6 @@ pub struct MaryOText;
 
 impl TextKeys for MaryOText {
     const KEYS: &'static [TextKey] = &[
-        TextKey::plain("hud.score"),
-        TextKey::plain("hud.coins"),
-        TextKey::plain("hud.time"),
-        TextKey::plain("hud.lives"),
         TextKey::with("card.course_clear", &["score"]),
         TextKey::with("card.intro", &["title", "lives"]),
         TextKey::with("card.intro_untitled", &["lives"]),

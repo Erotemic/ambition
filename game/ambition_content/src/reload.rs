@@ -1002,6 +1002,16 @@ const PACK_RULES: &[PackRules] = &[
             state_game_look(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, GAME_LOOK_SCHEMA));
         },
     },
+    // With no file, Ambition has its own row of meters
+    // (`ambition_render::hud`). A project of its host can state a HUD.
+    PackRules {
+        domain: ambition_platformer2d_shared_tangle::gameplay_presentation::HUD_SCHEMA,
+        state: |world, pack, _| {
+            use ambition_platformer2d_shared_tangle::gameplay_presentation::{HudDeclarationCatalog, HudFile, HUD_SCHEMA};
+            let hud = ambition_content_pack::lowered_rules::<HudFile>(pack, HUD_SCHEMA).map(HudFile::declaration);
+            world.get_resource_or_init::<HudDeclarationCatalog>().restate(crate::provider::AMBITION_GAMEPLAY_ROUTE, hud);
+        },
+    },
     PackRules {
         domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
         state: |world, pack, _| {

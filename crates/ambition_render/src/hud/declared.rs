@@ -20,7 +20,7 @@ use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::{
     gameplay_presentation::{
-        ActiveHudDeclaration, HudFigure, HudReadouts, HudSlotId, HudSlotSpec,
+        ActiveHudDeclaration, HudAudience, HudFigure, HudKey, HudReadouts, HudSeats, HudSlotSpec, HudValuesSet,
         ResolvedGameplayPresentation, ScreenOccluder, ScreenRect, SurroundRegion,
     },
     lifecycle::{ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt},
@@ -67,7 +67,7 @@ pub fn declared_hud_owns(world: &World, entity: Entity) -> bool {
 /// because the emphasis scale is applied every frame. Scaling the current size
 /// would compound and grow the readout without limit.
 #[derive(Component)]
-pub struct DeclaredHudSlot(pub HudSlotId, pub f32);
+pub struct DeclaredHudSlot(pub HudKey, pub f32);
 
 /// Slot ids are stable identities, not cache keys for appearance. Retaining the
 /// full spec lets a route update font, colour, centering, order, or region while
@@ -84,43 +84,94 @@ const SLOT_GAP: f32 = 6.0;
 /// declares its own line height, use that value instead.
 const LINE_HEIGHT_FACTOR: f32 = 1.2;
 
-/// How much vertical room one slot's published readout needs, including
-/// multi-line (`\n`) text.
-///
-/// A slot with no published readout still reserves one line. Otherwise a
-/// conditional card would shift everything below it each time it appears.
-fn slot_extent(spec: &HudSlotSpec, readouts: &HudReadouts, measured: Option<f32>) -> f32 {
-    // `ComputedNode` has the real laid-out height, including line breaks. It
-    // is last frame's value, because UI layout runs in `PostUpdate` and this
-    // is an `Update` system. Moving `top` does not change height, so there is
-    // no oscillation; the lag shows only when the line count changes.
-    if let Some(height) = measured.filter(|height| *height > 0.0) {
-        return height + SLOT_GAP;
+/// The picture before the words of a readout, and each picture of a row, beside
+/// the size of the words.
+const PICTURE_SIZE: f32 = 1.35;
+/// The space after a picture, as a part of it.
+const PICTURE_GAP: f32 = 0.18;
+/// A row of pictures goes on below after this many.
+const PIPS_IN_A_ROW: u32 = 10;
+/// The colour that an empty picture is drawn through.
+const EMPTY_PICTURE: Color = Color::srgba(0.10, 0.09, 0.14, 0.62);
+
+/// How much room the words of a slot take, with line breaks: as they were
+/// laid out last frame, or an estimate before that.
+fn words_size(spec: &HudSlotSpec, text: &str, measured: Option<Vec2>) -> Vec2 {
+    // `ComputedNode` is last frame's value, because UI layout runs in
+    // `PostUpdate` and this is an `Update` system. A move does not change the
+    // size, so there is no oscillation.
+    if let Some(size) = measured.filter(|size| size.y > 0.0) {
+        return size;
     }
-    let lines = readouts
-        .get(&spec.id)
-        .map(|readout| readout.text().lines().count())
-        .unwrap_or(1)
-        .max(1);
-    spec.font_size * LINE_HEIGHT_FACTOR * lines as f32 + SLOT_GAP
+    let lines = text.lines().count().max(1) as f32;
+    let longest = text.lines().map(|line| line.chars().count()).max().unwrap_or(0) as f32;
+    Vec2::new(longest * spec.font_size * 0.55, spec.font_size * LINE_HEIGHT_FACTOR * lines)
+}
+
+/// The room of one readout: the pictures, then the words. A slot with no
+/// readout still has one line, so that a conditional one does not move the
+/// slots below it. The second value is how far right the words begin.
+fn readout_size(key: &HudKey, spec: &HudSlotSpec, readouts: &HudReadouts, measured: Option<Vec2>) -> (Vec2, f32) {
+    let readout = readouts.of(key);
+    let words = words_size(spec, &readout.map(|readout| readout.text()).unwrap_or_default(), measured);
+    let picture = spec.font_size * PICTURE_SIZE;
+    match readout {
+        Some(readout) => match &readout.figure {
+            Some(HudFigure::Pips { of, .. }) => {
+                let step = picture * (1.0 + PICTURE_GAP);
+                let rows = of.div_ceil(PIPS_IN_A_ROW).max(1);
+                (Vec2::new(step * (*of).min(PIPS_IN_A_ROW) as f32, step * rows as f32), 0.0)
+            }
+            Some(HudFigure::Gauge(_)) => (Vec2::new(words.x.max(gauge_width(spec)), words.y), 0.0),
+            _ if readout.icon.is_some() => {
+                let before = picture * (1.0 + PICTURE_GAP);
+                (Vec2::new(before + words.x, words.y.max(picture)), before)
+            }
+            _ => (words, 0.0),
+        },
+        None => (words, 0.0),
+    }
+}
+
+/// The slot's declared minimum width is the bar's full extent, so a game
+/// sizes its gauge by declaring room, not pixels.
+fn gauge_width(spec: &HudSlotSpec) -> f32 {
+    spec.min_px.x.max(120.0)
+}
+
+fn logical_size(computed: &ComputedNode) -> Vec2 {
+    computed.size() * computed.inverse_scale_factor()
+}
+
+/// Each readout that this declaration can draw: one for each slot, or one for
+/// each seat of a slot that the seats differ in.
+fn drawn_slots<'a>(active: &'a ActiveHudDeclaration, seats: &HudSeats) -> Vec<(HudKey, &'a HudSlotSpec)> {
+    let ordered = active.0.as_ref().map(|declaration| declaration.laid_out()).unwrap_or_default();
+    let mut drawn = Vec::new();
+    for spec in &ordered {
+        if !seats.slots.contains(&spec.id) {
+            drawn.push((HudKey::from(spec.id.clone()), *spec));
+        }
+    }
+    for view in &seats.views {
+        for spec in ordered.iter().filter(|spec| seats.slots.contains(&spec.id)) {
+            drawn.push((HudKey { audience: view.audience, slot: spec.id.clone() }, *spec));
+        }
+    }
+    drawn
 }
 
 fn declaration_matches_live_specs<'a>(
-    declared: &[HudSlotSpec],
-    existing: impl Iterator<Item = Option<&'a DeclaredHudSpec>>,
+    declared: &[(HudKey, &HudSlotSpec)],
+    existing: impl Iterator<Item = (&'a HudKey, Option<&'a DeclaredHudSpec>)>,
 ) -> bool {
-    let collected: Option<Vec<&HudSlotSpec>> =
-        existing.map(|spec| spec.map(|spec| &spec.0)).collect();
-    let Some(mut live) = collected else {
-        // A node from an older renderer has no cached spec, so rebuild it.
-        return false;
-    };
-    if live.len() != declared.len() {
-        return false;
-    }
-    let mut wanted: Vec<&HudSlotSpec> = declared.iter().collect();
-    live.sort_by(|a, b| a.id.cmp(&b.id));
-    wanted.sort_by(|a, b| a.id.cmp(&b.id));
+    // A node from an older renderer has no cached spec, so rebuild it.
+    let collected: Option<Vec<(&HudKey, &HudSlotSpec)>> =
+        existing.map(|(key, spec)| Some((key, &spec?.0))).collect();
+    let Some(mut live) = collected else { return false };
+    let mut wanted: Vec<(&HudKey, &HudSlotSpec)> = declared.iter().map(|(key, spec)| (key, *spec)).collect();
+    live.sort_by(|a, b| a.0.cmp(b.0));
+    wanted.sort_by(|a, b| a.0.cmp(b.0));
     live == wanted
 }
 
@@ -158,6 +209,7 @@ fn select_hud_region(
 pub fn spawn_declared_hud(
     mut commands: Commands,
     active: Res<ActiveHudDeclaration>,
+    seats: Res<HudSeats>,
     active_session: Option<Res<ActiveSessionScope>>,
     fonts: Option<Res<crate::ui_fonts::UiFonts>>,
     existing: Query<(Entity, &DeclaredHudSlot, Option<&DeclaredHudSpec>)>,
@@ -165,7 +217,7 @@ pub fn spawn_declared_hud(
     // removes the whole previous HUD.
     owned: Query<Entity, With<DeclaredHudRoot>>,
 ) {
-    let declared = active.slots();
+    let declared = drawn_slots(&active, &seats);
 
     if declared.is_empty() {
         for entity in &owned {
@@ -176,7 +228,7 @@ pub fn spawn_declared_hud(
 
     // Already showing this exact declaration, identity and appearance. An
     // id-only check would miss a restyled slot that kept its id.
-    let exact = declaration_matches_live_specs(declared, existing.iter().map(|(_, _, spec)| spec));
+    let exact = declaration_matches_live_specs(&declared, existing.iter().map(|(_, slot, spec)| (&slot.0, spec)));
     if exact {
         return;
     }
@@ -192,16 +244,7 @@ pub fn spawn_declared_hud(
         return;
     };
 
-    // Stack within each region, in the declaration's stable laid-out order.
-    let mut offset_in_region: std::collections::BTreeMap<u8, f32> = Default::default();
-    let ordered = active
-        .0
-        .as_ref()
-        .map(|declaration| declaration.laid_out())
-        .unwrap_or_default();
-
-    for spec in ordered {
-        let slot_offset = offset_in_region.entry(spec.region as u8).or_insert(0.0);
+    for (key, spec) in declared {
         let [r, g, b, a] = spec.color;
         let font = fonts
             .as_deref()
@@ -214,7 +257,7 @@ pub fn spawn_declared_hud(
             session_scope,
             (
                 DeclaredHudRoot,
-                DeclaredHudBar(spec.id.clone()),
+                DeclaredHudBar(key.clone()),
                 Node {
                     position_type: PositionType::Absolute,
                     // Under the slot text, across its declared minimum width.
@@ -228,6 +271,15 @@ pub fn spawn_declared_hud(
                 Name::new(format!("Declared HUD gauge ({})", spec.id.as_str())),
             ),
         );
+        commands.spawn_session_scoped(
+            session_scope,
+            (
+                DeclaredHudRoot,
+                DeclaredHudPictures { key: key.clone(), drawn: None },
+                Node { position_type: PositionType::Absolute, flex_wrap: FlexWrap::Wrap, ..default() },
+                Name::new(format!("Declared HUD pictures ({})", spec.id.as_str())),
+            ),
+        );
         // The fighter panel: spawned for every slot, shown only for a slot
         // that publishes a `Standing`. Spawned once with a fixed number of
         // stock icons, hidden per frame, so losing a life does not churn
@@ -238,7 +290,7 @@ pub fn spawn_declared_hud(
                 session_scope,
                 (
                     DeclaredHudRoot,
-                    DeclaredHudPanel(spec.id.clone()),
+                    DeclaredHudPanel(key.clone()),
                     Node {
                         position_type: PositionType::Absolute,
                         left: Val::Px(OVERLAY_ANCHOR.x),
@@ -260,7 +312,7 @@ pub fn spawn_declared_hud(
             )
             .with_children(|panel| {
                 panel.spawn((
-                    DeclaredHudPortrait(spec.id.clone()),
+                    DeclaredHudPortrait(key.clone()),
                     ImageNode::default(),
                     Node {
                         width: Val::Px(PORTRAIT_PX),
@@ -291,7 +343,7 @@ pub fn spawn_declared_hud(
                     .with_children(|row| {
                         for index in 0..MAX_DRAWN_STOCKS {
                             row.spawn((
-                                DeclaredHudStock(spec.id.clone(), index),
+                                DeclaredHudStock(key.clone(), index),
                                 ImageNode::default(),
                                 Node {
                                     width: Val::Px(STOCK_ICON_PX),
@@ -306,7 +358,7 @@ pub fn spawn_declared_hud(
                             ));
                         }
                         row.spawn((
-                            DeclaredHudStockCount(spec.id.clone()),
+                            DeclaredHudStockCount(key.clone()),
                             Text::new(String::new()),
                             TextFont {
                                 font_size: FontSize::Px(STOCK_ICON_PX),
@@ -319,7 +371,7 @@ pub fn spawn_declared_hud(
                     });
                 panel
                     .spawn((
-                        DeclaredHudMeterTrack(spec.id.clone()),
+                        DeclaredHudMeterTrack(key.clone()),
                         Node {
                             width: Val::Px(METER_W),
                             height: Val::Px(METER_H),
@@ -331,7 +383,7 @@ pub fn spawn_declared_hud(
                     ))
                     .with_children(|track| {
                         track.spawn((
-                            DeclaredHudMeterFill(spec.id.clone()),
+                            DeclaredHudMeterFill(key.clone()),
                             Node {
                                 width: Val::Percent(0.0),
                                 height: Val::Percent(100.0),
@@ -347,7 +399,7 @@ pub fn spawn_declared_hud(
             session_scope,
             (
                 DeclaredHudRoot,
-                DeclaredHudSlot(spec.id.clone(), spec.font_size),
+                DeclaredHudSlot(key.clone(), spec.font_size),
                 DeclaredHudSpec(spec.clone()),
                 Text::new(String::new()),
                 bevy::text::TextLayout::justify(if spec.centered {
@@ -360,7 +412,7 @@ pub fn spawn_declared_hud(
                 Node {
                     position_type: PositionType::Absolute,
                     left: Val::Px(OVERLAY_ANCHOR.x),
-                    top: Val::Px(OVERLAY_ANCHOR.y + *slot_offset),
+                    top: Val::Px(OVERLAY_ANCHOR.y),
                     ..default()
                 },
                 Name::new(format!("Declared HUD slot ({})", spec.id.as_str())),
@@ -369,106 +421,158 @@ pub fn spawn_declared_hud(
                 ScreenOccluder::hud(),
             ),
         );
-        *slot_offset += spec.font_size + SLOT_GAP;
     }
 }
 
-/// Move each declared readout into the region it asked for, when the active
-/// profile leaves one big enough; otherwise leave it overlaying gameplay.
+/// Put each readout at its place ([`HudPlace`]): of the strip that the active
+/// profile leaves for it, when that is big enough, else over the game, in the
+/// view of its audience. Readouts at one place stack.
 ///
-/// Same ladder as `place_player_hud`, per slot instead of per widget, because
-/// each slot declares its own region and minimum.
+/// [`HudPlace`]: ambition_platformer2d_shared_tangle::gameplay_presentation::HudPlace
 pub fn place_declared_hud(
     presentation: Res<ResolvedGameplayPresentation>,
     active: Res<ActiveHudDeclaration>,
-    // Current readouts: a slot's height depends on how many lines the game
-    // published this frame. See [`slot_extent`].
+    seats: Res<HudSeats>,
     readouts: Res<HudReadouts>,
     mut slots: Query<(&DeclaredHudSlot, &mut Node, Option<&ComputedNode>)>,
 ) {
-    let mut offset_in_region: std::collections::BTreeMap<u8, f32> = Default::default();
-    let mut overlay_offset = 0.0_f32;
-    let mut centred_offset = 0.0_f32;
-
-    let ordered = active
-        .0
-        .as_ref()
-        .map(|declaration| declaration.laid_out())
-        .unwrap_or_default();
-
-    for spec in ordered {
-        // A centred card ignores the region ladder: it goes over the gameplay
-        // rectangle.
+    // How far each stack reaches: by the strip, or the corner of the view.
+    let mut reached: Vec<((Option<SurroundRegion>, [u32; 2], u8), f32)> = Vec::new();
+    let gameplay = presentation.gameplay_rect;
+    let mut centred_offset: Vec<([u32; 2], f32)> = Vec::new();
+    for (key, spec) in drawn_slots(&active, &seats) {
+        let Some((_, mut node, computed)) = slots.iter_mut().find(|(slot, ..)| slot.0 == key) else { continue };
+        let measured = computed.map(logical_size);
+        let (min, max) = view_rect(&presentation, &seats, key.audience);
+        let view = [min.x.to_bits(), min.y.to_bits()];
+        // A card ignores the strips: it goes over the view.
         if spec.centered {
-            let gameplay = presentation.gameplay_rect;
-            let mut measured = None;
-            for (slot, mut node, computed) in &mut slots {
-                if slot.0 != spec.id {
-                    continue;
-                }
-                measured = computed.map(|computed| computed.size().y * computed.inverse_scale_factor());
-                // Span the gameplay rect and let the text centre itself
-                // (`JustifyText::Center`). `left: 50%` would put the node's left
-                // edge at the middle, so the card would run off to the right.
-                let left = Val::Px(gameplay.min.x);
-                let width = Val::Px(gameplay.width());
-                if node.left != left {
-                    node.left = left;
-                }
-                if node.width != width {
-                    node.width = width;
-                }
-                let y = gameplay.min.y + gameplay.height() * 0.38 + centred_offset;
-                if node.top != Val::Px(y) {
-                    node.top = Val::Px(y);
-                }
-            }
+            let at = centred_offset.iter().position(|(of, _)| *of == view).unwrap_or_else(|| {
+                centred_offset.push((view, 0.0));
+                centred_offset.len() - 1
+            });
+            // Span the view and let the text centre itself. `left: 50%` would
+            // put the node's left edge at the middle.
+            set_px(&mut node.left, min.x);
+            set_px(&mut node.width, max.x - min.x);
+            set_px(&mut node.top, min.y + (max.y - min.y) * 0.38 + centred_offset[at].1);
             // Cards shown together stack. One that is not up takes no room.
-            if readouts.holds(spec.id.clone()) {
-                centred_offset += slot_extent(spec, &readouts, measured);
+            if readouts.of(&key).is_some() {
+                centred_offset[at].1 += readout_size(&key, spec, &readouts, measured).0.y + SLOT_GAP;
             }
             continue;
         }
-        // Prefer the declared region; fall back to any other reserved region
-        // before overlaying. Otherwise `Top` readouts find nothing on an
-        // ordinary monitor.
-        let region = select_hud_region(&presentation, spec);
-
-        // What this slot's text used last frame, in logical px. `ComputedNode`
-        // is physical; `Node::top` is logical.
-        let measured = slots
-            .iter()
-            .find(|(slot, ..)| slot.0 == spec.id)
-            .and_then(|(_, _, computed)| computed)
-            .map(|computed| computed.size().y * computed.inverse_scale_factor());
-
-        let anchor = match region {
-            Some((actual_region, rect)) => {
-                // Two preferences can fall back to the same region. Stack by the
-                // region chosen, or both start at its origin and overlap.
-                let stacked = offset_in_region.entry(actual_region as u8).or_insert(0.0);
-                let anchor = rect.min + Vec2::splat(HUD_MARGIN) + Vec2::new(0.0, *stacked);
-                *stacked += slot_extent(spec, &readouts, measured);
-                anchor
-            }
-            None => {
-                let anchor = OVERLAY_ANCHOR + Vec2::new(0.0, overlay_offset);
-                overlay_offset += slot_extent(spec, &readouts, measured);
-                anchor
-            }
+        let (size, before_words) = readout_size(&key, spec, &readouts, measured);
+        // Prefer the declared strip, then any other one that is reserved.
+        // Otherwise `Top` readouts find nothing on an ordinary monitor. A view
+        // that is not at the start of the screen has no strip of its own.
+        let strip = (min == gameplay.min).then(|| select_hud_region(&presentation, spec)).flatten();
+        // In a strip that it did not ask for, a slot goes under the others.
+        let place = if strip.is_some_and(|(region, _)| region != spec.region) { default() } else { spec.place };
+        let stack = (strip.map(|(region, _)| region), view, place as u8);
+        let at = reached.iter().position(|(of, _)| *of == stack).unwrap_or_else(|| {
+            reached.push((stack, 0.0));
+            reached.len() - 1
+        });
+        let whole = key.audience == HudAudience::Shared && spec.place == default();
+        let corner = match strip {
+            Some((_, rect)) => place.corner(rect.min, rect.max, size, Vec2::splat(HUD_MARGIN), reached[at].1),
+            // The first corner of the whole screen, also with bars beside the game.
+            None if whole => OVERLAY_ANCHOR + Vec2::new(0.0, reached[at].1),
+            None => place.corner(min, max, size, Vec2::new(OVERLAY_ANCHOR.x, if spec.region == SurroundRegion::Bottom { 18.0 } else { OVERLAY_ANCHOR.y }), reached[at].1),
         };
+        reached[at].1 += size.y + SLOT_GAP;
+        set_px(&mut node.left, corner.x + before_words);
+        set_px(&mut node.top, corner.y);
+    }
+}
 
-        for (slot, mut node, _) in &mut slots {
-            if slot.0 != spec.id {
-                continue;
-            }
-            if node.left != Val::Px(anchor.x) {
-                node.left = Val::Px(anchor.x);
-            }
-            if node.top != Val::Px(anchor.y) {
-                node.top = Val::Px(anchor.y);
-            }
+/// The part of the screen that an audience sees.
+fn view_rect(presentation: &ResolvedGameplayPresentation, seats: &HudSeats, audience: HudAudience) -> (Vec2, Vec2) {
+    let whole = presentation.gameplay_rect;
+    match seats.views.iter().find(|view| view.audience == audience) {
+        Some(view) => {
+            let size = whole.max - whole.min;
+            (whole.min + size * view.min, whole.min + size * view.max)
         }
+        None => (whole.min, whole.max),
+    }
+}
+
+/// The pictures of one readout: the one before its words, or a row of them.
+/// A sibling root that follows the slot, as [`DeclaredHudBar`] does.
+#[derive(Component, Debug)]
+pub struct DeclaredHudPictures {
+    pub key: HudKey,
+    /// What its children show.
+    drawn: Option<Pictures>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Pictures {
+    icon: String,
+    full: f32,
+    of: u32,
+    size: f32,
+}
+
+/// Draw the pictures of each readout again when they changed.
+pub fn update_declared_hud_pictures(
+    mut commands: Commands,
+    readouts: Res<HudReadouts>,
+    engine: Res<super::pictures::EngineHudPictures>,
+    sprite_content: Option<Res<ambition_sprite_sheet::SpriteContent>>,
+    asset_server: Option<Res<AssetServer>>,
+    mut retained: ResMut<RetainedHudImages>,
+    slots: Query<(&DeclaredHudSlot, &DeclaredHudSpec, &Node), Without<DeclaredHudPictures>>,
+    mut roots: Query<(Entity, &mut DeclaredHudPictures, &mut Node)>,
+) {
+    for (root, mut pictures, mut node) in &mut roots {
+        let Some((_, spec, slot_node)) = slots.iter().find(|(slot, ..)| slot.0 == pictures.key) else { continue };
+        let size = spec.0.font_size * PICTURE_SIZE;
+        let wanted = readouts.of(&pictures.key).and_then(|readout| match &readout.figure {
+            Some(HudFigure::Pips { icon, full, of }) => Some(Pictures { icon: icon.clone(), full: *full, of: *of, size }),
+            _ => readout.icon.clone().map(|icon| Pictures { icon, full: 1.0, of: 1, size }),
+        });
+        let step = size * (1.0 + PICTURE_GAP);
+        let row = matches!(readouts.of(&pictures.key).and_then(|readout| readout.figure.as_ref()), Some(HudFigure::Pips { .. }));
+        if let (Val::Px(left), Val::Px(top)) = (slot_node.left, slot_node.top) {
+            set_px(&mut node.left, if row { left } else { left - step });
+            set_px(&mut node.top, top);
+            set_px(&mut node.width, step * PIPS_IN_A_ROW as f32 + 1.0);
+        }
+        if pictures.drawn == wanted {
+            continue;
+        }
+        pictures.drawn = wanted.clone();
+        commands.entity(root).despawn_related::<Children>();
+        let Some(wanted) = wanted else { continue };
+        let image = engine.get(&wanted.icon).or_else(|| {
+            Some(retained.handle(sprite_content.as_deref()?, asset_server.as_deref()?, wanted.icon.clone()))
+        });
+        let Some(image) = image else { continue };
+        let side = Val::Px(size);
+        commands.entity(root).with_children(|row| {
+            for index in 0..wanted.of {
+                let part = (wanted.full - index as f32).clamp(0.0, 1.0);
+                let color = if part >= 1.0 { Color::WHITE } else { EMPTY_PICTURE };
+                row.spawn((
+                    Node { width: side, height: side, margin: UiRect::right(Val::Px(step - size)).with_bottom(Val::Px(step - size)), ..default() },
+                    ImageNode { image: image.clone(), color, ..default() },
+                ))
+                .with_children(|picture| {
+                    if part > 0.0 && part < 1.0 {
+                        // The filled part, cut at its edge.
+                        picture
+                            .spawn(Node { width: Val::Px(size * part), height: side, overflow: Overflow::clip(), ..default() })
+                            .with_child((
+                                Node { width: side, min_width: side, height: side, ..default() },
+                                ImageNode::new(image.clone()),
+                            ));
+                    }
+                });
+            }
+        });
     }
 }
 
@@ -479,7 +583,7 @@ pub fn place_declared_hud(
 /// regions when the presentation profile changes. Both sweeps in
 /// [`spawn_declared_hud`] key on [`DeclaredHudRoot`].
 #[derive(bevy::prelude::Component, Debug)]
-pub struct DeclaredHudBar(pub HudSlotId);
+pub struct DeclaredHudBar(pub HudKey);
 
 /// Size each slot's gauge from its published fill.
 ///
@@ -496,7 +600,8 @@ pub fn update_declared_hud_gauges(
         let slot = specs.iter().find(|(slot, ..)| slot.0 == bar.0);
         if let Some((_, spec, slot_node)) = slot {
             let left = slot_node.left;
-            let text_height = slot_extent(&spec.0, &readouts, None) - SLOT_GAP;
+            let text = readouts.of(&bar.0).map(|readout| readout.text()).unwrap_or_default();
+            let text_height = if text.is_empty() { -2.0 } else { words_size(&spec.0, &text, None).y };
             let top = match slot_node.top {
                 Val::Px(px) => Val::Px(px + text_height + 2.0),
                 other => other,
@@ -508,12 +613,11 @@ pub fn update_declared_hud_gauges(
                 node.top = top;
             }
         }
-        let figure = readouts.get(&bar.0).map(|readout| readout.figure.clone());
+        let figure = readouts.of(&bar.0).map(|readout| readout.figure.clone());
         let fill = match figure.flatten() {
             Some(HudFigure::Gauge(fill)) => fill,
-            // A standing draws a panel, not a bar (`update_declared_hud_panels`).
-            // Collapse here so a slot never shows both.
-            Some(HudFigure::Standing(_) | HudFigure::Results(_)) | None => {
+            // Another figure draws itself. Collapse here so a slot never shows both.
+            _ => {
                 if node.height != Val::Px(0.0) {
                     node.height = Val::Px(0.0);
                     node.width = Val::Px(0.0);
@@ -521,11 +625,7 @@ pub fn update_declared_hud_gauges(
                 continue;
             }
         };
-        // The slot's declared minimum width is the bar's full extent, so a game
-        // sizes its gauge by declaring room, not pixels.
-        let full = slot
-            .map(|(_, spec, _)| spec.0.min_px.x.max(120.0))
-            .unwrap_or(120.0);
+        let full = slot.map_or(120.0, |(_, spec, _)| gauge_width(&spec.0));
         let width = Val::Px(full * fill);
         let height = Val::Px(6.0);
         if node.width != width {
@@ -548,7 +648,7 @@ pub fn update_declared_hud(
 ) {
     let panel_scale = presentation.map_or(1.0, |presentation| panel_scale(&presentation));
     for (slot, spec, mut text, mut font, mut color, mut transform) in &mut slots {
-        let readout = readouts.get(&slot.0);
+        let readout = readouts.of(&slot.0);
         // A results card draws its own words (`results_card`).
         let next = readout
             .filter(|readout| readout.results_of().is_none())
@@ -621,24 +721,24 @@ const STOCK_ICON_GAP: f32 = 3.0;
 /// A sibling root, not a child of the slot's text node, like the gauge bar:
 /// the text node moves between regions, and this follows it every frame.
 #[derive(Component, Debug)]
-pub struct DeclaredHudPanel(pub HudSlotId);
+pub struct DeclaredHudPanel(pub HudKey);
 
 /// The portrait inside one panel.
 #[derive(Component, Debug)]
-pub struct DeclaredHudPortrait(pub HudSlotId);
+pub struct DeclaredHudPortrait(pub HudKey);
 
 /// One stock icon inside one panel, by its index in the row.
 #[derive(Component, Debug)]
-pub struct DeclaredHudStock(pub HudSlotId, pub u32);
+pub struct DeclaredHudStock(pub HudKey, pub u32);
 
 /// The track of a panel's meter (`HudStanding::meter`), shown only when the
 /// standing has one.
 #[derive(Component, Debug)]
-pub struct DeclaredHudMeterTrack(pub HudSlotId);
+pub struct DeclaredHudMeterTrack(pub HudKey);
 
 /// The filled part of a panel's meter.
 #[derive(Component, Debug)]
-pub struct DeclaredHudMeterFill(pub HudSlotId);
+pub struct DeclaredHudMeterFill(pub HudKey);
 
 const METER_W: f32 = 84.0;
 const METER_H: f32 = 5.0;
@@ -646,14 +746,14 @@ const METER_GAP: f32 = 5.0;
 
 /// The `xN` beside a single icon, when there are too many to draw.
 #[derive(Component, Debug)]
-pub struct DeclaredHudStockCount(pub HudSlotId);
+pub struct DeclaredHudStockCount(pub HudKey);
 
 /// Which slots are drawing a fighter panel this frame, in laid-out order.
 ///
 /// The count comes from the readouts, not the declaration. The smash stage
 /// declares four slots and a 1v1 publishes two; counting the declaration
 /// would space two panels as four and leave gaps.
-fn panelled_slots(active: &ActiveHudDeclaration, readouts: &HudReadouts) -> Vec<HudSlotId> {
+fn panelled_slots(active: &ActiveHudDeclaration, readouts: &HudReadouts) -> Vec<HudKey> {
     active
         .0
         .as_ref()
@@ -665,7 +765,7 @@ fn panelled_slots(active: &ActiveHudDeclaration, readouts: &HudReadouts) -> Vec<
                 .get(&spec.id)
                 .is_some_and(|readout| readout.standing_of().is_some())
         })
-        .map(|spec| spec.id.clone())
+        .map(|spec| spec.id.clone().into())
         .collect()
 }
 
@@ -831,7 +931,7 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
             }
             let [r, g, b, _] = spec.0.color;
             let [r, g, b] = readouts
-                .get(&panel.0)
+                .of(&panel.0)
                 .and_then(|readout| readout.standing_of()?.tint)
                 .unwrap_or([r, g, b]);
             accent.set_if_neq(BorderColor::all(Color::srgb(r, g, b)));
@@ -844,7 +944,7 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
     // ── the portraits ────────────────────────────────────────────────────
     for (node, portrait, mut image, mut visibility, worn_shift) in &mut portraits {
         let standing = readouts
-            .get(&portrait.0)
+            .of(&portrait.0)
             .and_then(|readout| readout.standing_of());
         match standing.and_then(|standing| standing.portrait.clone()) {
             // No portrait draws nothing, not a blank box (which reads as failed
@@ -887,7 +987,7 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
     // ── the stock icons, and the count that replaces them ────────────────
     for (stock, mut image, mut visibility) in &mut stocks {
         let standing = readouts
-            .get(&stock.0)
+            .of(&stock.0)
             .and_then(|readout| readout.standing_of());
         let Some(standing) = standing else {
             set_hidden(&mut visibility);
@@ -912,7 +1012,7 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
     }
     for (count_of, mut text, mut visibility) in &mut counts {
         let standing = readouts
-            .get(&count_of.0)
+            .of(&count_of.0)
             .and_then(|readout| readout.standing_of());
         match standing {
             Some(standing) if drawn_stocks(standing.remaining).1.is_some() => {
@@ -937,9 +1037,9 @@ pub fn update_declared_hud_meters(
     mut tracks: Query<(&DeclaredHudMeterTrack, &mut Visibility)>,
     mut fills: Query<(&DeclaredHudMeterFill, &mut Node, &mut BackgroundColor)>,
 ) {
-    let meter_of = |slot: &HudSlotId| {
+    let meter_of = |slot: &HudKey| {
         readouts
-            .get(slot)
+            .of(slot)
             .and_then(|readout| readout.standing_of())
             .and_then(|standing| standing.meter)
             .map(|fill| if fill.is_finite() { fill.clamp(0.0, 1.0) } else { 0.0 })
@@ -1012,7 +1112,10 @@ pub struct DeclaredHudPlugin;
 impl Plugin for DeclaredHudPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ActiveHudDeclaration>()
-            .init_resource::<HudReadouts>();
+            .init_resource::<HudReadouts>()
+            .init_resource::<HudSeats>()
+            .init_resource::<super::pictures::EngineHudPictures>()
+            .add_systems(Startup, super::pictures::make_engine_pictures);
         let mut a_hud_is_drawn = bevy_system_sleep::any::<With<DeclaredHudRoot>>();
         let in_use = move |world: &World| {
             world.get_resource::<ActiveHudDeclaration>().is_some_and(|active| !active.slots().is_empty())
@@ -1029,6 +1132,7 @@ impl Plugin for DeclaredHudPlugin {
                     place_declared_hud.after(
                         ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
                     ),
+                    update_declared_hud_pictures.after(place_declared_hud),
                     // After the placer: a gauge follows its slot's position this frame.
                     update_declared_hud_gauges.after(place_declared_hud),
                     // After the placer for the same reason; it also takes the position
@@ -1038,6 +1142,7 @@ impl Plugin for DeclaredHudPlugin {
                     super::results_card::draw_results_card,
                 )
                     .chain()
+                    .after(HudValuesSet)
                     .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
             );
         });
@@ -1050,6 +1155,9 @@ impl Plugin for DeclaredHudPlugin {
 #[cfg(test)]
 mod punch_tests {
     use super::*;
+    use ambition_platformer2d_shared_tangle::gameplay_presentation::HudSlotId;
+
+
     use ambition_platformer2d_shared_tangle::gameplay_presentation::{HudReadout, HudStanding};
 
     fn standing(emphasis: f32) -> HudReadout {
@@ -1079,7 +1187,7 @@ mod punch_tests {
         let node = app
             .world_mut()
             .spawn((
-                DeclaredHudSlot(HudSlotId::new("p1"), 16.0),
+                DeclaredHudSlot(HudSlotId::new("p1").into(), 16.0),
                 DeclaredHudSpec(HudSlotSpec::new("p1")),
                 Text::new(String::new()),
                 TextFont {
@@ -1132,6 +1240,11 @@ mod punch_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_platformer2d_shared_tangle::gameplay_presentation::HudSlotId;
+
+    fn score() -> HudKey {
+        HudSlotId::new("score").into()
+    }
     use ambition_platformer2d_shared_tangle::gameplay_presentation::{
         HudDeclaration, HudLayoutPolicy, HudReadout, NamedScreenRect,
     };
@@ -1199,15 +1312,15 @@ mod tests {
         let old = DeclaredHudSpec(HudSlotSpec::new("score").with_font_size(18.0));
         let new = HudSlotSpec::new("score").with_font_size(30.0);
         assert!(!declaration_matches_live_specs(
-            &[new],
-            [Some(&old)].into_iter()
+            &[(score(), &new)],
+            [(&score(), Some(&old))].into_iter()
         ));
     }
 
     #[test]
     fn a_live_node_without_a_cached_spec_forces_a_rebuild() {
         let spec = HudSlotSpec::new("score");
-        assert!(!declaration_matches_live_specs(&[spec], [None].into_iter(),));
+        assert!(!declaration_matches_live_specs(&[(score(), &spec)], [(&score(), None)].into_iter(),));
     }
 
     #[test]
@@ -1215,8 +1328,8 @@ mod tests {
         let spec = HudSlotSpec::new("score").with_font_size(18.0);
         let live = DeclaredHudSpec(spec.clone());
         assert!(declaration_matches_live_specs(
-            &[spec],
-            [Some(&live)].into_iter(),
+            &[(score(), &spec)],
+            [(&score(), Some(&live))].into_iter(),
         ));
     }
 
@@ -1225,6 +1338,7 @@ mod tests {
     fn restyling_a_slot_does_not_accumulate_gauge_bars() {
         let mut app = App::new();
         app.insert_resource(ResolvedGameplayPresentation::default());
+        app.init_resource::<HudSeats>();
         app.insert_resource(ActiveHudDeclaration(Some(
             HudDeclaration::new().slot(HudSlotSpec::new("health").with_font_size(18.0)),
         )));
@@ -1279,20 +1393,21 @@ mod tests {
 
         let mut app = App::new();
         app.insert_resource(presentation);
+        app.init_resource::<HudSeats>();
         app.insert_resource(ActiveHudDeclaration(Some(declaration)));
         app.init_resource::<HudReadouts>();
         app.add_systems(Update, place_declared_hud);
         let top = app
             .world_mut()
             .spawn((
-                DeclaredHudSlot(HudSlotId::new("top_preference"), 16.0),
+                DeclaredHudSlot(HudSlotId::new("top_preference").into(), 16.0),
                 Node::default(),
             ))
             .id();
         let bottom = app
             .world_mut()
             .spawn((
-                DeclaredHudSlot(HudSlotId::new("bottom_preference"), 16.0),
+                DeclaredHudSlot(HudSlotId::new("bottom_preference").into(), 16.0),
                 Node::default(),
             ))
             .id();
@@ -1312,6 +1427,45 @@ mod tests {
         );
     }
 
+    /// A slot about a body has a readout in the view of each seat, and a slot
+    /// of the whole screen has one.
+    #[test]
+    fn each_seat_has_its_own_readout_in_its_own_view() {
+        use ambition_platformer2d_shared_tangle::gameplay_presentation::{HudPlace, HudSeatView};
+        let mut presentation = ResolvedGameplayPresentation::default();
+        presentation.gameplay_rect = ScreenRect::from_min_size(Vec2::ZERO, Vec2::new(1000.0, 500.0));
+        let mut app = App::new();
+        app.insert_resource(presentation);
+        app.insert_resource(ActiveHudDeclaration(Some(
+            HudDeclaration::new().slot(HudSlotSpec::new("hearts").at(HudPlace::TopRight)).slot(HudSlotSpec::new("time").at(HudPlace::Top)),
+        )));
+        let seat = |seat: u8, left: f32| HudSeatView {
+            audience: HudAudience::Seat(seat),
+            min: Vec2::new(left, 0.0),
+            max: Vec2::new(left + 0.5, 1.0),
+        };
+        app.insert_resource(HudSeats { views: vec![seat(0, 0.0), seat(1, 0.5)], slots: vec!["hearts".into()] });
+        let mut readouts = HudReadouts::default();
+        for seat in 0..2 {
+            readouts.put(HudKey { audience: HudAudience::Seat(seat), slot: "hearts".into() }, Some(HudReadout::pips("engine.heart", 1.5, 3)));
+        }
+        app.insert_resource(readouts);
+        app.add_systems(Update, (spawn_declared_hud, place_declared_hud).chain());
+        app.update();
+        app.update();
+        let world = app.world_mut();
+        let mut placed: Vec<(HudAudience, String, Val)> = world
+            .query::<(&DeclaredHudSlot, &Node)>()
+            .iter(world)
+            .map(|(slot, node)| (slot.0.audience, slot.0.slot.as_str().to_owned(), node.left))
+            .collect();
+        placed.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+        let lefts: Vec<f32> = placed.iter().map(|(.., left)| match left { Val::Px(px) => *px, _ => f32::NAN }).collect();
+        assert_eq!(placed.iter().map(|(audience, slot, _)| (*audience, slot.as_str())).collect::<Vec<_>>(),
+            [(HudAudience::Shared, "time"), (HudAudience::Seat(0), "hearts"), (HudAudience::Seat(1), "hearts")]);
+        assert!(lefts[1] > 250.0 && lefts[1] < 500.0 && (lefts[2] - lefts[1] - 500.0).abs() < 0.01, "{lefts:?}");
+    }
+
     /// A slot is as tall as what it published, not one line. Otherwise a
     /// three-line card has the next slot drawn over its second and third lines
     /// (TwinTrack publishes four such slots).
@@ -1326,6 +1480,7 @@ mod tests {
         // No reserved surround: both slots use the overlay stack, like an
         // ordinary window.
         app.insert_resource(ResolvedGameplayPresentation::default());
+        app.init_resource::<HudSeats>();
         app.insert_resource(ActiveHudDeclaration(Some(declaration)));
         let mut readouts = HudReadouts::default();
         readouts.set("tall", HudReadout::bare("one\ntwo\nthree"));
@@ -1334,14 +1489,14 @@ mod tests {
         let tall = app
             .world_mut()
             .spawn((
-                DeclaredHudSlot(HudSlotId::new("tall"), 16.0),
+                DeclaredHudSlot(HudSlotId::new("tall").into(), 16.0),
                 Node::default(),
             ))
             .id();
         let after = app
             .world_mut()
             .spawn((
-                DeclaredHudSlot(HudSlotId::new("after"), 16.0),
+                DeclaredHudSlot(HudSlotId::new("after").into(), 16.0),
                 Node::default(),
             ))
             .id();

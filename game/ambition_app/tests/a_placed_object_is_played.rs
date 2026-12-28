@@ -253,3 +253,93 @@ fn a_template_binds_a_script_to_each_of_its_objects() {
     faults(&sim);
     sim.rollback_health().unwrap();
 }
+
+const AMBUSH: &str = r#"{
+    "vault": (size: (96, 96), parts: { "lever": (noun: "Switch", size: (16, 32)) }),
+    "ambush": (
+        params: { "health": Int(default: 1), "word": Text(default: "crate") },
+        size: (96, 48),
+        parts: {
+            "guard": (noun: "EnemySpawn", at: (64, 0), size: (32, 48), fields: { "character_id": "bridge_post", "facing": "Left" }),
+            "crate": (noun: "BreakablePlatform", at: (0, 16), size: (32, 32), fields: { "name": "{id} {word}", "collision": "Solid", "max_hp": "{health}" }),
+        },
+        scripts: [(on: "crate", module: "vault::ambush", entries: ["ping"], hears: ["guard"])],
+    ),
+}"#;
+
+/// The room makes two ambushes, and asks each crate's script what it is.
+const AMBUSHER: &str = r#"
+fn declare() {
+    #{provider: "vault", key: "ambush", schemas: [
+        #{key: "room", fields: [#{tag: 1, name: "log", kind: "text 256"}]},
+        #{key: "keeper", fields: [#{tag: 1, name: "presses", kind: "u32"}, #{tag: 2, name: "coins", kind: "u32"}, #{tag: 3, name: "chest", kind: "bool"}]},
+    ], entries: [
+        #{key: "begin", phase: "actor_think", trigger: #{port: "story_began", selector: "warden_yard"}, requests: ["create_object"], limit: 4},
+        #{key: "made", phase: "actor_think", trigger: #{port: "action_result", selector: "made"}, writes: ["room"], requests: ["call_object"], limit: 1},
+        #{key: "ping", phase: "actor_think", trigger: #{port: "object_method", selector: "ping"},
+          reads: ["behavior"], writes: ["keeper"], requests: ["complete_object_call"], limit: 1},
+        #{key: "ack", phase: "actor_think", trigger: #{port: "action_result", selector: "ack"}},
+    ]}
+}
+fn make(number, template, id, x, params) {
+    request("create_object", #{template: template, id: id, at: [x, 304.0], params: params,
+        reply: #{request: number, selector: "vault::ambush/made"}})
+}
+fn begin() {
+    this.requests.push(make(1, "ambush", "left", 300.0, #{health: 5}));
+    this.requests.push(make(2, "ambush", "right", 420.0, ()));
+    this.requests.push(make(3, "vault", "v", 200.0, ()));
+    this.requests.push(make(4, "ambush", "bad", 200.0, #{healt: 5}));
+}
+fn made() {
+    if !this.trigger.terminal { return; }
+    this.state.room.log += this.trigger.code + ":";
+    for subject in this.trigger.subjects { this.state.room.log += subject.key + ","; }
+    this.state.room.log += this.trigger.message + ";";
+    if this.trigger.stage != "applied" { return; }
+    for subject in this.trigger.subjects {
+        if subject.key == "crate" {
+            this.requests.push(request("call_object", #{target: subject.object, binding: "object.0", method: "ping",
+                reply: #{request: this.trigger.request, selector: "vault::ambush/ack"}}));
+        }
+    }
+}
+fn ping() {
+    let of = this.observe.behavior;
+    this.state.keeper.presses += 1;
+    this.state.keeper.coins = of.params.health;
+    this.state.keeper.chest = of.references.contains("guard");
+    this.requests.push(request("complete_object_call", #{sequence: this.trigger.sequence, code: "pinged",
+        reply: #{request: 1, selector: "vault::ambush/ack"}}));
+}
+fn ack() {}
+"#;
+
+/// A script makes an object of a template while the room runs. Each one has
+/// its parts and its own script. What a script cannot make is refused whole,
+/// with the reason.
+#[test]
+fn a_script_creates_an_object_of_a_template() {
+    let project = project_with_objects("ambush", AMBUSH);
+    std::fs::write(project.join("modules/ambush.rhai"), AMBUSHER).unwrap();
+    // The map's own objects here have no parameter.
+    let map = std::fs::read_to_string(project.join("worlds/warden.ldtk")).unwrap().replace("coins=5", "").replace("coins=2", "");
+    std::fs::write(project.join("worlds/warden.ldtk"), map).unwrap();
+    let mut sim = sim_of(&project, true);
+    let faults = sim.world().resource::<ambition_platformer2d::extension::ExtensionFaults>();
+    assert_eq!(faults.total, 0, "{:?}", faults.recent.first());
+    let world = sim.world_mut();
+    let log = world.query::<&ambition_platformer2d::extension::BodyRecords>().iter(world)
+        .filter_map(|records| records.get(&ambition_platformer2d::extension::sdk::SchemaKey::new("vault", "room", 1)))
+        .map(|record| format!("{:?}", record.get(ambition_platformer2d::extension::sdk::FieldRef(0)).unwrap())).collect::<String>();
+    assert_eq!(log.matches("object_created:").count(), 2, "{log}");
+    assert!(log.contains("guard,crate,"), "{log}");
+    assert!(log.contains("part `lever`: a `Switch` cannot be made"), "{log}");
+    assert!(log.contains("no parameter `healt`"), "{log}");
+    let mut crates: Vec<String> = world.query::<&ambition_platformer2d::combat::components::FeatureName>().iter(world)
+        .map(|name| name.0.to_string()).filter(|name| name.ends_with(" crate")).collect();
+    crates.sort();
+    assert_eq!(crates, ["left crate", "right crate"]);
+    assert_eq!(keepers(&mut sim), [(1, 1, true), (1, 5, true)], "each crate's script has its own parameters");
+    sim.rollback_health().unwrap();
+}

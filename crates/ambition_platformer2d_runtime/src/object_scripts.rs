@@ -80,6 +80,7 @@ fn bind(world: &mut World) {
                 info!("{}", named("the room does not have it".into()));
                 continue;
             };
+            let references: Vec<_> = references.into_iter().map(|(name, object)| (name, ObjectTarget::Live(object))).collect();
             let bound = binding(world, script, &references).and_then(|binding| {
                 crate::object_behaviors::attach_to(world, on, &[binding])
             });
@@ -94,7 +95,7 @@ fn bind(world: &mut World) {
 /// The binding of `script`: each entry of its module that a behavior can have
 /// is a method with the entry's name, and one for a fact hears it of the part
 /// it is on and of each part it names.
-fn binding(world: &World, script: &ObjectScript, references: &[(String, ObjectRef)]) -> Result<BehaviorBinding, String> {
+pub fn binding(world: &World, script: &ObjectScript, references: &[(String, ObjectTarget)]) -> Result<BehaviorBinding, String> {
     let admitted = &world.resource::<AdmittedExtensions>().0;
     let sources = world.resource::<crate::behavior_events::NativeSources>();
     let prefix = format!("{}/", script.module);
@@ -136,7 +137,7 @@ fn binding(world: &World, script: &ObjectScript, references: &[(String, ObjectRe
         key: script.key.clone(),
         methods,
         subscriptions,
-        references: references.iter().map(|(name, object)| (name.clone(), ObjectTarget::Live(*object))).collect(),
+        references: references.to_vec(),
         params: ScriptValue::Map(values.collect()),
         state: Vec::new(),
     })

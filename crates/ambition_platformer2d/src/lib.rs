@@ -14,6 +14,8 @@ mod engine_preset;
 mod breakable_creation;
 #[cfg(feature = "ambition_breakables")]
 mod object_creation;
+#[cfg(all(feature = "ambition_breakables", feature = "ldtk"))]
+mod object_template_creation;
 pub mod autopilot;
 pub mod demo_shell;
 /// Asset install for a game that DRAWS, and the sheet rows a content reload

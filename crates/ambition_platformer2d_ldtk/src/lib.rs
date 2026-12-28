@@ -36,7 +36,7 @@ pub use conversion::{
 pub use ambition_platformer2d_world::ron_room::{
     load_ron_rooms, room_doc_from_ron, room_doc_to_ron, RonRoomDoc,
 };
-pub use objects::{PlacedObjects, OBJECT_ENTITY};
+pub use objects::{emission_of, PlacedObjects, OBJECT_ENTITY};
 pub use paint::{LdtkDefs, LdtkLayerDef, LdtkTile, LdtkTilesetDef, ResolvedPaint};
 pub use project::{
     ActiveLdtkProject, LdtkEntityInstance, LdtkFieldInstance, LdtkLayerInstance, LdtkLevel,

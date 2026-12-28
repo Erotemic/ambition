@@ -468,6 +468,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_world_port::creation::CreateActorsPort>("create_actors")
         .add::<ambition_world_port::breakables::CreateBreakablesPort>("create_breakables")
         .add::<ambition_world_port::creation::CreateObjectsPort>("create_objects")
+        .add::<ambition_world_port::creation::CreateObjectPort>("create_object")
         .add::<ambition_world_port::mechanisms::CreateMechanismPort>("create_mechanism")
         .add::<ambition_world_port::mechanisms::SetDoorPort>("set_door")
         .add::<ambition_extension_sdk::action::ActionResultPort>("action_result")

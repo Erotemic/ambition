@@ -164,8 +164,8 @@ pub struct ObjectUse<'a> {
     /// Its upper left corner, in pixels.
     pub at: (i32, i32),
     pub flip_x: bool,
-    /// `price=5; look=gate`: what differs from the defaults.
-    pub params: &'a str,
+    /// What differs from the defaults, as text ([`read_params`]).
+    pub params: Vec<(String, String)>,
     /// What each slot of the template names, in its order.
     pub slots: Vec<Option<NamedThing>>,
 }
@@ -304,6 +304,19 @@ fn fill(text: &str, value_of: &dyn Fn(&str) -> Result<FieldValue, String>) -> Re
     Ok(FieldValue::Text(out))
 }
 
+/// The parameters that `price=5; look=gate` states.
+pub fn read_params(text: &str) -> Result<Vec<(String, String)>, String> {
+    text.split([';', '\n'])
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(|line| {
+            let (name, value) =
+                line.split_once('=').ok_or_else(|| format!("`params` has `{line}`; write `name=value; name=value`"))?;
+            Ok((name.trim().to_owned(), value.trim().to_owned()))
+        })
+        .collect()
+}
+
 impl ObjectTemplate {
     /// The parts of the object that `place` puts in a room, or each reason why
     /// it cannot be there. One bad value refuses the whole object.
@@ -311,11 +324,7 @@ impl ObjectTemplate {
         let mut problems = Vec::new();
         let mut values: BTreeMap<&str, FieldValue> =
             self.params.iter().map(|(name, spec)| (name.as_str(), spec.default())).collect();
-        for line in place.params.split([';', '\n']).map(str::trim).filter(|line| !line.is_empty()) {
-            let Some((name, text)) = line.split_once('=').map(|(name, text)| (name.trim(), text.trim())) else {
-                problems.push(format!("`params` has `{line}`; write `name=value; name=value`"));
-                continue;
-            };
+        for (name, text) in &place.params {
             let Some((name, spec)) = self.params.get_key_value(name) else {
                 problems.push(format!("there is no parameter `{name}`; it has {}", listed(self.params.keys())));
                 continue;
@@ -519,7 +528,7 @@ mod tests {
 
     fn place<'a>(id: &'a str, params: &'a str) -> ObjectUse<'a> {
         let guard = NamedThing { id: "old_guard".into(), reference: "iid-7".into() };
-        ObjectUse { id, at: (100, 200), params, slots: vec![Some(guard)], ..Default::default() }
+        ObjectUse { id, at: (100, 200), params: read_params(params).unwrap(), slots: vec![Some(guard)], ..Default::default() }
     }
 
     #[test]
@@ -552,11 +561,11 @@ mod tests {
             ("price=few", "a whole number"),
             ("look=wall", "one of gate, door"),
             ("cost=1", "no parameter `cost`; it has look, price"),
-            ("price", "name=value"),
         ] {
             let why = gate.expand(&place("north", params)).unwrap_err().join("\n");
             assert!(why.contains(wanted), "{params}: {why}");
         }
+        assert!(read_params("price").unwrap_err().contains("name=value"));
         let why = gate.expand(&ObjectUse { slots: vec![None], ..place("north", "") }).unwrap_err().join("\n");
         assert!(why.contains("the slot `guard` names nothing"), "{why}");
     }

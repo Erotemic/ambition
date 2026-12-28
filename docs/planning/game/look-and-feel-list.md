@@ -23,4 +23,12 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 | --- | --- | --- |
 | Everywhere | Doors have no animation. Many are baked into the scene, and many have a door on top of a painted door. Start with Jean's house | Done 12-26. How doors work, the count, and two small leftovers: [doors](doors.md) |
 | Everywhere | Windows with a static picture in them. Done; see [painted windows](painted-windows.md) | art sub-agent, 12-26 |
-| Everywhere | Gaps where two pieces of one thing meet side by side (wall panels, shelves, building parts). Feet, things and walls on floors are done. Look in pictures, room by room | art sub-agent, 12-26 |
+| Everywhere | Gaps where two pieces of one thing meet. Most rooms were looked at on 12-27, one or two views each; the rows below are what is left | art sub-agent, 12-27 |
+| Railway, at the capital | The retaining wall behind the track stops with a straight vertical cut at both ends. It needs an end piece: a pier, or stones that step down | |
+| Fantasy shops and the capital's bread stall | The service counter (58 units) and the stall are too high for their keepers, so the keepers still stand in front. Needs lower art: kobold merchant, the Plough, Brackenford | |
+| GNU-ton's orchard, vector well, works; `gravity_lab`, `wall_run`, `ceiling_cross` | A gravity zone is a flat colored rectangle with a hard edge. The engine draws it, not the map | |
+| `math_observatory`, `math_conjectures` | The telescope and its stair, the bin and the desk are flat, with thin ink | |
+| `pirate_lighthouse_point` | The lighthouse tower is flat, with no material | |
+| `math_mobius_mine` | The floor is hard to see against the backdrop | |
+| `frontier_freight_tail` | The generator cannot make the room again: `rail_east` arrives inside a solid. Its car end still shows red rock | |
+| Haunted arena in the hall of bosses | The ledges still have the old checkered look | |

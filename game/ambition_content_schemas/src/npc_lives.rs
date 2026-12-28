@@ -138,6 +138,10 @@ pub struct Expedition {
     pub prep_rows: BTreeMap<String, String>,
     #[serde(default)]
     pub site_rows: BTreeMap<String, String>,
+    /// The party fights the foes it meets in a dangerous room, and does not
+    /// walk past them.
+    #[serde(default)]
+    pub clears_the_road: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

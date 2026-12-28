@@ -310,51 +310,16 @@ pub fn sync_puppy_slug_deep_dream_overlays(
     }
 }
 
-/// `haystack.to_lowercase().contains(needle)` without the allocation.
-///
-/// `needle` must already be lowercase ASCII — it is a literal at both call
-/// sites, so this is a compile-time-checkable precondition rather than a
-/// runtime one, and asserting it would cost more than the comparison.
-fn contains_ignore_ascii_case(haystack: &str, needle: &str) -> bool {
-    let needle = needle.as_bytes();
-    let haystack = haystack.as_bytes();
-    if needle.is_empty() || haystack.len() < needle.len() {
-        return needle.is_empty();
-    }
-    haystack
-        .windows(needle.len())
-        .any(|window| window.eq_ignore_ascii_case(needle))
-}
-
 fn puppy_slug_seed(
     id: &str,
     room: Option<LiveRoomInstance>,
     actor_render: &ambition_sim_view::ActorRenderIndex,
 ) -> Option<f32> {
     let actor = actor_render.get_in(id, room)?;
-    // Name + dream participation both come from the identity read-model.
-    // Peaceful actors carry the peaceful default tuning (dream_seed = None),
-    // so reading it directly already excludes them from the dream pass.
-    let name = actor.name.as_str();
-    let dream_seed = actor.dream_seed;
-    // Dream participation is authored data (the archetype's dream_seed) with
-    // the name heuristics kept as fallback.
-    //
-    // ⛔ NOT `name.to_ascii_lowercase()`. This runs for every candidate actor
-    // EVERY FRAME — the caller's query is "every `FeatureVisual` that is not a
-    // player, not a prop, and not already a dream source" — so lowercasing
-    // allocated a fresh `String` per actor per frame purely to discover that
-    // the actor is not a puppy slug. ⭐ And it allocated even when
-    // `dream_seed.is_some()` already settled the question, because the
-    // lowercase ran before the short circuit could.
-    let is_slug = dream_seed.is_some()
-        || contains_ignore_ascii_case(name, "puppy")
-        || contains_ignore_ascii_case(name, "slug");
-    if is_slug {
-        Some(seed_from_id(name) * 0.63 + dream_seed.unwrap_or(0.0))
-    } else {
-        None
-    }
+    // Who dreams is authored: the character's `dream_seed`. A name does not say
+    // it: the Great Puppy Slug is a puppy slug, and the pass blurs its ink.
+    let dream_seed = actor.dream_seed?;
+    Some(seed_from_id(actor.name.as_str()) * 0.63 + dream_seed)
 }
 
 fn seed_from_id(id: &str) -> f32 {

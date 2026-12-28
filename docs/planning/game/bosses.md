@@ -116,6 +116,8 @@ the rows where it lies down.
 - **Clockwork Warden** — reads the player's patterns; beating it means breaking
   pattern.
 - **Overflow** — the counter in the Register, in the Neural dimension.
+- **Great Puppy Slug** — the small boss of Hobford's salt mine; it comes back
+  when Scout rests (`respawn: OnRest` on its `BossSpawn`).
 - **Mother Lode** — the cavern at the bottom of the Science Dimension's
   Elemental Mine ([elemental-mine.md](elemental-mine.md)).
 

@@ -1324,6 +1324,15 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
     }
     // A boss that arrives during a scene, behind the playable plane.
     spec.arrives_in = spawn_plane(entity, "arrives_in", "BossSpawn", &id)?;
+    // A boss that comes back when Scout rests. The other policies of an enemy
+    // have no meaning here: a boss's defeat is always in the save.
+    if let Some(text) = field_text(entity, "respawn") {
+        use ambition_entity_catalog::placements::RespawnPolicy;
+        spec.respawn = match parse_respawn_policy(&text) {
+            Some(policy @ (RespawnPolicy::DeadStaysDead | RespawnPolicy::OnRest)) => policy,
+            _ => return Err(format!("BossSpawn `respawn`: `{text}` is not DeadStaysDead or OnRest")),
+        };
+    }
     // A body it fights beside and conducts (a member of its encounter): not
     // a mount, nothing carries or steers it.
     spec.fights_beside = field_entity_ref(entity, "fights_beside");

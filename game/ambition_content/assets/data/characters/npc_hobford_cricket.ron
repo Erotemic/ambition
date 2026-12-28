@@ -16,7 +16,7 @@
             provoked_profile: Some("hobford_adventurer_defender"),
             locomotion_preset: Some("hall_walk"),
             // A body to provoke: a bare-handed civilian states her pool.
-            max_health: Some(4),
+            max_health: Some(10),
             tags: ["intro", "hobford"],
             barks: (
                 idle: ["Sir Cumference, it really is just a pinch.", "I need another candle.", "I think I can get that drying spell to work."],

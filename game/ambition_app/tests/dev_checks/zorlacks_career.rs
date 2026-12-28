@@ -18,6 +18,8 @@ use crate::common::world::{a_session_in, choose, go, open_talk, settle};
 use crate::the_barrow_king_keeps_a_cartographer::set_flags;
 
 const ZORLACK: &str = "npc_ninja_shadow_oni_leader";
+/// The same man at work, in his tie.
+const AT_WORK: &str = "npc_ninja_shadow_oni_leader_business";
 const SHOP: &str = "business_surprise_supplies";
 const DOCK: &str = "business_loading_dock";
 const TAKEOVER: &str = "business_supplies.takeover";
@@ -77,7 +79,7 @@ fn zorlack_is_hired_and_then_promoted() {
     let mut app = a_session_in(SHOP);
     set_flags(&mut app, &["business_vacancy_known", "business_vacancy_filled"]);
     settle(&mut app);
-    assert!(npc_stands(&mut app, ZORLACK), "he is in the warehouse");
+    assert!(npc_stands(&mut app, AT_WORK), "he is in the warehouse");
     go(&mut app, DOCK, Some("shop_to_dock"));
     let frames = fight(
         &mut Keys::new(&mut app),
@@ -91,7 +93,7 @@ fn zorlack_is_hired_and_then_promoted() {
     settle(&mut app);
     settle(&mut app);
     go(&mut app, SHOP, Some("dock_to_shop"));
-    take(&mut app, ZORLACK, &["The dock is safe.", "Take it."]);
+    take(&mut app, AT_WORK, &["The dock is safe.", "Take it."]);
     for _ in 0..40 {
         tap(&mut app, bevy::prelude::KeyCode::Space);
         if flag(&app, "business_zorlack_promoted") {
@@ -100,16 +102,16 @@ fn zorlack_is_hired_and_then_promoted() {
     }
     assert!(flag(&app, "business_zorlack_promoted"), "Slop Solutions has him");
     settle(&mut app);
-    assert!(!npc_stands(&mut app, ZORLACK), "he leaves the warehouse");
+    assert!(!npc_stands(&mut app, AT_WORK), "he leaves the warehouse");
     drop(app);
 
     // The epilogue: he buys the firm, and Janet has a desk by the stair.
     let mut app = a_session_in("business_slop_works");
     set_flags(&mut app, &["business_vacancy_known", "business_vacancy_filled", "business_zorlack_promoted"]);
     settle(&mut app);
-    assert!(npc_stands(&mut app, ZORLACK), "he has the office");
+    assert!(npc_stands(&mut app, AT_WORK), "he has the office");
     assert!(!npc_stands(&mut app, "npc_business_janet"), "Janet is at the shop");
-    take(&mut app, ZORLACK, &["What's in the folder?", "You'd do that to Janet?", "So you'll all work together again."]);
+    take(&mut app, AT_WORK, &["What's in the folder?", "You'd do that to Janet?", "So you'll all work together again."]);
     for _ in 0..40 {
         tap(&mut app, bevy::prelude::KeyCode::Space);
         if flag(&app, "business_merged") {

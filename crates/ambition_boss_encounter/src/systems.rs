@@ -156,23 +156,27 @@ pub fn update_boss_encounters(
     // And the boss catalog, for the reward a room hosts for a boss placed in
     // another room (`RoomMetadata::boss_reward_drop`).
     // And where the players are, for a boss that sleeps until one comes near
-    // (`BossEncounterSpec::wake_radius`).
+    // (`BossEncounterSpec::wake_radius`), and who has a feud with one.
     // And each boss's room pace, which its phase clocks run at.
     // And where a defeat's save row goes: held until its tick is confirmed
     // where rooms rewind alone (CW3), its room reading it meanwhile.
-    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast, (mut vfx, mut debris, mut checkpoints), mut hold): (
+    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, (players, allies), freeze, cast, (mut vfx, mut debris, mut checkpoints), mut hold): (
         ResMut<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
         Option<Res<ambition_time::SimTick>>,
         // The running session's catalog, not the App's (`SessionBosses`).
         crate::SessionBosses,
-        Query<
-            (Entity, &ae::BodyKinematics),
-            // Also a possessed actor: its player is in it.
-            // Not a possessed boss: `bosses` writes its body.
-            (With<ambition_characters::control::DrivingParticipant>, Without<crate::BossConfig>),
-        >,
+        (
+            Query<
+                (Entity, &ae::BodyKinematics),
+                // Also a possessed actor: its player is in it.
+                // Not a possessed boss: `bosses` writes its body.
+                (With<ambition_characters::control::DrivingParticipant>, Without<crate::BossConfig>),
+            >,
+            // The bodies that can have come to fight it.
+            Query<(Entity, &ambition_combat::components::ActorAggression), Without<crate::BossConfig>>,
+        ),
         ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
         ambition_characters::prepared::SessionCast,
         // A boss its blows killed falls in a burst of sparks and a ragdoll.
@@ -404,6 +408,16 @@ pub fn update_boss_encounters(
                         && body.pos.distance(feature.kin.pos) <= radius
                 })
             };
+            // A body that has come to fight it wakes it too: an adventurers'
+            // party meets the boss before the player does.
+            let challenged = || {
+                let room = rooms.live().of(boss_entity);
+                room.is_some()
+                    && allies.iter().any(|(ally, aggression)| {
+                        aggression.grudge.and_then(ambition_combat::components::Grudge::body) == Some(boss_entity)
+                            && rooms.live().of(ally) == room
+                    })
+            };
             // A successor also sleeps until the save records its predecessor
             // cleared: the durable predicate, so a room built again after the
             // predecessor fell wakes it at once. A predecessor whose
@@ -420,7 +434,7 @@ pub fn update_boss_encounters(
             // the cue, so the spec's wake radius does not apply.
             let woken = match rooms.spec_of(boss_entity).and_then(|room| room.boss_spec(&runtime_id)?.wakes_when.as_ref()) {
                 Some(condition) => condition.holds(&|flag| save.data().flag(flag)),
-                None => spec.wake_radius.is_none_or(near),
+                None => spec.wake_radius.is_none_or(near) || challenged(),
             };
             if alive
                 && matches!(phase.phase, crate::BossEncounterPhase::Dormant)

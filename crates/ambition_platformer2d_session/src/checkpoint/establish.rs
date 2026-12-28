@@ -98,6 +98,7 @@ impl RestCheckpoints<'_, '_> {
             return RestCheckpoint::Held;
         }
         renew_chests(&mut self.save, self.occurrences.as_deref_mut());
+        renew_bosses(self.room_set.as_ref(), &mut self.save);
         let revived = self.save.data_mut().clear_dead_until_rest_flags();
         if revived > 0 {
             bevy::log::info!(
@@ -136,6 +137,31 @@ fn renew_chests(
         occurrences.retract(&ids);
     }
     bevy::log::info!(target: "ambition_platformer2d::checkpoint", "rest renewed {} chest(s)", renewed.len());
+}
+
+/// Bring back the bosses that come back on a rest (`BossSpawnSpec::respawn`):
+/// the save forgets each one's defeat, so the next build of its room builds it
+/// asleep. What its defeat gave (a quest step, a flag) stays. A boss in a live
+/// room stays down until its room is built again.
+fn renew_bosses(
+    room_set: Option<&ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    save: &mut ambition_persistence::save::AmbitionGameSave,
+) {
+    use ambition_entity_catalog::placements::DeathRecord;
+    let Some(rooms) = room_set else { return };
+    let back: Vec<_> = rooms
+        .rooms()
+        .rooms()
+        .iter()
+        .flat_map(|room| &room.boss_spawns)
+        .filter(|boss| boss.payload.respawn.death_record() == Some(DeathRecord::UntilRest))
+        .filter(|boss| save.data().boss_is_cleared(&boss.id))
+        .map(|boss| boss.id.clone())
+        .collect();
+    for id in back {
+        bevy::log::info!(target: "ambition_platformer2d::checkpoint", "rest brought back the boss {id}");
+        save.data_mut().set_boss(id, ambition_persistence::save_data::PersistedEncounterState::Untouched);
+    }
 }
 
 /// Record where `subject` comes back: its room and place. A body in no room

@@ -147,7 +147,7 @@ pub fn host_status(app: &App) -> HostStatus {
     HostStatus::Initializing
 }
 
-/// A named asset tree the game owns, layered over the engine's own.
+/// A named asset tree the game owns.
 ///
 /// Carried as data rather than applied as a call, because the moment it
 /// must be applied is a moment only the engine knows (rule 1) — and because a
@@ -169,8 +169,8 @@ impl AssetSource {
     /// `name` is the URL scheme (`game://…`); `root` is the game's asset
     /// directory.
     ///
-    /// Anything the game did not author falls through to the engine's tree, so
-    /// a consumer overlays rather than replaces.
+    /// The source reads this directory and the content libraries that the game
+    /// imports. There is no fallback to the engine's art.
     pub fn at(name: impl Into<String>, root: impl Into<String>) -> Self {
         Self {
             name: name.into(),

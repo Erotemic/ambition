@@ -54,12 +54,11 @@ That is the whole loop. **No Rust changes, no rebuild.**
 Edit its row in `game/ambition_content/assets/data/items.ron` and run the
 validator. Same loop, no rebuild.
 
-⛔ **but do not delete a row.** The file is POSITIONAL — the slot index is what
-binds a row to its item, and there is no key. Removing one shifts every later
-row up a slot and re-authors the wrong items, with the short tail falling back
-to built-in defaults so the grid still looks full. To blank a slot, keep the row
-and empty its fields. The validator refuses a grid that is not exactly 24 rows
-and says this; before the `item_catalog` schema existed, nothing did.
+Each row names its item by `id`, and the row order is only the listing order. So
+you can add a row or move one. Two rows with one `id` are refused, and an `id` is
+lowercase letters and digits only. Before you delete a row, search for its `id`:
+scripts, rooms and old saves can name it. The layout of the inventory grid is in
+`inventory_grid.ron`.
 
 ## What it checks, and what each refusal means
 

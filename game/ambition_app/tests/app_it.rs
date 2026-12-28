@@ -277,6 +277,7 @@ mod mara_town_talk_goes_round;
 mod the_ministry_guards_see_only_ahead;
 mod the_brine_cavern_is_climbed_by_pogo;
 mod a_renewing_chest_is_full_after_a_rest;
+mod the_salt_mines_slug_is_its_boss;
 mod a_health_plate_raises_the_pool;
 mod hobford_witnesses;
 mod mae_keeps_a_bill;

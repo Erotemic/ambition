@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** nothing. What is left needs people: item 6, and a listen to the rain.
+**In hand:** nothing. Item 8 is open for an agent. Item 6 and a listen to the rain need people.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -28,6 +28,11 @@ with the 2.5D view; another build offers no instrument.
 7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** is built, with what it listed for later that
    the frames ask for: Gherkin goes in, a guest has the host's hour, and plants move in the wind. Nobody has
    played it or heard it yet. More climates come with the places that need them.
+
+8. **[The architecture review](../engine/architecture-review-2026-12-27.md#lane-b-scripts), lane B: what scripts cannot do.** (Jon, 2026-12-27.)
+   It is here because this queue has room. Start with R1 (a script gives a sound and a camera shake in each phase), R2 (a script can ask a
+   condition) and the first step of R3 (a move can call a script). Then R4 (an enemy script can jump, use its moves and see walls).
+   Jon said yes to R8 on 2026-12-27.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

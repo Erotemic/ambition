@@ -780,7 +780,10 @@
         "mine_escort": (
             departure: GuardRequest, hours: (0, 24), rendezvous: "@inn_common_arrival",
             brain: "goes_on_its_way",
-            leg_minutes: Some(150), site_minutes: Some(10), prep_minutes: Some(12),
+            leg_minutes: Some(300), site_minutes: Some(10), prep_minutes: Some(12),
+            // They fight the vermin of the mine, and its slug: a leg has time
+            // for the fights.
+            clears_the_road: true,
             members: {
                 "npc_hobford_duckworth": ("@salt_mine_rally_0", "@inn_party_standing_three"),
                 "npc_fantasy_knight": ("@salt_mine_rally_2", "@inn_party_standing_one"),
@@ -789,7 +792,10 @@
         "salt_mine_check": (
             departure: EveryDays(3), hours: (10, 12), rendezvous: "@inn_common_arrival",
             brain: "goes_on_its_way",
-            leg_minutes: Some(300), site_minutes: Some(6), prep_minutes: Some(5),
+            leg_minutes: Some(600), site_minutes: Some(6), prep_minutes: Some(5),
+            // They fight the vermin of the mine, and its slug: a leg has time
+            // for the fights.
+            clears_the_road: true,
             rally: {
                 "npc_hobford_duckworth": "@salt_mine_rally_0",
                 "npc_hobford_cricket": "@salt_mine_rally_1",

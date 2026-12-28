@@ -211,6 +211,9 @@ links to.
 
 
 
+- [`engine/architecture-review-2026-12-27.md`](engine/architecture-review-2026-12-27.md)
+  — composability, the SDK, what scripts cannot do and what is missing against
+  Godot and Unity, tested against the source, with an ordered plan in three lanes.
 - [`engine/architecture.md`](engine/architecture.md) — the owner page: converged
   shape, the rules workspace policies cite, decomposition doctrine, target
   authorities, standing decisions and the Engine 1.0 program map.

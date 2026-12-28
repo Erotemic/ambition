@@ -1380,6 +1380,17 @@
           "on_invalid": "refused",
           "sample": "Behind",
           "note": "the depth plane the boss arrives in when its present_when comes true while the room is live (BossSpawnSpec::arrives_in). Behind: behind the playable plane until a scene brings it forward (actor.plane). Absent or blank is Playable."
+        },
+        {
+          "name": "respawn",
+          "presence": "optional",
+          "values": [
+            "DeadStaysDead",
+            "OnRest"
+          ],
+          "on_invalid": "refused",
+          "sample": "OnRest",
+          "note": "how long the defeat is remembered (BossSpawnSpec::respawn). OnRest: the boss is back when Scout rests and its room is built again. Absent or blank is DeadStaysDead."
         }
       ]
     },

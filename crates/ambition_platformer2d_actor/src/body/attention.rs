@@ -8,7 +8,8 @@
 //! [`Attention`] is derived each tick. [`TurnedAside`] is the memory of where
 //! the body looked before, and is rollback state.
 
-use ambition_characters::actor::{BodyCombat, BodyHealth};
+use ambition_characters::actor::character_catalog::InTalk;
+use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::brain::{face_toward, Brain, StateMachineCfg, STAND_TURN_MAX_HALF_WIDTH};
 use ambition_characters::control::{ActorControl, ControlHold, ControlHolds, DrivingParticipant};
 use ambition_combat::components::ActorDisposition;
@@ -57,6 +58,28 @@ impl AttentionClaims {
     /// The claim of `body` that wins. The first of two from one kind of talk.
     fn of(&self, body: Entity) -> Option<Attention> {
         self.0.iter().filter(|(who, _)| *who == body).map(|(_, claim)| *claim).min_by_key(|claim| claim.source)
+    }
+}
+
+/// A script turned this body (`actor.face`). It keeps that side until the
+/// conversation or the cutscene that holds it lets go. Rollback state.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FacedByScript;
+
+/// Turn `body` for a script. In a conversation the body turns back after it, as
+/// for every talk; a cutscene leaves it as it stands.
+pub fn face_by_script(world: &mut World, body: Entity, facing: f32, tick: u64) {
+    let held_by = |world: &World, hold| world.get::<ControlHolds>(body).is_some_and(|holds| holds.holds(hold));
+    let (talks, staged) = (held_by(world, ControlHold::Conversation), held_by(world, ControlHold::Cutscene));
+    let posture = Stance::of(world.get::<Stance>(body), world.get::<Posed>(body)).posture;
+    let Some(mut kin) = world.get_mut::<BodyKinematics>(body) else { return };
+    let rest = std::mem::replace(&mut kin.facing, facing);
+    let mut entity = world.entity_mut(body);
+    if talks || staged {
+        entity.insert(FacedByScript);
+    }
+    if talks && !staged && rest != facing && !entity.contains::<TurnedAside>() {
+        entity.insert(TurnedAside { rest, posture, since: Some(tick) });
     }
 }
 
@@ -124,24 +147,33 @@ pub fn turn_to_attention(
         &mut BodyKinematics,
         (Option<&BodyHealth>, Option<&BodyCombat>, Option<&ActorDisposition>),
         Option<&ResolvedMotionFrame>,
-        (Option<&Stance>, Option<&Posed>),
+        (Option<&Stance>, Option<&Posed>, Has<FacedByScript>, Option<&CharacterForm>),
         (Has<DrivingParticipant>, Option<&ControlHolds>),
         Option<&mut Attention>,
         Option<&mut TurnedAside>,
     )>,
-    attending: Query<Entity, Or<(With<Attention>, With<TurnedAside>)>>,
+    attending: Query<Entity, Or<(With<Attention>, With<TurnedAside>, With<FacedByScript>)>>,
+    cast: ambition_characters::session_cast::SessionCast,
 ) {
     let mut asked: Vec<Entity> = claims.0.iter().map(|(body, _)| *body).chain(&attending).collect();
     asked.sort_unstable();
     asked.dedup();
     for body in asked {
-        let Ok((_, mut kin, (health, combat, disposition), frame, (stance, posed), (driven, holds), attention, turned)) = bodies.get_mut(body) else {
+        let Ok((_, mut kin, (health, combat, disposition), frame, (stance, posed, scripted, form), (driven, holds), attention, turned)) = bodies.get_mut(body) else {
             continue;
         };
         let at_peace = health.is_none_or(|health| health.alive())
             && !combat.is_some_and(|combat| combat.is_knocked() || combat.recently_struck())
             && !disposition.is_some_and(|disposition| disposition.is_hostile());
-        let stance = Stance::of(stance, posed);
+        let (talks, staged) = holds.map_or((false, false), |holds| (holds.holds(ControlHold::Conversation), holds.holds(ControlHold::Cutscene)));
+        if scripted && !talks && !staged {
+            commands.entity(body).remove::<FacedByScript>();
+        }
+        let mut stance = Stance::of(stance, posed);
+        let keeps_side = || form.and_then(|form| Some(cast.get()?.get(form.id())?.in_talk == InTalk::KeepsSide)).unwrap_or(false);
+        if scripted && (talks || staged) || !driven && stance == Stance::STANDS && keeps_side() {
+            stance.turning = Turning::Fixed;
+        }
         let still = kin.vel.length_squared() <= 1.0;
         let claim = claims.of(body)
             .filter(|claim| at_peace && stance.posture != Posture::Asleep && (!driven || claim.source == AttentionSource::Conversation));
@@ -158,10 +190,13 @@ pub fn turn_to_attention(
             (None, None) => {}
         }
         // A body that went away, sat down or was taken over has a side of its own, and
-        // so has one that a conversation or a cutscene holds.
-        let staged = holds.is_some_and(|holds| holds.holds(ControlHold::Conversation) || holds.holds(ControlHold::Cutscene));
+        // so has one that a cutscene holds.
         let left = !still || !at_peace || driven || staged || turned.as_deref().is_some_and(|turned| turned.posture != stance.posture);
         let Some(claim) = claim else {
+            // A body that a conversation still holds waits as it is.
+            if talks && !left {
+                continue;
+            }
             if let Some(mut turned) = turned {
                 let since = *turned.since.get_or_insert(tick.0);
                 if !left && tick.0.saturating_sub(since) < LOOKS_ON_TICKS {
@@ -174,6 +209,10 @@ pub fn turn_to_attention(
             }
             continue;
         };
+        let mut turned = turned;
+        if let Some(turned) = turned.as_mut().filter(|turned| !left && turned.since.is_some()) {
+            turned.since = None;
+        }
         let half_width = kin.half_extent().x;
         if !still || stance.turning == Turning::Fixed || half_width > STAND_TURN_MAX_HALF_WIDTH {
             continue;
@@ -181,11 +220,7 @@ pub fn turn_to_attention(
         let side = frame.map_or_else(|| AccelerationFrame::new(DEFAULT_GRAVITY_DIR), ResolvedMotionFrame::basis).side;
         let facing = face_toward(kin.facing, (claim.at - kin.pos).dot(side), MIN_SIDE.min(half_width));
         match turned {
-            Some(mut turned) if !left => {
-                if turned.since.is_some() {
-                    turned.since = None;
-                }
-            }
+            Some(_) if !left => {}
             _ if facing != kin.facing => {
                 commands.entity(body).insert(TurnedAside { rest: kin.facing, posture: stance.posture, since: None });
             }
@@ -279,19 +314,40 @@ mod tests {
         assert_eq!(facing(&app, stool), 1.0, "back to the table");
     }
 
-    /// A conversation or a cutscene that takes a body says itself where it looks: the
-    /// body does not turn back to its old side in the middle of it.
+    /// A cutscene that takes a body says itself where it looks: the body does not
+    /// turn back to its old side in the middle of it.
     #[test]
-    fn a_conversation_takes_the_body_as_it_stands() {
+    fn a_cutscene_takes_the_body_as_it_stands() {
         let mut app = app();
         let (left, right) = (person(&mut app, 0.0), person(&mut app, 80.0));
         step(&mut app, &[(right, left)]);
-        app.world_mut().entity_mut(right).insert(ControlHolds::only(ControlHold::Conversation));
+        app.world_mut().entity_mut(right).insert(ControlHolds::only(ControlHold::Cutscene));
         for _ in 0..=LOOKS_ON_TICKS {
             step(&mut app, &[]);
         }
         assert_eq!(facing(&app, right), -1.0);
         assert!(app.world().get::<TurnedAside>(right).is_none());
+    }
+
+    /// `actor.face` wins over the talk while the conversation holds the body. After
+    /// the conversation the body turns back to its own side.
+    #[test]
+    fn a_script_wins_until_the_conversation_ends() {
+        let mut app = app();
+        let (left, right) = (person(&mut app, 0.0), person(&mut app, 80.0));
+        app.world_mut().get_mut::<BodyKinematics>(right).unwrap().facing = -1.0;
+        app.world_mut().entity_mut(right).insert(ControlHolds::only(ControlHold::Conversation));
+        face_by_script(app.world_mut(), right, 1.0, 0);
+        for _ in 0..=LOOKS_ON_TICKS {
+            step(&mut app, &[(right, left)]);
+        }
+        assert_eq!(facing(&app, right), 1.0);
+        app.world_mut().entity_mut(right).remove::<ControlHolds>();
+        for _ in 0..=LOOKS_ON_TICKS + 1 {
+            step(&mut app, &[]);
+        }
+        assert_eq!(facing(&app, right), -1.0);
+        assert!(app.world().get::<FacedByScript>(right).is_none());
     }
 
     /// The best claim wins, a body on its way keeps its facing, and a sleeper

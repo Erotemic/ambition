@@ -22,8 +22,8 @@
 //!   no pose.
 //! - `actor.face <character> <left|right|other character>`: the body turns
 //!   that way, or toward the nearest live body of the other character in its
-//!   room. Once: its own movement can turn it again (a body a cutscene holds
-//!   does not move).
+//!   room. While a conversation or a cutscene holds the body, no talk turns it
+//!   ([`super::attention::FacedByScript`]).
 //! - `actor.pose <character> <row> <loop|hold|scene>`: the body is drawn with the
 //!   named row of its sheet from now on, looping it or holding its last frame
 //!   ([`Posed`], pinned by [`pin_poses`]), until `actor.release` or the end of the hold for `scene`. A sheet
@@ -1718,11 +1718,11 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_log
                 .collect()
         }
     };
+    let tick = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.get());
     for (body, _, at) in cast {
-        let Some(mut kinematics) = world.get_mut::<ae::BodyKinematics>(body) else {
+        let Some(here) = world.get::<ae::BodyKinematics>(body).map(|kinematics| kinematics.pos) else {
             continue;
         };
-        let here = kinematics.pos;
         let facing = match way {
             Who::Character("left") => -1.0,
             Who::Character("right") => 1.0,
@@ -1738,7 +1738,7 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_log
                 }
             }
         };
-        kinematics.facing = facing;
+        super::attention::face_by_script(world, body, facing, tick);
     }
     CommandOutcome::Done
 }

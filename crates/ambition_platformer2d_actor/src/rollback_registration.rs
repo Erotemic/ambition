@@ -242,6 +242,11 @@ where
         "actor.turned_aside",
         |turned| turned.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::attention::FacedByScript>(
+        OWNER,
+        "actor.faced_by_script",
+        |_| 1,
+    );
     // The harm residents saw, which the rally reads for a resident's own foe.
     registrar.rollback_resource_clone_checksum::<crate::body::witnesses::ResidentWitnesses>(
         OWNER,

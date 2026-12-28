@@ -5,6 +5,7 @@
             // The read/write head of the Busy Beaver's machine: a carriage with a lens, a stamp and five state lamps.
             manifest: "sprites/full/automaton_head_spritesheet.ron",
             tier: MainHall,
+            in_talk: KeepsSide,
             body_kind: Standard,
             // Knee high: a carriage on a rail.
             standing_height: Some(32.0),

@@ -116,7 +116,7 @@ pub use pet::{
     apply_pet_requests, project_pet_holds,
 };
 #[cfg(feature = "dialogue")]
-pub use talk_spacing::{TALK_GAP, TalkSpacing, space_the_talkers};
+pub use talk_spacing::{TALK_GAP, TalkSpacing, claim_the_talkers, space_the_talkers};
 #[cfg(test)]
 mod mount_pair_tests;
 
@@ -515,6 +515,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .run_if(
                     any_with_component::<attention::Attention>
                         .or_else(any_with_component::<attention::TurnedAside>)
+                        .or_else(any_with_component::<attention::FacedByScript>)
                         .or_else(|claims: Res<attention::AttentionClaims>| !claims.is_empty()),
                 )
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)

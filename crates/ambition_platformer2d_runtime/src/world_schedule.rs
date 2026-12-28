@@ -49,6 +49,16 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
                 ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::EncounterSimulation,
             ),
         );
+        #[cfg(feature = "dialogue")]
+        app.add_systems(
+            sim,
+            body::claim_the_talkers
+                .run_if(|conversation: Option<bevy::prelude::Res<ambition_conversation::ActiveConversation>>| {
+                    conversation.is_some_and(|conversation| conversation.is_live())
+                })
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .before(body::BodyStep::Attention),
+        );
         app.add_systems(
             sim,
             (

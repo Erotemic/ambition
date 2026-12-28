@@ -35,6 +35,37 @@ fn main() {
     std::fs::write(&out, encode_png(WIDTH, &outlander_pixels())).expect("write the generated sprite");
     let tiles = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/worlds/cave_tiles.png");
     std::fs::write(&tiles, encode_png(TILES_WIDE * TILE, &cave_tiles())).expect("write the generated tiles");
+    let jump = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/sfx/jump.wav");
+    std::fs::create_dir_all(jump.parent().expect("a folder")).expect("the consumer's own sound folder");
+    std::fs::write(&jump, jump_wav()).expect("write the generated sound");
+}
+
+/// A tenth of a second of a rising tone, as a mono 16-bit WAV file.
+fn jump_wav() -> Vec<u8> {
+    const RATE: u32 = 22_050;
+    let samples = (0..RATE / 10).flat_map(|n| {
+        let seconds = n as f32 / RATE as f32;
+        let tone = (std::f32::consts::TAU * (660.0 + 1_650.0 * seconds) * seconds).sin();
+        ((tone * (1.0 - seconds * 10.0) * 9_000.0) as i16).to_le_bytes()
+    });
+    let samples: Vec<u8> = samples.collect();
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + samples.len() as u32).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    for word in [1u16, 1] {
+        wav.extend_from_slice(&word.to_le_bytes());
+    }
+    wav.extend_from_slice(&RATE.to_le_bytes());
+    wav.extend_from_slice(&(RATE * 2).to_le_bytes());
+    for word in [2u16, 16] {
+        wav.extend_from_slice(&word.to_le_bytes());
+    }
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&(samples.len() as u32).to_le_bytes());
+    wav.extend_from_slice(&samples);
+    wav
 }
 
 const TILE: u32 = 16;
@@ -88,10 +119,9 @@ fn outlander_pixels() -> Vec<u8> {
     let mut rgba = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
     for y in 0..HEIGHT {
         for x in 0..WIDTH {
-            // A 2px transparent margin all round, so the alpha bbox is a
-            // strictly interior rectangle and a bbox derived from the image
-            // cannot accidentally equal the frame.
-            let inside = x >= 2 && x < WIDTH - 2 && y >= 2 && y < HEIGHT - 2;
+            // A 2px transparent margin at the top and at the sides. The feet are
+            // on the bottom edge of the cell: that edge stands on the floor.
+            let inside = x >= 2 && x < WIDTH - 2 && y >= 2;
             if !inside {
                 continue;
             }

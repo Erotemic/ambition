@@ -112,7 +112,7 @@ pub(crate) fn findings<'a>(catalog: &'a CharacterCatalogData) -> Vec<Finding<'a>
         }
         if entry.manifest.trim().is_empty() {
             push("manifest", FindingKind::Empty);
-        } else if !entry.manifest.ends_with(".ron") {
+        } else if !entry.manifest.ends_with(".ron") && !entry.manifest.ends_with(".png") {
             // The sheet image path is the manifest path with `.png` in place
             // of `.ron`; another suffix gives no image path.
             push(

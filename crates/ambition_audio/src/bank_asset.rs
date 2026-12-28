@@ -278,6 +278,7 @@ pub struct SfxBankAssetPlugin;
 
 impl Plugin for SfxBankAssetPlugin {
     fn build(&self, app: &mut App) {
+        use bevy::prelude::IntoScheduleConfigs as _;
         app.init_asset::<SfxBankAsset>()
             .register_asset_loader(SfxBankLoader)
             .init_resource::<SfxBankResource>()
@@ -290,6 +291,12 @@ impl Plugin for SfxBankAssetPlugin {
             .init_resource::<ambition_sfx::SfxListeners>()
             .init_resource::<crate::spatial::SfxOneShots>()
             .init_resource::<FailedSfxBankLoads>()
+            .init_resource::<crate::render::SfxSamples>()
+            .add_systems(
+                Update,
+                crate::render::load_sfx_samples
+                    .run_if(bevy::prelude::resource_exists_and_changed::<crate::catalog::AudioCatalogRegistry>),
+            )
             .add_systems(Startup, kick_off_bank_load)
             .add_systems(Update, promote_loaded_sfx_bank)
             .add_systems(Update, warn_on_sfx_playback_spam);
@@ -481,6 +488,7 @@ pub struct SfxSourceResolver<'w> {
     asset_server: Res<'w, AssetServer>,
     cache: ResMut<'w, ProviderSfxHandleCache>,
     audio_sources: ResMut<'w, Assets<KiraAudioSource>>,
+    samples: Res<'w, crate::render::SfxSamples>,
     pub(crate) playback: ResMut<'w, SfxPlaybackState>,
     audio_catalogs: Option<Res<'w, crate::catalog::AudioCatalogRegistry>>,
     pub(crate) variation: ResMut<'w, crate::SfxVariation>,
@@ -591,6 +599,7 @@ impl SfxSourceResolver<'_> {
             source_registry,
             bank,
             bank_fingerprint,
+            &self.samples,
             self.audio_sources.as_mut(),
         );
         let resolved = match resolved {
@@ -827,7 +836,8 @@ mod tests {
             sfx: vec![SfxSpec {
                 cue: Some(cue),
                 id: None,
-                waveform: WaveformSpec::Square,
+                waveform: Some(WaveformSpec::Square),
+                sample: None,
                 frequency: 330.0,
                 frequency_end: 660.0,
                 duration: 0.1,

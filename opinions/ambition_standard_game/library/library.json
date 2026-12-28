@@ -1,0 +1,35 @@
+{
+  "schema": "ambition.content_library.v1",
+  "id": "ambition_starter",
+  "version": "0.1.0",
+  "yields": true,
+  "make": "./scripts/regen/starter_library.sh",
+  "asset_roots": {
+    "authored": "authored/runtime",
+    "generated": "generated/runtime/full",
+    "half": "generated/runtime/half",
+    "quarter": "generated/runtime/quarter",
+    "potato": "generated/runtime/potato"
+  },
+  "publication": "generated/art_publication",
+  "producers": {
+    "fonts": {
+      "tool": "font_download",
+      "policy": "authored/fonts.json",
+      "roots": ["fonts"]
+    },
+    "backgrounds": {
+      "tool": "ambition_sprite2d_renderer",
+      "roots": ["backgrounds", "room_dressing"]
+    },
+    "sprites": {
+      "tool": "ambition_sprite2d_renderer",
+      "collection": "runtime",
+      "policy": "authored/sprites.yaml",
+      "sources": ["authored/sprites.yaml"]
+    }
+  },
+  "catalog": "authored/catalog.json",
+  "embedded": ["fonts", "sprites", "backgrounds", "room_dressing"],
+  "provenance": "generated/asset_provenance"
+}

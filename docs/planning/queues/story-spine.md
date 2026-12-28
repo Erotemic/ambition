@@ -1,5 +1,9 @@
 # Agent 2: story spine
 
+**In hand:** nothing.
+
+**Order:** 10, 9, 8, then the people who must watch: 6 and 7.
+
 Item 6 needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and
@@ -23,6 +27,11 @@ keep their cursors. A milestone is a declared fact that they share.
    main cast, who have a rig of their own.
 9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) Built, cutscenes too. Open: optional talk rows for seated
    and lying people.
+10. **A person who is sent somewhere starts at once and does not stop at a ramp.** Found 2026-12-28 with Garrett at
+   the cart. He waits about 1.6 s, because the route map of the room is asked for only when he is sent. Then he stops
+   at the ramp, because a slope is handled like a jump. The change is for everyone who walks.
+11. **`scout_defends_the_workshop_at_night` fails** (2026-12-28, also without the changes of that day). It passed on
+   2026-12-25. Find the change that broke it.
 
 ## Acceptance
 
@@ -33,4 +42,5 @@ keep their cursors. A milestone is a declared fact that they share.
 
 ## Requests
 
-None.
+- **Jon:** may `capital_bookseller`, `capital_vendor` and `port_brine` be published again with sleep rows? Their faces
+  change slightly.

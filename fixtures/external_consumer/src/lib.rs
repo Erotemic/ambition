@@ -6,6 +6,9 @@
 
 use bevy::prelude::*;
 
+#[cfg(feature = "visible")]
+pub mod first_game;
+
 use ambition_platformer2d::world::prelude::*;
 
 /// The game's own assets. Packaged builds read the artifact directory.
@@ -42,7 +45,7 @@ pub const OUTLANDER_SENTRY_ID: &str = "outlander_sentry_0";
 // halves. The ADDRESS half was the asset source plus a catalog pipeline that reduced every path to
 // a basename under the engine's sprite folder; the DESCRIPTION half was sheet metadata living only
 // in a table baked from the engine's own tree. Both are seams now: `game://` survives catalog
-// assembly, and `register_character_sheet_ron` registers what the art looks like. The row below is
+// assembly, and `register_sprite_grids` registers what the art looks like. The row below is
 // what a third party writes.
 /// The catalog this crate authors, exposed so a test can assemble it exactly as
 /// the shell does rather than paraphrasing it — a fixture that proves a claim
@@ -64,7 +67,7 @@ const OUTLANDER_CATALOG_RON: &str = r#"(
     characters: {
         "outlander_wanderer": (
             display_name: "Outlander",
-            manifest: "game://sprites/outlander_spritesheet.ron",
+            manifest: "sprites/outlander_spritesheet.png",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
@@ -75,34 +78,13 @@ const OUTLANDER_CATALOG_RON: &str = r#"(
     },
 )"#;
 
-/// The sheet Outlander authors for its own character.
-///
-/// A catalog row says a character exists and names a sheet TARGET; this says what that sheet looks
-/// like — frame size, rows, where the body sits. A consumer could address its own PNG and had no
-/// way to describe it, so its character drew the placeholder rectangle whatever art it shipped.
-///
-/// One `idle` row, because the resolution rule is "a spec that maps Idle" and a
-/// fixture should author the minimum that makes the claim true rather than a
-/// convincing-looking sheet nobody reads.
-pub const OUTLANDER_SHEET_RON: &str = r#"[
-(
-    target: "outlander",
-    image: "game://sprites/outlander_spritesheet.png",
-    label_width: 0,
-    frame_width: 32,
-    frame_height: 48,
-    rows: [
-    (
-        animation: "idle",
-        row_index: 0,
-        frame_count: 1,
-        duration_ms: 200,
-        duration_secs: 0.2,
-        rects: [ (x: 0, y: 0, w: 32, h: 48) ],
-    ),
-    ],
-),
-]"#;
+/// The sheet of Outlander's character: a plain picture with one cell. Its
+/// catalog row names it by the path.
+pub const OUTLANDER_SHEET: &str = "sprites/outlander_spritesheet.png";
+
+pub fn outlander_sheet() -> ambition_platformer2d::app::prelude::GridSheet {
+    ambition_platformer2d::app::prelude::GridSheet::new((32, 48)).row("idle", 0, 1, 5.0)
+}
 
 // ── §enemy (character half) ─────────────────────────────────────────────────
 //
@@ -219,7 +201,7 @@ pub fn install_outlander_content(app: &mut App) {
     // requires touching the engine's asset tree.
     {
         use ambition_platformer2d::character::AuthoredSheetAppExt;
-        app.register_character_sheet_ron("outlander", OUTLANDER_SHEET_RON);
+        app.register_sprite_grids(&[(OUTLANDER_SHEET.to_string(), outlander_sheet())].into());
     }
     // The character-DEFINITION seam, exercised from outside the workspace.
     //
@@ -242,7 +224,7 @@ pub fn install_outlander_content(app: &mut App) {
 
         app.register_character(
             CharacterDefinition::new(OUTLANDER_CHARACTER_ID, "Outlander", OUTLANDER_EXPERIENCE)
-                .with_sheet("outlander")
+                .with_sheet(OUTLANDER_SHEET)
                 .with_action_set(ActionSet::default()),
         );
 
@@ -258,7 +240,7 @@ pub fn install_outlander_content(app: &mut App) {
             "Outlander Sentry",
             OUTLANDER_EXPERIENCE,
         )
-        .with_sheet("outlander")
+        .with_sheet(OUTLANDER_SHEET)
         .with_action_set(ActionSet::default())
         .with_locomotion(CharacterLocomotion {
             run_speed: 38.0,
@@ -478,28 +460,12 @@ impl ambition_platformer2d::rollback::DomainDeclaration for OutlanderExperienceP
     }
 }
 
-/// Outlander's own jump, one octave above the standard one.
-pub const OUTLANDER_JUMP_HZ: f32 = 660.0;
+/// Outlander's own jump, a sound file in its assets folder.
+pub const OUTLANDER_JUMP_FILE: &str = "sfx/jump.wav";
 
 fn outlander_sounds() -> ambition_platformer2d::audio::spec::SfxRegistry {
-    use ambition_platformer2d::audio::spec::{SfxRegistry, SfxSpec, SoundCueKey, WaveformSpec};
-    SfxRegistry {
-        sample_rate: 44_100,
-        sfx: vec![SfxSpec {
-            cue: Some(SoundCueKey::Jump),
-            id: None,
-            waveform: WaveformSpec::Sine,
-            frequency: OUTLANDER_JUMP_HZ,
-            frequency_end: 990.0,
-            duration: 0.1,
-            volume: 0.2,
-            attack: 0.004,
-            release: 0.05,
-            noise: 0.0,
-        }],
-        silent: Vec::new(),
-        variation: Default::default(),
-    }
+    use ambition_platformer2d::audio::spec::{SfxRegistry, SfxSpec, SoundCueKey};
+    SfxRegistry { sample_rate: 44_100, sfx: vec![SfxSpec::file(SoundCueKey::Jump, OUTLANDER_JUMP_FILE)], silent: Vec::new(), variation: Default::default() }
 }
 
 // ── §host ───────────────────────────────────────────────────────────────────
@@ -601,13 +567,17 @@ pub fn stepped_title_app() -> App {
 }
 
 /// Draw the game with no window, and write what it shows after `ticks` to a
-/// PNG file: its title screen, or its first room.
+/// PNG file: its title screen, or its first room. For the first `walk`
+/// ticks the player goes to the right, with jumps. `first`: the game of
+/// [`first_game`] in place of Outlander.
 #[cfg(feature = "picture")]
-pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<(), String> {
+pub fn picture(output: std::path::PathBuf, ticks: usize, walk: usize, title: bool, first: bool) -> Result<(), String> {
     use ambition_platformer2d::render::capture::{
         install_capture_cameras, request_capture, setup_capture_target, CaptureProgress, CaptureSettings, CaptureTarget,
     };
-    let game = windowed_game().offscreen();
+    use ambition_platformer2d::sim::{ControlButton, ControlButtons};
+    let (game, room) = if first { (first_game::first_game(), first_game::MEADOW) } else { (windowed_game(), OUTLANDER_ROOM_ID) };
+    let game = game.offscreen();
     let mut app = if title { game.start_at_launcher() } else { game }.build();
     app.insert_resource(CaptureSettings { output, size: UVec2::new(1280, 720), include_ui: true })
         .init_resource::<CaptureProgress>()
@@ -616,9 +586,12 @@ pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<
     ambition_platformer2d::app::finish_stepped_app(&mut app);
     ambition_platformer2d::app::enable_manual_stepping(&mut app);
     if !title {
-        activate_outlander(&mut app)?;
+        activate_room(&mut app, room)?;
     }
-    for _ in 0..ticks {
+    for tick in 0..walk + ticks {
+        if tick < walk {
+            drive_control_frame(&mut app, ambition_platformer2d::sim::ControlFrame { axis_x: 1.0, buttons: ControlButtons::NONE.press_if(ControlButton::JUMP, tick % 90 == 40).hold_if(ControlButton::JUMP, tick % 90 > 40), ..Default::default() });
+        }
         app.update();
     }
     app.world_mut()
@@ -779,11 +752,16 @@ pub fn run_outlander_walkthrough(app: &mut App) -> Result<OutlanderRunReport, St
 /// room root, which the commit publishes, not of the room set, which names its
 /// activation room from the moment it is prepared.
 pub fn activate_outlander(app: &mut App) -> Result<usize, String> {
+    activate_room(app, OUTLANDER_ROOM_ID)
+}
+
+/// Update until `room` is the live room.
+pub fn activate_room(app: &mut App, room: &str) -> Result<usize, String> {
     let live_room =
         |app: &App| ambition_platformer2d::world::rooms::sole_live_room_spec(app.world()).map(|spec| spec.id.clone());
     for tick in 0..600 {
         app.update();
-        if live_room(app).as_deref() == Some(OUTLANDER_ROOM_ID) {
+        if live_room(app).as_deref() == Some(room) {
             return Ok(tick + 1);
         }
     }

@@ -345,7 +345,8 @@ declare one with `characters(MINIMAL_CHARACTER_ROSTER_RON)` and a minimal module
 reaches it fine.
 
 **Everything you need is on this page and in
-[api-reference.md](api-reference.md).** You should not have to read engine
+[api-reference.md](api-reference.md)**, and your own art and sound are in
+[pictures and sounds](pictures-and-sounds.md). You should not have to read engine
 source to write a game — that is this SDK's acceptance test, not a courtesy.
 
 `fixtures/minimal_game` and `fixtures/external_consumer` remain the engine's own

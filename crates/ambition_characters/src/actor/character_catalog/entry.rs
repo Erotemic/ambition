@@ -707,7 +707,9 @@ pub struct CharacterCatalogEntry {
     /// Sprite-sheet RON manifest path, relative to the sandbox asset
     /// root. Today the manifest carries grid/frame info; future
     /// catalog work moves animation timing here too. The sheet image is
-    /// [`Self::spritesheet`], which this path gives.
+    /// [`Self::spritesheet`], which this path gives. A row with none has the
+    /// sheet of [`super::registry::CharacterCatalogRegistry::set_default_sheet`].
+    #[serde(default)]
     pub manifest: String,
     /// Optional close-up portrait sheet. This presentation asset is
     /// deliberately independent of the gameplay sprite sheet.
@@ -1155,8 +1157,12 @@ impl CharacterCatalogEntry {
     /// The sprite-sheet image path: the manifest path with `.png` in place of
     /// `.ron`. The renderer writes the image and its manifest as one product,
     /// so the catalog states the path one time. Admission refuses a manifest
-    /// path that does not end in `.ron`.
+    /// path that does not end in `.ron`, or in `.png`: a row can name a plain
+    /// picture, whose cells a grid sheet states.
     pub fn spritesheet(&self) -> String {
+        if self.manifest.ends_with(".png") {
+            return picture_path(&self.manifest);
+        }
         let stem = self.manifest.strip_suffix(".ron").unwrap_or(&self.manifest);
         format!("{stem}.png")
     }
@@ -1165,7 +1171,12 @@ impl CharacterCatalogEntry {
     /// `sprites/full/pirate_admiral_spritesheet.ron` -> `pirate_admiral`). Multiple catalog ids that <!-- cite-ok: an asset path relative to the content assets root, not a repo path -->
     /// point at the SAME `manifest` path share one generated sheet (texture + record both);
     /// each character with its own art reads its own manifest.
+    ///
+    /// The key of a plain picture is its path, as the row states it.
     pub fn manifest_target(&self) -> Option<&str> {
+        if self.manifest.ends_with(".png") {
+            return Some(&self.manifest);
+        }
         let file = if self.manifest.contains("://") { &self.manifest } else { self.manifest.rsplit('/').next()? };
         file.strip_suffix("_spritesheet.ron")
     }
@@ -1686,4 +1697,10 @@ fn default_swing_half_height() -> f32 {
 
 fn default_fighter_decision_interval() -> u32 {
     crate::brain::fighter::data::DEFAULT_DECISION_INTERVAL_TICKS
+}
+
+/// The asset path of a plain picture that a row or a grid sheet names:
+/// `sprites/hero.png` is in the game's own assets folder.
+pub fn picture_path(name: &str) -> String {
+    if name.contains("://") { name.to_owned() } else { format!("game://{name}") }
 }

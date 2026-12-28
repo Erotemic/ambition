@@ -36,6 +36,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         ambition_projectiles::content_schema::motion_techniques_schema(),
         // A prop's sheet belongs with the sprite capability.
         ambition_sprite_sheet::prop_sheets::prop_sheets_schema(),
+        ambition_sprite_sheet::grid::sprite_grids_schema(),
         ambition_sprite_sheet::prop_sheets::platform_looks_schema(),
         rooflines_schema(),
         // A gate portal belongs with the world's rooms. The world IR does not

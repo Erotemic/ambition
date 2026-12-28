@@ -1,0 +1,668 @@
+{
+ "entries": {
+  "background.parallax.starter.far_backplate": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.far_backplate",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/full/starter_far_backplate.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.far_backplate.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.far_backplate.0_25x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/quarter/starter_far_backplate.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.far_backplate.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.far_backplate.0_5x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/half/starter_far_backplate.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.far_backplate.potato": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.far_backplate.potato",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/potato/starter_far_backplate.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.flat": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.flat",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/full/starter_flat.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.flat.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.flat.0_25x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/quarter/starter_flat.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.flat.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.flat.0_5x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/half/starter_flat.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.flat.potato": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.flat.potato",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/potato/starter_flat.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/full/starter_foreground.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground.0_25x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/quarter/starter_foreground.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground.0_5x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/half/starter_foreground.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground.potato": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground.potato",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/potato/starter_foreground.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground_atmosphere": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground_atmosphere",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/full/starter_foreground_atmosphere.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground_atmosphere.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground_atmosphere.0_25x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/quarter/starter_foreground_atmosphere.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground_atmosphere.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground_atmosphere.0_5x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/half/starter_foreground_atmosphere.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.foreground_atmosphere.potato": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.foreground_atmosphere.potato",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/potato/starter_foreground_atmosphere.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.near_background": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.near_background",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/full/starter_near_background.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.near_background.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.near_background.0_25x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/quarter/starter_near_background.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.near_background.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.near_background.0_5x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/half/starter_near_background.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.near_background.potato": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.near_background.potato",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/potato/starter_near_background.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.sky": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.sky",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/full/starter_sky.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.sky.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.sky.0_25x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/quarter/starter_sky.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.sky.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.sky.0_5x",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/half/starter_sky.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "background.parallax.starter.sky.potato": {
+   "cache_policy": "Refcounted",
+   "id": "background.parallax.starter.sky.potato",
+   "kind": "Image",
+   "logical_path": "backgrounds/parallax_layers/potato/starter_sky.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "font.debug_mono": {
+   "cache_policy": "Refcounted",
+   "id": "font.debug_mono",
+   "kind": "Font",
+   "logical_path": "fonts/bundled/JetBrainsMono-Regular.ttf",
+   "missing_policy": "WarnAndPlaceholder",
+   "preload_group": "Hud"
+  },
+  "font.dialog_regular": {
+   "cache_policy": "Refcounted",
+   "id": "font.dialog_regular",
+   "kind": "Font",
+   "logical_path": "fonts/bundled/InterDisplay-Regular.otf",
+   "missing_policy": "WarnAndPlaceholder",
+   "preload_group": "Hud"
+  },
+  "font.dialog_semibold": {
+   "cache_policy": "Refcounted",
+   "id": "font.dialog_semibold",
+   "kind": "Font",
+   "logical_path": "fonts/bundled/InterDisplay-SemiBold.otf",
+   "missing_policy": "WarnAndPlaceholder",
+   "preload_group": "Hud"
+  },
+  "room.dressing.starter.blink_edge": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.blink_edge",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_blink_edge.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.blink_hard": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.blink_hard",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_blink_hard.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.blink_soft": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.blink_soft",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_blink_soft.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.breakable_brick": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.breakable_brick",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_breakable_brick.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.cap": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.cap",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_cap.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.decor": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.decor",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_decor.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.decor_glow": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.decor_glow",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_decor_glow.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.door": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.door",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_door.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.door_opening": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.door_opening",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_door_opening.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.fill": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.fill",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_fill.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.hazard_edge": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.hazard_edge",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_hazard_edge.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.hazard_fill": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.hazard_fill",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_hazard_fill.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.ladder": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.ladder",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_ladder.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.motes": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.motes",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_motes.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.oneway": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.oneway",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_oneway.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.shadow": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.shadow",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_shadow.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.side": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.side",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_side.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.structure_beam": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.structure_beam",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_structure_beam.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.structure_post": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.structure_post",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_structure_post.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.structure_rail": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.structure_rail",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_structure_rail.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.under": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.under",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_under.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.water_clear": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.water_clear",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_water_clear.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.water_murky": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.water_murky",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_water_murky.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "room.dressing.starter.water_surface": {
+   "cache_policy": "Refcounted",
+   "id": "room.dressing.starter.water_surface",
+   "kind": "Image",
+   "logical_path": "room_dressing/starter_water_surface.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "Zone"
+  },
+  "sprite.entity.chest_closed": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_closed",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/chest_closed.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.chest_closed.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_closed.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/chest_closed.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.chest_closed.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_closed.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/chest_closed.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.chest_closed.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_closed.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/chest_closed.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.chest_open": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_open",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/chest_open.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.chest_open.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_open.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/chest_open.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.chest_open.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_open.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/chest_open.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.chest_open.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.chest_open.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/chest_open.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.door_zone": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.door_zone",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/door.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.door_zone.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.door_zone.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/door.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.door_zone.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.door_zone.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/door.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.door_zone.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.door_zone.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/door.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.moving_platform": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.moving_platform",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/platform.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.moving_platform.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.moving_platform.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/platform.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.moving_platform.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.moving_platform.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/platform.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.moving_platform.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.moving_platform.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/platform.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_currency": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_currency",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/coin.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_currency.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_currency.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/coin.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_currency.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_currency.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/coin.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_currency.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_currency.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/coin.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_health": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_health",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/heart.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_health.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_health.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/heart.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_health.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_health.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/heart.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.pickup_health.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.pickup_health.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/heart.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_armed": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_armed",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/switch_on.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_armed.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_armed.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/switch_on.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_armed.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_armed.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/switch_on.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_armed.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_armed.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/switch_on.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_disabled": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_disabled",
+   "kind": "Image",
+   "logical_path": "sprites/full/starter/switch_off.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_disabled.0_25x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_disabled.0_25x",
+   "kind": "Image",
+   "logical_path": "sprites/quarter/starter/switch_off.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_disabled.0_5x": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_disabled.0_5x",
+   "kind": "Image",
+   "logical_path": "sprites/half/starter/switch_off.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  },
+  "sprite.entity.switch_disabled.potato": {
+   "cache_policy": "Refcounted",
+   "id": "sprite.entity.switch_disabled.potato",
+   "kind": "Image",
+   "logical_path": "sprites/potato/starter/switch_off.png",
+   "missing_policy": "SilentPlaceholder",
+   "preload_group": "SandboxCore"
+  }
+ }
+}

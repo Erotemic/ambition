@@ -45,6 +45,7 @@ pub mod prelude {
     /// A prelude that omits the types its own signatures require is a prelude
     /// that sends its reader into `crates/`.
     pub use crate::game::{GameDescription, GameStart};
+    pub use ambition_sprite_sheet::grid::GridSheet;
     pub use crate::world::rooms::{RoomLink, RoomMetadata, RoomSpec};
 }
 
@@ -250,6 +251,9 @@ pub struct GameDefaults {
     controls: Option<ambition_input::BindingDefaults>,
     audio: crate::audio::catalog::AudioDefaults,
     hud: Option<crate::platformer::gameplay_presentation::HudDeclaration>,
+    library: Option<crate::libraries::DefaultLibrary>,
+    room_theme: Option<String>,
+    character_sheet: Option<String>,
     windowed: Vec<CapabilityInstaller>,
 }
 
@@ -275,6 +279,25 @@ impl GameDefaults {
     /// The HUD of a game that declares none.
     pub fn hud(mut self, hud: crate::platformer::gameplay_presentation::HudDeclaration) -> Self {
         self.hud = Some(hud);
+        self
+    }
+
+    /// A content library with the pictures that the other defaults name.
+    pub fn library(mut self, library: crate::libraries::DefaultLibrary) -> Self {
+        self.library = Some(library);
+        self
+    }
+
+    /// The theme of a room that names no `parallax_theme`. A room with the
+    /// theme `none` has flat shapes.
+    pub fn room_theme(mut self, theme: impl Into<String>) -> Self {
+        self.room_theme = Some(theme.into());
+        self
+    }
+
+    /// The sheet of a character whose row names no `manifest`.
+    pub fn character_sheet(mut self, manifest: impl Into<String>) -> Self {
+        self.character_sheet = Some(manifest.into());
         self
     }
 
@@ -366,6 +389,7 @@ struct ExperienceDraft {
     game: Option<GameDescription>,
     rooms: Vec<RoomSpec>,
     links: Vec<RoomLink>,
+    sheets: ambition_sprite_sheet::grid::GridSheets,
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
     worlds: Vec<crate::content::PackText>,
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
@@ -466,6 +490,7 @@ impl ModuleDraft {
             game: None,
             rooms: Vec::new(),
             links: Vec::new(),
+            sheets: Default::default(),
             #[cfg(all(feature = "ldtk", feature = "content_pack"))]
             worlds: Vec::new(),
             #[cfg(all(feature = "ldtk", feature = "content_pack"))]
@@ -548,6 +573,21 @@ impl ModuleDraft {
         self.conflicts.extend(game.id_problem());
         self.experience(game.id.clone()).launcher_route(game.title_route()).gameplay_route(game.play_route());
         self.on_current("game", move |e| e.game = Some(game))
+    }
+
+    /// A character sheet from a plain picture. A catalog row names it:
+    /// `manifest: "sprites/hero.png"`. A content pack of this module that states
+    /// `sprite_grids` needs no call.
+    ///
+    /// ```ignore
+    /// module.sheet("sprites/hero.png", GridSheet::new((32, 32)).row("idle", 0, 4, 8.0).row("run", 1, 6, 12.0));
+    /// ```
+    pub fn sheet(&mut self, picture: impl Into<String>, sheet: ambition_sprite_sheet::grid::GridSheet) -> &mut Self {
+        let name = picture.into();
+        self.conflicts.extend(sheet.problems(&name));
+        self.on_current("sheet", move |e| {
+            e.sheets.insert(name, sheet);
+        })
     }
 
     /// The rooms of this game.
@@ -1141,7 +1181,7 @@ impl PlatformerApp {
         // Each game's rooms, joined by its doors. Taken by its installer below.
         let mut room_sets: Vec<Option<RoomSet>> = Vec::new();
         for experience in &draft.experiences {
-            room_sets.push(match declared_room_set(experience) {
+            room_sets.push(match declared_room_set(experience, defaults.room_theme.as_deref()) {
                 Ok(room_set) => room_set,
                 Err(found) => {
                     problems.extend(found);
@@ -1216,6 +1256,16 @@ impl PlatformerApp {
             ambition_asset_manager::library_source::register_game_source(app, source.name, &source.root);
         }
 
+        // In each face: the sheet of a body says how large the body is.
+        if let Some(library) = defaults.library {
+            library.import(app.world_mut());
+        }
+        if let Some(sheet) = defaults.character_sheet {
+            app.world_mut()
+                .get_resource_or_init::<crate::characters::actor::character_catalog::registry::CharacterCatalogRegistry>()
+                .set_default_sheet(sheet);
+        }
+
         // ── Rules 2, 3, 4 ── the Bevy foundation.
         match &face {
             Face::Headless => crate::engine::add_headless_foundation(app),
@@ -1230,6 +1280,20 @@ impl PlatformerApp {
                 unreachable!(
                     "windowed face `{title}` ({display:?}) passed declaration without rendering"
                 );
+            }
+        }
+
+        // Before the cast, whose rows name the sheets.
+        {
+            use ambition_sprite_sheet::AuthoredSheetAppExt as _;
+            for experience in &draft.experiences {
+                app.register_sprite_grids(&experience.sheets);
+            }
+            #[cfg(feature = "content_pack")]
+            for pack in draft.admitted.get().into_iter().flatten() {
+                if let Some(sheets) = ambition_sprite_sheet::grid::lowered_sprite_grids(pack) {
+                    app.register_sprite_grids(sheets);
+                }
             }
         }
 
@@ -1807,10 +1871,11 @@ fn prepare_declared_cast(
 
 /// The rooms of one game, joined by its doors, or each reason why they do not
 /// make a world. None for an experience that states no game.
-fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Vec<String>> {
+fn declared_room_set(experience: &ExperienceDraft, default_theme: Option<&str>) -> Result<Option<RoomSet>, Vec<String>> {
     let id = &experience.id;
+    let mut rooms = experience.rooms.clone();
     #[allow(unused_mut)]
-    let (mut rooms, mut links) = (experience.rooms.clone(), experience.links.clone());
+    let mut links = experience.links.clone();
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
     let templates = match &experience.object_templates {
         None => Default::default(),
@@ -1831,6 +1896,14 @@ fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Ve
         map_of.extend(map_rooms.iter().map(|room| (room.id.clone(), map.file)));
         rooms.extend(map_rooms);
         links.extend(map_links);
+    }
+    for room in &mut rooms {
+        let theme = &mut room.metadata.visual_profile.parallax_theme;
+        match theme.as_deref() {
+            None => *theme = default_theme.map(str::to_string),
+            Some("none") => *theme = None,
+            Some(_) => {}
+        }
     }
     let Some(game) = &experience.game else {
         let states_rooms = !rooms.is_empty() || !links.is_empty();

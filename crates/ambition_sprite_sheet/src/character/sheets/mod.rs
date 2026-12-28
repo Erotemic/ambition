@@ -314,6 +314,8 @@ impl SheetTuning {
 #[derive(bevy::prelude::Resource, Clone, Debug, Default)]
 pub struct AuthoredSheets {
     by_target: std::collections::BTreeMap<String, AuthoredRecord>,
+    /// The pictures that are drawn with sharp pixels, by asset path.
+    pixel_art: std::collections::BTreeSet<String>,
 }
 
 /// One authored record plus the provenance a collision report needs: which file
@@ -328,9 +330,31 @@ struct AuthoredRecord {
 }
 
 impl AuthoredSheets {
+    pub fn keys(&self) -> impl Iterator<Item = &str> {
+        self.by_target.keys().map(String::as_str)
+    }
+
     /// The same mechanical projection used for library sheet records.
     pub fn deterministic_dump(&self) -> String {
         crate::sheet_mechanics::sheet_mechanics_digest(self.by_target.values().map(|held| &held.record))
+    }
+
+    /// Index a sheet from a plain picture ([`crate::grid`]).
+    pub fn insert_grid(&mut self, name: &str, grid: &crate::grid::GridSheet) -> Result<(), String> {
+        let problems = grid.problems(name);
+        if !problems.is_empty() {
+            return Err(problems.join("\n"));
+        }
+        self.insert_ron(name, &grid.manifest(name))?;
+        if !grid.smooth {
+            self.pixel_art.insert(crate::grid::picture_path(name));
+        }
+        Ok(())
+    }
+
+    /// Whether the picture at `path` is drawn with sharp pixels.
+    pub fn is_pixel_art(&self, path: &str) -> bool {
+        self.pixel_art.contains(path)
     }
 
     /// Parse one sheet RON and atomically index every record it declares.
@@ -468,13 +492,14 @@ pub(crate) fn mechanics_digest_of(index: &HashMap<String, SheetRecord>) -> Strin
     crate::sheet_mechanics::sheet_mechanics_digest(keys.into_iter().map(|key| &index[key]))
 }
 
-/// Every baked sheet key ([`SheetRecord::key`]), sorted: the names a
-/// character's `sheet` reference resolves against. These are keys, never rig
+/// Every sheet key ([`SheetRecord::key`]) of the libraries and of the sheets
+/// that a game registered itself, sorted: the names a character's `sheet` reference resolves against. These are keys, never rig
 /// targets (many sheets share one rig). The list is baked, so a provider does
 /// not need to supply it to catch a typo.
 pub fn available_sheet_keys(content: &crate::SpriteContent) -> Vec<&str> {
-    let mut out: Vec<&str> = crate::shared_baked_sheet_registry(content).keys().collect();
+    let mut out: Vec<&str> = crate::shared_baked_sheet_registry(content).keys().chain(content.registered_keys()).collect();
     out.sort_unstable();
+    out.dedup();
     out
 }
 

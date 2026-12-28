@@ -24,6 +24,13 @@ pub struct LibraryManifest {
     pub publication: Option<String>,
     #[serde(default)]
     pub producers: BTreeMap<String, serde_json::Value>,
+    /// This library gives defaults: where another selected library declares
+    /// the same asset role, the other one has it.
+    #[serde(default)]
+    pub yields: bool,
+    /// The command that makes the generated content of this library.
+    #[serde(default)]
+    pub make: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -330,6 +337,11 @@ impl ContentLibrary {
         warned.insert(self.root.clone());
         let missing = self.missing_families();
         if missing.is_empty() { return; }
+        if let Some(make) = &self.manifest.make {
+            eprintln!("WARNING: content library `{}` has no {} yet, so the game shows plain shapes. Make them: {make}",
+                self.manifest.id, missing.join(", "));
+            return;
+        }
         let store = self.publication_root().map(|root| root.join("published.json"));
         let store = match store {
             Some(path) if path.is_file() => format!("{} (partial)", path.display()),
@@ -426,11 +438,15 @@ impl ContentLibraries {
 
     pub fn asset_manifest(&self) -> Result<crate::AssetManifest, String> {
         let mut catalog = crate::AssetManifest::default();
-        let mut owners = BTreeMap::new();
+        let mut owners: BTreeMap<_, &LibraryManifest> = BTreeMap::new();
         for library in self.iter() {
             for (id, entry) in library.catalog.iter() {
-                if let Some(previous) = owners.insert(id.clone(), library.manifest.id.clone()) {
-                    return Err(format!("Asset role `{id}` is declared by `{previous}` and `{}`", library.manifest.id));
+                match owners.get(id) {
+                    Some(previous) if previous.yields == library.manifest.yields => {
+                        return Err(format!("Asset role `{id}` is declared by `{}` and `{}`", previous.id, library.manifest.id));
+                    }
+                    Some(_) if library.manifest.yields => continue,
+                    _ => { owners.insert(id.clone(), &library.manifest); }
                 }
                 let mut entry = entry.clone();
                 if !entry.logical_path.contains("://") {
@@ -483,10 +499,12 @@ fn declared_roots(config: &serde_json::Value) -> impl Iterator<Item = &str> {
 
 /// True when the publication unit `unit` is a product of `family`. The sprite
 /// renderer publishes the `sprites` family as `target:`, `atlas:` and
-/// `wardrobe:` units.
+/// `wardrobe:` units, and one scene, skin or sky part of `backgrounds` as
+/// `theme:`, `skin:` or `sky:`.
 fn publishes(family: &str, unit: &str) -> bool {
     let producer = format!("producer:{family}");
     unit == producer || unit.starts_with(&format!("{producer}:"))
+        || (family == "backgrounds" && (unit.starts_with("theme:") || unit.starts_with("skin:") || unit.starts_with("sky:")))
         || (family == "sprites" && (unit.starts_with("target:") || unit.starts_with("atlas:") || unit.starts_with("wardrobe:")))
 }
 
@@ -608,6 +626,34 @@ mod tests {
         assert!(selected.resolve("content://second/body.ron").is_ok());
         let error = selected.resolve("body.ron").unwrap_err();
         assert!(error.contains("first") && error.contains("second") && error.contains("body.ron"));
+    }
+
+    /// A library of defaults gives a role only where no other library has it,
+    /// in each order of the names. Two that do not yield cannot share a role.
+    #[test]
+    fn a_role_of_a_library_that_yields_goes_to_the_other_library() {
+        let root = tempfile::tempdir().unwrap();
+        let with_roles = |id: &str, yields: bool, roles: &[&str]| {
+            let mut library = library(root.path(), id, "body.ron");
+            library.manifest.yields = yields;
+            let entries: serde_json::Map<_, _> = roles.iter().map(|role| (role.to_string(), serde_json::json!({
+                "id": role, "kind": "Image", "logical_path": format!("{role}.png"), "preload_group": "Zone",
+                "cache_policy": "Refcounted", "missing_policy": "SilentPlaceholder",
+            }))).collect();
+            library.catalog = serde_json::from_value(serde_json::json!({"entries": entries})).unwrap();
+            library
+        };
+        for game in ["a_game", "z_game"] {
+            let mut selected = ContentLibraries::default();
+            selected.insert(with_roles("starter", true, &["coin", "door"])).unwrap();
+            selected.insert(with_roles(game, false, &["coin"])).unwrap();
+            let catalog = selected.asset_manifest().unwrap();
+            let path = |role: &'static str| catalog.get(&crate::AssetId::new(role)).unwrap().logical_path.clone();
+            assert_eq!(path("coin"), format!("content://{game}/coin.png"));
+            assert_eq!(path("door"), "content://starter/door.png");
+            selected.insert(with_roles("other", false, &["coin"])).unwrap();
+            assert!(selected.asset_manifest().unwrap_err().contains("coin"));
+        }
     }
 
     /// A store that published nothing is an empty selection, not an error,

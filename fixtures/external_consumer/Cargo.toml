@@ -56,6 +56,9 @@ visible = [
     "bevy/default",
 ]
 
+# A package: the standard pictures are in the program.
+standard_pictures = ["visible", "ambition_standard_game/static_content"]
+
 [dependencies]
 # Slice H: capability edges are features now. Outlander DRAWS and its library /
 # integration tests explicitly exercise the public rollback promise, so it asks

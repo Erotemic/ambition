@@ -32,7 +32,7 @@ No line of RON or Rust. The defaults:
 | --- | --- |
 | Value | A tag on the layer definition in LDtk (field `uiFilterTags`): `back` = a wall behind doors and ladders; `front`; `editor` = never drawn in the game. A tag on the tileset: `smooth` = linear filter in place of nearest |
 | Value | Level field `painted_ground`: `auto` (default), `only` = draw no default look for ground in this room, `under` = always draw the default look below the paint |
-| Row | The room's `visual_theme` still gives the backdrop, the skin of cells with no tile, and doors |
+| Row | The room's `parallax_theme` still gives the backdrop, the skin of cells with no tile, and doors |
 | Part | `module.replace(Part::Terrain, MyTerrain)`. `MyTerrain` reads `RoomSpec::paint`, which is public |
 
 ## What is built

@@ -8,6 +8,8 @@
 //! ```
 
 use ambition_menu_opinions::{RebindPausePage, VideoMenuOption, VideoPausePage};
+use ambition_platformer2d::asset_manager::content_library::EmbeddedLibrary;
+use ambition_platformer2d::libraries::DefaultLibrary;
 use ambition_platformer2d::app::{GameDefaults, GameModule, ModuleDraft, ModuleManifest, PlatformerApp};
 use ambition_platformer2d::audio::spec::{MusicRegistry, MusicTrack, SfxRegistry};
 use ambition_platformer2d::platformer::gameplay_presentation::HudDeclaration;
@@ -32,12 +34,34 @@ impl GameModule for StandardGame {
             .controls(ambition_input_opinions::defaults())
             .sounds(sounds())
             .music(music())
+            .library(library())
+            .room_theme("starter")
+            .character_sheet(HERO_SHEET)
             .hud(HudDeclaration::basic())
             .windowed_plugins((VideoPausePage(options), RebindPausePage, StandardTunePlugin));
         #[cfg(not(target_arch = "wasm32"))]
         let defaults = defaults.windowed_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
         module.defaults(defaults);
     }
+}
+
+/// The sheet of a character that names none: a plain traveller.
+pub const HERO_SHEET: &str = "content://ambition_starter/sprites/full/starter_hero_spritesheet.ron";
+
+/// The library `ambition_starter`: the hero, the theme `starter`, a coin, a
+/// heart, a chest, a switch, a door, a platform and two fonts. The feature
+/// `static_content` puts it in the program.
+pub fn library() -> DefaultLibrary {
+    #[cfg(feature = "static_content")]
+    const EMBEDDED: Option<&[&EmbeddedLibrary]> = Some(&[&embedded::EMBEDDED]);
+    #[cfg(not(feature = "static_content"))]
+    const EMBEDDED: Option<&[&EmbeddedLibrary]> = None;
+    DefaultLibrary { manifest: concat!(env!("CARGO_MANIFEST_DIR"), "/library/library.json").into(), embedded: EMBEDDED }
+}
+
+#[cfg(feature = "static_content")]
+mod embedded {
+    include!(concat!(env!("OUT_DIR"), "/embedded_library.rs"));
 }
 
 /// The standard sounds, as text: `sounds.ron`.

@@ -36,6 +36,10 @@ impl Sandbox {
         std::fs::create_dir_all(root.join("data/characters")).expect("temp pack");
         std::fs::copy(shipped_data().join("character_catalog.ron"), root.join("data/character_catalog.ron"))
             .expect("the shipped presets are readable");
+        // What the cast names: its items, and the looks of its shots.
+        for file in ["held_items.ron", "projectile_visuals.ron"] {
+            std::fs::copy(shipped_data().join(file), root.join("data").join(file)).expect("a shipped file is readable");
+        }
         for file in std::fs::read_dir(shipped_data().join("characters")).expect("the shipped characters are readable") {
             let file = file.expect("a character file");
             std::fs::copy(file.path(), root.join("data/characters").join(file.file_name())).expect("copy a character");
@@ -66,6 +70,8 @@ impl Sandbox {
                 requires: [],
                 sources: [
                     (path: "data/character_catalog.ron", schema: "character_catalog", version: 2),
+                    (path: "data/held_items.ron", schema: "held_items", version: 1),
+                    (path: "data/projectile_visuals.ron", schema: "projectile_visuals", version: 1),
                     {rows}
                 ],
             )"#
@@ -399,4 +405,26 @@ fn scoped_art_inspection_reads_world_edits_without_generated_assets_or_a_rebuild
     assert_ne!(before["scope"]["rooms"], after["scope"]["rooms"]);
     assert!(after["scope"]["rooms"].to_string().contains("scope_probe_character"));
     assert!(after["sheets"].as_object().unwrap().is_empty());
+}
+
+/// A shot that names a look which is not there is refused, with the looks that
+/// are, and an item with no picture is told.
+#[test]
+fn an_item_is_checked_for_its_shot_and_its_picture() {
+    let root = std::env::temp_dir().join("ambition_fast_validation/held_items");
+    std::fs::create_dir_all(&root).expect("temp pack");
+    let checked = |visual: &str| {
+        std::fs::write(root.join("pack.ron"), r#"(id: "gun", version: "0.1.0", namespace: "gun", requires: [], sources: [
+            (path: "looks.ron", schema: "projectile_visuals", version: 1), (path: "items.ron", schema: "held_items", version: 1)])"#).expect("the pack");
+        std::fs::write(root.join("looks.ron"), r#"{"pepper": (source: SolidColor(rgba: (1.0, 0.5, 0.2, 1.0)), size: FixedWidth(9.0),
+            rotation: FlipToTravel, debug_tint: (1.0, 0.5, 0.2, 1.0), label: "pepper", expiry_vfx: None)}"#).expect("the looks");
+        std::fs::write(root.join("items.ron"),
+            format!(r#"{{"pepperbox": (like: "engine.gun", ranged: Some((visual: Some("{visual}"))))}}"#)).expect("the items");
+        let run = Command::new(CLI).arg(&root).arg("--no-asset-check").output().expect("the CLI runs");
+        (run.status.success(), String::from_utf8_lossy(&run.stderr).into_owned())
+    };
+    let (passed, told) = checked("pepper");
+    assert!(passed && told.contains("`pepperbox` has no `held_item_art` row"), "{told}");
+    let (passed, told) = checked("peper");
+    assert!(!passed && told.contains("peper") && told.contains("pepper"), "{told}");
 }

@@ -2166,6 +2166,9 @@ Ringold: Hello! Ringold Starr. You're on the High Belt. Next stop's the other en
 -> Who's pulling us?
     Ringold: Anthony Thracite. He used to have to wait behind the passenger trains, down there. He said it was like being a wardrobe.
     Ringold: Up here he has the whole sky, and nobody stands in front of him.
+-> Who takes us back?
+    Ringold: Wee Willie Clinker. He's got a bed on. He thinks it's eight o'clock.
+    Ringold: Anthony says it's always afternoon up here, and Willie says it's always bedtime. They've never been at the same end to sort it out.
 -> Where does the coal come from?
     Ringold: The coal moon. It was going past, so they tied it on. You can walk about in it, when we stop at the chute.
     Ringold: Up the tower, on a bucket, over the bin and against the belt. There's a flag on top. I don't know what country it is.
@@ -2281,6 +2284,27 @@ Anthony: Afternoon. It's always afternoon somewhere along this line. I've checke
 -> What do you wear the lamp for?
     Anthony: My family were all miners. I'm the first one to work outdoors.
     Anthony: I keep it on in case it gets dark. It did once, at teatime. It was the moon.
+-> ‹go›
+===
+
+title: frontier_wee_willie_clinker
+---
+<<present_speaker "npc_frontier_wee_willie_clinker">>
+Willie: Are you in bed?
+Willie: You're not. I can see you.
+-> What time is it?
+    Willie: Eight o'clock. It's always eight o'clock somewhere along this line. I go there.
+-> Whose bed is that?
+    Willie: Yours, if you want it. You'd be the first.
+    Willie: I've turned the covers down at both ends of the line for eleven years. People say "not on a train".
+-> Why "Wee"?
+    Willie: I was the smallest boiler in the shed. Then they finished building me.
+    Willie: I'm ninety tons. Nobody has been up to change the card.
+-> What do you haul?
+    Willie: The empties. Anthony takes the coal out, and I bring back the nothing. It's quieter. You can sleep on it.
+-> Is that a real lantern?
+    Willie: It's for looking in at windows. Upstairs and downstairs.
+    Willie: There aren't any windows up here. I looked in at the coal moon. They were all awake.
 -> ‹go›
 ===
 

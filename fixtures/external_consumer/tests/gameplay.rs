@@ -269,11 +269,11 @@ fn a_consumer_authors_the_sheet_its_own_character_renders_from() {
     use bevy::prelude::App;
 
     let mut app = App::new();
-    app.register_character_sheet_ron("outlander", outlander::OUTLANDER_SHEET_RON);
+    app.register_sprite_grids(&[(outlander::OUTLANDER_SHEET.to_string(), outlander::outlander_sheet())].into());
 
     let authored = app.world().resource::<AuthoredSheets>();
     let record = authored
-        .get("outlander")
+        .get(outlander::OUTLANDER_SHEET)
         .expect("the sheet this crate authored is registered under the target its catalog names");
     assert_eq!(
         (record.frame_width, record.frame_height),
@@ -317,7 +317,7 @@ fn a_consumer_authors_the_sheet_its_own_character_renders_from() {
 /// The art this crate owns is a real image, and the engine reaches it.
 ///
 /// U1 made a consumer able to ADDRESS its art (`game://sprites/outlander_spritesheet.png`
-/// survives catalog assembly) and DESCRIBE it (`register_character_sheet_ron`).
+/// survives catalog assembly) and DESCRIBE it (`GridSheet`).
 /// Neither of those decodes a byte, so "a consumer's character renders from
 /// consumer-owned art" stayed a statement about plumbing — and this repo does
 /// not commit binary art, so the obvious proof was unavailable.
@@ -345,22 +345,7 @@ fn the_consumers_own_art_is_a_real_png_matching_the_sheet_it_authored() {
     let width = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
     let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
 
-    // The sheet this crate authored, parsed rather than repeated: if the RON
-    // says 32×48 and the image is 64×64, the character draws a crop of itself
-    // and nothing in the engine can tell.
-    let sheet = outlander::OUTLANDER_SHEET_RON;
-    let declared_w: u32 = sheet
-        .split("frame_width:")
-        .nth(1)
-        .and_then(|rest| rest.split(',').next())
-        .and_then(|value| value.trim().parse().ok())
-        .expect("the authored sheet declares a frame width");
-    let declared_h: u32 = sheet
-        .split("frame_height:")
-        .nth(1)
-        .and_then(|rest| rest.split(',').next())
-        .and_then(|value| value.trim().parse().ok())
-        .expect("the authored sheet declares a frame height");
+    let (declared_w, declared_h) = outlander::outlander_sheet().cell;
 
     assert_eq!(
         (width, height),

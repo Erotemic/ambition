@@ -13,6 +13,9 @@ levels that look very good and feel good, on enemies that feel good, and on the
 general layout. It is correct that a player can fly past a challenge with the
 jet shoes. Do not look for places where a missing ability blocks the way.
 
+**What looks or feels weak** is in [the look-and-feel list](../game/look-and-feel-list.md). Each agent takes
+rows of it that touch its own area, before new engine work.
+
 A **story** start has fewer abilities: flight, the shot, the shield, the roll
 and the grab are locked until Scout has their items (Jon, 2026-12-24; see
 [ability loadout](../game/ability-loadout.md#the-locks-of-a-story-start)). The

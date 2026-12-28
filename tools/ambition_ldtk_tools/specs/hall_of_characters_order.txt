@@ -224,6 +224,7 @@ npc_frontier_jack_nimble
 npc_frontier_georgie_porter
 npc_frontier_contrary_mary
 npc_frontier_humpty_dumper
+npc_frontier_wee_willie_clinker
 npc_frontier_anthony_thracite
 npc_frontier_seed_salesman
 npc_frontier_schoolteacher

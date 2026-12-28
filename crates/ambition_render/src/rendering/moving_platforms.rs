@@ -728,13 +728,19 @@ pub(super) fn sync_moving_platform_visuals(
             if drawn[slot][index][0] {
                 continue;
             }
+            // The picture is of a deck: a platform that is higher than it is
+            // wide has a flat block.
+            let deck = (platform.size.x > platform.size.y).then_some(ambition_sprite_sheet::game_assets::EntitySprite::MovingPlatform);
+            let flat = Color::srgba(0.35, 0.74, 1.0, 0.92);
+            let size = Vec2::new(platform.size.x, platform.size.y);
+            let sprite = match assets {
+                Some(assets) => ambition_sprite_sheet::game_assets::entity_sprite_or_color(assets, deck, size, flat),
+                None => Sprite::from_color(flat, size),
+            };
             commands.spawn_session_scoped(
                 session_scope,
                 (
-                    PreparedSpriteFrame::centered(Sprite::from_color(
-                        Color::srgba(0.35, 0.74, 1.0, 0.92),
-                        Vec2::new(platform.size.x, platform.size.y),
-                    )).with_plane(),
+                    PreparedSpriteFrame::centered(sprite).with_plane(),
                     Transform::from_translation(world_to_bevy(
                         world,
                         drawn_at[slot][index],

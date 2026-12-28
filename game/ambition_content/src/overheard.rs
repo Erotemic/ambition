@@ -27,6 +27,7 @@ use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, InRoomInstance, SessionScopeId};
 use ambition_platformer2d_interaction::{InteractOperation, InteractSelection};
 use ambition_persistence::save::AmbitionGameSave;
+use ambition_sim_view::talking::TalkingBodies;
 use ambition_sim_view::local_view::{LocalView, LocalViewId, ResolvedViewSubject};
 use bevy::prelude::*;
 use serde::Deserialize;
@@ -183,14 +184,14 @@ pub(crate) fn play_overheard_scenes(
     scenes: Res<OverheardScenes>,
     voice_catalog: Option<Res<ambition_sfx::voice::DialogueVoiceCatalog>>,
     sound: Option<ambition_sfx::SfxWriter>,
-    mut playback: ResMut<OverheardPlayback>,
+    (mut playback, mut talking): (ResMut<OverheardPlayback>, ResMut<TalkingBodies>),
     mut view: ResMut<OverheardView>,
     (views, primary, placed): (
         Query<(&LocalViewId, &ResolvedViewSubject), With<LocalView>>,
         Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
         Query<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
     ),
-    bodies: Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
+    bodies: Query<(Entity, &CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
     cast: ambition_platformer2d::characters::prepared::SessionCast,
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
@@ -210,7 +211,7 @@ pub(crate) fn play_overheard_scenes(
     }
     playback.clock += time.delta_secs();
     let shown = show_overheard_line(
-        &time, &scenes, &mut playback, listener, &bodies, conversation.as_deref(), &cast, &settings, gallery,
+        &time, &scenes, &mut playback, &mut talking, listener, &bodies, conversation.as_deref(), &cast, &settings, gallery,
         save.as_deref(), selection.as_deref(), history, voice_catalog.as_deref(), sound,
     );
     let shown = shown.unwrap_or_default();
@@ -238,8 +239,9 @@ fn show_overheard_line(
     time: &Time,
     scenes: &OverheardScenes,
     playback: &mut OverheardPlayback,
+    talking: &mut TalkingBodies,
     listener: Option<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
-    bodies: &Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
+    bodies: &Query<(Entity, &CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
     conversation: Option<&ambition_conversation::ActiveConversation>,
     cast: &ambition_platformer2d::characters::prepared::SessionCast,
     settings: &ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
@@ -263,18 +265,18 @@ fn show_overheard_line(
     let speaker_at = |id: &str| {
         bodies
             .iter()
-            .filter(|(form, _, body_room, health)| {
+            .filter(|(_, form, _, body_room, health)| {
                 form.id() == id && body_room.map(|r| r.0) == room && health.is_none_or(|health| health.alive())
             })
-            .map(|(_, kin, ..)| *kin)
-            .min_by(|a, b| a.pos.distance(me.pos).total_cmp(&b.pos.distance(me.pos)))
+            .map(|(body, _, kin, ..)| (body, *kin))
+            .min_by(|(_, a), (_, b)| a.pos.distance(me.pos).total_cmp(&b.pos.distance(me.pos)))
     };
     let within = |scene: &OverheardScene, reach: f32| {
         let set = |id: &String| save.is_some_and(|save| save.data().flag(id));
         scene.requires.iter().all(set) && !scene.unless.iter().any(set) && scene
             .speakers
             .iter()
-            .all(|id| speaker_at(id).is_some_and(|kin| kin.pos.distance(me.pos) <= reach))
+            .all(|id| speaker_at(id).is_some_and(|(_, kin)| kin.pos.distance(me.pos) <= reach))
     };
     // The scene playing goes on while the player stays near; a step away
     // ends it.
@@ -289,7 +291,7 @@ fn show_overheard_line(
             !scene.lines.is_empty()
                 && within(scene, scene.earshot)
                 && (!gallery || scene.speakers.iter().any(|id| {
-                    speaker_at(id).is_some_and(|kin| stands_in_front(me.pos, kin.pos))
+                    speaker_at(id).is_some_and(|(_, kin)| stands_in_front(me.pos, kin.pos))
                 }))
         });
         if let Some(scene) = next {
@@ -331,16 +333,20 @@ fn show_overheard_line(
         .and_then(|s| s.of(player_entity))
         .filter(|s| s.operation == InteractOperation::Talk)
         .and_then(|s| bodies.get(s.target?).ok())
-        .is_some_and(|(form, ..)| scene.speakers.iter().any(|id| id == form.id()));
+        .is_some_and(|(_, form, ..)| scene.speakers.iter().any(|id| id == form.id()));
     let body = reveal.visible_text(words, playing.elapsed).to_owned();
+    let total = words.chars().count();
+    let before = if new_line { 0 } else { reveal.visible_chars(total, previous_elapsed) };
+    if let Some((body_that_speaks, _)) = speaker_at(speaker) {
+        talking.letters_shown(body_that_speaks, "talk", body.chars().count().saturating_sub(before));
+    }
     // A new line starts at zero. A pause or instant reveal has no typing interval.
     if let Some(mut sfx) = sound.filter(|_| policy.speech_blips && !new_line && time.delta_secs() > 0.0) {
-        let previous = reveal.visible_chars(words.chars().count(), previous_elapsed);
         let cue = ambition_dialog::typewriter_blip(
             voice_catalog, speaker, &scene.id, ambition_dialog::DialogSpeechStyle::Normal,
-            words, previous, body.chars().count(),
+            words, before, body.chars().count(),
         );
-        if let Some((id, source)) = cue.and_then(|id| speaker_at(speaker).map(|source| (id, source))) {
+        if let Some((id, source)) = cue.and_then(|id| speaker_at(speaker).map(|(_, source)| (id, source))) {
             let pos = source.pos;
             sfx.in_space(room.map(|room| ambition_sfx::SfxSpace(room.ordinal())))
                 .write(ambition_sfx::SfxMessage::Play {

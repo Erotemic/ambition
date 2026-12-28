@@ -18,6 +18,7 @@ pub mod cutscene;
 pub mod dialog_ui;
 pub mod folded_mesh;
 pub mod fx;
+pub mod gizmos_on_demand;
 pub mod gameplay_surround;
 /// The last picture of a view, held while its room changes.
 pub mod held_frame;

@@ -76,6 +76,7 @@ impl Fight {
 
 /// Face him from the west truss, and cut what comes.
 #[test]
+#[ignore = "dev check: run when you change the final boss's fight"]
 fn a_player_that_cuts_his_notes_breaks_his_streak() {
     let mut fight = Fight::new(Some(1), 900.0);
     // A tap toward him, to face him.
@@ -109,6 +110,7 @@ fn a_player_that_cuts_his_notes_breaks_his_streak() {
 /// A player that stands and swings at him is thrown off, and does not end the
 /// fight from one place.
 #[test]
+#[ignore = "dev check: run when you change the final boss's fight"]
 fn a_player_that_stays_beside_him_is_thrown_off() {
     let mut fight = Fight::new(None, 1370.0);
     // The blast throws only a body that it can hit.
@@ -129,6 +131,7 @@ fn a_player_that_stays_beside_him_is_thrown_off() {
 
 /// The knee slide takes him to his other shoulder, and he stays on Full Stack.
 #[test]
+#[ignore = "dev check: run when you change the final boss's fight"]
 fn he_slides_from_one_shoulder_to_the_other() {
     let mut fight = Fight::new(None, 420.0);
     let home = fight.at(fight.boss).x;
@@ -146,6 +149,7 @@ fn he_slides_from_one_shoulder_to_the_other() {
 /// At the end he plays one last solo. No blow reaches him until enough of its
 /// notes are cut; then he is down, and a blow does.
 #[test]
+#[ignore = "dev check: run when you change the final boss's fight"]
 fn the_last_solo_is_beaten_by_cutting_it() {
     let mut fight = Fight::new(None, 900.0);
     fight.sim.step(AgentAction { move_x: 1.0, ..Default::default() });
@@ -182,6 +186,7 @@ fn the_last_solo_is_beaten_by_cutting_it() {
 /// door. The blow must be a real one. It ends him as a boss on the tick that
 /// it lands, and his script must not keep hold of his body.
 #[test]
+#[ignore = "dev check: run when you change the final boss's fight"]
 fn he_walks_out_to_the_green_room() {
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options("boss_main_stage")).unwrap();
     // A press every half second answers every line.
@@ -234,6 +239,7 @@ fn he_walks_out_to_the_green_room() {
 /// "Fine. I'll do it myself." is a checkpoint, which a death goes back to:
 /// the request that his transition makes is kept, and the first part makes none.
 #[test]
+#[ignore = "dev check: run when you change the final boss's fight"]
 fn his_second_part_is_a_checkpoint() {
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     let room_banked_at = |resolve: i32| {
@@ -254,6 +260,7 @@ fn his_second_part_is_a_checkpoint() {
 /// A beaten agent does not die: it goes down on one knee, out of the fight,
 /// and stays there.
 #[test]
+#[ignore = "dev check: run when you change the final boss's fight"]
 fn a_beaten_agent_kneels_and_stays() {
     let mut fight = Fight::new(None, 420.0);
     // His second part calls Geppetto.

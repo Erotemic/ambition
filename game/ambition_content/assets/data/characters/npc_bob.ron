@@ -6,7 +6,7 @@
             display_name: "Bob",
             tumbles: true,
             cast: (importance: Primary),
-            manifest: "sprites/full/bob_spritesheet.ron",
+            manifest: "sprites/full/bob_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(178.0),

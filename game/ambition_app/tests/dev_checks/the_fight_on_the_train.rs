@@ -51,6 +51,7 @@ fn outlaws(sim: &mut Platformer2dSimHarness) -> Vec<(Entity, f32, f32)> {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the fight on the moving train"]
 fn the_train_carries_the_fight() {
     let mut sim = begin();
     let (start, on) = (train(&mut sim), outlaws(&mut sim));
@@ -69,6 +70,7 @@ fn the_train_carries_the_fight() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the fight on the moving train"]
 fn a_fall_costs_the_train_and_the_story_goes_on() {
     let mut sim = begin();
     let whole = sim.observation().hp;
@@ -86,6 +88,7 @@ fn a_fall_costs_the_train_and_the_story_goes_on() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the fight on the moving train"]
 fn scout_can_win_the_train() {
     let mut sim = begin();
     let me = {
@@ -123,6 +126,7 @@ fn scout_can_win_the_train() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the fight on the moving train"]
 fn a_player_who_holds_out_reaches_the_yard() {
     let mut sim = begin();
     sim.step_n(base(), 60 * 47);

@@ -72,7 +72,7 @@
             "general_hero",
             "hall_npc_general",
         ],
-        aliases: ["general"],
+        aliases: ["general", "general earl"],
     ),
     (
         cue: "dialogue.blip.news_board",

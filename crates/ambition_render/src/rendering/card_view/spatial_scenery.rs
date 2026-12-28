@@ -20,19 +20,41 @@ use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials, Scenery
 use super::{bending_mesh_for_quads, mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
 use crate::rendering::per_view::ViewCopy;
 use crate::rendering::rain::{RoomSkies, RoomSky};
+use ambition_platformer2d_world::rooms::SceneryPlane;
+use crate::rendering::vessel_order::DrawTie;
 use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard, PLAY_PLANE_CARD};
 
 /// How far behind the play plane a card must stand for its opaque interior
 /// to write depth: behind every band the card view paints out of physical
 /// order (the bodies, the terrain, a vessel's far layer, the backdrop props),
 /// so it hides only what physically stands behind it.
-const CORE_BEHIND: f32 = super::BACKDROP_DEPTH - 5.0;
+pub(super) const CORE_BEHIND: f32 = super::BACKDROP_DEPTH - 5.0;
 
-/// How far behind its card an opaque interior stands. At the card's own depth
+/// How far an opaque interior stands from its card. In the plane of the card
 /// its depth would fight, pixel by pixel, the card and every coplanar card
-/// painted after it (the paint order of one depth is the authored order, not
-/// depth): set back, it hides only what stands behind its card.
-const CORE_SET_BACK: f32 = 0.5;
+/// (the paint order of one depth is the authored order, not depth).
+const CORE_GAP: f32 = 0.1;
+
+/// Two copies of a picture side by side can overlap by this much.
+const SEAM: f32 = 0.05;
+
+/// Whether the opaque interior of `card` can stand in front of it: then the
+/// GPU does not shade the card there a second time. It would also hide a card
+/// that is painted over `card` near its plane. For such a card, the interior
+/// stands behind, and hides only what is behind the card.
+fn core_leads<'a>(
+    (card, tie): (&SpatialSceneryCard, &DrawTie),
+    others: impl IntoIterator<Item = (&'a SpatialSceneryCard, &'a DrawTie)>,
+) -> bool {
+    let plane = card.render_point(0.5, 0.5).z;
+    let shape = card.plane_box().inflate(-SEAM);
+    others.into_iter().all(|(other, other_tie)| {
+        let z = other.render_point(0.5, 0.5).z;
+        let over = z > plane || (z == plane && other_tie > tie);
+        let near = z - plane <= 2.0 * CORE_GAP;
+        !(over && near) || other.spec.plane != SceneryPlane::Xy || shape.intersect(other.plane_box()).is_empty()
+    })
+}
 
 /// One drawn piece of a [`SpatialSceneryCard`].
 #[derive(Component)]
@@ -68,7 +90,7 @@ pub(super) fn blow_the_scenery(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn realize_spatial_scenery(
     mut commands: Commands,
-    cards: Query<(Entity, Ref<SpatialSceneryCard>, Ref<InheritedVisibility>, Option<&SceneryBatch>, Has<SceneryBatched>), Without<ViewCopy>>,
+    cards: Query<(Entity, Ref<SpatialSceneryCard>, Ref<InheritedVisibility>, Option<&SceneryBatch>, Has<SceneryBatched>, &DrawTie), Without<ViewCopy>>,
     (assets, prop_sheets): (Option<Res<GameAssets>>, Option<Res<PropSheets>>),
     images: Res<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
@@ -118,7 +140,8 @@ pub(super) fn realize_spatial_scenery(
     let reloaded = assets.as_ref().is_some_and(|assets| assets.is_changed())
         || quality.as_ref().is_some_and(|quality| quality.is_changed());
     let deepest = quality.as_ref().and_then(|quality| quality.budget.parallax.scenery_depth);
-    for (entity, card, visibility, batch, batched) in &cards {
+    let placed = std::cell::OnceCell::new();
+    for (entity, card, visibility, batch, batched, _) in &cards {
         if batched {
             // Its batch's lead draws it.
             continue;
@@ -231,8 +254,8 @@ pub(super) fn realize_spatial_scenery(
                 }
             }
         }
-        // The opaque interior: drawn first, it hides the parts of deeper
-        // cards behind it before they are shaded.
+        // The opaque interior: drawn first, it hides what is behind it
+        // before that is shaded.
         let core_drawn: Vec<(&SpatialSceneryCard, DrawnPiece)> = if shown.visible && card.spec.opacity >= 1.0 && card.spec.depth < CORE_BEHIND {
             let (layouts, images) = (&*layouts, &*images);
             assets.as_deref().map(|assets| {
@@ -249,7 +272,17 @@ pub(super) fn realize_spatial_scenery(
         let (core_quad, core_mesh) = cores.get(&entity).cloned().map_or((None, None), |(quad, mesh)| (Some(quad), mesh));
         match card_draws(&core_drawn, rotation, sways, core_mesh.as_ref(), &mut cache, &mut meshes).into_iter().next() {
             Some((mut place, mesh, image)) => {
-                place.translation.z -= CORE_SET_BACK;
+                // The wind bends the interior and the card at other corners.
+                let leads = sways <= 0.0 && {
+                    let placed = placed.get_or_init(|| {
+                        cards.iter().map(|(entity, card, .., tie)| (entity, card.into_inner(), tie)).collect::<Vec<_>>()
+                    });
+                    let drawn_here = |member: Entity| batch.map_or(member == entity, |batch| batch.0.contains(&member));
+                    placed.iter().filter(|(member, ..)| drawn_here(*member)).all(|(member, card, tie)| {
+                        core_leads((*card, *tie), placed.iter().filter(|other| other.0 != *member).map(|(_, card, tie)| (*card, *tie)))
+                    })
+                };
+                place.translation.z += if leads { CORE_GAP } else { -CORE_GAP };
                 let material = looks.core(&image, tint, haze, &mut core_materials);
                 let merged_mesh = (core_drawn.len() > 1 || sways > 0.0).then(|| mesh.clone());
                 match core_quad.and_then(|quad| core_quads.get_mut(quad).ok()) {
@@ -364,7 +397,7 @@ fn card_draws(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d_world::rooms::{SceneryCardSpec, SceneryPlane};
+    use ambition_platformer2d_world::rooms::SceneryCardSpec;
     use bevy::mesh::VertexAttributeValues::Float32x3;
 
     fn card(x: f32, y: f32, plane: SceneryPlane, repeat: [u32; 2]) -> SpatialSceneryCard {
@@ -410,6 +443,24 @@ mod tests {
         assert_eq!(leans, [0.0, 0.0, 6.0, 6.0, 0.0, 0.0, 0.0, 0.0]);
         let still = card_draws(&drawn, grass.plane_rotation(), 0.0, None, &mut CardMeshes::default(), &mut meshes);
         assert!(meshes.get(&still[0].1).unwrap().attribute(Mesh::ATTRIBUTE_UV_1).is_none());
+    }
+
+    /// An interior in front of its card would hide a card painted over it.
+    #[test]
+    fn an_interior_leads_unless_a_card_is_painted_over_it_in_its_plane() {
+        let tie = |ordinal| DrawTie { occurrence: 0, ordinal };
+        let at = |x: f32, depth: f32| {
+            let mut card = card(x, 0.0, SceneryPlane::Xy, [1, 1]);
+            card.spec.depth = depth;
+            card
+        };
+        let own = at(0.0, -250.0);
+        let leads = |x, depth, ordinal| core_leads((&own, &tie(1)), [(&at(x, depth), &tie(ordinal))]);
+        assert!(!leads(100.0, -250.0, 2), "painted over it in its plane");
+        assert!(!leads(100.0, -249.9, 0), "a little nearer");
+        assert!(leads(100.0, -250.0, 0), "painted before it");
+        assert!(leads(100.0, -240.0, 2), "in front of the interior too");
+        assert!(leads(300.0, -250.0, 2), "beside it");
     }
 
     /// One merged draw of a repeated card and of a batch (coplanar cards)

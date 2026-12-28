@@ -35,8 +35,10 @@
 use bevy::platform::collections::HashMap;
 
 use bevy::{
+    asset::RenderAssetUsages,
+    camera::visibility::NoFrustumCulling,
     ecs::system::SystemParam,
-    mesh::MeshVertexBufferLayoutRef,
+    mesh::{Indices, MeshVertexBufferLayoutRef, PrimitiveTopology},
     prelude::*,
     reflect::TypePath,
     render::render_resource::{
@@ -76,6 +78,7 @@ const DAY_BRIGHT: f32 = 0.97;
 /// of its radius.
 const GLOW_STRENGTH: f32 = 0.55;
 const GLOW_SIZE: f32 = 0.22;
+const GLOW_ABOVE_VEIL: f32 = 0.25;
 /// Over all of the painted background, and behind the blocks.
 const FAR_Z: f32 = -10.1;
 /// How deep the night of the translucent sprite is about a carried light.
@@ -198,15 +201,54 @@ impl Material2d for DaylightMaterial {
     }
 }
 
-/// The glow about each lamp at night ([`DaylightMaterial`]'s lamps): its
-/// fragment is light, and its blend adds it to the target (`src + dst`).
+/// The glow about each lamp at night: its fragment is light, and its blend
+/// adds it to the target (`src + dst`). Its mesh has a square for each lamp
+/// ([`glow_mesh`]).
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
 pub struct LampGlowMaterial {
-    /// How dark the hour is (no glow by day), and the glow's size.
+    /// `x`: how dark the hour is (no glow by day).
     #[uniform(0)]
     pub glow: Vec4,
-    #[uniform(1)]
-    pub lamps: LampsUniform,
+}
+
+/// How far from its lamp a glow goes, in sizes of the glow.
+const GLOW_REACH: f32 = 3.0;
+
+/// The place and the colour of each lamp that stands in the room.
+fn standing(lamps: &LampsUniform) -> Vec<(Vec4, Vec4)> {
+    (0..(lamps.count - lamps.carried) as usize).map(|n| (lamps.at[n], lamps.color[n])).collect()
+}
+
+/// All that the carried lamps can light. The sheet behind the world changes
+/// nothing outside it.
+fn carried_reach(lamps: &LampsUniform) -> Option<Rect> {
+    lamps.at[(lamps.count - lamps.carried) as usize..lamps.count as usize].iter()
+        .map(|at| Rect::from_center_half_size(at.xy(), Vec2::splat(at.z.max(1.0))))
+        .reduce(|a, b| a.union(b))
+}
+
+/// A square about each lamp that stands in the room, in world units: its
+/// texture coordinates are the way from the lamp in sizes of the glow, and its
+/// colour is the light. A carried lamp has none: it would hide who carries it.
+fn glow_mesh(lamps: &[(Vec4, Vec4)]) -> Mesh {
+    let (mut positions, mut ways, mut colors, mut indices) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (at, color) in lamps {
+        let light = color.truncate() * at.w;
+        let size = (at.z * GLOW_SIZE).max(1.0);
+        let base = positions.len() as u32;
+        for way in [Vec2::new(-1.0, -1.0), Vec2::new(1.0, -1.0), Vec2::ONE, Vec2::new(-1.0, 1.0)] {
+            let way = way * GLOW_REACH;
+            positions.push((at.xy() + way * size).extend(0.0).to_array());
+            ways.push(way.to_array());
+            colors.push(light.extend(1.0).to_array());
+        }
+        indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, ways)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
+        .with_inserted_indices(Indices::U32(indices))
 }
 
 const LAMP_GLOW_BLEND: BlendState = BlendState {
@@ -288,6 +330,9 @@ struct LampSample {
 struct DaylightShading {
     veil: Handle<DaylightMaterial>,
     glow: Handle<LampGlowMaterial>,
+    glow_mesh: Handle<Mesh>,
+    /// The lamps that the glow's mesh shows.
+    glowing: Vec<(Vec4, Vec4)>,
     reach: Handle<Image>,
     glow_entity: Entity,
     last: Option<LampSample>,
@@ -310,6 +355,7 @@ pub struct ViewDaylight(HashMap<Entity, DaylightForView>);
 #[derive(SystemParam)]
 pub struct DaylightAssets<'w> {
     mesh: Option<Res<'w, DaylightMesh>>,
+    meshes: Option<ResMut<'w, Assets<Mesh>>>,
     images: Option<ResMut<'w, Assets<Image>>>,
     veils: Option<ResMut<'w, Assets<DaylightMaterial>>>,
     glows: Option<ResMut<'w, Assets<LampGlowMaterial>>>,
@@ -340,14 +386,17 @@ impl DaylightAssets<'_> {
         let material = veils.add(DaylightMaterial {
             light: Vec4::ONE, lamps: LampsUniform::default(), reach: Some(reach.clone()),
         });
-        let glow = glows.add(LampGlowMaterial { glow: Vec4::ZERO, lamps: LampsUniform::default() });
+        let glow = glows.add(LampGlowMaterial { glow: Vec4::ZERO });
+        let glow_mesh = self.meshes.as_deref_mut().map_or_else(Handle::default, |meshes| meshes.add(glow_mesh(&[])));
         veil.insert(PreparedPlanarMesh { mesh: mesh.0.clone(), material: material.clone() });
         let glow_entity = commands.spawn((
             LampSheet,
             ChildOf(veil_entity),
             lighting_layers(),
-            PreparedPlanarMesh { mesh: mesh.0.clone(), material: glow.clone() },
-            Transform::from_xyz(0.0, 0.0, 0.25),
+            PreparedPlanarMesh { mesh: glow_mesh.clone(), material: glow.clone() },
+            // The mesh changes with the lamps, and its bounds do not follow.
+            NoFrustumCulling,
+            Transform::from_translation((-center).extend(GLOW_ABOVE_VEIL)),
             Visibility::Hidden,
             Name::new("Lamp glow"),
         )).id();
@@ -366,13 +415,13 @@ impl DaylightAssets<'_> {
         DaylightForView {
             veil: veil_entity,
             shading: Some(DaylightShading {
-                veil: material, glow, reach, glow_entity, last: None,
+                veil: material, glow, glow_mesh, glowing: Vec::new(), reach, glow_entity, last: None,
                 lamps: LampsUniform::default(), far, far_entity, solid: None,
             }),
         }
     }
 
-    fn write(&mut self, shading: &DaylightShading, light: Vec4, glow: Vec4, lamps: LampsUniform) {
+    fn write(&mut self, shading: &mut DaylightShading, light: Vec4, glow: Vec4, lamps: LampsUniform) {
         if let Some(veils) = self.veils.as_deref_mut() {
             let far = light.truncate().extend(0.0);
             for (sheet, light) in [(&shading.veil, light), (&shading.far, far)] {
@@ -386,12 +435,16 @@ impl DaylightAssets<'_> {
             }
         }
         if let Some(glows) = self.glows.as_deref_mut() {
-            if glows.get(&shading.glow).is_some_and(|m| m.glow != glow || m.lamps != lamps) {
+            if glows.get(&shading.glow).is_some_and(|m| m.glow != glow) {
                 if let Some(mut material) = glows.get_mut(&shading.glow) {
                     material.glow = glow;
-                    material.lamps = lamps;
                 }
             }
+        }
+        let glowing = if glow.x > 0.0 { standing(&lamps) } else { return };
+        if let Some(meshes) = self.meshes.as_deref_mut().filter(|_| shading.glowing != glowing) {
+            let _ = meshes.insert(&shading.glow_mesh, glow_mesh(&glowing));
+            shading.glowing = glowing;
         }
     }
 }
@@ -449,7 +502,7 @@ pub fn light_the_world(
     ),
     live: LiveRooms,
     mut veils: Query<(&mut Transform, &mut Visibility, Option<WorldSpriteRaster>), (With<DaylightVeil>, Without<LampSheet>, Without<Camera2d>)>,
-    mut glows: Query<&mut Visibility, (With<LampSheet>, Without<DaylightVeil>)>,
+    mut glows: Query<(&mut Visibility, &mut Transform), (With<LampSheet>, Without<DaylightVeil>, Without<Camera2d>)>,
     mut retained: Local<ViewDaylight>,
 ) {
     let active = style.as_deref().zip(clock.as_deref()).zip(cycle.as_deref())
@@ -529,13 +582,21 @@ pub fn light_the_world(
             let night = (1.0 - (light.x + light.y + light.z) / 3.0).clamp(0.0, 1.0);
             let strength = if lamps.count > lamps.carried { GLOW_STRENGTH * night } else { 0.0 };
             for (sheet, shown) in [(shading.glow_entity, strength > 0.0), (shading.far_entity, lamps.carried > 0)] {
-                if let Ok(mut visibility) = glows.get_mut(sheet) {
+                if let Ok((mut visibility, _)) = glows.get_mut(sheet) {
                     visibility.set_if_neq(if shown { Visibility::Inherited } else { Visibility::Hidden });
                 } else if shown {
                     commands.entity(sheet).insert(Visibility::Inherited);
                 }
             }
-            assets.write(shading, light, Vec4::new(strength, GLOW_SIZE, 0.0, 0.0), lamps);
+            // The lamps are in the room, and the veil goes with the view.
+            if let Ok((_, mut place)) = glows.get_mut(shading.glow_entity) {
+                place.set_if_neq(Transform::from_translation((-frame.plane_center).extend(GLOW_ABOVE_VEIL)));
+            }
+            if let Some((reach, (_, mut place))) = carried_reach(&lamps).zip(glows.get_mut(shading.far_entity).ok()) {
+                let at = (reach.center() - frame.plane_center).extend(FAR_Z - DAYLIGHT_VEIL_Z);
+                place.set_if_neq(Transform::from_translation(at).with_scale((reach.size() / VEIL_SIZE).extend(1.0)));
+            }
+            assets.write(shading, light, Vec4::new(strength, 0.0, 0.0, 0.0), lamps);
         }
     }
 }
@@ -562,6 +623,22 @@ mod tests {
         assert!((s.light_at(24.0).alpha() - 0.5).abs() < 1e-4);
         assert!((s.light_at(6.0).alpha() - 0.25).abs() < 1e-3, "half way from midnight to noon");
         assert!((s.light_at(18.0).alpha() - 0.25).abs() < 1e-3, "half way from noon to midnight");
+    }
+
+    #[test]
+    fn a_glow_has_a_square_for_each_lamp_that_nobody_carries() {
+        let mut lamps = LampsUniform { count: 3, carried: 1, ..default() };
+        lamps.at[1] = Vec4::new(100.0, 50.0, 200.0, 2.0);
+        lamps.color[1] = Vec4::new(1.0, 0.5, 0.25, 0.0);
+        let mesh = glow_mesh(&standing(&lamps));
+        lamps.at[2] = Vec4::new(-40.0, 10.0, 90.0, 1.0);
+        assert_eq!(carried_reach(&lamps), Some(Rect::new(-130.0, -80.0, 50.0, 100.0)));
+        let at = mesh.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
+        assert_eq!(at.len(), 8);
+        let reach = 200.0 * GLOW_SIZE * GLOW_REACH;
+        assert_eq!((at[4], at[6]), ([100.0 - reach, 50.0 - reach, 0.0], [100.0 + reach, 50.0 + reach, 0.0]));
+        let Some(bevy::mesh::VertexAttributeValues::Float32x4(light)) = mesh.attribute(Mesh::ATTRIBUTE_COLOR) else { panic!() };
+        assert_eq!(light[4], [2.0, 1.0, 0.5, 1.0]);
     }
 
     #[test]

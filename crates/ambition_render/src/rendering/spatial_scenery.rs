@@ -40,6 +40,12 @@ impl SpatialSceneryCard {
         ae::config::world_size_to_bevy(self.room_size, ae::Vec2::new(x, y), z)
     }
 
+    /// What an upright card covers of its plane, its skirt too.
+    pub(super) fn plane_box(&self) -> Rect {
+        let foot = 1.0 + self.spec.skirt / self.spec.size.y.max(1.0);
+        Rect::from_corners(self.render_point(0.0, 0.0).truncate(), self.render_point(1.0, foot).truncate())
+    }
+
     /// The rotation that turns a quad in the XY plane into the card's plane.
     pub fn plane_rotation(&self) -> Quat {
         match self.spec.plane {
@@ -334,10 +340,12 @@ pub(super) fn drawn_pieces(
         let on_card = Rect::new(left, cy0 + v0 * (cy1 - cy0), right, cy0 + v1 * (cy1 - cy0));
         let texel = |point: Vec2| cell.min + (point - trimmed.min) / trimmed.size().max(Vec2::splat(f32::EPSILON)) * cell.size();
         // Sample inside the frame so the filter cannot blend in atlas padding.
-        let texels = Rect::from_corners(
-            texel(shown.min).clamp(first_texel, last_texel),
-            texel(shown.max).clamp(first_texel, last_texel),
-        );
+        // One map for the whole frame: the parts of a card then meet, and its
+        // interior shows each texel at the place where the card has it.
+        let inside = |point: Vec2| {
+            first_texel + (point - trimmed.min) / trimmed.size().max(Vec2::splat(f32::EPSILON)) * (last_texel - first_texel)
+        };
+        let texels = Rect::from_corners(inside(shown.min), inside(shown.max));
         drawn.push(DrawnPiece { on_card, texels, flip_x: card.flip_x, image: image.clone(), page_size });
         // The skirt: from the art's last solid row (`foot`), under a piece
         // at the card's foot, that row stretched down past the card's box.

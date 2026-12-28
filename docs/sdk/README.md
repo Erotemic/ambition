@@ -186,6 +186,12 @@ windowed face still composes and runs:
 PlatformerApp::for_game().mount(MyModule::default()).without_gpu().build()
 ```
 
+A window opens on the title screen: the game's name, Play, Settings and Exit,
+over the backdrop of the first room when it names one. `opens_in_the_room()` on
+the description leaves it out. Insert a `title_screen::TitleLook` to change how it
+looks. Every other face opens in the room, and `start_at_launcher()` asks for the
+title there.
+
 A bare `run()` there panics inside `bevy_winit`, and the message depends on
 which flavour of "no display" you have — neither mentions Ambition:
 

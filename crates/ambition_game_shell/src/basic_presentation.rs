@@ -713,7 +713,7 @@ fn show_launcher_menu(
                     row_height,
                 ),
                 kind,
-                entry.label.clone(),
+                presentation.row_label.clone().unwrap_or_else(|| entry.label.clone()),
                 detail,
                 selected,
                 false,
@@ -756,7 +756,7 @@ fn show_launcher_menu(
 
     // Tab labels name the screen. The verb ("Play") is on the confirm button.
     let tabs = [
-        BevyUiMenuTabSpec::new(BasicLauncherPage::Home, LauncherTab::Home.label()),
+        BevyUiMenuTabSpec::new(BasicLauncherPage::Home, presentation.home_tab.clone()),
         BevyUiMenuTabSpec::new(BasicLauncherPage::Settings, LauncherTab::Settings.label()),
     ];
     // The cursor is on the row that carries its index.

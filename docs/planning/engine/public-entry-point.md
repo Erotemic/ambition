@@ -257,20 +257,18 @@ cutscene cards of each game. `m.world(..)` takes the rooms and doors of an LDtk 
 1. `default_music`, `window` and `profile`. The description gets its serde form with step 9, which is the first to read it from a file.
 2. Hearts in place of the bar come with `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). The two standard slots go then.
 
-### 5. The title and pause of a game that is not Ambition (M; needs `Part`)
+### 5. The title and pause of a game that is not Ambition (M)
 
-Do the first commits of `Part` (`Hud`, `Pause`, `Title`) from [defaults and overrides](defaults-and-overrides.md#2-parts-that-can-be-left-out-or-replaced) first, or in this step.
+**Built 2026-12-28.** `crates/ambition_platformer2d/src/title_screen/` (feature `title_screen`) is the title screen that `ambition_app` had. `TitleLook` is a resource with a default, and `title_look_schema` reads it from a file of a pack; Ambition's row
+names its two scenes. The hold of Ambition's engine card is in its `cover_look`. A host of one game has the game's name as heading, a tab and a row `Play` (`ShellLauncherPresentation::of_one_game`). The scene is the backdrop of the
+start room, else a flat colour. A real window opens on the title (`OpensOn`), and every other face in the room. The pause menu was in the shell already. `fixtures/external_consumer/tests/plays_with_keys.rs` goes from the title into the
+game and back.
 
-1. Move `title_screen.rs` to `crates/ambition_platformer2d/src/title_screen.rs` (features `basic_shell_presentation` + `ambition_render`). `TitleLook` becomes an engine schema `title_look` with `Default` = the numbers of today's
-   `title_look.ron`. Take `engine_card_s` out: it is Ambition's run-in and stays in the app.
-2. One experience in the host: heading = `title`, tab `Play` in place of `Games`, footer `Enter plays`. Several: as now (`ShellLauncherPresentation`).
-3. The backdrop is the theme of the start room, unless `launcher_look` says another. No art or no parallax budget: the window over the theme's flat colour.
-4. `opens_on`: a `Display::Window` face opens on the title; every other face opens in the room, so no test changes. `start_at_launcher()` still asks for the title.
-5. `ambition_app` uses the moved plugin with its own row.
-6. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
+**Left:**
+
+1. [`Part`](defaults-and-overrides.md#2-parts-that-can-be-left-out-or-replaced), so that a game can replace the title, the pause menu or the HUD.
+2. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
    `GoTo(the session's route)` or `QuitToHome`. The new session reads the save, so "again" means "from the last save"; with no save the game starts new. From a guest, `game.quit` leaves the guest's own session and `game.again` is refused. Confidence 60% in `GoTo` for the running route: read `router.rs` first.
-
-**Test** in `fixtures/minimal_game/tests/boots.rs`: with `start_at_launcher()` the app opens on the title, confirm starts the room, pause then quit returns to the title. One more: a module that replaces `Part::Title` draws, and the basic one does not.
 
 ### 6. Neutral art (M; needs 1)
 

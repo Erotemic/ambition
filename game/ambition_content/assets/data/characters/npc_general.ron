@@ -8,7 +8,7 @@
             manifest: "sprites/full/earl_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            height_cm: Some(160.0),
+            height_cm: Some(99.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

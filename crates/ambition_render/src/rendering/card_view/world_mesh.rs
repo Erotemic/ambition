@@ -421,7 +421,7 @@ fn realize_color_meshes(
     settings: Option<Res<CardViewSettings>>,
     views: Query<(), With<ambition_sim_view::LocalView>>,
     rooms: LiveRooms,
-    depths: Res<CardRootDepths>,
+    (depths, areas): (Res<CardRootDepths>, Option<Res<super::painted_area::PaintedAreas>>),
     backdrops: Query<(&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance, &crate::rendering::parallax::PresentedRoomParallax)>,
 ) {
     if !super::wants_card_outputs(settings.as_deref(), !views.is_empty()) {
@@ -442,7 +442,13 @@ fn realize_color_meshes(
             continue;
         };
         let id = draw.material.id();
+        // A solid skin of the terrain paints at its physical depth, so the
+        // opaque pass can draw it: it hides the scene behind the ground from
+        // the GPU.
+        let solid = terrain && color.color.alpha() >= 1.0
+            && color.texture.as_ref().is_some_and(|skin| areas.as_ref().is_some_and(|areas| areas.is_solid_dressing(skin)));
         let alpha_mode = match color.alpha_mode {
+            _ if solid => AlphaMode::Opaque,
             AlphaMode2d::Opaque => AlphaMode::Opaque,
             AlphaMode2d::Mask(cutoff) => AlphaMode::Mask(cutoff),
             AlphaMode2d::Blend => AlphaMode::Blend,

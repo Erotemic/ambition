@@ -26,7 +26,7 @@ use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, Rea
 /// to write depth: behind every band the card view paints out of physical
 /// order (the bodies, the terrain, a vessel's far layer, the backdrop props),
 /// so it hides only what physically stands behind it.
-const CORE_BEHIND: f32 = super::BACKDROP_DEPTH - 5.0;
+pub(super) const CORE_BEHIND: f32 = super::BACKDROP_DEPTH - 5.0;
 
 /// How far behind its card an opaque interior stands. At the card's own depth
 /// its depth would fight, pixel by pixel, the card and every coplanar card

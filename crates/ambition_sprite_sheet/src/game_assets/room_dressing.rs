@@ -294,6 +294,11 @@ impl RoomDressingSet {
         self.handles.get(&(theme, part))
     }
 
+    /// Whether `image` is a part of a resident dressing.
+    pub fn holds(&self, image: bevy::asset::AssetId<Image>) -> bool {
+        self.handles.values().any(|part| part.id() == image)
+    }
+
     /// True when `theme`'s dressing was asked for: what [`Self::get`] says for it
     /// now is the answer, and not "not yet".
     pub fn attempted(&self, theme: ParallaxTheme) -> bool {

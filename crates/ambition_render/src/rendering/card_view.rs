@@ -598,7 +598,7 @@ impl Plugin for CardViewPlugin {
                 .before(bevy::camera::CameraUpdateSystems),
         );
         app.add_systems(Last, prune_card_cache.in_set(CardOutputs));
-        app.add_systems(Last, painted_area::measure_backdrops.run_if(resource_exists::<Assets<Image>>));
+        app.add_systems(Last, painted_area::measure_pictures.run_if(resource_exists::<Assets<Image>>));
         app.add_systems(
             PostUpdate,
             labels::prepare_label_layout
@@ -805,6 +805,8 @@ pub struct CardMeshes {
     subdivided: HashMap<QuadKey, Vec<(SpriteImageMode, RecentAsset<Mesh>)>>,
     /// By the picture and the exposure (`skin.rs`).
     materials: HashMap<(AssetId<Image>, u8), RecentAsset<FlatCardMaterial>>,
+    /// The same, for the solid parts of a picture.
+    solid_materials: HashMap<(AssetId<Image>, u8), RecentAsset<FlatCardMaterial>>,
     /// By the art, the mask, the exposure, and the bits of the paint and the
     /// place of the mask.
     painted_materials: HashMap<(AssetId<Image>, AssetId<Image>, u8, [u32; 13]), RecentAsset<FlatCardMaterial>>,
@@ -823,6 +825,7 @@ fn prune_card_cache(mut cache: ResMut<CardMeshes>) {
     cache.frames = 0;
     cache.meshes.retain(|_, asset| asset.retain());
     cache.painted_materials.retain(|_, asset| asset.retain());
+    cache.solid_materials.retain(|_, asset| asset.retain());
     cache.subdivided.retain(|_, variants| {
         variants.retain_mut(|(_, asset)| asset.retain());
         !variants.is_empty()

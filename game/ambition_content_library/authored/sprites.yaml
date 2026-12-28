@@ -134,6 +134,7 @@ tween_rows:
   ninja_shadow_duelist_eye_band: [idle, walk, run, fall, dash, fight_idle, fight_walk, front]
   ninja_shadow_oni_leader: [idle, walk, dash, fight_idle, fight_walk, front, smash_charge, tumble, prone_face_up, prone_face_down, prone, teeter, turnaround]
   ninja_shadow_oni_leader_business: [idle, walk, dash, fight_idle, fight_walk, front, smash_charge, tumble, prone_face_up, prone_face_down, prone, teeter, turnaround]
+  ninja_shadow_oni_leader_conference: [idle, walk, dash, fight_idle, fight_walk, front, smash_charge, tumble, prone_face_up, prone_face_down, prone, teeter, turnaround]
   olivia: [idle, walk, interact, fight_idle, fight_walk, front]
   ostrich: [idle, walk, run, jump, fall, slash, taunt]
   ostrich_hen: [idle, walk, run, jump, fall, slash, taunt]

@@ -5,7 +5,8 @@ use ambition_sim_view::PresentedForView;
 use bevy::{camera::visibility::RenderLayers, prelude::*};
 
 use super::{
-    painted_area::PaintedAreas,
+    spatial_scenery::CORE_BEHIND,
+    painted_area::{PaintedAreas, Part},
     card_camera_transform, orbit::CardViewOrbit, CardMeshes, CardPaintDepth, CardProjection, CardScope,
     physical_paint, CardSkinMut, CardViewMode, CardViewSettings, FlatCardMaterial, TextureQuad, PLAY_PLANE_Z,
 };
@@ -23,6 +24,30 @@ use crate::rendering::{
 
 #[derive(Component)]
 pub struct SpatialBackdrop;
+
+/// The cards of one panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(super) enum Layer {
+    /// What blends with the scene behind it.
+    Blended,
+    /// What hides it.
+    Solid,
+}
+
+/// How far the solid part of a panel stands behind the panel. In one plane the
+/// depths of the two, and of other panels there, would differ by rounding.
+const SOLID_SET_BACK: f32 = 0.5;
+
+/// Whether a solid part at `depth` hides only what is painted before it. In
+/// one plane the order of the layers paints, not the depth: there only the
+/// backmost panel can have a solid part. `others` are the panels of the same
+/// picture, by depth and order.
+fn solid_hides_only_what_is_behind(depth: f32, order: f32, others: impl IntoIterator<Item = (f32, f32)>) -> bool {
+    others.into_iter().all(|(at, other)| {
+        let coplanar = (at - depth).abs() <= 2.0 * SOLID_SET_BACK;
+        !coplanar || other > order
+    })
+}
 
 /// How one card output sees the play plane: the 2D composition that it
 /// shows, and the line of sight that carries that composition to the depth
@@ -86,6 +111,19 @@ impl Lens {
         }
     }
 
+    /// The rectangle at `to` that this lens sees at the place of `quad` at `from`.
+    fn slide(&self, quad: Rect, from: f32, to: f32) -> Rect {
+        let at = |point: Vec2| {
+            if self.perspective {
+                let foot = self.eye.truncate();
+                foot + (point - foot) * ((self.eye.z - to) / (self.eye.z - from))
+            } else {
+                point + self.back.truncate() * ((to - from) / self.back.z)
+            }
+        };
+        Rect::from_corners(at(quad.min), at(quad.max))
+    }
+
     /// The card rectangle of the 2D panel `panel` at `z`.
     fn place(&self, panel: Rect, z: f32) -> Option<Rect> {
         let magnification = self.magnification(z)?;
@@ -140,7 +178,7 @@ pub(super) fn realize(
     mut cards: Query<(&mut Mesh3d, CardSkinMut, &mut Transform,
         &mut GlobalTransform, &mut CardScope, &mut CardPaintDepth, &mut Visibility),
         (With<SpatialBackdrop>, Without<Camera2d>)>,
-    mut by_source: Local<RetainedEntities<Entity>>,
+    mut by_source: Local<RetainedEntities<(Entity, Layer)>>,
     mut drawn_by: Local<Vec<Output>>,
     #[cfg(feature = "portal_render")] rigs: Query<&ambition_portal2d_presentation::PortalViewRig>,
     #[cfg(feature = "portal_render")] (captures, parallax_carry): (
@@ -148,7 +186,7 @@ pub(super) fn realize(
         Option<Res<ambition_portal2d_presentation::PortalParallaxCarry>>,
     ),
 ) {
-    by_source.reconcile(&mut commands, |source| panels.contains(*source));
+    by_source.reconcile(&mut commands, |(source, _)| panels.contains(*source));
     drawn_by.clear();
     for output in outputs.coverage() {
         let Some(footprint) = output.cards else { continue };
@@ -202,6 +240,9 @@ pub(super) fn realize(
         { let _ = (lens, output); Vec2::ZERO }
     };
     let elapsed_s = time.map_or(0.0, |time| time.elapsed_secs());
+    let depth_of = |layer: &ParallaxLayerVisual, layout: Option<&SceneryLayout>| {
+        layout.map_or_else(|| SceneryLayout::depth_from(layer.factor.x, layer.z), |layout| layout.depth()) * settings.scenery_depth
+    };
     for (source, panel, layer, place, visibility, key, stamp, tiled, wrap, capture, layout) in &panels {
         let output = if let Some(_capture) = capture {
             #[cfg(feature = "portal_render")]
@@ -226,7 +267,7 @@ pub(super) fn realize(
         let made = output.zip(image_size).filter(|_| !areas.is_blank(&panel.image)).and_then(|((output, lens), image_size)| {
             if let Some(layout) = layout {
                 let layout = if seen_through_a_portal(layer) { *layout } else { layout.moved(carried(&lens, output)) };
-                let depth = layout.depth() * settings.scenery_depth;
+                let depth = depth_of(layer, Some(&layout));
                 let z = PLAY_PLANE_Z - depth;
                 let sample = if let Some(eye) = output.compensated_eye {
                     layout.project(eye, output.bounds_at_depth(PLAY_PLANE_Z)?, depth, wrap, elapsed_s)?
@@ -234,55 +275,86 @@ pub(super) fn realize(
                     let seen = output.bounds_at_depth(z);
                     layout.covering(layout.sample(seen, wrap, elapsed_s)?, seen, wrap)
                 };
-                return Some((sample.rect, sample.texels, z, image_size));
+                return Some((sample.rect, sample.texels, z, image_size, lens));
             }
             let size = panel.size?;
-            let z = PLAY_PLANE_Z - SceneryLayout::depth_from(layer.factor.x, layer.z) * settings.scenery_depth;
+            let z = PLAY_PLANE_Z - depth_of(layer, None);
             let quad = lens.place(Rect::from_center_size(place.translation.truncate(), size), z)?;
             let about = lens.carry(lens.from, z);
             let covered = output.bounds_at_depth(z)
                 .map_or(quad, |seen| cover(quad, seen, about, wrap.is_some()));
             let texels = panel.rect.filter(|_| tiled.is_some()).map(|texels| texels_over(covered, quad, texels));
-            Some((covered, texels, z, image_size))
+            Some((covered, texels, z, image_size, lens))
         });
-        let Some((quad, texels, z, image_size)) = made else {
-            if let Some((.., mut visible)) = by_source.get(&source).and_then(|card| cards.get_mut(*card).ok()) {
-                visible.set_if_neq(Visibility::Hidden);
+        let mut drawn = [None, None];
+        if let Some((quad, texels, z, image_size, lens)) = made {
+            // A texel region slides over the card, and its clear and solid
+            // parts with it.
+            let whole = texels.is_some();
+            let solid = panel.color.alpha() >= 1.0
+                && if whole { areas.is_solid(&panel.image) } else { areas.has_solid(&panel.image) }
+                && z < CORE_BEHIND
+                && solid_hides_only_what_is_behind(depth_of(layer, layout), layer.z, panels.iter()
+                    .filter(|other| other.0 != source && *other.4 != Visibility::Hidden)
+                    .filter(|other| (other.5, other.6, other.9) == (key, stamp, capture))
+                    .map(|other| (depth_of(other.2, other.10), other.2.z)));
+            let parts = match (solid, solid && areas.is_solid(&panel.image)) {
+                (false, _) => [Some(Part::Painted), None],
+                (true, false) => [Some(Part::Edge), Some(Part::Solid)],
+                (true, true) => [None, Some(Part::Solid)],
+            };
+            let mut shown = panel.clone();
+            shown.rect = texels;
+            drawn = parts.map(|part| part.map(|part| {
+                let trimmed = (!whole).then(|| areas.mesh(&panel.image, part, panel.flip_x, &mut meshes)).flatten();
+                let mesh = trimmed.unwrap_or_else(|| cache.quad(TextureQuad {
+                    rect: Rect::from_corners(Vec2::ZERO, Vec2::ONE), page: Vec2::ONE,
+                    size: Vec2::ONE, anchor: Vec2::ZERO, flip: [panel.flip_x, false],
+                }, &mut meshes));
+                let skin = cache.parallax_skin(source, &shown, image_size, part == Part::Solid, &mut materials);
+                if part == Part::Solid {
+                    let behind = z - SOLID_SET_BACK;
+                    (mesh, skin, lens.slide(quad, z, behind), behind)
+                } else {
+                    (mesh, skin, quad, z)
+                }
+            }));
+        }
+        for (part, drawn) in [Layer::Blended, Layer::Solid].into_iter().zip(drawn) {
+            let old = by_source.get(&(source, part)).copied();
+            let Some((mesh, skin, quad, z)) = drawn else {
+                if let Some((.., mut visible)) = old.and_then(|card| cards.get_mut(card).ok()) {
+                    visible.set_if_neq(Visibility::Hidden);
+                }
+                continue;
+            };
+            let card_place = Transform::from_translation(quad.center().extend(z)).with_scale(quad.size().extend(1.0));
+            let scope = CardScope::Backdrop(source);
+            // The card paints at the physical depth it is placed at, so it keeps
+            // its place in the shared order of cards; the layer classification
+            // only breaks ties between panels at one depth.
+            let paint = physical_paint(z, layer.z);
+            if let Some((mut old_mesh, mut old_skin, mut transform, mut global, mut old_scope, mut old_paint, mut visible)) =
+                old.and_then(|card| cards.get_mut(card).ok())
+            {
+                old_mesh.set_if_neq(Mesh3d(mesh));
+                old_skin.show(skin);
+                transform.set_if_neq(card_place);
+                global.set_if_neq(GlobalTransform::from(card_place));
+                old_scope.set_if_neq(scope);
+                old_paint.set_if_neq(paint);
+                visible.set_if_neq(Visibility::Inherited);
+            } else {
+                let card = commands.spawn((
+                    SpatialBackdrop, scope, Mesh3d(mesh), skin, card_place,
+                    GlobalTransform::from(card_place), paint, Visibility::Inherited,
+                    RenderLayers::none(), Name::new(match part {
+                        Layer::Blended => "Spatial backdrop card",
+                        Layer::Solid => "Solid backdrop card",
+                    }),
+                )).id();
+                by_source.insert((source, part), card);
             }
-            continue;
-        };
-        let mut drawn = panel.clone();
-        drawn.rect = texels;
-        // A texel region slides over the card, and its clear part with it.
-        let trimmed = texels.is_none().then(|| areas.mesh(&panel.image, panel.flip_x, &mut meshes)).flatten();
-        let mesh = trimmed.unwrap_or_else(|| cache.quad(TextureQuad {
-            rect: Rect::from_corners(Vec2::ZERO, Vec2::ONE), page: Vec2::ONE,
-            size: Vec2::ONE, anchor: Vec2::ZERO, flip: [panel.flip_x, false],
-        }, &mut meshes));
-        let skin = cache.parallax_skin(source, &drawn, image_size, &mut materials);
-        let card_place = Transform::from_translation(quad.center().extend(z)).with_scale(quad.size().extend(1.0));
-        let scope = CardScope::Backdrop(source);
-        // The card paints at the physical depth it is placed at, so it keeps
-        // its place in the shared order of cards; the layer classification
-        // only breaks ties between panels at one depth.
-        let paint = physical_paint(z, layer.z);
-        if let Some((mut old_mesh, mut old_skin, mut transform, mut global, mut old_scope, mut old_paint, mut visible)) =
-            by_source.get(&source).and_then(|card| cards.get_mut(*card).ok())
-        {
-            old_mesh.set_if_neq(Mesh3d(mesh));
-            old_skin.show(skin);
-            transform.set_if_neq(card_place);
-            global.set_if_neq(GlobalTransform::from(card_place));
-            old_scope.set_if_neq(scope);
-            old_paint.set_if_neq(paint);
-            visible.set_if_neq(Visibility::Inherited);
-        } else {
-            let card = commands.spawn((
-                SpatialBackdrop, scope, Mesh3d(mesh), skin, card_place,
-                GlobalTransform::from(card_place), paint, Visibility::Inherited,
-                RenderLayers::none(), Name::new("Spatial backdrop card"),
-            )).id();
-            by_source.insert(source, card);
         }
     }
 }
@@ -306,6 +378,29 @@ mod tests {
         } else {
             point - lens.back.truncate() * ((z - PLAY_PLANE_Z) / lens.back.z)
         }
+    }
+
+    #[test]
+    fn a_solid_part_is_seen_at_the_place_of_its_panel() {
+        let quad = Rect::from_center_size(Vec2::new(260.0, 70.0), Vec2::splat(1500.0));
+        for lens in [side_on(false), side_on(true), Lens { back: Vec3::new(0.3, 0.15, 1.0).normalize(), ..side_on(false) }] {
+            let behind = lens.slide(quad, -600.0, -640.0);
+            for (near, far) in [(quad.min, behind.min), (quad.max, behind.max)] {
+                let (near, far) = (seen_on_play_plane(&lens, near, -600.0), seen_on_play_plane(&lens, far, -640.0));
+                assert!(near.abs_diff_eq(far, 0.01), "{lens:?}: {near} != {far}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_the_backmost_panel_of_a_plane_has_a_solid_part() {
+        let panels = [(16000.0, -20.0), (16000.0, -19.0), (600.0, -18.0)];
+        let solid = |index: usize| {
+            let (depth, order) = panels[index];
+            let others = panels.iter().copied().enumerate().filter(|(other, _)| *other != index).map(|(_, panel)| panel);
+            solid_hides_only_what_is_behind(depth, order, others)
+        };
+        assert_eq!([solid(0), solid(1), solid(2)], [true, false, true]);
     }
 
     #[test]

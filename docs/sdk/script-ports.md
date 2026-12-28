@@ -448,6 +448,22 @@ Offered in: `technique_execution`.
 | `released` | bool | The technique's control slot was released this tick. |
 | `user` | { pressed: bool, driven: bool, position: [x, y], size: [x, y], facing: number, frame_side: [x, y], frame_down: [x, y], aim_local: [x, y], mana: number or (), names_spawns: bool, cooldown_ready: bool, swept: bool, on_rope: bool } | The body that uses the technique, at this tick's read cut. |
 
+## `move_effect`
+
+Port `ambition.combat.move_effect@1`, trigger: read as `this.trigger`.
+
+Offered in: `technique_execution`.
+
+| field | value | meaning |
+|---|---|---|
+| `position` | [x, y] | The body's centre. |
+| `velocity` | [x, y] |  |
+| `size` | [x, y] | The body's full width and height. |
+| `facing` | number | `1.0` or `-1.0`. |
+| `driven` | bool | A player steers the body. |
+| `move_id` | text | The move that asked; empty when no move did. |
+| `params` | table of text to one of: a number \| text \| a bool | What the move states, with the names that it uses and the first values of what it leaves out. |
+
 ## `wielded_use`
 
 Port `ambition.items.wielded_use@5`, trigger: read as `this.trigger`.

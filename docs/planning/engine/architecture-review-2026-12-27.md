@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R4: an enemy presses buttons and sees |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R5: [`ui_theme`](declared-panels-and-looks.md#a-ui_theme), then `hud` |
 | **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
@@ -168,7 +168,6 @@ game rules and screens. Ten ordinary jobs, today:
 | A door that opens with three switches | Data; easier than in Godot | |
 | A double-jump pickup | Data | |
 | A save flag that changes a room | Data; an open room does not change | |
-| An enemy that dives at you | Rhai; it cannot use its own moves | R4 |
 | A coin counter on the HUD | Coins only; another counter needs Rust | R5 |
 | A new grappling hook | No ray for a script | R3 |
 | A shop | As dialogue only; a screen needs Rust | R8 |
@@ -183,14 +182,6 @@ engine ports have no name there. [A move calls a script](../../sdk/script-moves.
 
 **Plan:** [what a script can call](script-ports.md). It has a verdict for each of the 56: 12 get their own name, 33 join another port, 6 wait and 5 stay native.
 **Done when** the next stage special needs no Rust file: `strike` (step 4) is what it lacks. **Size** L.
-
-### R4 — an enemy script can press buttons and see walls
-
-**Now (93%).** `ActorThink` (`crates/ambition_combat_port/src/think.rs`) gives place, speed, size, ground, health and target. The script answers with
-`velocity` and `fire`. It cannot jump, start a move or sense a wall, although its character has a full move set as data.
-
-**Plan:** [an enemy presses buttons and sees](script-ports.md#3-an-enemy-presses-buttons-and-sees-r4-size-m).
-**Done when** the patrol enemy of that page works as written, and a replay agrees. **Size** M.
 
 ### R5 — HUD values from data and scripts
 
@@ -312,7 +303,7 @@ A closed list is not wrong. Open one only where a game needs a new member.
 | Buttons (12) | **Open** by `input_actions`: R11 |
 | Animation rows (about 70) | **Open** for a clip that a move or a script names; keep the fixed names for the states that the engine selects: [clips by name](defaults-and-overrides.md#3-clips-by-name) |
 | Ability grants (32) | Leave. They are verbs of the movement kernel. A new verb is a technique (R3) |
-| Brain templates (11) | Leave. A script brain is the road (R4) |
+| Brain templates (11) | Leave. [A script brain](../../sdk/script-enemies.md) is the road |
 | Block kinds (8, about 280 uses) | Leave. Give a surface new data (a belt's speed, a sound, damage), not a new kind |
 | Particle kinds (8), engine sounds (12) | Leave. `particle_looks` and the `id` of a sound are open |
 

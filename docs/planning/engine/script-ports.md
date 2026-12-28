@@ -1,6 +1,6 @@
 # What a script can call
 
-**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), and a refusal says where a port is offered. Step 2 is built: [a move calls a script](../../sdk/script-moves.md).
+**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), and a refusal says where a port is offered. Step 2 is built: [a move calls a script](../../sdk/script-moves.md). Step 3 is built: [an enemy presses buttons and sees](../../sdk/script-enemies.md). `Toward` is in `place.rs`.
 The [reference](../../sdk/script-ports.md) lists the phases of each port.
 The other steps are a design, read from the code at `f6d2c40065`; the example scripts were not parsed.
 **Asked by:** Jon, 2026-12-27.
@@ -120,10 +120,10 @@ Phases: **TE** `technique_execution`, **WU** `wielded_use`, **ME** `module_entit
 | `body` | observation | `id, position, velocity, size, facing, down, on_ground, tumbling, in_play, driven, pressed: ["jump"], move: #{id, occurrence, aim}` or `()`, `points: [#{name, at}]`, `room: [w, h]`; or `()` | All | | 7 ports |
 | `foes` | observation | list of `#{id, position, velocity, size, driven}`, nearest first, then by `id` | TE WU ME BC AT | | 2 ports |
 | `ride` | observation | `rides: "no" \| "waits" \| "aboard", mount_alive, ridden, saddle_waits` | TE AT | | 2 ports |
-| `surroundings` | observation | `right, left: #{wall, gap: #{distance, width, rise}}`, `floor, ceiling` | AT TE BC | | new |
+| `surroundings` | observation | `right, left: #{wall, gap: #{distance, width, rise}}`, `floor, ceiling` | AT TE BC | | built |
 | `rays` | observation | by the name in the entry's `rays:` list: `#{what: "wall" \| "body" \| "item", at, distance, normal, toward, id}` or `()` | WU TE AT BC | | `AimCast` |
 | `owned_entities` | observation | list of `#{kind, handle, position, age}` | TE WU | | same |
-| `intent` | request | `stick: [x, y], press, hold, release: [verbs], aim: Toward, face, move: "id", reply` | AT | `started`, or refused: `unknown_move`, `held`, `locked`, `busy` | new |
+| `intent` | request | `stick: [x, y], press, hold, release: [verbs], aim: Toward, face, start_move: "id", reply` | AT | `started`, or refused: `unknown_move`, `held`, `locked`, `busy`, `driven` | built |
 | `strike` | request | `at = (), shape, damage, knockback = 1.0, launch = (), seconds = 0.0, slot, generation = 0, sound, shown_by_body = false` | TE WU BC AT CO | the trigger `struck` | 5 ports |
 | `afflict` | request | `on: Who` or `#{shape, at, side: "foes" \| "others"}`, `effect: "sleep" \| "stun" \| "freeze" \| #{slow: 0.4}`, `seconds` | TE WU BC AT CO | | 2 ports |
 | `hold_body` | request | `act: #{seize: #{at, size, seconds, hold_at}} \| #{carry: #{hold_at}} \| #{pummel: #{damage}} \| #{fling: #{damage, knockback, launch}} \| "release"`, `reply` | BC TE AT | `seized` (names the body), `missed`, `flung`, `released`; refused `holds_nobody` | `BodyHold` |
@@ -194,12 +194,14 @@ fn think() {
     s.wait = max(0.0, s.wait - this.dt);
     if me.target != () {
         let to = [me.target[0] - me.position[0], me.target[1] - me.position[1]];
-        s.way = if to[0] < 0.0 { -1.0 } else { 1.0 };
-        let attack = to[0] * s.way < global::NEAR;
-        let shoot = !attack && s.wait <= 0.0 && to[0] * s.way < global::FAR;
+        let way = if to[0] < 0.0 { -1.0 } else { 1.0 };
+        let away = to[0] * way;
+        if away < global::FAR { s.way = way; }
+        let attack = away < global::NEAR;
+        let shoot = !attack && s.wait <= 0.0 && away < global::FAR;
         if attack || shoot {
             this.requests.push(request("intent", #{ face: s.way, press: if attack { ["attack"] } else { [] } }));
-            if shoot { this.requests.push(request("fire", #{ toward: to })); s.wait = 1.6; }
+            if shoot { this.requests.push(request("fire", #{ direction: to })); s.wait = 1.6; }
             this.state.guard = s;
             return;
         }
@@ -316,22 +318,6 @@ fn came() { if this.trigger.terminal { this.state.lift.moves = false; } }
 Each step is one commit, or more where it says so. It moves every caller (Rhai, linked Rust modules, tests), deletes the old port, and makes the reference again. The ports' `KEY` version goes up when the value
 changes, so a stale `.wasm` is refused by name. The first of them are each useful alone.
 
-### 3. An enemy presses buttons and sees (R4). Size M
-
-- New `crates/ambition_combat_port/src/intent.rs` and `crates/ambition_combat/src/extension/intent.rs`. `lower_intents` writes `ActorControl` for the scope and refuses a body with `DrivingParticipant`. Install it **before** `fire`, so both in one tick work.
-- `stick` is `LocalAxes`: x is the body's own right (world right in normal gravity), y toward its feet; clamp to length 1. A left-out `stick` is zero: `intent` states the whole of this tick, so a native brain under it does not walk. `face` sets `facing`.
-- Verbs are the words of `BodyVerb` in snake case, with `attack` for `Melee`: new `BodyVerb::named(&str)`; an unknown word is refused at the script's line. `press`, `hold` and `release` set the three edges; clear the others. No state is kept, so nothing can leak. A press alone gives a full jump; `hold` is needed for a rise that depends on the hold.
-- **`move: "id"`** cannot go in `ActorControlFrame`, which is `Copy`. New component `OrderedMove { id, reply: Option<ActionReply> }`, put on by `lower_intents` and always gone in the same tick, so it is not rollback state.
-  `trigger_moveset_moves` gets it as a candidate and as the **first** arm of the choice (`moveset.0.move_by_id`, `ProposedVerb::Unbuffered`, no cancel names), so stun, lag, cost and cooldown refuse it as they refuse a press. That system is at Bevy's
-  parameter limit: put the query in the tuple `(combats, enters_at_strike, collision, in_rooms)`. New `settle_ordered_moves` right after it takes the component off and answers: `started`; else `held` (`ControlHolds`), `busy` (a move plays), `locked`.
-  An order does not cancel a playing move; `press` does, by the move's own windows.
-- **`surroundings`**, new `crates/ambition_combat/src/extension/surroundings.rs`, a context observation. Take `with_room_in_world(world, room, ..)` and `raycast_surfaces`. Reach 400. `wall`: from the side of the box, at knee and head height, no one-way.
-  `gap`: rays down each 16 units from the side of the box, from 40 above the feet to 72 below, one-way included; `distance` to the first with no floor, `width` to the next with one or `()`, `rise` is how much higher that floor is. Only for a body on ground.
-  `right` and `left` and not "ahead": a body that skids still faces the old way, and a script would turn for ever. Use the body's `ResolvedMotionFrame`. It is computed only for an entry that reads it.
-
-**Test:** beside `a_custom_brain_module_fires_through_the_gate.rs` (same harness, `modules` in `app_it.rs`): example 2 in a room with a gap and a wall: it crosses, turns, hits near, shoots far; the second case runs it with
-`with_sync_test_rollback_settings`. A held body does nothing. **Done when** example 2 works as written.
-
 ### 4. The types, and one `strike`. Size L, three commits
 
 1. `place.rs` with its types and resolver; `Place`, `Spot`, `LaunchDirection` go. Behaviour is the same.
@@ -430,4 +416,4 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 - The order of drawing for `body_path` (behind a pipe): the art of an enclosure covers it now.
 - Rays through portals, and `strike` in `hit_reaction`: when a game asks.
 
-**Order:** 3 is first. 4 before 5 and 6. 7 and 8 need no other step. 9 last. **Confidence:** the decisions 90%; the size of step 4 and step 6 70%.
+**Order:** 4 before 5 and 6. 7 and 8 need no other step. 9 last. **Confidence:** the decisions 90%; the size of step 4 and step 6 70%.

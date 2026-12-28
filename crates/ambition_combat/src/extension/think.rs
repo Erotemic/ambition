@@ -39,6 +39,8 @@ pub fn install_for_actor_think(app: &mut App) {
         "ambition_combat",
         queue_sighted_actor_thinks.run_if(ambition_extension_host::trigger_is_bound::<ActorSightedThinkPort>),
     );
+    super::intent::install_for_actor_think(app);
+    super::surroundings::install(app);
     app.install_extension_submitted_request::<ActorFirePort, _>(ACTOR_THINK, "ambition_combat", lower_actor_fires);
     super::status::install_for_actor_think(app);
 }

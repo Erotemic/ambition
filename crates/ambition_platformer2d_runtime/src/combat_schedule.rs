@@ -154,6 +154,11 @@ pub fn install_module_technique(
 /// a `BTreeMap` of offers is the cheap way to say "this value, as an argument"
 /// rather than threading a borrow through an exclusive-world call.
 fn close_preparation_barrier_with_installed_techniques(world: &mut bevy::ecs::world::World) {
+    // The modules answer techniques too, so they are admitted first. A runner
+    // did it in `finish`; an app that is driven by hand did not.
+    if world.contains_resource::<ambition_extension_host::ExtensionOutbox>() {
+        ambition_extension_host::admit_world(world);
+    }
     let Some(support) = ambition_combat::technique::technique_support(world) else {
         // Nothing installed anything: `ambition_characters`' own backstop folds
         // the cast unchecked, which is the right answer when there is no
@@ -304,6 +309,7 @@ impl Plugin for CombatSchedulePlugin {
                     // one seam that can accept — and therefore spend — one.
                     ambition_combat::moveset::buffer_combat_action_presses,
                     ambition_combat::moveset::trigger_moveset_moves,
+                    ambition_combat::extension::intent::settle_ordered_moves,
                 )
                     .chain()
                     .in_set(GameplayGated),

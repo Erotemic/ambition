@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** item 8 (toothbrush session, sub-agent, 2026-12-28): an enemy that presses buttons and sees, then the rest of lane B. Item 6 and a listen to the rain need people.
+**In hand:** item 8 (toothbrush session, sub-agent, 2026-12-28): `ui_theme`, `hud` and `panels`, then the rest of lane B. Item 6 and a listen to the rain need people.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -31,8 +31,7 @@ with the 2.5D view; another build offers no instrument.
 
 8. **[The architecture review](../engine/architecture-review-2026-12-27.md#lane-b-scripts), lane B: what scripts cannot do.** (Jon, 2026-12-27.)
    It is here because this queue has room. Each item has a plan with its steps, so follow the plan. Take these first, in order:
-   1. [An enemy presses buttons and sees](../engine/script-ports.md#3-an-enemy-presses-buttons-and-sees-r4-size-m).
-   2. [`ui_theme`, `hud`, then `panels`](../engine/declared-panels-and-looks.md): a shop with no Rust.
+   1. [`ui_theme`, `hud`, then `panels`](../engine/declared-panels-and-looks.md): a shop with no Rust.
 
    The rest of the three plans follows in their own order.
 

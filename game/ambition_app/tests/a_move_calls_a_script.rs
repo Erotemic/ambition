@@ -30,6 +30,7 @@ fn shock() {
     seen.look = p.look;
     seen.by = this.trigger.move_id;
     seen.driven = this.trigger.driven;
+    this.state.seen = seen;
 }
 "#;
 
@@ -70,7 +71,14 @@ fn project(name: &str) -> PathBuf {
     );
     edit("characters.ron", "Some([RunJump, Interact])", "Some([RunJump, Interact, Attack])");
     // The example's own technique needs the example's own script.
-    edit("characters.ron", "gate: Technique(\"pulse_forge\"),", "");
+    edit(
+        "characters.ron",
+        r#"techniques: [(
+                id: ("pulse_forge"), slot: Projectile,
+                display_name: Some("Pulse Forge"), gate: Technique("pulse_forge"),
+            )],"#,
+        "",
+    );
     std::fs::write(dir.join("content/moves.ron"), MOVES).unwrap();
     std::fs::write(dir.join("content/script_tables.ron"), TABLES).unwrap();
     std::fs::write(dir.join("modules/shock.rhai"), SCRIPT).unwrap();

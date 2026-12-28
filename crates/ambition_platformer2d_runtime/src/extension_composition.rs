@@ -415,6 +415,8 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::LaunchToucherPort>("launch_toucher")
         .add::<ambition_combat_port::ActorThinkPort>("actor_think")
         .add::<ambition_combat_port::ActorSightedThinkPort>("actor_think_sighted")
+        .add::<ambition_combat_port::IntentPort>("intent")
+        .add::<ambition_combat_port::SurroundingsPort>("surroundings")
         .add::<ambition_combat_port::ActorFirePort>("fire")
         .add::<ambition_combat_port::SetVelocityPort>("velocity")
         .add::<ambition_combat_port::HangOnRopePort>("hang_on_rope")

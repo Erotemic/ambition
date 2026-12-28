@@ -1,6 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** item 11 (toothbrush session, 2026-12-28): step 6 of the public entry point (neutral art). The session takes nothing after them: the usage is held low for a time.
+**In hand:** nothing. The toothbrush session paused on 2026-12-28.
 
 **Order.** The numbers of the items are only names.
 
@@ -211,6 +211,10 @@ and 2.8.
 
 ## Requests
 
+- **Three more findings of 2026-12-28.** `engine_policies` fails with four findings (`ambition_entity_catalog`, `furniture.rs`,
+  `trains.rs`). `the_generic_presentation_face_places_world_labels` of Mary-O fails (needs `--features visible`). Seven moving
+  platforms in Ambition's maps have no picture of their own: six draw the shared one now, and one that is higher than wide is a block.
+- **Look at the basic HUD over a white cloud** of the starter art. Its dark plate was seen only on a dark background.
 - **Two red tests of 2026-12-28.** `the_prop_sheets_are_the_packs_rows`: the art of the locomotives is not published.
   `art_inspection_reports_missing_music_without_hiding_characters`: the track `gram_reaper_boss` is missing. Nobody has looked into it.
 - **The ponytail throw of the Projectile Polygon has no art.** It draws as a plain orange bolt.

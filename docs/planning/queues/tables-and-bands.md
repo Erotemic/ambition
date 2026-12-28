@@ -4,6 +4,9 @@
 
 **Order:** 8 (`panels`, `ui_theme`, `looks`). Items 6 and 7 need people.
 
+`panels` is started on the branch `wip/panels` of GitHub (2026-12-28). Its three shop tests pass. Rows that a script gives, and
+the drawing, are not tested. Next: merge main into it, run `a_panel_in_the_world`, and look at a panel.
+
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
 **Works in:** `game/ambition_tables` (what the simulation decides),

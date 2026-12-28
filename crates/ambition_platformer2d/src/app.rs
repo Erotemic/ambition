@@ -2120,6 +2120,19 @@ pub fn finish_stepped_app(app: &mut App) {
     }
 }
 
+/// The threads of a drawn game: Bevy's defaults, with one compute thread.
+///
+/// The compute pool shares the parallel loops of a frame. With one thread they
+/// run where they are called. The loops of a 2D frame are short: to wake a
+/// thread for a part of one costs more than the part. Work that is long enough
+/// to share, or that no frame waits for, goes to the `AsyncComputeTaskPool`.
+pub fn task_pools() -> bevy::app::TaskPoolOptions {
+    let mut options = bevy::app::TaskPoolOptions::default();
+    options.compute.min_threads = 1;
+    options.compute.max_threads = 1;
+    options
+}
+
 /// Bevy's `DefaultPlugins` less what no game here uses. Every windowed,
 /// offscreen and web host starts from this.
 ///
@@ -2129,8 +2142,12 @@ pub fn finish_stepped_app(app: &mut App) {
 /// adds the plugin back; an `AnimationPlayer` without it finds no clip assets.
 ///
 /// The gizmo plugins are there, asleep until something draws with them.
+///
+/// The threads are those of [`task_pools`].
 pub fn default_plugins() -> bevy::app::PluginGroupBuilder {
-    let plugins = DefaultPlugins.build().disable::<bevy::animation::AnimationPlugin>();
+    let plugins = DefaultPlugins.build()
+        .disable::<bevy::animation::AnimationPlugin>()
+        .set(bevy::app::TaskPoolPlugin { task_pool_options: task_pools() });
     #[cfg(feature = "ambition_render")]
     let plugins = ambition_render::gizmos_on_demand::with_gizmos_on_demand(plugins);
     #[cfg(all(target_arch = "wasm32", feature = "web_platform", feature = "ambition_render"))]

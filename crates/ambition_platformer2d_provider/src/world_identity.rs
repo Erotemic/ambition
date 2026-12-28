@@ -2,13 +2,13 @@
 
 use ambition_platformer2d_runtime::{ContentDiagnostic, PreparedContentBuilder, PreparedPlatformerSource};
 use ambition_platformer2d_world::rooms::RoomSpec;
-use bevy::tasks::{ComputeTaskPool, ParallelSlice, TaskPool};
+use bevy::tasks::{AsyncComputeTaskPool, ParallelSlice, TaskPool};
 
 /// The canonical RON of `rooms`, in their order. The rooms are written on the
-/// compute pool: they are most of the text that a session start hashes. The
+/// async compute pool: they are most of the text that a session start hashes. The
 /// bytes are those of one writer (`rooms_are_written_as_one_list`).
 fn canonical_rooms(rooms: &[&RoomSpec]) -> Result<String, ron::Error> {
-    let parts = rooms.par_splat_map(ComputeTaskPool::get_or_init(TaskPool::default), None, |_, rooms| {
+    let parts = rooms.par_splat_map(AsyncComputeTaskPool::get_or_init(TaskPool::default), None, |_, rooms| {
         rooms.iter().map(ron::ser::to_string).collect::<Result<Vec<_>, _>>().map(|rooms| rooms.join(","))
     });
     Ok(format!("[{}]", parts.into_iter().collect::<Result<Vec<_>, _>>()?.join(",")))

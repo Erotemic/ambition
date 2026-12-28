@@ -899,9 +899,9 @@ fn resolved_log_filter() -> String {
 pub const IO_THREADS_ENV: &str = "AMBITION_IO_THREADS";
 
 /// The compute task pool's thread count, if the environment asks for one: the
-/// threads that share the parallel loops of a frame. With one thread Bevy runs
-/// most of those loops where they are called, and wakes nobody. Like
-/// [`IO_THREADS_ENV`], it is for an A/B and is no simulation input.
+/// threads that share the parallel loops of a frame. Unset is the count of the
+/// engine, which is one. Like [`IO_THREADS_ENV`], it is for an A/B and is no
+/// simulation input.
 pub const COMPUTE_THREADS_ENV: &str = "AMBITION_COMPUTE_THREADS";
 
 /// `"8"` → 8; blank, non-numeric or zero → `None` (a zero-thread IO pool would
@@ -911,8 +911,10 @@ pub(crate) fn pool_threads_from(raw: Option<&str>) -> Option<usize> {
         .filter(|threads| *threads >= 1)
 }
 
+/// The engine's threads (`ambition_platformer2d::app::task_pools`), with the
+/// counts that the environment asks for.
 pub(crate) fn ambition_task_pool_plugin() -> bevy::app::TaskPoolPlugin {
-    let mut options = bevy::app::TaskPoolOptions::default();
+    let mut options = ambition_platformer2d::app::task_pools();
     if let Some(threads) = pool_threads_from(std::env::var(IO_THREADS_ENV).ok().as_deref()) {
         options.io.min_threads = threads;
         options.io.max_threads = threads;

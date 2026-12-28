@@ -3,7 +3,7 @@
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::actors::body::journey::{canonical_occurrence, Journeys};
 use ambition_platformer2d::lives::{
-    life::{Life, LifeStop, Value},
+    life::{Life, Value},
     seating::FurnitureUse,
 };
 use ambition_platformer2d::characters::{actor::CharacterForm, control::PlayerSlot};
@@ -121,7 +121,8 @@ fn until(
         actor.map(|body| (
             live_room_spec_of(sim.world(), body).map(|room| room.id.as_str()),
             sim.world().get::<BodyKinematics>(body),
-            sim.world().get::<Life>(body)
+            sim.world().get::<Life>(body),
+            sim.world().get::<PinnedRow>(body),
         )),
         sim.world().resource::<Journeys>().records
     );
@@ -200,6 +201,8 @@ fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
     assert!((sim.world().get::<BodyKinematics>(body).unwrap().pos.x - on_the_road.x).abs() < 40.0);
     assert_eq!(sim.world().resource::<Journeys>().records[&id].room, INN);
     remodel_the_inn(&mut sim);
+    // How long he sits is settled when he sits down.
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 13.5);
     cross(&mut sim, INN);
     let scout = the_player(sim.world_mut());
     let (approach, _) = stool_points(sim.world(), scout, LEFT);
@@ -245,16 +248,17 @@ fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
         interact_held: true,
         ..base()
     });
+    // He talks from the stool, and keeps it.
     until(&mut sim, 1, |sim| {
-        sim.world().get::<Life>(body).unwrap().stopped
-            == Some(LifeStop::Interrupted("conversation".into()))
+        sim.world().resource::<ambition_platformer2d::conversation::ActiveConversation>().holds(body)
     });
-    assert!(sim.world().get::<Life>(body).unwrap().claim.is_none());
+    sim.step_n(base(), 30);
+    assert_eq!(sim.world().get::<Life>(body).unwrap().claim.as_deref(), Some(RIGHT));
+    assert!(sim.world().get::<FurnitureUse>(body).is_some());
     sim.world_mut()
         .resource_mut::<ambition_platformer2d::dialog::DialogState>()
         .close();
-    // He takes his stool again, and he keeps it until two.
-    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 13.8);
+    // He keeps his stool until two.
     sim.teleport_player((at.x + 180.0, at.y));
     until(&mut sim, 55, |sim| {
         sim.world()

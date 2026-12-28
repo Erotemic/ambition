@@ -84,7 +84,8 @@ pub(crate) fn advice(
             }
         }
         let moves = |speaker: &String| has_a_life(speaker);
-        if scene.far || scene.speakers.iter().any(moves) {
+        // The story brings the people of a gated scene together.
+        if scene.far || !scene.requires.is_empty() || scene.speakers.iter().any(moves) {
             continue;
         }
         for room in here {
@@ -103,4 +104,18 @@ pub(crate) fn advice(
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    /// The people of Mara Town stand where their talks look right, and every named
+    /// placement is there.
+    #[test]
+    fn the_scenes_of_mara_town_need_no_advice() {
+        let sprites = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+        let report = crate::content_validation::validate_embedded_content_graph(&sprites);
+        let advice: Vec<&String> = report.warnings.iter().filter(|line| line.contains("overheard scene")).collect();
+        println!("{advice:#?}");
+        assert!(!advice.iter().any(|line| line.contains("mara_")), "{advice:#?}");
+    }
 }

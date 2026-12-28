@@ -61,4 +61,4 @@ In Mara Town, the tavern, a coach of the railway, Hobford's inn (at the tables t
 Film each with the player who walks in, stands, and leaves in the middle of a line. In a hosted game with two players in the tavern, both see the same.
 No film was made yet with the code of 2026-12-27; only stills of the placements.
 
-The pet, the card tables, the hand-over of an office (`office.rs`) and the bands place two bodies by their own rules. When one of them needs a change, make it a source of `Attention` too.
+The pet, the card tables and the bands place two bodies by their own rules. When one of them needs a change, make it a source of `Attention` too.

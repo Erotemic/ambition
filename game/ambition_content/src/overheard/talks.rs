@@ -379,7 +379,7 @@ pub(super) fn conduct_room_talks(
                     if people[*member].posture == Posture::Lying && scene.posture(speaker) != Some(Posture::Lying)
                         && noted.insert((index, speaker.clone()))
                     {
-                        warn!("overheard scene `{}`: `{speaker}` lies down and talks in `{}`: state `posture: Some(Lying)` in its `stage`, or wake the person",
+                        warn!("overheard scene `{}`: `{speaker}` lies down and talks in `{}`: state `posture: Lying` in its `stage`, or wake the person",
                             scene.id, spec.map_or("?", |spec| spec.id.as_str()));
                     }
                 }
@@ -533,7 +533,7 @@ mod tests {
         people[2].posture = Posture::Asleep;
         assert_eq!(cast_of(&scene(&["elara", "voss"]), &people), None);
         let mut asleep = scene(&["elara", "voss"]);
-        asleep.stage = ron::from_str("{\"elara\": (posture: Some(Asleep))}").expect("a stage");
+        asleep.stage = ron::from_str("{\"elara\": (posture: Asleep)}").expect("a stage");
         assert_eq!(cast_of(&asleep, &people), Some(vec![2, 1]));
     }
 

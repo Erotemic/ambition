@@ -10,7 +10,7 @@
 
 use ambition_characters::actor::{BodyCombat, BodyHealth};
 use ambition_characters::brain::{face_toward, Brain, StateMachineCfg, STAND_TURN_MAX_HALF_WIDTH};
-use ambition_characters::control::{ActorControl, DrivingParticipant};
+use ambition_characters::control::{ActorControl, ControlHold, ControlHolds, DrivingParticipant};
 use ambition_combat::components::ActorDisposition;
 use ambition_platformer2d_core::{AccelerationFrame, BodyKinematics, Vec2, DEFAULT_GRAVITY_DIR};
 use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
@@ -125,7 +125,7 @@ pub fn turn_to_attention(
         (Option<&BodyHealth>, Option<&BodyCombat>, Option<&ActorDisposition>),
         Option<&ResolvedMotionFrame>,
         (Option<&Stance>, Option<&Posed>),
-        Has<DrivingParticipant>,
+        (Has<DrivingParticipant>, Option<&ControlHolds>),
         Option<&mut Attention>,
         Option<&mut TurnedAside>,
     )>,
@@ -135,7 +135,7 @@ pub fn turn_to_attention(
     asked.sort_unstable();
     asked.dedup();
     for body in asked {
-        let Ok((_, mut kin, (health, combat, disposition), frame, (stance, posed), driven, attention, turned)) = bodies.get_mut(body) else {
+        let Ok((_, mut kin, (health, combat, disposition), frame, (stance, posed), (driven, holds), attention, turned)) = bodies.get_mut(body) else {
             continue;
         };
         let at_peace = health.is_none_or(|health| health.alive())
@@ -157,8 +157,10 @@ pub fn turn_to_attention(
             }
             (None, None) => {}
         }
-        // A body that went away, sat down or was taken over has a side of its own.
-        let left = !still || !at_peace || driven || turned.as_deref().is_some_and(|turned| turned.posture != stance.posture);
+        // A body that went away, sat down or was taken over has a side of its own, and
+        // so has one that a conversation or a cutscene holds.
+        let staged = holds.is_some_and(|holds| holds.holds(ControlHold::Conversation) || holds.holds(ControlHold::Cutscene));
+        let left = !still || !at_peace || driven || staged || turned.as_deref().is_some_and(|turned| turned.posture != stance.posture);
         let Some(claim) = claim else {
             if let Some(mut turned) = turned {
                 let since = *turned.since.get_or_insert(tick.0);
@@ -275,6 +277,21 @@ mod tests {
             step(&mut app, &[]);
         }
         assert_eq!(facing(&app, stool), 1.0, "back to the table");
+    }
+
+    /// A conversation or a cutscene that takes a body says itself where it looks: the
+    /// body does not turn back to its old side in the middle of it.
+    #[test]
+    fn a_conversation_takes_the_body_as_it_stands() {
+        let mut app = app();
+        let (left, right) = (person(&mut app, 0.0), person(&mut app, 80.0));
+        step(&mut app, &[(right, left)]);
+        app.world_mut().entity_mut(right).insert(ControlHolds::only(ControlHold::Conversation));
+        for _ in 0..=LOOKS_ON_TICKS {
+            step(&mut app, &[]);
+        }
+        assert_eq!(facing(&app, right), -1.0);
+        assert!(app.world().get::<TurnedAside>(right).is_none());
     }
 
     /// The best claim wins, a body on its way keeps its facing, and a sleeper

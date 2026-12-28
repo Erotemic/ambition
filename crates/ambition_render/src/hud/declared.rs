@@ -94,6 +94,14 @@ const PIPS_IN_A_ROW: u32 = 10;
 /// The colour that an empty picture is drawn through.
 const EMPTY_PICTURE: Color = Color::srgba(0.10, 0.09, 0.14, 0.62);
 
+/// The dark plate behind the words of a slot, for a slot that has one. It
+/// covers the picture before them also.
+#[derive(Component)]
+pub struct DeclaredHudPlate(HudKey);
+
+/// How far a plate goes past the words, beside their size.
+const PLATE_MARGIN: Vec2 = Vec2::new(0.4, 0.15);
+
 /// How much room the words of a slot take, with line breaks: as they were
 /// laid out last frame, or an estimate before that.
 fn words_size(spec: &HudSlotSpec, text: &str, measured: Option<Vec2>) -> Vec2 {
@@ -280,6 +288,20 @@ pub fn spawn_declared_hud(
                 Name::new(format!("Declared HUD pictures ({})", spec.id.as_str())),
             ),
         );
+        if spec.plate {
+            commands.spawn_session_scoped(
+                session_scope,
+                (
+                    DeclaredHudRoot,
+                    DeclaredHudPlate(key.clone()),
+                    Node { position_type: PositionType::Absolute, border_radius: BorderRadius::all(Val::Px(spec.font_size * 0.35)), ..default() },
+                    BackgroundColor(PANEL_PLATE),
+                    ZIndex(-1),
+                    Visibility::Hidden,
+                    Name::new(format!("Declared HUD plate ({})", spec.id.as_str())),
+                ),
+            );
+        }
         // The fighter panel: spawned for every slot, shown only for a slot
         // that publishes a `Standing`. Spawned once with a fixed number of
         // stock icons, hidden per frame, so losing a life does not churn
@@ -435,6 +457,7 @@ pub fn place_declared_hud(
     seats: Res<HudSeats>,
     readouts: Res<HudReadouts>,
     mut slots: Query<(&DeclaredHudSlot, &mut Node, Option<&ComputedNode>)>,
+    mut plates: Query<(&DeclaredHudPlate, &mut Node, &mut Visibility), Without<DeclaredHudSlot>>,
 ) {
     // How far each stack reaches: by the strip, or the corner of the view.
     let mut reached: Vec<((Option<SurroundRegion>, [u32; 2], u8), f32)> = Vec::new();
@@ -484,6 +507,15 @@ pub fn place_declared_hud(
         reached[at].1 += size.y + SLOT_GAP;
         set_px(&mut node.left, corner.x + before_words);
         set_px(&mut node.top, corner.y);
+        if let Some((_, mut plate, mut shown)) = plates.iter_mut().find(|(plate, ..)| plate.0 == key) {
+            let words = readouts.of(&key).is_some_and(|readout| !matches!(readout.figure, Some(HudFigure::Pips { .. })) && !readout.text().is_empty());
+            shown.set_if_neq(if words { Visibility::Inherited } else { Visibility::Hidden });
+            let margin = PLATE_MARGIN * spec.font_size;
+            set_px(&mut plate.left, corner.x - margin.x);
+            set_px(&mut plate.top, corner.y - margin.y);
+            set_px(&mut plate.width, size.x + margin.x * 2.0);
+            set_px(&mut plate.height, size.y + margin.y * 2.0);
+        }
     }
 }
 
@@ -1464,6 +1496,35 @@ mod tests {
         assert_eq!(placed.iter().map(|(audience, slot, _)| (*audience, slot.as_str())).collect::<Vec<_>>(),
             [(HudAudience::Shared, "time"), (HudAudience::Seat(0), "hearts"), (HudAudience::Seat(1), "hearts")]);
         assert!(lefts[1] > 250.0 && lefts[1] < 500.0 && (lefts[2] - lefts[1] - 500.0).abs() < 0.01, "{lefts:?}");
+    }
+
+    /// The basic HUD reads over a white sky: a plate covers the coin and its
+    /// number, and the row of hearts, which has ink of its own, has none.
+    #[test]
+    fn a_plate_stands_behind_the_words_and_their_picture() {
+        let mut app = App::new();
+        app.insert_resource(ResolvedGameplayPresentation::default());
+        app.insert_resource(ActiveHudDeclaration(Some(HudDeclaration::basic())));
+        app.init_resource::<HudSeats>();
+        let mut readouts = HudReadouts::default();
+        readouts.put(HudSlotId::new("hearts").into(), Some(HudReadout::pips("engine.heart", 3.0, 3)));
+        readouts.put(HudSlotId::new("coins").into(), Some(HudReadout::bare("25").with_icon("engine.coin")));
+        app.insert_resource(readouts);
+        app.add_systems(Update, (spawn_declared_hud, place_declared_hud).chain());
+        app.update();
+        app.update();
+        let world = app.world_mut();
+        let px = |value: &Val| match value { Val::Px(px) => *px, other => panic!("{other:?}") };
+        let shown: Vec<(String, f32, f32)> = world
+            .query::<(&DeclaredHudPlate, &Node, &Visibility)>()
+            .iter(world)
+            .filter(|(.., visibility)| **visibility != Visibility::Hidden)
+            .map(|(plate, node, _)| (plate.0.slot.as_str().to_owned(), px(&node.left), px(&node.left) + px(&node.width)))
+            .collect();
+        let words = world.query::<(&DeclaredHudSlot, &Node)>().iter(world).find(|(slot, _)| slot.0.slot.as_str() == "coins").map(|(_, node)| px(&node.left)).unwrap();
+        assert_eq!(shown.len(), 1, "{shown:?}");
+        assert_eq!(shown[0].0, "coins");
+        assert!(shown[0].1 < words - 24.0 * PICTURE_SIZE && shown[0].2 > words, "{shown:?} and the words at {words}");
     }
 
     /// A slot is as tall as what it published, not one line. Otherwise a

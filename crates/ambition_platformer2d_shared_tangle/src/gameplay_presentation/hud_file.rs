@@ -238,6 +238,9 @@ struct HudRow {
     when: String,
     #[serde(default)]
     hide_zero: bool,
+    /// A dark plate behind the words.
+    #[serde(default)]
+    plate: bool,
     #[serde(default)]
     size: f32,
     #[serde(default)]
@@ -310,6 +313,7 @@ impl HudFile {
             spec.icon = (!row.icon.is_empty()).then(|| row.icon.clone());
             spec.when = (!row.when.is_empty()).then(|| row.when.clone());
             spec.hide_zero = row.hide_zero;
+            spec.plate = row.plate;
             spec.centered = row.card;
             if row.card {
                 spec.font_size = 34.0;

@@ -163,6 +163,9 @@ pub struct HudSlotSpec {
     pub when: Option<String>,
     /// It draws nothing while its first value is zero.
     pub hide_zero: bool,
+    /// A dark plate stands behind its words, so that they read over any
+    /// background. A row of pictures has an ink outline and needs none.
+    pub plate: bool,
 }
 
 impl HudSlotSpec {
@@ -184,6 +187,7 @@ impl HudSlotSpec {
             icon: None,
             when: None,
             hide_zero: false,
+            plate: false,
         }
     }
 
@@ -261,7 +265,10 @@ impl HudDeclaration {
         coins.icon = Some("engine.coin".into());
         coins.hide_zero = true;
         coins.font_size = 24.0;
-        Self::new().slot(HudSlotSpec::new("hearts").with_font_size(24.0).showing(hearts)).slot(coins)
+        coins.plate = true;
+        let mut hearts = HudSlotSpec::new("hearts").with_font_size(24.0).showing(hearts);
+        hearts.plate = true;
+        Self::new().slot(hearts).slot(coins)
     }
 
     /// Declare one readout. Order defaults to declaration order, so the common

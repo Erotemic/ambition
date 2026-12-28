@@ -37,6 +37,8 @@ a clock, a boss. No code fills it.
 - **`when`**: a [condition](authored-operations.md) line; the slot is up while the
   answer is yes. `@self` is the body that the view follows. `hide_zero` hides a
   slot whose first value is 0.
+- **`plate: true`**: a dark plate behind the words, for a game with a light sky. The
+  basic HUD has it. A `card` has none.
 - **`size`** in dots, and **`color`** as `"#rrggbb"`.
 - A slot with a value that nothing has written draws nothing.
 - On a split screen, a slot about a body is drawn in the view of each player. The

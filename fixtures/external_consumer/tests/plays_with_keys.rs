@@ -181,3 +181,64 @@ fn enter_on_the_title_plays_and_quit_comes_back_to_it() {
     app.world_mut().write_message(ShellCommand::QuitToHome);
     until(&mut app, "Quit did not come back to the title", &on_title);
 }
+
+/// A game draws its own title and has no HUD and no pause menu. The shell
+/// still starts the game from the title that the game draws.
+#[test]
+fn a_game_replaces_the_title_and_leaves_parts_out() {
+    use ambition_platformer2d::app::prelude::{GameModule, ModuleDraft, Part};
+    use ambition_platformer2d::game_shell::{BasicShellUiRoot, ShellLauncherState, ShellPauseMenuPlugin};
+    use ambition_platformer2d::platformer::gameplay_presentation::HudReadouts;
+    use ambition_platformer2d::world::rooms::sole_live_room_spec;
+
+    #[derive(Component)]
+    struct OwnTitle;
+    fn draw_own_title(mut commands: Commands, launcher: Res<ShellLauncherState>, drawn: Query<Entity, With<OwnTitle>>) {
+        if launcher.active && drawn.is_empty() {
+            commands.spawn((OwnTitle, Text::new("OUTLANDER")));
+        }
+    }
+    struct OwnParts;
+    impl GameModule for OwnParts {
+        fn define(&self, module: &mut ModuleDraft) {
+            module
+                .replace(Part::Title, |app: &mut App| {
+                    app.add_systems(Update, draw_own_title);
+                })
+                .without(Part::Hud)
+                .without(Part::Pause);
+        }
+    }
+    let count = |app: &mut App| {
+        let engine = app.world_mut().query_filtered::<(), With<BasicShellUiRoot>>().iter(app.world()).count();
+        (engine, app.world_mut().query_filtered::<(), With<OwnTitle>>().iter(app.world()).count())
+    };
+
+    let mut plain = outlander::stepped_title_app();
+    let mut app = ambition_standard_game::standard(outlander::OutlanderModule)
+        .mount(OwnParts)
+        .without_gpu()
+        .start_at_launcher()
+        .build();
+    ambition_platformer2d::app::finish_stepped_app(&mut app);
+    ambition_platformer2d::app::enable_manual_stepping(&mut app);
+    for _ in 0..60 {
+        plain.update();
+        app.update();
+    }
+    assert_eq!(count(&mut plain), (1, 0), "control: the engine draws the title");
+    assert!(plain.is_plugin_added::<ShellPauseMenuPlugin>(), "control");
+    assert_eq!(count(&mut app), (0, 1), "the game draws the title, and the engine does not");
+    assert!(!app.is_plugin_added::<ShellPauseMenuPlugin>());
+
+    app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::Enter);
+    let started = (0..600).any(|_| {
+        app.update();
+        sole_live_room_spec(app.world()).is_some()
+    });
+    assert!(started, "Enter did not start the game from its own title");
+    for _ in 0..30 {
+        app.update();
+    }
+    assert!(app.world().get_resource::<HudReadouts>().is_none_or(HudReadouts::is_empty), "a HUD that the game left out");
+}

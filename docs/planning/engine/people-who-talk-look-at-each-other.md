@@ -1,6 +1,6 @@
 # People who talk look at each other
 
-**Status:** partly done (2026-12-27). The overheard scenes, the tables, a resident's `say` and the conversation with a player use the shared rule. The cutscene does not. The parts that are done are in [conversations](../../systems/conversations.md#who-looks-at-whom).
+**Status:** built (2026-12-28), except the optional rows and the opt-out below. Every kind of talk uses the shared rule. The parts that are done are in [conversations](../../systems/conversations.md#who-looks-at-whom).
 **Queue:** [story spine](../queues/story-spine.md).
 
 Jon (2026-12-27): "We should really have characters that are interacting with each other look like they are interacting with each other", and
@@ -14,13 +14,7 @@ Jon (2026-12-27): "We should really have characters that are interacting with ea
 - **Being named in a scene is the opt-in** to turn. Jon ruled (2026-11-24) that a standing body turns only when it opts in. That stays for a body that no talk names.
 - **Nothing is silently wrong.** The body does the best that it can and the author gets a warning. It is never an error, and it never stops a scene.
 
-## 1. The cutscene
-
-- While a line of `Say` shows, the other roles of the scene that stand within 300 px (tune) attend to the speaker (`AttentionSource::Scene`).
-- An `actor.face` in the script wins already until the scene lets go of the body (`FacedByScript`), and so does `actor.pose`.
-- Compare the scenes of Act Zero before and after: their authors worked with bodies that do not turn by themselves.
-
-## 2. Rows that make it better
+## 1. Rows that make it better
 
 The art is optional, and the code uses each row as soon as a sheet has it (`chargen/motion.py` in the sprite renderer; each is one `_seq` from poses that exist).
 
@@ -34,7 +28,7 @@ The art is optional, and the code uses each row as soon as a sheet has it (`char
 - Nobody lies in bed awake now: a bed shows only `sleep`. When a resident can lie awake, its seat states the posture `Lying`.
 - A walker's head is drawn from another side than the `talk` row's, so a body that walks and speaks keeps its mouth shut.
 
-## 3. An opt-out for one body
+## 2. An opt-out for one body
 
 `attends: false` on an `NpcSpawn`: no talk turns this body, ever. Add it when the first placement needs it. For a character there is `in_talk: KeepsSide`, and
 for one scene `stage` with `look`.
@@ -50,6 +44,6 @@ for one scene `stage` with `look`.
 
 In Mara Town, the tavern, a coach of the railway, Hobford's inn (at the tables too) and Garrett's workshop, a film with the text hidden shows who talks to whom and who speaks.
 Film each with the player who walks in, stands, and leaves in the middle of a line. In a hosted game with two players in the tavern, both see the same.
-No film was made yet with the code of 2026-12-27; only stills of the placements.
+Filmed until now: a pair in Mara Town, and a talk with a person on a stool.
 
 The pet, the card tables and the bands place two bodies by their own rules. When one of them needs a change, make it a source of `Attention` too.

@@ -23,7 +23,11 @@ impl Plugin for VideoPausePage {
             .resource_mut::<ShellPausePages>()
             .register(PAGE, "Video");
         app.insert_resource(VideoOptions(self.0.clone()))
-            .add_systems(Update, publish.in_set(PublishShellPausePages));
+            .add_systems(
+                Update,
+                // A game can leave the pause menu out.
+                publish.in_set(PublishShellPausePages).run_if(resource_exists::<ShellPauseMenu>),
+            );
     }
 }
 

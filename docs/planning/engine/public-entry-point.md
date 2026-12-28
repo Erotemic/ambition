@@ -261,13 +261,12 @@ cutscene cards of each game. `m.world(..)` takes the rooms and doors of an LDtk 
 
 **Built 2026-12-28.** `crates/ambition_platformer2d/src/title_screen/` (feature `title_screen`) is the title screen that `ambition_app` had. `TitleLook` is a resource with a default, and `title_look_schema` reads it from a file of a pack; Ambition's row
 names its two scenes. The hold of Ambition's engine card is in its `cover_look`. A host of one game has the game's name as heading, a tab and a row `Play` (`ShellLauncherPresentation::of_one_game`). The scene is the backdrop of the
-start room, else a flat colour. A real window opens on the title (`OpensOn`), and every other face in the room. The pause menu was in the shell already. `fixtures/external_consumer/tests/plays_with_keys.rs` goes from the title into the
+start room, else a flat colour. A real window opens on the title (`OpensOn`), and every other face in the room. The pause menu was in the shell already. `m.replace(Part::Title, ..)` and `m.without(Part::Pause)` take the place of a part. `fixtures/external_consumer/tests/plays_with_keys.rs` goes from the title into the
 game and back.
 
 **Left:**
 
-1. [`Part`](defaults-and-overrides.md#2-parts-that-can-be-left-out-or-replaced), so that a game can replace the title, the pause menu or the HUD.
-2. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
+1. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
    `GoTo(the session's route)` or `QuitToHome`. The new session reads the save, so "again" means "from the last save"; with no save the game starts new. From a guest, `game.quit` leaves the guest's own session and `game.again` is refused. Confidence 60% in `GoTo` for the running route: read `router.rs` first.
 
 ### 6. Neutral art (M; needs 1)

@@ -855,8 +855,6 @@ fn the_outcome_that_stands(
     }
 }
 
-/// A gravity switch turns its room's ambient, logged as that room's write on
-/// this tick so a rewind of the room puts it back.
 /// Send the lift `lift` in `room` (the sole live room when `None`). A target
 /// that names no lift of that room, or a lift that cannot go (travelling, or
 /// sent by riders), is reported and changes nothing.
@@ -949,6 +947,8 @@ fn reset_door_locks_from_switch(
     world.write_message(ambition_combat::events::SetFlagsRequested { reply: None, changes, written });
 }
 
+/// A gravity switch turns its room's ambient, logged as that room's write on
+/// this tick so a rewind of the room puts it back.
 fn turn_gravity_from_switch(
     world: &mut bevy::prelude::World,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,

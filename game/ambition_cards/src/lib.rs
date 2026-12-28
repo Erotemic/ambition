@@ -48,9 +48,6 @@ pub struct AmbitionCardsPlugin;
 
 impl Plugin for AmbitionCardsPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<CardTablePlugin>() {
-            app.add_plugins(CardTablePlugin);
-        }
         app.world_mut()
             .get_resource_or_insert_with(ShellRouteCatalog::default)
             .register(ShellRouteSpec::new(CARDS_ROUTE, CARDS_EXPERIENCE));
@@ -77,70 +74,91 @@ impl Plugin for AmbitionCardsPlugin {
             }
         }
         app.init_resource::<showcase::Showcase>();
-        app.add_systems(PreUpdate, controls::fit_to_safe_area);
         app.init_resource::<RouteTable>();
         app.init_resource::<TableActivation>();
         app.init_resource::<in_world::WatchedTable>();
-        // `AMBITION_CARDS_STEP=0.0333`: each frame is that many seconds of the
-        // table, whatever it took to draw; for recordings.
-        if let Some(step) = std::env::var("AMBITION_CARDS_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
-            app.world_mut().resource_mut::<bevy_cards::motion::PresentationClock>().fixed_step = Some(step);
-        }
         music::declare(app);
         app.add_systems(Update, (floor_cards::draw_the_floor_cards, floor_cards::count_the_floor_cards));
         app.init_resource::<skin::PendingTable>();
-        app.add_systems(Update, controls::claim_the_route.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
-        app.add_systems(
-            Update,
-            (controls::route_the_seats, controls::name_the_controls)
-                .chain()
-                .after(ambition_platformer2d::input::InputSet::ResolveContext)
-                .before(bevy_cards::TableSystems::Input),
-        );
-        // Before each reader of menu input: what the rules take, the pause menu
-        // does not see.
-        app.add_systems(
-            Update,
-            (pause::publish_the_rows, pause::take_the_rows, pause::open_the_menu, pause::read_the_rules)
-                .chain()
-                .after(controls::route_the_seats)
-                .after(ambition_platformer2d::input::InputSet::Route)
-                .before(ambition_platformer2d::input::InputSet::Consume)
-                .before(ambition_platformer2d::input::MenuNavConsume)
-                .before(bevy_cards::TableSystems::Input),
-        );
-        app.add_systems(
-            Update,
-            (
-                (
-                    close_with_the_route,
-                    arrive,
-                    choice::choose,
-                    open_the_game,
-                    choice::show_the_choice,
-                    in_world::watch_the_table,
-                    skin::load_saloon_art,
-                    skin::settle_saloon_art,
-                    skin::open_pending_table,
-                    note_the_table_activation,
-                    skin::release_saloon_art,
-                )
-                    .chain(),
-                leave_when_closed.before(arrive),
-                tables::speak_reactions,
-                tables::remark_on_a_peek,
-            )
-                .before(bevy_cards::TableSystems::Input),
-        );
-        app.add_systems(Update, (in_world::press_at_the_table, house_war::run_the_house_game, house_rummy::run_the_house_game).after(bevy_cards::TableSystems::Input).before(bevy_cards::TableSystems::Present));
-        app.add_systems(
-            Update,
-            (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)
-                .chain()
-                .after(bevy_cards::TableSystems::Present)
-                .before(bevy_cards::TableSystems::Draw),
-        );
+        let mut a_player_has_a_place = bevy_system_sleep::any::<With<ambition_tables::claim::AtActivity>>();
+        let in_use = move |world: &World| a_table_is_wanted(world) || a_player_has_a_place(world);
+        bevy_system_sleep::sleep_until(app, &[], in_use, build_the_tables);
     }
+}
+
+/// Whether a table is open or on its way, or its art is still here.
+fn a_table_is_wanted(world: &World) -> bool {
+    world.get_resource::<ShellRouter>().and_then(active_card_route).is_some()
+        || world.contains_resource::<CardSession>()
+        || world.contains_resource::<skin::SaloonArt>()
+        || world.contains_resource::<choice::GameChoice>()
+        || world.resource::<skin::PendingTable>().0.is_some()
+        || world.resource::<TableActivation>().0.is_some()
+        || world.resource::<RouteTable>().activation.is_some()
+        || world.resource::<in_world::WatchedTable>().is_open()
+}
+
+fn build_the_tables(app: &mut App) {
+    if !app.is_plugin_added::<CardTablePlugin>() {
+        app.add_plugins(CardTablePlugin);
+    }
+    // `AMBITION_CARDS_STEP=0.0333`: each frame is that many seconds of the
+    // table, whatever it took to draw; for recordings.
+    if let Some(step) = std::env::var("AMBITION_CARDS_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
+        app.world_mut().resource_mut::<bevy_cards::motion::PresentationClock>().fixed_step = Some(step);
+    }
+    app.add_systems(PreUpdate, controls::fit_to_safe_area);
+    app.add_systems(Update, controls::claim_the_route.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
+    app.add_systems(
+        Update,
+        (controls::route_the_seats, controls::name_the_controls)
+            .chain()
+            .after(ambition_platformer2d::input::InputSet::ResolveContext)
+            .before(bevy_cards::TableSystems::Input),
+    );
+    // Before each reader of menu input: what the rules take, the pause menu
+    // does not see.
+    app.add_systems(
+        Update,
+        (pause::publish_the_rows, pause::take_the_rows, pause::open_the_menu, pause::read_the_rules)
+            .chain()
+            .after(controls::route_the_seats)
+            .after(ambition_platformer2d::input::InputSet::Route)
+            .before(ambition_platformer2d::input::InputSet::Consume)
+            .before(ambition_platformer2d::input::MenuNavConsume)
+            .before(bevy_cards::TableSystems::Input),
+    );
+    app.add_systems(
+        Update,
+        (
+            (
+                close_with_the_route,
+                arrive,
+                choice::choose,
+                open_the_game,
+                choice::show_the_choice,
+                in_world::watch_the_table,
+                skin::load_saloon_art,
+                skin::settle_saloon_art,
+                skin::open_pending_table,
+                note_the_table_activation,
+                skin::release_saloon_art,
+            )
+                .chain(),
+            leave_when_closed.before(arrive),
+            tables::speak_reactions,
+            tables::remark_on_a_peek,
+        )
+            .before(bevy_cards::TableSystems::Input),
+    );
+    app.add_systems(Update, (in_world::press_at_the_table, house_war::run_the_house_game, house_rummy::run_the_house_game).after(bevy_cards::TableSystems::Input).before(bevy_cards::TableSystems::Present));
+    app.add_systems(
+        Update,
+        (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)
+            .chain()
+            .after(bevy_cards::TableSystems::Present)
+            .before(bevy_cards::TableSystems::Draw),
+    );
 }
 
 /// What the route has open, by the route activation that opened it.

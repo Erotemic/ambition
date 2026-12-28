@@ -758,6 +758,12 @@ impl<Action> MenuInteraction<Action> {
         }
     }
 
+    /// Whether a pointer that is down still waits for its release.
+    #[cfg(feature = "bevy_ui_menu")]
+    pub(crate) fn holds_a_pointer(&self) -> bool {
+        self.pointer.is_some() || !self.suppressed.is_empty()
+    }
+
     /// Finish the matching gesture, including a release after a widget rebuild.
     pub fn release_pointer(
         &mut self,

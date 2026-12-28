@@ -9,7 +9,7 @@ use bevy::sprite_render::{
     AlphaMode2d, Material2d, PreparedMaterial2d, RenderMaterial2dInstances, RenderMesh2dInstances,
 };
 
-pub use ambition_sprite_fx::planar::{PlanarMeshSource, PreparedPlanarMesh};
+pub use ambition_sprite_fx::planar::{any_asset, sleep_until_painted, PlanarMeshSource, PreparedPlanarMesh};
 use ambition_sprite_fx::planar::PlanarMesh2d;
 
 #[derive(Resource)]
@@ -72,6 +72,18 @@ fn collect_mesh_depths<M: Material2d>(
             depths.0.insert(*entity, mesh.transforms.world_from_local.translation.z + material.properties.depth_bias);
         }
     }
+}
+
+/// Install the 2D pipeline of a material and its planes, which sleep while no
+/// material of the type exists.
+pub fn install_planar_material<M: Material2d>(app: &mut App)
+where
+    M::Data: PartialEq + Eq + std::hash::Hash + Clone,
+{
+    sleep_until_painted::<M>(app, |app| {
+        app.add_plugins(bevy::sprite_render::Material2dPlugin::<M>::default());
+        install_planar_mesh_2d::<M>(app);
+    });
 }
 
 /// Install the plane bindings and include their transparent paint keys, and

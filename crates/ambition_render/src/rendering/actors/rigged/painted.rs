@@ -83,7 +83,9 @@ pub(super) fn install(app: &mut App) {
         }
     }
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(bevy::sprite_render::Material2dPlugin::<PaintedPartMaterial>::default());
+        crate::rendering::planar_mesh::sleep_until_painted::<PaintedPartMaterial>(app, |app| {
+            app.add_plugins(bevy::sprite_render::Material2dPlugin::<PaintedPartMaterial>::default());
+        });
     }
 }
 

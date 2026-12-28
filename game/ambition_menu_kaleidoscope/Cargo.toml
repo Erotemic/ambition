@@ -13,6 +13,7 @@ crate-type = ["rlib"]
 # The backend-agnostic page model this renderer draws (MenuPageModel + the
 # AmbitionMenu* control/page/root vocabulary + scrollbar layout helpers).
 ambition_menu = { path = "../../crates/ambition_menu" }
+bevy_system_sleep = { path = "../../crates/bevy_system_sleep" }
 # Trimmed like every other manifest: plain `bevy = "0.19.1"` would enable bevy's
 # full default set (2d+3d+ui), and Cargo feature unification would push that
 # superset into every workspace build. This renderer needs the 3D mesh/material

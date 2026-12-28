@@ -388,6 +388,7 @@ dependencies = [
  "bevy",
  "bevy_cards",
  "bevy_rummy_core",
+ "bevy_system_sleep",
  "rand 0.8.8",
  "rand_chacha 0.3.1",
  "ron 0.11.0",
@@ -745,6 +746,7 @@ dependencies = [
  "ambition_platformer2d",
  "ambition_sprite_part_format",
  "bevy",
+ "bevy_system_sleep",
  "serde",
 ]
 
@@ -839,6 +841,7 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_time",
  "bevy",
+ "bevy_system_sleep",
  "libc",
  "ron 0.11.0",
  "serde",
@@ -1216,6 +1219,7 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_ui_nav",
  "bevy",
+ "bevy_system_sleep",
 ]
 
 [[package]]
@@ -1225,6 +1229,7 @@ dependencies = [
  "ambition_menu",
  "bevy",
  "bevy_lunex",
+ "bevy_system_sleep",
 ]
 
 [[package]]
@@ -2018,6 +2023,7 @@ dependencies = [
  "ambition_vfx",
  "bevy",
  "bevy_card_orbit",
+ "bevy_system_sleep",
  "fontique",
  "image",
  "wgpu",
@@ -2049,6 +2055,7 @@ dependencies = [
  "bevy",
  "bevy_kira_audio",
  "bevy_note_highway",
+ "bevy_system_sleep",
  "leafwing-input-manager",
  "ron 0.11.0",
  "serde",
@@ -2171,6 +2178,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_geometry",
  "bevy",
+ "bevy_system_sleep",
 ]
 
 [[package]]
@@ -4147,6 +4155,15 @@ dependencies = [
  "bevy_macro_utils",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "bevy_system_sleep"
+version = "0.1.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_utils",
 ]
 
 [[package]]

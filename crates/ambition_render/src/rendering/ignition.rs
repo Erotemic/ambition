@@ -23,7 +23,7 @@ use bevy::{
     reflect::TypePath,
     render::{render_resource::AsBindGroup, RenderApp},
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use super::actor_glow::ActorGlowMaterial;
@@ -32,7 +32,7 @@ use super::body_image::{BodyImageSource, BodySurfaceOverlay, WithBodyImageSource
 use super::ignition_crop::{composed_body_bounds, crop};
 use super::ignition_part::one_part;
 use super::ignition_projection::{project, DesiredIgnition, IgnitionProjection};
-use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+use super::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 
 const BODY_RIM_DEPTH: f32 = 0.7;
 /// How long coals take to heat and to cool, in seconds.
@@ -65,8 +65,7 @@ pub(super) fn install(app: &mut App) {
     let auras = AURA_SHEETS.map(|(style, path)| (style, FireSheet::new(path)));
     let solid = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
     app.insert_resource(FlameAtlas { server, empty, tongues: FireSheet::new(FLAME_TONGUES), auras, solid });
-    app.add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
-    install_planar_mesh_2d::<IgnitionMaterial>(app);
+    install_planar_material::<IgnitionMaterial>(app);
     #[cfg(feature = "card_view")]
     super::card_view::install_card_mesh_material::<IgnitionMaterial>(app);
 

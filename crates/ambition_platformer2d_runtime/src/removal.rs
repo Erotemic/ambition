@@ -17,10 +17,22 @@ use ambition_platformer2d_shared_tangle::sim_id::SimId;
 /// The id or name prefix that makes a `DamageVolume` a removal volume.
 pub const REMOVAL_PREFIX: &str = "removal_";
 
+/// A body that a removal volume can take.
+type Removable = (
+    Entity,
+    &'static ae::BodyKinematics,
+    Option<&'static SimId>,
+    Option<&'static ambition_held_items::ItemCustody>,
+    Option<&'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+);
+
 /// Each tick: remove what overlaps a removal volume.
-pub fn consume_in_removal_volumes(world: &mut World) {
+pub fn consume_in_removal_volumes(
+    world: &mut World,
+    hazards: &mut QueryState<(Entity, &'static HazardFeature)>,
+    bodies: &mut QueryState<Removable, Without<DrivingParticipant>>,
+) {
     let volumes: Vec<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, ae::Aabb)> = {
-        let mut hazards = world.query::<(Entity, &HazardFeature)>();
         hazards
             .iter(world)
             .filter(|(_, feature)| feature.hazard.id.starts_with(REMOVAL_PREFIX) || feature.hazard.name.starts_with(REMOVAL_PREFIX))
@@ -34,13 +46,6 @@ pub fn consume_in_removal_volumes(world: &mut World) {
         return;
     }
     let mut removed: Vec<(Entity, Option<SimId>, Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>)> = {
-        let mut bodies = world.query_filtered::<(
-            Entity,
-            &ae::BodyKinematics,
-            Option<&SimId>,
-            Option<&ambition_held_items::ItemCustody>,
-            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-        ), Without<DrivingParticipant>>();
         bodies
             .iter(world)
             .filter(|(_, _, _, custody, _)| !matches!(custody, Some(ambition_held_items::ItemCustody::Held { .. })))

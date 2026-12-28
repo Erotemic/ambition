@@ -12,7 +12,7 @@ use ambition_render::rendering::{
     RoomVisual, SpriteVisualSync, WorldSpriteRaster,
 };
 use ambition_render::rendering::planar_mesh::{
-    install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
+    install_planar_material, PlanarUnitQuad, PreparedPlanarMesh,
 };
 use ambition_sim_view::{ActorAnimIndex, ActorRenderIndex};
 use ambition_sprite_sheet::character::{
@@ -20,7 +20,7 @@ use ambition_sprite_sheet::character::{
 };
 use bevy::{
     prelude::*, reflect::TypePath, render::render_resource::AsBindGroup,
-    shader::ShaderRef, sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    shader::ShaderRef, sprite_render::{AlphaMode2d, Material2d},
 };
 
 const EVE_LOOK: &str = "npc_eve_camouflage";
@@ -87,8 +87,7 @@ pub(super) fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_none() || !app.world().contains_resource::<Assets<Mesh>>() {
         return;
     }
-    app.add_plugins(Material2dPlugin::<OpticalCamouflageMaterial>::default());
-    install_planar_mesh_2d::<OpticalCamouflageMaterial>(app);
+    install_planar_material::<OpticalCamouflageMaterial>(app);
     #[cfg(feature = "card_view")]
     ambition_render::rendering::card_view::install_card_mesh_material::<OpticalCamouflageMaterial>(app);
 

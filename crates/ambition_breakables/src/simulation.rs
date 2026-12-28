@@ -55,6 +55,8 @@ pub fn update_ecs_breakables(
     let rooms = freeze.live();
     let shared_dt = world_time.sim_dt();
     let mut due = Vec::new();
+    // Read once, and only when something that weight breaks is whole.
+    let mut bodies: Option<Vec<(Entity, ambition_platformer2d_core::Aabb)>> = None;
     for (entity, id, name, aabb, object, session, mut feature, respawn_timer, stand_timer) in &mut breakables {
         // Whole, and not one that weight breaks: nothing to do.
         if !feature.broken() && !StrikeCause::Stand.applies_to(&feature) && stand_timer.as_ref().is_none_or(|timer| timer.0 == 0.0) {
@@ -77,9 +79,11 @@ pub fn update_ecs_breakables(
         let Some(mut stand_timer) = stand_timer else {
             continue;
         };
-        let supported = breaks_on_stand && place.bodies().any(|(body, kin)| {
-            player_is_standing_on(kin.aabb(), aabb.aabb()) && rooms.of(body) == room
-        });
+        let supported = breaks_on_stand && {
+            let bodies = bodies.get_or_insert_with(|| place.bodies().map(|(body, kin)| (body, kin.aabb())).collect());
+            let top = aabb.aabb();
+            bodies.iter().any(|(body, at)| player_is_standing_on(*at, top) && rooms.of(*body) == room)
+        };
         if supported {
             let was_supported = stand_timer.0;
             stand_timer.0 += dt;

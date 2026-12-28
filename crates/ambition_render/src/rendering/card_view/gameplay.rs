@@ -6,7 +6,8 @@ use bevy::camera::visibility::{RenderLayers, VisibleEntities};
 use bevy::camera::{CameraMainTextureUsages, ClearColorConfig, CompositingSpace, MsaaWriteback, RenderTarget, Viewport};
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{
-    Camera, Camera2d, Commands, Component, Entity, Has, Local, Mesh3d, Query, Res, UVec2, With, Without,
+    Camera, Camera2d, Changed, Commands, Component, DetectChanges, Entity, Has, Local, Mesh3d, Query, Ref,
+    RemovedComponents, Res, UVec2, With, Without,
 };
 use bevy::render::view::Msaa;
 
@@ -200,6 +201,10 @@ type OriginalCard = (Without<CardViewCamera>, Without<PortalCaptureCut>);
 type OriginalCard = Without<CardViewCamera>;
 
 /// Use the plane camera's isolation mask to select cards in its view.
+///
+/// A card is asked again when its source's layers, its scope or its own layers
+/// changed, and every card when the routes changed or one of them clips.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn isolate_cards(
     views: Query<(Entity, &LocalViewId), With<LocalView>>,
     mut card_cameras: Query<
@@ -207,8 +212,11 @@ pub(super) fn isolate_cards(
         (With<CardViewCamera>, Without<CardScope>),
     >,
     sources: Query<Option<&RenderLayers>, (Without<CardScope>, Without<CardViewCamera>)>,
-    mut cards: Query<(Entity, &CardScope, &mut RenderLayers), OriginalCard>,
+    changed_sources: Query<Entity, (Changed<RenderLayers>, Without<CardScope>, Without<CardViewCamera>)>,
+    mut lost_layers: RemovedComponents<RenderLayers>,
+    mut cards: Query<(Entity, Ref<CardScope>, &mut RenderLayers), OriginalCard>,
     mut memberships: Local<Vec<usize>>,
+    mut last_routes: Local<Vec<(usize, RenderLayers)>>,
     #[cfg(feature = "portal_render")] captures: Option<Res<super::portal_windows::SpatialPortalCaptures>>,
     #[cfg(feature = "portal_render")] mut clips: PortalMeshClips,
 ) {
@@ -255,12 +263,27 @@ pub(super) fn isolate_cards(
     active.sort_unstable_by_key(|route| route.slot);
     #[cfg(feature = "portal_render")]
     clips.begin();
+    let mut every_card = lost_layers.read().count() > 0;
+    #[cfg(feature = "portal_render")]
+    {
+        every_card |= active.iter().any(|route| route.clip.is_some());
+    }
+    if !last_routes.iter().map(|(slot, mask)| (*slot, mask)).eq(active.iter().map(|route| (route.slot, route.mask))) {
+        *last_routes = active.iter().map(|route| (route.slot, route.mask.clone())).collect();
+        every_card = true;
+    }
+    let mut changed_sources: Vec<Entity> = changed_sources.iter().collect();
+    changed_sources.sort_unstable();
     // The cards share a few masks, so each is made once.
     let mut masks: Vec<(Vec<usize>, RenderLayers)> = Vec::new();
     for (_card, scope, mut layers) in &mut cards {
+        let (CardScope::Source(source) | CardScope::Backdrop(source)) = &*scope;
+        if !every_card && !scope.is_changed() && !layers.is_changed() && changed_sources.binary_search(source).is_err() {
+            continue;
+        }
         memberships.clear();
         for route in &active {
-            let shown = match scope {
+            let shown = match &*scope {
                 CardScope::Source(source) => {
                     if !sources.get(*source).is_ok_and(|layers| route.mask.intersects(layers.unwrap_or(&world))) {
                         continue;

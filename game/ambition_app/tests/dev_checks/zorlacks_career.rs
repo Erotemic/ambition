@@ -18,7 +18,7 @@ use crate::common::world::{a_session_in, choose, go, open_talk, settle};
 use crate::the_barrow_king_keeps_a_cartographer::set_flags;
 
 const ZORLACK: &str = "npc_ninja_shadow_oni_leader";
-/// The same man at work, in his suit.
+/// The same man at work, in his tie.
 const AT_WORK: &str = "npc_ninja_shadow_oni_leader_business";
 const SHOP: &str = "business_surprise_supplies";
 const DOCK: &str = "business_loading_dock";

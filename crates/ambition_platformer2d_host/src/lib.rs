@@ -42,7 +42,8 @@ pub struct PlatformerHostPlugins;
 impl PluginGroup for PlatformerHostPlugins {
     fn build(self) -> PluginGroupBuilder {
         let builder = PluginGroupBuilder::start::<Self>()
-            .add(developer_keys::DeveloperHotkeyPlugin);
+            .add(developer_keys::DeveloperHotkeyPlugin)
+            .add(HostExitPlugin);
         // ⛔ THE DRAWING HALF IS BEHIND `render`, and it is the whole reason
         // this crate's `ambition_render` edge could become optional: all three
         // of these plugins exist to wire presentation, so a host that installs
@@ -58,6 +59,30 @@ impl PluginGroup for PlatformerHostPlugins {
         #[cfg(all(feature = "frame_pacing", not(target_arch = "wasm32")))]
         let builder = builder.add(FramePacePlugin);
         builder
+    }
+}
+
+/// The host owns the end of the process: the launcher's Exit row and any
+/// `ShellCommand::ExitProcess` raise `ShellEvent::ExitRequested`, and the shell
+/// crates do not act on it.
+pub struct HostExitPlugin;
+
+impl Plugin for HostExitPlugin {
+    fn build(&self, app: &mut App) {
+        use ambition_game_shell::{AmbitionGameShellSet, ShellEvent};
+        app.add_message::<ShellEvent>();
+        app.add_systems(
+            Update,
+            exit_on_shell_request
+                .run_if(ambition_platformer2d_core::a_message_waits::<ShellEvent>)
+                .after(AmbitionGameShellSet::Commands),
+        );
+    }
+}
+
+fn exit_on_shell_request(mut events: MessageReader<ambition_game_shell::ShellEvent>, mut exit: MessageWriter<AppExit>) {
+    if events.read().any(|event| matches!(event, ambition_game_shell::ShellEvent::ExitRequested)) {
+        exit.write(AppExit::Success);
     }
 }
 

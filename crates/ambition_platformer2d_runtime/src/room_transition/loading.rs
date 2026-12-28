@@ -118,18 +118,15 @@ pub fn advance_room_transition_content_epoch_system(
     // Absent in a composition without the boss domain.
     boss_catalog: Option<Res<ambition_boss_encounter::BossCatalog>>,
     mut epoch: ResMut<RoomTransitionContentEpoch>,
-    // The room ids this last saw. Allocation-free on the steady path: the
-    // comparison walks the two lists and only clones when they genuinely differ.
-    mut last_rooms: bevy::prelude::Local<Vec<String>>,
+    // The rooms this last saw. The ids are read only when the list is another.
+    mut last_rooms: bevy::prelude::Local<Option<world_rooms::SharedRooms>>,
 ) {
-    let rooms_changed = last_rooms.len() != room_set.rooms().len()
-        || last_rooms
-            .iter()
-            .zip(room_set.rooms().iter())
-            .any(|(had, now)| had != &now.id);
-    if rooms_changed {
-        last_rooms.clear();
-        last_rooms.extend(room_set.rooms().iter().map(|room| room.id.clone()));
+    let rooms = room_set.rooms();
+    let same_list = last_rooms.as_ref().is_some_and(|last| last.is_the_list_of(rooms));
+    let rooms_changed = !same_list
+        && last_rooms.as_ref().is_none_or(|last| !last.iter().map(|room| &room.id).eq(rooms.iter().map(|room| &room.id)));
+    if !same_list {
+        *last_rooms = Some(rooms.clone());
     }
     if rooms_changed
         || placement_lowering.is_changed()

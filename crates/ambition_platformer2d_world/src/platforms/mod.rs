@@ -940,16 +940,16 @@ impl MovingPlatformState {
     /// ordinary form. A form that a script gave it is the script's.
     pub fn stand_up_at_stop(&mut self, ridden: bool) {
         let Some(act) = &self.stands_up else { return };
+        if self.asks_who_rides() && ridden {
+            return;
+        }
         let turn = f64::from(act.seconds);
         let row = |row: &str, seconds: f32| {
             Some(PlatformForm { row: row.to_owned(), seconds, left: seconds, riders: act.riders })
         };
         let next = match &self.form {
             None => {
-                let long_enough = !self.leaves_in(2.0 * turn + LEAST_STAND_S + FOLDED_BEFORE_S);
-                let stands = self.last_delta == ae::Vec2::ZERO && self.speed_fraction() > 0.0 && !self.timetable_due;
-                let settled = matches!(&self.motion, MovingPlatformMotion::Path { path, phase, .. } if path.stood_for(*phase, SETTLED_S));
-                if !stands || !settled || !long_enough || ridden && act.riders == FormRiders::Wait {
+                if !self.can_stand_up(act) {
                     return;
                 }
                 row(&act.up, act.seconds)
@@ -961,6 +961,23 @@ impl MovingPlatformState {
             Some(_) => return,
         };
         self.form = next;
+    }
+
+    /// Whether it has stood at its stop for long enough, and has the time to
+    /// stand up and fold before it leaves.
+    fn can_stand_up(&self, act: &StandsUp) -> bool {
+        self.last_delta == ae::Vec2::ZERO
+            && self.speed_fraction() > 0.0
+            && !self.timetable_due
+            && matches!(&self.motion, MovingPlatformMotion::Path { path, phase, .. } if path.stood_for(*phase, SETTLED_S))
+            && !self.leaves_in(2.0 * f64::from(act.seconds) + LEAST_STAND_S + FOLDED_BEFORE_S)
+    }
+
+    /// Whether only a body on its group keeps it from standing up now
+    /// ([`Self::stand_up_at_stop`]).
+    pub fn asks_who_rides(&self) -> bool {
+        self.form.is_none()
+            && self.stands_up.as_ref().is_some_and(|act| act.riders == FormRiders::Wait && self.can_stand_up(act))
     }
 
     pub fn form(&self) -> Option<&PlatformForm> {

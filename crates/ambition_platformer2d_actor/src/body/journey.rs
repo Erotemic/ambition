@@ -764,6 +764,7 @@ impl SavedDormantLeg {
 impl ambition_persistence::save_data::DurableSection for JourneysSection {
     const KEY: &'static str = "actor.journeys";
     const VERSION: u32 = 4;
+    const GOES_ON_WITH_TIME: bool = true;
     type Value = Vec<SavedJourney>;
 
     fn upgrade(version: u32, text: &str) -> Result<Self::Value, String> {
@@ -772,6 +773,32 @@ impl ambition_persistence::save_data::DurableSection for JourneysSection {
         } else {
             Err(format!("unknown actor.journeys version {version}"))
         }
+    }
+}
+
+impl SavedJourney {
+    /// Whether this row still holds `record`, but for how far a dormant
+    /// traveler that is still on its way has walked.
+    fn holds(&self, id: &SimId, record: &JourneyRecord) -> bool {
+        let leg = match (&self.leg, &record.dormant) {
+            (None, None) => true,
+            (Some(saved), Some(leg)) => {
+                let now = SavedDormantLeg::from_leg(leg);
+                let walked = if leg.done() { now.walked } else { saved.walked };
+                *saved == SavedDormantLeg { walked, ..now }
+            }
+            _ => false,
+        };
+        leg && self.traveler == id.as_str()
+            && self.room == record.room
+            && self.place == record.place
+            && self.brain == record.brain
+            && self.arrival_fact == record.arrival_fact
+            && self.via == record.via
+            && self.commitment == record.commitment
+            && self.guides == record.guides
+            && self.speed == record.speed.max(0.0).round() as u32
+            && self.size_bits == record.size.map(|size| (size.x.to_bits(), size.y.to_bits()))
     }
 }
 
@@ -796,14 +823,24 @@ fn saved_journeys(journeys: &Journeys) -> Vec<SavedJourney> {
         .collect()
 }
 
-/// Mirror changes to the journey and its sampled dormant progress.
+/// Mirror changes to the journeys at once, and dormant progress alone on one
+/// tick in [`DORMANT_POSITION_TICKS`], the same tick for every traveler: each
+/// change writes the whole section.
 /// (sim, the durable mirror of [`JourneysSection`])
 pub fn mirror_journeys(
     bevy::prelude::In(saved): bevy::prelude::In<Option<Vec<SavedJourney>>>,
     journeys: bevy::prelude::Res<Journeys>,
+    tick: Option<bevy::prelude::Res<ambition_time::SimTick>>,
 ) -> Option<Vec<SavedJourney>> {
     if saved.is_none() && journeys.records.is_empty() {
         return None;
+    }
+    if let (Some(saved), Some(tick)) = (&saved, tick) {
+        let held = saved.len() == journeys.records.len()
+            && saved.iter().zip(&journeys.records).all(|(row, (id, record))| row.holds(id, record));
+        if held && tick.get() % DORMANT_POSITION_TICKS != 0 {
+            return None;
+        }
     }
     let now = saved_journeys(&journeys);
     (saved.as_ref() != Some(&now)).then_some(now)

@@ -96,8 +96,7 @@ outside tests. It does not install:
 | HUD, starting items, loading look | They exist on `PlatformerExperienceAuthoring`; `playable()` exposes none |
 | Collision overlay (F1) | `DebugVizPlugin`, added by each game |
 
-**Plan:** [the public entry point](public-entry-point.md#steps), steps 1, 2, 4 and 5. Step 3, the save, is on hold until Jon says that saves matter. Step 1 also corrects a worse fault: a windowed game of another author has **no keys at all**, and its Exit row does
-nothing (95%).
+**Plan:** [the public entry point](public-entry-point.md#steps), steps 1, 2, 4 and 5. Step 3, the save, is on hold until Jon says that saves matter. Step 1, the keys and Exit, is built.
 **Done when** `outlander_visible` can be played with keys, has sound and a simple tune, has two rooms with a door between them, and names no plugin of the engine for it. **Size** L.
 
 ### G2 — draw the tiles that LDtk paints

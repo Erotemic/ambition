@@ -656,6 +656,9 @@ def scan_manifest_declarations(
             # Pictures for the LDtk editor: the game does not read these fields.
             if suffix == ".ldtk" and match.group("field") in ("relPath", "bgRelPath") and "editor_art/" in raw:
                 continue
+            # A map writes `tiles/cave.png` for a picture in a folder beside it.
+            if suffix == ".ldtk" and match.group("field") in ("relPath", "bgRelPath") and not re.match(r"[/\\.]|[A-Za-z][\w+.-]*:", raw):
+                raw = f"./{raw}"
             line = text.count("\n", 0, match.start()) + 1
             add_declaration(
                 declarations,

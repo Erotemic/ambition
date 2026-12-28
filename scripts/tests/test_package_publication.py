@@ -38,6 +38,7 @@ def test_ldtk_requires_runtime_images_but_skips_editor_pictures(tmp_path):
         "defs": {"tilesets": [
             {"relPath": "../editor_art/entity_pictures.png"},
             {"relPath": "../tiles.png"},
+            {"relPath": "cave/tiles.png"},
         ]},
         "levels": [
             {"bgRelPath": "../editor_art/rooms/room.png"},
@@ -48,10 +49,12 @@ def test_ldtk_requires_runtime_images_but_skips_editor_pictures(tmp_path):
         guard.build_contract(tmp_path, "android")
     assert "tiles.png" in str(failure.value)
     assert "sky.png" in str(failure.value)
-    for name in ("tiles.png", "sky.png"):
+    assert "worlds/cave/tiles.png" in str(failure.value)
+    (worlds / "cave").mkdir()
+    for name in ("tiles.png", "sky.png", "worlds/cave/tiles.png"):
         (root / name).write_bytes(b"image")
     contract, _ = guard.build_contract(tmp_path, "android")
-    assert set(contract.entries) == {"worlds/room.ldtk", "tiles.png", "sky.png"}
+    assert set(contract.entries) == {"worlds/room.ldtk", "tiles.png", "sky.png", "worlds/cave/tiles.png"}
 
 
 def test_a_pack_source_keeps_its_scope_when_a_library_has_the_same_name(tmp_path, monkeypatch):

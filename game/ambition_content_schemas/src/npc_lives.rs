@@ -275,9 +275,6 @@ pub struct NpcLives {
     /// Seat points and their focus points, by room.
     #[serde(default)]
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
-    /// Chair idle rows by character form.
-    #[serde(default)]
-    pub seated_rows: BTreeMap<String, String>,
     #[serde(default)]
     pub instruments: BTreeMap<String, Instrument>,
     #[serde(default)]
@@ -594,15 +591,12 @@ fn problems(authored: &NpcLives) -> Vec<String> {
                 let target = primitive.action.target.as_deref().unwrap_or_default();
                 match lives.instruments.get(target) {
                     None => problems.push(format!("`lives.{character}` needs an instrument slot for `{task}`: `{target}`")),
-                    Some(Instrument::Seated { row, .. }) if row.trim().is_empty() || !lives.seated_rows.contains_key(character) =>
-                        problems.push(format!("`lives.{character}` needs playing and seated rows for `{task}`")),
+                    Some(Instrument::Seated { row, .. }) if row.trim().is_empty() =>
+                        problems.push(format!("`lives.{character}` needs a playing row for `{task}`")),
                     Some(Instrument::Portable { item, row }) if item.trim().is_empty() || row.trim().is_empty() =>
                         problems.push(format!("instrument slot `{target}` needs an item placement ID and a row")),
                     _ => {}
                 }
-            }
-            if primitive.action.verb == "sit" && !lives.seated_rows.contains_key(character) {
-                problems.push(format!("`lives.{character}` needs a seated row for `{task}`"));
             }
             if primitive.action.verb == "say" {
                 let topic = primitive.action.target.clone().unwrap_or_default();
@@ -622,11 +616,6 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             if room.trim().is_empty() || slot.trim().is_empty() || focus.trim().is_empty() {
                 problems.push(format!("`seats.{room}.{slot}` needs a room, a seat point, and a focus point"));
             }
-        }
-    }
-    for (character, row) in &lives.seated_rows {
-        if row.trim().is_empty() {
-            problems.push(format!("`seated_rows.{character}` needs a row name"));
         }
     }
     problems

@@ -10,6 +10,7 @@ use bevy::prelude::*;
 
 use super::anim::{non_looping, phase_frame_position, CharacterAnim};
 use super::sheets::{trimmed_render, CharacterSheetSpec};
+use super::social::{self, social_row, Posture, SocialDraw};
 use super::{CharacterSpriteAsset, CharacterSpritePage};
 
 #[derive(Clone, Copy, Debug)]
@@ -102,6 +103,9 @@ pub struct CharacterAnimator {
     /// body is drawn in (`RiggedSpriteAsset::face_as`): a hurt expression
     /// that keeps the pose. `None`: the face of the row.
     pub expression: Option<(String, usize)>,
+    /// The slot and frame of the row whose face speaks on the row the body is
+    /// drawn in (`RiggedSpriteAsset::speak_as`). [`Self::expression`] wins.
+    pub talk_face: Option<(usize, usize)>,
     /// Rows drawn over the row the body is drawn in, the first the furthest
     /// from the viewer in front and behind, each at this frame
     /// (`RiggedSpriteAsset::layer_over`): a ward that keeps its own clock;
@@ -170,6 +174,7 @@ impl CharacterAnimator {
             turn_left: 0.0,
             head_turn: None,
             expression: None,
+            talk_face: None,
             layers: Vec::new(),
             wounds: 0.0,
         }
@@ -545,6 +550,45 @@ impl CharacterAnimator {
             self.request(anim);
         }
         false
+    }
+
+    /// How this body speaks with the gesture `act` in what it was asked to draw:
+    /// its pose `anim`, or the clip in `slot`. `None`: a death, a clip that a move
+    /// or a scene owns, or the sit of a dog keeps the picture.
+    pub fn social_draw(&self, anim: CharacterAnim, slot: Option<usize>, act: &str) -> Option<SocialDraw> {
+        if anim == CharacterAnim::Death || self.spec.record.sits_on_ground {
+            return None;
+        }
+        let row = match slot {
+            Some(slot) => self.spec.row_name(slot)?,
+            None => anim.row_name(),
+        };
+        if row == "item_idle" {
+            // Its free hand speaks, or its face does: the row with two free hands
+            // would drop the item.
+            return Some(match self.spec.row_names().position(|name| name == "item_talk") {
+                Some(slot) => SocialDraw::Row(slot),
+                None => social::face_row(&self.spec, act),
+            });
+        }
+        if let Some(posture) = Posture::of_row(row) {
+            return Some(social_row(&self.spec, posture, act));
+        }
+        // A body on its way keeps its gait, and its face speaks.
+        matches!(anim, CharacterAnim::Walk | CharacterAnim::Run | CharacterAnim::Fly)
+            .then(|| social::face_row(&self.spec, act))
+            .filter(|_| matches!(row, "walk" | "run" | "fly" | "item_walk"))
+    }
+
+    /// Put the face of row `slot`, `elapsed` seconds into it, on the row drawn
+    /// now. Call after [`Self::face`]: a mirrored body speaks with the mirror row.
+    pub fn speak_with(&mut self, slot: Option<usize>, elapsed: f32) {
+        self.talk_face = slot.map(|slot| {
+            let slot = self.mirror_of(slot);
+            let row = self.spec.row_at(slot);
+            let step = (elapsed.max(0.0) / row.duration_secs.max(1e-3)) as usize;
+            (slot, step % row.frame_count.max(1))
+        });
     }
 
     /// A request names the occurrence of the event its row pictures. A new

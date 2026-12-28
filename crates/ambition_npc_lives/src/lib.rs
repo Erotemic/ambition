@@ -173,8 +173,30 @@ impl Plugin for NpcLivesPlugin {
         // bark reads the held value and names none of this group.
         app.add_systems(
             sim,
+            (
+                crate::gathering::attend_to_the_cue.run_if(any_with_component::<crate::seating::FurnitureUse>),
+                crate::activity::attend_while_saying.run_if(any_with_component::<crate::life::Life>),
+            )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .after(BodyStep::RestStated)
+                .before(BodyStep::Attention),
+        );
+        app.add_systems(
+            sim,
+            crate::activity::state_stances
+                .run_if(
+                    any_with_component::<crate::seating::FurnitureUse>
+                        .or_else(any_with_component::<crate::life::Life>)
+                        .or_else(any_with_component::<ambition_platformer2d_actor::body::attention::Stance>),
+                )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .in_set(BodyStep::RestStated),
+        );
+        app.add_systems(
+            sim,
             crate::gathering::hold_voices
                 .run_if(any_with_component::<ambition_platformer2d_actor::body::VoiceHeld>)
+                .in_set(BodyStep::RestStated)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
                 .before(BodyStep::IdleBarks),
         );

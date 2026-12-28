@@ -159,6 +159,14 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     let written = validate_quest_conditions(&sprite_content, pack, &rooms, music, &mut report, &mut not_generated);
     crate::story_links::validate(pack, project, &rooms, written, &mut report);
     validate_cutscene_bindings(pack, project, &mut report);
+    let lives = ambition_content_schemas::npc_lives::lowered_npc_lives(pack);
+    report.warnings.extend(crate::overheard::checks::advice(
+        &crate::overheard::embedded_scenes().0,
+        &rooms,
+        character_catalog,
+        sprite_content,
+        &|character| lives.is_some_and(|lives| lives.lives.contains_key(character)),
+    ));
     let boss_catalog = crate::bosses::boss_catalog_of(&sprite_content, pack);
     if let Some(music) = music {
         validate_boss_music_tracks(music, &boss_catalog, &mut not_generated);

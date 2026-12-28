@@ -1696,7 +1696,7 @@ fn sample_rigged_presentations(
         };
 
         let stepped = if pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
-            && animator.head_turn.is_none() && animator.expression.is_none() && animator.layers.is_empty()
+            && animator.head_turn.is_none() && animator.expression.is_none() && animator.talk_face.is_none() && animator.layers.is_empty()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
             && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
             && presentation.last_row.is_none_or(|last| last == authored_row)
@@ -2460,6 +2460,10 @@ fn frame_draws<'a>(
             check_extent |= flipbook.face_as(face_row, *index, drawn);
         } else if posed.is_none() && flipbook.tween_into(face_row, *index, 0.0, posed_draws).is_some() {
             std::mem::swap(drawn, posed_draws);
+        }
+    } else if let Some((slot, index)) = animator.talk_face {
+        if let Some(face_row) = animator.spec.row_name(slot) {
+            check_extent |= flipbook.speak_as(face_row, index, drawn);
         }
     }
     // Layers over the row, each on its own clock (a ward round a head).

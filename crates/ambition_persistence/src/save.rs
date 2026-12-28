@@ -680,7 +680,8 @@ impl DurablePoseOverlay {
 /// ⭐ WHAT IS WRITTEN WHEN (IR4). A change to the save itself (progress,
 /// custody, a disposition, a checkpoint, a room retirement's cut) is written at
 /// the first confirmed opportunity. A change only to where objects lie in a
-/// live room ([`DurablePoseOverlay`]) is written at most once per
+/// live room ([`DurablePoseOverlay`]), or to what goes on with time
+/// ([`AmbitionGameSaveData::same_but_for_time`]), is written at most once per
 /// [`POSE_ONLY_OUTPUT_INTERVAL`]: a maximum interval, not a debounce, so
 /// continuous motion still reaches the disk. Every write joins the current
 /// poses, so a prompt write satisfies a pending pose write too.
@@ -692,9 +693,10 @@ pub fn autosave_sandbox_save(
     owner: Res<SaveOwner>,
     overlay: Option<Res<DurablePoseOverlay>>,
     time: Option<Res<bevy::time::Time<bevy::time::Real>>>,
-    // Whether the save was other than the file at the last look. The whole
+    sections: Option<Res<crate::durable_section::DurableSections>>,
+    // How the save was other than the file at the last look. The whole
     // save is compared, so it is looked at again only after a write to either.
-    mut unsaved: Local<Option<bool>>,
+    mut unsaved: Local<Option<Unsaved>>,
 ) {
     // Startup found a file this build must not replace (newer build, or
     // unparseable bytes). Without this check, the first write destroys it.
@@ -702,17 +704,23 @@ pub fn autosave_sandbox_save(
         return;
     }
     let positions = overlay.as_deref().map_or(&EMPTY_POSITIONS, |overlay| overlay.positions_for(owner.current()));
-    let changed = match *unsaved {
+    let change = match *unsaved {
         Some(unsaved) if !save.is_changed() && !last.is_changed() => unsaved,
-        _ => last.persisted.as_ref() != Some(&save.0),
+        _ => match &last.persisted {
+            Some(file) if *file == save.0 => Unsaved::Nothing,
+            Some(file) if file.same_but_for_time(&save.0, |key| {
+                sections.as_ref().is_some_and(|sections| sections.goes_on_with_time(key))
+            }) => Unsaved::Time,
+            _ => Unsaved::Progress,
+        },
     };
-    *unsaved = Some(changed);
-    if !changed && last.positions == *positions {
+    *unsaved = Some(change);
+    if change == Unsaved::Nothing && last.positions == *positions {
         return;
     }
     let now = time.as_deref().map(|time| time.elapsed());
-    // Only poses moved: wait for the interval since the last write.
-    if !changed {
+    // Only poses and time moved: wait for the interval since the last write.
+    if change != Unsaved::Progress {
         if let (Some(now), Some(written)) = (now, last.written_at) {
             if now < written + POSE_ONLY_OUTPUT_INTERVAL {
                 return;
@@ -731,6 +739,16 @@ pub fn autosave_sandbox_save(
     let positions = positions.clone();
     write_the_cut(&path, &save.0, positions, &mut last, now);
     *unsaved = None;
+}
+
+/// How the live save is other than its file.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unsaved {
+    Nothing,
+    /// Only in what goes on with time.
+    Time,
+    Progress,
 }
 
 static EMPTY_POSITIONS: PlacedPositions = PlacedPositions::new();
@@ -965,6 +983,51 @@ mod tests {
         let file = load_save(&path).data;
         assert!(file.flag("lever"), "a semantic change waited for the pose interval");
         assert_eq!(axe_x_in(&path), Some(9), "a semantic write did not carry the current poses");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A section that goes on with time waits for the interval alone, and the
+    /// file has it as soon as progress is written.
+    #[test]
+    fn what_goes_on_with_time_waits_for_the_interval() {
+        use crate::durable_section::{DurableSection, SectionRead};
+        struct Walked;
+        impl DurableSection for Walked {
+            const KEY: &'static str = "test.walked";
+            const GOES_ON_WITH_TIME: bool = true;
+            type Value = u32;
+        }
+        let root = temp_root("goes_on_with_time");
+        let path = save_path_under(&root);
+        let start = std::time::Instant::now();
+        let mut app = App::new();
+        let owner = crate::durable_section::declare_durable_section::<Walked>(&mut app);
+        app.insert_resource(crate::PersistenceRoot::at(root.clone()))
+            .init_resource::<AmbitionGameSave>()
+            .init_resource::<LastPersistedSave>()
+            .init_resource::<SaveFileWritable>()
+            .init_resource::<SaveOwner>()
+            .insert_resource(bevy::time::Time::<bevy::time::Real>::new(start))
+            .add_systems(Update, autosave_sandbox_save);
+        let mut walk = |seconds: f32, walked: u32, flag: bool| {
+            let world = app.world_mut();
+            world.resource_mut::<bevy::time::Time<bevy::time::Real>>()
+                .update_with_instant(start + std::time::Duration::from_secs_f32(seconds));
+            let mut save = world.resource_mut::<AmbitionGameSave>();
+            save.0.write_owned_section(&owner, &walked).unwrap();
+            if flag {
+                save.0.set_flag("lever", true);
+            }
+            app.update();
+            match load_save(&path).data.section::<Walked>() {
+                SectionRead::Read(walked) => Some(walked),
+                _ => None,
+            }
+        };
+        assert_eq!(walk(0.0, 1, false), Some(1), "premise: the first write lands");
+        assert_eq!(walk(0.2, 2, false), Some(1));
+        assert_eq!(walk(1.1, 3, false), Some(3));
+        assert_eq!(walk(1.2, 4, true), Some(4));
         let _ = fs::remove_dir_all(&root);
     }
 

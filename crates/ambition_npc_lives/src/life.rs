@@ -120,8 +120,6 @@ pub struct LifeBook {
     pub holds: BTreeMap<String, f32>,
     /// Room names, seat points, and the focus point for each seat.
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
-    /// The chair idle row for each form that can sit.
-    pub seated_rows: BTreeMap<String, String>,
     pub instruments: BTreeMap<String, crate::performance::Instrument>,
 }
 
@@ -1633,8 +1631,8 @@ fn carry_out(
                     Some(crate::performance::Instrument::Seated { row, .. }) if verb == PLAY => Some(row),
                     _ => None,
                 };
-                let supported = pose.1.zip(posture.idle(book, pose.0))
-                    .is_some_and(|(landmarks, row)| posture.supported(landmarks, body, row)
+                let supported = pose.1
+                    .is_some_and(|landmarks| posture.supported(landmarks, body, posture.idle())
                         && performance.is_none_or(|row| posture.contact(landmarks, body, row).is_some()));
                 let seat = life.claim.as_deref();
                 let points = seat.zip(specs.spec_of(body)).and_then(|(seat, room)| {

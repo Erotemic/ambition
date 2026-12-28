@@ -27,7 +27,7 @@ use bevy::{
         SpecializedMeshPipelineError,
     },
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d, Material2dKey},
 };
 
 use ambition_platformer2d_core as ae;
@@ -36,6 +36,8 @@ use ambition_platformer2d_core::frame::thread::{HalfPlane, VolumePiece};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomOf, LiveRooms};
 use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
 use crate::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
+#[cfg(not(target_os = "android"))]
+use crate::rendering::planar_mesh::install_planar_material;
 
 /// Triangles with a colour at each corner (linear RGBA), world space (+y
 /// down).
@@ -179,7 +181,7 @@ impl Plugin for FoldedMeshPlugin {
         let added = {
             ambition_sprite_fx::install_mesh_fragment_shader(app);
             bevy::asset::embedded_asset!(app, "folded_mesh.wgsl");
-            app.add_plugins(Material2dPlugin::<AddedLightMaterial>::default());
+            install_planar_material::<AddedLightMaterial>(app);
             app.world_mut()
                 .get_resource_mut::<Assets<AddedLightMaterial>>()
                 .map(|mut materials| materials.add(AddedLightMaterial { strength: Vec4::ONE }))
@@ -201,8 +203,6 @@ impl Plugin for FoldedMeshPlugin {
         };
         app.insert_resource(FoldMaterials { added, blended });
         install_planar_mesh_2d::<ColorMaterial>(app);
-        #[cfg(not(target_os = "android"))]
-        install_planar_mesh_2d::<AddedLightMaterial>(app);
         use ambition_platformer2d_shared_tangle::lifecycle::session_world_exists;
         app.configure_sets(
             Update,

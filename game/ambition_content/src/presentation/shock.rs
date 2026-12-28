@@ -19,7 +19,7 @@ use ambition_platformer2d_shared_tangle::{
 use ambition_render::{
     folded_mesh::{Composite, FoldedMesh},
     rendering::{
-        body_visibility::body_presentation_hidden, ActorOverlaySet, AnimatedWorldSpriteTint,
+        body_visibility::body_presentation_hidden, ActorOverlaySet, WorldSprite,
         BodyOwnedDrawableSync, PreparedSpriteFrame,
     },
 };
@@ -249,7 +249,7 @@ fn show_parts(
                     scope,
                     (
                         Name::new("Shock bone"),
-                        AnimatedWorldSpriteTint,
+                        WorldSprite,
                         PresentationOf(shock.body),
                         drawable,
                     ),

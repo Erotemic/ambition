@@ -84,6 +84,7 @@ pub mod orbit;
 mod paint_order;
 mod painted_area;
 mod scenery_material;
+mod skin;
 mod spatial_scenery;
 #[cfg(feature = "portal_render")]
 mod spatial_portals;
@@ -91,6 +92,8 @@ mod spatial_portals;
 pub(super) mod portal_windows;
 mod world_mesh;
 
+pub use skin::card_color;
+use skin::{CardSkin, CardSkinMut, CardSkinMutItem};
 pub use world_mesh::{install_card_mesh_material, CardMaterialSource};
 pub use backdrop::SpatialBackdrop;
 pub use flat_material::FlatCardMaterial;
@@ -131,7 +134,7 @@ use super::camera::{
     PERSPECTIVE_NEAR, REFERENCE_FOV_DEGREES, REFERENCE_LENS_DISTANCE,
 };
 use super::moving_platforms::{MovingPlatformVisual, PlatformLooks, SeatedInVessel};
-use super::primitives::{AnimatedWorldSpriteTint, PropVisual, SpatialSceneryDepth, WorldSprite};
+use super::primitives::{PropVisual, SpatialSceneryDepth, WorldSprite};
 use super::worn_gear_visuals::{GearLayer, WornGearOrder, WornGearVisual};
 pub(super) use paint_order::CardPaintDepth;
 
@@ -348,10 +351,8 @@ pub struct CardBody {
 }
 
 /// One drawn part of a [`CardBody`].
-#[derive(Component, Debug, Default)]
-pub struct CardPart {
-    tinted_material: Option<Handle<FlatCardMaterial>>,
-}
+#[derive(Component, Debug)]
+pub struct CardPart;
 
 /// A card drawing one held or wielded item.
 #[derive(Component)]
@@ -597,7 +598,7 @@ impl Plugin for CardViewPlugin {
                 .before(bevy::camera::CameraUpdateSystems),
         );
         app.add_systems(Last, prune_card_cache.in_set(CardOutputs));
-        app.add_systems(Last, painted_area::measure_backdrops.run_if(resource_exists::<Assets<Image>>));
+        app.add_systems(Last, painted_area::measure_pictures.run_if(resource_exists::<Assets<Image>>));
         app.add_systems(
             PostUpdate,
             labels::prepare_label_layout
@@ -802,10 +803,13 @@ fn body_paint_z(seated: bool, rank: usize) -> f32 {
 pub struct CardMeshes {
     meshes: HashMap<QuadKey, RecentAsset<Mesh>>,
     subdivided: HashMap<QuadKey, Vec<(SpriteImageMode, RecentAsset<Mesh>)>>,
-    materials: HashMap<(AssetId<Image>, [u8; 4]), RecentAsset<FlatCardMaterial>>,
-    /// By the art, the mask, and the bits of the colour, the paint and the
+    /// By the picture and the exposure (`skin.rs`).
+    materials: HashMap<(AssetId<Image>, u8), RecentAsset<FlatCardMaterial>>,
+    /// The same, for the solid parts of a picture.
+    solid_materials: HashMap<(AssetId<Image>, u8), RecentAsset<FlatCardMaterial>>,
+    /// By the art, the mask, the exposure, and the bits of the paint and the
     /// place of the mask.
-    painted_materials: HashMap<(AssetId<Image>, AssetId<Image>, [u32; 17]), RecentAsset<FlatCardMaterial>>,
+    painted_materials: HashMap<(AssetId<Image>, AssetId<Image>, u8, [u32; 13]), RecentAsset<FlatCardMaterial>>,
     tiled_materials: HashMap<Entity, RecentAsset<FlatCardMaterial>>,
     frames: u8,
 }
@@ -821,6 +825,7 @@ fn prune_card_cache(mut cache: ResMut<CardMeshes>) {
     cache.frames = 0;
     cache.meshes.retain(|_, asset| asset.retain());
     cache.painted_materials.retain(|_, asset| asset.retain());
+    cache.solid_materials.retain(|_, asset| asset.retain());
     cache.subdivided.retain(|_, variants| {
         variants.retain_mut(|(_, asset)| asset.retain());
         !variants.is_empty()
@@ -1132,75 +1137,6 @@ impl CardMeshes {
         variants.push((mode.clone(), asset));
         handle
     }
-
-    fn textured_material(
-        &mut self,
-        texture: &Handle<Image>,
-        color: [u8; 4],
-        materials: &mut Assets<FlatCardMaterial>,
-    ) -> Handle<FlatCardMaterial> {
-        self.materials.entry((texture.id(), color)).or_insert_with(|| {
-            let color = Color::srgba_u8(color[0], color[1], color[2], color[3]);
-            let texture = (*texture != Handle::default()).then(|| texture.clone());
-            RecentAsset::new(sprite_material(texture, color), materials)
-        }).get()
-    }
-
-    fn painted_material(
-        &mut self,
-        art: &Handle<Image>,
-        mask: &Handle<Image>,
-        color: Color,
-        paint: flat_material::CardPaint,
-        materials: &mut Assets<FlatCardMaterial>,
-    ) -> Handle<FlatCardMaterial> {
-        let mut bits = [0; 17];
-        let values = color.to_linear().to_f32_array().into_iter()
-            .chain(paint.colours.into_iter().flat_map(|colour| colour.to_array()))
-            .chain(paint.mask_uv.to_array());
-        for (bit, value) in bits.iter_mut().zip(values) {
-            *bit = value.to_bits();
-        }
-        self.painted_materials.entry((art.id(), mask.id(), bits)).or_insert_with(|| {
-            RecentAsset::new(FlatCardMaterial {
-                mask: Some(mask.clone()),
-                paint: Some(paint),
-                ..sprite_material(Some(art.clone()), color)
-            }, materials)
-        }).get()
-    }
-
-    fn parallax_material(
-        &mut self,
-        source: Entity,
-        panel: &super::parallax::ParallaxPanel,
-        image_size: Vec2,
-        materials: &mut Assets<FlatCardMaterial>,
-    ) -> Handle<FlatCardMaterial> {
-        let Some(rect) = panel.rect else {
-            return self.textured_material(&panel.image, panel.color.to_srgba().to_u8_array(), materials);
-        };
-        // Move the sample on one quad as the view moves.
-        let uv = bevy::math::Affine2::from_scale_angle_translation(
-            rect.size() / image_size, 0.0, rect.min / image_size,
-        );
-        let texture = (panel.image != Handle::default()).then_some(&panel.image);
-        let handle = self.tiled_materials.entry(source).or_insert_with(|| {
-            let mut material = sprite_material(texture.cloned(), panel.color);
-            material.uv_transform = uv;
-            RecentAsset::new(material, materials)
-        }).get();
-        if materials.get(&handle).is_some_and(|material| {
-            material.base_color != panel.color || material.base_color_texture.as_ref() != texture
-                || material.uv_transform != uv
-        }) {
-            let mut material = materials.get_mut(&handle).unwrap();
-            material.base_color = panel.color;
-            material.base_color_texture = texture.cloned();
-            material.uv_transform = uv;
-        }
-        handle
-    }
 }
 
 fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> FlatCardMaterial {
@@ -1214,90 +1150,36 @@ fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> FlatCardMate
     }
 }
 
-/// Update a material owned by one card.
-fn retain_sprite_material(
-    handle: Option<&Handle<FlatCardMaterial>>,
-    image: &Handle<Image>,
-    color: Color,
-    materials: &mut Assets<FlatCardMaterial>,
-) -> Handle<FlatCardMaterial> {
-    let texture = (*image != Handle::default()).then_some(image);
-    // A hidden card holds the shared fallback. Give it a private material
-    // when it returns so its texture alpha can blend.
-    if let Some(handle) = handle.filter(|handle| **handle != Handle::default()) {
-        if let Some(material) = materials.get(handle) {
-            if material.base_color != color || material.base_color_texture.as_ref() != texture {
-                let mut material = materials.get_mut(handle).unwrap();
-                material.base_color = color;
-                material.base_color_texture = texture.cloned();
-            }
-            return handle.clone();
-        }
-    }
-    materials.add(sprite_material(texture.cloned(), color))
-}
-
-enum PartMaterial {
-    Shared(Handle<FlatCardMaterial>),
-    Tinted { image: Handle<Image>, color: Color },
-}
-
-impl CardPart {
-    fn material(
-        &mut self,
-        draw: &PartMaterial,
-        materials: &mut Assets<FlatCardMaterial>,
-    ) -> Handle<FlatCardMaterial> {
-        match draw {
-            PartMaterial::Shared(material) => {
-                self.tinted_material = None;
-                material.clone()
-            }
-            PartMaterial::Tinted { image, color } => {
-                let handle = retain_sprite_material(self.tinted_material.as_ref(), image, *color, materials);
-                if self.tinted_material.as_ref() != Some(&handle) {
-                    self.tinted_material = Some(handle.clone());
-                }
-                handle
-            }
-        }
-    }
-}
-
 type CardQuery<'w, 's> = Query<
     'w,
     's,
-    (&'static mut CardPart, &'static mut Mesh3d, &'static mut MeshMaterial3d<FlatCardMaterial>,
-        &'static mut Transform, &'static mut CardPaintDepth, &'static mut Visibility),
-    Without<CardBody>,
+    (&'static mut Mesh3d, CardSkinMut, &'static mut Transform, &'static mut CardPaintDepth, &'static mut Visibility),
+    (With<CardPart>, Without<CardBody>),
 >;
 
 struct PartCardDraw {
     mesh: Handle<Mesh>,
-    material: PartMaterial,
+    skin: CardSkin,
     place: Transform,
     paint: CardPaintDepth,
 }
 
 fn hide_card(
     mut mesh: Mut<Mesh3d>,
-    mut material: Mut<MeshMaterial3d<FlatCardMaterial>>,
+    mut skin: CardSkinMutItem,
     mut visibility: Mut<Visibility>,
 ) {
     visibility.set_if_neq(Visibility::Hidden);
     if mesh.0 != Handle::default() {
         mesh.0 = Handle::default();
     }
-    if material.0 != Handle::default() {
-        material.0 = Handle::default();
-    }
+    skin.clear();
 }
 
 fn hide_part_cards(cards: &mut CardQuery, parts: &[Entity]) {
     for &card in parts {
-        if let Ok((mut part, mesh, material, .., visibility)) = cards.get_mut(card) {
-            part.bypass_change_detection().tinted_material = None;
-            hide_card(mesh, material, visibility);
+        if let Ok((mesh, skin, .., visibility)) = cards.get_mut(card) {
+            hide_card(mesh, skin, visibility);
         }
     }
 }
@@ -1311,19 +1193,16 @@ fn show_cards(
     owner: Entity,
     source: Entity,
     layer: &RenderLayers,
-    materials: &mut Assets<FlatCardMaterial>,
     shown: &[PartCardDraw],
 ) {
-    for (index, PartCardDraw { mesh, material, place, paint }) in shown.iter().enumerate() {
+    for (index, PartCardDraw { mesh, skin, place, paint }) in shown.iter().enumerate() {
         if body.parts.get(index).is_none_or(|entity| commands.get_entity(*entity).is_err()) {
-            let mut part = CardPart::default();
-            let material = part.material(material, materials);
             let card = commands
                 .spawn((
-                    part,
+                    CardPart,
                     CardScope::Source(source),
                     Mesh3d(mesh.clone()),
-                    MeshMaterial3d(material),
+                    skin.clone(),
                     *place,
                     *paint,
                     Visibility::Inherited,
@@ -1338,16 +1217,13 @@ fn show_cards(
             }
             continue;
         }
-        let Ok((mut part, mut card_mesh, mut card_material, mut transform, mut order, mut visibility)) = cards.get_mut(body.parts[index]) else {
+        let Ok((mut card_mesh, mut card_skin, mut transform, mut order, mut visibility)) = cards.get_mut(body.parts[index]) else {
             continue;
         };
-        let material = part.bypass_change_detection().material(material, materials);
         if card_mesh.0 != *mesh {
             card_mesh.0 = mesh.clone();
         }
-        if card_material.0 != material {
-            card_material.0 = material;
-        }
+        card_skin.show(skin.clone());
         transform.set_if_neq(*place);
         order.set_if_neq(*paint);
         visibility.set_if_neq(Visibility::Inherited);
@@ -1629,12 +1505,8 @@ pub(super) fn realize_card_bodies(
             if let Some(baked) = baked {
                 let page_size = images.get(&baked.image)?.size().as_vec2();
                 let mesh = cache.quad(TextureQuad::baked(baked, page_size), &mut meshes);
-                let material = if sample.body_color == LinearRgba::WHITE {
-                    PartMaterial::Shared(cache.textured_material(&baked.image, [255; 4], &mut materials))
-                } else {
-                    PartMaterial::Tinted { image: baked.image.clone(), color: Color::LinearRgba(sample.body_color) }
-                };
-                shown.push(PartCardDraw { mesh, material, place: Transform::IDENTITY, paint: depth.depth.paint });
+                let skin = cache.skin(&baked.image, Color::LinearRgba(sample.body_color), &mut materials);
+                shown.push(PartCardDraw { mesh, skin, place: Transform::IDENTITY, paint: depth.depth.paint });
                 return Some(depth.depth.place(root));
             }
             let draws = sample.parts()?;
@@ -1659,17 +1531,16 @@ pub(super) fn realize_card_bodies(
                     let mask_uv = super::actors::rigged::painted::mask_uv(rect, page_size, mask_rect, mask_page);
                     Some((mask, flat_material::CardPaint { colours, mask_uv }))
                 });
-                let material = if let Some((mask, paint)) = painted {
-                    PartMaterial::Shared(cache.painted_material(page, mask, part_color(draw, body_color), paint, &mut materials))
-                } else if body_color == LinearRgba::WHITE {
-                    PartMaterial::Shared(cache.textured_material(page, draw.color, &mut materials))
+                let color = part_color(draw, body_color);
+                let skin = if let Some((mask, paint)) = painted {
+                    cache.painted_skin(page, mask, color, paint, &mut materials)
                 } else {
-                    PartMaterial::Tinted { image: page.clone(), color: part_color(draw, body_color) }
+                    cache.skin(page, color, &mut materials)
                 };
                 let place = card_part_local(draw);
                 let offset = index as f32 * CARD_PART_STEP;
                 let paint = depth.at_offset(offset).paint;
-                shown.push(PartCardDraw { mesh, material, place, paint });
+                shown.push(PartCardDraw { mesh, skin, place, paint });
             }
             // Place the body root, then its feet.
             Some(depth.depth.place(&root.mul_transform(feet)))
@@ -1679,12 +1550,12 @@ pub(super) fn realize_card_bodies(
             (Some(place), Some((body, mut card, mut transform, mut visibility))) => {
                 transform.set_if_neq(place);
                 visibility.set_if_neq(Visibility::Inherited);
-                show_cards(&mut commands, &mut card, &mut cards, body, of.0, &layer, &mut materials, shown);
+                show_cards(&mut commands, &mut card, &mut cards, body, of.0, &layer, shown);
             }
             (Some(place), None) => {
                 let body = commands.spawn((place, Visibility::Inherited, layer.clone(), Name::new("Card body"))).id();
                 let mut card = CardBody { owner, parts: Vec::new() };
-                show_cards(&mut commands, &mut card, &mut cards, body, of.0, &layer, &mut materials, shown);
+                show_cards(&mut commands, &mut card, &mut cards, body, of.0, &layer, shown);
                 commands.entity(body).insert(card);
                 by_owner.insert(owner, body);
             }
@@ -1714,7 +1585,7 @@ fn realize_card_held_art(
     >,
     depths: Res<CardRootDepths>,
     mut cards: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform, &mut CardPaintDepth, &mut Visibility),
+        (&mut Mesh3d, CardSkinMut, &mut Transform, &mut CardPaintDepth, &mut Visibility),
         With<CardHeldArt>,
     >,
     images: Option<Res<Assets<Image>>>,
@@ -1737,22 +1608,20 @@ fn realize_card_held_art(
             .and_then(|depth| Some((depth, sprite_frame(sprite, Some(&art.anchor), &images, layouts.as_deref())?)));
         let Some((depth, (frame, page_size))) = frame else {
             if let Some(card) = by_art.get(&entity) {
-                if let Ok((mesh, material, .., visibility)) = cards.get_mut(*card) {
-                    hide_card(mesh, material, visibility);
+                if let Ok((mesh, skin, .., visibility)) = cards.get_mut(*card) {
+                    hide_card(mesh, skin, visibility);
                 }
             }
             continue;
         };
-        let (mesh, material) = sprite_card(sprite, &frame, page_size, &mut meshes, &mut materials, &mut cache);
+        let (mesh, skin) = sprite_card(sprite, &frame, page_size, &mut meshes, &mut materials, &mut cache);
         let card_place = depth.place(place);
         match by_art.get(&entity).and_then(|card| cards.get_mut(*card).ok()) {
-            Some((mut card_mesh, mut card_material, mut transform, mut paint, mut card_visibility)) => {
+            Some((mut card_mesh, mut card_skin, mut transform, mut paint, mut card_visibility)) => {
                 if card_mesh.0 != mesh {
                     card_mesh.0 = mesh;
                 }
-                if card_material.0 != material {
-                    card_material.0 = material;
-                }
+                card_skin.show(skin);
                 transform.set_if_neq(card_place);
                 paint.set_if_neq(depth.paint);
                 card_visibility.set_if_neq(Visibility::Inherited);
@@ -1763,7 +1632,7 @@ fn realize_card_held_art(
                         CardHeldArt,
                         CardScope::Source(entity),
                         Mesh3d(mesh),
-                        MeshMaterial3d(material),
+                        skin,
                         card_place,
                         depth.paint,
                         Visibility::Inherited,
@@ -1801,12 +1670,10 @@ fn sprite_card(
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<FlatCardMaterial>,
     cache: &mut CardMeshes,
-) -> (Handle<Mesh>, Handle<FlatCardMaterial>) {
+) -> (Handle<Mesh>, CardSkin) {
     let quad = TextureQuad::baked(frame, page_size);
     let mesh = cache.sprite_mesh(quad, &sprite.image_mode, meshes);
-    let color = sprite.color.to_srgba().to_u8_array();
-    let material = cache.textured_material(&frame.image, color, materials);
-    (mesh, material)
+    (mesh, cache.skin(&frame.image, sprite.color, materials))
 }
 
 fn sprite_card_place(place: &Transform, z: f32) -> Transform {
@@ -1861,7 +1728,7 @@ pub(super) fn realize_card_sprite_bodies(
     ), SpriteBodyFilter>,
     depths: Res<CardRootDepths>,
     mut cards: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform, &mut CardPaintDepth, &mut Visibility),
+        (&mut Mesh3d, CardSkinMut, &mut Transform, &mut CardPaintDepth, &mut Visibility),
         (With<CardSpriteBody>, Without<Sprite>, Without<MainCamera>),
     >,
     images: Option<Res<Assets<Image>>>,
@@ -1891,21 +1758,19 @@ pub(super) fn realize_card_sprite_bodies(
             });
         let Some((sprite, depth, card_place, frame, page_size)) = drawn else {
             if let Some(card) = by_body.get(&entity) {
-                if let Ok((mesh, material, .., visibility)) = cards.get_mut(*card) {
-                    hide_card(mesh, material, visibility);
+                if let Ok((mesh, skin, .., visibility)) = cards.get_mut(*card) {
+                    hide_card(mesh, skin, visibility);
                 }
             }
             continue;
         };
-        let (mesh, material) = sprite_card(sprite, &frame, page_size, &mut meshes, &mut materials, &mut cache);
+        let (mesh, skin) = sprite_card(sprite, &frame, page_size, &mut meshes, &mut materials, &mut cache);
         match by_body.get(&entity).and_then(|card| cards.get_mut(*card).ok()) {
-            Some((mut card_mesh, mut card_material, mut transform, mut paint, mut card_visibility)) => {
+            Some((mut card_mesh, mut card_skin, mut transform, mut paint, mut card_visibility)) => {
                 if card_mesh.0 != mesh {
                     card_mesh.0 = mesh;
                 }
-                if card_material.0 != material {
-                    card_material.0 = material;
-                }
+                card_skin.show(skin);
                 transform.set_if_neq(card_place);
                 paint.set_if_neq(depth.paint);
                 card_visibility.set_if_neq(Visibility::Inherited);
@@ -1916,7 +1781,7 @@ pub(super) fn realize_card_sprite_bodies(
                         CardSpriteBody,
                         CardScope::Source(entity),
                         Mesh3d(mesh),
-                        MeshMaterial3d(material),
+                        skin,
                         card_place,
                         depth.paint,
                         Visibility::Inherited,
@@ -1986,7 +1851,7 @@ pub(super) fn realize_card_scenery(
             (Option<&Sprite>, Option<&bevy::sprite::Anchor>, Option<&super::sprite_frame::PreparedSpriteFrame>,
                 Has<super::actors::SpriteOriginalState>, Option<&SpatialSceneryDepth>),
             &Transform, &GlobalTransform,
-            &InheritedVisibility, Option<&MovingPlatformVisual>, Has<AnimatedWorldSpriteTint>,
+            &InheritedVisibility, Option<&MovingPlatformVisual>,
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
             Has<DashAfterimage>, Option<&super::world::FixturePlane>, Has<super::covers::PictureCover>,
         ),
@@ -2001,7 +1866,7 @@ pub(super) fn realize_card_scenery(
     rooms: LiveRooms,
     parents: Query<&ChildOf>,
     mut cards: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform,
+        (&mut Mesh3d, CardSkinMut, &mut Transform,
             &mut GlobalTransform, &mut CardPaintDepth, &mut Visibility, &mut InheritedVisibility),
         (With<CardScenery>, Without<Sprite>, Without<MainCamera>),
     >,
@@ -2021,7 +1886,7 @@ pub(super) fn realize_card_scenery(
     by_source.reconcile(&mut commands, |source| scenery.contains(*source));
     let footprints = outputs.card_footprints();
     reported.0 = reported.0.saturating_add(1);
-    for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, fixture, cover) in &scenery {
+    for (entity, art, local, global, visibility, platform, subject, gear, string, afterimage, fixture, cover) in &scenery {
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
         // A card drawn from a plane sprite: the scenery has no prepared frame
         // (RV3's remainder), reported once per name once the room settles.
@@ -2041,8 +1906,8 @@ pub(super) fn realize_card_scenery(
         });
         let Some((sprite, mut frame, page_size)) = drawn
         else {
-            if let Some((mesh, material, .., visibility, mut inherited)) = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok()) {
-                hide_card(mesh, material, visibility);
+            if let Some((mesh, skin, .., visibility, mut inherited)) = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok()) {
+                hide_card(mesh, skin, visibility);
                 inherited.set_if_neq(InheritedVisibility::HIDDEN);
             }
             continue;
@@ -2087,8 +1952,8 @@ pub(super) fn realize_card_scenery(
         };
         let card = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok());
         if !sprite_card_seen(footprints.as_deref(), &card_place, &frame, &sprite.image_mode) {
-            if let Some((mesh, material, .., visibility, mut inherited)) = card {
-                hide_card(mesh, material, visibility);
+            if let Some((mesh, skin, .., visibility, mut inherited)) = card {
+                hide_card(mesh, skin, visibility);
                 inherited.set_if_neq(InheritedVisibility::HIDDEN);
             }
             continue;
@@ -2099,21 +1964,13 @@ pub(super) fn realize_card_scenery(
             frame.size = Vec2::ONE;
         }
         let mesh = cache.sprite_mesh(TextureQuad::baked(&frame, page_size), &sprite.image_mode, &mut meshes);
-        let material = if animated_tint {
-            let handle = card.as_ref().map(|(_, material, ..)| &material.0);
-            retain_sprite_material(handle, &sprite.image, sprite.color, &mut materials)
-        } else {
-            let color = sprite.color.to_srgba().to_u8_array();
-            cache.textured_material(&frame.image, color, &mut materials)
-        };
+        let skin = cache.skin(&frame.image, sprite.color, &mut materials);
         match card {
-            Some((mut card_mesh, mut card_material, mut transform, mut global, mut order, mut card_visibility, mut inherited)) => {
+            Some((mut card_mesh, mut card_skin, mut transform, mut global, mut order, mut card_visibility, mut inherited)) => {
                 if card_mesh.0 != mesh {
                     card_mesh.0 = mesh;
                 }
-                if card_material.0 != material {
-                    card_material.0 = material;
-                }
+                card_skin.show(skin);
                 transform.set_if_neq(card_place);
                 global.set_if_neq(GlobalTransform::from(card_place));
                 order.set_if_neq(paint);
@@ -2126,7 +1983,7 @@ pub(super) fn realize_card_scenery(
                         CardScenery,
                         CardScope::Source(entity),
                         Mesh3d(mesh),
-                        MeshMaterial3d(material),
+                        skin,
                         card_place,
                         GlobalTransform::from(card_place),
                         paint,
@@ -2147,6 +2004,12 @@ mod tests {
     use super::*;
     use crate::rendering::chain_skin::ChainTurfPiece;
     use crate::rendering::PropVisual;
+
+    fn color_of(world: &World, card: Entity) -> [u8; 4] {
+        let material = &world.get::<MeshMaterial3d<FlatCardMaterial>>(card).unwrap().0;
+        let material = world.resource::<Assets<FlatCardMaterial>>().get(material).unwrap();
+        card_color(material, world.get(card).unwrap()).to_srgba().to_u8_array()
+    }
 
     #[test]
     fn unused_card_assets_retire_while_other_views_keep_drawing() {
@@ -2687,7 +2550,7 @@ mod tests {
             flip_x: false, flip_y: false,
         };
         app.world_mut().spawn((sprite(Vec3::new(0.0, 0.0, 20.0)), PlayerVisual));
-        let scenery = app.world_mut().spawn((sprite(Vec3::new(10.0, 0.0, 10.6)), prop(), AnimatedWorldSpriteTint)).id();
+        let scenery = app.world_mut().spawn((sprite(Vec3::new(10.0, 0.0, 10.6)), prop())).id();
         app.world_mut().spawn((sprite(Vec3::new(20.0, 0.0, 21.75)), prop()));
         app.world_mut().spawn((sprite(Vec3::new(30.0, 0.0, -11.0)), prop()));
         app.world_mut().spawn((sprite(Vec3::new(40.0, 0.0, 2.01)), ChainTurfPiece));
@@ -2757,7 +2620,7 @@ mod tests {
         assert_eq!(app.world().get::<Mesh3d>(card_of_scenery).unwrap().0, mesh);
         assert_eq!(app.world().get::<Transform>(card_of_scenery).unwrap().scale.truncate(), size);
         assert_eq!(app.world().get::<MeshMaterial3d<FlatCardMaterial>>(card_of_scenery).unwrap().0, material);
-        assert_eq!(app.world().resource::<Assets<FlatCardMaterial>>().get(&material).unwrap().base_color, color);
+        assert_eq!(color_of(app.world(), card_of_scenery), color.to_srgba().to_u8_array());
         app.world_mut().entity_mut(card_of_scenery).despawn();
         app.update();
         assert_eq!(shown(&mut app), found, "the card returns while its source exists");
@@ -2787,7 +2650,7 @@ mod tests {
         let tint = Color::srgba(0.8, 0.92, 1.0, 0.018);
         let source = world.spawn((
             Sprite { image: image.clone(), color: tint, ..default() },
-            AnimatedWorldSpriteTint,
+            ambition_platformer2d_shared_tangle::lifecycle::WorldSprite,
             InheritedVisibility::VISIBLE,
         )).id();
         app.update();
@@ -2806,7 +2669,7 @@ mod tests {
         let materials = app.world().resource::<Assets<FlatCardMaterial>>();
         let shown = materials.get(handle).unwrap();
         assert_eq!(shown.alpha_mode, AlphaMode::Blend);
-        assert_eq!(shown.base_color, tint);
+        assert_eq!(color_of(app.world(), card), tint.to_srgba().to_u8_array());
         assert_eq!(shown.base_color_texture.as_ref(), Some(&image));
         let fallback = materials.get(&fallback).unwrap();
         assert_eq!(fallback.base_color, fallback_color);

@@ -57,7 +57,7 @@ const SHADOW_Z: f32 = WORLD_Z_BLOCK + 7.0;
 
 /// A shadow on the ground of the body's live room.
 #[derive(Component)]
-#[require(crate::rendering::AnimatedWorldSpriteTint)]
+#[require(crate::rendering::WorldSprite)]
 pub struct GroundShadow;
 
 /// The rooms that draw ground shadows: the rooms of each game that asked.

@@ -91,14 +91,14 @@ outside tests. It does not install:
 | Missing | Who installs it today |
 | --- | --- |
 | Audio output | `Platformer2dAudioPlugin` and a start system that builds `AudioLibrary`, copied in each game (`install_mary_o_audio`, `game/ambition_demo_mary_o_app/src/lib.rs`) |
-| Save and settings on disk | `PersistenceSchedulePlugin` only in `ambition_app`; Mary-O adds `UserSettingsPersistencePlugin` by hand |
+| Save and settings on disk (on hold: Jon, 2026-12-27) | `PersistenceSchedulePlugin` only in `ambition_app`; Mary-O adds `UserSettingsPersistencePlugin` by hand |
 | Links between rooms | `experience_installer` passes `Vec::new()` for the links |
 | HUD, starting items, loading look | They exist on `PlatformerExperienceAuthoring`; `playable()` exposes none |
 | Collision overlay (F1) | `DebugVizPlugin`, added by each game |
 
-**Plan:** [the public entry point](public-entry-point.md#steps), steps 1 to 5. Step 1 also corrects a worse fault: a windowed game of another author has **no keys at all**, and its Exit row does
+**Plan:** [the public entry point](public-entry-point.md#steps), steps 1, 2, 4 and 5. Step 3, the save, is on hold until Jon says that saves matter. Step 1 also corrects a worse fault: a windowed game of another author has **no keys at all**, and its Exit row does
 nothing (95%).
-**Done when** `outlander_visible` can be played with keys, has sound, keeps its coins after a restart, and names no plugin of the engine for it. **Size** L.
+**Done when** `outlander_visible` can be played with keys, has sound and a simple tune, has two rooms with a door between them, and names no plugin of the engine for it. **Size** L.
 
 ### G2 — draw the tiles that LDtk paints
 

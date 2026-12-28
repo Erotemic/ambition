@@ -1,6 +1,6 @@
 // Generic character-body overlay: samples the source sprite's atlas frame
 // and outputs a tinted silhouette whose alpha is modulated by the
-// `intensity` uniform. Used as a sibling-mesh overlay on top of the
+// intensity of the cue. Used as a sibling-mesh overlay on top of the
 // regular character sprite — when `intensity` falls to zero the
 // overlay produces transparent fragments (discarded) and the source
 // sprite renders normally underneath.
@@ -13,13 +13,17 @@
 // by cell, each cell's edge white as it goes (or condenses out of it, when
 // the transit falls).
 
-#import ambition_sprite_fx::mesh_fragment::MeshFragment
+#ifdef AMBITION_CARD_MESH
+#import bevy_pbr::mesh_functions::{get_tag, get_world_from_local, mesh_position_local_to_clip}
+#else
+#import bevy_sprite::mesh2d_functions::{get_tag, get_world_from_local, mesh2d_position_local_to_clip}
+#endif
 #ifdef SRGB_OUTPUT
 #import bevy_render::color_operations::linear_to_srgb
 #endif
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> uv_rect: vec4<f32>;
-// control.x = intensity (0..1 — 1.0 = a fully opaque tinted silhouette)
+// control.x = shown (0 = the warm-up quad, which draws nothing)
 // control.y = flip bits (1 = horizontal, 2 = vertical)
 // control.z = gate transit (0 = a flat cue; 0..1 = how far into the light)
 // control.w = the transit's clock, seconds
@@ -29,12 +33,41 @@
 // tint.a sets the minimum light on dark pixels. Use 1 for a flat tint.
 @group(#{MATERIAL_BIND_GROUP}) @binding(4) var<uniform> tint: vec4<f32>;
 
+struct FlashVertex {
+    @builtin(instance_index) instance_index: u32,
+    @location(0) position: vec3<f32>,
+    @location(2) uv: vec2<f32>,
+}
+
+struct Flash {
+    @builtin(position) position: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+    // 0..1: 1 is a fully opaque tinted silhouette. It comes from the mesh tag,
+    // so a cue that fades changes no material.
+    @location(1) @interpolate(flat) intensity: f32,
+}
+
+@vertex
+fn vertex(in: FlashVertex) -> Flash {
+    var out: Flash;
+    let world_from_local = get_world_from_local(in.instance_index);
+    let position = vec4<f32>(in.position, 1.0);
+#ifdef AMBITION_CARD_MESH
+    out.position = mesh_position_local_to_clip(world_from_local, position);
+#else
+    out.position = mesh2d_position_local_to_clip(world_from_local, position);
+#endif
+    out.uv = in.uv;
+    out.intensity = bitcast<f32>(get_tag(in.instance_index)) * control.x;
+    return out;
+}
+
 fn hash2(p: vec2<f32>) -> f32 {
     return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453);
 }
 
-fn shade(mesh: MeshFragment) -> vec4<f32> {
-    let intensity = clamp(control.x, 0.0, 1.0);
+fn shade(mesh: Flash) -> vec4<f32> {
+    let intensity = clamp(mesh.intensity, 0.0, 1.0);
     if intensity <= 0.001 {
         discard;
     }
@@ -93,7 +126,7 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
 // shaded colour is written sRGB-encoded, as Bevy's own sprite and mesh shaders
 // write it.
 @fragment
-fn fragment(mesh: MeshFragment) -> @location(0) vec4<f32> {
+fn fragment(mesh: Flash) -> @location(0) vec4<f32> {
     let colour = shade(mesh);
 #ifdef SRGB_OUTPUT
     return vec4<f32>(linear_to_srgb(colour.rgb), colour.a);

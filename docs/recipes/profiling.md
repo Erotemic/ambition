@@ -401,6 +401,11 @@ games with `scripts/measure/system_census_table.py` (a standalone demo needs
 `--features bevy/debug` for system names). The rules for which systems must run are
 in `docs/concepts/execution-cost.md`.
 
+Set `AMBITION_BUSY_RESOURCE_LIST=PATH` to write how often each resource changed
+(`<changed> <frames> <name>`). A resource that changes each frame although its
+value does not makes each `is_changed` reader do its work again: write it with
+`set_if_neq`, or compare first.
+
 **`[census] phases` is the one frame breakdown that needs no profiler.** Tracy
 answers it too, but Tracy is a desktop build whose symbol worker can cost more
 than the game (see "Observer effect" in any bundle), and it does not exist on

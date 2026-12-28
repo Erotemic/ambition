@@ -62,7 +62,7 @@ pub fn fold_touch_gestures(
     .iter()
     .any(|button| button.held || button.pressed_this_frame);
     if stick_mag > user_settings.controls.left_stick_deadzone || any_button_active {
-        devices.mark_primary(ActiveDevice::Touch);
+        SeatActiveDevices::observe(&mut devices, ambition_input::ParticipantId::PRIMARY.slot(), ActiveDevice::Touch);
     }
 
     let occupied = |pos: &Vec2| touch_control_area_contains(*pos, &placement);

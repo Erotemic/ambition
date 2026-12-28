@@ -2277,8 +2277,13 @@ fn a_direct_body_tints_its_parts_with_its_root_colour() {
         let mut bodies = world.query::<&CardBody>();
         let body = bodies.iter(world).find(|body| body.owner == owner).unwrap();
         let material = &world.get::<MeshMaterial3d<crate::rendering::card_view::FlatCardMaterial>>(body.parts[0]).unwrap().0;
-        let tint = world.resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>().get(material).unwrap().base_color;
-        assert_eq!(tint.to_linear(), expected);
+        let shown = crate::rendering::card_view::card_color(
+            world.resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>().get(material).unwrap(),
+            world.get::<bevy::mesh::MeshTag>(body.parts[0]).unwrap(),
+        ).to_linear();
+        for (shown, expected) in shown.to_f32_array().into_iter().zip(expected.to_f32_array()) {
+            assert!((shown - expected).abs() < 0.012, "{shown} is not {expected}");
+        }
         material.id()
     }
 }
@@ -3495,7 +3500,7 @@ fn a_flash_uses_the_rigs_parts_until_its_atlas_is_ready() {
         assert_eq!(expected.scale, quad.scale);
         assert_eq!(expected.rotation, quad.rotation);
         assert_eq!(material.color_texture, sprite.image);
-        assert_eq!(material.control, Vec4::new(cue.intensity, 0.0, 0.0, 0.0));
+        assert_eq!(material.control, Vec4::X);
     }
 
     app.add_systems(

@@ -82,7 +82,7 @@ story that we can trust.
    steps, so follow the plan. Take these first, in order:
    1. [Held items as data](../engine/held-items-as-data.md): no other game can add a weapon now.
    2. [`game_look`](../engine/defaults-and-overrides.md#1-game_look-one-file-for-how-a-game-looks-and-feels): one hosted game can change the look of another now.
-   3. [Keys and Exit in a windowed game](../engine/public-entry-point.md#1-a-windowed-game-that-you-can-play-s), then its steps 2 to 4 (sound, save, doors).
+   3. [Keys and Exit in a windowed game](../engine/public-entry-point.md#1-a-windowed-game-that-you-can-play-s), then its steps 2 and 4 (sound with a simple tune, doors). Step 3 (save) is on hold.
    4. [Painted tiles](../engine/painted-tiles.md), steps 1 to 3.
 
    Then C2, [object templates](../engine/object-templates.md) and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).

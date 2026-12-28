@@ -141,15 +141,22 @@ impl SeatActiveDevices {
             .unwrap_or_default()
     }
 
-    /// Record genuine input from `device` on `slot`. Skips a no-op write (same
-    /// seat, same device, already newest), so `Changed<SeatActiveDevices>`
-    /// stays accurate.
+    /// Record genuine input from `device` on `slot`.
+    ///
+    /// ⚠ A call through a `ResMut` marks the resource as changed. A detector
+    /// that runs each frame calls [`Self::observe`].
     pub fn mark(&mut self, slot: u8, device: ActiveDevice) {
-        if self.newest == Some(slot) && self.seats.get(&slot) == Some(&device) {
-            return;
-        }
         self.seats.insert(slot, device);
         self.newest = Some(slot);
+    }
+
+    /// [`Self::mark`] for a detector that runs each frame. A held stick or a
+    /// finger that stays down is not a change, so the prompts and labels that
+    /// wait for one do not build again.
+    pub fn observe(devices: &mut bevy::prelude::ResMut<Self>, slot: u8, device: ActiveDevice) {
+        if devices.newest != Some(slot) || devices.seats.get(&slot) != Some(&device) {
+            devices.mark(slot, device);
+        }
     }
 
     /// Mark the primary seat, for detectors that know the device but not the
@@ -257,7 +264,7 @@ pub fn update_seat_active_devices(
     // Keyboard: any key newly pressed this frame.
     if let (Some(keys), Some(keyboard_seat)) = (keys.as_deref(), keyboard_seat) {
         if keys.get_just_pressed().next().is_some() {
-            devices.mark(keyboard_seat, ActiveDevice::Keyboard);
+            SeatActiveDevices::observe(&mut devices, keyboard_seat, ActiveDevice::Keyboard);
         }
     }
 
@@ -271,7 +278,7 @@ pub fn update_seat_active_devices(
     // move must not light a fighter's prompts.
     if let Some(keyboard_seat) = keyboard_seat {
         if real_cursor_motion || mouse_pressed {
-            devices.mark(keyboard_seat, ActiveDevice::Mouse);
+            SeatActiveDevices::observe(&mut devices, keyboard_seat, ActiveDevice::Mouse);
         }
     }
 
@@ -291,7 +298,7 @@ pub fn update_seat_active_devices(
         }
         let Some(seat) = owners.pad_seat(pad_entity) else { continue };
         let style = gamepad_style_of(pad.vendor_id(), name.map(|name| name.as_str()));
-        devices.mark(seat, ActiveDevice::Gamepad(style));
+        SeatActiveDevices::observe(&mut devices, seat, ActiveDevice::Gamepad(style));
     }
 
     // Touch: any finger down owns the frame (checked last so it wins). The
@@ -302,7 +309,7 @@ pub fn update_seat_active_devices(
         .as_deref()
         .is_some_and(|touches| touches.iter().next().is_some())
     {
-        devices.mark_primary(ActiveDevice::Touch);
+        SeatActiveDevices::observe(&mut devices, crate::participant::ParticipantId::PRIMARY.slot(), ActiveDevice::Touch);
     }
 }
 
@@ -329,6 +336,27 @@ mod tests {
 
     fn machine(app: &App) -> ActiveDevice {
         app.world().resource::<SeatActiveDevices>().machine()
+    }
+
+    #[test]
+    fn a_finger_that_stays_down_is_one_change() {
+        let mut app = app();
+        app.init_resource::<Changes>().add_systems(PostUpdate, count);
+        #[derive(Resource, Default)]
+        struct Changes(u32);
+        fn count(devices: Res<SeatActiveDevices>, mut changes: ResMut<Changes>) {
+            changes.0 += u32::from(devices.is_changed());
+        }
+        app.update();
+        let before = app.world().resource::<Changes>().0;
+        for _ in 0..3 {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
+            keys.reset_all();
+            keys.press(MouseButton::Left);
+            app.update();
+        }
+        assert_eq!(app.world().resource::<Changes>().0, before + 1);
+        assert_eq!(machine(&app), ActiveDevice::Mouse);
     }
 
     #[test]

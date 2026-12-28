@@ -8,8 +8,8 @@ use bevy::camera::visibility::{RenderLayers, VisibleEntities};
 use bevy::ecs::entity::EntityHashMap;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::{
-    Assets, Camera, ChildOf, Color, ColorToPacked, Commands, Component, DetectChanges, DetectChangesMut,
-    Entity, GlobalTransform, Image, InheritedVisibility, Local, Mesh, Mesh3d, MeshMaterial3d, Query,
+    Assets, Camera, ChildOf, Color, Commands, Component, DetectChanges, DetectChangesMut,
+    Entity, GlobalTransform, Image, InheritedVisibility, Local, Mesh, Mesh3d, Query,
     Ref, Res, ResMut, Sprite, Text2d, TextColor, Transform, Vec2, Vec3, Visibility,
     With, Without,
 };
@@ -18,7 +18,7 @@ use bevy::text::{ComputedTextBlock, PositionedGlyph, TextBounds, TextLayoutInfo}
 
 use super::gameplay::PlaneCameraForCard;
 use super::paint_order::CardPaintDepth;
-use super::{source_room, CardMeshes, CardRootDepths, CardScope, CardViewCamera, FlatCardMaterial, TextureQuad};
+use super::{source_room, CardMeshes, CardRootDepths, CardScope, CardSkinMut, CardViewCamera, FlatCardMaterial, TextureQuad};
 use crate::rendering::primitives::WorldText;
 
 /// Request text layout from the plane camera that supplies the card output's
@@ -112,7 +112,7 @@ pub(super) fn realize_card_labels(
     mut cards: Query<
         (
             &mut Mesh3d,
-            &mut MeshMaterial3d<FlatCardMaterial>,
+            CardSkinMut,
             &mut Transform,
             &mut GlobalTransform,
             &mut CardPaintDepth,
@@ -185,18 +185,16 @@ pub(super) fn realize_card_labels(
             let color = block.entities().get(run.section)
                 .and_then(|section| colors.get(section.entity).ok())
                 .map_or(Color::WHITE, |color| color.0);
-            let material = cache.textured_material(&texture, color.to_srgba().to_u8_array(), &mut materials);
+            let skin = cache.skin(&texture, color, &mut materials);
             // Another system can remove a card: then it is made again.
-            if let Some((mut mesh, mut tint, mut transform, mut global, mut paint)) =
+            if let Some((mut mesh, mut card_skin, mut transform, mut global, mut paint)) =
                 entity.and_then(|card| cards.get_mut(card).ok())
             {
                 if layout.is_changed() || bounds.is_changed() || anchor.is_changed() {
                     mesh.0 = meshes.add(label_mesh(&layout, *bounds, *anchor, run, page_size));
                     commands.entity(entity.expect("the card just read")).remove::<Aabb>();
                 }
-                if tint.0 != material {
-                    tint.0 = material;
-                }
+                card_skin.show(skin);
                 transform.set_if_neq(place);
                 global.set_if_neq(GlobalTransform::from(place));
                 paint.set_if_neq(depth.paint);
@@ -206,7 +204,7 @@ pub(super) fn realize_card_labels(
                         CardLabel,
                         CardScope::Source(source),
                         Mesh3d(meshes.add(label_mesh(&layout, *bounds, *anchor, run, page_size))),
-                        MeshMaterial3d(material),
+                        skin,
                         place,
                         GlobalTransform::from(place),
                         InheritedVisibility::VISIBLE,
@@ -336,11 +334,11 @@ mod tests {
         assert!(app.world().get::<TextLayoutInfo>(away).unwrap().glyphs.is_empty());
 
         let card_with = |world: &mut World, color| {
-            let mut cards = world.query_filtered::<(Entity, &MeshMaterial3d<FlatCardMaterial>), bevy::prelude::With<CardLabel>>();
+            let mut cards = world.query_filtered::<(Entity, &MeshMaterial3d<FlatCardMaterial>, &bevy::mesh::MeshTag), bevy::prelude::With<CardLabel>>();
             let materials = world.resource::<Assets<FlatCardMaterial>>();
             cards.iter(world)
-                .find(|(_, material)| materials.get(&material.0).unwrap().base_color.to_srgba().to_u8_array() == color)
-                .map(|(card, _)| card)
+                .find(|(_, material, tag)| crate::rendering::card_view::card_color(materials.get(&material.0).unwrap(), tag).to_srgba().to_u8_array() == color)
+                .map(|(card, ..)| card)
                 .unwrap_or_else(|| panic!("no label card uses {color:?}"))
         };
         let white = [255; 4];

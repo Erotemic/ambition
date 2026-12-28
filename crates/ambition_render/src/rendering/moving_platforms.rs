@@ -152,7 +152,11 @@ fn sheet_scale(look: &PlatformLook, platform: &MovingPlatformState) -> f32 {
 /// Where the pixel `px` of the frame is while the platform is drawn at `at`.
 pub(super) fn sheet_place(look: &PlatformLook, platform: &MovingPlatformState, at: ae::Vec2, px: [f32; 2]) -> ae::Vec2 {
     let origin = Vec2::new((look.span_px[0] + look.span_px[1]) * 0.5, look.top_px);
-    sheet_point(platform, at) + (Vec2::from(px) - origin) * sheet_scale(look, platform)
+    let mut off = Vec2::from(px) - origin;
+    if look.mirrored {
+        off.x = -off.x;
+    }
+    sheet_point(platform, at) + off * sheet_scale(look, platform)
 }
 
 /// Where a wheel or a rod is drawn while its platform is drawn at `at`. It
@@ -231,10 +235,8 @@ const TICKS_PER_SECOND: f32 = 60.0;
 /// away from it. A platform that does not move through the air faces right.
 fn sheet_flipped(look: &PlatformLook, platform: &MovingPlatformState, air_x: f32) -> bool {
     let through_air = platform.velocity_x().unwrap_or(0.0) - air_x;
-    if through_air == 0.0 {
-        return look.authored_faces_left;
-    }
-    (through_air < 0.0) != look.authored_faces_left
+    let flown = through_air < 0.0;
+    flown != (look.authored_faces_left != look.mirrored)
 }
 
 /// The picture of one moving platform, tied to its index in the authoritative
@@ -624,7 +626,9 @@ pub(super) fn sync_moving_platform_visuals(
                     Some(form) => (form.seconds > 0.0).then(|| form.progress()),
                     None => look.rolls_px.map(|rolls| {
                         let gone = drawn_at[slot][visual.index].x / sheet_scale(look, platform).max(f32::EPSILON);
-                        (gone / rolls).rem_euclid(1.0)
+                        // A mirrored wheel turns the other way.
+                        let way = if look.mirrored { -1.0 } else { 1.0 };
+                        (way * gone / rolls).rem_euclid(1.0)
                     }),
                 });
                 super::actors::advance_bound_sheet(

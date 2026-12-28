@@ -24,8 +24,9 @@ resident lives, `KinematicPath` and the train code.
   9.5 s or more, and is folded again before the timetable takes it away
   (`stands_up` on its platforms). It waits until nobody is on it. `LOCO_RIDERS` in
   `rail_line.py` changes that to `drop` or `crush`. A scene can do the same to any
-  train with `world.change_train`. The engine at the west end of a train is
-  an ordinary one.
+  train with `world.change_train`. Miss Muffler, Georgie Porter and Humpty Dumper
+  pull the same three trains west (`rail_line.LOCO_WEST`): the same drawing, with
+  `mirrored` in its look. The west engine of the freight is an ordinary one.
 - **The High Belt goes round the planet, over all of it** (`high_belt.py`, room
   `frontier_high_belt`, art `frontier_high_belt.py`). A lift goes up to it from
   the mesa top (Saddle High) and from Civic Heights (Capital High). Anthony

@@ -201,6 +201,8 @@ pub struct EntryDescriptor {
     pub trigger: TriggerBinding,
     /// Observation ports the entry reads.
     pub reads: Vec<PortKey>,
+    /// Conditions that the host answers before each call.
+    pub asks: Vec<crate::AskSpec>,
     /// Schemas whose records the entry may read and write.
     pub writes: Vec<SchemaKey>,
     /// Request ports the entry submits to.
@@ -229,6 +231,7 @@ impl EntryDescriptor {
             requests: Vec::new(),
             after: Vec::new(),
             replies: Vec::new(),
+            asks: Vec::new(),
             limits: Limits::default(),
             on_idle: IdlePolicy::default(),
             run: EntryCode::Native(run),
@@ -322,6 +325,8 @@ impl ModuleDescriptor {
             }
             d.u32(entry.replies.len() as u32);
             for reply in &entry.replies { d.str(reply); }
+            d.u32(entry.asks.len() as u32);
+            for ask in &entry.asks { d.str(&ask.name).str(&ask.line); }
             d.u32(entry.limits.max_requests);
             match &entry.on_idle {
                 IdlePolicy::Invoke => {
@@ -378,6 +383,7 @@ impl ModuleDescriptor {
             }
             put_u32(out, entry.replies.len() as u32);
             for reply in &entry.replies { put_str(out, reply); }
+            crate::AskSpec::put_list(&entry.asks, out);
             put_u32(out, entry.limits.max_requests);
             match &entry.on_idle {
                 IdlePolicy::Invoke => put_u8(out, 0),
@@ -431,6 +437,7 @@ impl ModuleDescriptor {
             let m = r.read_len()?;
             let replies = (0..m).map(|_| r.str().map(|s| Name::from(s.to_owned())))
                 .collect::<Result<_, _>>()?;
+            let asks = crate::AskSpec::read_list(r)?;
             let limits = Limits {
                 max_requests: r.u32()?,
             };
@@ -453,6 +460,7 @@ impl ModuleDescriptor {
                 requests,
                 after,
                 replies,
+                asks,
                 limits,
                 on_idle,
                 run: EntryCode::Loaded {

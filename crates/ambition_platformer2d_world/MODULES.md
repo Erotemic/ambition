@@ -10,6 +10,7 @@
 | [`collision`](src/collision.rs) | The composited collision world: the authored room folded together with the per-frame dynamic contributions a running sim adds to it. |
 | [`creation`](src/creation.rs) | Authored bounds for native runtime construction in each live room. |
 | [`debug_label`](src/debug_label.rs) | Generic room-object label for debug overlays and editor selection. |
+| [`game_look`](src/game_look.rs) | How one game looks and feels, for the rooms it governs. |
 | [`gated_lock_walls`](src/gated_lock_walls.rs) | Authored condition-gated lock walls. |
 | [`geometry_observers`](src/geometry_observers.rs) | The collision world's geometry, for observation ( `docs/systems/developer-tools.md`). |
 | [`governing_rules`](src/governing_rules.rs) | The rules that govern each live room: the reading of the declarations in [`crate::scoped_rules`], for the room a system or an entity is in. |
@@ -26,7 +27,7 @@
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotState` for this crate's own types — the rollback wire format. |
 | [`world_manifest`](src/world_manifest.rs) | Which authored world documents a game ships, and where play starts. |
 
-_19 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_20 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

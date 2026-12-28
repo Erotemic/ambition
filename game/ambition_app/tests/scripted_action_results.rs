@@ -491,7 +491,7 @@ fn result() {}
     assert!(*sim.world().resource::<ExtensionGeneration>() == good_generation);
     let changes = extension::look_at_module_files(sim.world_mut(), true).unwrap().unwrap();
     let refusal = extension::stage_module_file_changes(sim.world_mut(), changes).unwrap_err();
-    assert!(refusal.contains("InvalidReplyEntry"), "{refusal}");
+    assert!(refusal.contains("the reply `wire_probe::sender/result` is not an entry"), "{refusal}");
     let state = sim.world().get::<BodyRecords>(root).unwrap().get(&key).unwrap();
     assert_eq!(state.get(FieldRef(1)).unwrap(), &Value::U32(1));
 }

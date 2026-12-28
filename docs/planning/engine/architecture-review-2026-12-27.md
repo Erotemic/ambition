@@ -1,6 +1,6 @@
 # Architecture review, 2026-12-27
 
-**State:** OPEN. Built: C1, held items as data. Each has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
+**State:** OPEN. Built: C1, held items as data. Each item that is left has a [plan](#the-order). **Asked by:** Jon, 2026-12-27: composability, the SDK and its usability, what
 scripts still cannot do, and what is missing to rival Godot and Unity.
 **Read at:** `0d8add6ed5`. **Static only:** nothing was built or run. Each finding has a confidence.
 **Goal:** [vision](../vision.md) and [Godot-class 2D capability](godot-class-2d-capability.md). An editor clone, visual
@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R1, R3, R4, R9), [game rules](game-rules-in-scripts.md) (R2, R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R1, R2 and the fix of S142: each is S and useful alone |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R3, step 2: a move calls a script |
 | **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
@@ -73,7 +73,7 @@ What waits for what:
 - The title and pause of a new game (entry point, step 5) need the first parts of lane D. Its shop and "game over" need panels.
 - Panels and the HUD draw with `ui_theme`, so that is the first piece of their page.
 - `like` for object templates follows the rule of held items: one level, and [engine rows](defaults-and-overrides.md#4-engine-rows-by-name) that start with `engine.`.
-- `asks` and `tables` (game rules) and `params` (script ports, step 2) all change the entry record of the SDK. If they land close together, raise its version once.
+- `tables` (game rules) and `params` (script ports, step 2) both change the entry record of the SDK. If they land close together, raise its version once.
 - The starter and its guide come last: they teach the other parts.
 
 Ambition is the first goal, so lanes B, C and D come first when only one or two agents are free: they help Ambition itself.
@@ -178,30 +178,13 @@ game rules and screens. Ten ordinary jobs, today:
 | A door that opens with three switches | Data; easier than in Godot | |
 | A double-jump pickup | Data | |
 | A save flag that changes a room | Data; an open room does not change | |
-| An enemy that dives at you | Rhai; silent, and it cannot use its own moves | R1, R4 |
+| An enemy that dives at you | Rhai; it cannot use its own moves | R4 |
 | A coin counter on the HUD | Coins only; another counter needs Rust | R5 |
 | A new grappling hook | No ray for a script | R3 |
 | A shop | As dialogue only; a screen needs Rust | R8 |
-| A camera that zooms for a boss | Half: a zone is always on | R2 |
+| A camera that zooms for a boss | Half: a zone is always on | [One condition line in more places](game-rules-in-scripts.md#2-one-condition-line-in-more-places) |
 | A new button for a new verb | The verb yes, the button no | R11 |
 | A platform that a script drives | Not possible | R9 |
-
-### R1 — the same feedback in each phase
-
-**Now (97%).** `camera_shake` works only in `boss_conduct`. `sound` does not work in `actor_think` or `hit_reaction`. `effect` does not
-work in `actor_think`, `body_contact` or `hit_reaction`. The reference lists no phases, and the refusal is a debug print of
-`MissingPort`.
-
-**Plan:** [step 1 of script ports](script-ports.md#1-feedback-in-each-phase-a-readable-refusal-a-reference-with-phases-r1-size-s).
-**Done when** one script line gives a sound in each phase, and the reference shows the phases. **Size** S.
-
-### R2 — a script can ask a condition
-
-**Now (97%).** A script can run 90 commands (`story_command`) and ask none of the 87 conditions. `barrow_wheelworks.rhai` reads the state
-of a lock wall to learn the answer to one.
-
-**Plan:** [ask a condition](game-rules-in-scripts.md#2-ask-a-condition-r2).
-**Done when** `barrow_wheelworks` does not read `lock_walls` as a messenger. **Size** S to M. This is the best value for its cost.
 
 ### R3 — a move can call a script
 
@@ -230,12 +213,10 @@ Rhai script (text) cannot meet, and 15 Smash specials are Rust.
 
 ### R6 — numbers that an effect can change
 
-**Now (97%; the fault below 88%).** `NumericAttribute` has six values. `TopSpeed` and `GroundAccel` change only a surface-momentum body
-(`params_under`, `crates/ambition_platformer2d_core/src/movement/model.rs`). An ordinary axis-swept body does not read them, so gate sickness
-gives Alice its look and not its slow walk ([S142](../static-code-review.md)). No port grants a modifier.
+**Now.** `NumericAttribute` has six values, and those of the ground act on each walking body. No port grants a modifier.
 
-**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6). Its step 1 fixes S142 and can go first.
-**Done when** Alice walks at 0.55 of her speed for 60 s, and a Rhai pickup gives five seconds of speed. **Size** S to M.
+**Plan:** [numbers that an effect changes](game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6).
+**Done when** a Rhai pickup gives five seconds of speed. **Size** S.
 
 ### R7 — a game has its own table and its own rules
 
@@ -367,7 +348,7 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | Platformer movement, moving and curved ground, portals, local gravity | Ahead | |
 | Rollback, replay, headless play | Ahead | |
 | Navigation for bodies that jump | Ahead | |
-| Cameras with zones, split view | Ahead | R2 for a condition |
+| Cameras with zones, split view | Ahead | A zone with a condition |
 | "Why did this happen" and content checks | Ahead | |
 | Input, rebinding, save format | Equal; the save is not installed for others | G1 |
 | Script speed to edit; live reload | Equal; ahead in keeping state | R12, R13 |

@@ -213,6 +213,7 @@ fn dormant_steps(
                 .and_then(|room| specs.definition_in(room))
                 .map(|room| room.id().to_owned())
         };
+        let samples = states_positions(world.get_resource::<ambition_time::SimTick>());
         let mut steps = Vec::new();
         for (id, record) in &journeys.records {
             if live.contains(id) || !moves(id) {
@@ -226,7 +227,7 @@ fn dormant_steps(
                 Some(change)
             } else { match whereabouts_of(&occurrences, specs.rooms(), id) {
                 Whereabouts::At { room, .. } if pinned == Some(room.as_str()) => None,
-                Whereabouts::At { room, at } => dormant_step(&specs, &routing, record, &room, at, seconds_per_tick),
+                Whereabouts::At { room, at } => dormant_step(&specs, &routing, record, &room, at, seconds_per_tick, samples),
                 // Carried: it goes where it is carried, and walks on after.
                 Whereabouts::Held => None,
                 Whereabouts::Gone => Some(Step::End("the occurrence is gone")),
@@ -330,6 +331,12 @@ fn walking_sample(world: &ae::World, at: ae::Vec2, size: Option<ae::Vec2>) -> Op
     }
 }
 
+/// One tick in [`DORMANT_POSITION_TICKS`], the same one for every traveler: a
+/// stated position changes the save, and one change costs what many do.
+fn states_positions(tick: Option<&ambition_time::SimTick>) -> bool {
+    tick.is_none_or(|tick| tick.get() % DORMANT_POSITION_TICKS == 0)
+}
+
 /// The step of one dormant traveler that is in `room`, at `at`.
 fn dormant_step(
     specs: &ambition_platformer2d_world::rooms::LiveRoomSpecs,
@@ -338,6 +345,8 @@ fn dormant_step(
     room: &str,
     at: ae::Vec2,
     seconds_per_tick: f32,
+    // Whether this tick states where the walkers are ([`states_positions`]).
+    samples: bool,
 ) -> Option<Step> {
     let rooms = specs.rooms();
     let here = rooms.definition_by_id(room)?;
@@ -367,7 +376,7 @@ fn dormant_step(
         let next = (leg.walked + if expected { 4 } else { 1 }).min(leg.ticks);
         let row = if next == leg.ticks {
             Some((room.to_owned(), leg.to))
-        } else if next / DORMANT_POSITION_TICKS != leg.walked / DORMANT_POSITION_TICKS {
+        } else if samples {
             walking_sample(&here.spec().world, leg.at_tick(next), record.size)
                 .map(|feet| (room.to_owned(), feet))
         } else {

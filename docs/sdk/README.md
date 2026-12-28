@@ -47,7 +47,8 @@ provide native physical contacts, geometry identities, and responses for any con
 remains open. [Projectile ownership](projectile-ownership.md) explains native
 credit, reflection, and script-authored parry windows.
 [World values](world-values.md) are named state the save keeps and every room reads,
-written only through the confirmed world road. [Projectile outcomes](projectile-outcomes.md) report native creation,
+written only through the confirmed world road. [Conditions in a script](script-conditions.md)
+are the questions of a lock wall or a quest, asked by an entry. [Projectile outcomes](projectile-outcomes.md) report native creation,
 interception, clash spending, and retirement through bounded observer queues.
 
 ## Before any of that: your `Cargo.toml`

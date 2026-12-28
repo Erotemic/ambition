@@ -65,6 +65,7 @@ pub fn session_tally() -> ModuleDescriptor {
         schemas: vec![Tally::schema(), Lifetime::schema()],
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
+            asks: Vec::new(),
             key: "count".into(),
             phase: WIELDED_USE,
             trigger: TriggerBinding {
@@ -273,6 +274,7 @@ pub fn trail_loop() -> ModuleDescriptor {
         schemas: vec![Trail::schema()],
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
+            asks: Vec::new(),
             key: "walk".into(),
             phase: WIELDED_USE,
             trigger: TriggerBinding {
@@ -335,6 +337,7 @@ pub fn thinker() -> ModuleDescriptor {
         schemas: vec![Thoughts::schema(), Musings::schema()],
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
+            asks: Vec::new(),
             key: "think".into(),
             phase: ACTOR_THINK,
             trigger: TriggerBinding {
@@ -378,6 +381,7 @@ pub const SIGHTED_AIMER_BRAIN: &str = "fixture_sighted_aimer";
 pub fn aimer() -> ModuleDescriptor {
     let entry = |key: &'static str, port, selector: &'static str, run| EntryDescriptor {
         replies: Vec::new(),
+        asks: Vec::new(),
         key: key.into(),
         phase: ACTOR_THINK,
         trigger: TriggerBinding { port, selector: selector.into() },
@@ -434,7 +438,8 @@ record! {
 pub fn object_refs() -> ModuleDescriptor {
     use ambition_extension_sdk::action::ActionResultPort;
     let entry = |key: &'static str, trigger, selector: &'static str, run| EntryDescriptor {
-        replies: Vec::new(), key: key.into(), phase: ACTOR_THINK,
+        replies: Vec::new(),
+        asks: Vec::new(), key: key.into(), phase: ACTOR_THINK,
         trigger: TriggerBinding {port: trigger, selector: selector.into()},
         reads: Vec::new(), writes: vec![ObjectMemory::KEY], requests: Vec::new(),
         after: Vec::new(), limits: Limits {max_requests: 0}, on_idle: IdlePolicy::Invoke,

@@ -136,19 +136,16 @@ goes down once for each defeat, also when the guest's input is late.
 
 ## 5. Numbers that an effect changes (R6)
 
-**Now (97%).** `NumericAttribute` (`crates/ambition_platformer2d_core/src/effects.rs`) has six values. `TopSpeed`, `GroundAccel`, `GroundFriction` and `GroundBrake` act
-only on a surface-momentum body. So gate sickness does not slow Alice ([S142](../static-code-review.md)). No script can grant one.
+**Now.** `NumericAttribute` (`crates/ambition_platformer2d_core/src/effects.rs`) has six values. The four of the ground act on a surface-momentum body
+(`params_under`) and on an ordinary walker (`AxisLocomotion::apply_effects`, called by `step_body`). No script can grant one.
 
-1. **They act on each body.** Resolve them once for each step where `step_body` (`characters/src/actor/body_step.rs`) refreshes the axis parameters: multiply `max_run_speed`,
-   `walk_speed`, `initial_dash_speed` and `max_air_speed` by `TopSpeed`; `run_accel` by `GroundAccel`; the friction and the brake by theirs. `scale_speed` there already does
-   the first for a slow, so extend it and keep one place. Correct the comments of the enum. **S.** This fixes S142.
-2. **New:** `JumpSpeed` (same place), `DamageDealt` and `DamageTaken` (one read each, in the damage resolver), `KnockbackTaken` (the launch). Not a general "any number": each
+1. **New:** `JumpSpeed` (same place), `DamageDealt` and `DamageTaken` (one read each, in the damage resolver), `KnockbackTaken` (the launch). Not a general "any number": each
    value has one owner that reads it. **S.**
-3. **Request `grant_modifier`** `{ key, terms: [#{ attribute: "top_speed", times: 1.4 }], seconds }` in the body phases. `times` and `plus`; terms of different sources
+2. **Request `grant_modifier`** `{ key, terms: [#{ attribute: "top_speed", times: 1.4 }], seconds }` in the body phases. `times` and `plus`; terms of different sources
    multiply. The source is the module and the key, so a second grant with the key restarts the time and does not add up. `seconds: ()` lasts until `end_modifier` or
    the end of the behaviour. **S.**
-4. **Data:** an equipment row and a status can state `terms`. **S.**
-5. The four values have limits (0.05 to 20), and a value that is not finite is refused.
+3. **Data:** an equipment row and a status can state `terms`. **S.**
+4. The values have limits (0.05 to 20), and a value that is not finite is refused.
 
 A custom movement kernel reads `body.speed_scale()`, which has the same product ([own movement kernel](own-movement-kernel.md)).
 
@@ -179,7 +176,7 @@ the entry declares; share `trigger` and `observe` values instead of cloning them
 
 ## Order
 
-1, 2, 5.1 (it fixes a bug), 3, 4, 5, 6. Section 7 before 4 ships in a game of ours.
+1, 2, 3, 4, 5, 6. Section 7 before 4 ships in a game of ours.
 
 ## Done when
 

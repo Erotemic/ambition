@@ -74,7 +74,6 @@
 //! The spatial capture uses the observer's projection and the portal's
 //! transport map. It uses the 2D capture until the spatial image is ready.
 
-mod asset_cache;
 mod backdrop;
 mod drawings;
 mod flat_material;
@@ -102,7 +101,7 @@ pub use portal_windows::SpatialPortalCamera;
 pub(crate) use gameplay::PlaneCameraForCard;
 pub use gameplay::VisibleCardSources;
 
-use asset_cache::RecentAsset;
+use super::recent_asset::RecentAsset;
 pub(crate) use gameplay::CardScope;
 use bevy::platform::collections::HashMap;
 
@@ -812,10 +811,15 @@ pub struct CardMeshes {
     painted_materials: HashMap<(AssetId<Image>, AssetId<Image>, u8, [u32; 13]), RecentAsset<FlatCardMaterial>>,
     tiled_materials: HashMap<Entity, RecentAsset<FlatCardMaterial>>,
     frames: u8,
+    passes: u8,
 }
 
-/// Keep recent animation frames and atlas pages for one to two passes.
+/// Keep recent atlas pages for one to two passes: a material holds its picture
+/// in memory.
 const CARD_CACHE_PASS_FRAMES: u8 = 60;
+/// A mesh is a few corners, and each cell of an animation has one. Keep it for
+/// this many passes, so a slow loop does not make its cells again each time.
+const CARD_MESH_PASSES: u8 = 20;
 
 fn prune_card_cache(mut cache: ResMut<CardMeshes>) {
     cache.frames += 1;
@@ -823,15 +827,20 @@ fn prune_card_cache(mut cache: ResMut<CardMeshes>) {
         return;
     }
     cache.frames = 0;
-    cache.meshes.retain(|_, asset| asset.retain());
     cache.painted_materials.retain(|_, asset| asset.retain());
     cache.solid_materials.retain(|_, asset| asset.retain());
+    cache.materials.retain(|_, asset| asset.retain());
+    cache.tiled_materials.retain(|_, asset| asset.retain());
+    cache.passes += 1;
+    if cache.passes < CARD_MESH_PASSES {
+        return;
+    }
+    cache.passes = 0;
+    cache.meshes.retain(|_, asset| asset.retain());
     cache.subdivided.retain(|_, variants| {
         variants.retain_mut(|(_, asset)| asset.retain());
         !variants.is_empty()
     });
-    cache.materials.retain(|_, asset| asset.retain());
-    cache.tiled_materials.retain(|_, asset| asset.retain());
 }
 
 #[derive(Clone, Copy)]
@@ -2067,7 +2076,7 @@ mod tests {
         world.get_mut::<Sprite>(old).unwrap().image = Handle::default();
         world.entity_mut(old).insert(InheritedVisibility::HIDDEN);
         world.despawn(first);
-        for _ in 0..(u16::from(CARD_CACHE_PASS_FRAMES) * 2 + 3) {
+        for _ in 0..(u16::from(CARD_CACHE_PASS_FRAMES) * u16::from(CARD_MESH_PASSES) * 2 + 3) {
             app.update();
         }
         let world = app.world_mut();

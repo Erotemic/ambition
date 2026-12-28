@@ -144,7 +144,7 @@ fn world(road: Road, ability: &Ability) -> (App, Vec<Entity>) {
     }
     let mut bodies = Vec::new();
     for (i, spec) in BODIES.iter().enumerate() {
-        let held = ambition_characters::brain::held_item_by_id(ability.item).expect("a known item");
+        let held = ambition_characters::held_items::test_held_item(ability.item);
         let mut frame = ResolvedMotionFrame::default();
         frame.publish_resolved_frame(ae::MotionFrame::from_direction(spec.gravity, 900.0));
         let mut entity = app.world_mut().spawn((
@@ -427,7 +427,7 @@ mod transits {
             room(vec![ae::Block::solid("wall", ae::Vec2::new(380.0, 0.0), ae::Vec2::new(20.0, 600.0))]),
         );
         let rooms = [LiveRoomInstance::ACTIVATION, walled];
-        let held = ambition_characters::brain::held_item_by_id(item.item).expect("a known item");
+        let held = ambition_characters::held_items::test_held_item(item.item);
         let mut bodies = Vec::new();
         for (i, spec) in BODIES.iter().enumerate() {
             let pos = ae::Vec2::new(150.0 + 20.0 * i as f32, 300.0);

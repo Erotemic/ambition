@@ -1794,6 +1794,33 @@ impl AxisLocomotion {
         self.jump_speed *= jump;
         self.double_jump_speed *= jump;
     }
+
+    /// Put the body's live effects over the authored numbers. A speed of `0.0`
+    /// means "inherits" or "has none", so an effect leaves it alone. Friction
+    /// and brake follow the horizontal law: a responsive body brakes with its
+    /// acceleration plus its friction and has no brake number of its own.
+    pub fn apply_effects(&mut self, effects: &crate::effects::BodyEffects) {
+        use crate::effects::NumericAttribute;
+        if effects.is_empty() {
+            return;
+        }
+        for speed in [
+            &mut self.max_run_speed,
+            &mut self.walk_speed,
+            &mut self.initial_dash_speed,
+            &mut self.max_air_speed,
+        ] {
+            if *speed > 0.0 {
+                *speed = effects.resolve(NumericAttribute::TopSpeed, *speed);
+            }
+        }
+        self.run_accel = effects.resolve(NumericAttribute::GroundAccel, self.run_accel);
+        self.ground_friction = effects.resolve(NumericAttribute::GroundFriction, self.ground_friction);
+        if let AxisHorizontalLaw::Momentum(law) = &mut self.horizontal_law {
+            law.ground_coast_decel = effects.resolve(NumericAttribute::GroundFriction, law.ground_coast_decel);
+            law.ground_reverse_accel = effects.resolve(NumericAttribute::GroundBrake, law.ground_reverse_accel);
+        }
+    }
 }
 
 impl MovementTuning {

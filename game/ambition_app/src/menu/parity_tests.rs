@@ -537,7 +537,7 @@ mod dispatch_parity {
         use ambition_platformer2d::combat::held_items::HeldItem;
         use ambition_platformer2d::input::ParticipantId;
         use ambition_platformer2d::inventory_ui::InventoryMenu;
-        let sword = ambition_platformer2d::characters::brain::held_item_by_id("gun_sword").unwrap();
+        let sword = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
         for backend in [InventoryUiBackend::Grid, InventoryUiBackend::LunexKaleidoscope] {
             let mut app = menu_app(backend);
             let menu = crate::menu::test_support::menu_id(app.world());

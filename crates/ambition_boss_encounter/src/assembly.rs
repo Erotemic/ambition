@@ -81,6 +81,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     scope: &mut RootScope,
     resolved: &ResolvedBoss,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     authored: &ambition_platformer2d_world::rooms::Authored<
         ambition_platformer2d_world::rooms::BossSpawnSpec,
@@ -103,6 +104,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
             sprite_content,
             authored_sheets,
             prepared,
+            held_items,
             character,
             fate,
             &authored.id,

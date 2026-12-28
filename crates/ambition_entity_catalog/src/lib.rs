@@ -527,9 +527,8 @@ pub enum NestedReferences {
     None,
     /// The character ids this effect's params name.
     Characters(fn(&EffectRef) -> Vec<String>),
-    /// The held-item ids this effect's params name.
     /// The held-item ids this effect's params name. They are checked against
-    /// `held_item_by_id` in `ambition_characters::brain::action_set`.
+    /// the process's `HeldItemCatalog` when the cast is prepared.
     HeldItems(fn(&EffectRef) -> Vec<String>),
     /// The effects this effect's params carry for another technique to answer
     /// (a counter's response). Each is admitted as an effect of its own: its

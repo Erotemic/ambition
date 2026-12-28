@@ -16,6 +16,8 @@
 //! identity would then name generation N+1 while that domain still serves N. A
 //! family added later is refused by default.
 
+use ambition_characters::held_items::content_schema::{lowered_held_items, HELD_ITEMS_SCHEMA};
+use ambition_characters::held_items::HeldItemCatalog;
 use ambition_characters::prepared::{stage_move_section, MovesetRevisionError};
 // Only tests use the combined admit-and-publish entry point. The production
 // commit path holds an already-admitted value and calls
@@ -899,6 +901,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_nothing_the_yarn_watch_reloads,
     },
     PackDerivedFamily {
+        domain: HELD_ITEMS_SCHEMA,
+        publish: publish_held_items,
+    },
+    PackDerivedFamily {
         domain: ambition_items::content_schema::held_item_art::HELD_ITEM_ART_SCHEMA,
         publish: publish_held_item_art,
     },
@@ -1219,6 +1225,7 @@ fn shared_row_products() -> Vec<ambition_platformer2d::content::live_reload::Res
     vec![
         Restater::projectile_looks(provider),
         Restater::prop_sheets(provider),
+        Restater::held_items(provider),
         #[cfg(feature = "render")]
         Restater::platform_looks(provider),
         Restater::rows_in::<ambition_projectiles::MotionTechniqueCatalog>(
@@ -1331,6 +1338,32 @@ fn publish_projectile_looks(
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     publish_shared_rows(world, pack, ambition_projectiles::content_schema::PROJECTILE_VISUALS_SCHEMA);
+}
+
+/// The held items restate Ambition's rows of the catalog. An item that is in a
+/// hand keeps what it was picked up with; the next pick up reads the new row.
+pub(crate) fn publish_held_items(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    publish_shared_rows(world, pack, HELD_ITEMS_SCHEMA);
+}
+
+/// The held items that a candidate publishes, or `None` when it changes none.
+/// Its cast is admitted against them and its first room is built with them.
+fn candidate_held_items(
+    world: &bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) -> Result<Option<HeldItemCatalog>, String> {
+    let changes = crate::pack::selected(world).is_some_and(|active| {
+        ambition_content_pack::changed_domains(active, pack).iter().any(|schema| schema.0 == HELD_ITEMS_SCHEMA)
+    });
+    if !changes {
+        return Ok(None);
+    }
+    let mut catalog = ambition_characters::held_items::held_items(world).clone();
+    catalog.state(crate::AMBITION_CONTENT_PROVIDER, lowered_held_items(pack).cloned().unwrap_or_default())?;
+    Ok(Some(catalog))
 }
 
 /// The held item art restates Ambition's rows of the render manifest, and the
@@ -2200,6 +2233,16 @@ pub fn request_reload(
         discard_staged_reload(world);
         return ReloadRequest::Refused(MoveReload::ContentGraphRefused(errors));
     }
+    let held_items = match candidate_held_items(world, &pack) {
+        Ok(held_items) => held_items,
+        Err(error) => {
+            discard_staged_reload(world);
+            return ReloadRequest::Refused(MoveReload::SharedRowsRefused(error));
+        }
+    };
+    if support.is_some() {
+        world.get_resource_or_insert_with(ambition_characters::prepared::StagedCastRevision::default).held_items = held_items.clone();
+    }
     // The registries the carried catalogs were assembled from, read at the same
     // cut as the catalogs. The gate refuses if one is published meanwhile.
     let mut catalog_bases = Vec::new();
@@ -2208,6 +2251,9 @@ pub fn request_reload(
     }
     if audio.is_some() {
         catalog_bases.push(CatalogBase::of::<ambition_audio::catalog::AudioCatalogRegistry>(world, "audio catalog"));
+    }
+    if held_items.is_some() {
+        catalog_bases.push(CatalogBase::of::<HeldItemCatalog>(world, "held items"));
     }
     #[cfg(feature = "audio")]
     if adaptive_cues.is_some() {
@@ -2262,6 +2308,7 @@ pub fn request_reload(
             libraries,
             admitted_cast,
             bosses,
+            held_items,
             audio,
             adaptive_cues,
             sheets: sheet_mechanics(world),
@@ -2337,6 +2384,8 @@ pub struct PendingGeneration {
     /// The boss catalog this generation publishes; `None` when it changes no
     /// boss domain.
     bosses: Option<CandidateBosses>,
+    /// The held items this generation publishes; `None` when it changes none.
+    held_items: Option<HeldItemCatalog>,
     /// The audio catalog this generation publishes; `None` when it changes no
     /// audio domain.
     audio: Option<ambition_audio::catalog::AudioCatalogRegistry>,
@@ -2920,6 +2969,7 @@ pub fn adopt_preparation_transaction(
                             pending.audio.clone(),
                             // And the prepared cues used before publication.
                             adaptive_cue_catalogs_of(&pending.adaptive_cues),
+                            pending.held_items.clone(),
                         )
                     };
                     // Hold the route from adoption. Only the gate's answer at
@@ -2947,7 +2997,7 @@ pub fn adopt_preparation_transaction(
                             }
                         }
                     }
-                    let (claim, characters, bosses, catalog, audio, adaptive_cues) = claim;
+                    let (claim, characters, bosses, catalog, audio, adaptive_cues, held_items) = claim;
                     // The only place the claim is made: the transaction first
                     // has a name here.
                     world.insert_resource(ambition_platformer2d_runtime::PendingGenerationInputs {
@@ -2955,6 +3005,7 @@ pub fn adopt_preparation_transaction(
                         identity: claim,
                         characters,
                         bosses,
+                        held_items,
                         catalog,
                         audio,
                         adaptive_cues,

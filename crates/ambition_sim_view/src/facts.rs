@@ -1688,8 +1688,7 @@ mod held_item_view_tests {
         item: &str,
         standing: Option<(ambition_combat::components::ActorDisposition, bool)>,
     ) {
-        let spec = ambition_characters::brain::held_item_by_id(item)
-            .expect("the fixture names a registered item");
+        let spec = ambition_characters::held_items::test_held_item(item);
         let mut body = app.world_mut().spawn((
             BodyKinematics {
                 canonical_size: ae::Vec2::splat(32.0),
@@ -1946,7 +1945,7 @@ mod wielded_aim_tests {
             ActorDisposition::Hostile,
             BodyHealth::new(ambition_characters::actor::Health::new(10)),
             ambition_combat::held_items::HeldItem::own(
-                ambition_characters::brain::held_item_by_id("gun_sword").expect("test gun"),
+                ambition_characters::held_items::test_held_item("gun_sword"),
             ),
             ActorControl(control),
             ActorTarget { entity: Some(target), pos: ae::Vec2::new(-200.0, 40.0),

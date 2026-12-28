@@ -346,8 +346,8 @@ pub struct GroundItemSpec {
     pub id: String,
     /// LDtk display name (editor-facing / entity naming only).
     pub name: String,
-    /// Held-item registry id, e.g. `meteor`, `bomb`, `puppy_slug_gun`,
-    /// `gun_sword`. Resolved via `ambition_platformer2d::characters::brain::held_item_by_id`.
+    /// Held-item id, e.g. `meteor`, `bomb`, `puppy_slug_gun`,
+    /// `gun_sword`. Resolved in the process's `HeldItemCatalog`.
     ///
     /// An unregistered id refuses construction with `UnknownHeldItem`.
     pub held_item: String,

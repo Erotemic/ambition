@@ -2742,7 +2742,7 @@ fn a_candidate_session_whose_route_is_cancelled_is_discarded() {
 /// what that takes: `AuthoredOccurrences::outlook_for` turns a
 /// `Placed { room: <the room being built> }` row into `Reinstated`, no authored
 /// record can settle a runtime mint's debt, and the fallback resolves
-/// `description.held_item` through `held_spec_by_id`. So the row must name THIS
+/// `description.held_item` through the held item catalog. So the row must name THIS
 /// room, and the description must name an item the registry answers to —
 /// `javelin` is one, and is the very id the reinstatement loop's own comment
 /// records losing once.

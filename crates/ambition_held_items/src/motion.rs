@@ -617,7 +617,7 @@ mod tests {
         let mut geometry = BodyGeometry::new();
         geometry.add_pair(Some(room), (portals[0].aperture(), portals[1].aperture()), ambition_platformer2d_core::frame::MapConvention::Reflection);
         for portal in portals { app.world_mut().spawn((portal, InRoomInstance(room))); }
-        let item = app.world_mut().spawn((GroundItem::released(super::super::axe_spec(),
+        let item = app.world_mut().spawn((GroundItem::released(ambition_characters::held_items::test_held_item("axe"),
             Vec2::new(80.0, 100.0), Vec2::X * 2000.0, Vec2::new(2.0, 4.0)),
             response(), InRoomInstance(room))).id();
         let victim_pose = BodyKinematics { pos: Vec2::new(515.0, 100.0),

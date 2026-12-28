@@ -1,0 +1,22 @@
+// The engine's bases for `like`: neutral numbers and no look of a game. A base
+// is not an item, so nobody can hold one.
+{
+    // A thing that a plain attack throws.
+    "engine.throwable": (use_behavior: Throw),
+
+    // One swing at the height of the body's middle.
+    "engine.sword": (
+        melee: Some(Swipe((windup_s: 0.14, active_s: 0.10, recover_s: 0.22, damage: 1, reach_px: 48.0))),
+    ),
+
+    // A straight shot from the hand.
+    "engine.gun": (
+        ranged: Some((
+            style: Pistol,
+            speed: 560.0,
+            damage: 1,
+            refire_s: 0.35,
+            discharge: Some((muzzle: Hand(ahead: 18.0), recoil: 60.0)),
+        )),
+    ),
+}

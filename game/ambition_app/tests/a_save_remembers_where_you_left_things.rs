@@ -492,7 +492,7 @@ fn a_weapon_in_your_hands_is_still_in_your_hands_after_a_load() {
 
 /// The boss whose profile authors a `signature_gauntlet`, and the id that
 /// gauntlet reaches the world under. ⛔ `volley` has NO `Item` row: it resolves
-/// only through `ambition_characters`' `HELD_ITEMS`, which is the point.
+/// only through the game's `held_items` rows, which is the point.
 const GAUNTLET_BOSS: &str = "saved_gauntlet_boss";
 const GAUNTLET: &str = "volley";
 
@@ -519,13 +519,8 @@ fn dropped_gauntlet(sim: &mut Platformer2dSimHarness) -> Vec<SimId> {
 
 /// A RUNTIME MINT THE ITEM CATALOG HAS NEVER HEARD OF SURVIVES A FRESH PROCESS.
 ///
-/// ⛔⛔ THE POINT IS THE REGISTRY, NOT THE ITEM. `held_spec_by_id` consults the
-/// item catalog AND `ambition_characters`' `HELD_ITEMS`, and its own comment
-/// says consulting one alone "silently loses half the items". Every other arm in
-/// this file and its siblings carries a spec the CATALOG knows — the axe, the
-/// gun-sword, the menu-minted grapple. `volley` has no `Item` row
-/// at all, so `ItemCatalog::item_by_held_item_id` answers `None` and only the second
-/// registry can rebuild it.
+/// `volley` has no `Item` row, so `ItemCatalog::item_by_held_item_id` answers
+/// `None`: only the held item catalog can rebuild it.
 ///
 /// The durable road this proves, end to end and across a process boundary:
 ///
@@ -535,10 +530,6 @@ fn dropped_gauntlet(sim: &mut Platformer2dSimHarness) -> Vec<SimId> {
 /// bank     a shrine rest, so the MINTED description reaches the save file
 /// load     a fresh harness, the file, and the production restore latch
 /// ```
-///
-/// ⇒ If the brain-registry arm of `held_spec_by_id` were ever dropped, the load
-/// would warn "no item spec answers to that id" and the hand would come back
-/// empty.
 ///
 /// The same file is also where the two durable writers must agree: every
 /// minted-item row (`set_minted_items`, `items/pickup/minted_horizon.rs`) must
@@ -736,9 +727,9 @@ fn a_gauntlet_left_in_a_room_outlives_a_save_taken_in_another() {
 /// ever carried.
 ///
 /// The room build rebuilds a dormant mint from the ledger's `at` and the mint's
-/// description, through `held_spec_by_id` (`features/ecs/spawn`); a boss
-/// gauntlet resolves only through `HELD_ITEMS`, so a describer narrowed to the
-/// item catalog loses it while every catalog item is fine. The carried one
+/// description, through `HeldItemCatalog::get` (`features/ecs/spawn`); a boss
+/// gauntlet is only a `held_items` row, so a describer narrowed to the item
+/// catalog loses it. The carried one
 /// needs a description no checkpoint wrote; the uncarried one needs a ledger
 /// row that custody never admitted.
 #[test]

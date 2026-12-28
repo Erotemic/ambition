@@ -33,6 +33,7 @@ pub fn spawn_match_items(
     live: Res<ambition_match::live_match_clock::LiveMatchTicks>,
     seated: Query<(Entity, &ambition_match::MatchSeat)>,
     rooms: LiveRooms,
+    held_items: ambition_characters::held_items::HeldItems,
 ) {
     let (Some(prepared), Some(active)) = (prepared, active) else {
         return;
@@ -80,10 +81,7 @@ pub fn spawn_match_items(
         return;
     };
     let id = &rules.table[chosen].0;
-    // `held_spec_by_id`, the same lookup the checkpoint rebuild uses. ⚠ It was
-    // once the WIDE one of two, for ids the brain's registry did not hold; there
-    // is one registry since 2026-09-05 and this is now a pass-through to it.
-    let Some(spec) = ambition_held_items::held_spec_by_id(id) else {
+    let Some(spec) = held_items.get(id).cloned() else {
         // ⛔ A ROW NAMING AN ITEM THAT DOES NOT EXIST DROPS NOTHING, and says so
         // once rather than every interval: an authored table is content, and
         // content can name something that has been removed.

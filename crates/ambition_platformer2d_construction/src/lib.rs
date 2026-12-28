@@ -363,14 +363,14 @@ impl ActorConstructionServices {
     /// Identity of the retained constructor inputs, with no local generation counters.
     pub fn mechanics_digest(&self) -> Result<u64, ambition_platformer2d_core::snapshot::canonical::Error> {
         let Self { context } = self;
-        let ActorPlacementContext { sprite_content, characters, sheets, prepared, brain_profiles, forced_brains } = context;
+        let ActorPlacementContext { sprite_content, characters, sheets, prepared, held_items, brain_profiles, forced_brains } = context;
         let data = ambition_platformer2d_core::snapshot::canonical::encode(&(
-            "actor-construction-services-v3",
+            "actor-construction-services-v4",
             ambition_sprite_sheet::baked_sheet_rons::current(sprite_content).mechanics_digest(),
             characters.mechanics_digest()?, sheets.deterministic_dump(), prepared.mechanics_digest()?,
-            brain_profiles, forced_brains,
+            held_items.deterministic_dump(), brain_profiles, forced_brains,
         ))?;
-        Ok(ambition_platformer2d_core::snapshot::PeerDigest::in_domain("actor-construction-services-v3")
+        Ok(ambition_platformer2d_core::snapshot::PeerDigest::in_domain("actor-construction-services-v4")
             .bytes(&data).finish())
     }
 }
@@ -958,6 +958,7 @@ fn construct_staged_actor(
         //  the cast this construction context has carried all along — the
         // staged path simply never asked for it.
         &services.context.prepared,
+        &services.context.held_items,
         request,
         fate,
     );
@@ -976,6 +977,7 @@ fn construct_summoned_minion(
         &mut ctx.root_scope(),
         &services.context.sheets,
         &services.context.prepared,
+        &services.context.held_items,
         minion.feature_id.clone(),
         minion.pos,
         minion.half_size,
@@ -1018,6 +1020,7 @@ fn construct_encounter_mob(
         &mut ctx.root_scope(),
         &services.context.sheets,
         &services.context.prepared,
+        &services.context.held_items,
         mob.encounter.clone(),
         ambition_platformer2d_actor_spawn::EncounterMobSeed {
             id: mob.id.clone(),
@@ -1057,6 +1060,7 @@ fn construct_giant_host(
         &mut ctx.root_scope(),
         &services.context.sheets,
         &services.context.prepared,
+        &services.context.held_items,
         &services.context.brain_profiles,
         authored,
         paths,
@@ -1094,6 +1098,7 @@ fn construct_giant_hand(
         &mut ctx.root_scope(),
         &services.context.sheets,
         &services.context.prepared,
+        &services.context.held_items,
         &services.context.brain_profiles,
         authored,
         &[],
@@ -1146,6 +1151,7 @@ fn construct_character_body(
             sprite_content,
             &services.context.sheets,
             &services.context.prepared,
+            &services.context.held_items,
             definition,
             fate,
             &authored.id,
@@ -1159,6 +1165,7 @@ fn construct_character_body(
         &mut ctx.root_scope(),
         &services.context.sheets,
         &services.context.prepared,
+        &services.context.held_items,
         &services.context.brain_profiles,
         authored,
         paths,
@@ -2101,6 +2108,7 @@ pub fn spend_request(request: &mut ActorConstructionRequest) -> bool {
 /// `RoomSpec` destructure forces new authored families to be classified.
 pub fn reinstatable_authored_requests(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
 ) -> Result<Vec<ActorConstructionRequest>, ActorConstructionError> {
     // Exhaustive so every new authored family must be classified as
     // reinstatable or fixed to its source room.
@@ -2140,7 +2148,7 @@ pub fn reinstatable_authored_requests(
         cutscene_triggers: _,
     } = room;
 
-    authored_ground_item_requests(room)
+    authored_ground_item_requests(room, held_items)
 }
 
 /// Find the authored construction request that minted an occurrence: in the
@@ -2154,6 +2162,7 @@ pub fn authored_occurrence_request(
     world: &ambition_platformer2d_world::rooms::RoomSet,
     origin: Option<&str>,
     occurrence: &SimId,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
 ) -> Option<ActorConstructionRequest> {
     let home = origin.and_then(|origin| world.resolve(origin).ok());
     // TODO(compat-remove): an occurrence with no noted origin (a current-version
@@ -2161,7 +2170,7 @@ pub fn authored_occurrence_request(
     // catalog. Delete with the 2027 saved-content compatibility decision.
     let catalog = world.rooms().iter().filter(|_| origin.is_none());
     for room in home.iter().map(|home| home.spec()).chain(catalog) {
-        let candidates = match reinstatable_authored_requests(room) {
+        let candidates = match reinstatable_authored_requests(room, held_items) {
             Ok(candidates) => candidates,
             Err(error) => {
                 bevy::log::warn!(
@@ -2187,6 +2196,7 @@ pub fn authored_occurrence_request(
 /// each held item while nothing has been mutated.
 pub fn authored_ground_item_requests(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
+    held_items: &ambition_characters::held_items::HeldItemCatalog,
 ) -> Result<Vec<ActorConstructionRequest>, ActorConstructionError> {
     // Built once for the room, and only when it has ground items at all: this is
     // the registry the refusal below is measured against, and the list it names
@@ -2194,13 +2204,13 @@ pub fn authored_ground_item_requests(
     let registry = (!room.ground_items.is_empty()).then(|| {
         ambition_platformer2d_shared_tangle::binding::Resolver::<
                 ambition_characters::brain::HeldItemId,
-            >::new(ambition_characters::brain::held_item_ids())
+            >::new(held_items.ids().map(str::to_owned))
     });
     room.ground_items
         .iter()
         .map(|spec| {
             let held =
-                ambition_characters::brain::held_item_by_id(&spec.held_item).ok_or_else(|| {
+                held_items.get(&spec.held_item).cloned().ok_or_else(|| {
                     let unresolved = registry
                         .as_ref()
                         .expect("a room with ground items built the registry")

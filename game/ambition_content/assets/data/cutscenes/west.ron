@@ -1622,6 +1622,9 @@
             Command(line: "actor.ride @fia shop_practice 0.66"),
             Command(line: "actor.ride players shop_practice 0.36"),
             Command(line: "actor.ride @oiler shop_practice 0.12"),
+            // Held: it is the hour at which each of them goes out.
+            Command(line: "actor.pose @fia idle loop"),
+            Command(line: "actor.pose @oiler idle loop"),
             Command(line: "actor.face @fia right"),
             Command(line: "actor.face @scout right"),
             Command(line: "actor.face @oiler right"),
@@ -1639,6 +1642,7 @@
             CameraRelease(seconds: 0.4),
             Command(line: "actor.talk_to @fia operation_asked"),
             Command(line: "actor.release @fia"),
+            Command(line: "actor.release @oiler"),
         ],
     ),
     (

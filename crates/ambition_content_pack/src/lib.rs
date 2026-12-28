@@ -23,7 +23,7 @@ mod schema;
 
 pub use candidate::{changed_domains, CandidateGeneration, CandidateVerdict};
 pub use content_domain::ContentDomain;
-pub use rules_schema::{lowered_rules, rules_schema};
+pub use rules_schema::{lowered_rules, rules_schema, rules_schema_with_refs};
 pub use shown_text::{hole, lowered_shown_text, shown_text_schema, ShownText, TextKey, TextKeys};
 pub use diagnostic::{CompileFailure, CompileStage, Diagnostic, DiagnosticCode, Severity};
 pub use draft::{ContentPackDraft, ContentPackManifest, SourceDeclaration, SourceFile, SourceLocation};

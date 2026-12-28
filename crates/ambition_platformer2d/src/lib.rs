@@ -779,8 +779,32 @@ pub mod content {
         })
     }
 
+    #[cfg(all(test, feature = "rollback"))]
+    mod held_item_tests;
     pub mod live_reload;
     pub mod sprite_reload;
+
+    /// The `held_item_art` rows of `pack`, as the entries the render layer
+    /// resolves: the one lowering for a registration and a reload.
+    pub fn held_item_art_entries(pack: &PreparedContentPack) -> Vec<crate::platformer::held_item_art::HeldItemArtEntry> {
+        use crate::platformer::held_item_art::{HeldItemArtEntry, HeldItemLight};
+        ambition_items::content_schema::held_item_art::lowered_held_item_art(pack)
+            .into_iter()
+            .flatten()
+            .map(|(id, art)| {
+                let entry = HeldItemArtEntry::new(id.clone(), art.path.clone(), bevy::math::Vec2::new(art.size.0, art.size.1));
+                let entry = match art.grip {
+                    Some(grip) => entry.gripped_at(grip),
+                    None => entry,
+                };
+                let entry = match art.light {
+                    Some(light) => entry.lit(HeldItemLight { reach: light.reach, lens: light.lens, color: light.color }),
+                    None => entry,
+                };
+                if art.aims { entry.aiming() } else { entry }
+            })
+            .collect()
+    }
 
     /// The `world_item_art` rows of `pack`, as the entries the render layer
     /// resolves: the one lowering for a registration and a reload.
@@ -897,6 +921,39 @@ pub mod content {
             let generation = self.selected_in(app.world());
             app.state_platform_looks(provider, Self::stated(&generation, PLATFORM_LOOKS_SCHEMA, lowered_platform_looks));
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::platform_looks(self, provider));
+        }
+
+        /// State the pack's `held_items` as `provider`'s: what each item does
+        /// in the hand. Use the provider id of the cast, whose moves and
+        /// characters name them.
+        ///
+        /// # Panics
+        ///
+        /// Also when another provider already states one of its ids.
+        pub fn state_held_items(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            use ambition_characters::held_items::content_schema::{lowered_held_items, HELD_ITEMS_SCHEMA};
+            use ambition_characters::held_items::HeldItemCatalog;
+            let generation = self.selected_in(app.world());
+            let rows = Self::stated(&generation, HELD_ITEMS_SCHEMA, lowered_held_items).clone();
+            for id in ambition_items::content_schema::held_item_art::held_items_without_art(&generation) {
+                bevy::log::warn!("the held item `{id}` of `{provider}` has no `held_item_art` row; it draws as a plain bundle");
+            }
+            app.init_resource::<HeldItemCatalog>();
+            if let Err(problem) = app.world_mut().resource_mut::<HeldItemCatalog>().state(provider, rows) {
+                panic!("{problem}");
+            }
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::held_items(self, provider));
+        }
+
+        /// State the pack's `held_item_art` as `provider`'s: how each held
+        /// item is drawn on the ground and in the hand.
+        pub fn state_held_item_art(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            use crate::items::content_schema::held_item_art::{lowered_held_item_art, HELD_ITEM_ART_SCHEMA};
+            use crate::platformer::held_item_art::HeldItemArtAppExt;
+            let generation = self.selected_in(app.world());
+            Self::stated(&generation, HELD_ITEM_ART_SCHEMA, lowered_held_item_art);
+            app.state_held_item_art(provider, held_item_art_entries(&generation));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::held_item_art(self, provider));
         }
 
         /// State the pack's `world_item_art` as `provider`'s.
@@ -1548,11 +1605,9 @@ pub mod character {
     pub use ambition_characters::brain::action_set::{
         MeleeActionSpec, RangedActionSpec, SwipeSpec,
     };
-    /// The registered prop a `MoveSpec::equips` names, resolved the way the
-    /// brandish system resolves it. Published because a MOVE's shot is the
-    /// drawn weapon's shot, so anything reasoning about what a move can do has
-    /// to be able to follow that edge.
-    pub use ambition_characters::brain::held_item_by_id;
+    /// The held items of the process, which a ground item, a character's row
+    /// and a move's `equips` name.
+    pub use ambition_characters::held_items::{held_items, HeldItemCatalog, HeldItems};
     pub use ambition_entity_catalog::placements::CharacterBrain;
 
     /// WHICH character a placement is, and it is authoring vocabulary rather than a mirror

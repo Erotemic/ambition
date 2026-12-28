@@ -8,7 +8,7 @@ use ambition_portal2d::{OwnedPortalPair, PortalGenerator};
 use super::reconcile_portal_generators;
 
 fn gun() -> HeldItemSpec {
-    ambition_characters::brain::held_item_by_id("portal_gun").expect("the portal gun is a held item")
+    ambition_characters::held_items::test_held_item("portal_gun")
 }
 
 fn app() -> App {
@@ -24,7 +24,7 @@ fn app() -> App {
 fn a_body_holding_the_gun_is_a_generator_and_keeps_its_pair_after() {
     let mut app = app();
     let body = app.world_mut().spawn((HeldItem::own(gun()), OwnedPortalPair(3))).id();
-    let axe = app.world_mut().spawn(HeldItem::own(ambition_held_items::axe_spec())).id();
+    let axe = app.world_mut().spawn(HeldItem::own(ambition_characters::held_items::test_held_item("axe"))).id();
     app.update();
     assert_eq!(app.world().get::<PortalGenerator>(body).map(|g| g.pair()), Some(3), "it took up the pair it owned");
     assert!(app.world().get::<PortalGenerator>(axe).is_none(), "an axe opens no portals");
@@ -43,7 +43,7 @@ fn a_gun_on_the_floor_is_a_generator() {
     let lying = app.world_mut().spawn(GroundItem::at_rest(gun(), Vec2::ZERO, Vec2::splat(10.0))).id();
     let axe = app
         .world_mut()
-        .spawn(GroundItem::at_rest(ambition_held_items::axe_spec(), Vec2::ZERO, Vec2::splat(10.0)))
+        .spawn(GroundItem::at_rest(ambition_characters::held_items::test_held_item("axe"), Vec2::ZERO, Vec2::splat(10.0)))
         .id();
     app.update();
     assert!(app.world().get::<PortalGenerator>(lying).is_some());

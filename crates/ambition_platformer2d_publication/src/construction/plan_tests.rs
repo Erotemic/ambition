@@ -155,7 +155,7 @@ fn every_reinstatable_record_can_be_relocated() {
     let mut apple = ground_item("pickup_a", REAL_HELD_ITEM);
     apple.hang_seconds = Some(16.0);
     room.ground_items.push(apple);
-    let requests = reinstatable_authored_requests(&room).expect("the fixture resolves");
+    let requests = reinstatable_authored_requests(&room, ambition_characters::held_items::test_held_items()).expect("the fixture resolves");
     assert!(
         !requests.is_empty(),
         "a fixture that offers nothing to relocate proves nothing about the pairing"
@@ -853,42 +853,6 @@ fn each_summoned_ride_has_a_name_of_its_own() {
 
 // ── Recipe descriptor and execution cannot drift ─────────────────────────────
 
-/// ⭐⭐ A WORLD MAY AUTHOR AN AXE ON THE GROUND, which it could not before
-/// 2026-09-05.
-///
-/// ⛔⛔ THIS WAS A CONSTRUCTION REFUSAL THAT GOT RECORDED AS A DESIGN DECISION.
-/// `authored_ground_item_requests` resolves `held_item` through
-/// `ambition_characters::brain::held_item_by_id` and refuses an unknown id with
-/// `UnknownHeldItem` -- and until the registries were merged, `axe` and
-/// `javelin` were built in `ambition_held_items`, a crate this one DEPENDS on,
-/// so they were unknown here. Placing an axe in an LDtk world was a refusal.
-/// The custody page wrote that up as "axe and javelin reach a hand only through
-/// the menu/grant road", which reads like an authoring choice and was a
-/// consequence of where two tables happened to live.
-///
-/// ⚠ `gun_sword` is deliberately NOT the subject: it was a row in the narrow
-/// table all along, so it would have passed before the merge and proves nothing
-/// about it. The subjects are the two ids that could not resolve.
-#[test]
-fn a_room_may_author_the_weapons_that_used_to_live_in_the_other_registry() {
-    for held in ["axe", "javelin"] {
-        let mut room = empty_room("cove");
-        room.ground_items.push(ground_item("dropped", held));
-
-        let requests = authored_ground_item_requests(&room).unwrap_or_else(|error| {
-            panic!(
-                "a world authoring `{held}` on the ground must construct, and was \
-                 refused: {error:?}"
-            )
-        });
-        assert_eq!(
-            requests.len(),
-            1,
-            "one authored ground item must yield one construction request"
-        );
-    }
-}
-
 /// Every parameter variant reports the recipe descriptor it is supposed to, AND
 /// constructs successfully through that same descriptor.
 ///
@@ -903,7 +867,7 @@ fn every_parameter_variant_matches_its_descriptor() {
     let mut room = empty_room("hall");
     room.ground_items
         .push(ground_item("pickup", REAL_HELD_ITEM));
-    let ground = authored_ground_item_requests(&room)
+    let ground = authored_ground_item_requests(&room, ambition_characters::held_items::test_held_items())
         .expect("resolves")
         .pop()
         .expect("one request");
@@ -1564,6 +1528,7 @@ fn a_mount_link_with_one_end_elsewhere_builds_the_other_end_alone() {
         &recipes,
         &characters,
         &projectiles,
+        ambition_characters::held_items::test_held_items(),
         ContentBinding::content_unstated(ae::ContentEpoch(4)),
     )
     .with_prepared(fixture_cast())
@@ -1884,6 +1849,7 @@ fn a_person_who_names_an_unregistered_character_is_refused_when_the_room_is_plan
             &registry,
             catalog,
             &sheets,
+            ambition_characters::held_items::test_held_items(),
             ContentBinding::content_unstated(ae::ContentEpoch(4)),
         );
         RoomFeatureConstructionPlan::prepare(
@@ -2125,6 +2091,7 @@ fn an_unbuildable_body_refuses_the_plan_before_anything_is_built() {
             &engine_construction_registry(),
             &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
             &Default::default(),
+            ambition_characters::held_items::test_held_items(),
             ContentBinding::content_unstated(ae::ContentEpoch(4)),
         )
         .with_prepared(&cast),

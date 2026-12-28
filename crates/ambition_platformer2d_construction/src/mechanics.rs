@@ -23,6 +23,9 @@ pub struct SessionMechanics {
     // The prepared character cast is stored in `ActiveSessionCast`,
     // with the same lifetime as this resource. Read it through `SessionCast`.
     pub sheets: ambition_sprite_sheet::character::sheets::AuthoredSheets,
+    /// The held items of this generation: the ones on the ground and the ones
+    /// that its characters hold.
+    pub held_items: ambition_characters::held_items::HeldItemCatalog,
     // The boss catalog is stored in `ActiveSessionBosses`, with the same
     // lifetime as this resource, when the composition has the boss domain.
     /// The forced preset/profile a developer build asked for.
@@ -49,6 +52,7 @@ pub struct GenerationMechanics<'a> {
     sprite_content: &'a ambition_sprite_sheet::SpriteContent,
     characters: Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>,
     sheets: &'a ambition_sprite_sheet::character::sheets::AuthoredSheets,
+    held_items: &'a ambition_characters::held_items::HeldItemCatalog,
     bosses: Option<&'a dyn crate::RoleRowPlanner>,
     forced_brains: Option<&'a ambition_characters::brain::AuthoredBrainOverride>,
     population_cap: Option<&'a ambition_characters::actor::AuthoredPopulationCap>,
@@ -68,6 +72,7 @@ impl<'a> GenerationMechanics<'a> {
             sprite_content: &generation.sprite_content,
             characters: cast.cast(),
             sheets: &generation.sheets,
+            held_items: &generation.held_items,
             bosses,
             forced_brains: Some(&generation.forced_brains),
             population_cap: Some(&generation.population_cap),
@@ -102,6 +107,10 @@ impl<'a> GenerationMechanics<'a> {
 
     pub fn sheets(&self) -> &'a ambition_sprite_sheet::character::sheets::AuthoredSheets {
         self.sheets
+    }
+
+    pub fn held_items(&self) -> &'a ambition_characters::held_items::HeldItemCatalog {
+        self.held_items
     }
 
     /// The boss domain's planner over the frozen boss catalog, or `None` in a

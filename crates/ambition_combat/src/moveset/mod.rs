@@ -2837,6 +2837,8 @@ struct StartingMove<'a, 'cw, 'cs> {
     /// fires binds its emission source here (ACT1), unless it brandishes an
     /// item of its own (`MoveSpec::equips`), which is resolved here too.
     body_ranged: Option<&'a ambition_characters::brain::action_set::RangedActionSpec>,
+    /// The held items a move's `equips` names.
+    items: &'a ambition_characters::held_items::HeldItemCatalog,
     /// The occurrence number THIS move takes, from [`MoveOccurrence::next`].
     ///
     /// ⛔ THE CALLER READS THE BODY'S COUNTER. It is not derived from the
@@ -2886,13 +2888,14 @@ fn start_move(m: StartingMove<'_, '_, '_>) {
         gesture_window,
         banked_charge,
         body_ranged,
+        items,
         enters_at_s,
     } = m;
     // THE EMISSION SOURCE THIS USE WAS ADMITTED WITH (ACT1). The weapon a move
     // brandishes for itself, else the body's own ranged action now. Bound to
     // the use, so a form or equipment change during windup cannot fire a new
     // source under this one's admission.
-    let ranged_source = emission_source(&spec, body_ranged);
+    let ranged_source = emission_source(&spec, body_ranged, items);
     // The interval of the source this use fires: a drawn gun-sword that leaves
     // its cadence to the move's recovery arms none, while the body's pistol
     // arms its own. Read before the source moves into the playback.
@@ -3112,13 +3115,14 @@ fn weapon_ready(
     refire: Option<&RangedRefire>,
     body_ranged: Option<&ambition_characters::brain::action_set::RangedActionSpec>,
     live_shots: usize,
+    items: &ambition_characters::held_items::HeldItemCatalog,
 ) -> bool {
     if !move_fires_ranged(spec) {
         return true;
     }
     // THE CANDIDATE'S OWN SOURCE (ACT1): a move that brandishes a weapon is
     // limited by that weapon, not by the body's default one.
-    let has_room = emission_source(spec, body_ranged).is_none_or(|source| {
+    let has_room = emission_source(spec, body_ranged, items).is_none_or(|source| {
         source.max_live.is_none() || source.has_room_for_a_shot(live_shots)
     });
     refire.is_none_or(RangedRefire::ready) && has_room
@@ -3131,14 +3135,15 @@ fn weapon_ready(
 pub fn emission_source(
     spec: &ambition_entity_catalog::MoveSpec,
     body_ranged: Option<&ambition_characters::brain::action_set::RangedActionSpec>,
+    items: &ambition_characters::held_items::HeldItemCatalog,
 ) -> Option<ambition_characters::brain::action_set::RangedActionSpec> {
     if !move_fires_ranged(spec) {
         return None;
     }
     spec.equips
         .as_deref()
-        .and_then(ambition_characters::brain::held_item_by_id)
-        .and_then(|item| item.ranged)
+        .and_then(|item| items.get(item))
+        .and_then(|item| item.ranged.clone())
         .or_else(|| body_ranged.cloned())
 }
 
@@ -3723,11 +3728,13 @@ pub fn trigger_moveset_moves(
     // read here, so a by-entity lookup aliases nothing. Paired, to stay inside
     // the parameter limit, with whether a press enters this body's moves at
     // their strike (`PressesEnterAtStrike`).
-    (combats, enters_at_strike, collision, in_rooms): (
+    // With them, the held items that a move's `equips` names.
+    (combats, enters_at_strike, collision, in_rooms, items): (
         Query<&ambition_characters::actor::BodyCombat>,
         Query<(), bevy::prelude::With<crate::components::PressesEnterAtStrike>>,
         ambition_platformer2d_world::collision::CollisionWorld,
         Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        ambition_characters::held_items::HeldItems,
     ),
     // THE RECOVERY BUDGET. Taken mutably and looked up by entity like the guard
     // above, and for the same reason: starting a recovery is a SPEND.
@@ -4417,6 +4424,7 @@ pub fn trigger_moveset_moves(
                 overhead_anchor_distance,
                 refire: cancel_refire,
                 body_ranged,
+                items: &items,
                 live_shots,
                 bank: cancel_bank,
                 out_of_shield: None,
@@ -4467,6 +4475,7 @@ pub fn trigger_moveset_moves(
                 overhead_anchor_distance,
                 refire: refire_ready_against,
                 body_ranged,
+                items: &items,
                 live_shots,
                 bank,
                 out_of_shield: None,
@@ -4584,6 +4593,7 @@ pub fn trigger_moveset_moves(
             meter: meters.get_mut(entity).ok(),
             weapon: refire.as_deref_mut(),
             body_ranged,
+            items: &items,
             gesture_window: (special_turn_ticks > 0)
                 .then(|| {
                     gesture_state

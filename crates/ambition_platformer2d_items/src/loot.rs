@@ -182,6 +182,7 @@ pub fn id_drops_health(id: &str) -> bool {
 pub fn drop_defeat_spoils(
     mut spoils: ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_combat::loot::DefeatSpoils>,
     items: ambition_items::ItemCatalogRead,
+    held_items: ambition_characters::held_items::HeldItems,
     // Custody of every world object. A body's custody changes only at the
     // next tick's release (`return_released_items`), so this reads it as the
     // hit that killed the body left it.
@@ -251,7 +252,7 @@ pub fn drop_defeat_spoils(
                     bevy::log::error!("`{}` awards the item `{ability_id}`, which the catalog does not have", drops.source);
                 }
             }
-            if let Some(spec) = drops.weapon.as_deref().and_then(ambition_characters::brain::held_item_by_id) {
+            if let Some(spec) = drops.weapon.as_deref().and_then(|weapon| held_items.get(weapon)).cloned() {
                 drop_held_weapon(
                     &mut commands,
                     scope,

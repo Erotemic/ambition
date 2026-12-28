@@ -46,7 +46,7 @@ fn sandbox(arm: &str, text: &str, rollback: bool) -> (Platformer2dSimHarness, st
         let world = sim.world_mut();
         let mut q = world.query_filtered::<Entity, PrimaryPlayerOnly>();
         let player = q.single(world).expect("primary player exists");
-        let spec = ambition_platformer2d::characters::brain::held_item_by_id("sentry").expect("a known held item");
+        let spec = ambition_platformer2d::characters::held_items::test_held_item("sentry");
         world
             .entity_mut(player)
             .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
@@ -222,7 +222,7 @@ fn hold_the_sentry(sim: &mut Platformer2dSimHarness) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<Entity, PrimaryPlayerOnly>();
     let player = q.single(world).expect("primary player exists");
-    let spec = ambition_platformer2d::characters::brain::held_item_by_id("sentry").expect("a known held item");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("sentry");
     world.entity_mut(player).insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     for _ in 0..5 {
         sim.step(AgentAction::default());

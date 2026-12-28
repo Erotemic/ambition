@@ -3,7 +3,7 @@
         // Concealment changes the visual look, not the body or the move set.
         "npc_eve_camouflage": (
             display_name: "Eve (Concealed)",
-            manifest: "sprites/full/eve_sculpted_spritesheet.ron",
+            manifest: "sprites/full/eve_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("npc_eve"),

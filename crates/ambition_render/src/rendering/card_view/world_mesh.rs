@@ -210,6 +210,7 @@ where
                     .in_set(CardSkinSet),
             );
         prepare_card_material_after_image::<CardMaterial<M>>(app);
+        crate::runtime_census::count_uploads::<CardMaterial<M>>(app);
     });
 }
 
@@ -223,6 +224,7 @@ where
         super::portal_windows::clipping::register_material::<M>(app);
         app.add_plugins(MaterialPlugin::<M>::default());
         prepare_card_material_after_image::<M>(app);
+        crate::runtime_census::count_uploads::<M>(app);
     });
 }
 
@@ -641,7 +643,8 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
         }
         products.show(source, &prepared.mesh, card, global, skip_culling, depth, tag.cloned().unwrap_or_default());
     }
-    by_material.retain(|id, _| used.contains(id));
+    // A source material can show again after a gap, as a flash does.
+    by_material.retain(|id, _| source_materials.contains(*id));
 }
 
 #[cfg(test)]

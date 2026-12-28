@@ -1,7 +1,6 @@
 # People who talk look at each other
 
-**Status:** partly done (2026-12-27). The overheard scenes, the tables and a resident's `say` use the shared rule. The conversation with a player and the
-cutscene do not. The parts that are done are in [conversations](../../systems/conversations.md#who-looks-at-whom).
+**Status:** partly done (2026-12-27). The overheard scenes, the tables, a resident's `say` and the conversation with a player use the shared rule. The cutscene does not. The parts that are done are in [conversations](../../systems/conversations.md#who-looks-at-whom).
 **Queue:** [story spine](../queues/story-spine.md).
 
 Jon (2026-12-27): "We should really have characters that are interacting with each other look like they are interacting with each other", and
@@ -15,22 +14,13 @@ Jon (2026-12-27): "We should really have characters that are interacting with ea
 - **Being named in a scene is the opt-in** to turn. Jon ruled (2026-11-24) that a standing body turns only when it opts in. That stays for a body that no talk names.
 - **Nothing is silently wrong.** The body does the best that it can and the author gets a warning. It is never an error, and it never stops a scene.
 
-## 1. The conversation with a player
-
-Jon sees this change everywhere. **Show him stills of ten characters first,** of which three sit and one lies.
-
-- Claim in `AttentionSource::Conversation`: the initiator and the talker attend to each other, and each joined body to the one who speaks.
-- Remove the four `facing =` lines of `talk_spacing.rs` and `turns_to_talk`: the posture answers it. A seated person then turns on the stool to you.
-- A standing body with no `turnaround` row turns too; it flips at once.
-
-## 2. The cutscene
+## 1. The cutscene
 
 - While a line of `Say` shows, the other roles of the scene that stand within 300 px (tune) attend to the speaker (`AttentionSource::Scene`).
-- An `actor.face` in the script must win until the script lets go. It writes `facing` and leaves no record now, so it needs one: a component that the
-  scene's end removes, and that `turn_to_attention` obeys. `actor.pose` wins already.
+- An `actor.face` in the script wins already until the scene lets go of the body (`FacedByScript`), and so does `actor.pose`.
 - Compare the scenes of Act Zero before and after: their authors worked with bodies that do not turn by themselves.
 
-## 3. Rows that make it better
+## 2. Rows that make it better
 
 The art is optional, and the code uses each row as soon as a sheet has it (`chargen/motion.py` in the sprite renderer; each is one `_seq` from poses that exist).
 
@@ -44,9 +34,10 @@ The art is optional, and the code uses each row as soon as a sheet has it (`char
 - Nobody lies in bed awake now: a bed shows only `sleep`. When a resident can lie awake, its seat states the posture `Lying`.
 - A walker's head is drawn from another side than the `talk` row's, so a body that walks and speaks keeps its mouth shut.
 
-## 4. An opt-out for one body
+## 3. An opt-out for one body
 
-`attends: false` on an `NpcSpawn`: no talk turns this body, ever. Add it when the first placement needs it. For one scene there is `stage` with `look`.
+`attends: false` on an `NpcSpawn`: no talk turns this body, ever. Add it when the first placement needs it. For a character there is `in_talk: KeepsSide`, and
+for one scene `stage` with `look`.
 
 ## Do not
 

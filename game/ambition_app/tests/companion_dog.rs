@@ -700,6 +700,8 @@ fn talking_to_the_dog_offers_a_pet_that_holds_both_still_until_it_ends() {
         sim.step(base());
     }
     assert_eq!(walking(&sim), Some(0.0), "the step never ended");
+    // The two turn to each other on the tick after the step.
+    sim.step(base());
     let gap = gap_to_the_dog(&sim, player, dog);
     assert!(
         (gap - TALK_GAP).abs() <= 3.0,

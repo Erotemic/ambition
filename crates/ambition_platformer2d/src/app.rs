@@ -347,6 +347,8 @@ struct ExperienceDraft {
     game: Option<GameDescription>,
     rooms: Vec<RoomSpec>,
     links: Vec<RoomLink>,
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    worlds: Vec<crate::content::PackText>,
     hud: Option<crate::platformer::gameplay_presentation::HudDeclaration>,
     declared_silence: bool,
     sounds: Option<crate::audio::spec::SfxRegistry>,
@@ -439,6 +441,8 @@ impl ModuleDraft {
             game: None,
             rooms: Vec::new(),
             links: Vec::new(),
+            #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+            worlds: Vec::new(),
             hud: None,
             declared_silence: false,
             sounds: None,
@@ -522,6 +526,19 @@ impl ModuleDraft {
     /// The rooms of this game.
     pub fn rooms(&mut self, rooms: impl IntoIterator<Item = RoomSpec>) -> &mut Self {
         self.on_current("rooms", move |e| e.rooms.extend(rooms))
+    }
+
+    /// The rooms of one LDtk map file, and the doors that its loading zones
+    /// make. A game can state several files, and rooms of its own beside them.
+    /// A painted map stands below the folder of [`GameDescription::assets`],
+    /// where its pictures are found.
+    ///
+    /// ```ignore
+    /// module.world(ambition_platformer2d::content_text!("assets/worlds/cave.ldtk"));
+    /// ```
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    pub fn world(&mut self, map: crate::content::PackText) -> &mut Self {
+        self.on_current("world", move |e| e.worlds.push(map))
     }
 
     /// The doors between the rooms: [`RoomLink::both_ways`] and
@@ -1704,16 +1721,26 @@ fn prepare_declared_cast(
 /// make a world. None for an experience that states no game.
 fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Vec<String>> {
     let id = &experience.id;
+    #[allow(unused_mut)]
+    let (mut rooms, mut links) = (experience.rooms.clone(), experience.links.clone());
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    for map in &experience.worlds {
+        let assets = experience.game.as_ref().and_then(|game| game.assets.as_deref());
+        let (map_rooms, map_links) = rooms_of_map(map, assets)
+            .map_err(|problems| problems.into_iter().map(|problem| format!("`{id}`: {problem}")).collect::<Vec<_>>())?;
+        rooms.extend(map_rooms);
+        links.extend(map_links);
+    }
     let Some(game) = &experience.game else {
-        let states_rooms = !experience.rooms.is_empty() || !experience.links.is_empty();
+        let states_rooms = !rooms.is_empty() || !links.is_empty();
         return if states_rooms {
             Err(vec![format!("`{id}` states rooms and no game: call `game(..)`")])
         } else {
             Ok(None)
         };
     };
-    let start = match (&game.start.room, experience.rooms.as_slice()) {
-        (_, []) => return Err(vec![format!("the game `{id}` has no rooms: call `rooms(..)`")]),
+    let start = match (&game.start.room, rooms.as_slice()) {
+        (_, []) => return Err(vec![format!("the game `{id}` has no rooms: call `rooms(..)` or `world(..)`")]),
         (Some(room), _) => room.clone(),
         (None, [only]) => only.id.clone(),
         (None, rooms) => {
@@ -1721,16 +1748,34 @@ fn declared_room_set(experience: &ExperienceDraft) -> Result<Option<RoomSet>, Ve
             return Err(vec![format!("`{id}` does not say in which room it starts: name `start.room`. Rooms: {}", known.join(", "))]);
         }
     };
-    let unresolved: Vec<String> = crate::world::rooms::unresolved_links(&experience.rooms, &experience.links)
+    let unresolved: Vec<String> = crate::world::rooms::unresolved_links(&rooms, &links)
         .iter()
         .map(|link| format!("`{id}`: {link}"))
         .collect();
     if !unresolved.is_empty() {
         return Err(unresolved);
     }
-    RoomSet::try_from_parts(start, experience.rooms.clone(), experience.links.clone())
+    RoomSet::try_from_parts(start, rooms, links)
         .map(Some)
         .map_err(|why| vec![format!("`{id}`: {why}")])
+}
+
+/// The rooms and the doors of one map file. `assets` is the folder that
+/// `game://` reads.
+#[cfg(all(feature = "ldtk", feature = "content_pack"))]
+fn rooms_of_map(map: &crate::content::PackText, assets: Option<&str>) -> Result<(Vec<RoomSpec>, Vec<RoomLink>), Vec<String>> {
+    use crate::ldtk_map::{LdtkProject, LdtkVocabulary};
+    let file = std::path::Path::new(map.file);
+    let named = |problem: String| format!("{}: {problem}", map.file);
+    let text = map.text().map_err(|problem| vec![problem])?;
+    let mut project = LdtkProject::from_json_str(&text).map_err(|problem| vec![named(problem)])?;
+    let below_assets = assets.zip(file.parent()).and_then(|(assets, folder)| folder.strip_prefix(assets).ok());
+    if let Some(folder) = below_assets.and_then(std::path::Path::to_str) {
+        project = project.in_folder(&format!("game://{}/", folder.replace('\\', "/")));
+    }
+    project
+        .to_room_parts(&Default::default(), &LdtkVocabulary::engine())
+        .map_err(|problems| problems.into_iter().map(named).collect())
 }
 
 /// Lower one declared game into a deferred install.
@@ -1745,6 +1790,7 @@ fn experience_installer(experience: &ExperienceDraft, room_set: RoomSet, standar
     let label = game.display_title();
     let description = game.summary.clone();
     let starting_character = game.start.character.clone()?;
+    let items = ambition_platformer2d_items::starting_bag::PreparedStartingBag(game.start.items.clone());
 
     Some(Box::new(move |app: &mut App| {
         // The geometry is of the room that the set activates, so the two cannot
@@ -1768,6 +1814,12 @@ fn experience_installer(experience: &ExperienceDraft, room_set: RoomSet, standar
             ambition_platformer2d_shared_tangle::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
         .with_hud(hud)
+        .with_initial_inventory(std::sync::Arc::new(move |catalog| {
+            items.bag(catalog).unwrap_or_else(|problem| {
+                bevy::log::error!("{problem}; the session begins with an empty bag");
+                Default::default()
+            })
+        }))
         .install(app, move || prepared.clone());
     }))
 }
@@ -2084,6 +2136,40 @@ mod tests {
         }
         let start = PlatformerApp::headless().mount(Lost).try_build().expect_err("an unknown start room").to_string();
         assert!(start.contains("cavern") && start.contains("cave"), "{start}");
+    }
+
+    /// A map file gives a game its rooms and the door between them, and a
+    /// problem in it is told with the name of the file.
+    #[cfg(all(feature = "ldtk", feature = "content_pack"))]
+    #[test]
+    fn a_game_takes_its_rooms_from_a_map_file() {
+        use crate::content::PackText;
+        let level = |id: &str, x: i32| format!(
+            r#"{{"identifier": "{id}", "iid": "{id}", "worldX": {x}, "worldY": 0, "pxWid": 320, "pxHei": 240,
+                "fieldInstances": [{{"__identifier": "activeArea", "__value": "{id}"}}],
+                "layerInstances": [{{"__identifier": "Ambition", "__type": "Entities", "entityInstances": [
+                    {{"__identifier": "PlayerStart", "iid": "{id}_start", "px": [160, 200], "width": 16, "height": 16, "fieldInstances": []}}]}}]}}"#
+        );
+        let map = format!(r#"{{"jsonVersion": "1.5.3", "levels": [{}, {}]}}"#, level("cave", 0), level("exit", 640));
+        struct Cave(String);
+        impl GameModule for Cave {
+            fn define(&self, module: &mut ModuleDraft) {
+                let map: &'static str = self.0.clone().leak();
+                module
+                    .game(GameDescription::new("coin_cave", "").start("exit", "hero"))
+                    .world(PackText { file: "/game/assets/worlds/cave.ldtk", embedded: Some(map) });
+            }
+        }
+        let rooms = |cave: Cave| {
+            let mut draft = ModuleDraft::default();
+            cave.define(&mut draft);
+            declared_room_set(&draft.experiences[0])
+        };
+        let set = rooms(Cave(map)).expect("the map is a world").expect("a game has rooms");
+        assert_eq!(set.activation_spec().id, "exit");
+        assert_eq!(set.rooms().len(), 2);
+        let broken = rooms(Cave("{".into())).expect_err("a broken map").join("\n");
+        assert!(broken.contains("cave.ldtk"), "{broken}");
     }
 
     /// The hazard, as a module: it routes without ever naming an experience.

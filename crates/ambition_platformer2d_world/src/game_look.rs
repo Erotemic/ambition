@@ -30,6 +30,12 @@ fn stated<'de, D: Deserializer<'de>, T: Deserialize<'de>>(field: D) -> Result<Op
 #[serde(default, deny_unknown_fields)]
 pub struct GameLook {
     pub camera: CameraLook,
+    /// How a change of room is covered.
+    #[serde(deserialize_with = "stated")]
+    pub transition: Option<TransitionLook>,
+    /// The shadow on the ground under a body.
+    #[serde(deserialize_with = "stated")]
+    pub ground_shadows: Option<GroundShadowLook>,
 }
 
 /// How the camera of one game moves.
@@ -45,6 +51,42 @@ pub struct CameraLook {
     /// The close view of a last blow.
     #[serde(deserialize_with = "stated")]
     pub finish_zoom: Option<FinishZoomTuning>,
+}
+
+/// How a change of room is covered. A colour is sRGB, each part from 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum TransitionLook {
+    /// To a colour in `out_s` seconds, and back in `in_s`.
+    Fade { color: [f32; 3], out_s: f32, in_s: f32 },
+    /// The colour is there at once and gone at once.
+    Cut { color: [f32; 3] },
+    /// The colour comes in from one side and goes off to the other.
+    Wipe { color: [f32; 3], from: WipeFrom, seconds: f32 },
+}
+
+impl Default for TransitionLook {
+    fn default() -> Self {
+        Self::Fade { color: [0.0; 3], out_s: 0.18, in_s: 0.26 }
+    }
+}
+
+/// The side that a wipe comes in from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum WipeFrom {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
+/// The shadow on the ground under a body.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub enum GroundShadowLook {
+    #[default]
+    None,
+    /// The shadow that the theme of the room has.
+    OfTheTheme,
 }
 
 /// Each value that cannot be drawn, named by its field.
@@ -71,6 +113,18 @@ pub fn game_look_problems(look: &GameLook) -> Vec<String> {
         ]);
         parts.push(("camera.finish_zoom.max_close_fraction", zoom.max_close_fraction));
     }
+    match &look.transition {
+        Some(TransitionLook::Fade { color, out_s, in_s }) => {
+            amounts.extend([("transition.out_s", *out_s), ("transition.in_s", *in_s)]);
+            parts.extend(color.map(|part| ("transition.color", part)));
+        }
+        Some(TransitionLook::Cut { color }) => parts.extend(color.map(|part| ("transition.color", part))),
+        Some(TransitionLook::Wipe { color, seconds, .. }) => {
+            amounts.push(("transition.seconds", *seconds));
+            parts.extend(color.map(|part| ("transition.color", part)));
+        }
+        None => {}
+    }
     let mut problems: Vec<String> = amounts
         .into_iter()
         .filter(|(_, value)| !(value.is_finite() && *value >= 0.0))
@@ -95,10 +149,14 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     // Exhaustive, so that a new field is stated here too.
     let GameLook {
         camera: CameraLook { ease, shake, finish_zoom },
+        transition,
+        ground_shadows,
     } = look.cloned().unwrap_or_default();
     state(world, scope, ease);
     state(world, scope, shake);
     state(world, scope, finish_zoom);
+    state(world, scope, transition);
+    state(world, scope, ground_shadows);
 }
 
 /// One part of the look, for the room that a system draws.
@@ -137,14 +195,17 @@ mod tests {
 
     #[test]
     fn a_file_states_one_number_and_the_rest_is_the_engines() {
-        let look: GameLook = ron::from_str("(camera: (shake: (max_amplitude_px: 3.0)))").expect("the file parses");
+        let look: GameLook = ron::from_str(
+            "(camera: (shake: (max_amplitude_px: 3.0)), transition: Wipe(color: (1.0, 1.0, 1.0), from: Left, seconds: 0.3))",
+        )
+        .expect("the file parses");
         assert!(game_look_problems(&look).is_empty());
         assert_eq!(look.camera.shake, Some(CameraShakeTuning { max_amplitude_px: 3.0, ..Default::default() }));
-        assert_eq!(look.camera.ease, None);
+        assert_eq!((look.camera.ease, look.ground_shadows), (None, None));
 
         assert!(ron::from_str::<GameLook>("(camera: (shake: (amplitude: 3.0)))").is_err(), "a wrong name is refused");
-        let bad: GameLook = ron::from_str("(camera: (shake: (max_amplitude_px: -1.0), finish_zoom: (max_close_fraction: 2.0)))").unwrap();
+        let bad: GameLook = ron::from_str("(camera: (shake: (max_amplitude_px: -1.0)), transition: Cut(color: (2.0, 0.0, 0.0)))").unwrap();
         let problems = game_look_problems(&bad).join("\n");
-        assert!(problems.contains("`camera.shake.max_amplitude_px` is -1") && problems.contains("`camera.finish_zoom.max_close_fraction` is 2"), "{problems}");
+        assert!(problems.contains("`camera.shake.max_amplitude_px` is -1") && problems.contains("`transition.color` is 2"), "{problems}");
     }
 }

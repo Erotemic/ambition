@@ -26,6 +26,7 @@ use self::cover::{Cover, Landing, Lands};
 use self::sheets::{dice, draw_drops, ring, Come, Fall, Sheet, FAR, ROOF, STREET};
 use super::camera::coverage::GameplayOutputs;
 use super::daylight::{multiplier, DaylightStyle};
+use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
 use super::lamps::room_lamps;
 use super::planar_mesh::PreparedPlanarMesh;
 use super::presented_bodies::PresentedBodies;
@@ -112,7 +113,7 @@ fn flash(t: f32, strike: &Strike, setting: FlashIntensity) -> f32 {
 pub fn read_the_skies(
     asked: Option<Res<AskedSky>>,
     climates: Option<Res<Climates>>,
-    style: Option<Res<DaylightStyle>>,
+    styles: Option<Res<DeclaredRules<DaylightStyle>>>,
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
     (settings, save): (Option<Res<UserSettings>>, Option<Res<AmbitionGameSave>>),
@@ -121,10 +122,12 @@ pub fn read_the_skies(
 ) {
     let mut now = RoomSkies::default();
     let asked = asked.and_then(|asked| asked.0);
-    if let (Some(style), Some(clock), Some(cycle), Some(rooms)) = (style, clock, cycle, rooms) {
+    if let (Some(styles), Some(clock), Some(cycle), Some(rooms)) = (styles, clock, cycle, rooms) {
         let seconds = clock.seconds_in_all(&cycle);
         for (room, definition) in rooms.live_rooms() {
-            let Some(theme) = ParallaxTheme::named_by_room_metadata(&rooms.rooms().spec(definition).metadata) else { continue };
+            let metadata = &rooms.rooms().spec(definition).metadata;
+            let Some(style) = styles.governing(ActiveRoom::live(metadata.mode.as_deref())) else { continue };
+            let Some(theme) = ParallaxTheme::named_by_room_metadata(metadata) else { continue };
             let open = style.sunlit.iter().any(|(named, _)| *named == theme);
             let climate = climates.as_deref().and_then(|climates| {
                 let found = if open { climates.over(theme.key()) } else { climates.on_the_roof_of(theme.key()) };
@@ -671,7 +674,7 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(
         Update,
         (
-            read_the_skies.run_if(resource_exists::<DaylightStyle>).before(super::daylight::light_the_world),
+            read_the_skies.run_if(resource_exists::<DeclaredRules<DaylightStyle>>).before(super::daylight::light_the_world),
             draw_the_weather
                 .run_if(weather_is_drawn)
                 .run_if(session_world_exists.or_else(any_with_component::<RainDrawing>))

@@ -1435,7 +1435,7 @@ fn publish_ambition_tuning(
             }
             world.insert_resource(crate::day_cycle::day_cycle(&rules.day));
             #[cfg(feature = "render")]
-            world.insert_resource(crate::day_cycle::daylight(&rules.day));
+            crate::day_cycle::state_daylight(world, &rules.day);
             // The arena room stages the new duel the next time its
             // contents are staged.
             crate::duel_arena::register_duel_content_staging(

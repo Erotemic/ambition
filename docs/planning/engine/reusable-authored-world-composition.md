@@ -81,7 +81,7 @@ platform key, so it can have no lifetime facet. The owner is
 
 ### W3 — expose placement and reuse through existing authoring tools
 
-**Open.**
+**Open.** The design and its steps are in [object templates](object-templates.md).
 
 1. Let an LDtk placement select a prepared definition, with its parameters and
    external slots. Let scripted creation select the same definition. Use one

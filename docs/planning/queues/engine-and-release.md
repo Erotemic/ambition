@@ -78,9 +78,15 @@ story that we can trust.
 10. **[Shorten the test suite: the third pass](../test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27).**
    (Jon, 2026-12-27.) 254 new app tests run by default since 2026-12-18, and the list of slow tests that the
    routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.
-11. **[The architecture review](../engine/architecture-review-2026-12-27.md), lanes A and C.** (Jon, 2026-12-27.) Start with C1 (held items are data:
-   no other game can add a weapon now), then C2, G1 (the public entry point gets sound, a save, doors and a HUD) and G2 (draw the tiles that LDtk
-   paints). Each item has its steps and its end. Lane B is with [agent 4](tables-and-bands.md#items).
+11. **[The architecture review](../engine/architecture-review-2026-12-27.md#the-order), lanes A, C and D.** (Jon, 2026-12-27.) Each item has a plan with its
+   steps, so follow the plan. Take these first, in order:
+   1. [Held items as data](../engine/held-items-as-data.md): no other game can add a weapon now.
+   2. [`game_look`](../engine/defaults-and-overrides.md#1-game_look-one-file-for-how-a-game-looks-and-feels): one hosted game can change the look of another now.
+   3. [Keys and Exit in a windowed game](../engine/public-entry-point.md#1-a-windowed-game-that-you-can-play-s), then its steps 2 to 4 (sound, save, doors).
+   4. [Painted tiles](../engine/painted-tiles.md), steps 1 to 3.
+
+   Then C2, [object templates](../engine/object-templates.md) and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
+   Do not advertise any of it: Jon decides when it is usable.
 
 ## Story route
 

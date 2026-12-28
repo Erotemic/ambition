@@ -1248,6 +1248,7 @@ impl PlatformerApp {
         // Every experience's authoring, lowered into one capability bundle so
         // installation order is the engine's rather than the mount order's.
         let mut capabilities = draft.capabilities;
+        #[cfg(feature = "ambition_render")]
         let first_room = room_sets.first().and_then(Option::as_ref).map(|rooms| rooms.activation_spec().metadata.clone());
         for (experience, room_set) in draft.experiences.iter().zip(room_sets) {
             if let Some(installer) = room_set.and_then(|rooms| experience_installer(experience, rooms, defaults.hud.as_ref())) {

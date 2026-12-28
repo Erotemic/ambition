@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      0.0,
+      -220.0
+    ],
+    "view_height": 11140,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    2380,
+    900
+  ],
+  "background": [
+    "#759db7",
+    "#ebcaa1"
+  ],
+  "fog_color": "#cbb9ab",
+  "fog_distance": 12800.0,
+  "fog_max": 0.74,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "cards": [
+    {
+      "id": "wall-end-west",
+      "target": "frontier_capital_layer_retaining_end",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        0.0,
+        0.0,
+        -328.0
+      ],
+      "scale": 3.24,
+      "paint": 0,
+      "tint": "#e0d0b9"
+    },
+    {
+      "id": "wall-end-east",
+      "target": "frontier_capital_layer_retaining_end",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        0.0,
+        0.0,
+        -328.0
+      ],
+      "scale": 3.24,
+      "paint": 0,
+      "tint": "#e0d0b9",
+      "flip": true
+    }
+  ],
+  "supports": []
+}

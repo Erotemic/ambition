@@ -258,7 +258,7 @@ Neither row (`npc_alice.ron`, `npc_bob.ron`) states momentum parameters, so `mot
 pale look and walk at full speed. No other reader of the two attributes was found. Found in the architecture review; read, not run.
 **Test:** send an axis-swept body with a row in `gate_sickness` out of a gate and measure its run speed in the next second.
 **Fix:** let the two attributes act on an axis-swept body: step 1 of
-[R6](engine/architecture-review-2026-12-27.md#r6--numbers-that-an-effect-can-change).
+[numbers that an effect changes](engine/game-rules-in-scripts.md#5-numbers-that-an-effect-changes-r6).
 
 ## Structure
 

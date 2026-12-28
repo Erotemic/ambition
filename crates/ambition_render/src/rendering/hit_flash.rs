@@ -44,6 +44,7 @@
 //! - Player-bodied: the `BodyPoseView` component on the sprite's own entity.
 
 use bevy::{
+    mesh::MeshTag,
     prelude::*,
     reflect::TypePath,
     render::render_resource::AsBindGroup,
@@ -278,10 +279,11 @@ pub struct HitFlashMaterial {
     /// `(min.x, min.y, max.x, max.y)` normalized.
     #[uniform(0)]
     pub uv_rect: Vec4,
-    /// `(intensity, flip_bits, transit, seconds)`. `intensity` is the shader's
-    /// gate: 0.0 → discard everything; 1.0 → full white silhouette. A
-    /// `transit` above 0 draws the gate cue instead of a flat silhouette, on
-    /// the clock `seconds`.
+    /// `(shown, flip_bits, transit, seconds)`. `shown` is 1 for a cue and 0
+    /// for the warm-up quad. The intensity is not here: it changes each frame,
+    /// and a change of a material builds its bindings again. It is the
+    /// [`intensity_tag`] of the drawn entity. A `transit` above 0 draws the
+    /// gate cue instead of a flat silhouette, on the clock `seconds`.
     #[uniform(1)]
     pub control: Vec4,
     #[texture(2)]
@@ -308,7 +310,17 @@ impl super::card_view::CardMaterialSource for HitFlashMaterial {
     }
 }
 
+/// The intensity of a cue for the shader: 0.0 draws nothing, and 1.0 is a full
+/// silhouette. An entity with no tag draws nothing.
+fn intensity_tag(intensity: f32) -> MeshTag {
+    MeshTag(intensity.to_bits())
+}
+
 impl Material2d for HitFlashMaterial {
+    fn vertex_shader() -> ShaderRef {
+        SHADER_ASSET_PATH.into()
+    }
+
     fn fragment_shader() -> ShaderRef {
         SHADER_ASSET_PATH.into()
     }
@@ -369,7 +381,8 @@ pub(super) struct FlashPainter<'w, 's> {
     quad: Res<'w, PlanarUnitQuad>,
     materials: ResMut<'w, Assets<HitFlashMaterial>>,
     draws: Query<'w, 's, (
-        &'static mut Transform, &'static mut Visibility, Option<&'static PreparedPlanarMesh<HitFlashMaterial>>,
+        &'static mut Transform, &'static mut Visibility,
+        Option<(&'static PreparedPlanarMesh<HitFlashMaterial>, &'static mut MeshTag)>,
     ), With<BodySurfaceOverlay>>,
 }
 
@@ -379,14 +392,16 @@ impl FlashPainter<'_, '_> {
         &mut self,
         entity: Option<Entity>,
         transform: Transform,
+        intensity: f32,
         material: HitFlashMaterial,
         scope: SessionSpawnScope,
         binding: impl Bundle,
     ) -> Entity {
         if let Some(entity) = entity {
-            if let Ok((mut place, mut visibility, Some(draw))) = self.draws.get_mut(entity) {
+            if let Ok((mut place, mut visibility, Some((draw, mut tag)))) = self.draws.get_mut(entity) {
                 place.set_if_neq(transform);
                 visibility.set_if_neq(Visibility::Visible);
+                tag.set_if_neq(intensity_tag(intensity));
                 // Asset changes upload new GPU bindings.
                 if self.materials.get(&draw.material).is_some_and(|old| *old != material) {
                     if let Some(mut old) = self.materials.get_mut(&draw.material) {
@@ -398,7 +413,13 @@ impl FlashPainter<'_, '_> {
         }
         self.commands.spawn_session_scoped(
             scope,
-            (self.quad.prepare(self.materials.add(material)), transform, Visibility::Visible, binding),
+            (
+                self.quad.prepare(self.materials.add(material)),
+                intensity_tag(intensity),
+                transform,
+                Visibility::Visible,
+                binding,
+            ),
         ).id()
     }
 
@@ -439,7 +460,7 @@ impl FlashPainter<'_, '_> {
             transform.translation.z += SLOT_DEPTH_STEP * 0.5;
             let material = HitFlashMaterial {
                 uv_rect: region.uv_rect(),
-                control: Vec4::new(flash.intensity, 0.0, 0.0, 0.0),
+                control: Vec4::X,
                 color_texture: image.clone(),
                 tint: flash.material_tint(),
             };
@@ -450,6 +471,7 @@ impl FlashPainter<'_, '_> {
             *slot = Some(self.show(
                 *slot,
                 transform,
+                flash.intensity,
                 material,
                 SessionSpawnScope::UNSCOPED,
                 (
@@ -499,13 +521,14 @@ pub(super) fn sync_hit_flash_overlays(
             };
             let material = HitFlashMaterial {
                 uv_rect: image.region.uv_rect(),
-                control: Vec4::new(flash.intensity, f32::from(image.flip_bits()), flash.transit, seconds),
+                control: Vec4::new(1.0, f32::from(image.flip_bits()), flash.transit, seconds),
                 color_texture: image.image,
                 tint: flash.material_tint(),
             };
             state.whole = Some(painter.show(
                 state.whole,
                 transform,
+                flash.intensity,
                 material,
                 scope,
                 (HitFlashOverlay, BodySurfaceOverlay::for_body(body), Name::new("HitFlash Overlay")),
@@ -1002,7 +1025,8 @@ mod tests {
         let material = world.resource::<Assets<HitFlashMaterial>>().get(&draw.material).unwrap();
         assert_eq!(material.color_texture, image);
         assert_eq!(material.uv_rect, Vec4::new(12.0 / 40.0, 15.0 / 30.0, 20.0 / 40.0, 24.0 / 30.0));
-        assert_eq!(material.control, Vec4::new(0.75, 3.0, 0.0, 0.0));
+        assert_eq!(material.control, Vec4::new(1.0, 3.0, 0.0, 0.0));
+        assert_eq!(world.get::<MeshTag>(overlay), Some(&intensity_tag(0.75)));
 
         let prepared = app.world_mut().entity_mut(body).take::<PreparedSpriteFrame>().unwrap();
         app.update();

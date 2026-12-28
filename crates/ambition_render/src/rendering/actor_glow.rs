@@ -451,7 +451,7 @@ pub(in crate::rendering) fn sync_actor_glows(
                     (
                         PreparedSpriteFrame::centered(glow_sprite(glow, &picture.0, diameter, tick, alpha)).with_plane(),
                         Transform::from_translation(at),
-                        super::primitives::AnimatedWorldSpriteTint,
+                        super::primitives::WorldSprite,
                         common,
                     ),
                 );

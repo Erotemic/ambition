@@ -14,7 +14,7 @@ pub mod motion;
 use bevy::color::Alpha;
 
 #[cfg(feature = "physics_debris")]
-use ambition_platformer2d_shared_tangle::lifecycle::AnimatedWorldSpriteTint;
+use ambition_platformer2d_shared_tangle::lifecycle::WorldSprite;
 #[cfg(feature = "physics_debris")]
 use avian2d::prelude::*;
 #[cfg(feature = "physics_debris")]
@@ -57,7 +57,7 @@ pub struct PhysicsRoomFloor;
 /// A test or profiler body without a fracture plan.
 #[cfg(feature = "physics_debris")]
 #[derive(Component, Clone, Copy, Debug)]
-#[require(AnimatedWorldSpriteTint)]
+#[require(WorldSprite)]
 pub struct PhysicsDebris {
     pub lifetime: f32,
 }

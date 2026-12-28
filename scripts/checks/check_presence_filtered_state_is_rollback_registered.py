@@ -302,10 +302,6 @@ WAIVERS = {
     # The card view and the 2D painter, 2026-11-28: each filtered only by a
     # render-crate system in `Update`, `PostUpdate`, `ExtractSchedule` or
     # `Render`, never in the sim schedule.
-    "AnimatedWorldSpriteTint": (
-        "filtered only by the card view (`rendering/card_view.rs`, `Update`/"
-        "`PostUpdate`), which copies a sprite's tint onto its card"
-    ),
     "BoundFeatureKind": (
         "filtered only by the card view (`rendering/card_view.rs`, `Update`/"
         "`PostUpdate`), which picks a feature's card depth by its kind"

@@ -692,7 +692,8 @@ pub fn run_phase(phase: Phase) -> impl FnMut(&mut World) {
                                 value: OwnedPayload::Native(Box::new(answered)),
                             });
                         }
-                        execute_entry(entry, ambition_extension_sdk::InvocationClock::Simulation { tick, dt },
+                        let tables = crate::ScriptTables::of(world.get_resource(), entry);
+                        execute_entry(entry, &tables, ambition_extension_sdk::InvocationClock::Simulation { tick, dt },
                             invocation.occurrence, &invocation.port, invocation.value.as_ref(), invocation.encode,
                             &observations, state, &admitted, &codecs, &mut backend_time)
                     })
@@ -785,6 +786,7 @@ pub fn run_phase(phase: Phase) -> impl FnMut(&mut World) {
 #[allow(clippy::too_many_arguments)]
 fn execute_entry(
     entry: &AdmittedEntry,
+    tables: &ambition_extension_sdk::EntryTables,
     clock: ambition_extension_sdk::InvocationClock,
     occurrence: Option<u32>,
     trigger_port: &PortKey,
@@ -807,6 +809,7 @@ fn execute_entry(
                 trigger_port,
                 trigger: Payload::Native(trigger),
                 observations,
+                tables: ambition_extension_sdk::Tables::Here(tables),
                 state: &mut state,
                 requests: &mut requests,
             });
@@ -869,7 +872,7 @@ fn execute_entry(
             .encode();
             let started = backend_time.is_some().then(Instant::now);
             let output = backend
-                .invoke(*module, *index, &input)
+                .invoke(*module, *index, &input, tables)
                 .map_err(|e| Fault::Module(e.into()))?;
             if let Some(started) = started {
                 *backend_time = Some(started.elapsed());
@@ -962,6 +965,7 @@ pub fn invoke_view_policy<P: Port, R: Port>(
         .collect();
     let (state, mut requests) = execute_entry(
         entry,
+        &[],
         ambition_extension_sdk::InvocationClock::Presentation { frame, dt },
         None,
         &P::KEY,

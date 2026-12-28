@@ -52,6 +52,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         particle_looks_schema(),
         action_delivery_rules_schema(),
         object_behavior_rules_schema(),
+        script_tables_schema(),
         // Capability schemas remain owned by the capability that can interpret them.
         ambition_items::content_schema::item_catalog_schema(),
         ambition_items::content_schema::held_item_art::held_item_art_schema(),
@@ -97,6 +98,18 @@ pub fn fracture_materials_schema() -> ambition_content_pack::SchemaRegistration 
         "vfx",
         "Material responses, sound cues, and default profiles for prop looks.",
         problems,
+    )
+}
+
+/// Rows that a game's own modules read (`this.tables`).
+pub fn script_tables_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_extension_host::tables::{AuthoredTables, SCRIPT_TABLES_SCHEMA};
+    ambition_content_pack::rules_schema::<AuthoredTables>(
+        SCRIPT_TABLES_SCHEMA,
+        1,
+        ambition_platformer2d_world::rooms::WORLD_CAPABILITY,
+        "Tables that the game's scripts read: a shape in the kinds of script state, and rows by name.",
+        AuthoredTables::problems,
     )
 }
 

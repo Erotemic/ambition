@@ -68,6 +68,8 @@ fn app() -> App {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             key: "observe".into(),
             phase: HIT_REACTION,
             trigger: TriggerBinding {

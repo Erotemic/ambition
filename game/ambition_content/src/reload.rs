@@ -901,6 +901,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_nothing_the_yarn_watch_reloads,
     },
     PackDerivedFamily {
+        domain: ambition_extension_host::tables::SCRIPT_TABLES_SCHEMA,
+        publish: publish_script_tables,
+    },
+    PackDerivedFamily {
         domain: HELD_ITEMS_SCHEMA,
         publish: publish_held_items,
     },
@@ -1233,6 +1237,7 @@ fn shared_row_products() -> Vec<ambition_platformer2d::content::live_reload::Res
         Restater::projectile_looks(provider),
         Restater::prop_sheets(provider),
         Restater::held_items(provider),
+        Restater::script_tables(provider),
         #[cfg(feature = "render")]
         Restater::platform_looks(provider),
         Restater::rows_in::<ambition_projectiles::MotionTechniqueCatalog>(
@@ -1349,6 +1354,13 @@ fn publish_projectile_looks(
 
 /// The held items restate Ambition's rows of the catalog. An item that is in a
 /// hand keeps what it was picked up with; the next pick up reads the new row.
+pub(crate) fn publish_script_tables(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    publish_shared_rows(world, pack, ambition_extension_host::tables::SCRIPT_TABLES_SCHEMA);
+}
+
 pub(crate) fn publish_held_items(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,

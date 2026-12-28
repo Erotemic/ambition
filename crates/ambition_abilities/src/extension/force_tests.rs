@@ -69,6 +69,8 @@ fn velocities_in(min: [f32; 2], max: [f32; 2]) -> [Vec2; 5] {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "hold".into(),
                 phase: BOSS_CONDUCT,
                 trigger: TriggerBinding {

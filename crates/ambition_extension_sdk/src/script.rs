@@ -5,7 +5,7 @@
 //! [`ScriptValue`]:
 //!
 //! ```text
-//! inv = { tick, dt, trigger, observe = { <alias>: .. }, asks = { <name>: .. }, state = { <schema>: .. }, requests = [] }
+//! inv = { tick, dt, trigger, observe = { <alias>: .. }, asks = { <name>: .. }, tables = { <name>: .. }, state = { <schema>: .. }, requests = [] }
 //! ```
 //!
 //! The entry changes `inv.state` and appends `{ port: <alias>, value: .. }` to
@@ -397,7 +397,7 @@ impl EntryStateNames {
     }
 }
 
-fn value_to_script(kind: &FieldKind, value: &Value) -> Result<ScriptValue, String> {
+pub fn field_to_script(kind: &FieldKind, value: &Value) -> Result<ScriptValue, String> {
     Ok(match (kind, value) {
         (FieldKind::Object, Value::Object(v)) => <crate::ObjectRef as crate::structure::Field<crate::ObjectRef>>::to_script(v),
         (FieldKind::Bool, Value::Bool(b)) => ScriptValue::Bool(*b),
@@ -407,9 +407,9 @@ fn value_to_script(kind: &FieldKind, value: &Value) -> Result<ScriptValue, Strin
         (FieldKind::F32, Value::F32(v)) => ScriptValue::Num(*v),
         (FieldKind::Vec2, Value::Vec2(v)) => ScriptValue::vec2(*v),
         (FieldKind::Opt(_), Value::Opt(None)) => ScriptValue::Unit,
-        (FieldKind::Opt(inner), Value::Opt(Some(v))) => value_to_script(inner, v)?,
+        (FieldKind::Opt(inner), Value::Opt(Some(v))) => field_to_script(inner, v)?,
         (FieldKind::Seq { elem, .. }, Value::Seq(items)) => ScriptValue::List(
-            items.iter().map(|v| value_to_script(elem, v)).collect::<Result<_, _>>()?),
+            items.iter().map(|v| field_to_script(elem, v)).collect::<Result<_, _>>()?),
         (FieldKind::Ref(_), Value::Ref(id)) | (FieldKind::Text { .. }, Value::Text(id)) => ScriptValue::Text(id.clone()),
         (FieldKind::Record(fields), Value::Record(record)) => fields_to_script(fields, record)?,
         _ => return Err(format!("value does not match {kind:?}")),
@@ -448,7 +448,7 @@ pub fn record_to_script(schema: &StateSchema, record: &Record) -> Result<ScriptV
 
 fn fields_to_script(fields: &[FieldDecl], record: &Record) -> Result<ScriptValue, String> {
     Ok(ScriptValue::Map(fields.iter().zip(record.values())
-        .map(|(f, v)| Ok((f.name.to_string(), value_to_script(&f.kind, v)?)))
+        .map(|(f, v)| Ok((f.name.to_string(), field_to_script(&f.kind, v)?)))
         .collect::<Result<_, String>>()?))
 }
 

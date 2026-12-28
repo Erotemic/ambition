@@ -122,6 +122,13 @@ fn picture_path(folder: &str, rel_path: &str) -> Option<String> {
 }
 
 impl LdtkProject {
+    /// The asset path of each picture that the game draws tiles from, after
+    /// [`Self::resolve_paint`]. A package needs these files.
+    pub fn painted_pictures(&self) -> std::collections::BTreeSet<&str> {
+        let layers = self.levels.iter().flat_map(|level| &level.layer_instances);
+        layers.filter_map(|layer| layer.resolved.as_ref()).map(|paint| paint.sheet.image.as_str()).collect()
+    }
+
     /// [`Self::resolve_paint`], by value.
     pub fn in_folder(mut self, folder: &str) -> Self {
         self.resolve_paint(folder);
@@ -168,10 +175,18 @@ impl LdtkProject {
                 else {
                     return Err(Some(format!("its tileset `{}` has an impossible grid", sheet.identifier)));
                 };
+                let place = place_of(def, first_entities.is_none_or(|entities| entities < index));
                 let factor = ae::Vec2::new(def.parallax_factor_x, def.parallax_factor_y);
+                let moves = factor != ae::Vec2::ZERO;
+                if moves && place == PaintPlace::Front && said.insert((layer.identifier.clone(), "parallax".into())) {
+                    eprintln!(
+                        "LDtk warning: layer `{}` is in front of bodies, so it is fixed in the room; its parallax factor is not used",
+                        layer.identifier
+                    );
+                }
                 Ok(ResolvedPaint {
                     order: defs.layers.len() - index,
-                    place: place_of(def, first_entities.is_none_or(|entities| entities < index)),
+                    place,
                     sheet: TileSheet {
                         image,
                         tile,
@@ -179,7 +194,7 @@ impl LdtkProject {
                         padding,
                         smooth: sheet.tags.iter().any(|tag| tag.trim().eq_ignore_ascii_case("smooth")),
                     },
-                    parallax: (factor != ae::Vec2::ZERO).then_some(PaintParallax { factor, scales: def.parallax_scaling }),
+                    parallax: (moves && place != PaintPlace::Front).then_some(PaintParallax { factor, scales: def.parallax_scaling }),
                     pivot: ae::Vec2::new(def.tile_pivot_x, def.tile_pivot_y),
                 })
             })();
@@ -335,7 +350,9 @@ mod tests {
 
     #[test]
     fn the_painted_layers_of_a_room_are_its_paint() {
-        let paint = paint_of(&map("under").in_folder("game://worlds/")).expect("the map converts");
+        let map = map("under").in_folder("game://worlds/");
+        assert_eq!(map.painted_pictures().into_iter().collect::<Vec<_>>(), ["game://tiles/cave.png"]);
+        let paint = paint_of(&map).expect("the map converts");
         assert_eq!(paint.ground, PaintedGround::Under);
         let seen: Vec<_> = paint.layers.iter().map(|layer| (layer.name.as_str(), layer.place, layer.opacity)).collect();
         assert_eq!(seen, [("Ground", PaintPlace::Ground, 0.5), ("Auto", PaintPlace::Ground, 0.5), ("Sky", PaintPlace::Front, 0.5)]);
@@ -373,6 +390,19 @@ mod tests {
         assert_eq!(path("../../elsewhere/cave.png"), None);
         assert_eq!(path("/home/me/cave.png"), None);
         assert_eq!(path("C:/art/cave.png"), None);
+    }
+
+    #[test]
+    fn a_far_layer_moves_and_one_in_front_of_bodies_does_not() {
+        let layer = |factor: f32| {
+            let mut map = map("auto");
+            map.defs.layers[0].parallax_factor_x = factor;
+            paint_of(&map.in_folder("game://worlds/")).unwrap().layers.iter().find(|layer| layer.name == "Sky").cloned().unwrap()
+        };
+        let far = layer(0.5);
+        assert_eq!((far.place, far.parallax.map(|parallax| parallax.factor.x)), (PaintPlace::Back, Some(0.5)));
+        let near = layer(-0.5);
+        assert_eq!((near.place, near.parallax), (PaintPlace::Front, None));
     }
 
     #[test]

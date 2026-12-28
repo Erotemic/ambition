@@ -2,7 +2,7 @@
 
 use std::{collections::{BTreeMap, BTreeSet}, path::{Component, Path, PathBuf}};
 use ambition_app::app::project::{Project, ProjectImplementation, ProjectManifest};
-use ambition_platformer2d::{asset_manager::content_library::{ContentLibraries, ContentLibrary}, content::ContentPackDraft};
+use ambition_platformer2d::{asset_manager::content_library::{ContentLibraries, ContentLibrary}, content::ContentPackDraft, ldtk_map::LdtkProject};
 use clap::Parser;
 
 #[derive(Parser)]
@@ -40,6 +40,36 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
         if kind.is_dir() { copy_tree(&row.path(), &destination)?; }
         else if row.path().is_file() { copy(&row.path(), &destination)?; }
         else { return Err(format!("cannot export non-file {}; use a directory with regular files", row.path().display())); }
+    }
+    Ok(())
+}
+
+/// Copy the tileset pictures that the maps below `folder` name outside of
+/// `worlds`. The game reads them from the folder that holds `worlds`.
+fn copy_painted_pictures(worlds: &Path, folder: &Path, out: &Path) -> Result<(), String> {
+    let assets = worlds.parent().ok_or("the world directory has no parent")?;
+    for row in std::fs::read_dir(folder).map_err(|error| error.to_string())? {
+        let path = row.map_err(|error| error.to_string())?.path();
+        if path.is_dir() {
+            copy_painted_pictures(worlds, &path, out)?;
+            continue;
+        }
+        if path.extension().is_none_or(|extension| extension != "ldtk") { continue; }
+        let text = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        let map: LdtkProject = serde_json::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))?;
+        let own = folder.strip_prefix(assets).map_err(|error| error.to_string())?.to_str().ok_or("a map's folder must be UTF-8")?;
+        for picture in map.in_folder(&format!("{own}/")).painted_pictures() {
+            let from = assets.join(picture);
+            if !from.is_file() {
+                eprintln!("project_export: warning: {} paints with {}, which is not a file", path.display(), from.display());
+            } else if !from.starts_with(worlds) {
+                let to = out.join(picture);
+                if to.exists() && std::fs::read(&to).ok() != std::fs::read(&from).ok() {
+                    return Err(format!("the picture {picture} has the path of an exported file; put it in the world directory"));
+                }
+                copy(&from, &to)?;
+            }
+        }
     }
     Ok(())
 }
@@ -105,6 +135,7 @@ fn export(input: &Path, out: &Path) -> Result<(), String> {
     pack.libraries = libraries;
     write(&out.join("content/pack.ron"), ron::ser::to_string_pretty(&pack, Default::default()).map_err(|error| error.to_string())?)?;
     copy_tree(worlds, &out.join("worlds"))?;
+    copy_painted_pictures(worlds, worlds, out)?;
 
     // Keep file stems and declaration order. A script can bind a linked module
     // by its file stem, and the host runs entries in declaration order.

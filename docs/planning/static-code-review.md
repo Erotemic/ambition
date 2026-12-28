@@ -25,7 +25,6 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | S129 | low, developer setting | A portal seen in a portal disappears in the 3D card view | 85% |
 | S130 | medium | The yardmaster of Clinker Flats leaves on the first night and never comes back | 96% |
 | S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
-| S140 | low, authors | No camera zone of `frontier_belt` can be saved from the room editor | 93% |
 | S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
 
 ### S122. The Siding line's locomotive does not whistle when it leaves Halfway Siding
@@ -146,13 +145,6 @@ Each material in the map holds its two pages, and the map is emptied only above 
 change to a lower quality. The size was not measured; the plan gives 32.8 MiB for all pages of the four.
 
 **Test:** draw one painted slot, despawn it, drop the test's handles: the page must leave `Assets<Image>`. **Fix:** prune the map as `prune_card_cache` does.
-
-### S140. No camera zone of `frontier_belt` can be saved from the room editor
-
-**Where:** `RoomEditor::save` sends the room id; `find_world` (`ldtk/locate.py`) looks for a level of that name.
-
-`frontier_belt` is an area of 14 levels with 17 zones, and `central_hub_complex` one of 3. Save is refused, so nothing is lost but the author's work. Props have the same limit.
-**Fix:** let the server find the level from the area and the place, and subtract the level's offset. The camera panel says so now, and takes no edits.
 
 ### S141. `profile_tour.py --compare` can give one value the profile of another
 

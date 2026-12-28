@@ -1,6 +1,6 @@
 # A movement kernel of your own
 
-**Status:** step 1 is built (2026-12-28). The rest is a design, read from the code. Item G9 of the
+**Status:** steps 1 and 2 are built (2026-12-28). The rest is a design, read from the code. Item G9 of the
 [architecture review](architecture-review-2026-12-27.md).
 **Ruling (Jon, 2026-12-27):** a game must be able to write its own movement kernel "if they really, really, really want to".
 **Owner of the general rule:** [defaults and overrides](defaults-and-overrides.md). This page is its deepest rung.
@@ -167,25 +167,17 @@ returns `false` and the step ends; `try_motion` then retries as it does for the 
 
 ## Steps
 
-One commit each. Step 2 changes no behaviour.
+One commit each.
 
 Step 1 is built: outside the kernel no code matches on a variant. It asks `MotionModel::axis()`, `momentum()` or `crawler()` (each with a `_mut` form),
 `is_crawler()`, `crawler_attached()` or `riding_surface()`. `settled.rs` keeps its two matches, because its proof is about the variant and not about the walker.
 
-### 2. The variant, with no way to reach it
+Step 2 is built (`crates/ambition_platformer2d_core/src/movement/custom.rs`): `MotionModel::Custom` holds the kernel's id, its bytes and the walker. Nothing makes such a body
+yet, and the walker takes each of its ticks. What the code has and the types above do not say:
 
-- `MotionModel::Custom(CustomMotion)`, `MotionModelSpec::Custom { kernel, params }`, `MotionModelKind::Custom`. The compiler lists every match to finish.
-- `axis()` returns the walker. The projections return `traits`. `apply_spec`: the same kernel keeps its state and takes the new
-  parameters; another kernel starts new.
-- Codec: tag 3, then id, both buffers, the walker (the same bytes that tag 0 writes) and the traits.
-- `halt`: zero the velocity, let go of the walker's ledge as today, and tell the kernel nothing. It sees `velocity() == 0`.
-- `step_admitted_motion`: scale the walker's parameters by the material as for an axis body. A custom kernel reads lengths and speeds
-  through `KernelBody`, which converts them, so its own bytes are not scaled.
-- Air righting: 8.0, as an axis body. `Attached` support gives the crawler's 28.0.
-
-**Tests:** a round trip of the codec with both buffers full; `apply_spec` keeps state; `size_of::<MotionModel>()` before and after in the
-commit message. If the enum grows by more than 600 bytes, put `CustomMotion` in a `Box`: it is `Clone`, and only a custom body pays.
-**Size** M.
+- `Custom` is a `Box`, so the enum is as large as before (1104 bytes).
+- The spec has the walker's parameters too: a route map and a recovery probe make a body from the spec alone.
+- `KernelTraits` has `brake` and `coast` for the stopping distance, and `ground_speed` is an `Option`. When the walker took the last step, the answers are read from it live.
 
 ### 3. The table and the call
 

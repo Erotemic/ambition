@@ -60,6 +60,12 @@ impl SnapshotState for crate::MotionModel {
                 }
                 put_f32(out, motion.held_velocity_timer);
             }
+            MotionModel::Custom(motion) => {
+                put_u8(out, 3);
+                motion.put(out);
+                put_axis_swept_params(out, &motion.walker.params);
+                put_axis_maneuver_state(out, &motion.walker.state);
+            }
         }
     }
     fn decode(r: &mut Reader<'_>) -> Option<Self> {
@@ -118,6 +124,9 @@ impl SnapshotState for crate::MotionModel {
                     held_velocity_timer: r.f32()?,
                 })
             }
+            3 => MotionModel::Custom(Box::new(crate::movement::CustomMotion::read(r, |r| {
+                Some(AxisSweptMotion { params: axis_swept_params(r)?, state: axis_maneuver_state(r)? })
+            })?)),
             _ => return None,
         })
     }

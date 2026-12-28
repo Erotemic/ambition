@@ -44,6 +44,9 @@ pub struct ShellLauncherPresentation {
     /// What each row says in place of the game's name: "Play", for a host
     /// whose heading is the name of its one game.
     pub row_label: Option<String>,
+    /// Off: a game draws the title screen itself, from [`ShellLauncherState`]
+    /// and the registry. The shell still moves the cursor and starts the row.
+    pub drawn: bool,
 }
 
 impl ShellLauncherPresentation {
@@ -78,6 +81,7 @@ impl Default for ShellLauncherPresentation {
             exit_label: Some("Exit".to_owned()),
             home_tab: LauncherTab::Home.label().to_owned(),
             row_label: None,
+            drawn: true,
         }
     }
 }

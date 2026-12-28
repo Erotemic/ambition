@@ -268,13 +268,7 @@ impl RecoveryLens {
         // born with. A character that authors its own gravity, air accel or jump
         // is probed as itself, and by its own model.
         body.model = match self.kit.model {
-            Some(ae::MotionModelSpec::AxisSwept(params)) => ae::MotionModel::axis_swept(params),
-            Some(ae::MotionModelSpec::SurfaceMomentum(params)) => {
-                ae::MotionModel::surface_momentum(params)
-            }
-            Some(ae::MotionModelSpec::AdhesiveCrawler(params)) => {
-                ae::MotionModel::adhesive_crawler(params)
-            }
+            Some(spec) => ae::MotionModel::of_spec(spec),
             None => ae::MotionModel::axis_swept(self.kit.movement.axis_swept_params()),
         };
         body.kinematics.canonical_size = self.body_size;

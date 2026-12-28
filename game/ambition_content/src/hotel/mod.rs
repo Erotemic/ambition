@@ -27,6 +27,11 @@ pub fn room_sources() -> RoomSources {
     ])
 }
 
+/// The authored rooms that the hotel copies to its addresses.
+pub(crate) fn templates() -> Vec<&'static str> {
+    source::authored::TEMPLATES.into_iter().chain(shifting_wing::authored::TEMPLATES).collect()
+}
+
 /// Authoring diagnostics for the hotel's templates: a representative room of
 /// each kind resolves, and each of its exits leads to a zone that exists in
 /// the room it names. Cheap and local: no section is enumerated.
@@ -69,7 +74,7 @@ pub fn validate(world: &RoomSet, locked_zone: &dyn Fn(&str) -> bool) -> Vec<Stri
         let rooms = shifting_wing::WingLayout::of_seed(seed).rooms.len();
         addresses.extend((0..rooms).map(|room| shifting_wing::WingAddress { seed, stay: 0, room }.address()));
     }
-    let templates: Vec<&str> = source::authored::TEMPLATES.into_iter().chain(shifting_wing::authored::TEMPLATES).collect();
+    let templates = templates();
     let mut problems = Vec::new();
     // A template is copied to its addresses; it authors no exit of its own,
     // and no reference that instantiation does not rewrite.

@@ -15,7 +15,7 @@ use ambition_platformer2d_shared_tangle::gameplay_presentation::{
 
 use super::layout::{
     ACTION_BEZEL_H, ACTION_BEZEL_PAD, ACTION_BEZEL_W, ACTION_CLUSTER_H, ACTION_CLUSTER_W,
-    JOYSTICK_EXCLUSION_SIZE, MENU_ROW_MARGIN, MENU_ROW_W,
+    JOYSTICK_EXCLUSION_SIZE, MENU_ROW_MARGIN, MENU_ROW_W, TouchActionButton, touch_action_layout,
 };
 
 /// Menu row height, bezel-to-bezel (the row `Node`'s own height).
@@ -49,7 +49,8 @@ pub fn touch_control_footprints(movement_scale: f32, action_scale: f32) -> Contr
         // region use the same resolved scale.
         movement: Some(
             ControlFootprint::fixed(Vec2::splat(JOYSTICK_EXCLUSION_SIZE * movement_scale))
-                .with_occlusion_padding(pad),
+                .with_occlusion_padding(pad)
+                .with_drawn(Some(stick_art(movement_scale))),
         ),
         primary_actions: Some(
             ControlFootprint::new(
@@ -65,6 +66,30 @@ pub fn touch_control_footprints(movement_scale: f32, action_scale: f32) -> Contr
             MENU_ROW_H + MENU_ROW_MARGIN * 2.0,
         ))),
     }
+}
+
+/// Room between a button's art and text.
+const ART_GAP: f32 = 6.0;
+
+/// The stick's art in its footprint.
+fn stick_art(scale: f32) -> ScreenRect {
+    let layout = crate::layout::movement_joystick_layout().scaled(scale);
+    let min = layout.art_origin();
+    ScreenRect { min: min - Vec2::splat(ART_GAP), max: min + Vec2::splat(layout.base_size + ART_GAP) }
+}
+
+/// The box around the art of each action button that is `shown`, in the footprint of
+/// the cluster. Nothing shown is an empty box.
+fn button_art(scale: f32, shown: impl Fn(TouchActionButton) -> bool) -> ScreenRect {
+    touch_action_layout()
+        .into_iter()
+        .filter(|spec| shown(spec.action))
+        .map(|spec| {
+            let min = Vec2::new(spec.left, spec.top) + Vec2::splat(ACTION_BEZEL_PAD);
+            ScreenRect { min: min * scale - Vec2::splat(ART_GAP), max: (min + Vec2::splat(spec.size)) * scale + Vec2::splat(ART_GAP) }
+        })
+        .reduce(|a, b| ScreenRect { min: a.min.min(b.min), max: a.max.max(b.max) })
+        .unwrap_or(ScreenRect { min: Vec2::ZERO, max: Vec2::ZERO })
 }
 
 /// The touch overlay's half of the presentation lifecycle.
@@ -259,6 +284,7 @@ pub fn sync_touch_control_placement(
 /// HUD must stop reserving space.
 pub fn publish_touch_control_footprints(
     visible: Res<super::bevy_plugin::TouchControlsVisible>,
+    buttons: Query<(&TouchActionButton, &Visibility)>,
     settings: Res<ambition_persistence::settings::UserSettings>,
     environment: Option<Res<PresentationEnvironment>>,
     presentation: Option<Res<ResolvedGameplayPresentation>>,
@@ -276,10 +302,19 @@ pub fn publish_touch_control_footprints(
             let requested = base_scale * multiplier;
             available.map_or(requested, |available| requested.min((available / size).min_element()))
         };
-        touch_control_footprints(
+        let action_scale = fit(settings.controls.touch_right_scale, Vec2::new(ACTION_BEZEL_W, ACTION_BEZEL_H));
+        let mut next = touch_control_footprints(
             fit(settings.controls.touch_left_scale, Vec2::splat(JOYSTICK_EXCLUSION_SIZE)),
-            fit(settings.controls.touch_right_scale, Vec2::new(ACTION_BEZEL_W, ACTION_BEZEL_H)),
-        )
+            action_scale,
+        );
+        // The buttons that this context hides leave their room to the text.
+        let shown = |action: TouchActionButton| {
+            buttons.iter().all(|(button, visibility)| *button != action || *visibility != Visibility::Hidden)
+        };
+        if let Some(actions) = &mut next.primary_actions {
+            actions.drawn = Some(button_art(action_scale, shown));
+        }
+        next
     } else {
         ControlFootprints::default()
     };
@@ -388,6 +423,7 @@ mod tests {
             system_controls: None,
             hud: Vec::new(),
             occlusions: Vec::new(),
+            drawn: Vec::new(),
         };
         presentation
     }
@@ -502,6 +538,40 @@ mod tests {
     /// that should be on screen still gets a rectangle. A misplaced stick is
     /// playable; an absent one is not. Runs the real resolver with the real
     /// footprints and the real placement system.
+    /// On a phone's short screen a dialogue box has room for its text beside the art
+    /// of the controls, and touches neither the art, the health bars nor the menu row.
+    /// In a conversation only the two buttons that answer it are drawn.
+    #[test]
+    fn text_on_a_short_screen_is_clear_of_the_controls() {
+        use ambition_platformer2d_shared_tangle::gameplay_presentation::{
+            resolve_gameplay_presentation, GameplayPresentationInput, GameplayPresentationProfile, ScreenInsets,
+            ScreenOccluder,
+        };
+        let profile = GameplayPresentationProfile::full_bleed();
+        let hud = ScreenOccluder::hud().from_rect(ScreenRect::from_corners(Vec2::new(10.0, 20.0), Vec2::new(232.0, 95.0)));
+        for display in [Vec2::new(640.0, 360.0), Vec2::new(800.0, 360.0), Vec2::new(844.0, 390.0), Vec2::new(960.0, 540.0)] {
+            for in_a_talk in [true, false] {
+                let mut footprints = touch_control_footprints(1.0, 1.0);
+                let shown = |action| !in_a_talk || matches!(action, TouchActionButton::Interact | TouchActionButton::Jump);
+                footprints.primary_actions.as_mut().unwrap().drawn = Some(button_art(1.0, shown));
+                let resolved = resolve_gameplay_presentation(GameplayPresentationInput {
+                    display_px: display, safe_area_insets: ScreenInsets::ZERO, profile: &profile,
+                    occlusions: &[hud], control_footprints: footprints,
+                });
+                let text = resolved.reading_rect();
+                let least = ResolvedGameplayPresentation::READING_GOOD_SIZE;
+                assert!(text.size().cmpge(least).all(), "{display}, in a talk {in_a_talk}: {text:?}");
+                let menu = resolved.controls.system_controls.unwrap().rect;
+                for taken in resolved.controls.drawn.iter().chain([&hud.rect, &menu]) {
+                    assert!(!text.overlaps(*taken), "{display}, in a talk {in_a_talk}: {text:?} is under {taken:?}");
+                }
+                if in_a_talk {
+                    assert!(text.width() >= 280.0, "{display}: {text:?}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_visible_touch_stick_is_placed_at_the_bottom_left_corner() {
         use ambition_platformer2d_shared_tangle::gameplay_presentation::{

@@ -413,7 +413,8 @@ fn render_basic_shell(
     }
     let activation_id = router.active.as_ref().map(|active| active.activation_id);
     // A tree belongs to one activation of the launcher.
-    let owned = activation_id.filter(|_| launcher.active)
+    let drawn = launcher.active && launcher_presentation.drawn;
+    let owned = activation_id.filter(|_| drawn)
         .map(|id| FrontendOwnedEntity::shell(id, FrontendPresentationKind::LauncherRoot));
     let mut live = None;
     for (entity, owner) in &launcher_roots {
@@ -428,6 +429,9 @@ fn render_basic_shell(
         return;
     };
 
+    if launcher.active && !drawn {
+        return;
+    }
     if launcher.active {
         show_launcher_menu(
             &mut commands,

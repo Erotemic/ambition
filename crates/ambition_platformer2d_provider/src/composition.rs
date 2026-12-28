@@ -26,6 +26,7 @@ pub struct ShellComposition {
     /// Where the host lands on boot. `None` means the gameplay route, which is
     /// what every caller got before [`ShellComposition::starting_at`] existed.
     initial_route: Option<String>,
+    pause_menu: bool,
 }
 
 impl ShellComposition {
@@ -49,6 +50,7 @@ impl ShellComposition {
             gameplay_route: gameplay_route.into(),
             frontend_audio: None,
             initial_route: None,
+            pause_menu: true,
         }
     }
 
@@ -60,6 +62,12 @@ impl ShellComposition {
     /// two-variant policy could not say it. A named route can say all three.
     pub fn starting_at(mut self, route: impl Into<String>) -> Self {
         self.initial_route = Some(route.into());
+        self
+    }
+
+    /// Install no pause menu: the game has its own, or none.
+    pub fn without_pause_menu(mut self) -> Self {
+        self.pause_menu = false;
         self
     }
 
@@ -95,7 +103,11 @@ impl ShellComposition {
     /// itself because the ordering between "shell exists" and "experience
     /// registers into it" is the one this type is here to own.
     pub fn install<M>(self, app: &mut App, experience: impl Plugins<M>) {
-        app.add_plugins(ambition_game_shell::MinimalShellPlugins);
+        if self.pause_menu {
+            app.add_plugins(ambition_game_shell::MinimalShellPlugins);
+        } else {
+            app.add_plugins(ambition_game_shell::MinimalShellPlugins::without_pause_menu());
+        }
         {
             use ambition_audio::selection::FrontendAudioAppExt;
             app.set_host_frontend_audio(self.frontend_audio.clone().unwrap_or_else(|| {

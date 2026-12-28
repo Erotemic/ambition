@@ -210,9 +210,8 @@ and captures a room. **Size** M to L. Owner: [inspection](inspection-diagnostics
 
 ### G8 — a version that somebody can name
 
-**Now (99%).** No tag, no change log, version 0.1.0 everywhere, a path dependency only. The `bevy_ggrs` patch must be copied by
-hand. The rule "zero external dependents, redesign freely" is right for speed. A dated tag with a page "what broke, what to
-write now" and **no** promise keeps that rule. Do it after G6: before that, nobody can use it. **Size** S. *Jon decides.*
+**On hold (Jon, 2026-12-27).** No tag, no announcement and no outside users until the engine is really usable. The guide and the
+starter of G6 are for our own use until then.
 
 ---
 
@@ -280,8 +279,8 @@ script. In this order:
 4. The module entity ports. Limbs and mounts last.
 
 Join near doubles first: give `held_damage_box` a circle, a launch direction and a launch speed, and `RidingHitbox` needs no
-name. **Done when** the next stage special needs no Rust file. **Size** M; the first step is S. *Jon decides*
-[in bulk or one by one](#jon-decides).
+name. **Done when** the next stage special needs no Rust file. **Size** M; the first step is S.
+*Decided: by importance, each with a proper design.*
 
 ### R4 — an enemy script can press buttons and see walls
 
@@ -358,8 +357,7 @@ largest group of game Rust with no other road.
    ([its rules](flat-menu-polish.md)), not a third menu.
 4. A script fills rows. It never touches a UI node.
 
-**First customer:** one shop. **Done when** a project has a shop with pictures and no Rust. **Size** L. *Jon decides*
-[if this is inside the ruling](#jon-decides).
+**First customer:** one shop. **Done when** a project has a shop with pictures and no Rust. **Size** L. *Decided: yes.*
 
 ### R9 — move a platform, take a body along a path
 
@@ -551,16 +549,16 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 **Do not compete on the editor.** Compete on this: an agent makes, runs, inspects and corrects a whole game as text, with no screen, and the result is
 deterministic and can go online. No other engine offers that whole chain. It needs G1 to G6 to be true for others than us.
 
-## Jon decides
+## Decided
 
-Work can start without an answer; the default is in the last column.
+Jon answered on 2026-12-27 ([decision ledger](../maintainer-decisions.md)).
 
-| Question | Recommendation and default |
+| Question | Answer |
 | --- | --- |
-| Is a declared panel (R8) inside your ruling "no general rendering or UI mutation API"? | Yes: rows go in, a choice comes out, and a script touches no UI. R8 waits for a word from you; no other item needs it |
-| R3: names for all 56 ports now, or one when a customer comes (your ruling of 2026-12-11)? | All, in the order of R3: each has a native user already. Default: the first two steps only |
-| G8: a dated preview tag with notes and no promise? | Yes, after G6. Default: no tag |
-| How much of lane A now, with Ambition as the first goal? | One agent on lane A, the rest on B and C. Default: G1 and G2 only |
+| May a game declare a panel (R8)? | **Yes.** Simple panels are declared. A script touches no UI node |
+| Names for all 56 ports (R3)? | **By importance.** Do the important ones now, each with a proper design |
+| A dated preview tag (G8)? | **No.** Nothing is advertised until it is really usable |
+| What must a game be able to change? | **Nearly anything.** Good defaults, presentation always replaceable, parameters, down to its own movement kernel |
 
 ## Limits
 

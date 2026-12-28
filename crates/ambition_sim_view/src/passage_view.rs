@@ -32,6 +32,12 @@ pub struct PassageLookView {
     pub transit: f32,
 }
 
+impl PassageLookView {
+    /// A body that is in the world and not drawn: inside a vehicle, or the
+    /// voice of a platform.
+    pub const UNSEEN: Self = Self { scale: 1.0, alpha: 0.0, shade: 0.0, transit: 0.0 };
+}
+
 /// The doors and gates passages are going through this tick.
 ///
 /// Each by its live room and zone id: a zone id is unique in its room only
@@ -150,9 +156,11 @@ pub(crate) fn rebuild_passage_views(
         .chain(&voices)
         .collect();
     for rider in &inside {
-        let unseen = PassageLookView { scale: 1.0, alpha: 0.0, shade: 0.0, transit: 0.0 };
+        if let Some(actors) = actors.as_deref_mut() {
+            actors.hide(*rider);
+        }
         if !stale.contains(*rider) {
-            commands.entity(*rider).try_insert(unseen);
+            commands.entity(*rider).try_insert(PassageLookView::UNSEEN);
         }
     }
     for entity in stale.iter().filter(|entity| !inside.contains(entity)) {

@@ -422,6 +422,12 @@ fn a_locomotive_talks_only_while_they_stand() {
     let stand = |car: &mut MovingPlatformState| car.change_form(Some(PlatformForm { row: "robot_idle".into(), seconds: 0.0, left: 0.0, riders: FormRiders::Wait }));
     train(&mut sim, stand);
     assert!(offered(&mut sim), "he answers on his feet");
+    sim.step(AgentAction { interact: true, interact_held: true, ..base() });
+    sim.step_n(base(), 2);
+    let mut dialog = sim.world_mut().resource_mut::<ambition_platformer2d::dialog::DialogState>();
+    assert!(dialog.active(), "the press opens his conversation");
+    dialog.close();
+    sim.step_n(base(), 5);
     train(&mut sim, |car| car.change_form(None));
     assert!(!offered(&mut sim), "he is a train again");
 }

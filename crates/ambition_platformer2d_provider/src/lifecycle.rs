@@ -3229,6 +3229,7 @@ mod mechanical_registries_reach_the_identity {
             audio: None,
             adaptive_cues: providers.map(|ids| ids.iter()
                 .map(|id| (id.to_string(), active.clone())).collect()),
+            held_items: None,
         };
         let drops = claim(Some(&[]));
         assert!(candidate_adaptive_cues_for(Some(&active), Some(&drops), "shell.game.7", "provider").is_none());

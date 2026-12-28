@@ -20,6 +20,7 @@
 mod fixture_catalog;
 mod attempt;
 mod input_context;
+mod listeners;
 mod rollback_registration;
 mod script_port;
 
@@ -1420,6 +1421,13 @@ impl Plugin for CutsceneSchedulePlugin {
             app,
             "cutscene.changes_in_rooms",
             retract_room_cutscenes,
+        );
+        app.add_systems(
+            sim,
+            listeners::listen_to_the_scenes
+                .run_if(a_cutscene_plays)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .before(ambition_platformer2d_actor::body::BodyStep::Attention),
         );
         app.add_systems(
             sim,

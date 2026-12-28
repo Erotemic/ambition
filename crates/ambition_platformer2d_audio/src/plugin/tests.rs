@@ -57,18 +57,23 @@ fn fixture() -> (App, PathBuf, MusicRegistry) {
         Duration::from_millis(100),
     ))
     .add_plugins((ambition_time::TimePlugin, bevy::input::InputPlugin))
-    .init_resource::<ambition_audio::catalog::AudioCatalogRegistry>()
     .init_resource::<ambition_persistence::settings::UserSettings>()
     .insert_resource(ambition_audio::AudioOutputMode::Recording)
     .add_message::<ambition_sfx::OwnedSfxMessage>()
     .add_plugins(Platformer2dAudioPlugin::for_provider("test"));
-    let (mut library, state) = AudioLibrary::new_with_playback_state(&registry, None);
-    library
-        .resolve_track_handle("title", app.world().resource::<AssetServer>())
+    let mut catalogs = ambition_audio::catalog::AudioCatalogRegistry::default();
+    catalogs
+        .register(
+            ambition_audio::catalog::AudioCatalogFragment::new("test", Some(registry.clone()), None).unwrap(),
+        )
         .unwrap();
-    app.insert_resource(library).insert_resource(state);
+    app.insert_resource(catalogs);
     app.finish();
     app.cleanup();
+    // The plugin makes the library at startup.
+    app.update();
+    let server = app.world().resource::<AssetServer>().clone();
+    app.world_mut().resource_mut::<AudioLibrary>().resolve_track_handle("title", &server).unwrap();
     (app, dir, registry)
 }
 fn frames(app: &mut App, count: usize) {

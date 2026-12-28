@@ -210,6 +210,7 @@ where
                     .in_set(CardSkinSet),
             );
         prepare_card_material_after_image::<CardMaterial<M>>(app);
+        crate::runtime_census::count_uploads::<CardMaterial<M>>(app);
     });
 }
 
@@ -223,6 +224,7 @@ where
         super::portal_windows::clipping::register_material::<M>(app);
         app.add_plugins(MaterialPlugin::<M>::default());
         prepare_card_material_after_image::<M>(app);
+        crate::runtime_census::count_uploads::<M>(app);
     });
 }
 
@@ -360,7 +362,6 @@ impl<M: Material> MeshProducts<'_, '_, M> {
         let mut matrix = transform.to_matrix();
         matrix.w_axis.z = depth.plane;
         let global = GlobalTransform::from(matrix);
-        let place = global.compute_transform();
         if let Some(&entity) = self.retained.get(&source) {
             if let Ok((mut drawn_mesh, mut drawn_material, mut transform, mut drawn_global, mut order, mut drawn_tag)) = self.meshes.get_mut(entity) {
                 if drawn_mesh.0 != *mesh {
@@ -369,8 +370,10 @@ impl<M: Material> MeshProducts<'_, '_, M> {
                 if drawn_material.0 != *material {
                     drawn_material.0 = material.clone();
                 }
-                transform.set_if_neq(place);
-                drawn_global.set_if_neq(global);
+                if *drawn_global != global {
+                    transform.set_if_neq(global.compute_transform());
+                    *drawn_global = global;
+                }
                 order.set_if_neq(depth.paint);
                 drawn_tag.set_if_neq(tag);
                 return;
@@ -383,7 +386,7 @@ impl<M: Material> MeshProducts<'_, '_, M> {
                 CardScope::Source(source),
                 Mesh3d(mesh.clone()),
                 MeshMaterial3d(material.clone()),
-                place,
+                global.compute_transform(),
                 global,
                 depth.paint,
                 tag,
@@ -402,10 +405,10 @@ fn realize_color_meshes(
     sources: Query<
         (
             Entity,
-            &PreparedPlanarMesh<ColorMaterial>,
-            &Transform,
-            &GlobalTransform,
-            &InheritedVisibility,
+            Ref<PreparedPlanarMesh<ColorMaterial>>,
+            Ref<Transform>,
+            Ref<GlobalTransform>,
+            Ref<InheritedVisibility>,
             Has<ChainEarth>,
             Has<TerrainSkinMesh>,
             Has<NoFrustumCulling>,
@@ -442,6 +445,14 @@ fn realize_color_meshes(
             continue;
         };
         let id = draw.material.id();
+        let first = used.insert(id);
+        // The depth of the ground is fixed: its card stays as it is until its
+        // source changes. The first card of a material looks at the material.
+        let ground = terrain || (earth && local.translation.z < WORLD_Z_BLOCK);
+        let still = !(draw.is_changed() || local.is_changed() || global.is_changed() || visible.is_changed());
+        if ground && still && !first && products.retained.get(&source).is_some() {
+            continue;
+        }
         // A solid skin of the terrain paints at its physical depth, so the
         // opaque pass can draw it: it hides the scene behind the ground from
         // the GPU.
@@ -459,7 +470,7 @@ fn realize_color_meshes(
             ..sprite_material(color.texture.clone(), color.color)
         };
         let card = by_material.entry(id).or_insert_with(|| materials.add(make()));
-        if used.insert(id)
+        if first
             && materials.get(&*card).is_some_and(|material| {
                 material.base_color != color.color
                     || material.base_color_texture != color.texture
@@ -480,12 +491,12 @@ fn realize_color_meshes(
             CardDepth::on_plane(-backdrop.map_or(2000.0, |depth| (depth + 50.0).max(2000.0)))
         } else if terrain {
             CardDepth::on_plane(TERRAIN_DEPTH + local.translation.z)
-        } else if earth && local.translation.z < WORLD_Z_BLOCK {
+        } else if ground {
             CardDepth::on_plane(TERRAIN_DEPTH - EARTH_BEHIND_SKIN)
         } else {
             depths.scenery(global.translation().z, rooms.of(source))
         };
-        products.show(source, &draw.mesh, card, global, skip_culling, depth, MeshTag::default());
+        products.show(source, &draw.mesh, card, &global, skip_culling, depth, MeshTag::default());
     }
     by_material.retain(|id, _| used.contains(id));
 }
@@ -632,7 +643,8 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
         }
         products.show(source, &prepared.mesh, card, global, skip_culling, depth, tag.cloned().unwrap_or_default());
     }
-    by_material.retain(|id, _| used.contains(id));
+    // A source material can show again after a gap, as a flash does.
+    by_material.retain(|id, _| source_materials.contains(*id));
 }
 
 #[cfg(test)]

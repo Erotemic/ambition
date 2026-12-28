@@ -243,6 +243,7 @@ pub fn resolve_host_gameplay_presentation(
     // game's view, so a slow device draws fewer pixels.
     settings: Option<Res<ambition_persistence::settings::UserSettings>>,
     mut resolved: ResMut<ResolvedGameplayPresentation>,
+    mut logged: Local<String>,
 ) {
     // A window if there is one; otherwise the surface this composition declared.
     // Neither means nothing is being drawn to, and resolving a layout for a
@@ -276,32 +277,22 @@ pub fn resolve_host_gameplay_presentation(
         control_footprints: *footprints,
     });
     if *resolved != next {
-        log_resolved_layout(*environment, &next);
+        // The area under a readout moves with its text, which the line does not
+        // print.
+        let line = describe_resolved_layout(*environment, &next);
+        if *logged != line {
+            info!("{line}");
+            *logged = line;
+        }
         *resolved = next;
     }
 }
 
-/// Log the whole resolved layout whenever it materially changes.
+/// The resolved layout as one line, logged each time it changes.
 ///
-/// There is no display or GPU in the environment this code is written in, so
-/// nothing about the composition has ever been verified against pixels. This
-/// line is what makes a device check cheap when someone has a phone in hand:
-/// run the game, resize or rotate, and read off which profile is active, which
-/// rung of the control ladder the display took, and every rectangle the layout
-/// resolved — instead of inferring them from what the picture looks like.
-///
-/// Fires on CHANGE, not per frame: a steady session logs once, and a drag-resize
-/// logs the sequence it actually walked through.
-fn log_resolved_layout(
-    environment: PresentationEnvironment,
-    layout: &ResolvedGameplayPresentation,
-) {
-    info!("{}", describe_resolved_layout(environment, layout));
-}
-
-/// The diagnostic line itself, as a pure function.
-///
-/// Separated from the `info!` so a test can read it.
+/// It makes a check on a device cheap: run the game, resize or rotate, and read
+/// off which profile is active, which rung of the control ladder the display
+/// took, and every rectangle of the layout.
 pub fn describe_resolved_layout(
     environment: PresentationEnvironment,
     layout: &ResolvedGameplayPresentation,

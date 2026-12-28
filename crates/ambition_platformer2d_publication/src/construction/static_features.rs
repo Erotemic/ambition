@@ -239,6 +239,7 @@ pub(crate) fn lower_interactable_placement(
         &ctx.context.characters,
         &ctx.context.sheets,
         &ctx.context.prepared,
+        &ctx.context.held_items,
         // ⭐ THE CONVERSION HAPPENS HERE NOW, where it always belonged: this file
         // both defines `interactable_from_authored` and calls the primitive, so
         // the primitive was reaching up for a function sitting beside its own

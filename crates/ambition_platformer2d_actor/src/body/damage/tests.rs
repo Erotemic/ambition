@@ -897,9 +897,8 @@ fn a_bomb_blast_hits_only_its_own_live_room() {
         app.world_mut().entity_mut(enemy).insert(InRoomInstance(enemy_room));
         app.world_mut().spawn((
             ambition_held_items::GroundItem::released(
-                ambition_characters::brain::held_item_by_id(ambition_abilities::ranged::bomb::BOMB_ID,
-                )
-                    .expect("the bomb is a shipped held item"),
+                ambition_characters::held_items::test_held_item(ambition_abilities::ranged::bomb::BOMB_ID,
+                ),
                 ae::Vec2::ZERO,
                 ae::Vec2::ZERO,
                 ae::Vec2::splat(14.0),
@@ -1443,7 +1442,7 @@ fn boss_signature_gauntlets_map_to_real_wielded_held_items() {
     assert!(!gauntlets.is_empty(), "the authored bosses must exercise held-item rewards");
     for (id, gauntlet) in gauntlets {
         assert!(
-            ambition_characters::brain::held_item_by_id(gauntlet).is_some(),
+            ambition_characters::held_items::test_held_items().get(gauntlet).is_some(),
             "boss {id} -> gauntlet {gauntlet} must be a registered held item",
         );
     }

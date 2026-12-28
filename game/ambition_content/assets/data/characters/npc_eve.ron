@@ -3,7 +3,7 @@
         "npc_eve": (
             display_name: "Eve",
             cast: (importance: Primary),
-            manifest: "sprites/full/eve_sculpted_spritesheet.ron",
+            manifest: "sprites/full/eve_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(168.0),

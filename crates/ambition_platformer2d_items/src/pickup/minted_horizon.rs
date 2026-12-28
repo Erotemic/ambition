@@ -1181,6 +1181,7 @@ mod tests {
 
     fn horizon_world() -> App {
         let mut app = App::new();
+        app.insert_resource(ambition_characters::held_items::test_held_items().clone());
         app.add_message::<CheckpointCommitted>()
             .add_systems(Update, capture_minted_item_baseline);
         ambition_platformer2d_shared_tangle::lifecycle::insert_session_world_component(
@@ -1214,6 +1215,7 @@ mod tests {
             )
         };
         let mut app = App::new();
+        app.insert_resource(ambition_characters::held_items::test_held_items().clone());
         app.init_resource::<AuthoredOccurrences>().add_systems(Update, retain_mint_recipes);
         let mut checkpoint = MintedItemBaseline::default();
         checkpoint.adopt([(mint.clone(), recipe.clone())].into_iter().collect());

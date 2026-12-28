@@ -29,6 +29,7 @@ const OUTLINE: [f32; 4] = [1.0, 1.0, 1.0, 0.95];
 #[allow(clippy::too_many_arguments)]
 pub fn wells_take_items(
     wells: Res<ItemWellRegistry>,
+    held_items: ambition_characters::held_items::HeldItems,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     released: Query<(Entity, &GroundItem, &ItemCustody, &ae::BodyKinematics, &SimId), With<ReleasedAs>>,
     ids: Query<&SimId>,
@@ -63,7 +64,7 @@ pub fn wells_take_items(
             continue;
         };
         if let WellTakes::AllBut(left) = takes {
-            if let Some(spec) = ambition_characters::brain::held_item_by_id(left) {
+            if let Some(spec) = held_items.get(left).cloned() {
                 let way = if body.vel.x > 0.0 { -1.0 } else { 1.0 };
                 let out = ae::Vec2::new(way * (body.vel.x.abs() * OUT_SHARE).max(OUT_LEAST), -OUT_UP);
                 // The lowest number that nothing carries or remembers, from
@@ -105,6 +106,7 @@ mod tests {
     #[test]
     fn two_of_one_item_in_a_tick_are_a_first_and_a_later_one() {
         let mut app = App::new();
+        app.insert_resource(ambition_characters::held_items::test_held_items().clone());
         let mut wells = ItemWellRegistry::default();
         let well = ItemWell { mouth: (0.0, 0.0, 1.0, 1.0), takes: [("apple".to_string(), WellTakes::Whole)].into(), fact: "well".into() };
         wells.state("test", &[("vat".to_string(), well)].into()).unwrap();

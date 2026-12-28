@@ -20,6 +20,12 @@ pub enum GatePart {
     Ring,
 }
 
+/// Whether the loaded rooms have a gate. Where they have none, what draws and
+/// sounds gates sleeps.
+pub fn gates_are_authored(world: &bevy::prelude::World) -> bool {
+    world.get_resource::<GatePortalRegistry>().is_some_and(|gates| gates.iter().next().is_some())
+}
+
 /// The props that picture gates, found by name (a name is a prop of one portal:
 /// `GatePortalRegistry` refuses a second). Kept while no prop and no portal
 /// changes: a wide room has hundreds of props and few gates, and each gate

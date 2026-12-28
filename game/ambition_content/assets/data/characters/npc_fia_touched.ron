@@ -2,7 +2,7 @@
     characters: {
         "npc_fia_touched": (
             display_name: "Fia (touched)",
-            manifest: "sprites/full/fia_touched_spritesheet.ron",
+            manifest: "sprites/full/fia_v4_touched_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // Scaled up a little beside Scout (Jon, 2026-12-15); still well taller than him.

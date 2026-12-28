@@ -59,7 +59,7 @@ fn kin(sim: &Platformer2dSimHarness, body: Entity) -> ae::BodyKinematics {
 fn a_grapple_bite_above_swings_and_a_jump_lets_go() {
     let mut sim = sim();
     let body = scout(&mut sim);
-    let spec = ambition_platformer2d::characters::brain::held_item_by_id("grapple").expect("the grapple");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("grapple");
     sim.world_mut().entity_mut(body).insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     // On the basement's solid floor, as `a_wielded_grapple_runs_on_the_extension_host`.
     sim.world_mut().get_mut::<ae::BodyKinematics>(body).expect("a body").pos = ae::Vec2::new(200.0, 1920.0);
@@ -123,7 +123,7 @@ fn a_grapple_bite_above_swings_and_a_jump_lets_go() {
 fn armed() -> (Platformer2dSimHarness, Entity) {
     let mut sim = sim();
     let body = scout(&mut sim);
-    let spec = ambition_platformer2d::characters::brain::held_item_by_id("grapple").expect("the grapple");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("grapple");
     sim.world_mut().entity_mut(body).insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     sim.world_mut().get_mut::<ae::BodyKinematics>(body).expect("a body").pos = ae::Vec2::new(200.0, 1920.0);
     sim.rebase_rollback_history().expect("the rollback history rebases over the arming");
@@ -180,7 +180,7 @@ fn a_loose_item_on_the_line_is_reeled_to_the_hand() {
     // its centre a little above the line.
     let half = ae::Vec2::splat(10.0);
     sim.add_block(ae::Block::solid("grapple_shelf", ae::Vec2::new(at.x + 120.0, at.y + 6.0), ae::Vec2::new(60.0, 80.0)));
-    let spec = ambition_platformer2d::character::held_item_by_id("gun_sword").expect("the gun sword");
+    let spec = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
     let item = sim
         .world_mut()
         .spawn((GroundItem::at_rest(spec, ae::Vec2::new(at.x + 150.0, at.y + 6.0 - half.y), half), ItemCustody::InWorld))

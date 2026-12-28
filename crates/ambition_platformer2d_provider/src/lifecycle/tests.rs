@@ -306,6 +306,7 @@ fn claim(load: &str, line: &str) -> ambition_platformer2d_runtime::PendingGenera
         catalog: None,
         audio: None,
         adaptive_cues: None,
+        held_items: None,
     }
 }
 

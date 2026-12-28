@@ -340,7 +340,7 @@ fn draw(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> Co
     let Some(item) = catalog_item(world, id) else {
         return CommandOutcome::refused(format!("the item catalog has no item `{id}`"));
     };
-    if ambition_held_items::held_spec_for_item(ambition_items::item_catalog(world), item).is_none() {
+    if ambition_held_items::held_spec_for_item(ambition_items::item_catalog(world), ambition_characters::held_items::held_items(world), item).is_none() {
         return CommandOutcome::refused(format!("`{id}` is not an item a hand holds"));
     }
     let cast = match cast_of(world, who, context.room) {
@@ -824,6 +824,7 @@ mod tests {
         let mut party = ambition_items::OwnedItems::default();
         party.grant(&catalog, ambition_items::test_item("bomb"), 3);
         world.insert_resource(catalog);
+        world.insert_resource(ambition_characters::held_items::test_held_items().clone());
         world.insert_resource(party);
         world.insert_resource(ambition_time::SimTick::default());
         let goblin = world

@@ -55,16 +55,21 @@ const COVER: f32 = 1.1;
 
 pub fn install(app: &mut App) {
     app.world_mut().get_resource_or_init::<PropSheets>().present_elsewhere(CELL_PROP_PREFIX);
-    app.add_systems(
-        Update,
-        (
-            book_cell_fields,
-            (show_cell_props, show_cell_backdrops),
-            step_cell_fields,
-        )
-            .chain()
-            .in_set(SessionScopeSet::Presentation),
-    );
+    let the_pack_has_fields = |world: &World| {
+        world.get_resource::<SelectedContentPack>().is_some_and(|pack| lowered_cell_fields(pack.get()).is_some())
+    };
+    bevy_system_sleep::sleep_until(app, &[], the_pack_has_fields, |app| {
+        app.add_systems(
+            Update,
+            (
+                book_cell_fields,
+                (show_cell_props, show_cell_backdrops),
+                step_cell_fields,
+            )
+                .chain()
+                .in_set(SessionScopeSet::Presentation),
+        );
+    });
     app.configure_sets(Update, ViewCopySet.after(show_cell_backdrops));
 }
 
@@ -389,18 +394,22 @@ fn book_cell_fields(
     }
 }
 
-/// Give each `cells.<field>` prop its field.
+/// Give each `cells.<field>` prop its field. A prop is asked when it is new, and
+/// each of them when the book is.
 fn show_cell_props(
     mut commands: Commands,
     book: Option<Res<CellFieldBook>>,
     mut images: ResMut<Assets<Image>>,
-    props: Query<(Entity, &PropVisual), Without<LiveCellField>>,
+    props: Query<(Entity, Ref<PropVisual>), Without<LiveCellField>>,
     mut missing: Local<Vec<String>>,
 ) {
     let Some(book) = book else {
         return;
     };
     for (entity, prop) in &props {
+        if !book.is_changed() && !prop.is_changed() {
+            continue;
+        }
         let Some(name) = prop.kind.strip_prefix(CELL_PROP_PREFIX) else {
             continue;
         };

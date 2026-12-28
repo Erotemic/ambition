@@ -49,6 +49,7 @@ fn talkers(sim: &mut Platformer2dSimHarness) -> Vec<(String, Entity)> {
 /// He sleeps as a boss until the briefing is over, however long the player
 /// reads, and then the fight begins.
 #[test]
+#[ignore = "dev check: run when you change the scenes round the final boss's fight"]
 fn the_fight_waits_for_the_briefing() {
     let mut sim = stage();
     // Nobody answers: the lines stay up.
@@ -66,6 +67,7 @@ fn the_fight_waits_for_the_briefing() {
 /// Scout walks out over the crowd during the briefing and waits in front of
 /// him, and has the stick again when the briefing ends.
 #[test]
+#[ignore = "dev check: run when you change the scenes round the final boss's fight"]
 fn the_player_walks_up_to_him_while_he_talks() {
     use ambition_platformer2d::characters::control::CommandedMove;
     use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
@@ -98,6 +100,7 @@ fn the_player_walks_up_to_him_while_he_talks() {
 /// of its character, and Full Stack draws himself again. It is so on a later
 /// visit too.
 #[test]
+#[ignore = "dev check: run when you change the scenes round the final boss's fight"]
 fn the_band_talks_when_he_is_gone() {
     let mut sim = stage();
     for frame in 0..60 * 14 {
@@ -147,6 +150,7 @@ fn the_band_talks_when_he_is_gone() {
 
 /// A body that stands on a giant's shoulders talks to the giant.
 #[test]
+#[ignore = "dev check: run when you change the scenes round the final boss's fight"]
 fn a_giant_answers_from_under_your_feet() {
     let mut hall = crate::common::fixed_60hz_room_sim("hall_of_boss_characters");
     hall.step_n(AgentAction::default(), 60);

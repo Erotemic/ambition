@@ -17,6 +17,7 @@
         (path: "worlds.ron", schema: "world_manifest", version: 1),
         (path: "../../../../game/ambition_content/assets/data/gate_portals.ron", schema: "gate_portals", version: 1),
         (path: "../../../../game/ambition_content/assets/data/gate_network.ron", schema: "gate_network", version: 1),
+        (path: "../../../../game/ambition_content/assets/data/held_items.ron", schema: "held_items", version: 1),
         (path: "../../../../game/ambition_content/assets/data/held_item_art.ron", schema: "held_item_art", version: 1),
         (path: "../../../../game/ambition_content/assets/data/wielded_item_art.ron", schema: "wielded_item_art", version: 1),
         (path: "../../../../game/ambition_content/assets/data/worn_gear.ron", schema: "worn_gear", version: 1),

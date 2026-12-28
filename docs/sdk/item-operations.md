@@ -106,8 +106,7 @@ Command(line: "actor.hand_over @courier @scout"),
 
 A hand holds an item only when its catalog row names a held form
 (`held_item_id`). The shipped keys (`barrowwardkey`, `barrowcrownkey`) have
-none yet: held forms are still rows of the Rust registry `HELD_ITEMS`, whose
-move to data is open (see the custody plan). To give a participant a key
+none yet: such a form is a row of [`held_items.ron`](held-items.md). To give a participant a key
 without a hand, use the bag: `<<give_item barrowwardkey 1>>` in Yarn, or
 `inventory_exchange` in a script.
 

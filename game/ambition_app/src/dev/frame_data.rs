@@ -27,8 +27,24 @@ impl Plugin for FrameDataPanelPlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
         app.init_resource::<ExchangeLog>()
-            .add_systems(sim, exchange::observe_exchange.after(GameplaySimulationRoot))
+            .add_systems(sim, log_the_exchange.after(GameplaySimulationRoot))
             .add_systems(EguiPrimaryContextPass, frame_data_ui);
+    }
+}
+
+fn panel_is_open(world: &World) -> bool {
+    world.get_resource::<DeveloperTools>().is_some_and(|tools| tools.inspector_visible)
+}
+
+/// Log the exchange while the panel is open, from the tick that it opened.
+fn log_the_exchange(world: &mut World, mut was_open: Local<bool>) {
+    let open = panel_is_open(world);
+    if open && !*was_open {
+        *world.resource_mut::<ExchangeLog>() = ExchangeLog::default();
+    }
+    *was_open = open;
+    if open {
+        exchange::observe_exchange(world);
     }
 }
 
@@ -89,10 +105,7 @@ fn reset_match(world: &mut World, percent: u32) {
 }
 
 fn frame_data_ui(world: &mut World) {
-    if !world
-        .get_resource::<DeveloperTools>()
-        .is_some_and(|tools| tools.inspector_visible)
-    {
+    if !panel_is_open(world) {
         return;
     }
     let Ok(context) = world

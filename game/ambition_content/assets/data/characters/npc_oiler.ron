@@ -4,7 +4,7 @@
             display_name: "Oiler",
             cast: (importance: Primary),
             tumbles: true,
-            manifest: "sprites/full/oiler_spritesheet.ron",
+            manifest: "sprites/full/oiler_v2_spritesheet.ron",
             portrait: None,
             tier: MainHall,
             body_kind: Standard,

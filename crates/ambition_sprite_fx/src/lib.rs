@@ -545,10 +545,13 @@ impl Plugin for SpriteFxPlugin {
     fn build(&self, app: &mut App) {
         // The free path always runs; the mesh path needs the render stack and
         // is added below with the material it draws through.
-        app.add_systems(
-            PostUpdate,
-            (apply_free_sprite_effects, restore_tinted_sprites_without_effects).chain(),
-        );
+        let tinted = bevy_system_sleep::any::<Or<(With<SpriteEffect>, With<SpriteFxTinted>)>>();
+        bevy_system_sleep::sleep_until(app, &[], tinted, |app| {
+            app.add_systems(
+                PostUpdate,
+                (apply_free_sprite_effects, restore_tinted_sprites_without_effects).chain(),
+            );
+        });
         // `embedded_asset!` needs the AssetPlugin's registry.
         if app
             .world()
@@ -560,36 +563,41 @@ impl Plugin for SpriteFxPlugin {
         install_mesh_fragment_shader(app);
         embedded_asset!(app, "shaders/sprite_fx.wgsl");
         install_planar_material::<SpriteFxMaterial>(app);
-        app.add_systems(
-            PostUpdate,
-            (
-                restore_sprites_without_following_effects,
-                restore_sprites_without_effects,
-                // Guard the mesh path per resource. The `EmbeddedAssetRegistry` check above
-                // asks "is there an AssetPlugin"; these ask "is there a render stack". A demo
-                // composition can have the first without the second, and in Bevy 0.19 a
-                // missing system parameter fails the whole App.
-                //
-                // `Assets<SpriteFxMaterial>` is not in this list: `Material2dPlugin` above
-                // initialises it. The three below come from the render stack. Guard all
-                // three at once (chained `run_if`s are ANDed); this is the same pattern as
-                // `sync_portal_view_cones` (`ambition_portal2d_presentation/src/plugin.rs`).
-                draw_sprite_effects
-                    .run_if(resource_exists::<Assets<Mesh>>)
-                    .run_if(resource_exists::<Assets<TextureAtlasLayout>>)
-                    .run_if(resource_exists::<Assets<Image>>),
-                draw_following_sprite_effects
-                    .run_if(resource_exists::<Assets<Mesh>>)
-                    .run_if(resource_exists::<Assets<TextureAtlasLayout>>)
-                    .run_if(resource_exists::<Assets<Image>>),
-            )
-                .chain()
-                .after(apply_free_sprite_effects)
-                .before(PlanarMesh2d::Retire)
-                // New quads and frame sizes must reach this frame's culling and draw.
-                .before(bevy::transform::TransformSystems::Propagate)
-                .before(bevy::camera::visibility::VisibilitySystems::CalculateBounds),
-        );
+        let shaded = bevy_system_sleep::any::<
+            Or<(With<SpriteEffect>, With<SpriteFxDrawn>, With<FollowingSpriteEffect>, With<FollowingFxSource>)>,
+        >();
+        bevy_system_sleep::sleep_until(app, &[], shaded, |app| {
+            app.add_systems(
+                PostUpdate,
+                (
+                    restore_sprites_without_following_effects,
+                    restore_sprites_without_effects,
+                    // Guard the mesh path per resource. The `EmbeddedAssetRegistry` check above
+                    // asks "is there an AssetPlugin"; these ask "is there a render stack". A demo
+                    // composition can have the first without the second, and in Bevy 0.19 a
+                    // missing system parameter fails the whole App.
+                    //
+                    // `Assets<SpriteFxMaterial>` is not in this list: `Material2dPlugin` above
+                    // initialises it. The three below come from the render stack. Guard all
+                    // three at once (chained `run_if`s are ANDed); this is the same pattern as
+                    // `sync_portal_view_cones` (`ambition_portal2d_presentation/src/plugin.rs`).
+                    draw_sprite_effects
+                        .run_if(resource_exists::<Assets<Mesh>>)
+                        .run_if(resource_exists::<Assets<TextureAtlasLayout>>)
+                        .run_if(resource_exists::<Assets<Image>>),
+                    draw_following_sprite_effects
+                        .run_if(resource_exists::<Assets<Mesh>>)
+                        .run_if(resource_exists::<Assets<TextureAtlasLayout>>)
+                        .run_if(resource_exists::<Assets<Image>>),
+                )
+                    .chain()
+                    .after(apply_free_sprite_effects)
+                    .before(PlanarMesh2d::Retire)
+                    // New quads and frame sizes must reach this frame's culling and draw.
+                    .before(bevy::transform::TransformSystems::Propagate)
+                    .before(bevy::camera::visibility::VisibilitySystems::CalculateBounds),
+            );
+        });
     }
 }
 

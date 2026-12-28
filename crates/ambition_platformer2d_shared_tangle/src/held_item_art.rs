@@ -104,7 +104,7 @@ impl HeldItemArtEntry {
 /// composing several games unions their held-item art. If two contributions name
 /// the same `item_id`, the LAST-registered entry wins at resolution (the resolver
 /// folds the `Vec` in registration order), which is deterministic plugin-add order.
-#[derive(Resource, Default, Debug)]
+#[derive(Resource, Clone, Default, Debug)]
 pub struct HeldItemArtManifest(crate::provided_entries::ProvidedEntries<HeldItemArtEntry>);
 
 impl HeldItemArtManifest {

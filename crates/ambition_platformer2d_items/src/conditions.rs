@@ -152,7 +152,7 @@ mod tests {
         let mut app = App::new();
         app.insert_resource(ambition_items::test_item_catalog().clone());
         app.insert_resource(OwnedItems::default());
-        let spec = ambition_characters::brain::held_item_by_id("gun_sword").unwrap();
+        let spec = ambition_characters::held_items::test_held_item("gun_sword");
         // An enemy wielding one: not the player's.
         app.world_mut()
             .spawn(ambition_combat::held_items::HeldItem::own(spec.clone()));

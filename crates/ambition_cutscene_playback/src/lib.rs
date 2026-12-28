@@ -971,6 +971,7 @@ type ConditionalScript = (
     ambition_cutscene::CutsceneScript,
     Option<ambition_authored_logic::PreparedCondition>,
     Option<ambition_authored_logic::PreparedCondition>,
+    ambition_authored_logic::AuthoredAsk,
 );
 
 impl ConditionalScripts {
@@ -994,7 +995,8 @@ impl ConditionalScripts {
                 let line = script.starts_when.as_deref()?;
                 let line = catalog.prepare_line(line).ok();
                 let opening = line.as_ref().and_then(|line| line.opening());
-                Some((script.clone(), line, opening))
+                let ask = ambition_authored_logic::AuthoredAsk::new("cutscene", script.id.as_str());
+                Some((script.clone(), line, opening, ask))
             })
             .collect();
     }
@@ -1023,7 +1025,7 @@ pub fn trigger_cutscenes_on_conditions(
     state: &mut bevy::ecs::system::SystemState<TriggerReads>,
     mut conditional: Local<ConditionalScripts>,
 ) {
-    use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
+    use ambition_authored_logic::ConditionCatalog;
     conditional.refresh(world);
     let scripts = &conditional.scripts;
     let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
@@ -1045,7 +1047,7 @@ pub fn trigger_cutscenes_on_conditions(
             specs.live_rooms().map(|(instance, definition)| (instance.ordinal(), specs.rooms().spec(definition).id.clone())).collect()
         });
         live.sort();
-        for (index, (script, _, opening)) in scripts.iter().enumerate() {
+        for (index, (script, _, opening, ask)) in scripts.iter().enumerate() {
             if script.starts_in.is_empty() && tick.is_some_and(|tick| tick % WORLD_SCRIPT_ASK_TICKS != index as u64 % WORLD_SCRIPT_ASK_TICKS) {
                 continue;
             }
@@ -1068,7 +1070,7 @@ pub fn trigger_cutscenes_on_conditions(
                 // Asked before the cast, which looks at each body for each role.
                 let opens = opening.as_ref().is_none_or(|opening| {
                     world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
-                        catalog.holds(world, opening, room.map(LiveRoomInstance::from_ordinal), &AuthoredAsk::new("cutscene", script.id.clone()))
+                        catalog.holds(world, opening, room.map(LiveRoomInstance::from_ordinal), ask)
                     })
                 });
                 if !opens {
@@ -1083,17 +1085,16 @@ pub fn trigger_cutscenes_on_conditions(
     };
     let mut start: Vec<(String, Option<u32>)> = Vec::new();
     for (index, room, roles) in candidates {
-        let (script, prepared, _) = &scripts[index];
+        let (script, prepared, _, asked_by) = &scripts[index];
         if start.iter().any(|(started, _)| *started == script.id) {
             continue;
         }
         let Some(prepared) = prepared else { continue };
-        let asked_by = AuthoredAsk::new("cutscene", script.id.clone());
         let holds = match room {
             Some(_) => prepared
                 .bound(&role_bindings(&roles, room))
-                .is_ok_and(|prepared| catalog.holds(world, &prepared, room.map(LiveRoomInstance::from_ordinal), &asked_by)),
-            None => catalog.holds(world, prepared, None, &asked_by),
+                .is_ok_and(|prepared| catalog.holds(world, &prepared, room.map(LiveRoomInstance::from_ordinal), asked_by)),
+            None => catalog.holds(world, prepared, None, asked_by),
         };
         if holds {
             start.push((script.id.clone(), room));

@@ -1542,6 +1542,29 @@ pub struct BodyIntegrationBuffers {
     completed: Vec<(Entity, BodyIntegrationEffects)>,
 }
 
+/// Fewer bodies than this go on one thread: to wake the workers costs more than
+/// to move them.
+const MIN_PARALLEL_BODIES: usize = 32;
+
+/// Run `step` on each body with the buffers of its worker.
+fn for_each_body<D, F>(
+    bodies: &mut Query<D, F>,
+    workers: &bevy::utils::Parallel<BodyIntegrationWorker>,
+    step: impl Fn(&mut BodyIntegrationWorker, bevy::ecs::query::QueryItem<'_, '_, D>) + Send + Sync + Clone,
+) where
+    D: bevy::ecs::query::IterQueryData,
+    F: bevy::ecs::query::QueryFilter,
+{
+    if bodies.iter().size_hint().1.is_some_and(|most| most < MIN_PARALLEL_BODIES) {
+        let mut worker = workers.borrow_local_mut();
+        for body in &mut *bodies {
+            step(&mut worker, body);
+        }
+    } else {
+        bodies.par_iter_mut().for_each_init(|| workers.borrow_local_mut(), |worker, body| step(worker, body));
+    }
+}
+
 /// Advance all live bodies in the shared integration phase.
 /// Brains publish accepted control before this phase. Each body reads the
 /// collision world for its room and its own contact, tuning, and envelope data.
@@ -1707,7 +1730,7 @@ pub fn integrate_sim_bodies(
     let record_operations = cues.movement_ops.is_some();
     let hitstun_control_scale = feel_tuning.hitstun_control_scale;
     // ── ACTOR bodies (the per-body integrator, symmetric with the home body's) ──
-    actors.par_iter_mut().for_each_init(|| workers.borrow_local_mut(), |scratch, (
+    for_each_body(&mut actors, workers, |scratch, (
         actor_entity,
         mut aabb,
         mut combat,
@@ -1831,7 +1854,7 @@ pub fn integrate_sim_bodies(
     let player_feel = *feel_tuning;
     let frame_dt = world_time.wall_dt();
     let scaled_dt = world_time.sim_dt();
-    players.par_iter_mut().for_each_init(|| workers.borrow_local_mut(), |scratch, (
+    for_each_body(&mut players, workers, |scratch, (
         player_entity,
         mut cluster_item,
         mut combat,
@@ -2278,7 +2301,8 @@ pub(super) fn attack_kit_of(
                 continue;
             }
             let mut frames = spec.frame_data();
-            resolve_owners_ranged_action(spec, &mut frames, ranged);
+            let items = admission.map_or(ambition_characters::held_items::HeldItemCatalog::empty(), |admission| admission.items);
+            resolve_owners_ranged_action(spec, &mut frames, ranged, items);
             let wear = worn.map_or(
                 ambition_characters::brain::attack_kit::MoveWear::FRESH,
                 |worn| worn.of(&spec.id),
@@ -2345,6 +2369,7 @@ fn resolve_owners_ranged_action(
     move_spec: &ambition_entity_catalog::MoveSpec,
     frames: &mut ambition_entity_catalog::MoveFrameData,
     body_ranged: Option<&ambition_characters::brain::RangedActionSpec>,
+    items: &ambition_characters::held_items::HeldItemCatalog,
 ) {
     use ambition_entity_catalog::MoveHazard;
     if !matches!(frames.hazard, Some(MoveHazard::OwnersRangedAction)) {
@@ -2356,7 +2381,7 @@ fn resolve_owners_ranged_action(
     // a different shot for the one move in the game that brandishes. The same
     // order `moveset_export`'s derived view resolves in, and for the same
     // reason — it is the order `brain_effects` fires in.
-    let source = ambition_combat::moveset::emission_source(move_spec, body_ranged);
+    let source = ambition_combat::moveset::emission_source(move_spec, body_ranged, items);
     // ⛔⛤ **A BODY WITH NO RANGED ACTION MAKES NO OFFER, AND THIS USED TO
     // LEAVE THE REQUEST STANDING — REVIEWED 2026-09-20.** Returning early left
     // `OwnersRangedAction` in the frame data, and its unjoined `reach()` is

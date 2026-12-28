@@ -28,7 +28,7 @@ Fretjaw: Pit was here. Fretjaw put bar beside pit. Goblins jump out, get thirsty
 
 title: military_general
 ---
-General: AT EASE, RECRUIT. Iron Bastion. Parade deck below, offices above. If the gate staff sent you about a lost suitcase, I do not have it.
+General Earl: AT EASE, RECRUIT. Iron Bastion. Parade deck below, offices above. If the gate staff sent you about a lost suitcase, I do not have it.
 -> What is this place?
     <<jump military_general__1>>
 -> Why so many medals?
@@ -43,16 +43,16 @@ General: AT EASE, RECRUIT. Iron Bastion. Parade deck below, offices above. If th
 title: military_general__gate
 ---
 <<if verdict("world.flag_set", "gate.clearance.military") == "satisfied">>
-    General: Your clearance stands. SENTINEL is the annex. Report to the sentry if you arrive through its ring. Ruiz logs the traffic.
+    General Earl: Your clearance stands. SENTINEL is the annex. Report to the sentry if you arrive through its ring. Ruiz logs the traffic.
 <<elseif verdict("world.flag_set", "gate.clearance.military") == "unanswerable">>
     <<stop>>
 <<elseif boss_cleared_verdict("castle_godwin.wolfenstein") == "satisfied">>
-    General: You put down the dog of Castle Godwin. That is a military result, and a military result earns military clearance. The checkpoint downstairs will open for you, and the annex ring answers SENTINEL from any public ring.
+    General Earl: You put down the dog of Castle Godwin. That is a military result, and a military result earns military clearance. The checkpoint downstairs will open for you, and the annex ring answers SENTINEL from any public ring.
     <<command "world.set_flag" "gate.clearance.military" true>>
     <<command "world.set_flag" "gate.known.SENTINEL" true>>
 <<elseif boss_cleared_verdict("castle_godwin.wolfenstein") == "not_satisfied">>
-    General: The annex off the parade deck holds our ring. We guard the checkpoint and keep a record of crossings. Earn a military result and we will talk about clearance.
-    General: And keep out of the maintenance crawlway. It is for maintenance, and for nobody who crouches.
+    General Earl: The annex off the parade deck holds our ring. We guard the checkpoint and keep a record of crossings. Earn a military result and we will talk about clearance.
+    General Earl: And keep out of the maintenance crawlway. It is for maintenance, and for nobody who crouches.
 <<else>>
     <<stop>>
 <<endif>>
@@ -63,10 +63,10 @@ title: military_general__gate
 
 title: military_general__1
 ---
-General: Iron Bastion, the Gate Administration's garrison. We drill downstairs and administer the military gate annex. Civilian gate traffic is handled by the Administration's Concourse.
-General: If I need a passenger manifest, I send Brandt to the Manifest Office. If they need a guard detail, they come to me.
+General Earl: Iron Bastion, the Gate Administration's garrison. We drill downstairs and administer the military gate annex. Civilian gate traffic is handled by the Administration's Concourse.
+General Earl: If I need a passenger manifest, I send Brandt to the Manifest Office. If they need a guard detail, they come to me.
 -> What does your garrison do?
-    General: Keep the troops ready, guard the annex, and respond when called upon. I have a standing order to keep the rifles out of the Concourse unless there is an emergency.
+    General Earl: Keep the troops ready, guard the annex, and respond when called upon. I have a standing order to keep the rifles out of the Concourse unless there is an emergency.
 -> Ask another question.
     <<jump military_general>>
 -> Salute and withdraw.
@@ -74,7 +74,7 @@ General: If I need a passenger manifest, I send Brandt to the Manifest Office. I
 
 title: military_general__2
 ---
-General: Three for punctuality. Two for meetings about punctuality. This large one? I authorized it personally.
+General Earl: Three for punctuality. Two for meetings about punctuality. This large one? I authorized it personally.
 -> Ask another question.
     <<jump military_general>>
 -> Salute and withdraw.
@@ -136,8 +136,8 @@ Chadwick III: We cut costs by fifty percent when we moved in. All we had to do w
 
 title: military_general__petitions
 ---
-General: Castle Godwin has asked for our passenger records again. I declined the last request. Brandt tells me they have addressed this one to the civilian Manifest Office as well.
-General: If a man crosses through my annex and hands my sentry his papers, I see no reason for Castle Godwin to have a copy.
+General Earl: Castle Godwin has asked for our passenger records again. I declined the last request. Brandt tells me they have addressed this one to the civilian Manifest Office as well.
+General Earl: If a man crosses through my annex and hands my sentry his papers, I see no reason for Castle Godwin to have a copy.
 -> Ask another question.
     <<jump military_general>>
 -> Salute and withdraw.

@@ -1,6 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** item 11, steps 1 and 2 (toothbrush session, sub-agent, 2026-12-27), and the camera editor findings S133, S134, S139 and S140 (toothbrush session). Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
+**In hand:** item 11: steps 1 and 2 (toothbrush session, sub-agent, 2026-12-27), and step 3, keys and Exit (toothbrush session). Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
 a machine that can make an optimized build.
 
 **Result:** agents can work side by side, and there is always a build of the
@@ -80,7 +80,6 @@ story that we can trust.
    routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.
 11. **[The architecture review](../engine/architecture-review-2026-12-27.md#the-order), lanes A, C and D.** (Jon, 2026-12-27.) Each item has a plan with its
    steps, so follow the plan. Take these first, in order:
-   1. [Held items as data](../engine/held-items-as-data.md): no other game can add a weapon now.
    2. [`game_look`](../engine/defaults-and-overrides.md#1-game_look-one-file-for-how-a-game-looks-and-feels): one hosted game can change the look of another now.
    3. [Keys and Exit in a windowed game](../engine/public-entry-point.md#1-a-windowed-game-that-you-can-play-s), then its steps 2 and 4 (sound with a simple tune, doors). Step 3 (save) is on hold.
    4. [Painted tiles](../engine/painted-tiles.md), steps 1 to 3.

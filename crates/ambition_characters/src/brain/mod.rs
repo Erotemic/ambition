@@ -31,7 +31,7 @@ pub mod state_machine;
 // are not exercised by every current consumer in every build target.
 #[allow(unused_imports)]
 pub use action_set::{
-    held_item_by_id, held_item_ids, HeldItemId, resolve as resolve_action_requests, ActionRequest, ActionSet,
+    HeldItemId, resolve as resolve_action_requests, ActionRequest, ActionSet,
     BatterSpec, BiteSpec, DetonateSpec, HeldItemSpec, HeldUseBehavior, LungeSpec, MeleeActionSpec, RiffSpec, MoveStyleSpec,
     ProjectileFlight, PunchSpec, RangedActionSpec, RangedCharge, RangedCommitment, RangedExecution,
     SlamSpec, SpecialActionSpec, SwipeSpec,

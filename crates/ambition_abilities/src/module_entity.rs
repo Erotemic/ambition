@@ -318,11 +318,12 @@ pub fn lower_module_item_spawns(
     )>,
     sfx: ambition_sfx::BodySfxWriter,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    items: ambition_characters::held_items::HeldItems,
     mut commands: Commands,
 ) {
     for submitted in outbox.drain::<SpawnModuleItemPort>(&ambition_extension_sdk::phases::TECHNIQUE_EXECUTION) {
         let ModuleItemSpawn { kind, item, at, lifetime_s, half_extents, params } = submitted.value;
-        let Some(held) = ambition_characters::brain::held_item_by_id(&item) else {
+        let Some(held) = items.get(&item).cloned() else {
             warn!(
                 "extension entry {} asked for a {kind:?} that is the item {item:?}, which this game does not \
                  register; refused",

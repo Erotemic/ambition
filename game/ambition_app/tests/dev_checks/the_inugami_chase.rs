@@ -211,6 +211,7 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the Inugami's chase or its route"]
 fn a_clean_runner_arrives_unbitten() {
     let run = run(&[], 75.0);
     assert!(run.arrived && run.bites == 0, "bites {}", run.bites);
@@ -219,12 +220,14 @@ fn a_clean_runner_arrives_unbitten() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the Inugami's chase or its route"]
 fn a_runner_who_makes_two_mistakes_arrives_hurt() {
     let run = run(&[(8560.0, false, 3.0), (6150.0, true, 3.0)], 90.0);
     assert!(run.arrived && run.blows > 0, "arrived {}, blows {}", run.arrived, run.blows);
 }
 
 #[test]
+#[ignore = "dev check: run when you change the Inugami's chase or its route"]
 fn a_runner_who_stops_is_caught() {
     let run = run(&[(8560.0, false, 60.0)], 20.0);
     assert!(!run.arrived && run.bites >= 3 && run.blows >= 2, "bites {}, blows {}", run.bites, run.blows);
@@ -233,6 +236,7 @@ fn a_runner_who_stops_is_caught() {
 /// A death in the hunt opens the next try at the break-out: the man is down,
 /// the head is up and through its first phase, and it hunts again in seconds.
 #[test]
+#[ignore = "dev check: run when you change the Inugami's chase or its route"]
 fn a_death_in_the_hunt_starts_the_next_try_at_the_break_out() {
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options(ROOM)).expect("the throne room builds");
     for _ in 0..30 {

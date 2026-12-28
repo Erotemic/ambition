@@ -747,7 +747,7 @@ fn equip_the_minted_item(
     >,
 ) {
     let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), minted_item())
+    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ambition_platformer2d::characters::held_items::test_held_items(), minted_item())
         .expect("the gun-sword is a wired weapon with a held spec");
     ambition_platformer2d::held_items::equip_held_spec(
         &mut commands,
@@ -1850,7 +1850,7 @@ fn throw_after_a_checkpoint(item: Item, into: &str, carried_back: bool) -> (Plat
                 ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
             >| {
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), item)
+                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ambition_platformer2d::characters::held_items::test_held_items(), item)
                     .expect("the item is a wired weapon with a held spec");
                 ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
             },

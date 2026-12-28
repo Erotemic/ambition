@@ -198,15 +198,17 @@ pub fn install(app: &mut App) {
     if app.world().get_resource::<Assets<Mesh>>().is_none() {
         return;
     }
-    app.add_systems(
-        Update,
-        (hang_the_sky, take_the_things, bend_the_ground, pose_the_sky)
-            .chain()
-            .after(ViewCameraSet)
-            .after(ParallaxPresentationSet)
-            .run_if(resource_exists::<AssetServer>)
-            .run_if(resource_exists::<Assets<ColorMaterial>>),
-    );
+    bevy_system_sleep::sleep_until(app, &[], super::in_a_room(|room| drawn_in(&room.id).is_some()), |app| {
+        app.add_systems(
+            Update,
+            (hang_the_sky, take_the_things, bend_the_ground, pose_the_sky)
+                .chain()
+                .after(ViewCameraSet)
+                .after(ParallaxPresentationSet)
+                .run_if(resource_exists::<AssetServer>)
+                .run_if(resource_exists::<Assets<ColorMaterial>>),
+        );
+    });
 }
 
 /// A mesh of the whole ring that is drawn bent, and cut anew at the far side

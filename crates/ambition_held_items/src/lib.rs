@@ -1115,45 +1115,17 @@ pub fn capture_resting_item_poses(
     }
 }
 
-/// Authored axe held item: a keep-on-use heavy melee swing (placeholder tuning).
-pub fn axe_spec() -> HeldItemSpec {
-    ambition_characters::brain::held_item_by_id("axe").expect("axe is a built-in held item")
-}
-
-/// Authored javelin held item: a *pure throwable* (no melee/ranged verb), so
-/// using it (`Attack` while holding) throws it — the `ThrowOnUse` behavior.
-pub fn javelin_spec() -> HeldItemSpec {
-    ambition_characters::brain::held_item_by_id("javelin").expect("javelin is a built-in held item")
-}
-
-/// The laser gun-sword as a *player* held item — the same authored `gun_sword`
-/// the pirates carry (`ambition_characters::brain::held_item_by_id`). Picking it up replaces
-/// the player's melee swing with the item's *ranged* verb, so `Attack` fires a
-/// laser bolt instead of swinging — the unification the pirates will share once
-/// their dedicated sniper mode is dropped (see TODO).
-pub fn gunsword_spec() -> HeldItemSpec {
-    ambition_characters::brain::held_item_by_id("gun_sword")
-        .expect("gun_sword is a built-in held item")
-}
-
 /// Resolve a catalog [`ambition_items::Item`]'s held-item spec, for equipping from
-/// a non-pickup source (the inventory menu). The three wired weapons each have a
-/// spec; everything else returns `None`.
+/// a non-pickup source (the inventory menu). `None` for an item that no hand
+/// holds.
 pub fn held_spec_for_item(
     catalog: &ambition_items::ItemCatalog,
+    held: &ambition_characters::held_items::HeldItemCatalog,
     item: ambition_items::Item,
 ) -> Option<HeldItemSpec> {
     catalog
         .held_item_id(item)
-        .and_then(ambition_characters::brain::held_item_by_id)
-}
-
-/// Resolve an item's authored ID through the canonical held-item table.
-///
-/// Durable inventory stores the ID, not a second copy of the spec.
-/// Every caller must resolve the same authored item definition.
-pub fn held_spec_by_id(id: &str) -> Option<HeldItemSpec> {
-    ambition_characters::brain::held_item_by_id(id)
+        .and_then(|id| held.get(id)).cloned()
 }
 
 /// TAKE custody of a held item — one operation, both ends.
@@ -1265,13 +1237,13 @@ pub fn apply_hand_requests(world: &mut World, mut reads: Local<Option<HandReads>
     let mut wanted: BTreeMap<ambition_characters::control::PlayerSlot, Option<ambition_items::Item>> = BTreeMap::new();
     let mut bodies: BTreeMap<ambition_characters::control::PlayerSlot, Option<Entity>> = BTreeMap::new();
     {
-        let (mut equips, mut stows, items, drivers, owned, powers) = reads.get_mut(world).expect("the hand's requests are installed");
+        let (mut equips, mut stows, (items, held_items), drivers, owned, powers) = reads.get_mut(world).expect("the hand's requests are installed");
         let catalog = items.get();
         for stow in stows.read().filter(|stow| stow.what == ambition_items::Stowed::Hand) {
             wanted.insert(stow.participant, None);
         }
         for equip in equips.read() {
-            if held_spec_for_item(catalog, equip.item).is_none() {
+            if held_spec_for_item(catalog, &held_items, equip.item).is_none() {
                 // An ability, or nothing a hand holds: not this applier's.
                 continue;
             }
@@ -1308,7 +1280,7 @@ pub fn apply_hand_requests(world: &mut World, mut reads: Local<Option<HandReads>
 pub type HandReads = bevy::ecs::system::SystemState<(
     ReplayMessageReader<'static, 'static, ambition_items::ItemEquipRequested>,
     ReplayMessageReader<'static, 'static, ambition_items::ItemStowRequested>,
-    ambition_items::ItemCatalogRead<'static>,
+    (ambition_items::ItemCatalogRead<'static>, ambition_characters::held_items::HeldItems<'static>),
     Query<'static, 'static, (Entity, &'static ambition_characters::control::DrivingParticipant)>,
     Res<'static, ambition_items::OwnedItems>,
     Option<Res<'static, ambition_platformer2d_core::DeveloperPowers>>,
@@ -1367,6 +1339,7 @@ pub fn change_hand(
     mut commands: Commands,
     mut owned: ResMut<ambition_items::OwnedItems>,
     items: ambition_items::ItemCatalogRead,
+    held_items: ambition_characters::held_items::HeldItems,
     mut hands: Query<RepertoireQuery>,
     kinematics: Query<&BodyKinematics>,
     supports: Query<&SupportedCarry>,
@@ -1378,7 +1351,7 @@ pub fn change_hand(
     let spec = match item {
         None => None,
         Some(item) => {
-            let spec = held_spec_for_item(catalog, item).ok_or(HandRefusal::NotHeld)?;
+            let spec = held_spec_for_item(catalog, &held_items, item).ok_or(HandRefusal::NotHeld)?;
             if !owned.has(item) && !every_item(powers.as_deref()) {
                 return Err(HandRefusal::NotOwned);
             }

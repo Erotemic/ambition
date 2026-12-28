@@ -110,7 +110,7 @@ mod tests {
 
         // It is the riff of the toy guitar, with Smash's numbers.
         assert_eq!(solo.equips.as_deref(), Some("toy_guitar"));
-        let guitar = ambition_characters::brain::held_item_by_id("toy_guitar").expect("the item is registered");
+        let guitar = ambition_characters::held_items::test_held_item("toy_guitar");
         let played = ambition_characters::moveset_prefabs::attack_move_from_melee(&guitar.melee.expect("it is played"));
         let notes = |riff: &ambition_entity_catalog::MoveBeats| {
             riff.beats.iter().map(|beat| (beat.at_s, beat.lane, beat.cue.clone())).collect::<Vec<_>>()

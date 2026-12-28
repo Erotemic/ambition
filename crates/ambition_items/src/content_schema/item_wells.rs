@@ -5,7 +5,8 @@
 //! names the part of the prop's box that takes a thing, and what each held
 //! item leaves behind.
 
-use ambition_content_pack::{rules_schema, SchemaRegistration};
+use ambition_characters::held_items::content_schema::held_item_ref;
+use ambition_content_pack::{rules_schema_with_refs, ContentId, PendingRef, SchemaRegistration};
 
 use crate::wells::{ItemWellRows, WellTakes};
 
@@ -27,29 +28,34 @@ fn problems(rows: &ItemWellRows) -> Vec<String> {
         if well.fact.trim().is_empty() {
             problems.push(format!("`{kind}`: the `fact` is empty"));
         }
-        for (item, takes) in &well.takes {
-            let left = match takes {
-                WellTakes::Whole => None,
-                WellTakes::AllBut(left) => Some(left),
-            };
-            for id in std::iter::once(item).chain(left) {
-                if ambition_characters::brain::held_item_by_id(id).is_none() {
-                    problems.push(format!("`{kind}`: `takes` names `{id}`, which is not a held item"));
-                }
-            }
-        }
     }
     problems
 }
 
+/// Each held item that a well takes or leaves.
+fn refs(rows: &ItemWellRows, file: &ContentId) -> Vec<PendingRef> {
+    rows.values()
+        .flat_map(|well| &well.takes)
+        .flat_map(|(item, takes)| {
+            let left = match takes {
+                WellTakes::Whole => None,
+                WellTakes::AllBut(left) => Some(left),
+            };
+            std::iter::once(item).chain(left)
+        })
+        .map(|id| held_item_ref(id, file.clone(), "takes"))
+        .collect()
+}
+
 /// The schema.
 pub fn item_wells_schema() -> SchemaRegistration {
-    rules_schema::<ItemWellRows>(
+    rules_schema_with_refs::<ItemWellRows>(
         ITEM_WELLS_SCHEMA,
         1,
         super::ITEMS_CAPABILITY,
         "The kinds of prop that take what a hand lets go into them, and what \
          each held item leaves behind.",
         problems,
+        refs,
     )
 }

@@ -26,16 +26,9 @@ pub mod rummy;
 pub mod war;
 
 use ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot;
-use ambition_platformer2d::platformer::schedule::{GameplayGated, Platformer2dSimulationPhase, SimScheduleExt as _};
+use ambition_platformer2d::platformer::schedule::SimScheduleExt as _;
 use ambition_platformer2d::engine_core::snapshot::{DomainDeclaration, RollbackRegistrar, SessionRegistrar};
 use bevy::prelude::*;
-
-/// The order of a tick: claims that ended go first, then each table plays.
-#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ActivitySet {
-    EndClaims,
-    Play,
-}
 
 const OWNER: &str = "ambition_tables";
 
@@ -44,7 +37,6 @@ pub struct TablesDomain;
 impl DomainDeclaration for TablesDomain {
     fn rollback_rows<R: RollbackRegistrar>(registrar: &mut R) {
         registrar
-            .rollback_component_clone_probed::<claim::AtActivity>(OWNER, "tables.at_activity", claim::AtActivity::probe)
             .rollback_component_clone_checksum::<poker::PokerGames>(
                 OWNER,
                 "tables.poker_games",
@@ -90,8 +82,7 @@ impl Plugin for TablesPlugin {
         app.register_required_components::<RoomInstanceRoot, rummy::RummyGames>();
         app.register_required_components::<RoomInstanceRoot, band::BandSongs>();
         app.register_required_components::<RoomInstanceRoot, fifty_two::ScatteredDeck>();
-        app.init_resource::<ambition_platformer2d::characters::control::SeatActivityPresses>()
-            .insert_resource(poker::PokerTables::load())
+        app.insert_resource(poker::PokerTables::load())
             .insert_resource(war::WarTables::load())
             .insert_resource(rummy::RummyTables::load());
         let bands = band::Bands::load();
@@ -99,37 +90,18 @@ impl Plugin for TablesPlugin {
         ambition_platformer2d::engine::declare_domain_rows::<TablesDomain>(app);
         ambition_platformer2d::platformer::lifecycle::declare_session::<TablesDomain>(app);
         let sim = app.sim_schedule();
-        app.configure_sets(
-            sim,
-            // After combat, so a hit of this tick ends the claim in this tick.
-            (ActivitySet::EndClaims, ActivitySet::Play)
-                .chain()
-                .in_set(GameplayGated)
-                .in_set(Platformer2dSimulationPhase::FeatureInteraction)
-                // A guest of a hosted world gets the tables from its host.
-                .run_if(not(claim::decided_elsewhere)),
-        );
         app.add_systems(
             sim,
             (
-                claim::end_disturbed_claims.run_if(any_with_component::<claim::AtActivity>).in_set(ActivitySet::EndClaims),
-                (
-                    poker::play.run_if(|games: Query<&poker::PokerGames>| games.iter().any(|games| !games.0.is_empty())),
-                    war::play.run_if(|games: Query<&war::WarGames>| games.iter().any(|games| !games.0.is_empty())),
-                    rummy::play.run_if(|games: Query<&rummy::RummyGames>| games.iter().any(|games| !games.0.is_empty())),
-                    fifty_two::play.run_if(|decks: Query<&fifty_two::ScatteredDeck>| decks.iter().any(|deck| deck.0.is_some())),
-                    band::play.run_if(|songs: Query<&band::BandSongs>| songs.iter().any(|songs| !songs.0.is_empty())),
-                    band::join.run_if(any_with_component::<ambition_platformer2d::lives::performance::SittingIn>),
-                )
-                    .chain()
-                    .in_set(ActivitySet::Play),
-            ),
-        );
-        app.add_systems(
-            Update,
-            claim::claim_input
-                .run_if(claim::someone_is_or_was_seated)
-                .in_set(ambition_platformer2d::input::InputSet::ResolveContext),
+                poker::play.run_if(|games: Query<&poker::PokerGames>| games.iter().any(|games| !games.0.is_empty())),
+                war::play.run_if(|games: Query<&war::WarGames>| games.iter().any(|games| !games.0.is_empty())),
+                rummy::play.run_if(|games: Query<&rummy::RummyGames>| games.iter().any(|games| !games.0.is_empty())),
+                fifty_two::play.run_if(|decks: Query<&fifty_two::ScatteredDeck>| decks.iter().any(|deck| deck.0.is_some())),
+                band::play.run_if(|songs: Query<&band::BandSongs>| songs.iter().any(|songs| !songs.0.is_empty())),
+                band::join.run_if(any_with_component::<ambition_platformer2d::lives::performance::SittingIn>),
+            )
+                .chain()
+                .in_set(claim::ActivitySeatSet::Play),
         );
         poker::publish(app);
         war::publish(app);

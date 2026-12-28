@@ -919,6 +919,17 @@ pub mod content {
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::hud(self, route));
         }
 
+        /// State the pack's `panels` for the rooms of `scope`: what
+        /// `panel.open` can open there.
+        pub fn state_panels(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::world::panels::{PanelFile, PANELS_SCHEMA};
+            use crate::world::scoped_rules::DeclareRulesExt;
+            let generation = self.selected_in(app.world());
+            let file = Self::stated(&generation, PANELS_SCHEMA, |pack| ambition_content_pack::lowered_rules::<PanelFile>(pack, PANELS_SCHEMA)).clone();
+            app.declare_rules(scope, file);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::panels(self, scope));
+        }
+
         /// State the pack's `ui_theme` for the rooms of `scope`: the colours of
         /// the menus and boxes over them. The theme of the host's own scope is
         /// also the one of its title and launcher.
@@ -1890,7 +1901,7 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
-    pub use ambition_platformer2d_world::{game_look, governing_rules, scoped_rules, ui_theme};
+    pub use ambition_platformer2d_world::{game_look, governing_rules, panels, scoped_rules, ui_theme};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
     /// Cosmetic debris (the `secondary_motion` and `physics_debris`

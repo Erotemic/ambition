@@ -1013,6 +1013,11 @@ const PACK_RULES: &[PackRules] = &[
         },
     },
     PackRules {
+        domain: ambition_platformer2d_world::panels::PANELS_SCHEMA,
+        state: |world, pack, statement| state_pack_rules::<ambition_platformer2d_world::panels::PanelFile>(
+            world, pack, ambition_platformer2d_world::panels::PANELS_SCHEMA, RulesScope::UntaggedRooms, statement),
+    },
+    PackRules {
         domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
         state: |world, pack, _| {
             use ambition_platformer2d_world::ui_theme::{state_ui_theme, UI_THEME_SCHEMA};

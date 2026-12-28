@@ -600,10 +600,56 @@ pub fn stepped_title_app() -> App {
     app
 }
 
-/// Draw the game with no window, and write what it shows after `ticks` to a
-/// PNG file: its title screen, or its first room.
+/// What [`picture`] shows.
 #[cfg(feature = "picture")]
-pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<(), String> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scene {
+    Title,
+    /// The first room.
+    Room,
+    /// The first room, with a panel open.
+    Panel(ambition_platformer2d::world::panels::PanelKind),
+}
+
+/// A panel with a row of each type.
+#[cfg(feature = "picture")]
+fn wares(kind: ambition_platformer2d::world::panels::PanelKind) -> ambition_platformer2d::world::panels::PanelSpec {
+    use ambition_platformer2d::world::panels::{PanelKind, PanelRow, PanelSpec, PanelTrade};
+    let row = |key: &str, text: &str, detail: &str, pay_coins: u32, stock: u32, icon: &str| PanelRow {
+        key: key.into(),
+        text: text.into(),
+        detail: detail.into(),
+        icon: icon.into(),
+        stock,
+        trade: PanelTrade { pay_coins, ..Default::default() },
+        ..Default::default()
+    };
+    let mut rows = vec![
+        row("rope", "A coil of rope", "Dry, and longer than it looks.", 0, 0, "engine.heart"),
+        row("lamp", "Ridge lamp", "Lights the hollow.", 4, 3, "engine.heart"),
+        row("map", "Map of the ridge", "Half of it is a guess.", 2, 1, "engine.coin"),
+        row("boots", "Boots", "Two left ones. Cheap.", 1, 0, "engine.heart"),
+        row("news", "What's new?", "", 0, 0, ""),
+    ];
+    if kind == PanelKind::Ask {
+        rows = vec![row("yes", "Yes", "", 0, 0, ""), row("no", "No", "", 0, 0, "")];
+    }
+    PanelSpec {
+        title: if kind == PanelKind::Ask { "Leave the ridge?" } else { "Ridge supplies" }.into(),
+        text: if kind == PanelKind::Ask { "The gate shuts behind you." } else { "" }.into(),
+        purse: kind != PanelKind::Ask,
+        kind,
+        rows,
+        ..Default::default()
+    }
+}
+
+/// Draw the game with no window, and write what it shows after `ticks` to a
+/// PNG file. `theme` is a theme of the engine, in place of the game's own.
+#[cfg(feature = "picture")]
+pub fn picture(output: std::path::PathBuf, ticks: usize, scene: Scene, theme: Option<&str>) -> Result<(), String> {
+    use ambition_platformer2d::world::{panels::PanelFile, scoped_rules::{DeclaredRules, RulesScope}, ui_theme::UiTheme};
+    let title = scene == Scene::Title;
     use ambition_platformer2d::render::capture::{
         install_capture_cameras, request_capture, setup_capture_target, CaptureProgress, CaptureSettings, CaptureTarget,
     };
@@ -613,6 +659,10 @@ pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<
         .init_resource::<CaptureProgress>()
         .add_systems(Startup, setup_capture_target);
     install_capture_cameras(&mut app);
+    if let Some(name) = theme {
+        let theme = UiTheme::engine(name).ok_or_else(|| format!("the engine has no theme {name}"))?;
+        app.world_mut().get_resource_or_init::<DeclaredRules<UiTheme>>().restate(RulesScope::EveryRoom, Some(theme));
+    }
     ambition_platformer2d::app::finish_stepped_app(&mut app);
     ambition_platformer2d::app::enable_manual_stepping(&mut app);
     if !title {
@@ -620,6 +670,17 @@ pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<
     }
     for _ in 0..ticks {
         app.update();
+    }
+    if let Scene::Panel(kind) = scene {
+        let file = PanelFile(std::iter::once(("wares".to_owned(), wares(kind))).collect());
+        app.world_mut().get_resource_or_init::<DeclaredRules<PanelFile>>().restate(RulesScope::EveryRoom, Some(file));
+        let world = app.world_mut();
+        let body = world.query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .single(world).map_err(|error| error.to_string())?;
+        ambition_platformer2d::runtime::panels::open_panel(world, body, "wares")?;
+        for _ in 0..30 {
+            app.update();
+        }
     }
     app.world_mut()
         .run_system_cached(|mut commands: Commands, target: Res<CaptureTarget>, mut progress: ResMut<CaptureProgress>| {

@@ -104,52 +104,63 @@ pub fn apply_shop_transactions(
                 continue;
             }
         };
-        let retention = crate::pickup::minted_horizon::BagChangeRetention::NarrativeFacts;
-        match crate::committed_bag::admit_exchange(world, payer, &exchange, retention.clone()) {
-            crate::committed_bag::BagAdmission::Immediate => {}
-            crate::committed_bag::BagAdmission::Held => {
-                info!(target: "crate::narrative", "{:?} {:?} @ {} proposed to the committed bag", request.side, request.item, request.price);
-                continue;
-            }
-            crate::committed_bag::BagAdmission::Refused(why) => {
-                warn!(target: "crate::narrative", "{:?} {:?} @ {} was refused ({why})", request.side, request.item, request.price);
-                continue;
-            }
+        let outcome = strike_deal(world, payer, &exchange);
+        info!(target: "crate::narrative", "{:?} {:?} @ {} -> {outcome:?}", request.side, request.item, request.price);
+    }
+}
+
+/// How a deal was taken.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Deal {
+    /// The bag and the purse changed.
+    Made,
+    /// The committed bag decides it, once the tick is confirmed.
+    Proposed,
+}
+
+/// Make `exchange` between the bag and the purse of `payer`: all of it, or
+/// nothing. The error is the code of the refusal. See
+/// [`apply_shop_transactions`].
+pub fn strike_deal(world: &mut World, payer: Entity, exchange: &ambition_items::transaction::InventoryExchange) -> Result<Deal, &'static str> {
+    let retention = crate::pickup::minted_horizon::BagChangeRetention::NarrativeFacts;
+    match crate::committed_bag::admit_exchange(world, payer, exchange, retention.clone()) {
+        crate::committed_bag::BagAdmission::Immediate => {}
+        crate::committed_bag::BagAdmission::Held => return Ok(Deal::Proposed),
+        crate::committed_bag::BagAdmission::Refused(why) => return Err(why),
+    }
+    let mut wallet = world.get::<BodyWallet>(payer).copied();
+    let applied = world
+        .resource_scope(|world, mut owned: Mut<OwnedItems>| {
+            exchange.apply(ambition_items::item_catalog(world), &mut owned, wallet.as_mut())
+        })
+        .map_err(ambition_items::transaction::ExchangeRefusal::code)?;
+    if let (Some(wallet), Some(mut current)) = (wallet, world.get_mut::<BodyWallet>(payer)) {
+        current.set_if_neq(wallet);
+    }
+    let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
+    let written = world
+        .get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(payer)
+        .zip(tick)
+        .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room: room.0, tick });
+    let payer = world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(payer).cloned();
+    if let Some(mut since) = world.get_resource_mut::<crate::pickup::BagChangesSinceCheckpoint>() {
+        for (row, change) in applied.items.iter().enumerate() {
+            since.record(crate::pickup::BagChange {
+                item: Some(change.item),
+                gained: change.added,
+                gave: change.removed,
+                payer: payer.clone(),
+                // The deal's coins, once.
+                coins: if row == 0 { applied.coins } else { Default::default() },
+                written,
+                retention: retention.clone(),
+            });
         }
-        let mut wallet = *world.get::<BodyWallet>(payer).expect("the payer was found with a wallet");
-        let outcome = world.resource_scope(|world, mut owned: Mut<OwnedItems>| {
-            request.apply(&mut wallet, &mut owned, ambition_items::item_catalog(world))
-        });
-        info!(
-            target: "crate::narrative",
-            "{:?} {:?} @ {} -> {outcome:?} (balance now {})",
-            request.side, request.item, request.price, wallet.balance,
-        );
-        let Ok(applied) = outcome else {
-            continue;
-        };
-        *world.get_mut::<BodyWallet>(payer).expect("the payer keeps its wallet") = wallet;
-        let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
-        let written = world
-            .get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(payer)
-            .zip(tick)
-            .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room: room.0, tick });
-        let payer = world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(payer).cloned();
-        if let Some(mut since) = world.get_resource_mut::<crate::pickup::BagChangesSinceCheckpoint>() {
-            for (row, change) in applied.items.iter().enumerate() {
-                since.record(crate::pickup::BagChange {
-                    item: Some(change.item),
-                    gained: change.added,
-                    gave: change.removed,
-                    payer: payer.clone(),
-                    // The deal's coins, once.
-                    coins: if row == 0 { applied.coins } else { Default::default() },
-                    written,
-                    retention: retention.clone(),
-                });
-            }
+        if applied.items.is_empty() && applied.coins != 0 {
+            since.record(crate::pickup::BagChange { item: None, gained: 0, gave: 0, payer, coins: applied.coins, written, retention });
         }
     }
+    Ok(Deal::Made)
 }
 
 /// What a world object's consumption took from or added to the shared bag

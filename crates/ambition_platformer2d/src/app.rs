@@ -304,6 +304,9 @@ pub enum Part {
     Hud,
     /// The box that dialogue is read in. It shows `sim_view::DialogView`.
     Dialogue,
+    /// The panels of `panels.ron`. They show `world::panels::PanelViews`, and
+    /// a press is a `world::panels::PanelPress`.
+    Panels,
 }
 
 /// A character roster with nothing in it.
@@ -1571,6 +1574,9 @@ impl PlatformerApp {
                 #[cfg(debug_assertions)]
                 if !app.is_plugin_added::<crate::render::rendering::debug_viz::DebugVizPlugin>() {
                     app.add_plugins(crate::render::rendering::debug_viz::DebugVizPlugin::default());
+                }
+                if !engine_draws(Part::Panels) {
+                    app.insert_resource(crate::render::panel_ui::PanelDrawer::Game);
                 }
                 #[cfg(feature = "title_screen")]
                 if engine_draws(Part::Title) {

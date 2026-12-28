@@ -21,6 +21,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from ambition_ldtk_tools.ldtk.auto_tiles import bake_painted_layers
+from ambition_ldtk_tools.ldtk.paint_tags import EDITOR_ONLY
 from ambition_ldtk_tools.ldtk.issues import Issue, format_issue_lines, has_errors
 from ambition_ldtk_tools.validate_rules.authoring_hygiene import authoring_hygiene_issues
 from ambition_ldtk_tools.validate_rules.entity_contract import (
@@ -662,6 +664,7 @@ def normalize_project_for_editor(project):
     changes = []
     changes.extend(normalize_definitions_for_editor(project))
     changes.extend(sync_instance_definition_uids(project))
+    changes.extend(f"wrote the auto tiles of {name}" for name in bake_painted_layers(project))
     world_coord_count = normalize_entity_world_coordinates(project)
     if world_coord_count:
         changes.append(
@@ -1506,6 +1509,8 @@ def validate_project(
                 f"active area {area!r} has {count} PlayerStart entities across {level_names}; expected exactly 1"
             )
 
+    warnings.extend(missing_pictures(project, path))
+
     if include_authoring_hygiene:
         _check_intro_authoring_hygiene(project, warnings)
 
@@ -1530,6 +1535,26 @@ def validate_project(
 
     return errors, warnings
 
+
+
+def missing_pictures(project: dict, path: Path) -> list[str]:
+    """The painted layers whose tileset has no file: the game draws its default
+    look there, and a package refuses the map."""
+    tilesets = {tileset.get("uid"): tileset for tileset in project.get("defs", {}).get("tilesets") or []}
+    drawn = {
+        layer.get("uid") for layer in project.get("defs", {}).get("layers") or []
+        if EDITOR_ONLY not in (layer.get("uiFilterTags") or [])
+    }
+    used: dict[int, str] = {}
+    for level in project.get("levels") or []:
+        for instance in level.get("layerInstances") or []:
+            if instance.get("layerDefUid") in drawn and (instance.get("gridTiles") or instance.get("autoLayerTiles")):
+                used.setdefault(instance.get("__tilesetDefUid"), instance.get("__identifier"))
+    return [
+        f"layer {layer!r} paints with {picture}, and {path.parent / picture} does not exist"
+        for uid, layer in used.items()
+        if (picture := (tilesets.get(uid) or {}).get("relPath")) and not (path.parent / picture).is_file()
+    ]
 
 
 def _check_intro_authoring_hygiene(project, warnings):

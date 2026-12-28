@@ -260,17 +260,38 @@ walk hides it: give the wall `backdrop: true` in its row in `data/prop_sheets/`.
 Paint tiles in LDtk and the game draws them. Collision does not change: the `Collision` cells are the truth.
 
 1. Add a tileset from a PNG in the game's asset folder. The path in the map must stay in that folder.
-2. Paint on a `Tiles` layer below the entity layer, or give the `Collision` layer or an `AutoLayer` rules for its tiles.
+2. Paint. The place of a layer is from this table:
+
+   | Layer | Drawn |
+   | --- | --- |
+   | `Collision` with rules, or an `AutoLayer` | The ground, behind bodies |
+   | `Tiles` below the entity layer, or in a map with no entity layer | The ground, behind bodies |
+   | `Tiles` above the entity layer, or a tag `front` | In front of bodies, fixed in the room |
+   | A tag `back` | A wall behind doors and ladders |
+   | A parallax factor over 0 | Far away: it moves with the camera of each view, as in the editor |
+
 3. Save. The next start shows it.
 
 - The paint takes the place of the default look of a block, a slope or a ladder when it covers **all** of it. Else the default look stays below the paint, so
   no wall is invisible by accident.
 - The level field `painted_ground` changes that: `only` draws no default look of ground in this room, `under` always keeps it below the paint.
 - Paint only ground that stays. A tile over a brick that breaks is still there when the brick is gone.
-- A tag of the layer definition in LDtk (`uiFilterTags`): `editor` = never drawn in the game. A tag `smooth` on the tileset = a linear filter.
-- A tileset that does not load is named in the log, and the room keeps its default look.
-- Not drawn yet: a `Tiles` layer above the entity layer, the tags `back` and `front`, and a layer with a parallax factor
-  ([plan](../planning/engine/painted-tiles.md)).
+- The tags are on the layer definition in LDtk (`uiFilterTags`). A tag wins over the parallax factor, and that wins over the order. The tag `editor` = never drawn
+  in the game. A tag `smooth` on the tileset = a linear filter.
+- A layer in front of bodies has no parallax: its factor is not used, and the log says so.
+- Only ground takes the place of a default look. A wall or a front layer never does.
+- A tileset that does not load is named in the log, and the room keeps its default look. `validate` names a picture that is not there. A package takes the
+  picture with it, and a release package refuses a map whose picture is absent.
+- LDtk works out auto tiles when a person saves. Our tools do the same for a map that they write (`ldtk/auto_tiles.py`), except for a layer with a rule of chance.
+
+For the first map of a new game, with these layers and the rules for its ground:
+
+```sh
+python -m ambition_sprite2d_renderer sheet starter_tileset --output-dir /tmp/starter
+python -m ambition_ldtk_tools world starter mygame/worlds/cave.ldtk --tileset /tmp/starter/starter_tileset.png
+```
+
+The picture is copied beside the map and is yours: draw over it.
 
 ## Keys, doors and levers
 

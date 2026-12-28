@@ -109,7 +109,7 @@ item or an actor that the pack does not have (`PendingRef`). A mirror (`flip_x`)
 - The entity `Object`: `template` (text), `params` (text), one entity reference for each of up to four slots, `present_when` as others have.
 - The converter is in the engine's vocabulary. A name that is not there refuses the level with the names that exist.
 - The map tool `ldtk_tools` writes the names of a pack's templates into an LDtk enum, so the author picks from a list. It adds the entity to a project that
-  has none, and `starter.ldtk` has it ([painted tiles](painted-tiles.md)).
+  has none, and `world starter` writes it.
 - In the editor the entity shows its box and its name. A picture for each template needs an entity for each; the same tool can make them later.
 
 **Test:** a level with two `Object`s converts to the room that the same parts written by hand give. **M.**

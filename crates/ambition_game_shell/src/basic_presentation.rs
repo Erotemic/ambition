@@ -392,7 +392,8 @@ fn render_basic_shell(
 ) {
     let catalog = registry.launch_entries();
     let frame_key = format!(
-        "{:?}:{}",
+        "{:?}:{:?}:{}",
+        window.host_theme(),
         router.active.as_ref().map(|active| active.activation_id),
         shell_frame_key(
             &launcher,
@@ -433,6 +434,7 @@ fn render_basic_shell(
             &mut bodies,
             live,
             window.surface(),
+            &window.host_theme(),
             *menu,
             &launcher,
             &catalog,
@@ -573,6 +575,7 @@ fn show_launcher_menu(
     bodies: &mut BevyUiMenuPageBodies<BasicLauncherAction>,
     live: Option<Entity>,
     surface: Vec2,
+    theme: &ambition_menu::ui_theme::UiTheme,
     menu: Entity,
     launcher: &ShellLauncherState,
     catalog: &[ShellLaunchEntry],
@@ -598,13 +601,13 @@ fn show_launcher_menu(
         5.6,
         presentation.title.clone(),
         MenuTextAlign::Center,
-        MenuColor::WHITE,
+        theme.colors.title.into(),
     );
-    // A short gold rule under the heading: it divides the heading from the
+    // A short rule under the heading: it divides the heading from the
     // rows, in the colour of the cursor.
     page.panel(
         MenuRect::new(42.0, 16.2, 16.0, 0.55),
-        MenuColor::rgba(0.99, 0.82, 0.34, 0.90),
+        theme.colors.cursor_bright.into(),
         None,
     );
     // The settings tab is a different page body in the same menu. Both tabs
@@ -616,7 +619,7 @@ fn show_launcher_menu(
             2.6,
             "Audio".to_owned(),
             MenuTextAlign::Center,
-            MenuColor::rgba(0.75, 0.80, 0.95, 1.0),
+            theme.colors.text_dim.into(),
         );
         for (index, control) in ShellAudioControl::ALL.iter().enumerate() {
             let focused = index == launcher.selected;
@@ -640,7 +643,7 @@ fn show_launcher_menu(
             1.9,
             "Left/Right adjusts · Bumpers change tab".to_owned(),
             MenuTextAlign::Center,
-            MenuColor::rgba(0.65, 0.70, 0.85, 1.0),
+            theme.colors.text_dim.into(),
         );
     } else if catalog.is_empty() && presentation.exit_label.is_none() {
         page.text(
@@ -649,7 +652,7 @@ fn show_launcher_menu(
             3.6,
             presentation.empty_message.clone(),
             MenuTextAlign::Center,
-            MenuColor::WHITE,
+            theme.colors.text.into(),
         );
     } else {
         // Every registered experience gets a row: available ones are selectable
@@ -746,7 +749,7 @@ fn show_launcher_menu(
                 2.2,
                 presentation.footer.clone(),
                 MenuTextAlign::Center,
-                MenuColor::rgba(0.78, 0.83, 0.95, 0.85),
+                theme.colors.text_dim.into(),
             );
         }
     }
@@ -773,6 +776,7 @@ fn show_launcher_menu(
         surface,
         focused,
         focused_tab: None,
+        theme: *theme,
     };
     let font = menu_font.and_then(|font| font.0.as_ref());
     if let Some(root) = live {
@@ -1564,6 +1568,7 @@ mod pointer_hover_tests {
                 surface: Vec2::new(1280.0, 720.0),
                 focused: None,
                 focused_tab: None,
+                theme: Default::default(),
             };
             let mut commands = world.commands();
             ambition_menu::render::bevy_ui::spawn_bevy_ui_menu(&mut commands, &view);

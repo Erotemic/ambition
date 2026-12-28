@@ -75,6 +75,16 @@ impl MenuColor {
     }
 }
 
+/// A role of the theme ([`ui_theme::UiColors`]) as the colour of a page node.
+impl From<ui_theme::Ink> for MenuColor {
+    fn from([r, g, b, a]: ui_theme::Ink) -> Self {
+        Self { r, g, b, a }
+    }
+}
+
+/// The colours of menus by role, which each game can state.
+pub use ambition_platformer2d_world::ui_theme;
+
 /// Text alignment independent of the concrete renderer.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MenuTextAlign {

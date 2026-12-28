@@ -1002,6 +1002,13 @@ const PACK_RULES: &[PackRules] = &[
             state_game_look(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, GAME_LOOK_SCHEMA));
         },
     },
+    PackRules {
+        domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
+        state: |world, pack, _| {
+            use ambition_platformer2d_world::ui_theme::{state_ui_theme, UI_THEME_SCHEMA};
+            state_ui_theme(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, UI_THEME_SCHEMA));
+        },
+    },
 ];
 
 fn state_pack_rules<T: Clone + std::fmt::Debug + Send + Sync + 'static>(

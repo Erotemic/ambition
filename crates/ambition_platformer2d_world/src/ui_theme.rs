@@ -1,0 +1,298 @@
+//! The colours of a game's menus, boxes and readouts, each by its role.
+//!
+//! A game states its theme for its [`RulesScope`], as it states its
+//! [`game_look`](crate::game_look). A screen draws with [`UiThemes`]: the theme
+//! of the room it is over, or the host's when there is no room.
+//!
+//! The authored form is the `ui_theme` schema (`ambition_engine_schemas`).
+
+use bevy_ecs::prelude::*;
+use serde::{Deserialize, Deserializer};
+
+use crate::governing_rules::CurrentRoom;
+use crate::scoped_rules::{ActiveRoom, DeclaredRules, RulesScope};
+
+/// The authored FILE kind.
+pub const UI_THEME_SCHEMA: &str = "ui_theme";
+
+/// sRGB and alpha, each from 0 to 1.
+pub type Ink = [f32; 4];
+
+/// A colour as an author writes it: `"#rrggbb"` or `"#rrggbbaa"`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Hex(Ink);
+
+impl<'de> Deserialize<'de> for Hex {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(from)?;
+        hex(&text).map(Hex).ok_or_else(|| {
+            serde::de::Error::custom(format!("{text:?} is not a colour; write \"#rrggbb\" or \"#rrggbbaa\""))
+        })
+    }
+}
+
+fn hex(text: &str) -> Option<Ink> {
+    let digits = text.strip_prefix('#').filter(|digits| digits.is_ascii())?;
+    let part = |at: usize| u8::from_str_radix(digits.get(at..at + 2)?, 16).ok().map(|part| f32::from(part) / 255.0);
+    match digits.len() {
+        6 => Some([part(0)?, part(2)?, part(4)?, 1.0]),
+        8 => Some([part(0)?, part(2)?, part(4)?, part(6)?]),
+        _ => None,
+    }
+}
+
+macro_rules! ui_roles {
+    ($($(#[$doc:meta])* $role:ident = $ink:expr;)*) => {
+        /// The colour of each role.
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub struct UiColors { $($(#[$doc])* pub $role: Ink,)* }
+
+        impl Default for UiColors {
+            fn default() -> Self {
+                Self { $($role: $ink,)* }
+            }
+        }
+
+        #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+        #[serde(default, deny_unknown_fields)]
+        struct AuthoredColors { $($role: Option<Hex>,)* }
+
+        impl AuthoredColors {
+            fn over(&self, base: UiColors) -> UiColors {
+                UiColors { $($role: self.$role.map_or(base.$role, |ink| ink.0),)* }
+            }
+        }
+    };
+}
+
+ui_roles! {
+    /// Behind the box of a menu.
+    backdrop = [0.0, 0.0, 0.0, 0.55];
+    /// A box, and its border.
+    panel = [0.07, 0.09, 0.14, 0.90];
+    panel_edge = [0.42, 0.78, 1.0, 0.86];
+    /// A row at rest.
+    row = [0.09, 0.12, 0.26, 0.96];
+    /// A row that asks to be seen.
+    row_important = [0.20, 0.30, 0.50, 0.96];
+    /// A chosen value. Never the colour of the cursor.
+    row_chosen = [0.16, 0.42, 0.46, 0.96];
+    /// A row that is not available.
+    row_off = [0.28, 0.28, 0.34, 0.72];
+    /// Where the player is.
+    cursor = [0.85, 0.70, 0.20, 0.96];
+    /// The cursor on a chosen value, a focus ring, and a line of ornament.
+    cursor_bright = [0.99, 0.82, 0.34, 0.98];
+    /// A tab at rest. The open tab has the colour of the cursor.
+    tab = [0.10, 0.13, 0.22, 0.94];
+    scroll_track = [0.10, 0.11, 0.16, 0.92];
+    scroll_thumb = [0.85, 0.78, 0.30, 0.96];
+    text = [0.90, 0.94, 1.0, 0.98];
+    text_dim = [0.75, 0.80, 0.95, 1.0];
+    text_on_cursor = [0.0, 0.0, 0.0, 1.0];
+    title = [1.0, 1.0, 1.0, 1.0];
+}
+
+/// How the screens of one game look.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct UiTheme {
+    pub colors: UiColors,
+}
+
+/// The names that `like` takes.
+pub const ENGINE_THEMES: [&str; 3] = ["engine.night", "engine.paper", "engine.arcade"];
+
+impl UiTheme {
+    /// A theme that the engine ships.
+    pub fn engine(name: &str) -> Option<Self> {
+        let ink = |text| hex(text).expect("an engine colour is a colour");
+        let colors = match name {
+            "engine.night" => UiColors {
+                backdrop: ink("#0000008c"),
+                panel: ink("#1b2029f0"),
+                panel_edge: ink("#5b6b80"),
+                row: ink("#2a313d"),
+                row_important: ink("#3b4859"),
+                row_chosen: ink("#2f5d57"),
+                row_off: ink("#23272eb8"),
+                cursor: ink("#a9c7e8"),
+                cursor_bright: ink("#d3e6fa"),
+                tab: ink("#222832"),
+                scroll_track: ink("#14181f"),
+                scroll_thumb: ink("#7f95ad"),
+                text: ink("#e6ebf2"),
+                text_dim: ink("#aab4c2"),
+                text_on_cursor: ink("#10151c"),
+                title: ink("#ffffff"),
+            },
+            "engine.paper" => UiColors {
+                backdrop: ink("#2a201466"),
+                panel: ink("#f4ecd8f5"),
+                panel_edge: ink("#8a6d4b"),
+                row: ink("#e6d9bd"),
+                row_important: ink("#d9c49a"),
+                row_chosen: ink("#c3d3b0"),
+                row_off: ink("#dcd5c6b8"),
+                cursor: ink("#9c2f1d"),
+                cursor_bright: ink("#b93a24"),
+                tab: ink("#ddcfae"),
+                scroll_track: ink("#d8caa8"),
+                scroll_thumb: ink("#8a6d4b"),
+                text: ink("#2e2418"),
+                text_dim: ink("#5f4f3a"),
+                text_on_cursor: ink("#fff6e6"),
+                title: ink("#2e2418"),
+            },
+            "engine.arcade" => UiColors {
+                backdrop: ink("#000000b3"),
+                panel: ink("#000000"),
+                panel_edge: ink("#ffffff"),
+                row: ink("#101010"),
+                row_important: ink("#1c1c5c"),
+                row_chosen: ink("#0b5a2a"),
+                row_off: ink("#1a1a1ab8"),
+                cursor: ink("#ffe600"),
+                cursor_bright: ink("#fff59a"),
+                tab: ink("#181818"),
+                scroll_track: ink("#181818"),
+                scroll_thumb: ink("#00d0ff"),
+                text: ink("#ffffff"),
+                text_dim: ink("#9adfff"),
+                text_on_cursor: ink("#000000"),
+                title: ink("#ff5fa2"),
+            },
+            _ => return None,
+        };
+        Some(Self { colors })
+    }
+
+    /// Each text that is hard to read on its box.
+    pub fn hard_to_read(&self) -> Vec<String> {
+        let c = &self.colors;
+        [
+            ("text", c.text, "panel", c.panel),
+            ("text", c.text, "row", c.row),
+            ("text", c.text, "row_important", c.row_important),
+            ("text", c.text, "row_chosen", c.row_chosen),
+            ("text", c.text, "tab", c.tab),
+            ("text_dim", c.text_dim, "panel", c.panel),
+            ("text_on_cursor", c.text_on_cursor, "cursor", c.cursor),
+            ("text_on_cursor", c.text_on_cursor, "cursor_bright", c.cursor_bright),
+            ("title", c.title, "panel", c.panel),
+        ]
+        .into_iter()
+        .filter(|(_, text, _, on)| contrast(*text, *on) < LEAST_CONTRAST)
+        .map(|(name, text, box_name, on)| {
+            format!("`{name}` on `{box_name}` has a contrast of {:.1}; {LEAST_CONTRAST} is easy to read", contrast(text, on))
+        })
+        .collect()
+    }
+}
+
+/// WCAG's level for text.
+const LEAST_CONTRAST: f32 = 4.5;
+
+fn contrast(a: Ink, b: Ink) -> f32 {
+    let light = |ink: Ink| {
+        let part = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+        0.2126 * part(ink[0]) + 0.7152 * part(ink[1]) + 0.0722 * part(ink[2]) + 0.05
+    };
+    light(a).max(light(b)) / light(a).min(light(b))
+}
+
+/// A game's `ui_theme.ron`: an engine theme, and the colours that differ.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AuthoredUiTheme {
+    like: Option<String>,
+    colors: AuthoredColors,
+}
+
+impl AuthoredUiTheme {
+    pub fn theme(&self) -> UiTheme {
+        let base = self.like.as_deref().and_then(UiTheme::engine).unwrap_or_default();
+        UiTheme { colors: self.colors.over(base.colors) }
+    }
+
+    pub fn problems(&self) -> Vec<String> {
+        match self.like.as_deref() {
+            Some(name) if UiTheme::engine(name).is_none() => {
+                vec![format!("`like` is {name:?}; the engine has {ENGINE_THEMES:?}")]
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// State the theme for the rooms of `scope`, in place of what the scope stated
+/// before. `None` withdraws it. A text that is hard to read is a warning.
+pub fn state_ui_theme(world: &mut World, scope: RulesScope, theme: Option<&AuthoredUiTheme>) {
+    let theme = theme.map(AuthoredUiTheme::theme);
+    for problem in theme.iter().flat_map(UiTheme::hard_to_read) {
+        bevy_log::warn!("the ui_theme of {scope:?}: {problem}");
+    }
+    world.get_resource_or_insert_with(DeclaredRules::<UiTheme>::default).restate(scope, theme);
+}
+
+/// Which theme a screen draws with.
+#[derive(bevy_ecs::system::SystemParam)]
+pub struct UiThemes<'w, 's> {
+    declared: Option<Res<'w, DeclaredRules<UiTheme>>>,
+    room: CurrentRoom<'w, 's>,
+}
+
+impl UiThemes<'_, '_> {
+    /// The theme of a screen over the live room, or [`Self::host`] with none.
+    pub fn here(&self) -> UiTheme {
+        match self.room.get() {
+            ActiveRoom::NoRoom => self.host(),
+            _ => self.stated_here().unwrap_or_default(),
+        }
+    }
+
+    /// The theme that the game of the live room states, if it states one: a
+    /// screen with colours of its own keeps them otherwise.
+    pub fn stated_here(&self) -> Option<UiTheme> {
+        self.declared.as_deref()?.governing(self.room.get()).copied()
+    }
+
+    /// The theme of the program's own screens: a title, a launcher.
+    pub fn host(&self) -> UiTheme {
+        let Some(declared) = self.declared.as_deref() else { return UiTheme::default() };
+        declared
+            .governing(ActiveRoom::NoRoom)
+            .or_else(|| declared.governing(ActiveRoom::Untagged))
+            .copied()
+            .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_game_changes_one_colour_of_an_engine_theme() {
+        let authored: AuthoredUiTheme =
+            ron::from_str(r##"(like: "engine.paper", colors: (cursor: "#d9482b", panel: "#f4ecd880"))"##).unwrap();
+        let (theme, paper) = (authored.theme().colors, UiTheme::engine("engine.paper").unwrap().colors);
+        assert_eq!(theme.cursor, [217.0 / 255.0, 72.0 / 255.0, 43.0 / 255.0, 1.0]);
+        assert!((theme.panel[3] - 0.5).abs() < 0.01);
+        assert_eq!(theme.text, paper.text);
+        assert!(ron::from_str::<AuthoredUiTheme>(r##"(colors: (cursr: "#ffffff"))"##).is_err());
+        let wrong = ron::from_str::<AuthoredUiTheme>(r##"(colors: (cursor: "gold"))"##).unwrap_err().to_string();
+        assert!(wrong.contains("gold") && wrong.contains("#rrggbb"), "{wrong}");
+        assert!(ron::from_str::<AuthoredUiTheme>(r##"(like: "engine.neon")"##).unwrap().problems()[0].contains("engine.paper"));
+    }
+
+    #[test]
+    fn the_engine_themes_are_easy_to_read() {
+        for name in ENGINE_THEMES {
+            assert_eq!(UiTheme::engine(name).unwrap().hard_to_read(), Vec::<String>::new(), "{name}");
+        }
+        assert_eq!(UiTheme::default().hard_to_read(), Vec::<String>::new());
+        let mut grey = UiTheme::default();
+        grey.colors.text = grey.colors.row;
+        assert!(grey.hard_to_read()[0].contains("`text` on `panel`"));
+    }
+}

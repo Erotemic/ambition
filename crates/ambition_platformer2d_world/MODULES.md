@@ -26,9 +26,10 @@
 | [`rooms`](src/rooms/mod.rs) | Room graph and authored room IR. |
 | [`scoped_rules`](src/scoped_rules.rs) | Rules that one game states for the rooms it governs (ADR 0033). |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotState` for this crate's own types — the rollback wire format. |
+| [`ui_theme`](src/ui_theme.rs) | The colours of a game's menus, boxes and readouts, each by its role. |
 | [`world_manifest`](src/world_manifest.rs) | Which authored world documents a game ships, and where play starts. |
 
-_21 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_22 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

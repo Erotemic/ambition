@@ -292,6 +292,7 @@ mod tests {
                     surface: Vec2::new(640.0, 720.0),
                     focused: None,
                     focused_tab: None,
+                    theme: Default::default(),
                 },
             );
             commands.entity(root).insert(Node {
@@ -511,6 +512,7 @@ mod tests {
             surface: SURFACE,
             focused: Some(crate::MenuFocusKey::of(MenuControlKind::Action, row(cursor))),
             focused_tab: None,
+            theme: Default::default(),
         };
         if !root.is_some_and(|root| bodies.update(&mut commands, root, &view, None, None)) {
             assert!(root.is_none(), "the live tree did not take the view");

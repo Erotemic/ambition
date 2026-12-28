@@ -898,6 +898,17 @@ pub mod content {
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::room_rules(self, scope));
         }
 
+        /// State the pack's `ui_theme` for the rooms of `scope`: the colours of
+        /// the menus and boxes over them. The theme of the host's own scope is
+        /// also the one of its title and launcher.
+        pub fn state_ui_theme(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::world::ui_theme::{state_ui_theme, AuthoredUiTheme, UI_THEME_SCHEMA};
+            let generation = self.selected_in(app.world());
+            let theme = Self::stated(&generation, UI_THEME_SCHEMA, |pack| ambition_content_pack::lowered_rules::<AuthoredUiTheme>(pack, UI_THEME_SCHEMA));
+            state_ui_theme(app.world_mut(), scope, Some(theme));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::ui_theme(self, scope));
+        }
+
         /// State the pack's `game_look` for the rooms of `scope`: how the game
         /// looks and feels there. The rooms of another game keep theirs.
         pub fn state_game_look(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
@@ -1858,7 +1869,7 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
-    pub use ambition_platformer2d_world::{game_look, governing_rules, scoped_rules};
+    pub use ambition_platformer2d_world::{game_look, governing_rules, scoped_rules, ui_theme};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
     /// Cosmetic debris (the `secondary_motion` and `physics_debris`

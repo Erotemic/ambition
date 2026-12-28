@@ -70,3 +70,4 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for WorldDomain {
 pub mod scoped_rules;
 pub mod governing_rules;
 pub mod game_look;
+pub mod ui_theme;

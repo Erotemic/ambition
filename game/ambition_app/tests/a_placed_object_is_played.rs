@@ -375,11 +375,10 @@ fn an_edit_of_the_templates_is_applied_as_an_edit_of_the_map() {
     assert_eq!(gates(&app).unwrap(), [32.0, 32.0], "the premise: the gates of the two vaults");
     std::thread::sleep(std::time::Duration::from_millis(20));
     std::fs::write(project.join("content/object_templates.ron"), TEMPLATES.replace("size: (16, 32), fields: { \"gated_by\"", "size: (16, 48), fields: { \"gated_by\"")).unwrap();
-    wait(&mut app, "the edit is published", &|app| app.world().resource::<WorldSourceHotReload>().pending);
-    assert_eq!(gates(&app).unwrap(), [32.0, 32.0], "the rooms wait for the developer");
-    crate::an_edit_reaches_the_shipped_game::press_apply_reload(&mut app);
-    for _ in 0..30 {
+    for _ in 0..90 {
         app.update();
     }
-    assert_eq!(gates(&app).unwrap(), [48.0, 48.0], "{:?}", app.world().resource::<WorldSourceHotReload>());
+    assert_eq!(gates(&app).unwrap(), [32.0, 32.0], "no saved edit is taken until the developer asks");
+    ambition_platformer2d::dev_tools::apply_saved_edits(app.world_mut(), true);
+    wait(&mut app, "the edit is played", &|app| gates(app).is_some_and(|gates| gates == [48.0, 48.0]));
 }

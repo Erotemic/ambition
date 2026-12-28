@@ -39,11 +39,15 @@ Ambition's watcher automatically watches every other game's source tree.
 
 ## Other edit paths
 
+The watches of saved files are off when the game starts. Press `F12` to turn
+them on, or start with `./run_game.sh hot`. Edits saved before that are taken
+then, except sprites, which are taken from that moment on.
+
 | Edited material | Development iteration path |
 | --- | --- |
 | Yarn dialogue | Its own dialogue-project watcher recompiles the project; an open conversation may restart its current node |
 | Movement/feel defaults (`platformer_defaults.ron`) | The developer tuning-edit path publishes supported fields; starting abilities may require restarting the session |
-| LDtk world | Use the editor, then `F11` to validate/apply, or `F12` to toggle auto-apply; see [LDtk hot reload](../systems/ldtk-hot-reload.md) |
+| LDtk world | Use the editor, then `F11` to validate/apply, or `F12` to take each saved edit; see [LDtk hot reload](../systems/ldtk-hot-reload.md) |
 | Generated art/audio | Run the relevant publication or bank-generation tool; writing a registry entry does not regenerate its already packed media |
 | Rust gameplay/engine code | Recompile the affected crate/application, unless it is an independently loaded extension module |
 

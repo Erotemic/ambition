@@ -191,7 +191,7 @@ impl DevToggleId {
             Self::DebugArtMode => "Art Mode",
             Self::PlayerBodyProfile => "Body Profile",
             Self::MovementProfile => "Movement Profile",
-            Self::LdtkAutoApply => "LDtk Auto-Reload",
+            Self::LdtkAutoApply => "Take Saved Edits",
             Self::MenuBackend => "Menu Backend",
             Self::PortalEffect => "Portal FX",
             Self::PortalCamera => "Portal Camera",
@@ -240,7 +240,7 @@ impl DevToggleId {
             Self::DebugArtMode => "Cycle the debug art preset.",
             Self::PlayerBodyProfile => "Cycle the player body-size feel preset.",
             Self::MovementProfile => "Cycle the movement tuning preset.",
-            Self::LdtkAutoApply => "Auto-apply validated LDtk file changes.",
+            Self::LdtkAutoApply => "Reload maps, content, dialogue, tuning and sprites when their files are saved.",
             Self::MenuBackend => {
                 "Switch the menu frontend: Grid (flat) or Cube (3D). Same as the \\ key."
             }

@@ -54,7 +54,7 @@ fn modified(path: &std::path::Path) -> Option<std::time::SystemTime> {
 /// Install the watch on the shipped defaults file.
 pub(crate) fn register(app: &mut App) {
     app.insert_resource(MovementDefaultsWatch::new(PLATFORMER_DEFAULTS_FILE.into()))
-        .add_systems(Update, watch_movement_defaults);
+        .add_systems(Update, watch_movement_defaults.run_if(ambition_platformer2d::dev_tools::saved_edits_apply));
 }
 
 /// Look at the file; on a change, write its tuning to the developer mirror.

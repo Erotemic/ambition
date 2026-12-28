@@ -33,7 +33,8 @@ impl Plugin for SourcePairingPlugin {
             Update,
             watch_project_sources
                 .before(content_watch::watch_content_sources)
-                .run_if(resource_exists::<ContentSourceWatch>),
+                .run_if(resource_exists::<ContentSourceWatch>)
+                .run_if(ambition_platformer2d::dev_tools::saved_edits_apply),
         );
     }
 }

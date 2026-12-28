@@ -605,7 +605,7 @@ impl Plugin for EmbeddedPackReloadPlugin {
             app.init_resource::<EmbeddedPackWatches>().add_systems(
                 Update,
                 (
-                    look_at_the_pack_sources,
+                    look_at_the_pack_sources.run_if(ambition_dev_tools::saved_edits_apply),
                     // Exclusive, so only while a pack waits.
                     publish_the_staged_pack_between_sessions
                         .run_if(|watches: Res<EmbeddedPackWatches>| watches.any_staged()),

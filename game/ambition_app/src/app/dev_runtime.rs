@@ -471,7 +471,7 @@ pub(super) fn read_the_world_reload_candidate(
     for _ in 0..toggles {
         watch.auto_apply = !watch.auto_apply;
         watch.last_status = format!(
-            "world auto-apply {}",
+            "saved edits {}",
             if watch.auto_apply { "enabled" } else { "disabled" }
         );
     }

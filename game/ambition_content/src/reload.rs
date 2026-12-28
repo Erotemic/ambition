@@ -2655,7 +2655,8 @@ pub fn register(app: &mut bevy::prelude::App) {
                 crate::content_watch::watch_content_sources
                     .before(break_the_publication_lease_when_the_boundary_closes)
                     .before(ambition_platformer2d::game_shell::AmbitionGameShellSet::Commands)
-                    .run_if(shell_is_installed),
+                    .run_if(shell_is_installed)
+                    .run_if(ambition_platformer2d::dev_tools::saved_edits_apply),
             );
             // The dialogue: the running Yarn project's own files. See
             // `crate::content_watch::yarn`. Only where a project is loaded.
@@ -2675,7 +2676,8 @@ pub fn register(app: &mut bevy::prelude::App) {
                 app.add_systems(
                     bevy::prelude::Update,
                     crate::content_watch::watch_yarn_sources
-                        .run_if(bevy::prelude::resource_exists::<bevy_yarnspinner::prelude::YarnProject>),
+                        .run_if(bevy::prelude::resource_exists::<bevy_yarnspinner::prelude::YarnProject>)
+                        .run_if(ambition_platformer2d::dev_tools::saved_edits_apply),
                 );
             }
         }

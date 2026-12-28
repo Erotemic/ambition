@@ -710,6 +710,8 @@ elif [[ "$target_kind" == "match_profile" ]]; then
     fi
 elif [[ "$hot_reload" -eq 1 ]]; then
     # Hot reload is a host feature; the demo shells don't define it.
+    # The game takes saved edits from its start; F12 turns that off and on.
+    export AMBITION_WORLD_AUTO_APPLY="${AMBITION_WORLD_AUTO_APPLY:-1}"
     features+=(dev_hot_reload)
 fi
 for feature_list in "${extra_features[@]}"; do

@@ -1750,6 +1750,7 @@ fn an_sfx_cue_saved_while_the_game_runs_is_played() {
         ambition_content::pack::export_sources_to(&root).expect("sources export");
         let watch = ContentSourceWatch::new(root.clone(), app.world());
         app.world_mut().insert_resource(watch);
+        ambition_platformer2d::dev_tools::apply_saved_edits(app.world_mut(), true);
         std::thread::sleep(std::time::Duration::from_millis(20));
         let path = root.join("audio/sfx_registry.ron");
         let shipped = std::fs::read_to_string(&path).unwrap();

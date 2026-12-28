@@ -1,6 +1,6 @@
 use bevy::platform::collections::{HashMap, HashSet};
 
-use ambition_platformer2d_core::config::WORLD_Z_BLOCK;
+use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_DUMMY};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, PresentationOf};
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::{PortalCarryOrder, PortalConeMesh, PortalGlow};
@@ -450,7 +450,7 @@ fn realize_color_meshes(
         let first = used.insert(id);
         // The depth of the ground is fixed: its card stays as it is until its
         // source changes. The first card of a material looks at the material.
-        let ground = terrain || painted || (earth && local.translation.z < WORLD_Z_BLOCK);
+        let ground = terrain || (painted && local.translation.z < WORLD_Z_DUMMY) || (earth && local.translation.z < WORLD_Z_BLOCK);
         let still = !(draw.is_changed() || local.is_changed() || global.is_changed() || visible.is_changed());
         if ground && still && !first && products.retained.get(&source).is_some() {
             continue;

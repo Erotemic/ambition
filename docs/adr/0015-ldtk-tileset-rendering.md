@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted direction; implementation remains incremental.
+Implemented (2026-12-28): `ambition_render::rendering::painted_tiles`. How to paint: [the recipe](../recipes/ldtk-authoring.md#paint-a-room).
 
 ## Decision
 
@@ -14,6 +14,9 @@ IntGrid  -> grid gameplay such as collision/hazard/water/ladder
 Entities -> authored gameplay identities
 ```
 
+A layer goes behind doors, on the ground or in front of bodies. Its tag says which (`back`, `front`); else its parallax factor; else its order against the
+entity layer. The tag `editor` keeps it out of the game. What is in front of bodies is fixed in the room.
+
 Rendering tiles should not change collision truth. If tiles and gameplay layers disagree, gameplay wins and authoring tools should flag the mismatch.
 
 ## Context
@@ -22,7 +25,6 @@ Ambition historically drew colored collision rectangles while LDtk authoring mat
 
 ## Consequences
 
-- Visual tiles can be rendered by Bevy/LDtk integration or Ambition presentation code.
 - Collision/debug overlays should be toggleable and not treated as shipping visuals.
 - Coordinate-frame reconciliation between LDtk world coordinates and Ambition active-area coordinates is spatial-review-sensitive.
 

@@ -157,6 +157,8 @@ def cmd_area(args, rest):
 def cmd_world(args, rest):
     if args.world_action == "init":
         return _delegate("ambition_ldtk_tools.world_init", rest)
+    if args.world_action == "starter":
+        return _delegate("ambition_ldtk_tools.world_starter", rest)
     if args.world_action == "repack":
         return _delegate(
             "ambition_ldtk_tools.edit.world_repack", [args.world_action, *rest]
@@ -497,6 +499,10 @@ def build_parser() -> argparse.ArgumentParser:
     world_sub.add_parser(
         "init",
         help="Scaffold a new .ldtk file by cloning sandbox.ldtk defs",
+    )
+    world_sub.add_parser(
+        "starter",
+        help="Write the first map of a new game: layers to paint on, ground rules, one room",
     )
     world_sub.add_parser(
         "repack",

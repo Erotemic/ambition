@@ -81,7 +81,6 @@ story that we can trust.
 11. **[The architecture review](../engine/architecture-review-2026-12-27.md#the-order), lanes A, C and D.** (Jon, 2026-12-27.) Each item has a plan with its
    steps, so follow the plan. Take these first, in order:
    1. [The public entry point](../engine/public-entry-point.md#steps), steps 2 and 4 (sound with a simple tune, doors). Step 1, the keys and Exit, is built. Step 3 (save) is on hold.
-   2. [Painted tiles](../engine/painted-tiles.md), step 4 (layers behind and in front of bodies, then parallax). Painted ground is built.
 
    Then C2, [object templates](../engine/object-templates.md) and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
    Do not advertise any of it: Jon decides when it is usable.

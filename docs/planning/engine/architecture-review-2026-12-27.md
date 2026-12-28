@@ -63,7 +63,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
-| **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [painted tiles](painted-tiles.md) (G2), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
+| **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
 | **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R3, step 2: a move calls a script |
 | **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
@@ -98,15 +98,6 @@ outside tests. It does not install:
 
 **Plan:** [the public entry point](public-entry-point.md#steps), steps 1, 2, 4 and 5. Step 3, the save, is on hold until Jon says that saves matter. Step 1, the keys and Exit, is built.
 **Done when** `outlander_visible` can be played with keys, has sound and a simple tune, has two rooms with a door between them, and names no plugin of the engine for it. **Size** L.
-
-### G2 — draw the tiles that LDtk paints
-
-**Now.** Painted ground is drawn, and takes over the default look of what it covers (2026-12-28). Layers behind and in front of
-bodies and parallax layers are read and not drawn. [ADR 0015](../../adr/0015-ldtk-tileset-rendering.md) sets the rule: tiles are
-presentation and never collision.
-
-**Plan:** [draw the tiles that LDtk paints](painted-tiles.md), steps 4 to 6.
-**Done when** a painted room and an auto-layer room show the same picture as LDtk, a flipped tile included, and no room of ours changes. **Size** L.
 
 ### G3 — plain art and sound files
 
@@ -357,7 +348,7 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | Shaders and effects as assets | Behind | R10 |
 | Asset import | Behind | G3 |
 | Tools to look inside your own game | Behind | G7 |
-| **Tile maps** | Painted ground; no front, back or parallax layer yet | G2 |
+| **Tile maps** | Level: what LDtk paints is drawn, with walls, front layers and parallax | – |
 | **Export for a game of your own** | Linux only | G5 |
 | **Tutorial and starter** | Absent | G6 |
 | Localization | Absent; text has keys, there is no language switch | Later: a table of texts for each language, when a game wants one |

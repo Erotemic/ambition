@@ -1,4 +1,5 @@
-//! Draw the tiles that a map paints on the ground of a room ([`RoomPaint`]).
+//! Draw the tiles that a map paints in a room ([`RoomPaint`]): on its ground,
+//! on a wall behind doors and ladders, and in front of bodies.
 //!
 //! Each picture is copied into an atlas where a border of one pixel repeats
 //! the edge of each tile. So no filter and no sample outside a tile shows the
@@ -8,7 +9,11 @@
 //! The default look of a block, a slope or a ladder is always there first. The
 //! paint takes it over ([`PaintFootprint`]) when it is on the screen and covers
 //! all of it. So with a picture that does not load, the room keeps the look
-//! that it has with no paint, and the log names the file.
+//! that it has with no paint, and the log names the file. Only ground paint
+//! takes anything over.
+//!
+//! A layer with a parallax factor is one mesh, and each view that frames the
+//! room places its own ([`PaintedParallax`]).
 
 use bevy::asset::{AssetId, LoadState, RenderAssetUsages};
 use bevy::image::{ImageLoaderSettings, ImageSampler};
@@ -18,9 +23,12 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::sprite_render::AlphaMode2d;
 
-use ambition_platformer2d_core::config::WORLD_Z_BLOCK;
-use ambition_platformer2d_world::rooms::{PaintPlace, PaintedGround, PaintedLayer, PaintedTile, RoomPaint, TileSheet};
+use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_PLAYER};
+use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+use ambition_sim_view::PresentedForView;
+use ambition_platformer2d_world::rooms::{PaintParallax, PaintPlace, PaintedGround, PaintedLayer, PaintedTile, RoomPaint, TileSheet};
 
+use super::per_view::{FollowEachViewAppExt, FollowsEachView, ViewCopySet, ViewSights};
 use super::planar_mesh::PreparedPlanarMesh;
 use super::primitives::EntityArt;
 use super::terrain_skin::{TerrainSurface, TerrainSurfaceKind, SKIN_CHUNK};
@@ -42,9 +50,23 @@ const LINE_STEP: f32 = 8.0;
 /// scenery, doors and ladders.
 const GROUND_Z: f32 = WORLD_Z_BLOCK + 2.5;
 
-/// The z of ground layer `index`, counted from the bottom.
-fn ground_z(index: usize) -> f32 {
-    GROUND_Z + 0.0005 * index as f32
+/// A wall is behind the earth of a line (-0.5) and the posts of a structure
+/// (-0.25), and in front of water, motes and the backdrop.
+const BACK_Z: f32 = WORLD_Z_BLOCK - 0.9;
+/// A far layer is in front of the panels of the room's backdrop (-18 to -15).
+const FAR_Z: f32 = WORLD_Z_BLOCK - 14.0;
+/// Over bodies and under effects.
+const FRONT_Z: f32 = WORLD_Z_PLAYER + 6.0;
+
+/// The z of layer `index` of the layers of its place, counted from the bottom.
+fn layer_z(place: PaintPlace, far: bool, index: usize) -> f32 {
+    let bottom = match place {
+        PaintPlace::Back if far => FAR_Z,
+        PaintPlace::Back => BACK_Z,
+        PaintPlace::Ground => GROUND_Z,
+        PaintPlace::Front => FRONT_Z,
+    };
+    bottom + 0.0005 * index as f32
 }
 
 /// The paint of a room: the root of its meshes. It leaves with the room.
@@ -69,7 +91,7 @@ struct LaidPaint {
 impl RoomPaintVisual {
     /// The root for `paint`, or `None` when it changes nothing in the room.
     pub fn new(paint: &RoomPaint, world_size: Vec2) -> Option<Self> {
-        let paints = paint.ground == PaintedGround::Only || paint.layers.iter().any(is_ground);
+        let paints = paint.ground == PaintedGround::Only || !paint.layers.is_empty();
         paints.then(|| Self { paint: paint.clone(), world_size, laid: None })
     }
 
@@ -80,21 +102,72 @@ impl RoomPaintVisual {
 
     /// The first picture it shows, for a report.
     pub fn picture(&self) -> &str {
-        self.ground().next().map_or("no picture", |layer| layer.sheet.image.as_str())
+        self.paint.layers.first().map_or("no picture", |layer| layer.sheet.image.as_str())
     }
 
     fn ground(&self) -> impl Iterator<Item = &PaintedLayer> {
-        self.paint.layers.iter().filter(|layer| is_ground(layer))
+        self.paint.layers.iter().filter(|layer| layer.place == PaintPlace::Ground)
     }
 }
 
-fn is_ground(layer: &PaintedLayer) -> bool {
-    layer.place == PaintPlace::Ground && layer.parallax.is_none()
-}
-
-/// A mesh of painted tiles: a child of its [`RoomPaintVisual`].
+/// A mesh of painted tiles: a child of its [`RoomPaintVisual`], or a view's
+/// copy of one.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct PaintedMesh;
+
+/// A painted layer that moves with the camera of the view it is drawn for.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct PaintedParallax {
+    parallax: PaintParallax,
+    room: Vec2,
+    z: f32,
+}
+
+impl PaintedParallax {
+    /// The place of the layer for a camera at `camera`, both from the middle
+    /// of the room, y up. The rule is LDtk's (`Camera.getParallaxOffsetX`,
+    /// `LayerDef.getScale`): in a room of one level the game shows what the
+    /// editor shows.
+    fn at(&self, camera: Vec2) -> Transform {
+        let factor = Vec2::new(self.parallax.factor.x, self.parallax.factor.y);
+        let mut offset = camera * factor;
+        let mut scale = 1.0;
+        if self.parallax.scales {
+            if factor.x != 0.0 {
+                scale = (1.0 - factor.x).max(0.01);
+            }
+            // LDtk scales from the upper left corner of the level, and by the
+            // factor for x only.
+            offset += self.room * 0.5 * Vec2::new(scale + factor.x - 1.0, 1.0 - scale - factor.y);
+        }
+        Transform::from_translation(offset.extend(self.z)).with_scale(Vec3::new(scale, scale, 1.0))
+    }
+}
+
+impl FollowsEachView for PaintedParallax {
+    type Sources = ();
+
+    fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
+        builder.allow::<(PreparedPlanarMesh<ColorMaterial>, PaintedMesh)>();
+    }
+}
+
+/// Place each parallax layer against the camera of its view. One that no view
+/// frames is hidden.
+pub fn place_painted_parallax(
+    sights: Res<ViewSights>,
+    mut layers: Query<(
+        &PaintedParallax, &mut Transform, &mut Visibility, Option<&PresentedForView>, Option<&InRoomInstance>,
+    )>,
+) {
+    for (layer, mut transform, mut visibility, key, stamp) in &mut layers {
+        let sight = sights.sight_for(key, stamp);
+        visibility.set_if_neq(if sight.is_some() { Visibility::Inherited } else { Visibility::Hidden });
+        if let Some(sight) = sight {
+            transform.set_if_neq(layer.at(sight.center));
+        }
+    }
+}
 
 /// The atlas of each tileset picture that a room paints with.
 #[derive(Resource, Default)]
@@ -339,7 +412,7 @@ pub fn lay_painted_tiles(
     mut sheets: ResMut<PaintedTilesets>,
     mut changes: MessageReader<AssetEvent<Image>>,
     time: Option<Res<Time<Real>>>,
-    mut rooms: Query<(Entity, &mut RoomPaintVisual)>,
+    mut rooms: Query<(Entity, &mut RoomPaintVisual, Option<&InRoomInstance>)>,
     drawn: Query<(Entity, &ChildOf), With<PaintedMesh>>,
 ) {
     // A picture that is saved again. One that failed and is here now is new.
@@ -360,7 +433,7 @@ pub fn lay_painted_tiles(
         sheet.unused_s += waited;
         sheet.unused_s < KEEP_UNUSED_S
     });
-    for layer in rooms.iter().flat_map(|(_, room)| room.ground()) {
+    for layer in rooms.iter().flat_map(|(_, room, _)| room.paint.layers.iter()) {
         let sheet = sheets.0.entry(layer.sheet.clone()).or_insert_with(|| Tileset {
             // The atlas is the only copy that the GPU needs.
             source: server
@@ -399,15 +472,15 @@ pub fn lay_painted_tiles(
             },
         };
     }
-    for (root, mut room) in &mut rooms {
+    for (root, mut room, stamp) in &mut rooms {
         let state_of = |layer: &PaintedLayer| sheets.0.get(&layer.sheet).map(|sheet| &sheet.atlas);
-        if room.ground().any(|layer| matches!(state_of(layer), None | Some(SheetState::Loading))) {
+        if room.paint.layers.iter().any(|layer| matches!(state_of(layer), None | Some(SheetState::Loading))) {
             continue;
         }
         let state = {
             use std::hash::{Hash, Hasher};
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
-            for layer in room.ground() {
+            for layer in room.paint.layers.iter() {
                 if let Some(SheetState::Ready { revision, .. }) = state_of(layer) {
                     (&layer.sheet, revision).hash(&mut hasher);
                 }
@@ -421,7 +494,7 @@ pub fn lay_painted_tiles(
             commands.entity(mesh).try_despawn();
         }
         let ready = |layer: &&PaintedLayer| matches!(state_of(layer), Some(SheetState::Ready { .. }));
-        for (index, layer) in room.ground().enumerate() {
+        for (index, layer) in room.paint.layers.iter().enumerate() {
             let Some(SheetState::Ready { image, grid, .. }) = state_of(layer) else {
                 continue;
             };
@@ -429,8 +502,10 @@ pub fn lay_painted_tiles(
             let mut squares: std::collections::BTreeMap<(i32, i32), Vec<(&PaintedTile, Rect)>> = Default::default();
             for tile in layer.tiles.iter() {
                 let Some(uvs) = grid.uvs(tile.src) else { continue };
-                let middle = (IVec2::from(tile.at).as_vec2() + side as f32 * 0.5) / SKIN_CHUNK;
-                squares.entry((middle.x.floor() as i32, middle.y.floor() as i32)).or_default().push((tile, uvs));
+                let middle = ((IVec2::from(tile.at).as_vec2() + side as f32 * 0.5) / SKIN_CHUNK).floor().as_ivec2();
+                // One mesh for a layer that moves: each view places it.
+                let square = if layer.parallax.is_some() { (0, 0) } else { (middle.x, middle.y) };
+                squares.entry(square).or_default().push((tile, uvs));
             }
             if squares.is_empty() {
                 continue;
@@ -440,17 +515,26 @@ pub fn lay_painted_tiles(
                 alpha_mode: AlphaMode2d::Blend,
                 ..ColorMaterial::from_color(Color::WHITE.with_alpha(layer.opacity))
             });
+            let same = |other: &&PaintedLayer| other.place == layer.place && other.parallax.is_some() == layer.parallax.is_some();
+            let z = layer_z(layer.place, layer.parallax.is_some(), room.paint.layers[..index].iter().filter(same).count());
             for tiles in squares.into_values() {
-                commands.spawn((
+                let mut mesh = commands.spawn((
                     PreparedPlanarMesh {
                         mesh: meshes.add(tiles_mesh(tiles.into_iter(), side, room.world_size)),
                         material: material.clone(),
                     },
-                    Transform::from_xyz(0.0, 0.0, ground_z(index)),
+                    Transform::from_xyz(0.0, 0.0, z),
                     PaintedMesh,
                     Name::new(format!("Painted tiles: {}", layer.name)),
                     ChildOf(root),
                 ));
+                if let Some(parallax) = layer.parallax {
+                    mesh.insert((PaintedParallax { parallax, room: room.world_size, z }, Visibility::Hidden));
+                    // Each view finds the room of what it draws on the drawing.
+                    if let Some(stamp) = stamp {
+                        mesh.insert(*stamp);
+                    }
+                }
             }
         }
         let cells = PaintedCells::of(&room.ground().filter(ready).collect::<Vec<_>>(), room.world_size);
@@ -504,6 +588,10 @@ pub struct PaintedTilesPlugin;
 
 impl Plugin for PaintedTilesPlugin {
     fn build(&self, app: &mut App) {
+        app.follow_each_view::<PaintedParallax>().add_systems(
+            Update,
+            place_painted_parallax.after(ViewCopySet).run_if(any_with_component::<PaintedParallax>),
+        );
         app.init_resource::<PaintedTilesets>().add_systems(
             Update,
             (lay_painted_tiles, take_painted_ground)
@@ -511,6 +599,7 @@ impl Plugin for PaintedTilesPlugin {
                 .run_if(|rooms: Query<(), With<RoomPaintVisual>>, sheets: Res<PaintedTilesets>| !rooms.is_empty() || !sheets.0.is_empty())
                 .after(super::world::apply_entity_art)
                 .before(super::terrain_skin::lay_room_terrain)
+                .before(ViewCopySet)
                 .before(super::presentation_settling::PresentationSettlingSet),
         );
     }
@@ -565,8 +654,66 @@ mod tests {
 
     #[test]
     fn painted_ground_is_over_the_skin_of_a_theme_and_under_the_scenery() {
-        assert!(ground_z(0) > super::super::terrain_skin::SkinLayer::Decor.z());
-        assert!(ground_z(8) < ambition_platformer2d_core::config::WORLD_Z_DUMMY);
+        let ground = |index| layer_z(PaintPlace::Ground, false, index);
+        assert!(ground(0) > super::super::terrain_skin::SkinLayer::Decor.z());
+        assert!(ground(8) < ambition_platformer2d_core::config::WORLD_Z_DUMMY);
+    }
+
+    /// In each place the first layer is over what it must cover, and under
+    /// what must show over it.
+    #[test]
+    fn a_wall_is_behind_the_earth_and_a_front_layer_is_over_bodies() {
+        assert!(layer_z(PaintPlace::Back, false, 0) > layer_z(PaintPlace::Back, true, 50));
+        assert!(layer_z(PaintPlace::Back, true, 0) > -15.0, "behind the backdrop");
+        assert!(layer_z(PaintPlace::Back, false, 50) < WORLD_Z_BLOCK - 0.5);
+        assert!(layer_z(PaintPlace::Front, false, 0) > WORLD_Z_PLAYER);
+        assert!(layer_z(PaintPlace::Front, false, 50) < ambition_platformer2d_core::config::WORLD_Z_FX);
+    }
+
+    /// LDtk draws pixel `p` of a level at `p * (1 - x) + focus * factor` when
+    /// the layer scales, and at `p + (focus - middle) * factor` when not.
+    #[test]
+    fn a_far_layer_is_where_the_editor_draws_it() {
+        let room = Vec2::new(640.0, 360.0);
+        let focus = Vec2::new(500.0, 100.0);
+        let pixel = Vec2::new(32.0, 48.0);
+        let ours = |scales: bool, factor: Vec2| {
+            let from_middle = |at: Vec2| (at - room * 0.5) * Vec2::new(1.0, -1.0);
+            let layer = PaintedParallax { parallax: PaintParallax { factor: ambition_platformer2d_core::Vec2::new(factor.x, factor.y), scales }, room, z: 0.0 };
+            let drawn = layer.at(from_middle(focus)).transform_point(from_middle(pixel).extend(0.0)).truncate();
+            drawn * Vec2::new(1.0, -1.0) + room * 0.5
+        };
+        let factor = Vec2::new(0.5, 0.25);
+        assert!(ours(true, factor).distance(pixel * 0.5 + focus * factor) < 0.01);
+        assert!(ours(false, factor).distance(pixel + (focus - room * 0.5) * factor) < 0.01);
+    }
+
+    /// Two views at two places of one room each draw the layer, at the place
+    /// for their own camera.
+    #[test]
+    fn each_view_of_a_split_places_its_own_parallax() {
+        use bevy::ecs::system::RunSystemOnce;
+        use super::super::per_view::testing::Views;
+        let room = ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::default();
+        let mut fixture = Views::new(&[(-100.0, Some(room)), (300.0, Some(room))], Vec2::new(640.0, 360.0));
+        let parallax = PaintParallax { factor: ambition_platformer2d_core::Vec2::new(0.5, 0.0), scales: false };
+        fixture.world.spawn((
+            PaintedParallax { parallax, room: Vec2::new(2000.0, 360.0), z: 0.0 },
+            PaintedMesh,
+            PreparedPlanarMesh::<ColorMaterial> { mesh: Handle::default(), material: Handle::default() },
+            Visibility::Hidden,
+            InRoomInstance(room),
+        ));
+        fixture.mirror::<PaintedParallax>();
+        fixture.world.run_system_once(place_painted_parallax).unwrap();
+        let mut drawn: Vec<(f32, Visibility)> = fixture
+            .world
+            .query_filtered::<(&Transform, &Visibility), (With<PaintedMesh>, With<PreparedPlanarMesh<ColorMaterial>>)>()
+            .iter(&fixture.world)
+            .map(|(at, visibility)| (at.translation.x, *visibility))
+            .collect();
+        drawn.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(drawn, [(-50.0, Visibility::Inherited), (150.0, Visibility::Inherited)]);
     }
 
     #[test]

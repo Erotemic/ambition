@@ -101,13 +101,11 @@ outside tests. It does not install:
 
 ### G2 — draw the tiles that LDtk paints
 
-**Now (97%).** `gridTiles` is parsed as raw JSON and never read (`crates/ambition_platformer2d_ldtk/src/project.rs`).
-`autoLayerTiles` is not parsed. Blocks draw as a flat colour, one repeated tile or a theme skin. Tile maps are the first
-thing a 2D author uses in Godot and Unity, and no plan owned this. [ADR 0015](../../adr/0015-ldtk-tileset-rendering.md) sets
-the rule: tiles are presentation and never collision.
+**Now.** Painted ground is drawn, and takes over the default look of what it covers (2026-12-28). Layers behind and in front of
+bodies and parallax layers are read and not drawn. [ADR 0015](../../adr/0015-ldtk-tileset-rendering.md) sets the rule: tiles are
+presentation and never collision.
 
-**Plan:** [draw the tiles that LDtk paints](painted-tiles.md). **Correction:** Mary-O and Sanic hold about 151,000 tiles that are only for the editor. They need the tag `editor` in the same commit as step 1, else they
-appear in the game.
+**Plan:** [draw the tiles that LDtk paints](painted-tiles.md), steps 4 to 6.
 **Done when** a painted room and an auto-layer room show the same picture as LDtk, a flipped tile included, and no room of ours changes. **Size** L.
 
 ### G3 — plain art and sound files
@@ -378,7 +376,7 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | Shaders and effects as assets | Behind | R10 |
 | Asset import | Behind | G3 |
 | Tools to look inside your own game | Behind | G7 |
-| **Tile maps** | Absent | G2 |
+| **Tile maps** | Painted ground; no front, back or parallax layer yet | G2 |
 | **Export for a game of your own** | Linux only | G5 |
 | **Tutorial and starter** | Absent | G6 |
 | Localization | Absent; text has keys, there is no language switch | Later: a table of texts for each language, when a game wants one |

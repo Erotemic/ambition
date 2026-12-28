@@ -255,6 +255,23 @@ hide what the player stands on. A walk itself (a block, a chain) draws behind
 the props that are not backdrops. A picture of a whole wall in front of a
 walk hides it: give the wall `backdrop: true` in its row in `data/prop_sheets/`.
 
+## Paint a room
+
+Paint tiles in LDtk and the game draws them. Collision does not change: the `Collision` cells are the truth.
+
+1. Add a tileset from a PNG in the game's asset folder. The path in the map must stay in that folder.
+2. Paint on a `Tiles` layer below the entity layer, or give the `Collision` layer or an `AutoLayer` rules for its tiles.
+3. Save. The next start shows it.
+
+- The paint takes the place of the default look of a block, a slope or a ladder when it covers **all** of it. Else the default look stays below the paint, so
+  no wall is invisible by accident.
+- The level field `painted_ground` changes that: `only` draws no default look of ground in this room, `under` always keeps it below the paint.
+- Paint only ground that stays. A tile over a brick that breaks is still there when the brick is gone.
+- A tag of the layer definition in LDtk (`uiFilterTags`): `editor` = never drawn in the game. A tag `smooth` on the tileset = a linear filter.
+- A tileset that does not load is named in the log, and the room keeps its default look.
+- Not drawn yet: a `Tiles` layer above the entity layer, the tags `back` and `front`, and a layer with a parallax factor
+  ([plan](../planning/engine/painted-tiles.md)).
+
 ## Keys, doors and levers
 
 A door that a key opens is two entities and no code.

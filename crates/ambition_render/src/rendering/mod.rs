@@ -206,6 +206,7 @@ pub use per_view::{
     ViewCopy, ViewCopySet, ViewFollowerReport, ViewSight, ViewSightSet, ViewSights,
 };
 pub mod planar_mesh;
+pub mod painted_tiles;
 pub use sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 mod wielded_item_visuals;
 mod supported_carry;

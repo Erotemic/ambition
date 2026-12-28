@@ -119,6 +119,7 @@ impl Plugin for SessionRoomVisualsPlugin {
         );
         app.init_resource::<crate::rendering::terrain_skin::TerrainDecorDensity>();
         app.register_type::<crate::rendering::terrain_skin::TerrainDecorDensity>();
+        app.add_plugins(crate::rendering::painted_tiles::PaintedTilesPlugin);
         // The skin of the room's theme goes on its blocks, after a block with art of its own has
         // said so.
         app.add_systems(

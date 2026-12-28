@@ -43,6 +43,7 @@ use crate::rendering::hit_flash::{finish_flash_pipelines, FlashIsDrawn, HitFlash
 use crate::rendering::body_image::BodyPartSurface;
 use crate::rendering::planar_mesh::{any_asset, sleep_until_painted, PreparedPlanarMesh};
 use crate::rendering::chain_skin::ChainEarth;
+use crate::rendering::painted_tiles::PaintedMesh;
 use crate::rendering::terrain_skin::TerrainSkinMesh;
 use crate::rendering::world::RoomGrid;
 
@@ -411,6 +412,7 @@ fn realize_color_meshes(
             Ref<InheritedVisibility>,
             Has<ChainEarth>,
             Has<TerrainSkinMesh>,
+            Has<PaintedMesh>,
             Has<NoFrustumCulling>,
             Has<RoomGrid>,
         ),
@@ -440,7 +442,7 @@ fn realize_color_meshes(
         })
     });
     used.clear();
-    for (source, draw, local, global, visible, earth, terrain, skip_culling, room_grid) in &sources {
+    for (source, draw, local, global, visible, earth, terrain, painted, skip_culling, room_grid) in &sources {
         let Some(color) = colors.get(&draw.material).filter(|_| visible.get()) else {
             continue;
         };
@@ -448,7 +450,7 @@ fn realize_color_meshes(
         let first = used.insert(id);
         // The depth of the ground is fixed: its card stays as it is until its
         // source changes. The first card of a material looks at the material.
-        let ground = terrain || (earth && local.translation.z < WORLD_Z_BLOCK);
+        let ground = terrain || painted || (earth && local.translation.z < WORLD_Z_BLOCK);
         let still = !(draw.is_changed() || local.is_changed() || global.is_changed() || visible.is_changed());
         if ground && still && !first && products.retained.get(&source).is_some() {
             continue;
@@ -491,7 +493,7 @@ fn realize_color_meshes(
             CardDepth::on_plane(-backdrop.map_or(2000.0, |depth| (depth + 50.0).max(2000.0)))
         } else if terrain {
             CardDepth::on_plane(TERRAIN_DEPTH + local.translation.z)
-        } else if ground {
+        } else if ground && !painted {
             CardDepth::on_plane(TERRAIN_DEPTH - EARTH_BEHIND_SKIN)
         } else {
             depths.scenery(global.translation().z, rooms.of(source))

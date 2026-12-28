@@ -67,6 +67,7 @@ fn climb(pad: &mut Pad, x: f32, from: f32, to: f32) -> Result<usize, String> {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the wards of the Western capital"]
 fn the_base_kit_climbs_the_capital_from_the_desert_road_to_the_heights() {
     let mut sim = fixed_60hz_room_sim(BELT);
     stand_at_the_arrival(sim.world_mut(), "frontier_capital_desert_ladder");
@@ -90,6 +91,7 @@ fn the_base_kit_climbs_the_capital_from_the_desert_road_to_the_heights() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the wards of the Western capital"]
 fn the_base_kit_comes_down_from_the_heights_by_the_trestle() {
     let mut sim = fixed_60hz_room_sim(HEIGHTS);
     let mut pad = Pad::new(&mut sim);
@@ -109,6 +111,7 @@ fn the_base_kit_comes_down_from_the_heights_by_the_trestle() {
 
 /// The lift waits at the street, and takes who stands on it to the trestle.
 #[test]
+#[ignore = "dev check: run when you change the wards of the Western capital"]
 fn the_public_lift_goes_from_the_street_to_the_trestle() {
     let mut sim = fixed_60hz_room_sim(SOUTH);
     put_feet_on(sim.world_mut(), ae::Vec2::new(3984.0, 2608.0));

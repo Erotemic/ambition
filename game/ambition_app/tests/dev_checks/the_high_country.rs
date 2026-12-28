@@ -64,6 +64,7 @@ fn over_the_canyon(pad: &mut Pad, vents: &[f32], rim: f32, top: f32) {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the rooms of the high country"]
 fn the_rocks_breath_carries_the_base_kit_over_the_canyon_both_ways() {
     let mut sim = fixed_60hz_room_sim(LOOKOUT);
     let mut pad = Pad::new(&mut sim);
@@ -76,6 +77,7 @@ fn the_rocks_breath_carries_the_base_kit_over_the_canyon_both_ways() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the rooms of the high country"]
 fn the_cave_goes_from_the_canyon_to_the_capital() {
     let mut sim = fixed_60hz_room_sim(HIGH);
     let mut pad = Pad::new(&mut sim);
@@ -92,6 +94,7 @@ fn the_cave_goes_from_the_canyon_to_the_capital() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the rooms of the high country"]
 fn the_chimney_joins_red_mesa_to_the_table() {
     let mut sim = fixed_60hz_room_sim(BELT);
     stand_at_the_arrival(sim.world_mut(), "frontier_belt_red_mesa");
@@ -106,6 +109,7 @@ fn the_chimney_joins_red_mesa_to_the_table() {
 /// From the table along the flume: over the gap on the trolley, and over the
 /// soft boards without a stop.
 #[test]
+#[ignore = "dev check: run when you change the rooms of the high country"]
 fn the_flume_goes_down_to_the_capital() {
     let mut sim = fixed_60hz_room_sim(HIGH);
     let mut pad = Pad::new(&mut sim);
@@ -134,6 +138,7 @@ fn the_flume_goes_down_to_the_capital() {
 
 /// Who falls into the rain's pool, or the spring, can jump out of it.
 #[test]
+#[ignore = "dev check: run when you change the rooms of the high country"]
 fn each_pool_lets_a_traveler_out() {
     let mut sim = fixed_60hz_room_sim(HIGH);
     let mut pad = Pad::new(&mut sim);

@@ -86,7 +86,7 @@ resident lives, `KinematicPath` and the train code.
   the roof ladders, the public lift, and a service way beside the lift; past
   the engine house is a door to the Civic Heights, and a ladder goes down from
   the arcade to the desert road. The base kit goes up and down
-  (`the_capital_is_a_climb.rs`). The South Ward has a house lot for sale.
+  (`dev_checks/the_capital_is_a_climb.rs`). The South Ward has a house lot for sale.
 - **A stair of a ward meets its floors.** The end of the drawn stair can stop
   up to 40 px off the street; the generator moves the walked line onto it
   (`capital_wards.meet`). The route finder joins a stair and a floor only
@@ -100,7 +100,7 @@ resident lives, `KinematicPath` and the train code.
   Red Mesa, so the mesa's scaffolds join the road and the rails to it. East of
   the table a flume with a trolley over a gap goes to the capital, over the bed
   of a stream. At the still end of the cave is an outcrop, the field site. The
-  base kit passes all of it (`the_high_country.rs`). A walker with no swimming
+  base kit passes all of it (`dev_checks/the_high_country.rs`). A walker with no swimming
   can go from the capital to the field site.
 - **The brine mills join the capital to Halfway Siding on foot** (2026-12-24,
   `generators/frontier/brine_mills.py`), so a traveler can walk the whole ring.
@@ -108,7 +108,7 @@ resident lives, `KinematicPath` and the train code.
   over the lagoon to the second mill. Below, casks and a raft go the same way.
   The third mill has one pair of arms left, which rocks with who rides it. A
   salt cellar behind a cracked wall comes out on the plateau. The base kit
-  passes it both ways (`the_brine_mills.rs`).
+  passes it both ways (`dev_checks/the_brine_mills.rs`).
 - **A swimmer jumps out of water** (2026-12-24): with the head out, a stroke is
   a jump. The route finder still has no way out of water, so a pool on a
   companion's way needs stones or planks.

@@ -1,0 +1,179 @@
+//! An `Object` of a map in the running game: its parts save, rewind, and are
+//! built again as the things that an author places by hand are, and each object
+//! of one template has its own state. The project here has no Rust.
+//!
+//! What a map with objects converts to is the converter's test
+//! (`ambition_platformer2d_ldtk::objects`).
+
+#![cfg(feature = "rl_sim")]
+
+use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
+use ambition_platformer2d::combat::components::{CenteredAabb, FeatureId};
+use ambition_platformer2d::persistence::save::{load_save, write_save, AmbitionGameSave};
+use ambition_platformer2d::persistence::save_data::AmbitionGameSaveData;
+use ambition_platformer2d::platformer::lifecycle::SaveRestored;
+use ambition_platformer2d::world::gated_lock_walls::GatedLockWallVerdicts;
+use ambition_platformer2d::world_items::containers::Opened;
+
+use crate::common::base;
+
+const TEMPLATES: &str = r#"{
+    "vault": (
+        params: { "coins": Int(default: 1, min: 1) },
+        size: (96, 96),
+        parts: {
+            "gate": (noun: "LockWall", at: (80, 0), size: (16, 32), fields: { "gated_by": "{id}_open" }),
+            "lever": (noun: "Switch", at: (0, 64), size: (16, 32), fields: {
+                "action": "Activate", "on_activate": "world.set_flag {id}_open true",
+            }),
+            "chest": (noun: "ChestSpawn", at: (40, 64), size: (24, 24), fields: { "name": "{id} chest", "reward": "currency:{coins}" }),
+        },
+    ),
+}"#;
+
+/// The bridge warden's project with two vaults in its yard and one in the next
+/// room, in a folder of its own.
+pub fn project_with_objects(label: &str, templates: &str) -> std::path::PathBuf {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+    let shipped = root.join("examples/projects/bridge_warden");
+    let out = root.join("target/object_template_projects").join(label);
+    for folder in ["content", "worlds", "modules"] {
+        std::fs::create_dir_all(out.join(folder)).unwrap();
+        for file in std::fs::read_dir(shipped.join(folder)).unwrap().map(|file| file.unwrap().path()).filter(|file| file.is_file()) {
+            std::fs::copy(&file, out.join(folder).join(file.file_name().unwrap())).unwrap();
+        }
+    }
+    std::fs::copy(shipped.join("project.ron"), out.join("project.ron")).unwrap();
+    std::fs::write(out.join("content/object_templates.ron"), templates).unwrap();
+    let pack = std::fs::read_to_string(shipped.join("content/pack.ron")).unwrap()
+        .replace("../../../../game", root.join("game").to_str().unwrap())
+        .replace("sources: [", "sources: [\n(path: \"object_templates.ron\", schema: \"object_templates\", version: 1),");
+    std::fs::write(out.join("content/pack.ron"), pack).unwrap();
+    let mut map: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(shipped.join("worlds/warden.ldtk")).unwrap()).unwrap();
+    for (room, id, x, params) in [
+        ("warden_yard", "north", 176, "coins=5"), ("warden_yard", "south", 288, ""), ("warden_bridge", "east", 176, "coins=2"),
+    ] {
+        let level = map["levels"].as_array_mut().unwrap().iter_mut().find(|level| level["identifier"] == room).unwrap();
+        let layer = level["layerInstances"].as_array_mut().unwrap().iter_mut().find(|layer| layer["__identifier"] == "Ambition").unwrap();
+        layer["entityInstances"].as_array_mut().unwrap().push(serde_json::json!({
+            "iid": format!("{id}-iid"), "__identifier": "Object", "__pivot": [0, 0], "px": [x, 256], "width": 96, "height": 96,
+            "fieldInstances": [
+                {"__identifier": "id", "__value": id}, {"__identifier": "template", "__value": "vault"},
+                {"__identifier": "params", "__value": params},
+            ],
+        }));
+    }
+    std::fs::write(out.join("worlds/warden.ldtk"), serde_json::to_string(&map).unwrap()).unwrap();
+    out
+}
+
+/// `rewinds`: the host rewinds and replays each tick. A death does not restore
+/// a checkpoint there, for any chest.
+fn sim_of(project: &std::path::Path, rewinds: bool) -> Platformer2dSimHarness {
+    let mut options = crate::common::fixed_60hz_room_options("warden_yard");
+    if rewinds {
+        options = options.with_sync_test_rollback_settings(4, 12);
+    }
+    let mut sim = ambition_app::app::project::Project::load(project).expect("the project loads").sim(options).expect("it builds");
+    sim.step_n(base(), 30);
+    sim
+}
+
+fn part_at(sim: &mut Platformer2dSimHarness, id: &str) -> (f32, f32) {
+    let world = sim.world_mut();
+    let mut parts = world.query::<(&FeatureId, &CenteredAabb)>();
+    let ids: Vec<String> = parts.iter(world).map(|(id, _)| id.as_str().to_owned()).collect();
+    parts.iter(world).find(|(part, _)| part.as_str() == id).map(|(_, at)| (at.center.x, at.center.y))
+        .unwrap_or_else(|| panic!("the room has no `{id}`: {ids:?}"))
+}
+
+fn use_part(sim: &mut Platformer2dSimHarness, id: &str) {
+    let at = part_at(sim, id);
+    sim.teleport_player(at);
+    sim.rebase_rollback_history().unwrap();
+    sim.step(base());
+    sim.step(AgentAction { interact: true, ..base() });
+    sim.step_n(base(), 12);
+}
+
+/// Each vault of the room the player is in: its gate is shut, its chest is open.
+fn vaults(sim: &mut Platformer2dSimHarness, ids: &[&str]) -> Vec<(bool, bool)> {
+    ids.iter()
+        .map(|id| {
+            let shut = sim.world().resource::<GatedLockWallVerdicts>().why_standing(&format!("{id}/gate")).is_some();
+            let chest = format!("{id}/chest");
+            let world = sim.world_mut();
+            let open = world.query::<(&FeatureId, Option<&Opened>)>().iter(world)
+                .find(|(part, _)| part.as_str() == chest).unwrap_or_else(|| panic!("no {chest}")).1.is_some();
+            (shut, open)
+        })
+        .collect()
+}
+
+fn walk_to(sim: &mut Platformer2dSimHarness, room: &str, toward: f32) {
+    let edge = if toward > 0.0 { 900.0 } else { 60.0 };
+    sim.teleport_player((edge, 320.0));
+    sim.rebase_rollback_history().unwrap();
+    let action = AgentAction { move_x: toward, right_pressed: toward > 0.0, left_pressed: toward < 0.0, ..base() };
+    for _ in 0..600 {
+        if sim.step(action).active_room == room {
+            break;
+        }
+    }
+    assert_eq!(sim.observation().active_room, room);
+    sim.step_n(base(), 30);
+}
+
+fn saved(sim: &Platformer2dSimHarness) -> AmbitionGameSaveData {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/object_template_projects/played.ron");
+    write_save(&path, &sim.world().resource::<AmbitionGameSave>().0).expect("the save is written");
+    load_save(&path).data
+}
+
+const SHUT: (bool, bool) = (true, false);
+const USED: (bool, bool) = (false, true);
+
+/// The host rewinds and replays each tick. The vault that the player uses
+/// stays open, and is open when its room is built again; its neighbour and the
+/// one in the next room, of the same template, are not.
+#[test]
+fn an_objects_parts_rewind_and_are_built_again_each_with_its_own_state() {
+    let mut sim = sim_of(&project_with_objects("rewinds", TEMPLATES), true);
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [SHUT, SHUT], "the premise: both are as authored");
+    use_part(&mut sim, "north/lever");
+    use_part(&mut sim, "north/chest");
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [USED, SHUT]);
+    sim.rollback_health().unwrap();
+    walk_to(&mut sim, "warden_bridge", 1.0);
+    assert_eq!(vaults(&mut sim, &["east"]), [SHUT], "the next room has its own");
+    walk_to(&mut sim, "warden_yard", -1.0);
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [USED, SHUT], "the room is built again");
+    sim.rollback_health().unwrap();
+}
+
+/// The save file knows each part by its object and its name, and a death puts
+/// back a part that was used after the checkpoint.
+#[test]
+fn an_objects_parts_are_saved_and_a_death_puts_them_back() {
+    let project = project_with_objects("saves", TEMPLATES);
+    let mut sim = sim_of(&project, false);
+    use_part(&mut sim, "north/lever");
+    use_part(&mut sim, "north/chest");
+    crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
+    let file = saved(&sim);
+    use_part(&mut sim, "south/chest");
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [USED, (true, true)]);
+    crate::death_restores_the_checkpoint::die(&mut sim);
+    sim.step_n(base(), 4);
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [USED, SHUT], "a death goes back to the checkpoint");
+    drop(sim);
+
+    let mut sim = sim_of(&project, false);
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [SHUT, SHUT], "the control: a new game");
+    sim.world_mut().resource_mut::<AmbitionGameSave>().0 = file;
+    sim.world_mut().resource_mut::<SaveRestored>().0 = false;
+    sim.step_n(base(), 90);
+    assert!(sim.world().resource::<SaveRestored>().0, "the premise: the load landed");
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [USED, SHUT]);
+}

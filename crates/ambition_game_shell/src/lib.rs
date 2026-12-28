@@ -101,6 +101,16 @@ pub enum ShellSequenceSet {
 
 pub struct MinimalShellPlugins;
 
+impl MinimalShellPlugins {
+    /// The shell for a game that has its own pause menu, or none.
+    pub fn without_pause_menu() -> bevy::app::PluginGroupBuilder {
+        let shell = bevy::prelude::PluginGroup::build(Self);
+        #[cfg(feature = "basic_presentation")]
+        let shell = shell.disable::<ShellPauseMenuPlugin>();
+        shell
+    }
+}
+
 impl bevy::prelude::PluginGroup for MinimalShellPlugins {
     fn build(self) -> bevy::app::PluginGroupBuilder {
         let builder = bevy::app::PluginGroupBuilder::start::<Self>()

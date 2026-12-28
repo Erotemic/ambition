@@ -22,7 +22,11 @@ impl Plugin for RebindPausePage {
             .world_mut()
             .resource_mut::<ShellPausePages>()
             .register(PAGE, "Rebind Controls");
-        app.add_systems(Update, publish.in_set(PublishShellPausePages));
+        app.add_systems(
+            Update,
+            // A game can leave the pause menu out.
+            publish.in_set(PublishShellPausePages).run_if(resource_exists::<ShellPauseMenu>),
+        );
     }
 }
 

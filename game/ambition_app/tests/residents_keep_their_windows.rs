@@ -495,22 +495,32 @@ fn tallow_hears_of_garrett_from_her_brother() {
     assert!(knows(&scene, "npc_valley_innkeeper"), "{}", state(scene.sim.world_mut(), "npc_valley_miller"));
 }
 
-/// Scout sits on a stool that no list names, and stands again.
+/// Any body whose art can sit does so on a stool that no list names, is drawn
+/// seated, and stands again.
 #[test]
 fn scout_sits_on_a_stool_that_no_list_names() {
-    let mut sim = boot("hobford_cottage", 12.0);
-    sim.step(base());
-    let scout = crate::common::walk::the_player(sim.world_mut());
-    let (approach, _) = crate::hobford_table_gathering::stool_points(sim.world(), scout, "port_tavern_stool");
-    let half = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(scout).unwrap().size().y * 0.5;
-    sim.teleport_player((approach.x - 14.0, approach.y - half));
-    sim.step_n(base(), 8);
-    sim.step(ambition_app::AgentAction { interact: true, ..base() });
-    sim.step_n(base(), 60);
-    assert!(sim.world().get::<FurnitureUse>(scout).is_some(), "Scout sits");
-    sim.step(ambition_app::AgentAction { interact: true, ..base() });
-    sim.step_n(base(), 90);
-    assert!(sim.world().get::<FurnitureUse>(scout).is_none(), "Scout stands");
+    use ambition_platformer2d::{characters::actor::CharacterForm, sprite_sheet::character::PinnedRow};
+    for form in [None, Some("npc_valley_knight")] {
+        let mut sim = boot("hobford_cottage", 12.0);
+        sim.step(base());
+        let scout = crate::common::walk::the_player(sim.world_mut());
+        if let Some(form) = form {
+            sim.world_mut().entity_mut(scout).insert(CharacterForm::new(form));
+            sim.step_n(base(), 5);
+        }
+        let (approach, _) = crate::hobford_table_gathering::stool_points(sim.world(), scout, "port_tavern_stool");
+        let half = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(scout).unwrap().size().y * 0.5;
+        sim.teleport_player((approach.x - 14.0, approach.y - half));
+        sim.step_n(base(), 8);
+        sim.step(ambition_app::AgentAction { interact: true, ..base() });
+        sim.step_n(base(), 60);
+        assert!(sim.world().get::<FurnitureUse>(scout).is_some(), "{form:?} sits");
+        let row = sim.world().get::<PinnedRow>(scout).and_then(|pin| pin.rows.first().cloned());
+        assert_eq!(row.as_deref(), Some("chair_sit_idle"), "{form:?} is drawn seated");
+        sim.step(ambition_app::AgentAction { interact: true, ..base() });
+        sim.step_n(base(), 90);
+        assert!(sim.world().get::<FurnitureUse>(scout).is_none(), "{form:?} stands");
+    }
 }
 
 /// Each chair, bench and couch that has seat points, on a floor beside Scout: how

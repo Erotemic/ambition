@@ -17,10 +17,12 @@ pub mod landmarks_published;
 pub mod rigged;
 pub mod rest_row;
 pub mod sheets;
+pub mod social;
 
 pub use anim::{non_looping, row_loops, stance_row, holding_row, puts_item_by, CROUCH_VARIANT_SUFFIX, ActorAnimOverride, claim_pose, release_pose, PoseClaims, PoseTerm, SCRIPT_POSE_PRIORITY, CharacterAnim, FollowThrough, PinnedLayer, PinnedRow, LAYER_SLOTS, SwingToward};
 pub use animator::{clip_trace_on, CharacterAnimator, RenderBasis};
 pub use color_shift::CharacterColorShift;
+pub use social::{social_row, Posture, SocialDraw};
 pub use assets::{CharacterSheetState, CharacterSpriteAssets};
 pub use catalog_join::{
     sheet_for_character_id_from_data, sprite_body_collision_for_character_id_from_data,

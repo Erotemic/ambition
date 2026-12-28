@@ -109,6 +109,7 @@ actor.target	component-clone-cursor	ActorTarget	bevy_ggrs clone snapshot + canon
 actor.techniques	component-clone	ActorTechniques	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.transform_beat	component-clone	TransformBeat	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.transform_beat_requested	component-clone	TransformBeatRequested	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.turned_aside	component-clone	TurnedAside	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.visit	component-clone	Visit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.voice_of	component-clone	VoiceOf	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.witnessed_threat	component-clone	WitnessedThreat	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -210,6 +211,7 @@ content.mary_o_pocket_quasar	component-clone	PocketQuasar	bevy_ggrs clone snapsh
 content.mary_o_snake_plant_out	component-clone	SnakePlantOut	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 content.mary_o_spent_power_blocks	resource-clone-custom-checksum	SpentPowerBlocks	bevy_ggrs clone snapshot + an order-independent checksum over the spent ids
 content.pending_cut_rope_room_replay	resource-clone-custom-checksum	PendingCutRopeRoomReplay	the dialogue-authored room replay, latched until the conversation ends
+content.room_talks	resource-clone-custom-checksum	RoomTalks	bevy_ggrs clone snapshot + the overheard scene and line of each live room, and when each scene was last heard
 content.sanic_act_state	component-clone	SanicActState	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 content.sanic_ball_dash	component-clone	BallDash	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 content.sanic_ball_dash_input	component-clone	BallDashInput	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -230,6 +232,7 @@ derived.actor_decision_facts	derived	ActorDecisionFacts	rebuilt from authoritati
 derived.actor_decision_frames	derived	ActorDecisionFrames	rebuilt by autonomous decision and consumed by same-tick control publication
 derived.actor_steering	derived	ActorSteering	rebuilt from the authoritative actor population before movement
 derived.admitted_portals	derived	AdmittedPortals	the placed portals as body integration admitted them; republished each tick before bodies step (portal M1b)
+derived.attention	derived	Attention	whom a body attends to: made each tick from the claims of the talks
 derived.authored_room_commands	derived	AuthoredRoomCommands	each live room's prepared `while_live` line; recomputed from the room set and the command catalog
 derived.authored_switch_commands	derived	AuthoredSwitchCommands	authored switch verbs prepared for the active room; recomputed from the room set and LDtk project
 derived.awaited_talks	derived	AwaitedTalks	written from the woken sleepers and taken by the interaction in the same tick
@@ -306,6 +309,7 @@ derived.seat_terms_book	derived	SeatTermsBook	derived from the published roster 
 derived.settled_motion	derived	SettledMotion	the kernel checks the restored inputs before it reuses the result
 derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host tick rate at installation; immutable within a timeline
 derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame
+derived.stance	derived	Stance	derived from the furniture and the task of a body each tick, before attention reads it
 derived.struck_by_shots	derived	StruckByShots	derived from the breakable's state each tick, before the projectile step reads it
 derived.tick_obstructions	derived	TickObstructions	Cleared and rebuilt every tick from the bodies' step output (crushing C1).
 derived.tick_parries	derived	TickParries	written again in each tick's hit_reaction collect and read only by that tick's lowering

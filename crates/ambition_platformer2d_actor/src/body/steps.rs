@@ -17,6 +17,12 @@ pub enum BodyStep {
     HarmTaken,
     /// Each ally that saw the harm has joined the fight.
     AlliesRally,
+    /// Each seat, bed and task said what it makes of its body: its stance, and
+    /// who holds its voice.
+    RestStated,
+    /// Each body turned to the one it attends to. A kind of talk claims its
+    /// bodies before this.
+    Attention,
     /// A resident says an idle line.
     IdleBarks,
 }

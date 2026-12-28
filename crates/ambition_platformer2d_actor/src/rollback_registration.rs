@@ -227,6 +227,21 @@ where
         "derived.voice_held",
         "derived from the gatherings and the chairs each tick, before the ambient bark reads it",
     );
+    registrar.declare_rollback_derived_component::<crate::body::attention::Attention>(
+        OWNER,
+        "derived.attention",
+        "whom a body attends to: made each tick from the claims of the talks",
+    );
+    registrar.declare_rollback_derived_component::<crate::body::attention::Stance>(
+        OWNER,
+        "derived.stance",
+        "derived from the furniture and the task of a body each tick, before attention reads it",
+    );
+    registrar.rollback_component_clone_probed::<crate::body::attention::TurnedAside>(
+        OWNER,
+        "actor.turned_aside",
+        |turned| turned.probe(),
+    );
     // The harm residents saw, which the rally reads for a resident's own foe.
     registrar.rollback_resource_clone_checksum::<crate::body::witnesses::ResidentWitnesses>(
         OWNER,

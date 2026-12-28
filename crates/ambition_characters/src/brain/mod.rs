@@ -60,7 +60,7 @@ pub use snapshot::{face_toward, BrainSnapshot, GuardFact, OwnMoveFact, RouteStep
 pub use state_machine::{
     tick_simple_state_machine, AuthoredWorldPatrolLane, ChargeCrashCfg, ChargeCrashState,
     MeleeBruteCfg, MeleeBruteState, PatrolCfg, PatrolState, SkirmisherCfg, SkirmisherState,
-    SniperCfg, SniperState, StateMachineCfg, WandererCfg, NPC_PATROL_SPEED,
+    SniperCfg, SniperState, StateMachineCfg, STAND_TURN_MAX_HALF_WIDTH, WandererCfg, NPC_PATROL_SPEED,
 };
 
 use ambition_platformer2d_core as ae;

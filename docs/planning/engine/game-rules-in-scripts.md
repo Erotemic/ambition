@@ -1,6 +1,6 @@
 # The rules of a game, in data and scripts
 
-**Status:** design (2026-12-27), read from the code. `asks` ([conditions in a script](../../sdk/script-conditions.md)) is built. Items R6, R7 and R11 to R13 of the
+**Status:** design (2026-12-27), read from the code. `asks` ([conditions in a script](../../sdk/script-conditions.md)) and [tables](../../sdk/script-tables.md) are built. Items R6, R7 and R11 to R13 of the
 [architecture review](architecture-review-2026-12-27.md). What a script can *do* in a phase is in [script ports](script-ports.md).
 
 ## The goal
@@ -42,6 +42,7 @@ fn lost_a_life() {
 | Private state of a module | [Script state](../../sdk/script-state.md): for a body, a room or the session |
 | 90 commands and 87 conditions | `story_command`; [the list](../../sdk/authored-operations.md) |
 | Ask one of the conditions | [`asks`](../../sdk/script-conditions.md) |
+| Read the game's own rows | [`tables`](../../sdk/script-tables.md). Mary-O's and Sanic's rule ports stay: their rows are prepared and checked in Rust, and a table would be a second place for the numbers |
 | "This was hit, broken, taken, activated" | [Reactive mechanisms](../../sdk/reactive-mechanisms.md) |
 
 **So the owner of a game's numbers is the world value.** The review asked for "a record for the session" and an owner in hosted play. The world domain is
@@ -75,26 +76,7 @@ only the engine's library, because `add_shipped_script` refuses each other name.
 A script asks conditions. The same prepared line (`ambition_authored_logic::PreparedCondition`) is to give `CameraZone` a `when`, a row of `panels` a `when` and a slot of
 `hud` a `when`. **S** each, with the first customer of each.
 
-## 3. A table of the game (R7, first part)
-
-```ron
-// data/tables/levels.ron, listed in the project as a `script_table`
-( shape: { "seconds": "u32", "name": "text 40", "boss": "opt text 40" },
-  rows:  { "level_1": ( seconds: 90, name: "The Pit" ), "level_2": ( seconds: 120, name: "Up", boss: Some("ogre") ) } )
-```
-
-- Schema `script_table`: a name, a shape in the kinds of script state, and rows by name. A field that the shape does not have, or a value of another
-  kind, is refused with the row's name.
-- An entry names it: `tables: ["levels"]`. `this.tables.levels.level_1.seconds` reads it. The host gives a **shared, read-only** value: do not copy the table for each
-  call. Rhai's `Dynamic::into_shared` with a read-only flag; for WASM, a host function `table(name, row)`.
-- `tables` changes the entry record, so raise the ABI of loaded modules (`ambition-ext-4`) with it.
-- Frozen with the content generation, part of its identity, and it follows a reload like other content.
-- A bound: 64 tables, 4,096 rows, 256 KiB for all.
-
-**Test:** a wrong kind, a missing table, and a reload that changes a number. **S to M.** First customers: Mary-O's and Sanic's three ports that only carry their numbers to
-their own modules; delete the ports.
-
-## 4. Events of the whole game (R7, second part)
+## 3. Events of the whole game (R7)
 
 | Event | Says | Runs at |
 | --- | --- | --- |
@@ -125,7 +107,7 @@ their own modules; delete the ports.
 **Test:** the game at the top of this page, as a fixture with no Rust: lose three lives, see `game_over`. The same game hosted with two players in two rooms: the count
 goes down once for each defeat, also when the guest's input is late.
 
-## 5. Numbers that an effect changes (R6)
+## 4. Numbers that an effect changes (R6)
 
 **Now.** `NumericAttribute` (`crates/ambition_platformer2d_core/src/effects.rs`) has six values. The four of the ground act on a surface-momentum body
 (`params_under`) and on an ordinary walker (`AxisLocomotion::apply_effects`, called by `step_body`). No script can grant one.
@@ -140,7 +122,7 @@ goes down once for each defeat, also when the guest's input is late.
 
 A custom movement kernel reads `body.speed_scale()`, which has the same product ([own movement kernel](own-movement-kernel.md)).
 
-## 6. Its own commands, words and buttons (R11)
+## 5. Its own commands, words and buttons (R11)
 
 - **Commands.** `commands: [#{ name: "arena.call", args: [#{name: "round", kind: "number"}], runs: "call_round", doc: "…" }]` in a module. The host publishes it in the
   `CommandCatalog` when the module is admitted. Then a door, a cutscene, a quest, a panel and dialogue can say `arena.call 3`. The function runs with the caller as its
@@ -157,9 +139,9 @@ A custom movement kernel reads `body.speed_scale()`, which has the same product 
   as a verb. `SemanticActionDef` uses `&'static str`: keep the strings with the interner. The button travels as `ControlButton::game(index)`, which has room for 16; give the
   indices in the order of the ids, and refuse the seventeenth by name. Two actions on one button in one context is a warning. **M.**
 
-## 7. What a call costs (R13)
+## 6. What a call costs (R13)
 
-The only numbers are of the development profile: 0.24 to 0.50 ms for each call. Before section 4 is used widely, measure in the release profile, on a machine that can
+The only numbers are of the development profile: 0.24 to 0.50 ms for each call. Before section 3 is used widely, measure in the release profile, on a machine that can
 build: 20 `actor_think` entries in one room, 600 ticks, time for each call and in all. State it here.
 
 If a call costs more than 0.05 ms, do these in order and measure after each: compile once and keep the scope with its constants; build `this` with only the fields that
@@ -167,7 +149,7 @@ the entry declares; share `trigger` and `observe` values instead of cloning them
 
 ## Order
 
-1, 3, 4, 5, 6; 2 with its customers. Section 7 before 4 ships in a game of ours.
+1, 3, 4, 5; 2 with its customers. Section 6 before 3 ships in a game of ours.
 
 ## Done when
 

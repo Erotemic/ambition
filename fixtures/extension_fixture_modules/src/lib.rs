@@ -66,6 +66,8 @@ pub fn session_tally() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             key: "count".into(),
             phase: WIELDED_USE,
             trigger: TriggerBinding {
@@ -275,6 +277,8 @@ pub fn trail_loop() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             key: "walk".into(),
             phase: WIELDED_USE,
             trigger: TriggerBinding {
@@ -338,6 +342,8 @@ pub fn thinker() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            tables: Vec::new(),
+            params: Vec::new(),
             key: "think".into(),
             phase: ACTOR_THINK,
             trigger: TriggerBinding {
@@ -382,6 +388,8 @@ pub fn aimer() -> ModuleDescriptor {
     let entry = |key: &'static str, port, selector: &'static str, run| EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         key: key.into(),
         phase: ACTOR_THINK,
         trigger: TriggerBinding { port, selector: selector.into() },

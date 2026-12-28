@@ -15,8 +15,9 @@
 | [`reload`](src/reload.rs) | Replacing a loaded module while the game runs. |
 | [`save`](src/save.rs) | The records a save road keeps, as save rows, and their adoption on a load. |
 | [`store`](src/store.rs) | The host-owned stores for module state. |
+| [`tables`](src/tables.rs) | The tables of the games (`script_tables`): the content of each provider, and which of them an entry's `tables` names. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

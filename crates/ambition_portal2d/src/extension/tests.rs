@@ -100,6 +100,8 @@ fn app() -> App {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "conduct".into(),
                 phase: BOSS_CONDUCT,
                 trigger: TriggerBinding { port: Poke::KEY, selector: "go".into() },
@@ -274,6 +276,8 @@ fn line_app() -> App {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "conduct".into(),
                 phase: BOSS_CONDUCT,
                 trigger: TriggerBinding { port: LinePoke::KEY, selector: "go".into() },
@@ -460,6 +464,8 @@ fn two_phase_app() -> App {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "open".into(),
                 phase: TECHNIQUE_EXECUTION,
                 trigger: TriggerBinding { port: MovePoke::KEY, selector: "go".into() },
@@ -473,6 +479,8 @@ fn two_phase_app() -> App {
             }, EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                tables: Vec::new(),
+                params: Vec::new(),
                 key: "keep".into(),
                 phase: TECHNIQUE_EXECUTION,
                 trigger: TriggerBinding { port: MovePoke::KEY, selector: "keep".into() },

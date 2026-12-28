@@ -24,6 +24,8 @@ pub fn module() -> ModuleDescriptor {
         reads, writes: vec![Ward::KEY], requests, after: Vec::new(),
         replies: replies.into_iter().map(Into::into).collect(),
         asks: Vec::new(),
+        tables: Vec::new(),
+        params: Vec::new(),
         limits: Limits {max_requests: 1}, on_idle: IdlePolicy::Invoke, run: EntryCode::Native(run),
     };
     ModuleDescriptor {key: ModuleKey::new("fixture", "bridge_warden"), api: API_VERSION,

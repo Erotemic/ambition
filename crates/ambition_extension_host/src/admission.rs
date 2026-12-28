@@ -44,11 +44,18 @@ impl SaveRoad {
 }
 
 /// The code of a loaded module file: something that runs entry `entry` of
-/// module `module` from `ambition-ext-4` input bytes and returns output bytes.
+/// module `module` from `ambition-ext-5` input bytes and returns output bytes.
 /// An `Err` is a deterministic fault of that invocation (a trap, fuel run
 /// out), never a reason to skip it on one peer.
 pub trait ModuleBackend: Send + Sync + 'static {
-    fn invoke(&self, module: u32, entry: u32, input: &[u8]) -> Result<Vec<u8>, String>;
+    /// `tables` are the rows the entry named: read them, never copy them all.
+    fn invoke(
+        &self,
+        module: u32,
+        entry: u32,
+        input: &[u8],
+        tables: &ambition_extension_sdk::EntryTables,
+    ) -> Result<Vec<u8>, String>;
 
     /// The number of the module `key` in this file's own list. A caller that
     /// declares some of the file's modules, or declares them in another
@@ -202,6 +209,10 @@ pub enum Refusal {
     InvalidReplyEntry { entry: String, handler: String },
     /// A condition of the entry's `asks` cannot be asked.
     Ask { entry: String, ask: String, reason: String },
+    /// A table of the entry's `tables` cannot be read.
+    Table { entry: String, table: String, reason: String },
+    /// A parameter of the entry cannot be stated by a move.
+    Param { entry: String, reason: String },
     UnknownOrderTarget {
         entry: String,
         after: String,
@@ -298,6 +309,8 @@ impl Refusal {
             Self::IdleKeepsUnwrittenState { entry, schema } => {
                 format!("{entry}: it keeps the state `{schema}` when idle, and does not write it. Add it to `writes`.")
             }
+            Self::Table { entry, table, reason } => format!("{entry}: the table `{table}` cannot be read: {reason}"),
+            Self::Param { entry, reason } => format!("{entry}: {reason}"),
             Self::Ask { entry, ask, reason } => format!("{entry}: the condition `{ask}` cannot be asked: {reason}"),
             Self::InvalidReplyEntry { entry, handler } => format!(
                 "{entry}: the reply `{handler}` is not an entry of this module on the trigger `{}` in `{}`.",
@@ -668,6 +681,11 @@ pub fn admit_selected(
             }
             entry_keys.push(&entry.key);
             refusals.extend(entry_port_refusals(&path, entry, offers));
+            for (n, param) in entry.params.iter().enumerate() {
+                let twice = entry.params[..n].iter().any(|earlier| earlier.name == param.name);
+                let wrong = param.validate().err().or_else(|| twice.then(|| format!("two parameters are `{}`", param.name)));
+                refusals.extend(wrong.map(|reason| Refusal::Param { entry: path.clone(), reason }));
+            }
             for key in &entry.writes {
                 if let Some(schema) = module.schemas.iter().find(|s| s.key == *key) {
                     let view = entry.phase == ambition_extension_sdk::phases::CAMERA_POLICY;

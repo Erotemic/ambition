@@ -1,0 +1,22 @@
+(
+    characters: {
+        // Mr. Zorlack out at a conference: his office look with a badge on a
+        // lanyard (Jon, 2026-12-27). No room places him yet; in a match it is
+        // one of his skins.
+        "npc_ninja_shadow_oni_leader_conference": (
+            display_name: "Mr. Zorlack (Conference Badge)",
+            manifest: "sprites/full/ninja_shadow_oni_leader_conference_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(183.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(6),
+            attack_vfx: Some("ninja_shadow_oni_leader_strike_fx"),
+            tags: ["story", "variant", "smash_skin"],
+            form_of: Some("npc_ninja_shadow_oni_leader"),
+        ),
+    },
+)

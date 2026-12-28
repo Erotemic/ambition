@@ -820,6 +820,7 @@
         (path: "data/characters/npc_ninja_shadow_duelist_eye_band.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_ninja_shadow_oni_leader.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_ninja_shadow_oni_leader_business.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_ninja_shadow_oni_leader_conference.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_noodle_al_dente.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_noodle_au_gratin.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_noodle_fe_lafel.ron", schema: "character_catalog", version: 2),

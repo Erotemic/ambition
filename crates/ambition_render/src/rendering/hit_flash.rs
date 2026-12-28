@@ -59,6 +59,10 @@ use super::body_image::{BodyImageReader, BodySurfaceOverlay, DirectBodyParts};
 #[cfg(all(not(target_os = "android"), feature = "card_view"))]
 use super::body_image::BodyPartSurface;
 #[cfg(not(target_os = "android"))]
+use super::recent_asset::RecentAsset;
+#[cfg(not(target_os = "android"))]
+use bevy::platform::collections::HashMap;
+#[cfg(not(target_os = "android"))]
 use super::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 #[cfg(not(target_os = "android"))]
 use bevy::{
@@ -374,15 +378,52 @@ struct DirectFlash {
 #[derive(Component)]
 pub(super) struct HitFlashOverlay;
 
+/// The flash materials by what they show. The draws of one look share a
+/// material, and it stays for the next hit: a body of many parts builds one
+/// for each part.
+#[cfg(not(target_os = "android"))]
+#[derive(Default)]
+struct FlashLooks {
+    materials: HashMap<(AssetId<Image>, [u32; 12]), RecentAsset<HitFlashMaterial>>,
+    frames: u16,
+}
+
+/// A look that no flash shows for one to two of these goes.
+#[cfg(not(target_os = "android"))]
+const FLASH_LOOK_PASS_FRAMES: u16 = 300;
+
+#[cfg(not(target_os = "android"))]
+impl FlashLooks {
+    fn material(&mut self, look: HitFlashMaterial, materials: &mut Assets<HitFlashMaterial>) -> Handle<HitFlashMaterial> {
+        let mut bits = [0; 12];
+        for (bit, value) in bits.iter_mut().zip([look.uv_rect, look.control, look.tint].iter().flat_map(Vec4::to_array)) {
+            *bit = value.to_bits();
+        }
+        self.materials
+            .entry((look.color_texture.id(), bits))
+            .or_insert_with(|| RecentAsset::new(look, materials))
+            .get()
+    }
+
+    fn end_frame(&mut self) {
+        self.frames += 1;
+        if self.frames >= FLASH_LOOK_PASS_FRAMES {
+            self.frames = 0;
+            self.materials.retain(|_, material| material.retain());
+        }
+    }
+}
+
 #[cfg(not(target_os = "android"))]
 #[derive(bevy::ecs::system::SystemParam)]
 pub(super) struct FlashPainter<'w, 's> {
     commands: Commands<'w, 's>,
     quad: Res<'w, PlanarUnitQuad>,
     materials: ResMut<'w, Assets<HitFlashMaterial>>,
+    looks: Local<'s, FlashLooks>,
     draws: Query<'w, 's, (
         &'static mut Transform, &'static mut Visibility,
-        Option<(&'static PreparedPlanarMesh<HitFlashMaterial>, &'static mut MeshTag)>,
+        Option<(&'static mut PreparedPlanarMesh<HitFlashMaterial>, &'static mut MeshTag)>,
     ), With<BodySurfaceOverlay>>,
 }
 
@@ -397,16 +438,14 @@ impl FlashPainter<'_, '_> {
         scope: SessionSpawnScope,
         binding: impl Bundle,
     ) -> Entity {
+        let material = self.looks.material(material, &mut self.materials);
         if let Some(entity) = entity {
-            if let Ok((mut place, mut visibility, Some((draw, mut tag)))) = self.draws.get_mut(entity) {
+            if let Ok((mut place, mut visibility, Some((mut draw, mut tag)))) = self.draws.get_mut(entity) {
                 place.set_if_neq(transform);
                 visibility.set_if_neq(Visibility::Visible);
                 tag.set_if_neq(intensity_tag(intensity));
-                // Asset changes upload new GPU bindings.
-                if self.materials.get(&draw.material).is_some_and(|old| *old != material) {
-                    if let Some(mut old) = self.materials.get_mut(&draw.material) {
-                        *old = material;
-                    }
+                if draw.material != material {
+                    draw.material = material;
                 }
                 return entity;
             }
@@ -414,7 +453,7 @@ impl FlashPainter<'_, '_> {
         self.commands.spawn_session_scoped(
             scope,
             (
-                self.quad.prepare(self.materials.add(material)),
+                self.quad.prepare(material),
                 intensity_tag(intensity),
                 transform,
                 Visibility::Visible,
@@ -549,6 +588,7 @@ pub(super) fn sync_hit_flash_overlays(
             painter.commands.entity(body).try_insert(new_state);
         }
     }
+    painter.looks.end_frame();
 }
 
 /// Select each body's cue before a renderer reads its drawable frame.

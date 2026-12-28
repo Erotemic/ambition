@@ -575,6 +575,43 @@ pub fn report_presentation_churn_census(
     );
 }
 
+/// The assets of each kind that were made and rewritten since the last row.
+/// The render world prepares each of them again: a material builds a buffer and
+/// a bind group.
+#[derive(Resource, Default)]
+struct AssetUploads(std::collections::BTreeMap<&'static str, [usize; 2]>);
+
+/// Count the uploads of `A` in the census. Call it where `A` is installed.
+pub(crate) fn count_uploads<A: Asset>(app: &mut App) {
+    if RuntimeCensus::from_env().enabled() {
+        app.init_resource::<AssetUploads>()
+            .add_systems(Last, count_uploads_of::<A>.before(report_asset_uploads));
+    }
+}
+
+fn count_uploads_of<A: Asset>(mut events: MessageReader<AssetEvent<A>>, mut uploads: ResMut<AssetUploads>) {
+    let [made, rewritten] = uploads.0.entry(A::short_type_path()).or_default();
+    for event in events.read() {
+        match event {
+            AssetEvent::Added { .. } => *made += 1,
+            AssetEvent::Modified { .. } => *rewritten += 1,
+            _ => {}
+        }
+    }
+}
+
+fn report_asset_uploads(census: Res<RuntimeCensus>, mut uploads: ResMut<AssetUploads>) {
+    let Some(at) = census.due() else {
+        return;
+    };
+    let rows: Vec<String> = uploads.0.iter()
+        .filter(|(_, count)| count.iter().any(|count| *count > 0))
+        .map(|(kind, [made, rewritten])| format!("{}={made}+{rewritten}", kind.replace(' ', "")))
+        .collect();
+    eprintln!("[census] uploads t={at:.3} (made+rewritten) {}", rows.join(" "));
+    uploads.0.clear();
+}
+
 /// Offscreen render targets and the memory they hold.
 ///
 /// Growth here across room transitions is a leak that a frame-time graph
@@ -937,6 +974,9 @@ impl Plugin for PresentationCensusPlugin {
                     report_changed_sprites,
                 ),
             );
+            app.init_resource::<AssetUploads>().add_systems(Last, report_asset_uploads);
+            count_uploads::<Mesh>(app);
+            count_uploads::<ColorMaterial>(app);
             #[cfg(feature = "portal_render")]
             app.add_systems(Last, report_portal_census);
         }

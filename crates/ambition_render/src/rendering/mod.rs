@@ -163,6 +163,7 @@ mod ignition_projection;
 pub use ignition::{IgnitionDraw, IgnitionSample};
 pub use ignition_projection::{DesiredIgnition, IgnitionProjection};
 mod item_visuals;
+mod recent_asset;
 pub mod label_layout;
 pub mod knockout;
 mod star_fall;

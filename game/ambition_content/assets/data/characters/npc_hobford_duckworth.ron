@@ -12,7 +12,7 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             provoked_profile: Some("hobford_adventurer_defender"),
-            max_health: Some(4),
+            max_health: Some(10),
             tags: ["intro", "hobford"],
             barks: (
                 idle: ["Two each. One for supplies.", "Did we use all the lamp oil?", "I'll get the next round."],

@@ -760,6 +760,10 @@ pub struct BossSpawnSpec {
     /// room is live (`PlacementRecord::arrives_in`).
     #[serde(default, skip_serializing_if = "SpawnPlane::is_default")]
     pub arrives_in: SpawnPlane,
+    /// How long its defeat is remembered. The default keeps it for ever.
+    /// `OnRest` brings the boss back when Scout rests (the salt mine's slug).
+    #[serde(default)]
+    pub respawn: ambition_entity_catalog::placements::RespawnPolicy,
 }
 
 /// A boss that states only its driver.
@@ -772,6 +776,7 @@ impl From<ambition_entity_catalog::placements::BossBrain> for BossSpawnSpec {
             wakes_when: None,
             fights_beside: None,
             arrives_in: SpawnPlane::default(),
+            respawn: Default::default(),
         }
     }
 }

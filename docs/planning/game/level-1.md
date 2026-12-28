@@ -260,8 +260,17 @@ below the workshop. The first arrival waits up to 30 game minutes for the
 others. When all five are there, they pause for three game minutes. If
 someone cannot get there in time, the group turns back.
 
-Follow Cricket's light across the brine. Pass the slug and climb the steps
-to the sample site. The party examines the salt and returns to the Plough
+The party fights the vermin it meets (`clears_the_road` in
+`npc_lives.ron`), with Scout or without. A blow in such a fight leaves a
+member at least one health. Members mend between fights; the party goes home
+when one of them has a quarter of their health left.
+
+Follow Cricket's light across the brine. The brine cavern is the lair of the
+Great Puppy Slug, the mine's boss (`rhai/great_puppy_slug.rhai`). It wakes
+when Scout or the party comes near, howls, and crawls to and fro. Jump its
+rush; hit it while it is dazed. No wall shuts for the fight, because the
+party comes through too. The slug is back when Scout rests, as the cutters'
+strongbox is full again. Then climb the steps to the sample site. The party examines the salt and returns to the Plough
 by the hollow oak on the forest's crag. With one jump Scout can leave that
 way and cannot climb back to it. Scout can make the trip alone.
 

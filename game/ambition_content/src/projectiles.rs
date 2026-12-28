@@ -50,6 +50,11 @@ pub(super) fn register(app: &mut App) {
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
+        "game/ambition_content/rhai/great_puppy_slug.rhai",
+        include_str!("../rhai/great_puppy_slug.rhai"),
+    );
+    ambition_platformer2d::extension::add_shipped_script(
+        app,
         "game/ambition_content/rhai/barrow_king.rhai",
         include_str!("../rhai/barrow_king.rhai"),
     );

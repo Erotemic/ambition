@@ -1,0 +1,20 @@
+// The Great Puppy Slug, the small boss of the salt mine (`intro_salt_run`). Its
+// moves are in `boss_profiles.ron` and `rhai/great_puppy_slug.rhai`. It sleeps in
+// the brine cavern until someone comes near, and it is back after a rest
+// (`respawn: OnRest` on its placement).
+(
+    id: "great_puppy_slug",
+    name: "Great Puppy Slug",
+    max_hp: 22,
+    slow_motion_finish: true,
+    phase1_to_transition_hp: 0.55,
+    phase2_to_enrage_hp: 0.25,
+    // Its howl (`cry`), under its name card.
+    intro_seconds: 2.0,
+    transition_seconds: 1.0,
+    wake_radius: Some(330.0),
+    music_intro: "fast_paced_violin_boss",
+    music_phase1: "fast_paced_violin_boss",
+    music_phase2: "fast_paced_violin_boss",
+    music_enrage: "fast_paced_violin_boss",
+)

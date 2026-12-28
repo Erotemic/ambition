@@ -1,15 +1,13 @@
 (
     characters: {
-        // The salt mine's big beast (the story's minor boss of the mine): a
-        // puppy slug three times the size, the vermin's look at the size of a
-        // pony. It crawls the floor, the walls and the roof of the brine
-        // cavern, hurts what it touches, and a hit knocks it off its surface
-        // until it lands. It notices nobody: the danger is where it crawls.
+        // The small boss of the salt mine: a puppy slug as big as a cart, on a
+        // sheet of its own drawn at that size. Its fight is
+        // `boss_encounters/great_puppy_slug.ron`. The dream pass of the small
+        // slug is not on it: at this size that pass blurs the ink.
         "great_puppy_slug": (
             hall_dialogue_id: Some("hall_npc_puppy_slug"),
             display_name: "Great Puppy Slug",
-            manifest: "sprites/full/puppy_slug_spritesheet.ron",
-            sprite_tuning: Some((collision_scale: 1.4, frame_sample_inset: 1)),
+            manifest: "sprites/full/great_puppy_slug_spritesheet.ron",
             tier: Basement,
             body_kind: Crawler,
             standing_height: Some(64.0),
@@ -22,13 +20,13 @@
                 cling_breaks_on_hit: true,
                 baseline_free_flight: Some(false),
             )),
-            contact_damage: Some((strength: 0.9, amount: 2)),
+            contact_damage: Some((strength: 0.35, amount: 2)),
             abilities: Some([Walk]),
-            dream_seed: Some(0.314159),
-            autonomous_profile: Some((template: Wanderer, aggro_radius: 0.0, attack_range: 0.0)),
+            // How far off it is in a fight: an ally fights on while it is.
+            autonomous_profile: Some((template: Wanderer, aggro_radius: 620.0, attack_range: 0.0)),
             max_health: Some(14),
             mass: Some(4.0),
-            tags: ["enemy", "ai_era"],
+            tags: ["boss", "enemy", "ai_era"],
             barks: (
                 on_hit: ["BLORB.", "*an offended schlorp*"],
                 idle: ["blorrrb...", "SCHLORP.", "...weh."],

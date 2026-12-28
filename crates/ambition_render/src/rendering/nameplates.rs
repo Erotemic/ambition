@@ -182,6 +182,9 @@ pub fn sync_actor_nameplates(
         With<ambition_sim_view::LocalView>,
     >,
     nameplate_index: Option<Res<NameplateIndex>>,
+    // A body is drawn between its ticks, and its name goes with it: on a
+    // train, a name at the tick's place jumps back and forth.
+    presented: Option<Res<ambition_sim_view::PresentedFeaturePoses>>,
     bosses: Option<Res<ambition_sim_view::BossRenderIndex>>,
     ui_fonts: Option<Res<UiFonts>>,
     doors: Query<(Entity, &DoorNameplateSource, Option<&Visibility>)>,
@@ -233,7 +236,7 @@ pub fn sync_actor_nameplates(
         // With no names wanted, the plates that are there are hidden.
         let shown = settings.names == Words::Shown;
         if let Some(index) = nameplate_index.as_deref().filter(|_| shown) {
-            collect_actor_candidates(&settings, rank_policy, index, bosses.as_deref(), &unseen, view_room, focus_world, &mut candidates);
+            collect_actor_candidates(&settings, rank_policy, index, presented.as_deref(), bosses.as_deref(), &unseen, view_room, focus_world, &mut candidates);
         }
         if shown {
             collect_door_candidates(&settings, view_room, focus_world, &doors, &mut candidates);
@@ -325,6 +328,7 @@ fn collect_actor_candidates<'a>(
     settings: &NameplateLook,
     rank_policy: ResolvedNameplateRankPolicy,
     index: &'a NameplateIndex,
+    presented: Option<&ambition_sim_view::PresentedFeaturePoses>,
     bosses: Option<&ambition_sim_view::BossRenderIndex>,
     unseen: &HashSet<(Option<LiveRoomInstance>, &str)>,
     view_room: LiveRoomInstance,
@@ -353,7 +357,7 @@ fn collect_actor_candidates<'a>(
             id,
             &fact.label,
             WorldLabelFamily::Actor,
-            fact.center,
+            fact.center + presented.map_or(ae::Vec2::ZERO, |presented| presented.delta(id, fact.room)),
             fact.size,
         );
     }

@@ -615,6 +615,13 @@ impl PresentedFeaturePoses {
             .map_or(authoritative, |pose| pose.presented())
     }
 
+    /// What everything attached to feature `id` moves by, to stay on it where it
+    /// is drawn ([`PresentedPose::delta`]).
+    #[inline]
+    pub fn delta(&self, id: &str, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>) -> Vec2 {
+        self.poses.get(&room).and_then(|rows| rows.get(id)).map_or(Vec2::ZERO, |pose| pose.delta())
+    }
+
     /// The material to draw feature `id` with, given its `current` one: that
     /// of the crossing leg it is drawn on ([`PresentedPose::material`]).
     #[inline]

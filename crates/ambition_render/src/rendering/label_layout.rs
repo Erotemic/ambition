@@ -143,7 +143,14 @@ pub struct WorldLabel {
     /// Owned by the pass, never by an owner. Without it the subject fade is a
     /// hard cut that pops each step near the edge of a sign.
     pub rendered_opacity: f32,
+    /// Another label moved it off its anchor last frame. Owned by the pass.
+    pub moved: bool,
 }
+
+/// How much nearer (px) a label must be than one that it moves off its place.
+/// Without it the names of two people who sit together change places whenever
+/// the view passes between them.
+const KEEPS_ITS_PLACE_PX: f32 = 96.0;
 
 impl WorldLabel {
     pub fn new(owner_id: impl Into<String>, family: WorldLabelFamily, anchor: Vec3) -> Self {
@@ -158,6 +165,7 @@ impl WorldLabel {
             style: WorldLabelStyle::plain(Color::WHITE),
             // Starts at zero so a label eases in when its room loads.
             rendered_opacity: 0.0,
+            moved: false,
         }
     }
 
@@ -267,8 +275,10 @@ impl LabelBox {
 pub(crate) struct LabelPlacement {
     pub owner_id: String,
     pub family: WorldLabelFamily,
-    /// Squared distance to the camera focus. Signs use their anchors instead.
-    pub distance_sq: f32,
+    /// The order in its family: the distance to the camera focus, less for a
+    /// label that has its place ([`KEEPS_ITS_PLACE_PX`]). Signs use their
+    /// anchors instead.
+    pub order: f32,
     pub anchor: Vec2,
     /// Full drawn size of the text.
     pub size: Vec2,
@@ -308,7 +318,7 @@ pub(crate) fn resolve_label_layout(
                 // Place the bottom line first. Overlapping lines move up
                 // without swapping places when the camera follows a jump.
                 WorldLabelFamily::Signage => a.anchor.y.total_cmp(&b.anchor.y),
-                _ => a.distance_sq.total_cmp(&b.distance_sq),
+                _ => a.order.total_cmp(&b.order),
             })
             .then_with(|| a.owner_id.cmp(&b.owner_id))
     });
@@ -675,7 +685,8 @@ pub fn layout_world_labels(
             placements.push(LabelPlacement {
                 owner_id: label.owner_id.clone(),
                 family: label.family,
-                distance_sq: anchor.distance_squared(focus_bevy),
+                order: anchor.distance(focus_bevy)
+                    - if label.rendered_opacity > 0.0 && !label.moved { KEEPS_ITS_PLACE_PX } else { 0.0 },
                 anchor,
                 size,
                 bounds: label.bounds,
@@ -751,6 +762,10 @@ fn apply_view_layout(
         let Some(placement) = resolved.get(label.owner_id.as_str()) else {
             continue;
         };
+        let moved = placement.placed != Some(placement.anchor);
+        if label.moved != moved {
+            label.moved = moved;
+        }
         let Some(placed) = placement.placed else {
             // Unplaceable. Hide it at once; the ease is only for the subject fade.
             label.rendered_opacity = 0.0;
@@ -1060,7 +1075,7 @@ mod tests {
         LabelPlacement {
             owner_id: id.to_string(),
             family,
-            distance_sq: 0.0,
+            order: 0.0,
             anchor,
             size,
             bounds: None,
@@ -1079,7 +1094,7 @@ mod tests {
                 label("hours", WorldLabelFamily::Signage, Vec2::ZERO, size),
             ];
             for line in &mut lines {
-                line.distance_sq = line.anchor.distance_squared(Vec2::Y * focus_y);
+                line.order = line.anchor.distance_squared(Vec2::Y * focus_y);
             }
             resolve_label_layout(&mut lines, &[], &settings());
             lines.sort_by_key(|line| line.owner_id == "hours");

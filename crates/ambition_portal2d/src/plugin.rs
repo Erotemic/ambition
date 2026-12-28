@@ -50,7 +50,9 @@ impl Plugin for PortalGeneratorPlugin {
             (
                 super::portal_generators_active_toggle_system
                     .run_if(ambition_platformer2d_core::a_message_waits::<TogglePortalGeneratorsActive>),
-                super::portal_toggle_system.run_if(ambition_platformer2d_core::a_message_waits::<TogglePortalGenerator>),
+                super::portal_toggle_system
+                    .run_if(ambition_platformer2d_core::a_message_waits::<TogglePortalGenerator>)
+                    .in_set(PortalSet::Toggle),
             )
                 .chain()
                 .before(super::portal_fire_system)
@@ -152,6 +154,7 @@ impl Plugin for PortalSimulationPlugin {
             sim,
             portal_fire_system
                 .run_if(ambition_platformer2d_core::a_message_waits::<crate::PortalFireIntent>)
+                .in_set(PortalSet::Fire)
                 .in_set(PortalSet::WeaponAndProjectiles),
         );
 
@@ -159,6 +162,7 @@ impl Plugin for PortalSimulationPlugin {
             sim,
             clear_portals_on_reset
                 .run_if(ambition_platformer2d_core::a_message_waits::<crate::ClearPortals>)
+                .in_set(PortalSet::Clear)
                 .in_set(PortalSet::RoomReset),
         );
 

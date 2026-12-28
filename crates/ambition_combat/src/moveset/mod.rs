@@ -100,6 +100,15 @@ mod swing_readout;
 pub use admission::{MoveAdmission, MoveAdmissionReads, OutOfShieldForecast};
 
 pub use event_dispatch::dispatch_move_events;
+
+/// Two points of a tick's moves that a ruleset orders its own systems on.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MoveStep {
+    /// The accepted presses have started their moves.
+    Started,
+    /// The events of the live moves are sent, after the move clocks advanced.
+    EventsSent,
+}
 pub use hit_verdicts::{mark_move_playback_landed_hits, mark_move_playback_resolved_hits};
 pub use swing_readout::*;
 pub mod frame_readout;

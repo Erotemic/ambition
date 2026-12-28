@@ -341,7 +341,7 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
             sim,
             crate::ecs::trigger_boss_attack_moves
                 .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackIntent>)
-                .after(ambition_combat::moveset::trigger_moveset_moves)
+                .after(ambition_combat::moveset::MoveStep::Started)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .in_set(boss_capability)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::CombatSet::Trigger),
@@ -353,7 +353,7 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
             sim,
             crate::ecs::project_boss_attack_state_from_move
                 .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackState>)
-                .after(ambition_combat::moveset::dispatch_move_events)
+                .after(ambition_combat::moveset::MoveStep::EventsSent)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .in_set(boss_capability)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::CombatSet::Playback),

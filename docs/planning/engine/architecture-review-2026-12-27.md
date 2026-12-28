@@ -65,7 +65,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
 | **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R3, step 2: a move calls a script |
-| **C. Composition** | [What held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here; [object templates](object-templates.md) are built | C2 |
+| **C. Composition** | [What held items have left](held-items-as-data.md); C3 and C5 have their steps here; [object templates](object-templates.md) and the public sets are built | C3 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
 What waits for what:
@@ -265,12 +265,6 @@ library: `add_shipped_script` refuses each other one, and all 19 installs of the
 ---
 
 ## Lane C: composition
-
-### C2 — publish the sets that games order on
-
-**Now.** `scripts/measure/measure_foreign_system_ordering.py` reads 20 edges where one crate names a private system of another. `ambition_content` has the most: portal, art, labels and
-gate visuals. A rename inside a crate then breaks a game. Three of them already have a public set to use. For the others, publish a set at the meaning ("the art of an entity is
-applied"), not one set for each system. **Size** S.
 
 ### C3 — one shipped game on the public SDK
 

@@ -82,7 +82,7 @@ story that we can trust.
    steps, so follow the plan. Take these first, in order:
    1. [The public entry point](../engine/public-entry-point.md#steps), step 5 (the title and the pause menu of a game that is not Ambition). Keys, Exit, sound, the description, map files, doors and a health bar are built. Step 3 (save) is on hold.
 
-   Then C2, and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
+   Then the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
    Do not advertise any of it: Jon decides when it is usable.
 
 ## Story route

@@ -16,7 +16,7 @@ use ambition_platformer2d::platformer::schedule::{
 #[cfg(all(feature = "input", feature = "render"))]
 use ambition_platformer2d::render::fx;
 #[cfg(feature = "render")]
-use ambition_platformer2d::render::rendering::{sync_visuals, ViewCameraSet};
+use ambition_platformer2d::render::rendering::{BodySpritesPlaced, ViewCameraSet};
 #[cfg(feature = "render")]
 use ambition_platformer2d::render::ui_fonts;
 use bevy::prelude::*;
@@ -581,7 +581,7 @@ fn install_misc_visual_sync_systems(app: &mut App) {
         Update,
         ambition_platformer2d::render::rendering::sync_health_overlays
             .run_if(ambition_platformer2d::render::rendering::health_bars_are_on_or_drawn)
-            .after(sync_visuals)
+            .after(BodySpritesPlaced)
             .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
     )
     // A wormhole is heard opening, humming while open, and taking a body in and
@@ -589,7 +589,7 @@ fn install_misc_visual_sync_systems(app: &mut App) {
     .add_systems(
         Update,
         ambition_platformer2d::render::rendering::gate_portal_audio::sync_gate_portal_audio
-            .after(sync_visuals)
+            .after(BodySpritesPlaced)
             .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
     )
     // Dev "hide sprites" / "placeholder sprites" overrides — must run

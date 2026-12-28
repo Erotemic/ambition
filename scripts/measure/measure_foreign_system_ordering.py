@@ -39,6 +39,10 @@ population is therefore every foreign system NAMED ANYWHERE INSIDE an
 `add_systems(...)` call: installing another crate's system is the same authority
 question as ordering it (*"who installs it? its own plugin/composition unit"*).
 
+Two `.before`/`.after` forms are not this defect and are not counted as ordering:
+the crate installs that system into a schedule itself (the INSTALL row says so,
+and a set would not remove the name), and `Type::of(..)`, which returns a set.
+
     python3 scripts/measure/measure_foreign_system_ordering.py
     python3 scripts/measure/measure_foreign_system_ordering.py --all   # include intra-crate
 """
@@ -423,10 +427,24 @@ def declared_under_cfg_test(path: pathlib.Path) -> bool:
     )
 
 
+ORDER_CALL = re.compile(r"\.(?:before|after)\(\s*([a-z_][A-Za-z_0-9]*(?:::[A-Za-z_0-9]+)+)")
+
+
+def installed_by(sources: list[tuple[str, list[str]]]) -> set[tuple[str, str]]:
+    """`(crate, system)` for each system a crate names outside an order call."""
+    found: set[tuple[str, str]] = set()
+    for crate, blocks in sources:
+        for block in blocks:
+            for target in PATH.findall(ORDER_CALL.sub("", block)):
+                found.add((crate, target.split("::")[-1]))
+    return found
+
+
 def findings(include_local: bool) -> list[tuple[str, str, str, str, str]]:
     crates = workspace_crates()
     homes = defining_crate()
     rows: list[tuple[str, str, str, str, str]] = []
+    sources: list[tuple[str, str, list[str]]] = []
     for root in ROOTS:
         base = REPO / root
         if not base.is_dir():
@@ -456,66 +474,68 @@ def findings(include_local: bool) -> list[tuple[str, str, str, str, str]]:
                 path.read_text(encoding="utf-8", errors="ignore")
             )
             uses = use_map(body)
-            for raw_block in add_systems_blocks(body):
-                block = expand_aliases(raw_block, uses)
-                ordered = {
-                    m.group(1)
-                    for m in re.finditer(
-                        r"\.(?:before|after)\(\s*([a-z_][A-Za-z_0-9]*(?:::[A-Za-z_0-9]+)+)",
-                        block,
-                    )
-                }
-                # ⛔⛔ A CHAINED TUPLE IS ORDERING, AND MISSING IT SCORED THE
-                # ARCHITECTURE NOTE'S OWN EXAMPLE AS MERE INSTALLATION.
-                # `(ambition_mount::enforce_mount_rider_link,
-                #   actor_monolith::features::rebuild_dismounted_rider_brains).chain()`
-                # asserts relative order over two crates' private systems from a
-                # third — which is the named poison — and contains no `.before`.
-                # ⇒ Every path inside a `( ... ).chain()` span counts as ordered.
-                for chain in re.finditer(r"\)\s*\.chain\(\)", block):
-                    end = chain.start()
-                    depth, k = 0, end
-                    while k >= 0:
-                        if block[k] == ")":
-                            depth += 1
-                        elif block[k] == "(":
-                            depth -= 1
-                            if depth == 0:
-                                break
-                        k -= 1
-                    span = block[k : end + 1]
-                    inside = [t for t in PATH.findall(span) if t.split("::")[-1][:1].islower()]
-                    owners = {t.split("::")[0] for t in inside if t.split("::")[0] in crates}
-                    owners.discard(crate)
-                    # ⭐ THE DISCRIMINATOR IS TWO DIFFERENT FOREIGN OWNERS, not
-                    # "a chain exists". A composition layer sequencing systems it
-                    # installs is what a runtime is FOR; the defect the note
-                    # names is a THIRD crate fixing the relative order of two
-                    # OTHER crates' private systems. Without this the measure
-                    # reported 174 and most of it was a runtime doing its job.
-                    if len(owners) >= 2:
-                        ordered |= set(inside)
-                for target in PATH.findall(block):
-                    last = target.split("::")[-1]
-                    # A set or a variant is CamelCase; a system is a snake_case fn.
-                    if not last[:1].islower():
-                        continue
-                    head = target.split("::")[0]
-                    # ⭐ OWNERSHIP IS WHERE THE SYSTEM IS DEFINED, not where the
-                    # caller spelled it. A path through an umbrella re-export
-                    # names a crate that owns nothing in it — see
-                    # `defining_crate`. Fall back to the head when the definition
-                    # is ambiguous or absent (a macro, a trait method).
-                    owners = homes.get(last, set())
-                    owner = next(iter(owners)) if len(owners) == 1 else head
-                    local = owner not in crates or owner == crate
-                    if local and not include_local:
-                        continue
-                    kind = "ordering" if target in ordered else "install"
-                    rows.append(
-                        (crate, target, str(path.relative_to(REPO)),
-                         ("local" if local else "foreign"), kind)
-                    )
+            blocks = [expand_aliases(block, uses) for block in add_systems_blocks(body)]
+            sources.append((crate, str(path.relative_to(REPO)), blocks))
+    own = installed_by([(crate, blocks) for crate, _, blocks in sources])
+    for crate, where, blocks in sources:
+        for block in blocks:
+            ordered = {
+                target
+                for target in ORDER_CALL.findall(block)
+                if (crate, target.split("::")[-1]) not in own
+                and not target.split("::")[-2][:1].isupper()
+            }
+            # ⛔⛔ A CHAINED TUPLE IS ORDERING, AND MISSING IT SCORED THE
+            # ARCHITECTURE NOTE'S OWN EXAMPLE AS MERE INSTALLATION.
+            # `(ambition_mount::enforce_mount_rider_link,
+            #   actor_monolith::features::rebuild_dismounted_rider_brains).chain()`
+            # asserts relative order over two crates' private systems from a
+            # third — which is the named poison — and contains no `.before`.
+            # ⇒ Every path inside a `( ... ).chain()` span counts as ordered.
+            for chain in re.finditer(r"\)\s*\.chain\(\)", block):
+                end = chain.start()
+                depth, k = 0, end
+                while k >= 0:
+                    if block[k] == ")":
+                        depth += 1
+                    elif block[k] == "(":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    k -= 1
+                span = block[k : end + 1]
+                inside = [t for t in PATH.findall(span) if t.split("::")[-1][:1].islower()]
+                owners = {t.split("::")[0] for t in inside if t.split("::")[0] in crates}
+                owners.discard(crate)
+                # ⭐ THE DISCRIMINATOR IS TWO DIFFERENT FOREIGN OWNERS, not
+                # "a chain exists". A composition layer sequencing systems it
+                # installs is what a runtime is FOR; the defect the note
+                # names is a THIRD crate fixing the relative order of two
+                # OTHER crates' private systems. Without this the measure
+                # reported 174 and most of it was a runtime doing its job.
+                if len(owners) >= 2:
+                    ordered |= set(inside)
+            for target in PATH.findall(block):
+                last = target.split("::")[-1]
+                # A set or a variant is CamelCase; a system is a snake_case fn.
+                if not last[:1].islower():
+                    continue
+                head = target.split("::")[0]
+                # ⭐ OWNERSHIP IS WHERE THE SYSTEM IS DEFINED, not where the
+                # caller spelled it. A path through an umbrella re-export
+                # names a crate that owns nothing in it — see
+                # `defining_crate`. Fall back to the head when the definition
+                # is ambiguous or absent (a macro, a trait method).
+                owners = homes.get(last, set())
+                owner = next(iter(owners)) if len(owners) == 1 else head
+                local = owner not in crates or owner == crate
+                if local and not include_local:
+                    continue
+                kind = "ordering" if target in ordered else "install"
+                rows.append(
+                    (crate, target, where,
+                     ("local" if local else "foreign"), kind)
+                )
     return rows
 
 

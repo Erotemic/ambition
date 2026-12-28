@@ -218,6 +218,11 @@ pub struct WorldLabelLayoutSet;
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct WorldLabelCopySet;
 
+/// The second part of [`WorldLabelLayoutSet`]: each label gets its place and its
+/// opacity. A label's colour is final before it.
+#[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct WorldLabelPlacementSet;
+
 /// An axis-aligned box in Bevy world space, centred on `center`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LabelBox {
@@ -924,7 +929,7 @@ impl Plugin for WorldLabelLayoutPlugin {
                     // the frame it appears; before placement, which measures
                     // the text.
                     super::control_legend::write_control_legends,
-                    layout_world_labels,
+                    layout_world_labels.in_set(WorldLabelPlacementSet),
                     sync_world_label_outlines,
                     // After the pass writes the sign's colour (its fade).
                     super::control_legend::place_legend_glyphs,

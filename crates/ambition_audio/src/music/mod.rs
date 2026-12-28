@@ -42,7 +42,7 @@ pub use playback::{add_music_playback, MusicHold, MusicLayerDuck, MusicPlayback,
 pub use state::{MusicTransitionClock, MusicTransitionPlan};
 pub use state::{
     AdmittedMusic, LiveRoomMusic, RoomAlerts, MusicChoice, MusicClaim, MusicContinuity, MusicDirectorMode, MusicDirectorState,
-    MusicDisposition, MusicEndingResult, MusicEntryPolicy, MusicGoal, MusicGoalPublication,
+    MusicDisposition, MusicEndingResult, MusicEntryPolicy, MusicGoal, MusicGoalPublication, MusicPlaybackAdvanced,
     MusicIntent, MusicReleaseReason, MusicSelection, MusicSilenceReason,
 };
 

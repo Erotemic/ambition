@@ -1096,6 +1096,7 @@ fn standard_converters() -> &'static BTreeMap<&'static str, LdtkEntityConverter>
         map.insert("EncounterTrigger", convert_encounter_trigger);
         map.insert("CutsceneTrigger", convert_cutscene_trigger);
         map.insert("LockWall", convert_lock_wall);
+        map.insert(super::objects::OBJECT_ENTITY, super::objects::convert_object);
         // Read by its own consumer from the raw LdtkProject; not in the emission stream.
         map.insert("StitchedBoundary", convert_consumed_elsewhere);
         map
@@ -1165,6 +1166,7 @@ mod tests {
         WorldManifest {
             entry_room: "central_hub_complex".to_string(),
             ron_rooms: Vec::new(),
+            object_templates: Default::default(),
             worlds: vec![
                 source("world.sandbox_ldtk", "sandbox.ldtk", true),
                 source("world.intro_ldtk", "intro.ldtk", false),
@@ -1212,6 +1214,7 @@ mod tests {
         instances.extend(entities);
         LdtkProject {
             defs: Default::default(),
+            object_problems: Vec::new(),
             json_version: "1.5.3".into(),
             levels: vec![LdtkLevel {
                 iid: "level-iid".into(),

@@ -300,11 +300,10 @@ Sanic 246 to 120, Smash 478 to 247. Ambition goes around the facade 1,740 times.
 
 ### C4 — objects and map nouns without Rust
 
-**Now (90%).** A placed object is one of six kinds (`PlacementSchema`: hazard, interactable, pickup, chest, breakable, portal). A game adds an LDtk noun with a Rust
-function (`LdtkEntityConverter`), so a project cannot. A script can create an object from parts at run time, but an author cannot name that object and place it. Godot has scenes for this, and Unity has prefabs.
+**Now.** An author names a group of placed things and places it with parameters, with no Rust (2026-12-28). A script cannot be bound to such an object or create one yet.
 
-**Plan:** [object templates](object-templates.md). It is slice W3 of [reusable authored world composition](reusable-authored-world-composition.md#w3--expose-placement-and-reuse-through-existing-authoring-tools), which owns the identity rules.
-**Done when** a project places one template in two rooms with other parameters, and no Rust. **Size** L.
+**Plan:** [object templates](object-templates.md), steps 1 to 4.
+**Done when** a project places one template in two rooms with other parameters, one with a script, and no Rust. **Size** M.
 
 ### C5 — which closed lists to open
 
@@ -344,7 +343,7 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | Input, rebinding, save format | Equal; the save is not installed for others | G1 |
 | Script speed to edit; live reload | Equal; ahead in keeping state | R12, R13 |
 | Rules of a game in script | Behind | R5, R7, R8 |
-| Reusable placed objects | Behind | C4 |
+| Reusable placed objects | Level for placed groups; no script on one yet | C4 |
 | Shaders and effects as assets | Behind | R10 |
 | Asset import | Behind | G3 |
 | Tools to look inside your own game | Behind | G7 |

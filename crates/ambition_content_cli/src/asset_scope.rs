@@ -2,6 +2,7 @@
 
 use ambition_content_pack::{lowered_rules, PreparedContentPack};
 use ambition_platformer2d_ldtk::{LdtkProject, LdtkVocabulary};
+use ambition_platformer2d_world::object_templates::{ObjectTemplates, OBJECT_TEMPLATES_SCHEMA};
 use ambition_platformer2d_world::world_manifest::{AuthoredWorldManifest, WORLD_MANIFEST_SCHEMA};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -17,10 +18,11 @@ pub fn describe(pack: &PreparedContentPack) -> Value {
         }
     };
     if let Some(worlds) = lowered_rules::<AuthoredWorldManifest>(pack, WORLD_MANIFEST_SCHEMA) {
+        let objects = lowered_rules::<ObjectTemplates>(pack, OBJECT_TEMPLATES_SCHEMA).cloned().unwrap_or_default();
         for world in &worlds.worlds {
             let path = pack.root.join("worlds").join(&world.file);
             let result = LdtkProject::load_from_path(&path).and_then(|project|
-                project.to_room_set_with_entry(&worlds.entry_room, &LdtkVocabulary::engine())
+                project.with_objects(&objects).to_room_set_with_entry(&worlds.entry_room, &LdtkVocabulary::engine())
                     .map_err(|errors| errors.join("\n")));
             match result {
                 Ok(set) => {

@@ -387,10 +387,15 @@ fn pass_lights_over_the_doors(
 }
 
 pub(super) fn install(app: &mut App) {
-    app.add_systems(
-        Update,
-        (show_lift_doors, hum_the_motor, mark_the_sought_door, light_call_buttons, pass_lights_over_the_doors),
-    );
+    let in_the_hotel = super::in_a_room(|room| {
+        room.id == authored::LIFT || landing_floor(&room.id, authored::LIFT_LANDING).is_some()
+    });
+    bevy_system_sleep::sleep_until(app, &[], in_the_hotel, |app| {
+        app.add_systems(
+            Update,
+            (show_lift_doors, hum_the_motor, mark_the_sought_door, light_call_buttons, pass_lights_over_the_doors),
+        );
+    });
 }
 
 #[cfg(test)]

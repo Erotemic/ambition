@@ -138,13 +138,16 @@ pub(super) fn install(app: &mut App) {
     install_planar_material::<TrailMaterial>(app);
     #[cfg(feature = "card_view")]
     ambition_render::rendering::card_view::install_card_mesh_material::<TrailMaterial>(app);
-    app.add_systems(
-        Update,
-        (ask_for_hands, leave_trails, draw_trails)
-            .chain()
-            .in_set(ActorOverlaySet)
-            .in_set(BodyOwnedDrawableSync),
-    );
+    let in_use = bevy_system_sleep::any::<Or<(With<HandTrail>, With<TrailState>)>>();
+    bevy_system_sleep::sleep_until(app, &[], in_use, |app| {
+        app.add_systems(
+            Update,
+            (ask_for_hands, leave_trails, draw_trails)
+                .chain()
+                .in_set(ActorOverlaySet)
+                .in_set(BodyOwnedDrawableSync),
+        );
+    });
 }
 
 /// Ask each body with a trail for its hand parts; forget the ask when the

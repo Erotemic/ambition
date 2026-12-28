@@ -67,10 +67,13 @@ pub(super) fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_none() {
         return;
     }
-    app.add_systems(
-        Update,
-        (attend_fields, draw_fields).chain().in_set(ActorOverlaySet).in_set(BodyOwnedDrawableSync),
-    );
+    app.add_systems(Update, attend_fields.in_set(ActorOverlaySet).in_set(BodyOwnedDrawableSync));
+    bevy_system_sleep::sleep_until(app, &[], bevy_system_sleep::any::<With<PowerField>>(), |app| {
+        app.add_systems(
+            Update,
+            draw_fields.after(attend_fields).in_set(ActorOverlaySet).in_set(BodyOwnedDrawableSync),
+        );
+    });
 }
 
 /// Where a strike sends the field: along the facing, and up.

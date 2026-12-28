@@ -980,20 +980,14 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 launch_trail::emit_launch_trails.run_if(launch_trail::a_body_is_launched),
                 locomotion_dust::emit_locomotion_dust,
                 (engines::run_the_engines, engines::light_the_line).run_if(engines::engines_are_authored),
-                (
-                    dash_afterimage::fade_dash_afterimages,
-                    dash_afterimage::leave_dash_afterimages.after(actors::rigged::RiggedDriveSet),
-                ).chain(),
+                dash_afterimage::leave_dash_afterimages.after(actors::rigged::RiggedDriveSet),
                 knockout::emit_knockout_beat
                     .run_if(ambition_platformer2d_core::a_message_waits::<ambition_vfx::vfx::KnockoutBeatRequested>),
-                (
-                    // Before the drive, which samples no picture for a body
-                    // that is out of the world: this reads its last one.
-                    star_fall::start_star_falls
-                        .before(actors::rigged::RiggedDriveSet)
-                        .run_if(ambition_platformer2d_core::a_message_waits::<ambition_vfx::vfx::KnockoutBeatRequested>),
-                    star_fall::fall_away,
-                ).chain(),
+                // Before the drive, which samples no picture for a body
+                // that is out of the world: this reads its last one.
+                star_fall::start_star_falls
+                    .before(actors::rigged::RiggedDriveSet)
+                    .run_if(ambition_platformer2d_core::a_message_waits::<ambition_vfx::vfx::KnockoutBeatRequested>),
                 body_cues::emit_smash_charge_cues,
                 body_cues::emit_parry_cues,
                 // Stars only over a shattered guard.
@@ -1005,6 +999,29 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 )
                 .run_if(session_presentation_is_ready),
         );
+        // What the systems above left behind, until it is gone.
+        bevy_system_sleep::sleep_until(app, &[], bevy_system_sleep::any::<bevy::prelude::With<dash_afterimage::DashAfterimage>>(), |app| {
+            app.add_systems(
+                Update,
+                dash_afterimage::fade_dash_afterimages
+                    .before(dash_afterimage::leave_dash_afterimages)
+                    .in_set(
+                        ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync,
+                    )
+                    .run_if(session_presentation_is_ready),
+            );
+        });
+        bevy_system_sleep::sleep_until(app, &[], bevy_system_sleep::any::<bevy::prelude::With<star_fall::StarFall>>(), |app| {
+            app.add_systems(
+                Update,
+                star_fall::fall_away
+                    .after(star_fall::start_star_falls)
+                    .in_set(
+                        ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync,
+                    )
+                    .run_if(session_presentation_is_ready),
+            );
+        });
 
         // A live room's static visuals and parallax are not respawned here:
         // `present_live_room_visuals` and `present_live_room_parallax`

@@ -17,6 +17,7 @@
 | [`fx`](src/fx.rs) | Procedural visual effects for the sandbox. |
 | [`gameplay_surround`](src/gameplay_surround.rs) | Fills the display area that the gameplay camera does not cover. |
 | [`gate_portal_fx`](src/gate_portal_fx.rs) | The wormhole of a gate, at Ultra. |
+| [`gizmos_on_demand`](src/gizmos_on_demand.rs) | Bevy's gizmos, asleep while nothing draws with them. |
 | [`held_frame`](src/held_frame.rs) | Hold the last picture of a view while the world under it changes. |
 | [`hud`](src/hud.rs) | Always-on player HUD: health, mana, and money meters (visible build). |
 | [`late_mesh_specialization`](src/late_mesh_specialization.rs) | Request specialization when the GPU receives a delayed mesh. |
@@ -35,7 +36,7 @@
 | [`ui_surface`](src/ui_surface.rs) | Participant-owned UI regions resolved from the live view layout. |
 | [`void_field`](src/void_field.rs) | The field of the void: the picture loses its colour, and a part of its light, near each void thing. |
 
-_28 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_29 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

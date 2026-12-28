@@ -64,8 +64,11 @@ impl TrainsSeen {
     /// Bring each live car that is off its timetable back to it, at its line's
     /// first station.
     pub fn rejoin(&self, cars: &mut [MovingPlatformState], seconds: f64) {
-        for car in cars.iter_mut().filter(|car| self.has(car)) {
-            car.rejoin_timetable(seconds);
+        for car in cars.iter_mut() {
+            // The place on its own path, before the name.
+            if car.path_phase().is_some_and(|phase| car.stands_at_the_start_in(phase)) && self.has(car) {
+                car.rejoin_timetable(seconds);
+            }
         }
     }
 
@@ -91,7 +94,9 @@ impl TrainsSeen {
             now.entry(&car.name).and_modify(|held| if phase.0 < held.0 { *held = phase }).or_insert(phase);
         }
         for (name, phase) in now {
-            self.0.insert(name.to_owned(), (phase, seconds));
+            if let Some(place) = self.0.get_mut(name) {
+                *place = (phase, seconds);
+            }
         }
     }
 }

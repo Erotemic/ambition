@@ -19,6 +19,9 @@ function states the precedence: what the press reaches, then a rider's door befo
 dismount, and boarding before a door for a body on foot. Priority never comes from plugin
 order, display text or an enum ordinal.
 
+- The voice of a platform (`voice_of` on an `NpcSpawn`) is offered only while the
+  platform stands in its other form (`MovingPlatformState::has_stood_up`). Its body is
+  not drawn: the platform is what the player sees.
 - A talker is offered only when `conversation_entry` answers that the pair has a
   conversation a seat can open. The opening uses the same decision.
 - `ambition_sim_view` only names the selection for the prompt. A composition with no prompt

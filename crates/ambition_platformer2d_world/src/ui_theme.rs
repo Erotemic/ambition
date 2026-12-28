@@ -18,6 +18,11 @@ pub const UI_THEME_SCHEMA: &str = "ui_theme";
 /// sRGB and alpha, each from 0 to 1.
 pub type Ink = [f32; 4];
 
+/// A field that the file states, as itself and not in a `Some`.
+fn stated<'de, D: Deserializer<'de>, T: Deserialize<'de>>(field: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(field).map(Some)
+}
+
 /// A colour as an author writes it: `"#rrggbb"` or `"#rrggbbaa"`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hex(Ink);
@@ -55,7 +60,7 @@ macro_rules! ui_roles {
 
         #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
         #[serde(default, deny_unknown_fields)]
-        struct AuthoredColors { $($role: Option<Hex>,)* }
+        struct AuthoredColors { $(#[serde(deserialize_with = "stated")] $role: Option<Hex>,)* }
 
         impl AuthoredColors {
             fn over(&self, base: UiColors) -> UiColors {
@@ -204,6 +209,7 @@ fn contrast(a: Ink, b: Ink) -> f32 {
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct AuthoredUiTheme {
+    #[serde(deserialize_with = "stated")]
     like: Option<String>,
     colors: AuthoredColors,
 }

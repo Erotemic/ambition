@@ -784,6 +784,23 @@ pub struct GameplayPresentationProfile {
     pub controls: ControlPlacementPolicy,
 }
 
+/// The colour of the side of a portal's line that is away from the room.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+pub enum PortalLineLook {
+    /// The line has one colour. Its partner's is seen through the portal.
+    #[default]
+    Own,
+    /// The colour of the partner portal: for a game with no windows, or one
+    /// that wants each line to say where it leads.
+    Partners,
+}
+
+impl From<Option<PortalLineLook>> for PortalLineLook {
+    fn from(stated: Option<PortalLineLook>) -> Self {
+        stated.unwrap_or_default()
+    }
+}
+
 impl GameplayPresentationProfile {
     pub fn full_bleed() -> Self {
         Self::default()

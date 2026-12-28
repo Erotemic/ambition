@@ -11,6 +11,7 @@
 
 use ambition_platformer2d_shared_tangle::camera_ease::{CameraEaseTuning, CameraShakeTuning, FinishZoomTuning};
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+pub use ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook;
 use bevy_ecs::prelude::*;
 use serde::{Deserialize, Deserializer};
 
@@ -36,6 +37,15 @@ pub struct GameLook {
     /// The shadow on the ground under a body.
     #[serde(deserialize_with = "stated")]
     pub ground_shadows: Option<GroundShadowLook>,
+    /// The names over people and doors.
+    #[serde(deserialize_with = "stated")]
+    pub nameplates: Option<NameplateLook>,
+    /// How the words in the world make room for each other.
+    #[serde(deserialize_with = "stated")]
+    pub labels: Option<LabelLook>,
+    /// The line of light of a portal.
+    #[serde(deserialize_with = "stated")]
+    pub portal_line: Option<PortalLineLook>,
 }
 
 /// How the camera of one game moves.
@@ -89,6 +99,102 @@ pub enum GroundShadowLook {
     OfTheTheme,
 }
 
+/// Whether a kind of words is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub enum Words {
+    #[default]
+    Shown,
+    Hidden,
+}
+
+/// The names over people and doors: the nearest ones to the middle of the
+/// view. A room can state other counts (`RoomNameplatePolicy`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct NameplateLook {
+    pub names: Words,
+    /// How many of the nearest names are drawn at full strength.
+    pub full_opacity_count: usize,
+    /// The rank at which a name is gone. Names between the two fade.
+    pub fade_out_count: usize,
+    /// No name farther than this from the middle of the view, in world
+    /// pixels. Absent: no limit.
+    pub max_distance_px: Option<f32>,
+    /// The gap between the top of a body and its name.
+    pub vertical_gap_px: f32,
+    pub font_size: f32,
+    /// The layer that names are drawn on.
+    pub z: f32,
+    /// sRGB and alpha, each from 0 to 1.
+    pub text_color: [f32; 4],
+    pub outline_color: [f32; 4],
+    pub outline_offset_px: f32,
+}
+
+impl Default for NameplateLook {
+    fn default() -> Self {
+        Self {
+            names: Words::Shown,
+            full_opacity_count: 5,
+            fade_out_count: 7,
+            max_distance_px: None,
+            vertical_gap_px: 10.0,
+            font_size: 10.0,
+            z: ambition_platformer2d_core::config::WORLD_Z_PLAYER + 18.0,
+            text_color: [0.94, 0.98, 1.0, 1.0],
+            outline_color: [0.0, 0.0, 0.0, 0.72],
+            outline_offset_px: 0.9,
+        }
+    }
+}
+
+/// How the words in the world make room for each other.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LabelLook {
+    pub spacing: LabelSpacing,
+    /// The empty space between two labels, in world pixels.
+    pub padding_px: f32,
+    /// How far a label can move up or down from its place. With no space in
+    /// this range it is not drawn.
+    pub max_displacement_px: f32,
+    /// How strong a label is over a body that a person drives.
+    pub occluded_opacity: f32,
+    /// Seconds for a change of strength to be about two thirds done. Zero is
+    /// at once.
+    pub opacity_ease_secs: f32,
+    /// The part of a driven body that a label covers before it fades.
+    pub min_body_coverage: f32,
+    /// The width of a character and the height of a line, as parts of the font
+    /// size, until the text is measured.
+    pub fallback_advance_ratio: f32,
+    pub fallback_line_ratio: f32,
+}
+
+/// Whether labels move apart.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub enum LabelSpacing {
+    #[default]
+    Apart,
+    /// Each label stays at its own place and strength.
+    AsAuthored,
+}
+
+impl Default for LabelLook {
+    fn default() -> Self {
+        Self {
+            spacing: LabelSpacing::Apart,
+            padding_px: 3.0,
+            max_displacement_px: 96.0,
+            occluded_opacity: 0.3,
+            opacity_ease_secs: 0.09,
+            min_body_coverage: 0.05,
+            fallback_advance_ratio: 0.5,
+            fallback_line_ratio: 1.25,
+        }
+    }
+}
+
 /// Each value that cannot be drawn, named by its field.
 pub fn game_look_problems(look: &GameLook) -> Vec<String> {
     let mut amounts: Vec<(&str, f32)> = Vec::new();
@@ -125,6 +231,29 @@ pub fn game_look_problems(look: &GameLook) -> Vec<String> {
         }
         None => {}
     }
+    if let Some(names) = &look.nameplates {
+        amounts.extend([
+            ("nameplates.vertical_gap_px", names.vertical_gap_px),
+            ("nameplates.font_size", names.font_size),
+            ("nameplates.outline_offset_px", names.outline_offset_px),
+        ]);
+        amounts.extend(names.max_distance_px.map(|far| ("nameplates.max_distance_px", far)));
+        parts.extend(names.text_color.map(|part| ("nameplates.text_color", part)));
+        parts.extend(names.outline_color.map(|part| ("nameplates.outline_color", part)));
+    }
+    if let Some(labels) = &look.labels {
+        amounts.extend([
+            ("labels.padding_px", labels.padding_px),
+            ("labels.max_displacement_px", labels.max_displacement_px),
+            ("labels.opacity_ease_secs", labels.opacity_ease_secs),
+            ("labels.fallback_advance_ratio", labels.fallback_advance_ratio),
+            ("labels.fallback_line_ratio", labels.fallback_line_ratio),
+        ]);
+        parts.extend([
+            ("labels.occluded_opacity", labels.occluded_opacity),
+            ("labels.min_body_coverage", labels.min_body_coverage),
+        ]);
+    }
     let mut problems: Vec<String> = amounts
         .into_iter()
         .filter(|(_, value)| !(value.is_finite() && *value >= 0.0))
@@ -151,12 +280,18 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
         camera: CameraLook { ease, shake, finish_zoom },
         transition,
         ground_shadows,
+        nameplates,
+        labels,
+        portal_line,
     } = look.cloned().unwrap_or_default();
     state(world, scope, ease);
     state(world, scope, shake);
     state(world, scope, finish_zoom);
     state(world, scope, transition);
     state(world, scope, ground_shadows);
+    state(world, scope, nameplates);
+    state(world, scope, labels);
+    state(world, scope, portal_line);
 }
 
 /// One part of the look, for the room that a system draws.
@@ -196,16 +331,17 @@ mod tests {
     #[test]
     fn a_file_states_one_number_and_the_rest_is_the_engines() {
         let look: GameLook = ron::from_str(
-            "(camera: (shake: (max_amplitude_px: 3.0)), transition: Wipe(color: (1.0, 1.0, 1.0), from: Left, seconds: 0.3))",
+            r#"(camera: (shake: (max_amplitude_px: 3.0)), transition: Wipe(color: (1.0, 1.0, 1.0), from: Left, seconds: 0.3), labels: (padding_px: 9.0))"#,
         )
         .expect("the file parses");
         assert!(game_look_problems(&look).is_empty());
         assert_eq!(look.camera.shake, Some(CameraShakeTuning { max_amplitude_px: 3.0, ..Default::default() }));
-        assert_eq!((look.camera.ease, look.ground_shadows), (None, None));
+        assert_eq!((look.camera.ease, look.nameplates.clone()), (None, None));
+        assert_eq!(look.labels, Some(LabelLook { padding_px: 9.0, ..Default::default() }));
 
         assert!(ron::from_str::<GameLook>("(camera: (shake: (amplitude: 3.0)))").is_err(), "a wrong name is refused");
-        let bad: GameLook = ron::from_str("(camera: (shake: (max_amplitude_px: -1.0)), transition: Cut(color: (2.0, 0.0, 0.0)))").unwrap();
+        let bad: GameLook = ron::from_str("(camera: (shake: (max_amplitude_px: -1.0)), nameplates: (text_color: (2.0, 0.0, 0.0, 1.0)))").unwrap();
         let problems = game_look_problems(&bad).join("\n");
-        assert!(problems.contains("`camera.shake.max_amplitude_px` is -1") && problems.contains("`transition.color` is 2"), "{problems}");
+        assert!(problems.contains("`camera.shake.max_amplitude_px` is -1") && problems.contains("`nameplates.text_color` is 2"), "{problems}");
     }
 }

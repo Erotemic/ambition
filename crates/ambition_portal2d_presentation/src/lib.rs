@@ -56,7 +56,7 @@ pub fn portals_are_simulated(app: &App) -> bool {
 pub use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomRules;
 pub use effects::{PortalEffectSelection, PortalVisualEffect};
 pub use glow::{
-    dress_held_light_lines, opening_length, sync_portal_glows, sync_portal_light_lines, HeldLightLineOf, PortalGlow, PortalGlowMaterial, PortalGlowStyle, PortalLightLine, APPEAR_S, DISSOLVE_S, ROOM_SETTLE_S,
+    dress_held_light_lines, opening_length, sync_portal_glows, sync_portal_light_lines, HeldLightLineOf, PortalGlow, PortalGlowMaterial, PortalLightLine, APPEAR_S, DISSOLVE_S, ROOM_SETTLE_S,
 };
 pub use limb_seams::{
     eased_between, lay_light_lines_on_limb_seams, laid_on, LightLineOnLimb, LimbSeam, LimbSeams, LAY_REACH, LAY_S, LIMB_LINE_MARGIN,

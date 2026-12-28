@@ -1092,6 +1092,32 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    /// A game states its look for its own rooms, and a saved file changes it
+    /// there only: the rooms of the host keep the engine's look.
+    #[test]
+    fn a_games_look_is_its_own_rooms_and_follows_the_saved_file() {
+        use crate::platformer::camera_ease::CameraShakeTuning;
+        use crate::world::game_look::{look_of_mode, TransitionLook};
+        use crate::world::scoped_rules::{DeclaredRules, RulesScope};
+
+        let (pack, root) = pack_with("game_look", "data/game_look.ron", "game_look",
+            "(camera: (shake: (max_amplitude_px: 3.0)), transition: Cut(color: (1.0, 1.0, 1.0)))");
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        pack.state_game_look(&mut app, RulesScope::Mode("guest"));
+        let looks = |app: &App| {
+            [Some("guest"), None].map(|mode| {
+                let shake = look_of_mode(app.world().get_resource::<DeclaredRules<CameraShakeTuning>>(), mode);
+                (shake.max_amplitude_px, look_of_mode(app.world().get_resource::<DeclaredRules<TransitionLook>>(), mode))
+            })
+        };
+        let engine = (CameraShakeTuning::default().max_amplitude_px, TransitionLook::default());
+        assert_eq!(looks(&app), [(3.0, TransitionLook::Cut { color: [1.0; 3] }), engine]);
+
+        save_and_look(&mut app, &root.join("data/game_look.ron"), "(camera: (shake: (max_amplitude_px: 5.0)))");
+        assert_eq!(looks(&app), [(5.0, TransitionLook::default()), engine], "an absent field is the engine's again");
+    }
+
     /// The ladder restater a demo gives states the scope's ladder again: the
     /// next session's fighters in that mode play the saved rows.
     #[test]

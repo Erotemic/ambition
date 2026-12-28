@@ -115,7 +115,7 @@ use ambition_platformer2d::app::prelude::*;
 
 fn main() {
     PlatformerApp::windowed("My Game")
-        .mount(ambition_standard_game::StandardGame) // keys, pad, settings pages
+        .mount(ambition_standard_game::StandardGame) // keys, pad, sounds, a tune, settings pages
         .mount(MyModule::default())
         .run();
 }
@@ -136,7 +136,7 @@ fn define(&self, module: &mut ModuleDraft) {
         .launcher_route("my_game/menu")
         .gameplay_route("my_game/play")
         .characters(MY_ROSTER_RON)   // or `.no_characters()`
-        .no_audio()                  // or register a real audio fragment
+        .no_audio()                  // or state sounds(..) and music(..)
         .playable("My Game", "…", "my_hero", "my_room", vec![my_room()]);
 }
 ```
@@ -202,7 +202,7 @@ minimizing a game's closure. Useful features include:
 | `input` | the standard host input path |
 | `basic_shell_presentation` | the minimal shell's own frames |
 | `desktop_platform` / `web_platform` / `android_platform` | target selection |
-| `audio` | sound (you still declare `no_audio()` if you author none) |
+| `audio` | sound. `StandardGame` selects it. Without `StandardGame`, a game with no sound says `no_audio()` |
 | `dialogue` | conversations with bodies and the dialogue box (`ambition_conversation`, `ambition_dialog`); without it Interact still works switches |
 
 `ambition_platformer2d::app::prelude` re-exports `PlatformerApp`, `GameModule`,

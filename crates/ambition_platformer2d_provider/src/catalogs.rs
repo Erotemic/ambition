@@ -74,7 +74,8 @@ impl AuthoredCatalogFragments {
                 ambition_load::LoadFailure::new(
                     "Provider audio intent is unavailable",
                     format!(
-                        "provider '{}' registered no explicit audio fragment",
+                        "provider '{}' states no audio: mount `ambition_standard_game::StandardGame`, \
+                         state `sounds(..)` or `music(..)`, or say `no_audio()`",
                         self.audio_provider
                     ),
                 )

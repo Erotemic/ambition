@@ -36,7 +36,7 @@ composition may hold several, keyed by id.
 | `gameplay_route(route)` | yes, per experience |
 | `launcher_route(route)` | yes, on the FIRST experience (the host's home) |
 | `characters(ron)` / `no_characters()` | yes if the composition prepares art |
-| `no_audio()` | in practice yes, unless you register a real audio fragment |
+| `no_audio()` | yes, unless `StandardGame` is mounted, or the game states `sounds(..)`, `music(..)` or a pack with audio |
 | `playable(label, description, starting_character, starting_room, rooms)` | this is what registers the gameplay route |
 | `room(metadata)` | optional — picks block/biome art at `Startup` |
 | `capability(plugin)` | optional — a Bevy plugin the engine installs in its own order |

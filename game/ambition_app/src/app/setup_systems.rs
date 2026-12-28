@@ -25,34 +25,6 @@ pub(crate) struct PresentationCatalogs<'w> {
         Res<'w, ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog>,
 }
 
-
-
-/// No music: the index a host has when no linked provider has music.
-pub(crate) fn no_music() -> ambition_platformer2d::content::MusicRegistry {
-    ambition_platformer2d::content::MusicRegistry { default_track: String::new(), tracks: Vec::new() }
-}
-
-/// The host's music index: the tracks of every linked provider.
-///
-/// Music is generated content. When Ambition's pack has no music registry
-/// (the music is not rendered yet), the default track comes from the first
-/// provider that has music. When no provider has music, the index is empty
-/// and the host plays no music. The content library tells the operator one
-/// time that the music is missing.
-fn host_music_registry(
-    audio_catalog: &ambition_platformer2d::audio::catalog::AudioCatalogRegistry,
-) -> ambition_platformer2d::content::MusicRegistry {
-    let default_provider = std::iter::once(ambition_content::AMBITION_CONTENT_PROVIDER)
-        .chain(audio_catalog.providers())
-        .find(|provider| audio_catalog.music_for(provider).is_some());
-    match default_provider {
-        Some(provider) => audio_catalog
-            .combined_music_registry(provider)
-            .unwrap_or_else(|error| panic!("host audio composition failed: {error}")),
-        None => no_music(),
-    }
-}
-
 /// HOST-mode presentation startup: cameras, `GameAssets`, and the audio library.
 /// No world visuals, no HUD, no player — those are SESSION-owned and spawn per activation
 /// (`shell_host::ambition_activate_session_visuals`). The launcher/title route
@@ -73,14 +45,11 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
     quality: Option<Res<ambition_platformer2d::render::quality::ResolvedVisualQuality>>,
     world_manifest: Option<Res<ambition_platformer2d::world::world_manifest::WorldManifest>>,
 ) {
-    // The host-resident music library must resolve EVERY linked provider's
-    // authored tracks — not just Ambition's — so a Sanic or Mary-O session's
-    // music plays through the same director in this shared host. Each track
-    // keeps its own `asset_path`, so the sandbox-catalog path resolver in
-    // `install_audio_library` still blesses Ambition's paths and falls back to
-    // the provider-authored path for the others. A duplicate track id across
-    // providers is a deterministic composition failure here.
-    let music_registry = host_music_registry(&audio_catalog);
+    // The tracks of every linked provider: the asset catalog names their files.
+    // `Platformer2dAudioPlugin` makes the music library from the same list.
+    let music_registry = audio_catalog
+        .host_music_registry(ambition_content::AMBITION_CONTENT_PROVIDER)
+        .unwrap_or_else(|error| panic!("host audio composition failed: {error}"));
 
     // As the multi-game host, the sandbox asset catalog built at startup
     // (`init_sandbox_resources`) predates the Sanic/Mary-O provider
@@ -124,12 +93,6 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
         &Default::default(),
     );
     scene_setup::host_presentation_scaffold(&mut commands);
-    #[cfg(feature = "audio")]
-    scene_setup::install_audio_library(
-        &mut commands,
-        asset_catalog,
-        &music_registry,
-    );
     commands.insert_resource(game_assets);
     // Publish the merged superset catalog so gameplay-time sprite/asset lookups
     // (any provider's actors) resolve against provider rows too.

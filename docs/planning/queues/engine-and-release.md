@@ -80,7 +80,7 @@ story that we can trust.
    routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.
 11. **[The architecture review](../engine/architecture-review-2026-12-27.md#the-order), lanes A, C and D.** (Jon, 2026-12-27.) Each item has a plan with its
    steps, so follow the plan. Take these first, in order:
-   1. [The public entry point](../engine/public-entry-point.md#steps), steps 2 and 4 (sound with a simple tune, doors). Step 1, the keys and Exit, is built. Step 3 (save) is on hold.
+   1. [The public entry point](../engine/public-entry-point.md#steps), step 4 (the description, doors). Steps 1 and 2, the keys, Exit and sound, are built. Step 3 (save) is on hold.
 
    Then C2, [object templates](../engine/object-templates.md) (placed groups are built; next a script on one) and the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
    Do not advertise any of it: Jon decides when it is usable.

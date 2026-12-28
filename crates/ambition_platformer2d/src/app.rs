@@ -246,6 +246,7 @@ enum Controls {
 pub struct GameDefaults {
     #[cfg(feature = "input")]
     controls: Option<ambition_input::BindingDefaults>,
+    audio: crate::audio::catalog::AudioDefaults,
     windowed: Vec<CapabilityInstaller>,
 }
 
@@ -253,6 +254,18 @@ impl GameDefaults {
     #[cfg(feature = "input")]
     pub fn controls(mut self, controls: ambition_input::BindingDefaults) -> Self {
         self.controls = Some(controls);
+        self
+    }
+
+    /// Cues for each one that the game neither states nor keeps silent.
+    pub fn sounds(mut self, sounds: crate::audio::spec::SfxRegistry) -> Self {
+        self.audio.sfx = Some(sounds);
+        self
+    }
+
+    /// Music for a game that states none.
+    pub fn music(mut self, music: crate::audio::spec::MusicRegistry) -> Self {
+        self.audio.music = Some(music);
         self
     }
 
@@ -336,6 +349,8 @@ struct ExperienceDraft {
     characters: Option<CharacterContent>,
     definition: Option<ExperienceDefinition>,
     declared_silence: bool,
+    sounds: Option<crate::audio::spec::SfxRegistry>,
+    music: Option<crate::audio::spec::MusicRegistry>,
 }
 
 /// What a module says about its cast.
@@ -423,6 +438,8 @@ impl ModuleDraft {
             characters: None,
             definition: None,
             declared_silence: false,
+            sounds: None,
+            music: None,
         });
         self.current = Some(self.experiences.len() - 1);
         self
@@ -476,6 +493,18 @@ impl ModuleDraft {
     /// simply no word for it on the public surface.
     pub fn no_audio(&mut self) -> &mut Self {
         self.on_current("audio", |e| e.declared_silence = true)
+    }
+
+    /// State the sound of each cue. A content pack of this module that states
+    /// an `sfx_registry` needs no call.
+    pub fn sounds(&mut self, sounds: crate::audio::spec::SfxRegistry) -> &mut Self {
+        self.on_current("sounds", move |e| e.sounds = Some(sounds))
+    }
+
+    /// State the music. A content pack of this module that states a
+    /// `music_registry` needs no call.
+    pub fn music(&mut self, music: crate::audio::spec::MusicRegistry) -> &mut Self {
+        self.on_current("music", move |e| e.music = Some(music))
     }
 
     /// Declare the playable content of this experience.
@@ -1096,7 +1125,14 @@ impl PlatformerApp {
             }
         }
 
-        // ── The cast and the silence, per experience, through the seams a
+        // Before any provider registers its audio, so each is completed as it
+        // comes, also one that a capability registers.
+        let has_default_audio = defaults.audio != Default::default();
+        app.world_mut()
+            .get_resource_or_init::<crate::audio::catalog::AudioCatalogRegistry>()
+            .set_defaults(defaults.audio);
+
+        // ── The cast and the audio, per experience, through the seams a
         // provider plugin would have used.
         //
         // Both fragments were BUILT in the declaration pass; what is left here is
@@ -1224,6 +1260,31 @@ impl PlatformerApp {
             app,
             DeclaredCapabilities(std::sync::Mutex::new(capabilities)),
         );
+
+        // An experience for which nobody registered audio yet: a pack of its
+        // module states it, or the defaults do.
+        for experience in &draft.experiences {
+            use crate::audio::catalog::{AudioCatalogAppExt as _, AudioCatalogFragment, AudioCatalogRegistry};
+            if app.world().resource::<AudioCatalogRegistry>().has_provider(&experience.id) {
+                continue;
+            }
+            #[cfg(feature = "content_pack")]
+            if let Some(audio) = draft
+                .content_packs
+                .iter()
+                .filter(|(owner, _)| *owner == experience.owner)
+                .map(|(_, pack)| pack.audio(&experience.id))
+                .find(|audio| audio.music().is_some() || audio.sfx().is_some())
+            {
+                audio.register(app);
+                continue;
+            }
+            if has_default_audio {
+                app.register_audio_catalog_fragment(
+                    AudioCatalogFragment::new(experience.id.clone(), None, None).expect("an experience has an id"),
+                );
+            }
+        }
         // This composition installs the rollback backend and the shell, so
         // it states the frame on which the timeline starts.
         #[cfg(feature = "rollback")]
@@ -1397,6 +1458,16 @@ impl PlatformerApp {
                 if !app.is_plugin_added::<crate::render::rendering::debug_viz::DebugVizPlugin>() {
                     app.add_plugins(crate::render::rendering::debug_viz::DebugVizPlugin::default());
                 }
+                #[cfg(feature = "audio")]
+                {
+                    // Only a real window opens the sound device of the computer.
+                    if !matches!(face, Face::Windowed { display: Display::Window, .. }) {
+                        app.insert_resource(crate::audio::AudioOutputMode::Recording);
+                    }
+                    app.add_plugins(crate::platformer_audio::Platformer2dAudioPlugin::for_provider(
+                        draft.experiences[0].id.clone(),
+                    ));
+                }
                 for install in defaults.windowed {
                     install(app);
                 }
@@ -1567,14 +1638,23 @@ fn prepare_declared_cast(
         }
     });
 
-    let audio = experience.declared_silence.then(|| {
-        crate::audio::catalog::AudioCatalogFragment::new(experience.id.clone(), None, None)
-    });
+    use crate::audio::catalog::AudioCatalogFragment;
+    let states_audio = experience.sounds.is_some() || experience.music.is_some();
+    if experience.declared_silence && states_audio {
+        problems.push(format!("`{}` says `no_audio()` and also states sounds or music", experience.id));
+    }
+    let audio = if experience.declared_silence {
+        Some(AudioCatalogFragment::silent(experience.id.clone()))
+    } else {
+        states_audio.then(|| {
+            AudioCatalogFragment::new(experience.id.clone(), experience.music.clone(), experience.sounds.clone())
+        })
+    };
     let audio = match audio {
         Some(Ok(fragment)) => Some(fragment),
         Some(Err(error)) => {
             problems.push(format!(
-                "`{}` declared silence and the empty audio fragment was rejected: {error}",
+                "the audio that `{}` states was refused: {error}",
                 experience.id
             ));
             None

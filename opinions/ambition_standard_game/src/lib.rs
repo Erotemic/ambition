@@ -9,6 +9,8 @@
 
 use ambition_menu_opinions::{RebindPausePage, VideoMenuOption, VideoPausePage};
 use ambition_platformer2d::app::{GameDefaults, GameModule, ModuleDraft, ModuleManifest, PlatformerApp};
+use ambition_platformer2d::audio::spec::{MusicRegistry, MusicTrack, SfxRegistry};
+use bevy::prelude::{App, Plugin};
 
 /// The defaults, as a module with no experience of its own. The order of the
 /// mounts does not matter.
@@ -27,10 +29,41 @@ impl GameModule for StandardGame {
         ];
         let defaults = GameDefaults::default()
             .controls(ambition_input_opinions::defaults())
-            .windowed_plugins((VideoPausePage(options), RebindPausePage));
+            .sounds(sounds())
+            .music(music())
+            .windowed_plugins((VideoPausePage(options), RebindPausePage, StandardTunePlugin));
         #[cfg(not(target_arch = "wasm32"))]
         let defaults = defaults.windowed_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
         module.defaults(defaults);
+    }
+}
+
+/// The standard sounds, as text: `sounds.ron`.
+pub fn sounds() -> SfxRegistry {
+    ron::from_str(include_str!("sounds.ron")).expect("the standard sounds are a sound registry")
+}
+
+/// The one standard track: `standard.tune.ron`, notes that the engine plays.
+pub fn music() -> MusicRegistry {
+    let id = "standard.tune".to_string();
+    MusicRegistry {
+        default_track: id.clone(),
+        tracks: vec![MusicTrack {
+            id,
+            display_name: "Standard tune".to_string(),
+            asset_path: Some("embedded://ambition_standard_game/standard.tune.ron".to_string()),
+            one_shot: false,
+            score: None,
+        }],
+    }
+}
+
+/// Puts the file of the standard tune in the program.
+struct StandardTunePlugin;
+
+impl Plugin for StandardTunePlugin {
+    fn build(&self, app: &mut App) {
+        bevy::asset::embedded_asset!(app, "standard.tune.ron");
     }
 }
 
@@ -42,4 +75,18 @@ pub fn standard(title: impl Into<String>, game: impl GameModule) -> PlatformerAp
 /// Run [`standard`].
 pub fn run(title: impl Into<String>, game: impl GameModule) {
     standard(title, game).run();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_standard_sounds_and_the_tune_are_playable() {
+        sounds().validate().unwrap();
+        music().validate().unwrap();
+        let tune = ambition_platformer2d::audio::tune::Tune::from_ron(include_str!("standard.tune.ron")).unwrap();
+        let seconds = tune.render(22_050).unwrap().sound.frames.len() as f32 / 22_050.0;
+        assert!((seconds - 32.0 * 60.0 / 84.0).abs() < 0.01, "the loop is {seconds} s");
+    }
 }

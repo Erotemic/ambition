@@ -64,20 +64,7 @@ pub fn audio_source_from_sfx_spec(spec: &SfxSpec, sample_rate: u32) -> KiraAudio
         let progress = (t / duration).clamp(0.0, 1.0);
         let frequency = spec.frequency + (spec.frequency_end - spec.frequency) * progress;
         phase = (phase + TAU * frequency.max(1.0) / sample_rate as f32) % TAU;
-        let tone = match spec.waveform {
-            WaveformSpec::Sine => phase.sin(),
-            WaveformSpec::Square => {
-                if phase.sin() >= 0.0 {
-                    1.0
-                } else {
-                    -1.0
-                }
-            }
-            WaveformSpec::Triangle => {
-                2.0 * (2.0 * (phase / TAU - (phase / TAU + 0.5).floor())).abs() - 1.0
-            }
-            WaveformSpec::Saw => 2.0 * (phase / TAU) - 1.0,
-        };
+        let tone = oscillator(spec.waveform, phase);
         noise_state = noise_state
             .wrapping_mul(1_664_525)
             .wrapping_add(1_013_904_223);
@@ -113,6 +100,24 @@ pub fn audio_source_from_sfx_spec(spec: &SfxSpec, sample_rate: u32) -> KiraAudio
             settings: StaticSoundSettings::default(),
             slice: None,
         },
+    }
+}
+
+/// One sample of a waveform at `phase` radians, from -1 to 1.
+pub(crate) fn oscillator(waveform: WaveformSpec, phase: f32) -> f32 {
+    match waveform {
+        WaveformSpec::Sine => phase.sin(),
+        WaveformSpec::Square => {
+            if phase.sin() >= 0.0 {
+                1.0
+            } else {
+                -1.0
+            }
+        }
+        WaveformSpec::Triangle => {
+            2.0 * (2.0 * (phase / TAU - (phase / TAU + 0.5).floor())).abs() - 1.0
+        }
+        WaveformSpec::Saw => 2.0 * (phase / TAU) - 1.0,
     }
 }
 

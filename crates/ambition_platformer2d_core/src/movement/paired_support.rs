@@ -174,9 +174,11 @@ pub(super) fn obstruction(
         }
         Ok(match collider {
             MaterialCollider::Block(block) => match block.kind {
-                BlockKind::OneWay => hit.normal.dot(-down) > 0.5 && cells.in_front_of(cell, 0.0,
-                    hit.world_point.as_dvec2() - block.velocity.as_dvec2() * (hit.world_time - start),
-                    hit.map.direction(hit.normal).as_dvec2())?,
+                BlockKind::OneWay => {
+                    let normal = hit.map.direction(hit.normal);
+                    hit.normal.dot(-down) > 0.5
+                        && cells.in_front_of(cell, 0.0, block.face_at(normal, start), normal.as_dvec2())?
+                }
                 BlockKind::BonkOnly => hit.normal.dot(down) > 0.5,
                 kind => crate::collision_semantics::is_full_collision_surface(kind),
             },

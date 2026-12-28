@@ -257,6 +257,15 @@ impl Block {
         }
     }
 
+    /// A point of the face that looks along `normal`, at `time` of the tick. The
+    /// box is where the block is at the end of the tick.
+    pub(crate) fn face_at(&self, normal: Vec2, time: f64) -> bevy_math::DVec2 {
+        bevy_math::DVec2::new(
+            f64::from(if normal.x > 0.0 { self.aabb.max.x } else { self.aabb.min.x }),
+            f64::from(if normal.y > 0.0 { self.aabb.max.y } else { self.aabb.min.y }),
+        ) - self.velocity.as_dvec2() * (1.0 - time)
+    }
+
     pub fn one_way(name: impl Into<String>, min: Vec2, size: Vec2) -> Self {
         Self {
             id: crate::geo_id::GeoId::anon(),

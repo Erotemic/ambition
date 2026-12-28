@@ -543,11 +543,7 @@ pub(crate) fn material_block_support(
             let normal = if physical.x.abs() > physical.y.abs() {
                 Vec2::X * physical.x.signum()
             } else { Vec2::Y * physical.y.signum() };
-            let point = bevy_math::DVec2::new(
-                f64::from(if normal.x > 0.0 { block.aabb.max.x } else { block.aabb.min.x }),
-                f64::from(if normal.y > 0.0 { block.aabb.max.y } else { block.aabb.min.y }),
-            ) - block.velocity.as_dvec2() * (1.0 - time);
-            if !cells.in_front_of(part, 0.0, point, normal.as_dvec2())? { return Ok(false); }
+            if !cells.in_front_of(part, 0.0, block.face_at(normal, time), normal.as_dvec2())? { return Ok(false); }
         }
         Ok(true)
     })?;

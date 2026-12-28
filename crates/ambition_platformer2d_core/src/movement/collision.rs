@@ -429,9 +429,10 @@ pub(super) fn admit_grounded_path(
         }
         Ok(match collider {
             MaterialCollider::Block(block) => match block.kind {
-                BlockKind::OneWay => hit.normal.dot(-down) > 0.5 && cells.in_front_of(part, 0.0,
-                    hit.world_point.as_dvec2() - block.velocity.as_dvec2() * (hit.world_time - start),
-                    normal.as_dvec2())?,
+                // Its top, and not the contact: where the body is through it
+                // already, the contact is on the body.
+                BlockKind::OneWay => hit.normal.dot(-down) > 0.5
+                    && cells.in_front_of(part, 0.0, block.face_at(normal, start), normal.as_dvec2())?,
                 BlockKind::BonkOnly => hit.normal.dot(down) > 0.5,
                 kind => is_full_collision_surface(kind),
             },

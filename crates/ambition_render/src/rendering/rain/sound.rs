@@ -67,7 +67,7 @@ pub fn hear_the_weather(
     mut sfx: Option<SfxWriter>,
     mut loops: Option<SfxLoopWriter>,
     mut shake: Option<ResMut<CameraShakeState>>,
-    shake_tuning: Option<Res<CameraShakeTuning>>,
+    shake_look: ambition_platformer2d_world::game_look::Look<CameraShakeTuning>,
     mut heard: Local<HeardWeather>,
 ) {
     let owner = context.as_deref().and_then(SfxEmissionContext::owner);
@@ -106,7 +106,7 @@ pub fn hear_the_weather(
         sfx.write(SfxMessage::Play { id, emitter: SfxEmitter::Global });
     }
     if let (Some(shake), true) = (shake.as_mut(), id == ids::AMBIENT_THUNDER_CRACK) {
-        shake.kick_in(Some(room), 6.0 * (1.0 - strike.far), shake_tuning.map(|tuning| *tuning).unwrap_or_default());
+        shake.kick_in(Some(room), 6.0 * (1.0 - strike.far), shake_look.of_room(room));
     }
 }
 

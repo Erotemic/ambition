@@ -6,6 +6,8 @@ use bevy::prelude::*;
 
 #[cfg(feature = "render")]
 use ambition_render::rendering::area_card::{AreaCard, AreaCards};
+#[cfg(feature = "render")]
+use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
 
 /// The cards `pack` states. A pack with no `area_cards` has none.
 #[cfg(feature = "render")]
@@ -40,8 +42,7 @@ pub(crate) fn publish(world: &mut World, pack: &ambition_content_pack::PreparedC
     #[cfg(feature = "render")]
     {
         let cards = cards_of(pack);
-        if world.get_resource::<AreaCards>() != Some(&cards) {
-            world.insert_resource(cards);
-        }
+        // Ambition's own rooms: a hosted game has its own areas, or none.
+        world.get_resource_or_insert_with(DeclaredRules::<AreaCards>::default).restate(RulesScope::UntaggedRooms, Some(cards));
     }
 }

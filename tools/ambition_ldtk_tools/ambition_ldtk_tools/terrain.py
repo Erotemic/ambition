@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
+from ambition_ldtk_tools.ldtk.paint_tags import EDITOR_ONLY, mark_editor_only
+
 #: Quarter cells per cell edge: every slope height is a multiple of a quarter.
 Q = 4
 
@@ -178,7 +180,7 @@ def _layer_def(project: dict, identifier: str, tileset_uid: int, grid: int, doc:
         "renderInWorldView": True, "pxOffsetX": 0, "pxOffsetY": 0,
         "parallaxFactorX": 0, "parallaxFactorY": 0, "parallaxScaling": True,
         "requiredTags": [], "excludedTags": [],
-        "autoTilesKilledByOtherLayerUid": None, "uiFilterTags": [],
+        "autoTilesKilledByOtherLayerUid": None, "uiFilterTags": [EDITOR_ONLY],
         "useAsyncRender": False,
         "intGridValues": [
             {
@@ -204,7 +206,8 @@ def _layer_def(project: dict, identifier: str, tileset_uid: int, grid: int, doc:
 
 def ensure_painted_layers(project: dict, ldtk_path: Path) -> None:
     """Add the palette tileset, the ``Terrain`` and ``Track`` layer defs, and an
-    empty instance of each in every level. Idempotent.
+    empty instance of each in every level. Idempotent. The game does not draw the
+    palette's tiles (tag `editor`).
 
     The PNG is (re)written beside the ``.ldtk`` so the editor finds it.
     """
@@ -230,7 +233,9 @@ def ensure_painted_layers(project: dict, ldtk_path: Path) -> None:
         "ridden, so you can jump up through it.",
     }
     for identifier in (TERRAIN_LAYER, TRACK_LAYER):
-        if any(layer["identifier"] == identifier for layer in layers):
+        existing = next((layer for layer in layers if layer["identifier"] == identifier), None)
+        if existing is not None:
+            mark_editor_only(existing)
             continue
         layer = _layer_def(project, identifier, tileset["uid"], grid, docs[identifier])
         # Draw under the entity layer (LDtk renders the first layer on top):

@@ -100,6 +100,7 @@ def test_the_art_goes_on_its_own_layer_so_collision_stays_visible():
     assert art_layer["autoSourceLayerDefUid"] == collision["uid"], "it reads the collision"
     assert layers.index(art_layer) > layers.index(collision), "and draws behind it"
     assert len(art_layer["autoRuleGroups"][0]["rules"]) == 4
+    assert art_layer["uiFilterTags"] == ["editor"], "the game does not draw it"
 
 
 def test_a_sheet_frame_comes_from_the_sidecar_rects(tmp_path):

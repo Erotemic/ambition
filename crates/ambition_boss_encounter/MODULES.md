@@ -15,7 +15,7 @@
 | [`catalog`](src/catalog.rs) | App-local composition of provider-authored boss data. |
 | [`clusters`](src/clusters.rs) | Authoritative boss ECS components and `BossMut` / `BossRef` views. |
 | [`conditions`](src/conditions.rs) | Authored boss conditions: "did the player beat this one?" |
-| [`conduct`](src/conduct.rs) | Conducted bosses (fast-iteration I7): the adapters of `ambition.boss.conduct`, `ambition.boss.conducted_pose`, `ambition.presentation.drawn_row` and `ambition.feedback.burst`. |
+| [`conduct`](src/conduct.rs) | Conducted bosses (fast-iteration I7): the adapters of `ambition.boss.conduct`, `ambition.boss.conducted_pose` and `ambition.presentation.drawn_row`. |
 | [`curtain`](src/curtain.rs) | The end of a show: what a boss that retreats leaves on its stage. |
 | [`ecs`](src/ecs/mod.rs) | Boss encounter-phase projection, the pattern's situation and fire intent, and body integration systems. |
 | [`encounter_entity`](src/encounter_entity.rs) | The encounter as a first-class, optional entity. |

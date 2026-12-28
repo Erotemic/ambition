@@ -13,6 +13,7 @@
 | [`brain`](src/brain/mod.rs) | Universal brain interface. |
 | [`control`](src/control.rs) | **WHO IS DRIVING, and what they pressed.** The per-seat control vocabulary: seat identity, the tables keyed by it, and the component that says which body a seat drives. |
 | [`equipment`](src/equipment.rs) | Content-free equipment rules. |
+| [`held_items`](src/held_items.rs) | The held items of a process: each game states its rows, and every reader asks one [`HeldItemCatalog`]. |
 | [`load_demand`](src/load_demand.rs) | What characters a composition has asked to have realized. |
 | [`move_damage`](src/move_damage.rs) | The damage a character's moves deal in a damage scale other than its moveset's own. |
 | [`moveset_content_schema`](src/moveset_content_schema.rs) | The `moveset` authored-content schema — fast-iteration I2, step 4. |
@@ -30,7 +31,7 @@
 | [`summon`](src/summon.rs) | Requests and data for constructing a summoned character. |
 | [`technique`](src/technique.rs) | THE AUTHORED SCHEMAS OF ENGINE TECHNIQUES — the params an `on_hit` effect carries, and nothing that executes one. |
 
-_23 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_24 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

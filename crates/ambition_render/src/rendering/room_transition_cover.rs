@@ -2,9 +2,10 @@
 //! off the new one.
 //!
 //! The engine owns the picture and the timing; a game owns the choice. A game
-//! sets [`RoomTransitionStyles`] (its default, and optionally a resolver that
-//! picks a style for one room change, by where it is from and where it goes).
-//! The default is a short fade to black. Built in: [`CoverStroke::Cut`], a
+//! states its style in its `game_look` ([`TransitionLook`]), and in Rust it can
+//! add a [`RoomTransitionStyles`] that picks a style for one room change, by
+//! where it is from and where it goes. The game of the room that is entered
+//! chooses. The default is a short fade to black. Built in: [`CoverStroke::Cut`], a
 //! [`CoverStroke::Fade`] in any colour, and a [`CoverStroke::Wipe`] from any
 //! side.
 //!
@@ -29,6 +30,10 @@ use std::time::Duration;
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::gameplay_presentation::PresentationCover;
+use ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef;
+use ambition_platformer2d_world::game_look::{look_of_mode, Look, TransitionLook, WipeFrom};
+use ambition_platformer2d_world::rooms::RoomSet;
+use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
 
 /// The z of the cover: over the game and its HUD, under a loading screen's
 /// foreground.
@@ -162,42 +167,73 @@ pub struct RoomTransitionStyleQuery<'a> {
     pub target_room: &'a str,
 }
 
-/// Picks the style of one room change, or `None` for the default.
-pub type RoomTransitionStyleResolver = Arc<dyn Fn(RoomTransitionStyleQuery<'_>) -> Option<RoomTransitionStyle> + Send + Sync>;
-
-/// A game's room-change look: its default, and optionally a resolver for one
-/// room change (a pipe that irises, a dream that fades to white).
-#[derive(Resource, Clone, Default)]
-pub struct RoomTransitionStyles {
-    pub default: RoomTransitionStyle,
-    pub resolver: Option<RoomTransitionStyleResolver>,
+impl From<TransitionLook> for RoomTransitionStyle {
+    fn from(look: TransitionLook) -> Self {
+        let colour = |[r, g, b]: [f32; 3]| Color::srgb(r, g, b);
+        let millis = |seconds: f32| (seconds * 1000.0).round() as u64;
+        match look {
+            TransitionLook::Fade { color, out_s, in_s } => Self::fade(colour(color), millis(out_s), millis(in_s)),
+            TransitionLook::Cut { color } => Self::cut(colour(color)),
+            TransitionLook::Wipe { color, from, seconds } => {
+                let from = match from {
+                    WipeFrom::Left => WipeSide::Left,
+                    WipeFrom::Right => WipeSide::Right,
+                    WipeFrom::Top => WipeSide::Top,
+                    WipeFrom::Bottom => WipeSide::Bottom,
+                };
+                Self::wipe(colour(color), from, millis(seconds))
+            }
+        }
+    }
 }
 
+/// A game's own choice for one room change (a pipe that irises, a dream that
+/// fades to white), or `None` for the style of its `game_look`. A game states
+/// it for its rooms as [`DeclaredRules`].
+#[derive(Clone)]
+pub struct RoomTransitionStyles(Arc<dyn Fn(RoomTransitionStyleQuery<'_>) -> Option<RoomTransitionStyle> + Send + Sync>);
+
 impl RoomTransitionStyles {
-    pub fn new(default: RoomTransitionStyle) -> Self {
-        Self { default, resolver: None }
+    pub fn new(resolver: impl Fn(RoomTransitionStyleQuery<'_>) -> Option<RoomTransitionStyle> + Send + Sync + 'static) -> Self {
+        Self(Arc::new(resolver))
     }
 
-    pub fn with_resolver(mut self, resolver: impl Fn(RoomTransitionStyleQuery<'_>) -> Option<RoomTransitionStyle> + Send + Sync + 'static) -> Self {
-        self.resolver = Some(Arc::new(resolver));
-        self
-    }
-
-    /// The style of the room change from `source_room` to `target_room`.
-    pub fn resolve(&self, source_room: &str, target_room: &str) -> RoomTransitionStyle {
-        self.resolver
-            .as_ref()
-            .and_then(|resolve| resolve(RoomTransitionStyleQuery { source_room, target_room }))
-            .unwrap_or(self.default)
+    pub fn resolve(&self, source_room: &str, target_room: &str) -> Option<RoomTransitionStyle> {
+        (self.0)(RoomTransitionStyleQuery { source_room, target_room })
     }
 }
 
 impl std::fmt::Debug for RoomTransitionStyles {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("RoomTransitionStyles")
-            .field("default", &self.default)
-            .field("resolver", &self.resolver.is_some())
-            .finish()
+        f.write_str("RoomTransitionStyles(..)")
+    }
+}
+
+/// How each game covers the entry to one of its rooms.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct RoomTransitionLooks<'w, 's> {
+    chosen: Option<Res<'w, DeclaredRules<RoomTransitionStyles>>>,
+    look: Look<'w, 's, TransitionLook>,
+    stated: Option<Res<'w, DeclaredRules<TransitionLook>>>,
+    rooms: Option<SessionWorldRef<'w, 's, RoomSet>>,
+}
+
+impl RoomTransitionLooks<'_, '_> {
+    /// The style of the room change from `source_room` to `target_room`: what
+    /// the game of the target room chooses, else its look, else the default.
+    pub fn of_change(&self, source_room: &str, target_room: &str) -> RoomTransitionStyle {
+        let target = self.rooms.as_ref().and_then(|rooms| rooms.definition_by_id(target_room).map(|room| (rooms, room)));
+        let mode = target.as_ref().and_then(|(rooms, room)| rooms.spec(room).metadata.mode.as_deref());
+        self.chosen
+            .as_deref()
+            .and_then(|chosen| chosen.governing(ActiveRoom::live(mode)))
+            .and_then(|chosen| chosen.resolve(source_room, target_room))
+            .unwrap_or_else(|| look_of_mode(self.stated.as_deref(), mode).into())
+    }
+
+    /// The style in which the first room of a session comes in.
+    pub fn of_first_room(&self) -> RoomTransitionStyle {
+        self.look.of_room(None).into()
     }
 }
 
@@ -395,15 +431,12 @@ pub fn animate_room_transition_covers(
 #[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RoomTransitionCoverAnimationSet;
 
-/// The room-change look: the default style and the cover's animation. A
-/// game that wants another look inserts its own [`RoomTransitionStyles`]
-/// (before or after this plugin).
+/// The cover's animation.
 pub struct RoomTransitionCoverPlugin;
 
 impl Plugin for RoomTransitionCoverPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<RoomTransitionStyles>()
-            .add_systems(Update, animate_room_transition_covers.in_set(RoomTransitionCoverAnimationSet));
+        app.add_systems(Update, animate_room_transition_covers.in_set(RoomTransitionCoverAnimationSet));
     }
 }
 
@@ -470,12 +503,40 @@ mod tests {
         assert_eq!(c.coverage(), 0.0);
     }
 
+    /// A game that states no look has the quick fade to black.
     #[test]
-    fn a_resolver_picks_one_room_change_and_the_default_the_rest() {
+    fn the_default_look_is_the_default_style() {
+        let (look, style) = (RoomTransitionStyle::from(TransitionLook::default()), RoomTransitionStyle::default());
+        assert_eq!((look.cover, look.reveal, look.held), (style.cover, style.reveal, style.held));
+        assert_eq!(look.colour.to_srgba(), style.colour.to_srgba());
+    }
+
+    /// The game of the room that is entered chooses how it is covered, and
+    /// the rooms of another game keep their own look.
+    #[test]
+    fn the_game_of_the_target_room_chooses_the_cover() {
+        use ambition_platformer2d_core as ae;
+        use ambition_platformer2d_world::rooms::{insert_room_set, RoomSpec};
+        use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt, RulesScope};
+        let mut app = App::new();
+        let room = |id: &str, mode: Option<&str>| {
+            let mut spec = RoomSpec::new(id, ae::World::new(id, ae::Vec2::splat(640.0), ae::Vec2::ZERO, Vec::new()));
+            spec.metadata.mode = mode.map(str::to_owned);
+            spec
+        };
+        let rooms = vec![room("hub", None), room("dream", None), room("level", Some("guest")), room("other", Some("plain"))];
+        insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic("hub", rooms, Vec::new()));
         let white = RoomTransitionStyle::fade(Color::WHITE, 400, 600);
-        let styles = RoomTransitionStyles::default().with_resolver(move |q| (q.target_room == "dream").then_some(white));
-        assert_eq!(styles.resolve("hub", "dream"), white);
-        assert_eq!(styles.resolve("hub", "cellar"), RoomTransitionStyle::fade_to_black());
+        app.declare_rules(RulesScope::UntaggedRooms, RoomTransitionStyles::new(move |q| (q.target_room == "dream").then_some(white)));
+        app.declare_rules(RulesScope::Mode("guest"), TransitionLook::Cut { color: [1.0, 0.0, 0.0] });
+        app.add_systems(Update, move |looks: RoomTransitionLooks| {
+            let fade = RoomTransitionStyle::from(TransitionLook::default());
+            assert_eq!(looks.of_change("hub", "dream"), white);
+            assert_eq!(looks.of_change("dream", "hub"), fade);
+            assert_eq!(looks.of_change("hub", "level"), RoomTransitionStyle::cut(Color::srgb(1.0, 0.0, 0.0)));
+            assert_eq!(looks.of_change("level", "other"), fade);
+        });
+        app.update();
     }
 
     #[test]

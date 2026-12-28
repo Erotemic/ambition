@@ -782,27 +782,23 @@ pub struct GameplayPresentationProfile {
     /// rectangle. Separate from [`Self::hud`] because a game may well want its
     /// score in the surround while its controls still overlay, or the reverse.
     pub controls: ControlPlacementPolicy,
-    /// How the camera EASES and SHAKES for this route.
-    ///
-    /// The zoom rates, the snap epsilon and the shake ceiling were single global
-    /// resources and constants, so two games in one host could not ease or shake
-    /// differently — a one-game-shaped limit sitting in the middle of a
-    /// multi-game host. They ride the route-keyed profile now, beside viewport
-    /// and framing, because they are the same KIND of fact: how this experience
-    /// wants to be looked at.
-    pub camera_feel: CameraFeelPolicy,
 }
 
-/// The camera's feel for one route: how fast it eases, how hard it shakes.
-///
-/// Defaults are exactly the historical constants, so a route that declares
-/// nothing — the launcher, a menu, a provider that opted out — behaves as it
-/// always did. That is what makes this safe to put in front of every game at
-/// once.
-#[derive(Clone, Copy, Debug, PartialEq, Default)]
-pub struct CameraFeelPolicy {
-    pub ease: crate::camera_ease::CameraEaseTuning,
-    pub shake: crate::camera_ease::CameraShakeTuning,
+/// The colour of the side of a portal's line that is away from the room.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+pub enum PortalLineLook {
+    /// The line has one colour. Its partner's is seen through the portal.
+    #[default]
+    Own,
+    /// The colour of the partner portal: for a game with no windows, or one
+    /// that wants each line to say where it leads.
+    Partners,
+}
+
+impl From<Option<PortalLineLook>> for PortalLineLook {
+    fn from(stated: Option<PortalLineLook>) -> Self {
+        stated.unwrap_or_default()
+    }
 }
 
 impl GameplayPresentationProfile {
@@ -834,12 +830,6 @@ impl GameplayPresentationProfile {
 
     pub fn with_occlusion_aware_framing(mut self, profile: SoftFramingProfile) -> Self {
         self.framing = SubjectFramingPolicy::OcclusionAware(profile);
-        self
-    }
-
-    /// Declare this route's camera feel.
-    pub fn with_camera_feel(mut self, feel: CameraFeelPolicy) -> Self {
-        self.camera_feel = feel;
         self
     }
 

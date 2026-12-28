@@ -5,7 +5,7 @@
 //! [`ScriptValue`]:
 //!
 //! ```text
-//! inv = { tick, dt, trigger, observe = { <alias>: .. }, state = { <schema>: .. }, requests = [] }
+//! inv = { tick, dt, trigger, observe = { <alias>: .. }, asks = { <name>: .. }, state = { <schema>: .. }, requests = [] }
 //! ```
 //!
 //! The entry changes `inv.state` and appends `{ port: <alias>, value: .. }` to
@@ -253,8 +253,9 @@ impl ScriptPorts {
 
     /// The author's reference to these ports, as Markdown: each alias, its
     /// port, its role, and its value's fields with their kinds, defaults and
-    /// documentation. Generated from the ports' own descriptions.
-    pub fn reference_markdown(&self) -> String {
+    /// documentation. Generated from the ports' own descriptions. `offered`
+    /// is each port and phase that the composition installs.
+    pub fn reference_markdown(&self, offered: &[(PortKey, crate::Phase)]) -> String {
         let mut out = String::new();
         for entry in &self.entries {
             let role = match entry.role {
@@ -263,6 +264,15 @@ impl ScriptPorts {
                 crate::PortRole::Request => "request: `this.requests.push(request(\"<alias>\", #{ .. }))`",
             };
             out.push_str(&format!("## `{}`\n\nPort `{}`, {role}.\n\n", entry.alias, entry.key));
+            let mut phases: Vec<&str> =
+                offered.iter().filter(|(key, _)| *key == entry.key).map(|(_, phase)| phase.0.as_ref()).collect();
+            phases.sort_unstable();
+            if phases.is_empty() {
+                out.push_str("Offered only with its plugin.\n\n");
+            } else {
+                let phases: Vec<String> = phases.iter().map(|phase| format!("`{phase}`")).collect();
+                out.push_str(&format!("Offered in: {}.\n\n", phases.join(", ")));
+            }
             match &entry.shape {
                 Some(crate::structure::Shape::Record(fields)) if fields.is_empty() => {
                     out.push_str(&format!("No fields: `request(\"{}\", #{{}})`.\n", entry.alias));
@@ -502,6 +512,10 @@ pub fn invoke_script(
                 .ok_or_else(|| fault(format!("the observation port {port} is not reachable from scripts")))?;
             observe.push((entry.alias.to_string(), (entry.observe)(inv)?));
         }
+        let mut asks = Vec::new();
+        for ask in &descriptor.asks {
+            asks.push((ask.name.to_string(), ScriptValue::opt(inv.ask(&ask.name)?.map(ScriptValue::Bool))));
+        }
         let names = state;
         let mut state = Vec::new();
         for (name, index) in names.names() {
@@ -515,6 +529,7 @@ pub fn invoke_script(
             ("dt".into(), ScriptValue::Num(inv.dt())),
             ("trigger".into(), trigger),
             ("observe".into(), ScriptValue::Map(observe)),
+            ("asks".into(), ScriptValue::Map(asks)),
             ("state".into(), ScriptValue::Map(state)),
             ("requests".into(), ScriptValue::List(Vec::new())),
         ]);

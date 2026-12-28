@@ -35,6 +35,7 @@ builds native room destructibles with collision, art, and optional respawn. Scri
 cancellation, and rollback delivery. [Inventory exchanges](inventory-exchanges.md)
 apply exact item and wallet changes through the native owner.
 [Held items](held-items.md) are one row of data each: a sword, a gun, a lantern.
+[Game look](game-look.md) is one file for the camera, the room changes and the words of a game.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.
 [Contact consumption](contact-consumption.md) commits a contacted destructible
@@ -46,7 +47,8 @@ provide native physical contacts, geometry identities, and responses for any con
 remains open. [Projectile ownership](projectile-ownership.md) explains native
 credit, reflection, and script-authored parry windows.
 [World values](world-values.md) are named state the save keeps and every room reads,
-written only through the confirmed world road. [Projectile outcomes](projectile-outcomes.md) report native creation,
+written only through the confirmed world road. [Conditions in a script](script-conditions.md)
+are the questions of a lock wall or a quest, asked by an entry. [Projectile outcomes](projectile-outcomes.md) report native creation,
 interception, clash spending, and retirement through bounded observer queues.
 
 ## Before any of that: your `Cargo.toml`
@@ -112,10 +114,16 @@ use ambition_platformer2d::app::prelude::*;
 
 fn main() {
     PlatformerApp::windowed("My Game")
+        .mount(ambition_standard_game::StandardGame) // keys, pad, settings pages
         .mount(MyModule::default())
         .run();
 }
 ```
+
+`ambition_standard_game::run("My Game", MyModule::default())` is the same in one
+line. `StandardGame` gives what a game does not state. To state the keys
+yourself, call `module.controls(..)`; a game with its own input says
+`module.no_controls()`. A window with none of the three is refused.
 
 Your module's `define` needs at least this much, and the last two are not
 optional in practice:
@@ -295,6 +303,7 @@ launcher instead of inside one of them:
 
 ```rust
 PlatformerApp::windowed("My Collection")
+    .mount(ambition_standard_game::StandardGame)
     .start_at_launcher()
     .mount(FirstGame::default())
     .mount(SecondGame::default())
@@ -348,6 +357,15 @@ python3 scripts/checks/check_absence_contracts.py --allowlist-open-count
 
 Every module in that output is a dependency the SDK has not yet hidden behind a
 narrower semantic seam.
+
+## Rules for a new feature
+
+For the reviewer of a change to the engine:
+
+1. A number that a player can see or feel is a field with a default, not a constant.
+2. No new look or feel type is a bare `Resource`. It is a field of `game_look` or `room_rules`, or a row.
+3. A default has no name of a game in it.
+4. A new part has a public read model from its first day.
 
 ## Known gaps
 

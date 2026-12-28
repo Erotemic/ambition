@@ -65,6 +65,10 @@ pub struct RoomSpec {
     /// Authored cutscene trigger volumes in this room.
     #[serde(default)]
     pub cutscene_triggers: Vec<crate::rooms::CutsceneTriggerSpec>,
+    /// The tiles that the map paints. Render-only, and not serialized: see
+    /// [`RoomPaint`](crate::rooms::RoomPaint).
+    #[serde(skip)]
+    pub paint: crate::rooms::RoomPaint,
 }
 
 impl RoomSpec {
@@ -108,6 +112,7 @@ impl RoomSpec {
             lock_walls: Vec::new(),
             switch_commands: Vec::new(),
             cutscene_triggers: Vec::new(),
+            paint: Default::default(),
         }
     }
 
@@ -464,6 +469,12 @@ pub struct SharedRooms(std::sync::Arc<Vec<RoomSpec>>);
 impl SharedRooms {
     pub(crate) fn new(rooms: Vec<RoomSpec>) -> Self {
         Self(std::sync::Arc::new(rooms))
+    }
+
+    /// Whether both are one list: no room was edited between them. A restored
+    /// frame shares its list with the frame it was saved from.
+    pub fn is_the_list_of(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
     }
 
     /// Put `room` at `index`. Only [`RoomSet::edit_room`] calls this, with

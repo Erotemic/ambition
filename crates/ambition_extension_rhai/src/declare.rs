@@ -41,10 +41,14 @@
 //! it runs on an idle trigger. Use `idle: "reset"` to reset its records.
 //! Use `idle: "skip_if_initial"` to skip an idle call if all its records
 //! have their initial values. Each declared entry needs a script function.
+//!
+//! `asks: #{ open: "world.switch_on a and not world.switch_on b" }` gives
+//! `this.asks.open`: `true`, `false`, or `()` when nobody can answer. A line
+//! that names an unknown condition refuses the module.
 
 use ambition_extension_sdk::script::ScriptPorts;
 use ambition_extension_sdk::{
-    Attachment, CodeIdentity, EntryCode, EntryDescriptor, FieldDecl, FieldKind, IdlePolicy, Limits, ModuleDescriptor,
+    AskSpec, Attachment, CodeIdentity, EntryCode, EntryDescriptor, FieldDecl, FieldKind, IdlePolicy, Limits, ModuleDescriptor,
     ModuleKey, Name, Phase, PortKey, SaveEligibility, SchemaKey, StateSchema, TriggerBinding, Value, API_VERSION,
 };
 use rhai::{Dynamic, Map};
@@ -102,7 +106,7 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
     for (index, entry) in list(&table, "entries")?.iter().enumerate() {
         let at = format!("entries[{index}]");
         let entry = keyed(entry, &at, &[
-            "key", "phase", "trigger", "reads", "writes", "requests", "after", "replies", "limit", "idle",
+            "key", "phase", "trigger", "reads", "writes", "requests", "after", "replies", "asks", "limit", "idle",
         ])?;
         let phase_name = text(&entry, "phase", &at)?;
         let phase = PHASES.iter().find(|p| p.0 == phase_name).cloned().ok_or_else(|| {
@@ -129,6 +133,16 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
         let requests =
             names("requests")?.iter().map(|n| port(n, &format!("{at}.requests"))).collect::<Result<Vec<_>, _>>()?;
         let after = names("after")?.into_iter().map(Name::Owned).collect();
+        let asks = match entry.get("asks") {
+            None => Vec::new(),
+            Some(asks) => map(asks, &format!("{at}.asks"))?
+                .into_iter()
+                .map(|(name, line)| {
+                    let line = line.into_string().map_err(|t| format!("{at}.asks.{name}: expected a condition line, got {t}"))?;
+                    Ok(AskSpec::new(name.to_string(), line))
+                })
+                .collect::<Result<Vec<_>, String>>()?,
+        };
         let limit = match entry.get("limit") {
             None => 8,
             Some(v) => v.as_int().map_err(|t| format!("{at}.limit: expected a number, got {t}"))?,
@@ -149,6 +163,7 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
             requests,
             after,
             replies: names("replies")?.into_iter().map(Name::Owned).collect(),
+            asks,
             limits: Limits { max_requests: u32::try_from(limit).map_err(|_| format!("{at}.limit: {limit} is out of range"))? },
             on_idle,
             run: EntryCode::Loaded { index: index as u32 },

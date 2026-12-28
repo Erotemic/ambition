@@ -101,6 +101,19 @@ impl EmbeddedPackReloadPlugin {
 }
 
 impl EmbeddedPackReloadPlugin {
+    /// The pack's `game_look`, stated for `scope` once at start
+    /// (`state_game_look`), stated again at each publication that changes it.
+    pub fn game_look(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::game_look::{state_game_look, GameLook, GAME_LOOK_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(GAME_LOOK_SCHEMA, move |world, pack| {
+                state_game_look(world, scope, ambition_content_pack::lowered_rules::<GameLook>(pack, GAME_LOOK_SCHEMA));
+            })],
+        }
+    }
+
     /// The pack's `particle_looks`, declared in `scope` once at start
     /// (`declare_particle_looks`), stated again at each publication that
     /// changes them.
@@ -1077,6 +1090,32 @@ mod tests {
         save_and_look(&mut app, &root.join("data/room_rules.ron"), "(heavy_hit_damage: Some(30))");
         assert_eq!(heavy_line(&app), Some(30));
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// A game states its look for its own rooms, and a saved file changes it
+    /// there only: the rooms of the host keep the engine's look.
+    #[test]
+    fn a_games_look_is_its_own_rooms_and_follows_the_saved_file() {
+        use crate::platformer::camera_ease::CameraShakeTuning;
+        use crate::world::game_look::{look_of_mode, TransitionLook};
+        use crate::world::scoped_rules::{DeclaredRules, RulesScope};
+
+        let (pack, root) = pack_with("game_look", "data/game_look.ron", "game_look",
+            "(camera: (shake: (max_amplitude_px: 3.0)), transition: Cut(color: (1.0, 1.0, 1.0)))");
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        pack.state_game_look(&mut app, RulesScope::Mode("guest"));
+        let looks = |app: &App| {
+            [Some("guest"), None].map(|mode| {
+                let shake = look_of_mode(app.world().get_resource::<DeclaredRules<CameraShakeTuning>>(), mode);
+                (shake.max_amplitude_px, look_of_mode(app.world().get_resource::<DeclaredRules<TransitionLook>>(), mode))
+            })
+        };
+        let engine = (CameraShakeTuning::default().max_amplitude_px, TransitionLook::default());
+        assert_eq!(looks(&app), [(3.0, TransitionLook::Cut { color: [1.0; 3] }), engine]);
+
+        save_and_look(&mut app, &root.join("data/game_look.ron"), "(camera: (shake: (max_amplitude_px: 5.0)))");
+        assert_eq!(looks(&app), [(5.0, TransitionLook::default()), engine], "an absent field is the engine's again");
     }
 
     /// The ladder restater a demo gives states the scope's ladder again: the

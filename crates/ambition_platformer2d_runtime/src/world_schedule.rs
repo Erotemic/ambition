@@ -705,6 +705,14 @@ impl Plugin for WorldPrepSchedulePlugin {
         );
         app.add_systems(
             sim,
+            crate::trains::voices_follow_their_platforms
+                .after(crate::trains::stand_up_at_stops)
+                .after(crate::trains::start_placed_bodies)
+                .before(ambition_platformer2d_world::platforms::MovingPlatformStep)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate),
+        );
+        app.add_systems(
+            sim,
             crate::room_schedule::carry_crossing_bodies
                 .after(ambition_platformer2d_world::platforms::MovingPlatformStep)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)

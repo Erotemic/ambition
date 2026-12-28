@@ -2173,6 +2173,117 @@ Ringold: Hello! Ringold Starr. You're on the High Belt. Next stop's the other en
     Ringold: The rails. Click-clack, click-clack, and then there's one missing by the coaling stage. I put it in.
 -> ‹go›
 ===
+title: frontier_tomas_thomas
+---
+<<present_speaker "npc_frontier_tomas_thomas">>
+Tomas: Good morning! Mind the step. There's a step because I'm not sitting on it.
+<<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Tomas: I can't go on. There's coal on the line at Cinder Reach. I said good morning to it. Nothing.
+<<endif>>
+-> Why do you stand up?
+    Tomas: You sit down when you get off work. I've been lying on my front since Halfway Siding.
+-> Gorge says you talk to the signals.
+    Tomas: They stand out there all night with one arm up. Somebody should.
+    Tomas: The one at Cinder Reach has a new coat of paint. I told her. She went green.
+-> Did you really stop for a cow?
+    Tomas: She was on the line. That's how you ask for a train.
+    Tomas: She wasn't going anywhere. We were eleven minutes finding that out.
+-> Is it Tomas or Thomas?
+    Tomas: Tomas Thomas. One each.
+-> ‹go›
+===
+
+title: frontier_miss_muffler
+---
+<<present_speaker "npc_frontier_miss_muffler">>
+Muffler: Hello.
+Muffler: There. You see? Everybody does that.
+-> I didn't hear you come in.
+    Muffler: No. It's a very good silencer. The railway fitted it for the people who live by the line, and now they all miss the train.
+-> Could you ring the bell?
+    Muffler: I do ring it. It has a sock on it.
+-> What's the spider for?
+    Muffler: A real one sat down beside me once. I said "good afternoon", and it left. I've felt bad about it since.
+    Muffler: So I had that one painted on. It can't be startled.
+-> ‹go›
+===
+
+title: frontier_jack_nimble
+---
+<<present_speaker "npc_frontier_jack_nimble">>
+Jack: Quick, quick. I'm only standing up because the timetable says fourteen seconds.
+-> Have you ever been late?
+    Jack: Once I was on time. I didn't care for it.
+-> What about the people you leave behind?
+    Jack: They get the next one. I'm the next one. I come round very fast.
+-> Is that a candle?
+    Jack: It's a chimney. It looks like a candle so I remember to jump over things.
+    Jack: I weigh ninety tons. I've jumped over one thing. It was a candle.
+-> ‹go›
+===
+
+title: frontier_georgie_porter
+---
+<<present_speaker "npc_frontier_georgie_porter">>
+Georgie: Bags? Any bags? I've two hands and nothing in them.
+-> I haven't got any bags.
+    Georgie: None? You came all this way and brought nothing?
+    Georgie: I'll carry your hat. You haven't got a hat. Well. Think about it.
+-> Did you carry a man onto the train?
+    Georgie: He was standing next to a trunk, with a label on.
+    Georgie: It was a name badge. He was very decent about it. He's stationmaster at the other end now.
+-> Do you like the work?
+    Georgie: People put a thing down when I come in, and their shoulders go up. I like that bit.
+-> ‹go›
+===
+
+title: frontier_contrary_mary
+---
+<<present_speaker "npc_frontier_contrary_mary">>
+Mary: I wasn't going to say hello. Hello.
+-> Could you go a bit faster?
+    Mary: I could.
+    Mary: Now ask me to take my time, and hold on to something.
+-> How does your garden grow?
+    Mary: In a coal tender, at sixty miles an hour. They said nothing would come up.
+    Mary: So it all came up.
+-> Pierce says the box car doesn't hum.
+    Mary: Then I don't hear it either.
+    Mary: It's in F.
+-> ‹go›
+===
+
+title: frontier_humpty_dumper
+---
+<<present_speaker "npc_frontier_humpty_dumper">>
+Humpty: Have a look. Go on, all the way round. You can't see the join.
+-> What happened?
+    Humpty: I sat on a wall. I'm ninety tons. The wall was for sheep.
+    Humpty: It took one afternoon to put me back. Two fitters and a sandwich.
+-> Where did the horses come from?
+    Humpty: Somebody added them. A horse has hooves. You wouldn't give it a spanner.
+    Humpty: One did stand and watch. I'll allow one.
+-> Were there any parts left over?
+    Humpty: Four. I keep them in the cab. I feel fine, so I don't ask.
+-> ‹go›
+===
+
+title: frontier_anthony_thracite
+---
+<<present_speaker "npc_frontier_anthony_thracite">>
+Anthony: Afternoon. It's always afternoon somewhere along this line. I've checked.
+-> How do you like it up here?
+    Anthony: I used to stand in the second track and look at the back of the express. For eleven years.
+    Anthony: Now I can see the weather before it's anybody's.
+-> Where does the coal go?
+    Anthony: Down the lifts, to the towns. The rest is me.
+    Anthony: I burn a ton to bring nine. My uncle burned nine to bring one, but he went by the pretty way.
+-> What do you wear the lamp for?
+    Anthony: My family were all miners. I'm the first one to work outdoors.
+    Anthony: I keep it on in case it gets dark. It did once, at teatime. It was the moon.
+-> ‹go›
+===
+
 title: frontier_piano_tuner
 ---
 <<present_speaker "npc_frontier_piano_tuner">>

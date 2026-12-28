@@ -162,7 +162,6 @@ DEF_NOISE = {
     "renderInWorldView": DISPLAY,
     "guideGridWid": DISPLAY,
     "guideGridHei": DISPLAY,
-    "uiFilterTags": DISPLAY,
     "useAsyncRender": DISPLAY,
     "showName": DISPLAY,
     "fillOpacity": DISPLAY,

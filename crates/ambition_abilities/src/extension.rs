@@ -6,8 +6,8 @@
 //! with the body's resolved control (press, aim), kinematics, gravity frame
 //! and mana. The observations: the body's mark, and the first wall along its
 //! aim. The costs: arm the shared movement cooldown, pay mana from the body's
-//! bank. The requests: move the body (a transit) or set its velocity, play a
-//! sound as the body, and show an effect, a burst or a hit mark.
+//! bank. The requests: move the body (a transit), set its velocity, and show a
+//! hit mark. Sounds and effects are [`crate::feedback`].
 //!
 //! ⛔ AN ACTION AND ITS COST ARE ONE ADMISSION. The costs of each invocation
 //! are settled before any request of the phase is lowered
@@ -18,7 +18,7 @@
 use ambition_characters::control::ActorControl;
 use ambition_combat::held_items::HeldItem;
 use ambition_combat_port::{
-    AimCast, AimCastPort, AimHit, BodySoundPort, BurstPort, CuePort, EffectPort, EndModuleEntityPort, HitMarkPort,
+    AimCast, AimCastPort, AimHit, EndModuleEntityPort, HitMarkPort,
     LaunchToucherPort, MarkPort, MarkView, ModuleEntityTickPort, MovementCooldownPort, PullBodiesPort, SetMarkPort,
     SetVelocityPort, HangOnRopePort, LetGoOfRopePort,
     SpawnModuleEntityPort, SpendManaPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
@@ -29,7 +29,7 @@ use ambition_combat_port::{
 pub use ambition_combat_port::TransitPort;
 use ambition_extension_host::{
     AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InActorThink, InBodyContact, InBossConduct,
-    InModuleEntityTick, InTechniqueExecution, InWieldedUse, LowersIn,
+    InTechniqueExecution, InWieldedUse, LowersIn,
 };
 use ambition_extension_sdk::phases::{
     ACTOR_THINK, BODY_CONTACT, BOSS_CONDUCT, MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION, WIELDED_USE,
@@ -58,11 +58,7 @@ pub fn install(app: &mut App) {
     // First of the phase's request ports: the host lowers them in install
     // order, so a `Place::Body` of a later port is the arrival.
     app.install_extension_submitted_request::<TransitPort, _>(WIELDED_USE, "ambition_abilities", lower_transits);
-    // The effect adapter writes the room-bound effect message: a composition
-    // with the port has it, whether or not a module shows an effect.
     app.add_message::<ambition_vfx::vfx::VfxInRoom>();
-    app.install_extension_submitted_request::<EffectPort, _>(WIELDED_USE, "ambition_abilities", lower_effects::<InWieldedUse>);
-    app.install_extension_submitted_request::<BurstPort, _>(WIELDED_USE, "ambition_abilities", lower_bursts::<InWieldedUse>);
     app.install_extension_submitted_request::<HitMarkPort, _>(WIELDED_USE, "ambition_abilities", lower_hit_marks);
     app.install_extension_submitted_request::<SetVelocityPort, _>(WIELDED_USE, "ambition_abilities", lower_velocities::<InWieldedUse>);
     app.install_extension_submitted_request::<HangOnRopePort, _>(WIELDED_USE, "ambition_abilities", lower_rope_hangs::<InWieldedUse>);
@@ -73,11 +69,6 @@ pub fn install(app: &mut App) {
         lower_reel_ins,
     );
     app.install_extension_submitted_request::<SetMarkPort, _>(WIELDED_USE, "ambition_abilities", lower_set_marks);
-    app.install_extension_submitted_request::<BodySoundPort, _>(
-        WIELDED_USE,
-        "ambition_abilities",
-        lower_body_sounds::<InWieldedUse>,
-    );
     app.install_extension_submitted_request::<SpawnModuleEntityPort, _>(
         WIELDED_USE,
         "ambition_abilities",
@@ -85,12 +76,11 @@ pub fn install(app: &mut App) {
     );
 }
 
-/// Install the module-entity spawn, the effect and the velocity in
+/// Install the module-entity spawn and the velocity in
 /// `technique_execution`: a move's special can put an entity on the stage (a
-/// plate), announce it, and set its fighter's motion (a dash); it can place
-/// an item and reach what it placed (a mine), see a ledge ahead and whether
-/// it stands, show a line (a tether), draw a burst and play a sound, and
-/// summon a ride and end it ([`crate::ride`]).
+/// plate) and set its fighter's motion (a dash); it can place an item and
+/// reach what it placed (a mine), see a ledge ahead and whether it stands,
+/// show a line (a tether), and summon a ride and end it ([`crate::ride`]).
 pub fn install_for_technique_execution(app: &mut App) {
     // A technique on a body's control slot, and the mana it costs.
     app.install_extension_trigger::<TechniqueUsePort, _>(
@@ -125,11 +115,6 @@ pub fn install_for_technique_execution(app: &mut App) {
         "ambition_abilities",
         crate::module_entity::lower_module_entity_spawns::<InTechniqueExecution>,
     );
-    app.install_extension_submitted_request::<EffectPort, _>(
-        TECHNIQUE_EXECUTION,
-        "ambition_abilities",
-        lower_effects::<InTechniqueExecution>,
-    );
     app.install_extension_submitted_request::<ambition_combat_port::SpawnModuleItemPort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_abilities",
@@ -160,21 +145,6 @@ pub fn install_for_technique_execution(app: &mut App) {
         "ambition_abilities",
         lower_body_lines,
     );
-    app.install_extension_submitted_request::<BurstPort, _>(
-        TECHNIQUE_EXECUTION,
-        "ambition_abilities",
-        lower_bursts::<InTechniqueExecution>,
-    );
-    app.install_extension_submitted_request::<CuePort, _>(
-        TECHNIQUE_EXECUTION,
-        "ambition_abilities",
-        lower_cues::<InTechniqueExecution>,
-    );
-    app.install_extension_submitted_request::<BodySoundPort, _>(
-        TECHNIQUE_EXECUTION,
-        "ambition_abilities",
-        lower_body_sounds::<InTechniqueExecution>,
-    );
     crate::ride::install_for_technique_execution(app);
     crate::pending_transit::install_for_technique_execution(app);
     crate::observer_slow::install_for_technique_execution(app);
@@ -182,8 +152,8 @@ pub fn install_for_technique_execution(app: &mut App) {
 
 /// Install the module-entity trigger port and its ports in
 /// `module_entity_tick`: what the entity is (an item's state, its spawner,
-/// who touches it), and a sound (a module entity is heard as itself), an
-/// effect, a move, a pull, a throw of a toucher, and the end of the entity.
+/// who touches it), and a move, a pull, a throw of a toucher, and the end of
+/// the entity.
 pub fn install_module_entities(app: &mut App) {
     app.init_resource::<crate::module_entity::ModuleEntityTouchers>();
     // An item entity is where its item is before it is ticked.
@@ -217,20 +187,10 @@ pub fn install_module_entities(app: &mut App) {
         "ambition_abilities",
         crate::module_entity::lower_module_entity_moves,
     );
-    app.install_extension_submitted_request::<EffectPort, _>(
-        MODULE_ENTITY_TICK,
-        "ambition_abilities",
-        lower_effects::<InModuleEntityTick>,
-    );
     app.install_extension_submitted_request::<LaunchToucherPort, _>(
         MODULE_ENTITY_TICK,
         "ambition_abilities",
         lower_toucher_launches,
-    );
-    app.install_extension_submitted_request::<BodySoundPort, _>(
-        MODULE_ENTITY_TICK,
-        "ambition_abilities",
-        lower_body_sounds::<InModuleEntityTick>,
     );
     app.install_extension_submitted_request::<PullBodiesPort, _>(
         MODULE_ENTITY_TICK,
@@ -244,17 +204,8 @@ pub fn install_module_entities(app: &mut App) {
     );
 }
 
-/// Install the sound and the effect request ports in `boss_conduct` (a
-/// conducted boss is heard as itself, and shows its authored effects).
+/// Install the held force (a wind, a well) in `boss_conduct`.
 pub fn install_for_boss_conduct(app: &mut App) {
-    app.install_extension_submitted_request::<BodySoundPort, _>(
-        BOSS_CONDUCT,
-        "ambition_abilities",
-        lower_body_sounds::<InBossConduct>,
-    );
-    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
-    app.install_extension_submitted_request::<EffectPort, _>(BOSS_CONDUCT, "ambition_abilities", lower_effects::<InBossConduct>);
-    app.install_extension_submitted_request::<CuePort, _>(BOSS_CONDUCT, "ambition_abilities", lower_cues::<InBossConduct>);
     app.install_extension_submitted_request::<ambition_combat_port::HeldForcePort, _>(
         BOSS_CONDUCT,
         "ambition_abilities",
@@ -308,11 +259,8 @@ pub fn lower_held_forces<L: LowersIn>(
     }
 }
 
-/// Install the burst and the sound requests in `body_contact`: a contact
-/// rule's pop is drawn and heard in the touched body's room.
+/// Install the velocity request in `body_contact`.
 pub fn install_for_body_contact(app: &mut App) {
-    app.install_extension_submitted_request::<BurstPort, _>(BODY_CONTACT, "ambition_abilities", lower_bursts::<InBodyContact>);
-    app.install_extension_submitted_request::<CuePort, _>(BODY_CONTACT, "ambition_abilities", lower_cues::<InBodyContact>);
     // A contact rule that drives its body (a kicked shell's slide): the body
     // moves by it on the next tick, as a native writer after integration.
     app.install_extension_submitted_request::<SetVelocityPort, _>(
@@ -320,23 +268,16 @@ pub fn install_for_body_contact(app: &mut App) {
         "ambition_abilities",
         lower_velocities::<InBodyContact>,
     );
-    app.install_extension_submitted_request::<BodySoundPort, _>(
-        BODY_CONTACT,
-        "ambition_abilities",
-        lower_body_sounds::<InBodyContact>,
-    );
 }
 
 /// Install the velocity request in `actor_think`: a custom brain's hop. The
-/// body integrates it this tick. Install the burst there too: a room script's
-/// sparks.
+/// body integrates it this tick.
 pub fn install_for_actor_think(app: &mut App) {
     app.install_extension_submitted_request::<SetVelocityPort, _>(
         ACTOR_THINK,
         "ambition_abilities",
         lower_velocities::<InActorThink>,
     );
-    app.install_extension_submitted_request::<BurstPort, _>(ACTOR_THINK, "ambition_abilities", lower_bursts::<InActorThink>);
 }
 
 /// The bodies that hold an item an entry of `port` is bound to, in an order
@@ -981,80 +922,13 @@ pub fn settle_costs<P: LowersIn>(
 
 /// Where the body is now: a `Place::Body` request lowered after a transit is
 /// at the arrival.
-fn resolve_place(
+pub(crate) fn resolve_place(
     place: ambition_combat_port::Place,
     body: Option<&BodyKinematics>,
 ) -> Option<ambition_platformer2d_core::Vec2> {
     match (place, body) {
         (ambition_combat_port::Place::Body, None) => None,
         (place, body) => Some(place.resolve(body.map_or([0.0; 2], |kin| [kin.pos.x, kin.pos.y])).into()),
-    }
-}
-
-fn lower_effects<L: LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    bodies: Query<(Option<&BodyKinematics>, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
-) {
-    for submitted in outbox.drain::<EffectPort>(&L::PHASE) {
-        let effect = submitted.value;
-        let (kin, room) = bodies.get(submitted.scope).unwrap_or((None, None));
-        let Some(pos) = resolve_place(effect.at, kin) else {
-            warn!("extension entry {} asked for an effect at a body with no position; refused", submitted.entry);
-            continue;
-        };
-        // Drawn in the live room of the body.
-        vfx.for_room(room.map(|stamp| stamp.0)).write(ambition_vfx::vfx::VfxMessage::Effect {
-            pos,
-            fx: ambition_vfx::fx::FxId::new(&effect.fx),
-            scale: effect.scale,
-            // The port turns clockwise in the world (+Y down); a pose turns
-            // counter-clockwise on screen (+Y up).
-            pose: ambition_vfx::FxPose { mirror: false, angle: -effect.angle },
-        });
-    }
-}
-
-fn lower_bursts<L: LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    for submitted in outbox.drain::<BurstPort>(&L::PHASE) {
-        let burst = submitted.value;
-        let Some(kind) = ambition_vfx::vfx::ParticleKind::named(&burst.kind) else {
-            warn!("extension entry {} asked for a burst of {:?}; refused", submitted.entry, burst.kind);
-            continue;
-        };
-        // Drawn in the live room of the body, or in the room of a room script.
-        vfx.for_room(rooms.of(submitted.scope)).write(
-            ambition_vfx::vfx::VfxMessage::Burst {
-                pos: Vec2::from(burst.at),
-                count: burst.count,
-                speed: burst.speed,
-                color: burst.color,
-                kind,
-            },
-        );
-    }
-}
-
-fn lower_cues<L: LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    use ambition_vfx::cue::{CueAt, ParticleCue};
-    for submitted in outbox.drain::<CuePort>(&L::PHASE) {
-        let asked = submitted.value;
-        let Some(cue) = ParticleCue::named(&asked.cue) else {
-            warn!("extension entry {} asked for the particle cue {:?}; refused", submitted.entry, asked.cue);
-            continue;
-        };
-        let at = CueAt { size: asked.size, ..CueAt::new(cue, Vec2::from(asked.at)) }
-            .toward(Vec2::from(asked.toward))
-            .strength(asked.strength);
-        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::Cue(at));
     }
 }
 
@@ -1165,29 +1039,6 @@ fn lower_rope_releases<L: LowersIn>(
                 flight.carried_run = velocity.dot(frame.side());
             }
         }
-    }
-}
-
-fn lower_body_sounds<L: LowersIn>(
-    mut outbox: ResMut<ExtensionOutbox>,
-    mut sfx: ambition_sfx::BodySfxWriter,
-    bodies: Query<&BodyKinematics>,
-    // A body's sound is heard in its own live room.
-    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-) {
-    for submitted in outbox.drain::<BodySoundPort>(&L::PHASE) {
-        let sound = submitted.value;
-        let Some(pos) = resolve_place(sound.at, bodies.get(submitted.scope).ok()) else {
-            warn!("extension entry {} asked for a sound at a body with no position; refused", submitted.entry);
-            continue;
-        };
-        sfx.in_space(ambition_vfx::sfx_space(live.of(submitted.scope))).write_for(
-            submitted.scope,
-            ambition_sfx::SfxMessage::Play {
-                id: ambition_sfx::SfxId::new(&sound.cue),
-                emitter: (pos).into(),
-            },
-        );
     }
 }
 

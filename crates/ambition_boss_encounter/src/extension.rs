@@ -14,10 +14,10 @@ use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_characters::brain::{ActorActionMessage, BossAttackProfile, BossAttackState};
 use ambition_combat::components::ActorTarget;
 use ambition_extension_host::{
-    AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InActorThink, InBossConduct, InTechniqueExecution,
+    AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InBossConduct, InTechniqueExecution,
     LowersIn,
 };
-use ambition_extension_sdk::phases::{ACTOR_THINK, TECHNIQUE_EXECUTION};
+use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
 use ambition_extension_sdk::Port;
 use ambition_platformer2d_core::{AabbExt, BodyKinematics};
 use bevy::prelude::*;
@@ -35,8 +35,7 @@ pub fn install(app: &mut App) {
 }
 
 /// Install the summon request port in `technique_execution`, and the drawn
-/// row and the speech bubble there. The host
-/// lowers a phase's request ports in install order; the composition installs
+/// row there. The host lowers a phase's request ports in install order; the composition installs
 /// this one after the damage box, as the native techniques wrote them.
 pub fn install_summons(app: &mut App) {
     app.install_extension_submitted_request::<BossSummonPort, _>(
@@ -50,28 +49,19 @@ pub fn install_summons(app: &mut App) {
         lower_boss_dismissals::<InTechniqueExecution>,
     );
     // A body a module ticks in this phase (a summoned ally, by its status)
-    // is drawn in a row of the module's, and speaks.
+    // is drawn in a row of the module's.
     app.install_extension_submitted_request::<ambition_boss_special_port::DrawnRowPort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_boss_encounter",
         crate::conduct::drain_drawn_rows::<InTechniqueExecution>.pipe(crate::conduct::draw_rows),
     );
-    app.install_extension_submitted_request::<ambition_combat_port::SpeechBubblePort, _>(
-        TECHNIQUE_EXECUTION,
-        "ambition_boss_encounter",
-        crate::conduct::drain_speech_bubbles::<InTechniqueExecution>.pipe(crate::conduct::show_speech_bubbles),
-    );
 }
 
 /// Install the conducted-boss trigger and its boss-domain request ports in
-/// `boss_conduct`: the pose, the drawn row, the guard, a burst, a camera shake, and a
-/// summon.
+/// `boss_conduct`: the pose, the drawn row, the guard and a summon.
 pub fn install_conduct(app: &mut App) {
     use ambition_boss_special_port::{BossConductPort, ConductedPosePort, DrawnRowPort};
     use ambition_extension_sdk::phases::BOSS_CONDUCT;
-    // The burst adapter writes this message; a composition with the port has
-    // it, whether or not anything else in it draws particles.
-    app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.install_extension_trigger::<BossConductPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
@@ -153,16 +143,6 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_wears.pipe(crate::conduct::wear_gear),
     );
-    app.install_extension_submitted_request::<ambition_combat_port::SpeechBubblePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_speech_bubbles::<InBossConduct>.pipe(crate::conduct::show_speech_bubbles),
-    );
-    app.install_extension_submitted_request::<ambition_combat_port::CaptionPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::drain_captions::<InBossConduct>.pipe(crate::conduct::show_captions),
-    );
     app.install_extension_submitted_request::<DrawnRowPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
@@ -212,57 +192,6 @@ pub fn install_conduct(app: &mut App) {
         BOSS_CONDUCT,
         "ambition_boss_encounter",
         crate::conduct::lower_boss_stages,
-    );
-    app.install_extension_submitted_request::<ambition_combat_port::BurstPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_bursts,
-    );
-    app.install_extension_submitted_request::<ambition_combat_port::LightningPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_lightning::<InBossConduct>,
-    );
-    app.install_extension_submitted_request::<ambition_combat_port::LightningPort, _>(
-        ACTOR_THINK,
-        "ambition_boss_encounter",
-        crate::conduct::lower_lightning::<InActorThink>,
-    );
-    // A room script (a show, a contest) speaks for its people and titles its
-    // rounds as a conductor does.
-    app.install_extension_submitted_request::<ambition_combat_port::SpeechBubblePort, _>(
-        ACTOR_THINK,
-        "ambition_boss_encounter",
-        crate::conduct::drain_speech_bubbles::<InActorThink>.pipe(crate::conduct::show_speech_bubbles),
-    );
-    app.install_extension_submitted_request::<ambition_combat_port::CaptionPort, _>(
-        ACTOR_THINK,
-        "ambition_boss_encounter",
-        crate::conduct::drain_captions::<InActorThink>.pipe(crate::conduct::show_captions),
-    );
-    app.install_extension_submitted_request::<ambition_combat_port::LightningAuraPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_lightning_auras,
-    );
-    app.init_resource::<ambition_vfx::vfx::AttackMarks>();
-    app.install_extension_submitted_request::<ambition_combat_port::AttackMarkPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_attack_marks::<InBossConduct>,
-    );
-    app.install_extension_submitted_request::<ambition_combat_port::AttackMarkPort, _>(
-        TECHNIQUE_EXECUTION,
-        "ambition_boss_encounter",
-        crate::conduct::lower_attack_marks::<InTechniqueExecution>,
-    );
-    app.install_extension_lowering_maintenance(BOSS_CONDUCT, crate::conduct::expire_attack_marks::<InBossConduct>);
-    app.install_extension_lowering_maintenance(TECHNIQUE_EXECUTION, crate::conduct::expire_attack_marks::<InTechniqueExecution>);
-    app.add_message::<ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest>();
-    app.install_extension_submitted_request::<ambition_combat_port::CameraShakePort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::conduct::lower_camera_shakes,
     );
     app.install_extension_submitted_request::<BossSummonPort, _>(
         BOSS_CONDUCT,

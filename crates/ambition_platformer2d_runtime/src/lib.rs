@@ -61,6 +61,7 @@ pub mod extension_composition;
 pub mod ignition;
 mod room_fires;
 pub mod story_script;
+mod script_conditions;
 mod action_replies;
 /// Holding external effects (audio, VFX) at the host's confirmed-frame boundary
 /// so a rollback cannot duplicate one or leave a mispredicted one standing.

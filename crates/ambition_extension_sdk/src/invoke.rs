@@ -22,6 +22,8 @@ use crate::Name;
 pub enum Fault {
     /// The entry read an observation port it did not declare.
     UndeclaredRead(PortKey),
+    /// The entry asked for a condition it did not declare in `asks`.
+    UndeclaredAsk(Name),
     /// The entry declared the read, but the host gave no value for this scope.
     MissingObservation(PortKey),
     /// The entry asked for records of a schema it did not declare.
@@ -53,6 +55,7 @@ impl std::fmt::Display for Fault {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::UndeclaredRead(p) => write!(f, "read of undeclared observation port {p}"),
+            Self::UndeclaredAsk(name) => write!(f, "no condition `{name}` in this entry's `asks`"),
             Self::MissingObservation(p) => write!(f, "no value for observation port {p}"),
             Self::UndeclaredState(s) => write!(f, "access to undeclared state {s}"),
             Self::UndeclaredRequest(p) => write!(f, "submit to undeclared request port {p}"),
@@ -262,6 +265,26 @@ impl<'a> Invocation<'a> {
         if !self.parts.entry.reads.contains(&P::KEY) {
             return Err(Fault::UndeclaredRead(P::KEY));
         }
+        self.given::<P>()
+    }
+
+    /// The answer to the condition `name` of this entry's `asks`, as the world
+    /// stood before the call. `None`: nobody can answer it here (a boss that is
+    /// not in this room).
+    pub fn ask(&self, name: &str) -> Result<Option<bool>, Fault> {
+        if !self.parts.entry.asks.iter().any(|ask| ask.name == name) {
+            return Err(Fault::UndeclaredAsk(name.to_owned().into()));
+        }
+        let answers = self.given::<crate::ask::AnswersPort>()?;
+        answers
+            .iter()
+            .find(|(asked, _)| asked == name)
+            .map(|(_, answer)| *answer)
+            .ok_or_else(|| Fault::UndeclaredAsk(name.to_owned().into()))
+    }
+
+    /// The host's value for port `P` in this read cut.
+    fn given<P: Port>(&self) -> Result<&P::Value, Fault> {
         let index = self
             .parts
             .observations

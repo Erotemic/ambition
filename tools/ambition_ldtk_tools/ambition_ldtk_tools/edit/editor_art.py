@@ -36,6 +36,7 @@ from ambition_ldtk_tools.ldtk import (
     rel_to_ldtk,
     tileset_defs,
 )
+from ambition_ldtk_tools.ldtk.paint_tags import EDITOR_ONLY, mark_editor_only
 from ambition_ldtk_tools.edit.visual_manifest import (
     apply_entity_icons,
     prune_unused_tilesets,
@@ -548,7 +549,8 @@ def build_art_layer(project: dict[str, Any], source: dict[str, Any], tileset_uid
         "requiredTags": [],
         "excludedTags": [],
         "autoTilesKilledByOtherLayerUid": None,
-        "uiFilterTags": [],
+        # These tiles are for the person who edits: the game draws its own look.
+        "uiFilterTags": [EDITOR_ONLY],
         "useAsyncRender": False,
         "intGridValues": [],
         "intGridValuesGroups": [],
@@ -776,6 +778,8 @@ def apply_auto_rules(
             layer = existing
             layer["autoSourceLayerDefUid"] = int(source["uid"])
             layer["tilesetDefUid"] = tileset_uid
+        if mark_editor_only(layer):
+            messages.append(f"{identifier}: kept out of the game (tag `{EDITOR_ONLY}`)")
         add_layer_instances(project, source, layer)
         layer["autoRuleGroups"] = [
             group

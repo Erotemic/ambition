@@ -44,7 +44,7 @@ impl SaveRoad {
 }
 
 /// The code of a loaded module file: something that runs entry `entry` of
-/// module `module` from `ambition-ext-3` input bytes and returns output bytes.
+/// module `module` from `ambition-ext-4` input bytes and returns output bytes.
 /// An `Err` is a deterministic fault of that invocation (a trap, fuel run
 /// out), never a reason to skip it on one peer.
 pub trait ModuleBackend: Send + Sync + 'static {
@@ -180,12 +180,14 @@ pub enum Refusal {
         policy: String,
     },
     /// The entry needs a port this composition did not install, or installed
-    /// with another role or in another phase.
+    /// with another role or in another phase. `offered` is where it is
+    /// installed.
     MissingPort {
         entry: String,
         port: PortKey,
         role: PortRole,
         phase: Phase,
+        offered: Vec<(PortRole, Phase)>,
     },
     /// The entry writes a schema its module did not declare.
     UndeclaredState {
@@ -198,6 +200,8 @@ pub enum Refusal {
         schema: SchemaKey,
     },
     InvalidReplyEntry { entry: String, handler: String },
+    /// A condition of the entry's `asks` cannot be asked.
+    Ask { entry: String, ask: String, reason: String },
     UnknownOrderTarget {
         entry: String,
         after: String,
@@ -218,13 +222,114 @@ pub enum Refusal {
     MixedExecutionDomains(ModuleKey),
 }
 
+/// The name an author writes for each port. A port with no name here is shown
+/// by its key.
+#[derive(bevy::prelude::Resource, Clone, Debug, Default)]
+pub struct PortNames(pub BTreeMap<PortKey, String>);
+
+impl PortNames {
+    fn name(&self, port: &PortKey) -> String {
+        self.0.get(port).cloned().unwrap_or_else(|| port.to_string())
+    }
+}
+
+/// The list of a module entry that names ports of `role`.
+fn list_of(role: PortRole) -> &'static str {
+    match role {
+        PortRole::Trigger => "trigger",
+        PortRole::Observation => "reads",
+        PortRole::Request => "requests",
+    }
+}
+
+fn a_role(role: PortRole) -> &'static str {
+    match role {
+        PortRole::Trigger => "a trigger",
+        PortRole::Observation => "an observation",
+        PortRole::Request => "a request",
+    }
+}
+
+impl Refusal {
+    /// What is wrong and what to do, for the author of the module.
+    pub fn text(&self, names: &PortNames) -> String {
+        match self {
+            Self::SelectedImplementation { module, implementation, found } => format!(
+                "module {module}: selected {implementation:?} provides {found} implementations; \
+                 select exactly one file that exports this key, or link the module and select Linked"
+            ),
+            Self::ApiVersion { module, built, host } => format!(
+                "{module}: it was built for version {}.{} of the SDK, and this game has {}.{}. Build it again.",
+                built.major, built.minor, host.major, host.minor
+            ),
+            Self::DuplicateModule(module) => format!("{module}: two modules have this name. Rename one."),
+            Self::DuplicateEntry { module, entry } => format!("{module}: two entries are `{entry}`. Rename one."),
+            Self::InvalidSchema { schema, reason } => format!("the state `{schema}` is not valid: {reason}"),
+            Self::DuplicateSchema(schema) => format!("the state `{schema}` is declared two times. Rename one."),
+            Self::ForeignSchema { module, schema } => format!(
+                "{module}: the state `{schema}` belongs to another provider. A module declares state of its own provider, `{}`.",
+                module.provider
+            ),
+            Self::UnsupportedPolicy { schema, policy } => format!("the state `{schema}` cannot be used so: {policy}"),
+            Self::MissingPort { entry, port, role, phase, offered } => {
+                let name = names.name(port);
+                let phases: Vec<String> =
+                    offered.iter().filter(|(own, _)| own == role).map(|(_, phase)| format!("`{}`", phase.0)).collect();
+                if !phases.is_empty() {
+                    return format!(
+                        "{entry}: `{name}` is not offered in `{}`. It is offered in {}.",
+                        phase.0,
+                        phases.join(", ")
+                    );
+                }
+                match offered.first() {
+                    Some((own, _)) => format!(
+                        "{entry}: `{name}` is {}. Put it in `{}`, not in `{}`.",
+                        a_role(*own), list_of(*own), list_of(*role)
+                    ),
+                    None => format!(
+                        "{entry}: no part of this game offers `{name}`. Its owner is a feature or a plugin that is off."
+                    ),
+                }
+            }
+            Self::UndeclaredState { entry, schema } => {
+                format!("{entry}: it writes the state `{schema}`, which its module does not declare. Add it to `schemas`.")
+            }
+            Self::IdleKeepsUnwrittenState { entry, schema } => {
+                format!("{entry}: it keeps the state `{schema}` when idle, and does not write it. Add it to `writes`.")
+            }
+            Self::Ask { entry, ask, reason } => format!("{entry}: the condition `{ask}` cannot be asked: {reason}"),
+            Self::InvalidReplyEntry { entry, handler } => format!(
+                "{entry}: the reply `{handler}` is not an entry of this module on the trigger `{}` in `{}`.",
+                names.name(&<ambition_extension_sdk::action::ActionResultPort as ambition_extension_sdk::Port>::KEY),
+                ambition_extension_sdk::phases::ACTOR_THINK.0
+            ),
+            Self::UnknownOrderTarget { entry, after } => {
+                format!("{entry}: it runs after `{after}`, and there is no such entry. Write `provider::module/entry`.")
+            }
+            Self::CrossPhaseOrder { entry, after } => {
+                format!("{entry}: it runs after `{after}`, which is in another phase. `after` orders one phase only.")
+            }
+            Self::OrderCycle { entries } => format!("these entries wait for each other: {}", entries.join(", ")),
+            Self::DuplicateOffer(port) => {
+                format!("two parts of this game answer `{}` in one phase. Install it one time.", names.name(port))
+            }
+            Self::NoCode { entry } => format!("{entry}: its code is not where the code of its module is."),
+            Self::MixedExecutionDomains(module) => {
+                format!("{module}: a module has camera entries or simulation entries, not both. Make two modules.")
+            }
+        }
+    }
+
+    /// `refusals`, one on each line.
+    pub(crate) fn lines(refusals: &[Self], names: &PortNames) -> String {
+        refusals.iter().map(|refusal| format!("  - {}", refusal.text(names))).collect::<Vec<_>>().join("\n")
+    }
+}
+
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if let Self::SelectedImplementation { module, implementation, found } = self {
-            return write!(f, "module {module}: selected {implementation:?} provides {found} implementations; \
-                select exactly one file that exports this key, or link the module and select Linked");
-        }
-        write!(f, "{self:?}")
+        f.write_str(&self.text(&PortNames::default()))
     }
 }
 
@@ -236,6 +341,8 @@ pub struct AdmittedEntry {
     /// `provider::module/entry`.
     pub path: String,
     pub descriptor: EntryDescriptor,
+    /// The entry's conditions, prepared by the App that runs it.
+    pub asks: Vec<crate::PreparedAsk>,
     pub runner: EntryRunner,
 }
 
@@ -602,6 +709,7 @@ pub fn admit_selected(
                 module: module.key.clone(),
                 path,
                 descriptor: entry.clone(),
+                asks: Vec::new(),
                 runner,
             });
         }
@@ -768,6 +876,7 @@ fn entry_port_refusals(path: &str, entry: &EntryDescriptor, offers: &[PortOffer]
             port: port.clone(),
             role,
             phase: entry.phase.clone(),
+            offered: offers.iter().filter(|o| o.key == *port).map(|o| (o.role, o.phase.clone())).collect(),
         })
         .collect()
 }

@@ -654,6 +654,7 @@ fn room_set_of(text: &str) -> Result<ambition_platformer2d::world::rooms::RoomSe
         )]
     })?;
     project
+        .in_folder("game://worlds/")
         .to_room_set_with_entry(LEVEL_1_1_ROOM_ID, &ldtk_vocabulary::vocabulary())
         .map_err(|errors| errors.into_iter().map(|error| format!("mary_o.ldtk: {error}")).collect())
 }

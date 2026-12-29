@@ -111,6 +111,9 @@ pub struct BossBehaviorProfile {
     /// `Cycle` rotates its attacks with one rhythm; `Scripted` has a timeline
     /// for each phase.
     pub attack_pattern: BossAttackPattern,
+    /// Map a move to the world flag that disables it. Keep its time in the cycle.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub disabled_by: std::collections::BTreeMap<String, String>,
     /// World-space pixel offset for body-relative melee attack origins.
     #[serde(default, with = "boss_vec2_required")]
     pub attack_origin_offset: ae::Vec2,

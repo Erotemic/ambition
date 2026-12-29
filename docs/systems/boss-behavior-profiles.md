@@ -44,6 +44,14 @@ phase-keyed timeline. A move may supply custom `strike_geometry` and
 For a new mechanic, extend the appropriate shared action or encounter
 vocabulary and express the selection in authored data.
 
+### Disable a move during a story fight
+
+In a behavior profile, `disabled_by` maps move keys to world flags.
+For example, `"floor_slam": "tad_stomp_disconnected"` prevents the stomp
+while that flag is set. The pattern keeps its timing. The boss gives no
+warning and starts no strike for that move. An active strike can finish.
+Practice fights ignore these flags.
+
 ## Missing content and validation
 
 The current `BossProfile::from_id` requires an encounter spec. The behavior

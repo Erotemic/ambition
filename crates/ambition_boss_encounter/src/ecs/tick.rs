@@ -424,24 +424,38 @@ pub fn state_boss_pattern_situations(
 /// the common trigger like any body's. A dead boss, or one whose brain is not a
 /// pattern, publishes nothing either.
 pub fn publish_boss_attack_intents(
+    save: Res<ambition_persistence::save::AmbitionGameSave>,
     mut bosses: Query<
         (
             &ambition_characters::actor::BodyHealth,
             &Brain,
+            &crate::BossConfig,
             Has<ambition_characters::control::DrivingParticipant>,
             &mut BossAttackIntent,
         ),
         With<FeatureSimEntity>,
     >,
 ) {
-    for (health, brain, driven, mut intent) in &mut bosses {
+    for (health, brain, config, driven, mut intent) in &mut bosses {
         if !health.alive() || driven {
             intent.clear();
             continue;
         }
         match brain {
             Brain::StateMachine(StateMachineCfg::BossPattern { state, .. }) => {
-                if *intent != state.attack_intent {
+                // Suppress the move at both edges. The pattern clock still runs,
+                // so a disabled move gives the opponent time to attack.
+                use ambition_characters::brain::BossAttackProfile::{Special, Strike};
+                let next = &state.attack_intent;
+                let disabled = !config.practice && next.telegraph_profile.as_ref()
+                    .or(next.active_profile.as_ref())
+                    .and_then(|move_id| match move_id {
+                        Strike(key) | Special(key) => config.behavior.disabled_by.get(key),
+                    })
+                    .is_some_and(|flag| save.data().flag(flag));
+                if disabled {
+                    intent.clear();
+                } else if *intent != state.attack_intent {
                     intent.clone_from(&state.attack_intent);
                 }
             }

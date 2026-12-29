@@ -1,7 +1,7 @@
 # The salt mine trip: company that costs no time
 
-**Status:** plan, not started. The causes come from reading the code and the map (2026-12-28). Nothing was built or run for them. Each
-has a confidence. **Owner of the current behavior:** [character journeys](../../systems/character-journeys.md).
+**Status:** The trip is in the game. Verification continues.
+See [character journeys](../../systems/character-journeys.md) for the current rules.
 
 Jon played the trip on 2026-12-28 and wants it polished, "because this is going to be like the basis for a lot of gameplay if we do this right".
 
@@ -17,27 +17,25 @@ Jon played the trip on 2026-12-28 and wants it polished, "because this is going 
 
 The good part stays: the fight with the slug, and that the party helps in it.
 
-## What happens now
+## Changes since the playtest
 
-One game minute is one second (`day.length_seconds: 1440`).
-
-| Seen | Cause | Confidence |
+| Finding | Change | Evidence |
 |---|---|---|
-| They do not go ahead, and cannot keep up | `keep_the_lead` (`body/lead.rs`) leaves out each journey with a `commitment`, so a party has no pace rule. It walks at 150 px/s (`goes_on_its_way`). The player runs at 270 | 97% |
-| The front stops for the rear | `Commitment::pace` (`expedition.rs`): a member more than 320 px ahead of the last one, or of the player, stands for up to 6 s | 97% |
-| They come through a door late | A body that is not in a live room starts a new leg. `travel_seconds` adds `DORMANT_PAUSE_S` (2 s) to each leg, and multiplies the walk by 1.5 where the floor is not level. This is so for every traveler | 97% |
-| They stand at the mine and nothing says why | The party goes in when all five stand within 32 px of their own marks for 3 s. A member who fights or is pushed starts the count again. Nobody says this. The player has no part in it | 95% |
-| The player jumps in and nobody is there | The marks (`salt_mine_rally_0..4`) are at x 3280 to 3584 of `intro_wake_room`. The hole is at x 1248 to 1408, about 2,000 px farther west. That is 14 s at their pace, then the door, then a room of 960 px | 97% |
-| (not seen yet) A slow member ends the trip | 30 s after the first arrival, `step` sets `Setback::Route` if one of them is not there, and all go home | 90% |
-| They stand in a group in the mine | Four causes together. The stop of `Commitment::pace`. Four of the five share `hobford_adventurer_defender`, which has `waits_its_turn`: with an ally in front, a body holds 96 px off its foe. `keep_clearing_the_road` takes the nearest foe within 560 px, also the spider on the ceiling (x 2714), which no blade reaches. A member below half health starts no fight | 75% |
-| The slug turns to and fro very fast | `great_puppy_slug.rhai`: at the end of its crawl (190 px) it turns back. On the next tick a target more than 150 px behind it turns it again. The rule, run alone, turns on almost every tick when the target is more than 340 px from the slug's home | 95% |
-| The slug is not on the ground | Its script holds its height: `position: [x, boss.position[1]]` with no vertical speed, from the tick it wakes. A blow or a push that lifts it at that time leaves it in the air for the fight. Step 5 checks the picture also | 60% |
-| A talk seems to stop the trip | For a player who walks with them, "Go on without me." is the first row, and the cursor starts there. (It does not end the trip. It only takes the player out of it, and nothing says so.) | 97% |
-| The party double jumps | `with_actor_default_abilities(classic_actor())` (`character_catalog.rs`) gives the double jump to each character whose file has no `abilities` list: about 980 of 1,122 files | 97% |
+| The first answer left the party. | The first answer keeps the player in the party. The last one leaves it. | `6b87ccc608`, `hobford_expedition` |
+| A slow member stopped the group. | Each member has a place ahead of the companion. Without a companion, the rear catches up with the middle. | `f370d70b3b`, `2e3c14def3`, `body::lead` |
+| Travelers waited when a room closed. | Count the pause only after entry. Shorten the legs behind the companion. Keep the gate check. | `9cc51b886f`, `2e3c14def3` |
+| The party waited far from the drop. | Move the five marks to the sign. Follow the companion into the mine. Cricket can start the survey alone. | `d919ffd3d0`, `hobford_expedition` |
+| The slug turned each tick and could float. | Limit the turn rate and let the slug fall to the floor. | `2858b395f4`, `the_salt_mines_slug_is_its_boss` |
+| Most actors had a second jump. | Remove the default. Alice and Bob have explicit grants. Scout keeps the jump in the sandbox. | `11eddbe4a7`, `scout_keeps_the_air_jump_in_the_sandbox` |
+| The party stood together in combat. | Use front and rear profiles. Share targets and skip high crawlers. | `97b7e132bb`, `the_mine_party_fights_the_vermin_and_the_boss` |
+| It was hard to find the party. | Show companions on the map. Use Journeys for the current leg, phase and room view. | `8c11920d98`, `2e3c14def3` |
+| A conversation stopped the walkers. | Use `walks_on` for the calls along the road. | `53127ced74`, `f6e7986a92` |
+| A trip with company could cost time. | Replay the same controls from the inn to the seam. Allow at most 180 more ticks at 60 Hz. | `b0cf92848e`, `company_costs_no_time_on_the_road_to_the_seam` |
 
-## Steps
+## Playtest brief and checks
 
-Each step is one commit. 1, 5 and 6 are small and need no other step. 2, 3 and 4 together are the feel of the trip: do them in that order.
+The following sections give the requested behavior and the checks for it.
+The values in the descriptions of the old behavior are from the December 28 playtest.
 
 ### 1. The talk on the road (text only)
 

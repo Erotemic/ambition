@@ -851,6 +851,7 @@
         (path: "data/characters/npc_pirate_navigator.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_pirate_quartermaster.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_pirate_raider.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_pirate_tad_small.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_port_agnes.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_port_bolt.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_port_bram.ron", schema: "character_catalog", version: 2),

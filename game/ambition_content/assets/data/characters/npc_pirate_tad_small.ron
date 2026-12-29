@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_pirate_tad_small": (
+            display_name: "Dr. Tad Small",
+            // A tiny inventor who hates pirates and ninjas, both, and builds
+            // giant robots to be rid of them (`ambition_story`,
+            // characters/tad-small.md). He is as tall as Scout. Do not ask
+            // about the soles of his boots.
+            manifest: "sprites/full/pirate_tad_small_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(99.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "pirate_port", "villain"],
+            barks: (
+                idle: ["Pirates! Ninjas! BAH!", "Soon. SOON!", "*nasal, delighted laughter*"],
+                hall: ["You stand before Doctor Tad Small. You may stand further back.", "The boots are a safety requirement. Of a safety standard. Which I wrote."],
+            ),
+            hall_dialogue_id: Some("hall_npc_pirate_tad_small"),
+        ),
+    },
+)

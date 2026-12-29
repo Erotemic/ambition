@@ -2373,6 +2373,23 @@ Fennimore Slipp: Nothing to declare. *stamps something*
     Fennimore Slipp: The chickens are a gift. To a friend. Who is a chicken.
 ===
 
+title: hall_npc_pirate_tad_small
+---
+Dr. Tad Small: Aha! An audience! Behold DOCTOR TAD SMALL, the greatest mind ever to be charged a docking fee!
+-> What do you build?
+    Dr. Tad Small: Robots. Giant ones! With fists! One to sink every pirate ship, and a second one, for the ninjas, that looks behind it.
+    -> Why pirates and ninjas?
+        Dr. Tad Small: Because I live between them! The singing! The rope! And I have not once SEEN the ninjas, and do you know how I know they were there? They tidied.
+    -> Couldn't you just move?
+        Dr. Tad Small: Move? MOVE?! *a long silence* The paperwork is unreasonable.
+-> Do you know Zorlack and Roo?
+    Dr. Tad Small: I write to them both. Personally! "Dear Captain Badely, your DOOM is enclosed." He wrote back. He said thank you for the doom, and was there any more.
+    -> And Zorlack?
+        Dr. Tad Small: He corrected the postage.
+-> Those are tall boots.
+    Dr. Tad Small: They are the REGULAR height! For a boot! Of this KIND!
+===
+
 title: hall_npc_village_sato
 ---
 Sato: *the slow sound of a broom* Lift your feet, please.

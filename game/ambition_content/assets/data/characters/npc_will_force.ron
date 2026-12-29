@@ -9,7 +9,7 @@
             manifest: "sprites/full/eureka_will_force_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            height_cm: Some(213.0),
+            height_cm: Some(196.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

@@ -1,6 +1,8 @@
 # People who talk look at each other
 
-**Status:** built (2026-12-28), except the optional rows and the opt-out below. Every kind of talk uses the shared rule. The parts that are done are in [conversations](../../systems/conversations.md#who-looks-at-whom).
+**Status:** The shared rule is active. Renderer commit `87a38e64` adds the four rows to generated townsfolk who have chair poses.
+The glance uses the front view and the eyes. The rig has no separate yaw for the head.
+The placement override waits for the first placement that needs it. Every kind of talk uses the shared rule. The parts that are done are in [conversations](../../systems/conversations.md#who-looks-at-whom).
 **Queue:** [story spine](../queues/story-spine.md).
 
 Jon (2026-12-27): "We should really have characters that are interacting with each other look like they are interacting with each other", and

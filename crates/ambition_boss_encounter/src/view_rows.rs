@@ -339,6 +339,7 @@ pub fn rebuild_boss_frame_index(
                 pinned: pinned.filter(|pin| pin.is_pinned() || pin.has_layer()).cloned(),
                 cursor_anim,
                 cursor_frame,
+                cursor_frame_phase: anim_frame.map_or(0.0, |f| f.frame_phase()),
                 hit_flash_secs: if health.alive() {
                     combat.hit_flash
                 } else {

@@ -710,19 +710,17 @@ impl CharacterAnimator {
         }
     }
 
-    /// Draw authored row `slot` at `frame`, held there: an animator whose
-    /// frame another clock owns (a boss drawn from its sim cursor). Nothing
-    /// ticks it; the next call moves it. A frame past the row's end is its
-    /// last.
-    pub fn show_cell(&mut self, slot: usize, frame: usize) {
-        let count = self.spec.row_at(slot).frame_count.max(1);
+    /// An external clock supplies the frame and its fraction. It supplies
+    /// zero for the final frame of a clip that does not loop.
+    pub fn show_cell(&mut self, slot: usize, frame: usize, phase: f32) {
+        let row = self.spec.row_at(slot);
         self.clip_slot = Some(slot);
         self.clip_cursor = None;
-        self.clip_loops = false;
+        self.clip_loops = true;
         self.mirrored = false;
-        self.frame = frame.min(count - 1);
-        self.elapsed = 0.0;
-        self.clip_held = true;
+        self.frame = frame.min(row.frame_count.saturating_sub(1));
+        self.elapsed = phase * row.duration_secs;
+        self.clip_held = phase == 0.0;
     }
 
     /// The slot of the authored row that is showing, when one is (and not a

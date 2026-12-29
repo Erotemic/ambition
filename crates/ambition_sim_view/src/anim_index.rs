@@ -1683,6 +1683,7 @@ pub struct BossFrameView {
     /// in the sim tick; this captures its current value.
     pub cursor_anim: ambition_sprite_sheet::boss::BossAnim,
     pub cursor_frame: usize,
+    pub cursor_frame_phase: f32,
     /// Seconds of damage flash left on a live boss (`0.0` when dead). The
     /// renderer draws the `Hit` row over the cursor while it runs, for a boss
     /// that is not [`Self::posed_by_rig`]; the sim cursor itself never enters

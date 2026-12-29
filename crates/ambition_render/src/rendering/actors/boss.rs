@@ -167,7 +167,7 @@ pub fn animate_bosses(
         }
         let animator = animator.into_inner();
         let state: BossAnimState = view.anim;
-        let (row, frame) = drawn_cell(animator, view);
+        let (row, frame, frame_phase) = drawn_cell(animator, view);
         // Match the facing convention authored by the sheet.
         let flip = ambition_sprite_sheet::art_is_mirrored(
             animator.spec.authored_faces_left,
@@ -212,6 +212,7 @@ pub fn animate_bosses(
             drawn.set_if_neq(sprites::BossDrawnCell {
                 row,
                 frame,
+                frame_phase,
                 hurt_face: hurt_face(&animator.spec, view.hit_flash_secs),
                 layers: std::array::from_fn(worn),
                 wounds: (wounds.clamp(0.0, 1.0) * 255.0).round() as u8,
@@ -248,16 +249,17 @@ pub fn animate_bosses(
 /// 2. A PINNED row (content's `PinnedRow`: a scholar's tumble), when this
 ///    sheet has one of its names.
 /// 3. The cursor's slot row.
-pub fn drawn_cell(animator: &BossAnimator, view: &ambition_sim_view::BossFrameView) -> (usize, usize) {
+pub fn drawn_cell(animator: &BossAnimator, view: &ambition_sim_view::BossFrameView) -> (usize, usize, f32) {
     let actor_drawn = view.pinned.as_ref().is_some_and(|pin| pin.written_by(ambition_sim_view::ACTOR_ROAD_WRITER));
-    match hit_reaction(&animator.spec, view.posed_by_rig, view.hit_flash_secs).filter(|_| !actor_drawn) {
-        Some((anim, frame)) => (animator.record_row(anim), frame),
-        None => view
-            .pinned
-            .as_ref()
-            .and_then(|pin| animator.pin_cell(pin))
-            .unwrap_or((animator.record_row(view.cursor_anim), view.cursor_frame)),
+    if let Some((anim, frame)) = hit_reaction(&animator.spec, view.posed_by_rig, view.hit_flash_secs).filter(|_| !actor_drawn) {
+        return (animator.record_row(anim), frame, 0.0);
     }
+    if let Some((row, frame)) = view.pinned.as_ref().and_then(|pin| animator.pin_cell(pin)) {
+        return (row, frame, 0.0);
+    }
+    // A rig with collidable parts must match the sampled boxes.
+    let phase = if view.posed_by_rig { 0.0 } else { view.cursor_frame_phase };
+    (animator.record_row(view.cursor_anim), view.cursor_frame, phase)
 }
 
 /// The presentation-only `Hit` cell a boss draws while its flash runs: none
@@ -370,7 +372,7 @@ pub fn pose_boss_part_animators(
             continue;
         };
         if let Some(slot) = animator.spec.clip_slot([name]) {
-            animator.show_cell(slot, drawn.frame);
+            animator.show_cell(slot, drawn.frame, drawn.frame_phase);
         }
         // Hit, it wears its `Hit` row's face in the pose it has.
         let face = drawn.hurt_face.and_then(|frame| {
@@ -411,8 +413,8 @@ mod tests {
     fn a_boss_posed_by_its_rig_draws_no_presentation_only_hit_row() {
         let spec = BossSheetSpec {
             rows: vec![
-                (BossAnim::Rest, AnimRow { frame_count: 4, duration_secs: 0.12, source: None, retimed: false }),
-                (BossAnim::Hit, AnimRow { frame_count: 5, duration_secs: 0.09, source: None, retimed: false }),
+                (BossAnim::Rest, AnimRow { frame_count: 4, duration_secs: 0.12, source: None, retimed: false, through_strike: false }),
+                (BossAnim::Hit, AnimRow { frame_count: 5, duration_secs: 0.09, source: None, retimed: false, through_strike: false }),
             ],
             ..BossSheetSpec::unauthored()
         };

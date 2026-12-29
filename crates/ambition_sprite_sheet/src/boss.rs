@@ -49,6 +49,9 @@ pub struct AnimRow {
     /// preparation has none.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub retimed: bool,
+    /// One clip includes the windup, impact and recovery.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub through_strike: bool,
 }
 
 /// Frame layout for a boss sheet. Like `character_sprites::CharacterSheetSpec`,
@@ -163,7 +166,7 @@ impl BossSheetSpec {
                     frame_count: 1,
                     duration_secs: 1.0,
                     source: None,
-                    retimed: false,
+                    retimed: false, through_strike: false,
                 },
             )],
             collision_scale: 1.0,
@@ -190,7 +193,7 @@ fn fixture_sheet() -> BossSheetSpec {
                     frame_count: 4,
                     duration_secs: 0.12,
                     source: None,
-                    retimed: false,
+                    retimed: false, through_strike: false,
                 },
             ),
             (
@@ -199,7 +202,7 @@ fn fixture_sheet() -> BossSheetSpec {
                     frame_count: 5,
                     duration_secs: 0.09,
                     source: None,
-                    retimed: false,
+                    retimed: false, through_strike: false,
                 },
             ),
         ],
@@ -725,6 +728,7 @@ fn build_boss_pages(content: &crate::SpriteContent,
 pub struct BossDrawnCell {
     pub row: usize,
     pub frame: usize,
+    pub frame_phase: f32,
     /// While a boss drawn from parts is hit: the frame of its `Hit` row whose
     /// face it wears over the pose of this cell (a hurt expression that keeps
     /// the pose). `None` for a boss that is not hit, or not drawn from parts.
@@ -956,6 +960,12 @@ impl BossAnimFrame {
         if self.current == anim && self.drive_phase == drive_phase {
             return;
         }
+        if self.current == anim && self.drive_phase == BossAnimDrivePhase::Windup
+            && drive_phase == BossAnimDrivePhase::Active && self.spec.row(anim).through_strike
+        {
+            self.drive_phase = drive_phase;
+            return;
+        }
         self.current = anim;
         self.drive_phase = drive_phase;
         self.frame = 0;
@@ -965,6 +975,15 @@ impl BossAnimFrame {
 
     pub fn reset(&mut self) {
         self.request_for_phase(BossAnim::Rest, BossAnimDrivePhase::Rest);
+    }
+
+    /// Fraction of the interval to the next pose. A final pose has no successor.
+    pub fn frame_phase(&self) -> f32 {
+        let row = self.spec.row(self.current);
+        if self.clip_held || row.duration_secs <= 0.0 || (non_looping(self.current) && self.frame + 1 >= row.frame_count) {
+            return 0.0;
+        }
+        (self.elapsed / row.duration_secs).clamp(0.0, 1.0)
     }
 
     pub fn tick(&mut self, dt: f32) -> usize {
@@ -1144,7 +1163,7 @@ mod row_binding_tests {
     use super::*;
 
     fn row(anim: BossAnim, frame_count: usize, source: Option<&str>) -> (BossAnim, AnimRow) {
-        (anim, AnimRow { frame_count, duration_secs: 0.1, source: source.map(str::to_owned), retimed: false })
+        (anim, AnimRow { frame_count, duration_secs: 0.1, source: source.map(str::to_owned), retimed: false, through_strike: false })
     }
 
     /// A published record whose rows are `names`, in that order, seven framed
@@ -1181,6 +1200,24 @@ mod row_binding_tests {
             ],
             ..BossSheetSpec::unauthored()
         }
+    }
+
+    #[test]
+    fn a_continuous_strike_keeps_the_fraction_of_the_windup_frame() {
+        let mut spec = named_spec();
+        let anim = BossAnim::SideSweep;
+        spec.rows.iter_mut().find(|(id, _)| *id == anim).unwrap().1.through_strike = true;
+        let mut cursor = BossAnimFrame::new(spec);
+        cursor.request_for_phase(anim, BossAnimDrivePhase::Windup);
+        cursor.tick(0.25);
+        cursor.request_for_phase(anim, BossAnimDrivePhase::Active);
+        assert_eq!(cursor.frame, 2);
+        assert!((cursor.frame_phase() - 0.5).abs() < 1e-5);
+        cursor.tick(0.4);
+        assert_eq!(cursor.frame, 6);
+        assert_eq!(cursor.frame_phase(), 0.0);
+        cursor.request_for_phase(anim, BossAnimDrivePhase::Windup);
+        assert_eq!(cursor.frame, 0);
     }
 
     /// Swapping two rows of equal capacity in the published sheet moves

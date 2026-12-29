@@ -660,7 +660,7 @@ pub fn advise_navigation(
                 || task_needs_graph)
         {
             // A graph of a wide or busy room takes long: it is due a fixed time
-            // after the first question, and until then the body waits.
+            // after the first question. A traveler can use clear ground first.
             let wide_room = NavBand::divides(world.size, frame.get().side());
             if key.is_simulated() && (wide_room || map.surfaces.len() > BUSY_SURFACES) {
                 let due = match awaited.get_mut(entity) {
@@ -674,9 +674,28 @@ pub fn advise_navigation(
                 };
                 if !due {
                     cache.order_ahead(world, exits, key);
+                    if task_needs_graph {
+                        errand = ErrandSight::Waiting(RouteWait::Deferred);
+                        if lead_pace.is_some() || catch_up_speed > 0.0 {
+                            // Keep the real destination. Offer only a walk on this
+                            // surface, with room to brake before the edge.
+                            errand = task.sight(&map, feet, failed_task_goal, |from, _, place| {
+                                let along = map.frame.along(physical_feet);
+                                let toward = map.frame.along(place);
+                                let end = map.point_on(from, toward);
+                                let delta = map.frame.along(end) - along;
+                                let stop = map.point_on(from, along + delta.signum() * (delta.abs() - 96.0).max(0.0));
+                                let Some(walk @ NavNext::Leg(_)) = map.walk(physical_feet, stop) else {
+                                    return Err(ErrandSight::Waiting(RouteWait::Deferred));
+                                };
+                                if route_goal == Some(place) { next = Some(walk); }
+                                Ok(())
+                            });
+                        }
+                    }
                     let (waypoints, waypoint_count) = waypoints.unwrap_or_default();
                     advice.by_body.insert(entity, NavAdvice {
-                        errand: if task_needs_graph { ErrandSight::Waiting(RouteWait::Deferred) } else { errand },
+                        errand,
                         waypoints,
                         waypoint_count,
                         next: next.unwrap_or_else(|| waiting(RouteWait::Deferred).next),

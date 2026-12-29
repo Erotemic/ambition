@@ -411,3 +411,12 @@ fn a_guest_can_ask_for_one_guard_in_conversation() {
     ), ConditionOutcome::Satisfied), "{lines:?}");
     assert!(!trip_condition(world, "active"));
 }
+
+#[test]
+fn scout_keeps_the_air_jump_in_the_sandbox() {
+    let mut sim = crate::common::fixed_60hz_sim();
+    sim.step(base());
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let abilities = sim.world().get::<ambition_platformer2d::engine_core::BodyAbilities>(scout).unwrap();
+    assert!(abilities.abilities.double_jump);
+}

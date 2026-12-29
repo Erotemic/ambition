@@ -22,7 +22,7 @@
             // repertoire is not a bigger body.
             locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("survey_skirmisher"),
-            actor_default_grants: [Dodge, Grab],
+            actor_default_grants: [Dodge, Grab, AirJump],
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (

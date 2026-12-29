@@ -17,7 +17,7 @@
             attack_vfx: Some("bob_strike_fx"),
             locomotion: Some((run_speed: 200.0, move_style: Walk)),
             provoked_profile: Some("survey_guard"),
-            actor_default_grants: [Dodge, Grab],
+            actor_default_grants: [Dodge, Grab, AirJump],
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (

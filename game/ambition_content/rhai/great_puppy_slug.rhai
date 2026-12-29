@@ -41,6 +41,7 @@ fn declare() {
                 #{ tag: 7, name: "trail_s", kind: "f32" },
                 #{ tag: 8, name: "home", kind: "f32" },
                 #{ tag: 9, name: "crawl_s", kind: "f32" },
+                #{ tag: 10, name: "turn_s", kind: "f32" },
             ] },
         ],
         entries: [#{
@@ -102,7 +103,9 @@ fn perform() {
     let beat = frame.beat;
     let slug = this.state.self;
     let x = boss.position[0];
-    let feet = boss.position[1] + boss.size[1] * 0.5;
+    let feet = if boss.hall != () && !boss.driven { boss.hall.floor }
+               else { boss.position[1] + boss.size[1] * 0.5 };
+    let y = min(feet - boss.size[1] * 0.5, boss.position[1] + 900.0 * this.dt);
     // Its speed along the floor this tick: `()` leaves it to its controller.
     let vx = ();
     let drawn = ();
@@ -209,16 +212,18 @@ fn perform() {
         vx = 0.0;
     } else if !cries && boss.alive && boss.awake && !boss.driven {
         // Between its moves it crawls, to one end of its cavern and back.
-        let out = (x - slug.home) * slug.side;
-        let behind = boss.target_body != () && (boss.target_body.position[0] - x) * slug.side < -global::BEHIND;
-        let wide = out > global::CRAWL_REACH;
-        if wide || room_ahead(boss, slug.side) <= global::WALL_GAP || (behind && out > -global::CRAWL_REACH) {
+        slug.turn_s = max(0.0, slug.turn_s - this.dt);
+        let to_target = if boss.target_body == () { 0.0 } else { (boss.target_body.position[0] - x) * slug.side };
+        let blocked = (x - slug.home) * slug.side >= global::CRAWL_REACH || room_ahead(boss, slug.side) <= global::WALL_GAP;
+        let holds = blocked && (to_target > 0.0 || slug.turn_s > 0.0);
+        if !holds && slug.turn_s <= 0.0 && (blocked || to_target < -global::BEHIND) {
             slug.side = -slug.side;
+            slug.turn_s = 1.2;
         }
         let pace = global::CRAWL_SPEED[if boss.enraged { 2 } else if boss.health <= 12 { 1 } else { 0 }];
         slug.crawl_s += this.dt * pace / 92.0;
-        drawn = row("walk", slug.crawl_s, true);
-        vx = slug.side * pace;
+        drawn = row(if holds { "idle" } else { "walk" }, slug.crawl_s, true);
+        vx = if holds { 0.0 } else { slug.side * pace };
     }
 
     if drawn != () { this.requests.push(drawn); }
@@ -226,7 +231,7 @@ fn perform() {
     slug.pinned = drawn != ();
     if vx != () {
         this.requests.push(request("conducted_pose", #{
-            pose: #{ position: [x + vx * this.dt, boss.position[1]], velocity: [vx, 0.0] }, side: slug.side,
+            pose: #{ position: [x + vx * this.dt, y], velocity: [vx, 0.0] }, side: slug.side,
         }));
     } else if slug.held { this.requests.push(request("conducted_pose", #{})); }
     slug.held = vx != ();

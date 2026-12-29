@@ -66,7 +66,12 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
 
     sim.teleport_player((asleep.x - 300.0, 376.0));
     until_phase(&mut sim, BossEncounterPhase::Intro, 30);
+    let world = sim.world_mut();
+    let mut bodies = world.query::<(&BossConfig, &mut BodyKinematics)>();
+    let (_, mut slug) = bodies.iter_mut(world).find(|(config, _)| config.id == SLUG).unwrap();
+    slug.pos.y -= 40.0;
     sim.step_n(base(), 30);
+    assert!((the_slug(&mut sim).feet - asleep.feet).abs() <= 2.0);
     assert_eq!(the_slug(&mut sim).row.as_deref(), Some("cry"), "it howls in its intro");
     until_phase(&mut sim, BossEncounterPhase::Phase1, 240);
 
@@ -130,4 +135,24 @@ fn it_falls_as_a_boss_and_is_back_after_a_rest() {
     sim.step_n(base(), 5);
     let back = the_slug(&mut sim);
     assert!(back.alive && back.phase == BossEncounterPhase::Dormant, "it is back, asleep: {:?}", back.phase);
+}
+
+#[test]
+fn a_distant_target_does_not_make_the_slug_spin_at_the_wall() {
+    let mut sim = fixed_60hz_room_sim(ROOM);
+    sim.step_n(base(), 60);
+    let home = the_slug(&mut sim).x;
+    sim.teleport_player((home + 300.0, 376.0));
+    until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
+    let mut turns = 0;
+    let mut facing = None;
+    for _ in 0..300 {
+        sim.teleport_player((home + 600.0, 376.0));
+        sim.step(base());
+        let world = sim.world_mut();
+        let mut bodies = world.query::<(&BossConfig, &BodyKinematics)>();
+        let (_, slug) = bodies.iter(world).find(|(config, _)| config.id == SLUG).unwrap();
+        if facing.replace(slug.facing).is_some_and(|last| last != slug.facing) { turns += 1; }
+    }
+    assert!(turns <= 1, "the slug turned {turns} times");
 }

@@ -460,8 +460,14 @@ pub fn drive_journeys(
             None => {}
         }
         match visit.map(|visit| visit.outcome) {
-            Some(VisitOutcome::NoRoute | VisitOutcome::ExecutionFailed) => {
+            Some(outcome @ (VisitOutcome::NoRoute | VisitOutcome::ExecutionFailed)) => {
                 journey.setback();
+                // A missed landing changes the start of the next leg.
+                // Let the body settle, then plan from its new position.
+                // Keep the full wait for a closed route or repeated failures.
+                if outcome == VisitOutcome::ExecutionFailed && !journey.is_blocked() {
+                    journey.wait = 15;
+                }
                 commands.entity(body).remove::<(Visit, Leaving)>();
                 continue;
             }

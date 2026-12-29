@@ -273,7 +273,9 @@ pub fn keep_the_lead(
                 if far_to_walk && ground.on_ground && own_top > 0.0 {
                     next.stride = (want / own_top).clamp(1.0, if company.is_some() { 1.5 } else { STRIDE_MAX });
                 }
-                want / next.stride
+                // The stick can ask for at most the full run. The stride
+                // supplies the extra speed and ends before a maneuver.
+                (want / next.stride).min(own_top)
             });
             Some(next)
         });

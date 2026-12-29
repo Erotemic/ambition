@@ -62,6 +62,7 @@ enum Undo {
     Playing(Option<RoomTalk>),
     Parting(Option<Parting>),
     Heard(String, Option<u64>),
+    Pause(usize, Option<u64>),
 }
 
 /// The talk of each live room, and when each scene was last heard to its end.
@@ -71,6 +72,7 @@ pub struct RoomTalks {
     playing: BTreeMap<LiveRoomInstance, RoomTalk>,
     parting: BTreeMap<LiveRoomInstance, Parting>,
     heard: Heard,
+    pauses: BTreeMap<(LiveRoomInstance, usize), u64>,
     writes: Vec<(RoomWrite, Undo)>,
 }
 
@@ -97,7 +99,7 @@ impl RoomTalks {
     }
 
     pub fn probe(&self) -> u64 {
-        ae::snapshot::checksum_bytes(format!("{:?}{:?}{:?}", self.playing, self.parting, self.heard).as_bytes())
+        ae::snapshot::checksum_bytes(format!("{:?}{:?}{:?}{:?}", self.playing, self.parting, self.heard, self.pauses).as_bytes())
     }
 
     fn play(&mut self, at: RoomWrite, talk: Option<RoomTalk>) {
@@ -108,6 +110,16 @@ impl RoomTalks {
     fn part(&mut self, at: RoomWrite, parting: Option<Parting>) {
         let before = put(&mut self.parting, at.room, parting);
         self.writes.push((at, Undo::Parting(before)));
+    }
+
+    fn paused(&mut self, at: RoomWrite, scene: usize, still: bool, ticks: u64) -> bool {
+        let key = (at.room, scene);
+        let before = self.pauses.get(&key).copied();
+        if still != before.is_some() {
+            put(&mut self.pauses, key, still.then_some(at.tick));
+            self.writes.push((at, Undo::Pause(scene, before)));
+        }
+        still && before.is_some_and(|start| at.tick.saturating_sub(start) >= ticks)
     }
 
     fn was_heard(&mut self, at: RoomWrite, scene: &str) {
@@ -124,6 +136,7 @@ pub(super) fn retract(world: &mut World, room: LiveRoomInstance, saved_at: u64) 
         match undo {
             Undo::Playing(before) => drop(put(&mut talks.playing, at.room, before)),
             Undo::Parting(before) => drop(put(&mut talks.parting, at.room, before)),
+            Undo::Pause(scene, before) => drop(put(&mut talks.pauses, (room, scene), before)),
             Undo::Heard(scene, before) => drop(put(&mut talks.heard, scene, before)),
         }
     }
@@ -138,6 +151,7 @@ struct Person {
     posture: Posture,
     /// It can talk: it lives, it is at peace, and no other scene has it.
     free: bool,
+    hurt: bool,
 }
 
 impl Person {
@@ -320,6 +334,7 @@ pub(super) fn conduct_room_talks(
 
     // The people of each room who have something to say, and the players who hear.
     let mut in_rooms: BTreeMap<LiveRoomInstance, (Vec<Person>, Vec<ae::Vec2>)> = BTreeMap::new();
+    let mut still = BTreeSet::new();
     for (body, form, kin, id, (health, combat, disposition), (stance, posed), driven, holds) in &bodies {
         if !driven && !characters.contains(form.id()) && !placed.contains(id) {
             continue;
@@ -330,6 +345,7 @@ pub(super) fn conduct_room_talks(
             || holds.is_some_and(|holds| holds.holds(ControlHold::Cutscene));
         if driven {
             if !taken {
+                if kin.vel.length_squared() < 1.0 { still.insert((room, listeners.len())); }
                 listeners.push(kin.pos);
             }
             continue;
@@ -337,10 +353,15 @@ pub(super) fn conduct_room_talks(
         people.push(Person {
             body, id: id.clone(), form: form.id().to_owned(), pos: kin.pos,
             posture: Stance::of(stance, posed).posture,
+            hurt: health.is_some_and(|h| h.current() <= h.max() / 2),
             free: !taken && health.is_none_or(|health| health.alive())
                 && !combat.is_some_and(|combat| combat.is_knocked() || combat.recently_struck())
                 && !disposition.is_some_and(|disposition| disposition.is_hostile()),
         });
+    }
+    let stale: Vec<_> = talks.pauses.keys().copied().filter(|(room, _)| runs(Some(*room)) && !in_rooms.contains_key(room)).collect();
+    for (room, index) in stale {
+        talks.paused(RoomWrite { room, tick: now }, index, false, 0);
     }
     let empty: BTreeSet<LiveRoomInstance> = talks.playing.keys().chain(talks.parting.keys()).copied()
         .filter(|room| !in_rooms.contains_key(room) && runs(Some(*room))).collect();
@@ -361,11 +382,22 @@ pub(super) fn conduct_room_talks(
         let at = RoomWrite { room, tick: now };
         let spec = rooms.definition_in(room).map(|definition| definition.spec());
         let gallery = spec.is_some_and(|spec| spec.metadata.gallery);
-        let casts: Vec<Option<Vec<usize>>> = scenes.0.iter().zip(told)
-            .map(|(scene, told)| {
+        let casts: Vec<Option<Vec<usize>>> = scenes.0.iter().zip(told).enumerate()
+            .map(|(index, (scene, told))| {
                 if !told { return None; }
                 if let Some(road) = &scene.road {
-                    if spec?.id != road.room || ledger.as_deref()?.trip(&road.trip)?.1 != road.returning
+                    if spec?.id != road.room { return None; }
+                    let ledger = ledger.as_deref()?;
+                    let trip = ledger.trip(&road.trip);
+                    if road.wait_s > 0.0 {
+                        let waits = trip.is_some() && listeners.iter().enumerate().any(|(i, pos)|
+                            still.contains(&(room, i)) && (road.span.0..=road.span.1).contains(&pos.x));
+                        if !talks.paused(at, index, waits, ticks(road.wait_s)) { return None; }
+                    }
+                    let (start, returning) = trip?;
+                    if returning != road.returning
+                        || road.after.as_ref().is_some_and(|id| talks.heard.get(id).is_none_or(|tick| *tick < start))
+                        || (road.hurt && !people.iter().any(|p| p.hurt && ledger.trip_member(&road.trip, &p.id)))
                         || !listeners.iter().any(|at| (road.span.0..=road.span.1).contains(&at.x))
                         || road.boss.as_ref().is_some_and(|(id, cleared)| save.as_ref().is_some_and(|s| s.data().boss_is_cleared(id)) != *cleared)
                     { return None; }
@@ -518,7 +550,7 @@ mod tests {
     fn person(world: &mut World, id: &str, form: &str, x: f32) -> Person {
         Person {
             body: world.spawn_empty().id(), id: SimId::placement(id), form: form.into(), pos: ae::Vec2::new(x, 0.0),
-            posture: Posture::Standing, free: true,
+            posture: Posture::Standing, free: true, hurt: false,
         }
     }
 

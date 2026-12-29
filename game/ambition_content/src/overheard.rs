@@ -79,6 +79,12 @@ struct Road {
     returning: bool,
     #[serde(default)]
     boss: Option<(String, bool)>,
+    #[serde(default)]
+    after: Option<String>,
+    #[serde(default)]
+    wait_s: f32,
+    #[serde(default)]
+    hurt: bool,
 }
 
 /// One authored exchange.

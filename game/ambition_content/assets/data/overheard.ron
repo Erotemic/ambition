@@ -44,6 +44,18 @@
             ],
         ),
         (
+            id: "mine_last", walks_on: true, far: true, earshot: 560.0,
+            road: Some((trip: "salt_mine_check", room: "intro_wake_room", span: (1180.0, 1500.0), wait_s: 6.0)),
+            speakers: ["npc_hobford_jean_claude"],
+            lines: [("npc_hobford_jean_claude", "Last one down carries the salt!")],
+        ),
+        (
+            id: "mine_hurt", walks_on: true, far: true, earshot: 560.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (0.0, 6200.0), hurt: true)),
+            speakers: ["npc_hobford_gordon"],
+            lines: [("npc_hobford_gordon", "Hold still. No, stiller.")],
+        ),
+        (
             id: "mine_tally", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
             road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (1660.0, 2200.0))),
             speakers: ["npc_fantasy_knight", "npc_hobford_duckworth"],
@@ -82,7 +94,7 @@
         ),
         (
             id: "mine_down", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
-            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (3900.0, 5060.0), boss: Some(("intro_salt_run_great_slug", true)))),
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (3900.0, 5060.0), after: Some("mine_sleep"), boss: Some(("intro_salt_run_great_slug", true)))),
             speakers: ["npc_hobford_jean_claude", "npc_hobford_duckworth"],
             lines: [
                 ("npc_hobford_jean_claude", "Did you see that?"),

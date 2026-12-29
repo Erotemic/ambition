@@ -11,6 +11,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "person_swipe",
+            locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("hobford_adventurer_defender"),
             // A body to provoke: the pool a provoked resident fights with.
             max_health: Some(10),

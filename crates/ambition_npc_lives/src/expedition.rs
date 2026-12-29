@@ -66,6 +66,7 @@ pub struct Expedition {
     pub site_rows: BTreeMap<String, String>,
     /// The party fights the foes it meets in a dangerous room.
     pub clears_the_road: bool,
+    pub formation: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,8 +128,6 @@ pub(crate) struct Commitment {
     #[serde(default)]
     companions: BTreeSet<String>,
     #[serde(default)]
-    waits: BTreeMap<String, CatchUp>,
-    #[serde(default)]
     setback: Option<Setback>,
     #[serde(default)]
     site_ready_since: Option<u64>,
@@ -152,7 +151,6 @@ ambition_persistence::canonical_encoding!(Commitment {
     brain,
     party,
     companions,
-    waits,
     setback,
     site_ready_since
 });
@@ -169,56 +167,44 @@ impl Commitment {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-enum CatchUp {
-    Until(u64),
-    Continue,
-}
+use ambition_platformer2d_actor::body::lead::Company;
 
-impl ambition_persistence::durable_section::CanonicalEncoding for CatchUp {}
-
-impl Commitment {
-    // Compare progress to the same stop. A companion ahead of the group
-    // never pulls it away from the route. A lost companion cannot block it.
-    fn pace(&mut self, world: &World, live: &BTreeMap<SimId, Entity>, minute: u64) {
-        if !matches!(self.phase, Phase::Approach | Phase::Gathering | Phase::Outbound | Phase::Returning) {
-            self.waits.clear();
-            return;
+fn set_company(world: &mut World, live: &BTreeMap<SimId, Entity>, trip: &Commitment, spec: Option<&Expedition>) {
+    let position = |key: &String| {
+        let id = SimId::from_snapshot(key.clone());
+        let body = *live.get(&id)?;
+        let room = live_room_of(world.get(body), world.get(body))?;
+        Some((id, room, world.get::<ae::BodyKinematics>(body)?.pos))
+    };
+    let guests: Vec<_> = trip.companions.iter().filter_map(position).collect();
+    let members: Vec<_> = trip.party.iter().filter_map(|m| position(&m.occurrence)).collect();
+    for member in &trip.party {
+        let id = SimId::from_snapshot(member.occurrence.clone());
+        let Some(&body) = live.get(&id) else { continue };
+        let current = world.get::<Company>(body);
+        let next = (|| {
+            if !trip.active() || world.get::<Fighting>(body).is_some() { return None; }
+            let (_, room, at) = members.iter().find(|v| v.0 == id)?;
+            let end = world.get::<Visit>(body)?.place;
+            let mut group = if trip.companions.is_empty() { &members } else { &guests }
+                .iter().filter(|v| v.1 == *room).collect::<Vec<_>>();
+            group.sort_by(|a,b| a.2.distance_squared(end).total_cmp(&b.2.distance_squared(end)).then(a.0.cmp(&b.0)));
+            if trip.companions.is_empty() {
+                let middle = group.get(group.len() / 2)?;
+                let lag = at.distance(end) - middle.2.distance(end);
+                let threshold = if current.is_some_and(|c| c.catching) { 80.0 } else { 160.0 };
+                return (lag > threshold).then(|| Company { player: middle.0.clone(), slot: 0, catching: true });
+            }
+            let slot = spec.and_then(|s| s.formation.iter().position(|key| key == &member.resident)).unwrap_or(0);
+            Some(Company { player: group.first()?.0.clone(), slot: slot as u8, catching: false })
+        })();
+        if current != next.as_ref() {
+            if let Some(c) = next { world.entity_mut(body).insert(c); }
+            else { world.entity_mut(body).remove::<Company>(); }
         }
-        let positions: Vec<_> = self.party.iter().map(|m| &m.occurrence)
-            .chain(&self.companions)
-            .filter_map(|key| {
-                let body = *live.get(&SimId::from_snapshot(key.clone()))?;
-                if !world.get::<BodyHealth>(body)?.alive() { return None; }
-                let room = live_room_of(world.get(body), world.get(body))?;
-                Some((body, room, world.get::<ae::BodyKinematics>(body)?.pos))
-            }).collect();
-        let mut waits = BTreeMap::new();
-        for member in &self.party {
-            let Some(body) = live.get(&SimId::from_snapshot(member.occurrence.clone())) else { continue };
-            let Some(visit) = world.get::<Visit>(*body).filter(|v| {
-                v.owner == VisitOwner::Journey && v.outcome == ambition_platformer2d_actor::body::visit::VisitOutcome::Pending
-            }) else { continue };
-            let Some((_, room, at)) = positions.iter().find(|(e, ..)| e == body) else { continue };
-            let remaining = at.distance(visit.place);
-            let lead = positions.iter().filter(|(_, other, _)| other == room)
-                .map(|(_, _, pos)| pos.distance(visit.place) - remaining)
-                .fold(0.0_f32, f32::max);
-            let state = match self.waits.get(&member.occurrence) {
-                // Leave room between the stop and restart distances.
-                _ if lead < 160.0 => continue,
-                Some(CatchUp::Until(end)) if minute < *end => CatchUp::Until(*end),
-                Some(_) => CatchUp::Continue,
-                None if lead > 320.0 => CatchUp::Until(minute + 6),
-                None => continue,
-            };
-            waits.insert(member.occurrence.clone(), state);
-        }
-        self.waits = waits;
     }
 }
 
-/// The bodies that are out with a party. The party has its own deadlines.
 pub fn travelers(world: &World) -> BTreeSet<SimId> {
     world.get_resource::<LifeLedger>().into_iter()
         .flat_map(|ledger| ledger.expeditions.0.values())
@@ -228,12 +214,6 @@ pub fn travelers(world: &World) -> BTreeSet<SimId> {
 }
 
 impl ExpeditionLog {
-    pub(crate) fn waiting(&self, name: &str, id: &SimId) -> bool {
-        self.0.get(name).is_some_and(|trip| {
-            matches!(trip.waits.get(id.as_str()), Some(CatchUp::Until(_)))
-        })
-    }
-
     pub(crate) fn has_active(&self) -> bool {
         self.0.values().any(Commitment::active)
     }
@@ -276,16 +256,8 @@ pub(crate) struct ExpeditionsSection;
 
 impl DurableSection for ExpeditionsSection {
     const KEY: &'static str = "actor.expeditions";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     type Value = BTreeMap<String, Commitment>;
-
-    fn upgrade(version: u32, text: &str) -> Result<Self::Value, String> {
-        if version == 1 {
-            ron::from_str(text).map_err(|error| error.to_string())
-        } else {
-            Err(format!("unknown actor.expeditions version {version}"))
-        }
-    }
 }
 
 pub(crate) fn mirror(
@@ -752,7 +724,6 @@ fn admit(
         surveyed: false,
         brain: spec.brain.clone(),
         companions: requester.into_iter().map(|id| id.as_str().to_owned()).collect(),
-        waits: BTreeMap::new(),
         party: ready.into_iter().map(|(_, _, _, member)| member).collect(),
         setback: None,
         site_ready_since: None,
@@ -1024,7 +995,7 @@ pub fn advance_expeditions(world: &mut World) {
     let mends = tick_now % MEND_TICKS == 0;
     for (name, mut trip, leg_minutes, site_minutes, spec) in active {
         step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes, spec.as_ref());
-        trip.pace(world, &live, minute);
+        set_company(world, &live, &trip, spec.as_ref());
         if trip.active() && trip.phase != Phase::Finishing && spec.as_ref().is_some_and(|spec| spec.clears_the_road) {
             for member in &trip.party {
                 let Some(&body) = live.get(&SimId::from_snapshot(member.occurrence.clone())) else { continue };
@@ -1048,22 +1019,6 @@ pub fn advance_expeditions(world: &mut World) {
                 .expeditions
                 .0
                 .insert(name, trip);
-        }
-    }
-}
-
-/// A member whose party waits stands still on its journey's leg.
-pub(crate) fn pause_waiting_members(
-    ledger: Res<LifeLedger>,
-    mut members: Query<(&SimId, &Journey, &mut Visit)>,
-) {
-    for (id, journey, mut leg) in &mut members {
-        if leg.owner != VisitOwner::Journey {
-            continue;
-        }
-        let paused = journey.commitment.as_deref().is_some_and(|name| ledger.expeditions.waiting(name, id));
-        if leg.paused != paused {
-            leg.paused = paused;
         }
     }
 }

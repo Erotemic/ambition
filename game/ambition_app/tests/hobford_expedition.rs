@@ -332,31 +332,16 @@ fn a_request_sends_the_party_to_the_arch() {
         .count();
     assert_eq!(travelers, 5, "{lines:?}");
 
-    // Gordon starts beside the exit. Give the others time to reach him.
-    use ambition_platformer2d::actors::body::visit::Visit;
-    use ambition_platformer2d::engine_core::BodyKinematics;
     let gordon = crate::alices_reading_reaches_bob::npc(&mut app, "npc_hobford_gordon");
-    for _ in 0..90 {
+    for _ in 0..60 {
         app.update();
-        if app.world().get::<Visit>(gordon).is_some_and(|leg| leg.paused) {
-            break;
-        }
-    }
-    let leg = app.world().get::<Visit>(gordon).expect("Gordon has a route to the exit");
-    assert!(leg.paused, "Gordon waits for the other travelers");
-    let at = app.world().get::<BodyKinematics>(gordon).unwrap().pos;
-    for _ in 0..15 {
-        app.update();
-    }
-    let after = app.world().get::<BodyKinematics>(gordon).unwrap().pos;
-    assert!(after.distance(at) < 32.0, "Gordon keeps his place while waiting");
-    for _ in 0..600 {
-        app.update();
-        if app.world().get::<Visit>(gordon).is_none_or(|leg| !leg.paused) {
+        if let Some(company) = app.world().get::<ambition_platformer2d::actors::body::lead::Company>(gordon) {
+            assert!(!company.catching);
             return;
         }
     }
-    panic!("Gordon never resumed his journey");
+    panic!("Gordon did not take his place in the party");
+
 }
 
 #[test]

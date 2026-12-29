@@ -134,6 +134,12 @@ where
         "actor.visit",
         |visit| visit.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::lead::Company>(
+        OWNER,
+        "actor.company",
+        |c| ambition_platformer2d_core::snapshot::checksum_bytes(c.player.as_str().as_bytes())
+            ^ u64::from(c.slot) ^ (u64::from(c.catching) << 8),
+    );
     registrar.rollback_component_clone_probed::<crate::body::lead::Leading>(
         OWNER,
         "actor.leading",

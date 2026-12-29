@@ -101,6 +101,26 @@ impl Leading {
     }
 }
 
+/// A party member takes its pace from a companion or catches up with the group.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct Company {
+    pub player: SimId,
+    pub slot: u8,
+    pub catching: bool,
+}
+
+impl Company {
+    pub fn lead(&self) -> f32 { 80.0 + 45.0 * f32::from(self.slot) }
+
+    fn speed(&self, see: Sight, walk: f32, top: f32) -> f32 {
+        let excess = see.gap - self.lead();
+        if self.catching { return walk * 1.35; }
+        if excess >= 300.0 { return walk * 0.5; }
+        let limit = if see.gap < 0.0 { 1.35 } else { AHEAD };
+        (see.player_speed - CLOSING * excess).max(walk).min((limit * top).max(walk))
+    }
+}
+
 /// The two bodies along the heading of the one that leads.
 #[derive(Clone, Copy, Debug)]
 struct Sight {
@@ -180,6 +200,7 @@ pub fn keep_the_lead(
             Option<&Leaving>,
             Option<&BrainBinding>,
             Option<&mut Leading>,
+            Option<&Company>,
         ),
         (
             Without<DrivingParticipant>,
@@ -188,9 +209,9 @@ pub fn keep_the_lead(
             Or<(With<Visit>, With<Journey>, With<Leading>)>,
         ),
     >,
-    players: Query<(Entity, &SimId, &ae::BodyKinematics, &ae::movement::MotionModel), With<PlayerEntity>>,
+    players: Query<(Entity, &SimId, &ae::BodyKinematics, &ae::movement::MotionModel, Has<PlayerEntity>)>,
 ) {
-    for (body, at, ground, model, frame, brain, health, visit, journey, leaving, binding, leading) in &mut bodies {
+    for (body, at, ground, model, frame, brain, health, visit, journey, leaving, binding, leading, company) in &mut bodies {
         if freeze.scale_of(body) <= 0.0 {
             continue;
         }
@@ -206,15 +227,15 @@ pub fn keep_the_lead(
             !holds.iter().any(|(at, hold)| hold.0 && Some(*at) == room)
                 && health.alive()
                 && !binding.is_some_and(BrainBinding::is_provoked)
-                && !journey.is_some_and(|journey| followed(&journey.place).is_some() || journey.commitment.is_some())
+                && !journey.is_some_and(|journey| followed(&journey.place).is_some() || (journey.commitment.is_some() && company.is_none()))
         });
         let next = goes.and_then(|visit| {
             let side = frame.get().side();
             let own = at.vel.dot(side);
             let heading = if own.abs() > GOES { own.signum() } else { (visit.place - at.pos).dot(side).signum() };
-            let (_, player, there, player_model) = players
+            let (_, player, there, player_model, _) = players
                 .iter()
-                .filter(|(player, ..)| rooms.of(*player) == room)
+                .filter(|(player, id, _, _, driven)| company.map_or(*driven, |c| c.player == **id) && rooms.of(*player) == room)
                 .min_by(|a, b| {
                     a.2.pos.distance_squared(at.pos).total_cmp(&b.2.pos.distance_squared(at.pos)).then_with(|| a.1.cmp(b.1))
                 })?;
@@ -225,7 +246,12 @@ pub fn keep_the_lead(
                 moves: own.abs() > GOES,
                 at_door: leaving.is_some() && at.pos.distance(visit.place) < AT_DOOR,
             };
-            let mut next = next(leading.as_deref(), player, there.pos, see, guides)?;
+            let mut next = if let Some(company) = company {
+                let waits = !company.catching && see.gap >= company.lead() + 480.0;
+                Leading::of(player, if waits { LeadPhase::Waits } else { LeadPhase::Leads }, there.pos)
+            } else {
+                next(leading.as_deref(), player, there.pos, see, guides)?
+            };
             // Between two legs, on the ground: a jump is not cut short.
             if next.waits() && !ground.on_ground {
                 next.phase = LeadPhase::Leads;
@@ -234,10 +260,11 @@ pub fn keep_the_lead(
             next.pace = (next.phase == LeadPhase::Leads).then(|| {
                 let own_top = model.unboosted_top_speed() * at.material.scale();
                 let walk = brain.travel_pace().unwrap_or(own_top).min(own_top);
-                let want = pace(see, walk, player_model.unboosted_top_speed() * there.material.scale());
+                let top = player_model.unboosted_top_speed() * there.material.scale();
+                let want = company.map_or_else(|| pace(see, walk, top), |c| c.speed(see, walk, top));
                 let far_to_walk = brain.leg_approach().is_some_and(|end| (end - at.pos).dot(side).abs() > STRIDE_ENDS);
                 if far_to_walk && ground.on_ground && own_top > 0.0 {
-                    next.stride = (want / own_top).clamp(1.0, STRIDE_MAX);
+                    next.stride = (want / own_top).clamp(1.0, if company.is_some() { 1.5 } else { STRIDE_MAX });
                 }
                 want / next.stride
             });

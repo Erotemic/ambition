@@ -142,6 +142,8 @@ pub struct Expedition {
     /// walk past them.
     #[serde(default)]
     pub clears_the_road: bool,
+    #[serde(default)]
+    pub formation: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

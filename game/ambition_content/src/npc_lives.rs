@@ -77,6 +77,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             leg_minutes: trip.leg_minutes.unwrap_or(120), site_minutes: trip.site_minutes.unwrap_or(8),
             prep_minutes: trip.prep_minutes.unwrap_or(0), prep_rows: trip.prep_rows.clone(),
             site_rows: trip.site_rows.clone(), clears_the_road: trip.clears_the_road,
+            formation: trip.formation.clone(),
         })).collect(),
         gatherings: lives.gatherings.iter().map(|(name, row)| {
             use ambition_content_schemas::npc_lives::Attendance as Authored;

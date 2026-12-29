@@ -796,6 +796,8 @@
             // They fight the vermin of the mine, and its slug: a leg has time
             // for the fights.
             clears_the_road: true,
+            formation: ["npc_hobford_gordon", "npc_hobford_cricket", "npc_fantasy_knight",
+                        "npc_hobford_jean_claude", "npc_hobford_duckworth"],
             rally: {
                 "npc_hobford_duckworth": "@salt_mine_rally_0",
                 "npc_hobford_cricket": "@salt_mine_rally_1",

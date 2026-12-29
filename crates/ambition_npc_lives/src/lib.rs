@@ -241,15 +241,6 @@ impl Plugin for NpcLivesPlugin {
                 .run_if(any_with_component::<crate::life::Life>)
                 .before(crate::life::live_lives),
         );
-        // A member who waits for its party stands still on the journey's leg.
-        app.add_systems(
-            sim,
-            crate::expedition::pause_waiting_members
-                .run_if(any_with_component::<ambition_platformer2d_actor::body::journey::Journey>)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
-                .after(BodyStep::JourneysDriven)
-                .before(BodyStep::BodiesLeave),
-        );
         app.add_observer(crate::life::yield_when_taken_over);
     }
 }

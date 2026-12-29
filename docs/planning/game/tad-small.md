@@ -37,9 +37,17 @@ Tad starts the robot when the team enters the hangar. Both side exits
 and the scrap chute stay shut during the fight. The boss defeat record
 opens all three exits. Use the steps or the lift on the right to get to the gantry.
 
+Roo and Zorlack fight on Scout's side. They use their own moves and can
+dodge or jump in the air. Each can yield at one health. When the robot
+falls, the allies stand down.
+
 Tad Large punches, stamps and fires in order. A disabled move leaves
 time to attack. At 60% health, the robot takes flight inside the hangar.
 It dives and comes within reach again. At low health it moves faster.
+
+The punch, stomp, fire and dive each use one clip through the windup and
+strike. Keep the timing of the strike in step with the pose. The part
+renderer uses the fraction of the current frame between two poses.
 
 Tad docks the remote on the console for automatic flight. Hit the remote
 or defeat the robot directly. Tad survives. His last scene completes
@@ -48,6 +56,12 @@ the quest.
 Maps `8c37ee0` and `ae5bae4`, quest `4f57df29e6`. The `tad_small` app tests cover the roof
 route, alarm, sabotage, launch, shutters, takeoff and remote. Scout has
 extra health for the boss check.
+
+The robot paused between poses. Roo and Zorlack stood still.
+The renderer now keeps the frame fraction (`5dfbf45e7d`). The rig has
+more poses for startup and chest fire (`8edc93b8`). Both allies use their
+fighter profiles (`30eeb668d8`). The robot has more health to give Scout
+time to reach the remote. The remote test checks that both allies act.
 
 ## Tad Large is the robot mode of the Mockingbird
 

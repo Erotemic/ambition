@@ -163,3 +163,43 @@ fn a_person_turns_to_the_player_and_back() {
     assert_eq!(facing(&sim, panel), side);
     sim.rollback_health().unwrap_or_else(|error| panic!("the replay differs: {error}"));
 }
+
+#[test]
+fn a_guest_sees_the_same_turns_at_the_tavern_table() {
+    use ambition_hosted_world::bevy_replicon::{prelude::ConnectedClient, test_app::ServerTestAppExt as _};
+    use ambition_hosted_world::{GuestSeat, HostedRole, InputFromSeat, LocalSeat};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use crate::a_hosted_guest_shows_the_hosts_bodies::booted_in;
+    use crate::hosted_world::{bodies, simulate_nothing};
+
+    let mut host = booted_in("mara_tavern", HostedRole::Host, |_| {});
+    let mut guest = booted_in("mara_tavern", HostedRole::Guest, |_| {});
+    simulate_nothing(&mut guest);
+    guest.world_mut().insert_resource(LocalSeat(PlayerSlot(1)));
+    guest.world_mut().insert_resource(InputFromSeat(PlayerSlot(0)));
+    host.app_mut().connect_client(guest.app_mut());
+    let world = host.world_mut();
+    let client = world.query_filtered::<Entity, With<ConnectedClient>>().single(world).unwrap();
+    world.entity_mut(client).insert(GuestSeat(PlayerSlot(1)));
+    host.teleport_player((470.0, 480.0));
+    let mut speakers = std::collections::BTreeSet::new();
+    for _ in 0..900 {
+        host.app_mut().update();
+        host.app_mut().exchange_with_client(guest.app_mut());
+        guest.app_mut().update();
+        let world = host.world();
+        let Some((_, talk)) = world.resource::<RoomTalks>().playing().next() else { continue };
+        if world.resource::<ambition_platformer2d::time::SimTick>().0 != talk.began + 30 { continue; }
+        let scene = &world.resource::<OverheardScenes>().0[talk.scene];
+        let speaker = scene.speakers.iter().position(|name| *name == scene.lines[talk.line].0).unwrap();
+        let cast = talk.cast.clone();
+        let local = bodies(&mut host, None);
+        let remote = bodies(&mut guest, None);
+        for id in &cast {
+            assert_eq!(remote[id][4], local[id][4], "{id:?}");
+        }
+        speakers.insert(cast[speaker].clone());
+        if speakers.len() >= 2 { return; }
+    }
+    panic!("the talk did not change speakers");
+}

@@ -28,7 +28,11 @@ fn booted(role: HostedRole) -> Platformer2dSimHarness {
 
 /// [`booted`], with the plugins that `more` adds to the link.
 pub(crate) fn booted_with(role: HostedRole, more: impl FnOnce(&mut bevy::prelude::App)) -> Platformer2dSimHarness {
-    let mut sim = Platformer2dSimHarness::build(fixed_60hz_room_options(ROOM), |app, options| {
+    booted_in(ROOM, role, more)
+}
+
+pub(crate) fn booted_in(room: &str, role: HostedRole, more: impl FnOnce(&mut bevy::prelude::App)) -> Platformer2dSimHarness {
+    let mut sim = Platformer2dSimHarness::build(fixed_60hz_room_options(room), |app, options| {
         ambition_app::rl_sim::ambition_sim_composition(app, options)?;
         app.add_plugins((RepliconPlugins.set(ServerPlugin::new(PostUpdate)), HostedWorldPlugin { role }));
         more(app);
@@ -39,7 +43,7 @@ pub(crate) fn booted_with(role: HostedRole, more: impl FnOnce(&mut bevy::prelude
         Ok(())
     })
     .expect("the room boots");
-    bob_beside_alice(&mut sim, ROOM, Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
+    bob_beside_alice(&mut sim, room, Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
     sim
 }
 

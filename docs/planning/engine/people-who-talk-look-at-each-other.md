@@ -46,6 +46,11 @@ for one scene `stage` with `look`.
 
 In Mara Town, the tavern, a coach of the railway, Hobford's inn (at the tables too) and Garrett's workshop, a film with the text hidden shows who talks to whom and who speaks.
 Film each with the player who walks in, stands, and leaves in the middle of a line. In a hosted game with two players in the tavern, both see the same.
-Filmed until now: a pair in Mara Town, and a talk with a person on a stool.
+
+The medium preset clips cover Mara Town, the tavern, a railway coach, the Plough and the workshop.
+The coach shows a seated speaker and listener. At the Plough and the desk the clips show the turns.
+They do not show a speaking pose at each seat or a departure during a line at every location.
+The hosted tavern check compares the facing of each body on the host and guest after the speaker changes
+(`a_guest_sees_the_same_turns_at_the_tavern_table`).
 
 The pet, the card tables and the bands place two bodies by their own rules. When one of them needs a change, make it a source of `Attention` too.

@@ -482,7 +482,7 @@
         // lost sight of its slug and stood still while one of them fought it.
         "hobford_knight_defender": (
             template: MeleeBrute,
-            aggro_radius: 560.0,
+            aggro_radius: 320.0,
             attack_range: 52.0,
             patrol_effort: 0.30,
             chase_effort: 0.80,
@@ -493,7 +493,7 @@
         ),
         "hobford_front_defender": (
             template: MeleeBrute,
-            aggro_radius: 560.0,
+            aggro_radius: 320.0,
             attack_range: 30.0,
             patrol_effort: 0.30,
             chase_effort: 0.90,
@@ -504,7 +504,7 @@
         ),
         "hobford_back_defender": (
             template: MeleeBrute,
-            aggro_radius: 560.0,
+            aggro_radius: 320.0,
             attack_range: 30.0,
             patrol_effort: 0.30,
             chase_effort: 0.75,

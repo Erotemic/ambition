@@ -317,7 +317,7 @@ fn a_request_sends_the_party_to_the_arch() {
     assert!(trip_condition(app.world(), "active"), "{lines:?}");
     converse(&mut app, "npc_hobford_cricket", &["Still with you. Lead on."]);
     converse(&mut app, "npc_hobford_cricket", &["What's up ahead?", "You go on ahead. I'm stopping here."]);
-    converse(&mut app, "npc_hobford_gordon", &["Can I come with you?"]);
+    converse(&mut app, "npc_hobford_cricket", &["Can I come with you?"]);
     app.world_mut().resource_mut::<DayClock>().seconds += 60.0;
     for _ in 0..120 {
         app.update();
@@ -430,6 +430,9 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
     struct Road<'a> {
         pad: Pad<'a>,
         input: Vec<Press>,
+        arrival: Option<usize>,
+        player: bevy::prelude::Entity,
+        seam: Vec2,
     }
     impl Walker for Road<'_> {
         fn world(&self) -> &World { self.pad.world() }
@@ -437,16 +440,27 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
         fn step(&mut self, press: Press) {
             self.input.push(press);
             self.pad.step(press);
+            if self.arrival.is_none() && self.world().get::<BodyKinematics>(self.player)
+                .is_some_and(|kin| kin.pos.distance(self.seam) < 50.0)
+                && the_players_room_id(self.world(), self.player) == MINE
+            {
+                self.arrival = Some(self.input.len());
+            }
         }
     }
 
     fn start(with_party: bool) -> Platformer2dSimHarness {
         let mut scene = Scenario::in_room(INN);
+        // Walk the road with the starting kit. Sandbox flight can bypass whole rooms.
+        crate::common::walk::the_base_kit(&mut Pad::new(&mut scene.sim));
         set_hour(scene.sim.world_mut(), 6.0);
         let mut save = scene.sim.world_mut().resource_mut::<AmbitionGameSave>();
         save.data_mut().set_flag("intro_wake_seen", true);
         save.data_mut().set_boss("intro_salt_run_great_slug", PersistedEncounterState::Cleared);
         if with_party {
+            if std::env::var_os("AMBITION_TRIP_RECORDING").is_some() {
+                scene.sim.world_mut().resource_mut::<ambition_platformer2d::runtime::InputStreamRecorder>().arm_single_player(60);
+            }
             scene.run("expedition.start salt_mine_check").unwrap();
             let player = the_player(scene.sim.world_mut());
             let who = scene.sim.world().get::<CharacterForm>(player).unwrap().id().to_owned();
@@ -468,27 +482,46 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
 
     let seam = Vec2::new(5656.0, 192.0);
     let mut alone = start(false);
-    let mut road = Road { pad: Pad::new(&mut alone), input: vec![] };
+    let player = the_player(alone.world_mut());
+    let mut road = Road { pad: Pad::new(&mut alone), input: vec![], player, seam, arrival: None };
     for room in ["intro_hobford", "hobford_lower_meadow", "intro_high_meadow", "intro_woods", LANE, "intro_salt_adit", MINE] {
         walk_through(&mut road, room).unwrap_or_else(|why| panic!("to {room}: {why}"));
         clear_vermin(road.world_mut());
     }
     walk_to(&mut road, seam).unwrap();
+    let solo_ticks = road.arrival.expect("Scout reached the seam alone");
     let input = road.input;
     drop(alone);
     let mut together = start(true);
     let player = the_player(together.world_mut());
     let mut pad = Pad::new(&mut together);
     let mut room = INN.to_owned();
-    for press in input.into_iter().chain([Press::default(); 180]) {
+    let mut visible = 0;
+    let mut seen_in_adit = false;
+    for (tick, press) in input.into_iter().chain([Press::default(); 180]).take(solo_ticks + 180).enumerate() {
         pad.step(press);
         let here = the_players_room_id(pad.world(), player);
         if room != here {
             clear_vermin(pad.world_mut());
             room = here;
+            eprintln!("Entered {room} at {tick}, three nearby for {visible}");
         }
         let kin = pad.world().get::<BodyKinematics>(player).unwrap();
-        if room == MINE && kin.pos.distance(seam) < 50.0 {
+        let pos = kin.pos;
+        let world = pad.world_mut();
+        let count = world.query::<(&CharacterForm, &BodyKinematics)>().iter(world)
+            .filter(|(form, body)| matches!(form.id(), "npc_hobford_cricket" | "npc_hobford_gordon" | "npc_hobford_duckworth" | "npc_fantasy_knight" | "npc_hobford_jean_claude")
+                && (body.pos.x - pos.x).abs() < 480.0 && (body.pos.y - pos.y).abs() < 270.0)
+            .count();
+        visible += usize::from(count >= 3);
+        seen_in_adit |= room == "intro_salt_adit" && count > 0;
+        if room == MINE && pos.distance(seam) < 50.0 {
+            eprintln!("Solo {solo_ticks} ticks, party {} ticks, three nearby for {visible}, adit {seen_in_adit}", tick + 1);
+            if let Some(path) = std::env::var_os("AMBITION_TRIP_RECORDING") {
+                let recording = world.resource_mut::<ambition_platformer2d::runtime::InputStreamRecorder>().finish().unwrap();
+                std::fs::write(path, serde_json::to_vec(&recording).unwrap()).unwrap();
+            }
+            assert!(seen_in_adit, "no party member followed into the adit");
             assert!(trip_condition(pad.world(), "active"));
             return;
         }

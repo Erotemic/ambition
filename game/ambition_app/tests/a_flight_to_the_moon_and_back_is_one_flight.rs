@@ -1,5 +1,5 @@
 //! Scout's ship from the Western's road to the little moon, and back
-//! (`docs/planning/game/unbroken-space-flight.md`, step 0): the ship is never
+//! (`docs/planning/engine/continuous-space-travel-spike.md`): the ship is never
 //! stopped at the edge of a room, keeps its speed in the picture and its
 //! course. (`the_western_sky_leads_to_space_and_back` flies under a session
 //! that rewinds; this whole flight does too, in four minutes.)
@@ -125,4 +125,59 @@ fn a_flight_to_the_moon_and_back_is_one_flight() {
         assert!(left.angle_to(came).abs() < 0.09, "its course bends at {edge}");
         assert!(pair[1].warp > 1.5, "it falls out of warp at {edge}");
     }
+}
+
+/// The pilot selects a destination at the surface and holds the course control.
+/// No knowledge of the chart or the rotation of the view is necessary.
+#[test]
+fn a_held_course_flies_to_the_moon_and_back() {
+    guided_trip(false);
+}
+
+#[test]
+fn a_manual_climb_keeps_the_destination_in_space() {
+    guided_trip(true);
+}
+
+fn guided_trip(mut manual: bool) {
+    let options =
+        crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()).with_required_start_room("frontier_belt");
+    let mut sim = Platformer2dSimHarness::new_with_options(options).unwrap();
+    for _ in 0..60 {
+        sim.try_step(base()).unwrap();
+    }
+    board_the_ship(&mut sim);
+    let mut room = "frontier_belt".to_string();
+    let mut route = vec![room.clone()];
+    for (land, presses) in [("alien_moon_", 0), ("frontier_", 2)] {
+        let mut held = false;
+        for tick in 0..2400 {
+            manual &= room != SPACE;
+            let guide = !manual && tick >= 6 * presses + 6;
+            let input = AgentAction {
+                move_y: if manual { -1.0 } else { 0.0 },
+                projectile: tick % 6 == 3 && tick < 6 * presses,
+                attack: guide && !held,
+                attack_held: guide,
+                dash: !warping(&mut sim) && tick % 8 == 0,
+                ..base()
+            };
+            held = guide;
+            room = sim.try_step(input).unwrap().active_room;
+            if route.last() != Some(&room) {
+                route.push(room.clone());
+            }
+            if room.starts_with(land) {
+                let entry = ship(&mut sim, &room).pos.y;
+                for _ in 0..55 {
+                    room = sim.try_step(AgentAction { attack_held: true, ..base() }).unwrap().active_room;
+                }
+                assert!(room.starts_with(land));
+                assert!(ship(&mut sim, &room).pos.y > entry + 200.0, "the ship stopped in the cloud");
+                break;
+            }
+            assert!(tick < 2399, "{route:?}: {:?}", ship(&mut sim, &room));
+        }
+    }
+    assert_eq!(route.len(), 9, "{route:?}");
 }

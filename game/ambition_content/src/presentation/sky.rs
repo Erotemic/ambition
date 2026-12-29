@@ -163,7 +163,7 @@ fn tail(near: f32, long: f32, far: f32) -> Mesh {
 /// body, and an arrow at the edge of the view toward each planet out of it.
 /// Sizes are shares of the view's height.
 const MARK_RING: f32 = 0.024;
-const MARK_ARROW: f32 = 0.42;
+pub(super) const MARK_ARROW: f32 = 0.35;
 /// Over the cast.
 const MARK_Z: f32 = 60.0;
 /// How many pieces the ring's ground and air are cut into.
@@ -569,6 +569,7 @@ fn bend_the_ground(
 }
 
 fn pose_the_sky(
+    pilots: super::warp_signs::Pilots,
     rooms: LiveRoomSpecs,
     views: Query<&ResolvedCameraSnapshot>,
     mut fields: Query<
@@ -634,7 +635,7 @@ fn pose_the_sky(
                 transform.set_if_neq(
                     Transform::from_translation(world_to_bevy(world, at, MARK_Z)).with_scale(Vec3::new(scale, scale, 1.0)),
                 );
-                let small = smoothstep([2200.0, 3400.0], view.y);
+                let small = if pilots.aboard(*stamp) { 0.0 } else { smoothstep([2200.0, 3400.0], view.y) };
                 Color::srgba(0.86, 0.80, 1.0, 0.8 * small * smoothstep(height::STARS, up))
             }
             SkyPart::Toward(planet) => {

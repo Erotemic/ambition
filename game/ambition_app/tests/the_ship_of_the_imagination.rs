@@ -389,9 +389,7 @@ fn speed_after_a_press(sim: &mut Platformer2dSimHarness) -> f32 {
     for tick in 0..90 {
         sim.try_step(AgentAction { move_x: 1.0, dash: tick == 5, ..base() }).expect("a tick");
     }
-    let world = sim.world_mut();
-    let mut query = world.query::<(&CharacterForm, &ae::BodyKinematics)>();
-    query.iter(world).find(|(form, _)| form.id() == SHIP).expect("the ship is out").1.vel.length()
+    ship_speed_seen(sim, ambition_content::sky::WESTERN)
 }
 
 #[test]
@@ -406,6 +404,10 @@ fn the_ship_warps_only_with_its_drive() {
     let drive = ambition_platformer2d::items::item_catalog(world).item("warpdrive").expect("the drive is an item");
     world.resource_mut::<ambition_platformer2d::items::OwnedItems>().take(drive, 1);
     world.resource_mut::<ae::DeveloperPowers>().every_item = false;
+    // Climb above the cloud where the drive can reach full speed.
+    for _ in 0..60 {
+        sim.try_step(AgentAction { move_y: -1.0, ..base() }).expect("a tick");
+    }
     let slow = speed_after_a_press(&mut sim);
     assert!(!warping(&mut sim), "it warps with no drive");
     // Every Item fits the drive.

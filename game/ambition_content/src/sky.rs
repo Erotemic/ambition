@@ -31,6 +31,7 @@ use ambition_platformer2d_core::{self as ae, AabbExt as _};
 pub mod chart;
 pub mod rocks;
 pub mod warp;
+pub(crate) mod course;
 
 /// The address prefix of the skies and of space.
 pub const DOMAIN: &str = "sky/";
@@ -133,6 +134,19 @@ const TURNS: usize = 5;
 /// The heights of the sky's bottom and top above the ground.
 pub const BOTTOM: f32 = 900.0;
 pub const TOP: f32 = 3200.0;
+/// A high platform can stop a ship before it comes out of the cloud.
+/// Use the clear height under the opening for the view and the descent.
+pub(crate) fn clearance(world: &ae::World, x: f32, width: f32) -> f32 {
+    let start = ae::Aabb::new(ae::Vec2::new(x, 1.0), ae::Vec2::new(width * 0.5, 1.0));
+    world.first_body_sweep(start, ae::Vec2::Y * world.size.y.min(1500.0), |block| matches!(block.kind, ae::BlockKind::Solid))
+        .map_or(world.size.y, |hit| hit.block.aabb.top().max(1.0))
+}
+
+/// Distance from the top edge to clear air in a surface room.
+pub(crate) fn approach_depth(height: f32) -> f32 {
+    900.0_f32.min(0.6 * height)
+}
+
 /// The ground, which is below the room: nothing stands on it here.
 pub const GROUND_Y: f32 = TOP;
 
@@ -192,9 +206,9 @@ pub mod height {
     /// The ground begins to bend, and is a full circle.
     pub const BEND: [f32; 2] = [800.0, 2600.0];
     /// The view of the country lets go for the one of the planet.
-    pub const COUNTRY_VIEW: [f32; 2] = [1000.0, 2600.0];
+    pub const COUNTRY_VIEW: [f32; 2] = [1375.0, 2125.0];
     /// The view of the planet lets go for the one of far space.
-    pub const NEAR_VIEW: [f32; 2] = [2600.0, 3150.0];
+    pub const NEAR_VIEW: [f32; 2] = [2125.0, 2550.0];
     /// The day thins to dark.
     pub const DARK: [f32; 2] = [1000.0, 2300.0];
     /// The stars come out.
@@ -209,9 +223,9 @@ pub struct SkyView {
 }
 /// The view of the bottom of a sky. A room under it goes to this view before a
 /// body leaves it (`presentation/climb.rs`).
-pub const COUNTRY: SkyView = SkyView { zoom: 4.0, lean: 500.0 };
-const NEAR_SPACE: SkyView = SkyView { zoom: 11.0, lean: 1500.0 };
-const FAR_SPACE: SkyView = SkyView { zoom: 15.0, lean: 1900.0 };
+pub const COUNTRY: SkyView = SkyView { zoom: 4.0, lean: 245.0 };
+const NEAR_SPACE: SkyView = SkyView { zoom: 11.0, lean: 770.0 };
+const FAR_SPACE: SkyView = SkyView { zoom: 15.0, lean: 1150.0 };
 /// Among the rocks, and how far past the edge of a field that view begins.
 const FIELD: SkyView = SkyView { zoom: 5.0, lean: 0.0 };
 const FIELD_VIEW_EDGE: f32 = 800.0;
@@ -731,7 +745,7 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
 fn view_zone(id: &str, aabb: ae::Aabb, priority: i32, view: &SkyView, room: ae::Vec2) -> CameraZoneSpec {
     CameraZoneSpec {
         composition: CameraComposition {
-            zoom_hz: Some(10.0),
+            zoom_hz: Some(20.0),
             // The planet is below a sky's floor: the view goes past the room.
             transition_bounds: Some(ae::Aabb::new(room * 0.5, room + ae::Vec2::splat(20_000.0))),
             ..Default::default()
@@ -742,7 +756,7 @@ fn view_zone(id: &str, aabb: ae::Aabb, priority: i32, view: &SkyView, room: ae::
         priority,
         zoom: Some(view.zoom),
         target_offset: ae::Vec2::new(0.0, view.lean),
-        easing_hz: Some(12.0),
+        easing_hz: Some(45.0),
         cinematic_lock: false,
         clamp_mode: CameraClampMode::None,
         scroll_policy: Default::default(),

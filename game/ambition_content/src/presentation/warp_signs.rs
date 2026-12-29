@@ -20,6 +20,8 @@ use ambition_render::rendering::{PreparedSpriteFrame, RoomVisual, ViewCameraSet,
 use ambition_sim_view::camera_snapshot::{ResolvedCameraFrame, ResolvedCameraSnapshot};
 use ambition_sim_view::ResolvedViewSubject;
 
+mod instruments;
+use crate::sky::course;
 use crate::sky::warp::{warp_of, DRIVE, FASTEST, WARP};
 use crate::sky::{planets_in, smoothstep, space_at, Planet, PLANETS};
 
@@ -44,6 +46,9 @@ enum Sign {
     /// The button, in warp.
     Stop,
     Planet(usize),
+    Course(usize),
+    CourseInfo,
+    ChartName(usize),
 }
 
 /// One streak: its place across the view and its start along it, from 0 to 1.
@@ -55,13 +60,14 @@ struct Streak {
 }
 
 pub fn install(app: &mut App) {
+    instruments::install(app);
     let mut a_ship_or_a_sign = bevy_system_sleep::any::<Or<(With<EnclosesRider>, With<Sign>)>>();
     let mut in_space = super::in_a_room(|room| space_at(&room.id).is_some());
     let in_use = move |world: &World| a_ship_or_a_sign(world) || in_space(world);
     bevy_system_sleep::sleep_until(app, &[], in_use, |app| {
         app.add_systems(
             Update,
-            (hang_the_signs, pose_the_signs, pose_the_streaks).chain().after(ViewCameraSet),
+            (hang_the_signs, pose_the_signs, pose_the_streaks, instruments::pose).chain().after(ViewCameraSet),
         );
     });
 }
@@ -101,6 +107,16 @@ fn hang_the_signs(
         if has(Sign::Start) || !ships.iter().any(|stamp| stamp.0 == room) {
             continue;
         }
+        if let Some(space) = course::space(definition.spec()) {
+            for planet in planets_in(space) {
+                commands.spawn_session_scoped(scope, (text(planet.title.trim_start_matches("The ").into(), 17.0), Sign::ChartName(planet.index())));
+                let line = format!("{{action:{}}} Next planet     Hold {{action:{}}} Fly to {}", course::NEXT, course::FOLLOW, planet.title);
+                let legend = ControlLegend::for_text(&line).expect("course controls");
+                commands.spawn_session_scoped(scope, (text(legend.unresolved_text(), 23.0), legend, Sign::Course(planet.index())));
+            }
+            commands.spawn_session_scoped(scope, (text(String::new(), 19.0), Sign::CourseInfo));
+            instruments::hang(&mut commands, scope, space);
+        }
         for (sign, words) in [(Sign::Start, "Warp"), (Sign::Stop, "Stop warp")] {
             let legend = ControlLegend::for_text(&format!("{{action:{DRIVE}}}  {words}")).expect("it names a control");
             commands.spawn_session_scoped(scope, (text(legend.unresolved_text(), 30.0), legend, sign));
@@ -120,28 +136,40 @@ fn hang_the_signs(
     }
 }
 
-/// A ship with a drive: its velocity, and its warp if it is in it.
+/// The ship in the view, with its velocity and drive state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Flown {
+    entity: Entity,
+    fitted: bool,
+    guided: bool,
     vel: Vec2,
     warp: Option<f32>,
 }
 
 /// The views of this machine, and the ships that the bodies they follow are in.
 #[derive(bevy::ecs::system::SystemParam)]
-struct Pilots<'w, 's> {
+pub(super) struct Pilots<'w, 's> {
     views: Query<'w, 's, (&'static ResolvedCameraSnapshot, Option<&'static ResolvedViewSubject>)>,
     controlled: Option<Res<'w, ControlledSubject>>,
+    status: Query<'w, 's, &'static ambition_combat::extension::status::BodyStatuses>,
     rides: ActiveRides<'w, 's>,
     ships: Query<'w, 's, (&'static InRoomInstance, &'static EnclosesRider, &'static BodyKinematics, &'static BodyEffects)>,
 }
 
 impl Pilots<'_, '_> {
-    /// The ship in `room` that `pilot` is inside, if it has a drive.
+    pub(super) fn aboard(&self, room: InRoomInstance) -> bool {
+        self.view_of(room).is_some_and(|(_, ship)| ship.is_some())
+    }
+
+    /// The ship in `room` that `pilot` is inside.
     fn ship_of(&self, pilot: Entity, room: InRoomInstance) -> Option<Flown> {
-        let (stamp, cabin, body, effects) = self.ships.get(self.rides.mount_of(pilot)?).ok()?;
+        let entity = self.rides.mount_of(pilot)?;
+        let (stamp, cabin, body, effects) = self.ships.get(entity).ok()?;
         let fitted = cabin.controls.0.iter().any(|control| control.id.as_str() == DRIVE);
-        (fitted && stamp.0 == room.0).then(|| Flown { vel: Vec2::new(body.vel.x, -body.vel.y), warp: effects.holds(WARP).then(|| warp_of(effects)) })
+        let guided = cabin.controls.0.iter().any(|spec| spec.id.as_str() == course::FOLLOW);
+        (stamp.0 == room.0 && (fitted || guided)).then(|| Flown {
+            entity, fitted, guided, vel: Vec2::new(body.vel.x, -body.vel.y), warp: effects.holds(WARP).then(|| warp_of(effects))
+        })
     }
 
     /// The view that the signs of `room` are hung in, and the ship that its
@@ -170,27 +198,51 @@ fn under(placed: impl Iterator<Item = Vec2>, at: Vec2) -> Vec2 {
 fn pose_the_signs(
     rooms: LiveRoomSpecs,
     pilots: Pilots,
-    mut signs: Query<(&Sign, &InRoomInstance, &mut Transform, &mut TextColor)>,
+    mut signs: Query<(&Sign, &InRoomInstance, &mut Transform, &mut TextColor, &mut Text2d)>,
 ) {
-    for (sign, stamp, mut transform, mut color) in &mut signs {
+    for (sign, stamp, mut transform, mut color, mut text) in &mut signs {
         let Some(definition) = rooms.definition_in(stamp.0) else { continue };
         let Some((frame, ship)) = pilots.view_of(*stamp) else { continue };
         let world = &definition.spec().world;
         let view = frame.snapshot.visible_view;
         let turn = Quat::from_rotation_z(frame.snapshot.rotation_radians);
         let middle = world_to_bevy(world, frame.snapshot.center_world, SIGN_Z);
-        let warp = ship.map(|ship| ship.warp);
+        let warp = ship.filter(|s| s.fitted).map(|ship| ship.warp);
         let (offset, alpha) = match sign {
             Sign::Start => (turn * Vec3::new(0.0, -view.y * BUTTON, 0.0), if warp == Some(None) { 1.0 } else { 0.0 }),
             Sign::Stop => (turn * Vec3::new(0.0, -view.y * BUTTON, 0.0), if matches!(warp, Some(Some(_))) { 1.0 } else { 0.0 }),
+            Sign::ChartName(index) => {
+                let p = &PLANETS[*index];
+                let width = view.x * TEXT_VIEW / view.y;
+                let mut at = instruments::chart_point(p.space, width, p.at());
+                at.x = at.x.clamp(78.0 - width * 0.5, 176.0 - width * 0.5);
+                at.y += if at.y < 155.0 { 18.0 } else { -18.0 };
+                (turn * (at * view.y / TEXT_VIEW).extend(0.0), f32::from(ship.is_some_and(|s| s.guided)))
+            }
+            Sign::CourseInfo => {
+                let info = ship.filter(|s| s.guided).and_then(|s| {
+                    let target = course::destination(definition.spec(), pilots.status.get(s.entity).ok())?;
+                    Some(instruments::readout(definition.spec(), frame.follow_world, target))
+                });
+                let visible = info.is_some();
+                if let Some(info) = info {
+                    if text.0 != info { text.0 = info; }
+                }
+                (turn * Vec3::new(0.0, view.y * 0.416, 0.0), f32::from(visible))
+            }
+            Sign::Course(index) => {
+                let target = ship.filter(|s| s.guided).and_then(|s| course::destination(definition.spec(), pilots.status.get(s.entity).ok()));
+                let visible = target.is_some_and(|planet| planet.index() == *index);
+                (turn * Vec3::new(0.0, view.y * 0.46, 0.0), f32::from(visible))
+            }
             Sign::Planet(index) => {
                 // On the screen, from its middle: inside the arrow, and gone with it.
                 let name = |index: usize| {
                     let planet = &PLANETS[index];
                     let away = (world_to_bevy(world, planet.at(), SIGN_Z) - middle).truncate();
                     let way = away.normalize_or(Vec2::Y).extend(0.0);
-                    let shown = smoothstep([0.0, view.y * 0.15], away.length() - planet.radius() - view.y * 0.42);
-                    ((turn.inverse() * way).truncate() * TEXT_VIEW * 0.36, shown)
+                    let shown = smoothstep([0.0, view.y * 0.15], away.length() - planet.radius() - view.y * super::sky::MARK_ARROW);
+                    ((turn.inverse() * way).truncate() * TEXT_VIEW * (super::sky::MARK_ARROW - 0.045), shown)
                 };
                 let others = planets_in(PLANETS[*index].space).map(Planet::index).filter(|other| other < index).map(name).filter(|(_, shown)| *shown > 0.0).map(|(at, _)| at);
                 let (at, shown) = name(*index);
@@ -282,6 +334,6 @@ mod tests {
         world.entity_mut(second).insert(RidingOn { mount: ship });
 
         let flown = world.run_system_once(move |pilots: Pilots| rooms.map(|room| pilots.view_of(InRoomInstance(room)).expect("the room has a view").1)).unwrap();
-        assert_eq!(flown, [None, Some(Flown { vel: Vec2::new(0.0, -0.0), warp: None })]);
+        assert_eq!(flown, [None, Some(Flown { entity: ship, fitted: true, guided: false, vel: Vec2::new(0.0, -0.0), warp: None })]);
     }
 }

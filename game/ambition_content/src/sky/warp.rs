@@ -31,8 +31,7 @@ use crate::imagination_ship::SHIP;
 
 /// The effect source of warp: its term is how many times faster the ship flies.
 pub const WARP: EffectSource = EffectSource::named("ambition.warp");
-/// The effect source of one speed round a planet: high in a sky the picture
-/// goes round faster than the body flies, so the flight slows by as much.
+/// A unit of longitude covers more distance at altitude.
 const ROUND_THE_PLANET: EffectSource = EffectSource::named("ambition.round_the_planet");
 /// The effect source of the free fall between the planets.
 const ADRIFT: EffectSource = EffectSource::named("ambition.adrift");
@@ -86,7 +85,8 @@ fn limit(id: &str, at: ae::Vec2, vel: ae::Vec2) -> f32 {
     if space_at(id).is_some() {
         FASTEST.min(FASTEST_IN_A_SKY + to_pull(id, at, vel.normalize_or_zero()) / SLOWING)
     } else if Planet::with_sky(id).is_some() {
-        FASTEST_IN_A_SKY
+        let high = super::smoothstep([super::BOTTOM + 150.0, super::BOTTOM + 1150.0], GROUND_Y - at.y);
+        FASTEST_IN_A_ROOM + high * (FASTEST_IN_A_SKY - FASTEST_IN_A_ROOM)
     } else {
         FASTEST_IN_A_ROOM
     }
@@ -97,12 +97,6 @@ fn limit(id: &str, at: ae::Vec2, vel: ae::Vec2) -> f32 {
 fn in_the_picture(id: &str, at: ae::Vec2, vel: ae::Vec2) -> ae::Vec2 {
     let round = Planet::with_sky(id).map_or(1.0, |planet| round_factor(planet, GROUND_Y - at.y));
     ae::Vec2::new(vel.x * round, vel.y)
-}
-
-/// The share of its speed that a body with the velocity `vel` flies at, so
-/// that the picture goes as fast on each course.
-fn round_the_planet(id: &str, at: ae::Vec2, vel: ae::Vec2) -> f32 {
-    if vel.length() < 1.0 { 1.0 } else { 1.0 / in_the_picture(id, at, vel.normalize()).length() }
 }
 
 /// How many times faster the ship flies now, from how much faster it did.
@@ -129,17 +123,23 @@ fn fit_the_drive(
     owned: Option<Res<OwnedItems>>,
     items: ItemCatalogRead,
     powers: Option<Res<ae::DeveloperPowers>>,
-    mut ships: Query<(&CharacterForm, &mut EnclosesRider)>,
+    rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition)>,
+    mut ships: Query<(&CharacterForm, &InRoomInstance, &mut EnclosesRider)>,
 ) {
     if ships.is_empty() {
         return;
     }
     let owns = |owned: Res<OwnedItems>| items.get().item(DRIVE_ITEM).is_some_and(|drive| owned.has(drive));
     let fitted = powers.is_some_and(|powers| powers.every_item) || owned.is_some_and(owns);
-    let controls = VehicleControls(if fitted { vec![drive()] } else { Vec::new() });
-    for (form, mut cabin) in &mut ships {
-        if form.id() == SHIP && cabin.controls != controls {
-            cabin.controls = controls.clone();
+    for (form, stamp, mut cabin) in &mut ships {
+        if form.id() != SHIP { continue; }
+        let Some((_, room)) = rooms.iter().find(|(id, _)| **id == stamp.0) else { continue };
+        let navigation = super::course::space(room.spec()).is_some();
+        let has = |id: &str| cabin.controls.0.iter().any(|spec| spec.id.as_str() == id);
+        if has(DRIVE) != fitted || has(super::course::FOLLOW) != navigation {
+            let mut controls = VehicleControls(fitted.then(drive).into_iter().collect());
+            if navigation { controls.0.extend(super::course::controls()); }
+            cabin.controls = controls;
         }
     }
 }
@@ -236,9 +236,9 @@ fn fly_between_planets(
         if space_at(room.id()).is_some() && adrift(room.id(), body.pos) {
             effects.grant(ADRIFT, &[(NumericAttribute::Gravity, NumericOp::Mul(0.0))], HOLD);
         }
-        if Planet::with_sky(room.id()).is_some() {
-            let share = round_the_planet(room.id(), body.pos, body.vel);
-            effects.grant(ROUND_THE_PLANET, &[(NumericAttribute::Flight, NumericOp::Mul(share))], HOLD);
+        if let Some(planet) = Planet::with_sky(room.id()) {
+            let width = round_factor(planet, GROUND_Y - body.pos.y);
+            effects.grant(ROUND_THE_PLANET, &[(NumericAttribute::FlightSideDistance, NumericOp::Mul(width))], HOLD);
         } else if effects.holds(ROUND_THE_PLANET) {
             effects.end(ROUND_THE_PLANET);
         }
@@ -259,6 +259,7 @@ pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d::runtime::in_base_mode;
     use ambition_platformer2d::actors::control::{AcceptedControlReaders, BodyControlGate};
     use ambition_platformer2d_shared_tangle::schedule::{GameplayGated, SimScheduleExt};
+    super::course::install(app);
     let sim = app.sim_schedule();
     declare_native_technique_route(app, DRIVE, "ambition_content::sky::warp", "Burst, in `work_the_drive`");
     app.add_systems(sim, keep_the_down.run_if(in_base_mode).before(FrameResolveSet));
@@ -304,7 +305,7 @@ mod tests {
             for height in [900.0, 1800.0, 3200.0] {
                 let at = ae::Vec2::new(planet.home_x(), GROUND_Y - height);
                 for course in [ae::Vec2::X, ae::Vec2::NEG_Y, ae::Vec2::new(0.6, -0.8)] {
-                    let vel = course * 820.0 * round_the_planet(planet.sky, at, course * 820.0);
+                    let vel = ae::Vec2::new(course.x / round_factor(planet, height), course.y) * 820.0;
                     let seen = in_the_picture(planet.sky, at, vel).length();
                     assert!((seen - 820.0).abs() < 1.0, "{} at {height}: {seen}", planet.title);
                     assert!(warp(planet.sky, at, vel, 1.5, DT) > 1.5, "warp stops round {}", planet.title);

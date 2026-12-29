@@ -1,5 +1,5 @@
 //! The cloud between the ground and the sky
-//! (`docs/planning/game/unbroken-space-flight.md`, step 5).
+//! (`docs/planning/engine/continuous-space-travel-spike.md`).
 //!
 //! A sky is a small chart of its country, so the land in the view is not the
 //! same on the two sides of the way up. The land is hidden in cloud there, and
@@ -28,14 +28,12 @@ use crate::sky::{smoothstep, Planet, COUNTRY, GROUND_Y};
 /// Where the climb ends: a body that comes down out of a sky is this far under
 /// the edge of the room, past its own half height (px).
 const ARRIVES: f32 = 32.0 + 60.0;
-/// How far under that the climb begins: at most, and as a share of the room (px).
-const REACH: (f32, f32) = (900.0, 0.6);
 /// The parts of the climb in which the cloud comes, the view goes back, and
 /// the view lets go of the room. The room is let go only in full cloud: past
 /// its edges there is nothing to see.
 const CLOUD: [f32; 2] = [0.15, 0.60];
 const ZOOM: [f32; 2] = [0.0, 0.60];
-const RELEASE: [f32; 2] = [0.60, 0.95];
+const RELEASE: [f32; 2] = [0.60, 0.75];
 /// The heights in a sky between which the cloud goes. A body arrives at 1000.
 const CLEAR: [f32; 2] = [1150.0, 1400.0];
 /// How fast the climb comes and goes when a body begins or ends its flight (Hz).
@@ -52,7 +50,7 @@ struct Climb {
 /// The climb of a body that flies in a room under a sky: its middle at `y`, in
 /// a room `height` high. `flies` is 1 for a body that flies.
 fn room_climb(y: f32, half: f32, height: f32, flies: f32) -> Climb {
-    let reach = REACH.0.min(REACH.1 * height);
+    let reach = crate::sky::approach_depth(height);
     let p = (1.0 - ((y - half - ARRIVES) / reach).clamp(0.0, 1.0)) * flies;
     Climb {
         cloud: smoothstep(CLOUD, p),
@@ -127,7 +125,12 @@ fn climb(
             kept.insert(view, now);
             let climb = match sky {
                 Some(_) => sky_climb(GROUND_Y - at.y),
-                None => room_climb(at.y, kinematics.size().y * 0.5, spec.world.size.y, now.gate),
+                None => {
+                    let width = rides.mount_of(body).and_then(|ship| bodies.get(ship).ok())
+                        .map_or(kinematics.size().x, |(ship, ..)| ship.size().x);
+                    let height = if now.gate > 0.0 { crate::sky::clearance(&spec.world, at.x, width) } else { spec.world.size.y };
+                    room_climb(at.y, kinematics.size().y * 0.5, height, now.gate)
+                }
             };
             Some((climb, ViewHaze { colour: cloud_of(planet), amount: climb.cloud, over_actors: rides.mount_of(body).is_none(), drift: Vec2::new(now.drift.x, now.drift.y) }))
         });

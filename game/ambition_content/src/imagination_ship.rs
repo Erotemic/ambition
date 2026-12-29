@@ -29,7 +29,7 @@ const ARRIVING: &str = "imagination_ship.arriving";
 /// a message would be gone by then.
 const CALLED: &str = "imagination_ship.called";
 /// Half of the ship's body.
-const HALF: [f32; 2] = [104.0, 57.0];
+pub(crate) const HALF: [f32; 2] = [104.0, 57.0];
 
 /// The rows of its sheet that play once, and their ticks (frames times the
 /// time of each, at 60 ticks each second).

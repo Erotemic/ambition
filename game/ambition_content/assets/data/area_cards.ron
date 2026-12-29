@@ -76,6 +76,7 @@
     (name: "Parrot Island", subtitle: Some("Everything here has been said before"), rooms: ["pvn_voyage_isle"]),
     (name: "The Commodore's Ship", subtitle: Some("Nobody here is on the menu"), rooms: ["pvn_voyage_rival"]),
     (name: "Ninja Village", subtitle: Some("Pirates and Ninjas"), rooms: ["ninja_*"]),
+    (name: "The Crag of Dr. Tad Small", subtitle: Some("Pirates and Ninjas"), rooms: ["tad_*"]),
 
     // ---- the Evil dimension ----
     (name: "Castle Godwin", subtitle: Some("The Evil Dimension"), rooms: [

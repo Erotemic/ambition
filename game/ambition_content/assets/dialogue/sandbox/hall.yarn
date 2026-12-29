@@ -2373,6 +2373,15 @@ Fennimore Slipp: Nothing to declare. *stamps something*
     Fennimore Slipp: The chickens are a gift. To a friend. Who is a chicken.
 ===
 
+title: hall_npc_tad_large
+---
+Tad Large: *click*
+-> Hello?
+    Tad Large: *click. Somewhere a very small man is not pressing a button*
+-> It looks like Dr. Tad Small.
+    Tad Large: *the moustache is steel. The goatee is on a hinge. Somebody measured this many times*
+===
+
 title: hall_npc_pirate_tad_small
 ---
 Dr. Tad Small: Aha! An audience! Behold DOCTOR TAD SMALL, the greatest mind ever to be charged a docking fee!

@@ -46,6 +46,8 @@
     // What the people of the Art dimension carry (the same file and scale).
     "magnifying_glass": (path: "sprites/full/magnifying_glass_spritesheet.png", size: (22.3, 11.6), grip: Some(0.283)),
     "ear_trumpet": (path: "sprites/full/ear_trumpet_spritesheet.png", size: (27.2, 16.5), grip: Some(0.321)),
+    // Dr. Tad Small's remote control (the same file and scale).
+    "robot_remote": (path: "sprites/full/robot_remote_spritesheet.png", size: (34.0, 10.7), grip: Some(0.157)),
     "punched_roll": (path: "sprites/full/punched_roll_spritesheet.png", size: (17.9, 39.8), grip: Some(0.324)),
     "mirror_notebook": (path: "sprites/full/mirror_notebook_spritesheet.png", size: (17.9, 22.3), grip: Some(0.135)),
     "toy_satellite": (path: "sprites/full/toy_satellite_spritesheet.png", size: (25.7, 27.2), grip: Some(0.245)),

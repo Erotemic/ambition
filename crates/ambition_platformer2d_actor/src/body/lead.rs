@@ -110,7 +110,24 @@ pub struct Company {
 }
 
 impl Company {
-    pub fn lead(&self) -> f32 { 80.0 + 45.0 * f32::from(self.slot) }
+    const SPACING: f32 = 56.0;
+
+    pub fn lead_for(slot: usize) -> f32 { 80.0 + Self::SPACING * slot as f32 }
+
+    pub fn lead(&self) -> f32 { Self::lead_for(usize::from(self.slot)) }
+
+    // When all members run at the limit, their places relative to the
+    // companion cannot separate them. Leave room for each slot ahead.
+    fn shortfall(&self, other: &Company, ahead: f32) -> f32 {
+        if other.slot <= self.slot || ahead < -Self::SPACING {
+            return 0.0;
+        }
+        (other.lead() - self.lead() - ahead).max(0.0)
+    }
+
+    fn road_speed(&self, want: f32, walk: f32, shortfall: f32) -> f32 {
+        (want - CLOSING * shortfall).max(walk * 0.5)
+    }
 
     fn waits(&self, gap: f32) -> bool {
         !self.catching && gap >= self.lead() + 480.0
@@ -214,6 +231,7 @@ pub fn keep_the_lead(
         ),
     >,
     players: Query<(Entity, &SimId, &ae::BodyKinematics, &ae::movement::MotionModel), With<PlayerEntity>>,
+    party: Query<(Entity, &Company, &ae::BodyKinematics, &Journey)>,
     travelers: Query<(Entity, &SimId, &ae::BodyKinematics, &ae::movement::MotionModel)>,
 ) {
     for (body, at, ground, model, frame, brain, health, visit, journey, leaving, binding, leading, company) in &mut bodies {
@@ -268,7 +286,7 @@ pub fn keep_the_lead(
                 let own_top = model.unboosted_top_speed() * at.material.scale();
                 let walk = brain.travel_pace().unwrap_or(own_top).min(own_top);
                 let top = player_model.unboosted_top_speed() * there.material.scale();
-                let want = company.map_or_else(|| pace(see, walk, top), |c| c.speed(see, walk, top));
+                let mut want = company.map_or_else(|| pace(see, walk, top), |c| c.speed(see, walk, top));
                 // A short platform can be shorter than a guide's approach.
                 // Leave one body width and enough ground to stop at the next jump.
                 let approach = if company.is_some() {
@@ -278,6 +296,20 @@ pub fn keep_the_lead(
                 };
                 let far_to_walk = brain.leg_approach().is_some_and(|end| (end - at.pos).dot(side).abs() > approach);
                 if far_to_walk && ground.on_ground && own_top > 0.0 {
+                    if let (Some(c), Some(trip)) = (company.filter(|c| !c.catching), journey) {
+                        let shortfall = party.iter().filter_map(|(other, member, kin, road)| {
+                            if member.catching || road.commitment != trip.commitment || rooms.of(other) != room {
+                                return None;
+                            }
+                            let offset = kin.pos - at.pos;
+                            // Bodies on separate floors can pass one another.
+                            if offset.dot(frame.down()).abs() > at.size().y.max(kin.size().y) {
+                                return None;
+                            }
+                            Some(c.shortfall(member, heading * offset.dot(side)))
+                        }).fold(0.0_f32, f32::max);
+                        want = c.road_speed(want.min(own_top * 1.5), walk, shortfall);
+                    }
                     next.stride = (want / own_top).clamp(1.0, if company.is_some() { 1.5 } else { STRIDE_MAX });
                 }
                 // The stick can ask for at most the full run. The stride
@@ -379,6 +411,26 @@ mod tests {
         for (c, gap) in party.iter().zip(gaps) {
             assert!(c.waits(gap) && gap <= c.lead() + 480.0 + 75.0 * DT);
         }
+    }
+
+    #[test]
+    fn a_party_that_lands_together_spreads_out_while_it_catches_up() {
+        let party: Vec<_> = (0..5).map(|slot| Company {
+            player: SimId::player_slot(0), slot, catching: false,
+        }).collect();
+        let mut gaps = [-300.0_f32; 5];
+        for _ in 0..120 {
+            let start = gaps;
+            for (i, c) in party.iter().enumerate() {
+                let see = Sight { gap: start[i], distance: start[i].abs(), player_speed: 270.0, moves: true, at_door: false };
+                let shortfall = party.iter().zip(start).map(|(other, at)| c.shortfall(other, at - start[i]))
+                    .fold(0.0_f32, f32::max);
+                let speed = c.road_speed(c.speed(see, 150.0, 270.0).min(315.0), 150.0, shortfall);
+                gaps[i] += (speed - see.player_speed) * DT;
+            }
+        }
+        assert!(gaps.windows(2).all(|pair| pair[1] - pair[0] >= 30.0), "{gaps:?}");
+        assert!(gaps[4] > -300.0);
     }
 
     #[test]

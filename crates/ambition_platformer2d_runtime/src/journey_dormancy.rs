@@ -424,7 +424,7 @@ fn dormant_step(
     };
     if let Some(c) = company {
         if !c.behind {
-            let lead = 80.0 + 45.0 * c.slot as f32;
+            let lead = ambition_platformer2d_actor::body::lead::Company::lead_for(c.slot);
             if leg.at().distance(leg.from) >= lead || leg.done() { return None; }
         } else if !leg.done() {
             let distance = leg.from.distance(leg.to);

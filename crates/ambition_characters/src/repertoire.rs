@@ -23,7 +23,9 @@ use crate::moveset_prefabs::build_actor_moveset;
 /// The hand's verbs ARE the item's verbs: a held object replaces both attack
 /// slots rather than overlaying only the ones it names, so picking up a
 /// gun-sword puts the laser where the swing was instead of leaving the body
-/// holding a gun and still swinging its fists.
+/// holding a gun and still swinging its fists. An item that is only carried
+/// ([`HeldItemSpec::is_only_carried`]) has no use for the attack press, and
+/// leaves the body its own swing.
 #[derive(Clone, Copy, Debug, Default)]
 pub enum Hand<'a> {
     #[default]
@@ -59,7 +61,12 @@ pub fn effective_repertoire(
     match hand {
         Hand::Empty => {}
         Hand::Holding(spec) => {
-            action_set.melee = spec.melee;
+            // A thing to carry (a lamp, a book) that a plain attack keeps and
+            // does not use leaves the press to the body: it swings its own fist.
+            // The moveset keeps those verbs too (`weapon_in_hand` below).
+            if !spec.is_only_carried() {
+                action_set.melee = spec.melee;
+            }
             action_set.ranged = spec.ranged.clone();
         }
     }
@@ -253,6 +260,19 @@ mod tests {
         let elsewhere = effective_repertoire(&charging_brawler(), Some(&worn), Hand::Empty);
         assert_eq!(elsewhere.moveset.verbs, charging_brawler().moveset.verbs, "a stance changed a body without its moves");
         assert!(!worn.rows[0].changes_nothing());
+    }
+
+    /// A lamp in the hand does not take the fists. A thing to throw takes the
+    /// press, so it does.
+    #[test]
+    fn a_thing_that_is_only_carried_leaves_the_body_its_own_swing() {
+        let identity = charging_brawler();
+        let lamp = HeldItemSpec { id: "lamp".into(), use_behavior: crate::brain::HeldUseBehavior::KeepOnUse, ..HeldItemSpec::default() };
+        let live = effective_repertoire(&identity, None, Hand::Holding(&lamp));
+        assert_eq!(live.action_set.melee, identity.action_set.melee);
+        assert_eq!(live.moveset.verbs.get(ATTACK_VERB).map(String::as_str), Some("authored_jab"));
+        let ball = HeldItemSpec { id: "ball".into(), ..HeldItemSpec::default() };
+        assert!(effective_repertoire(&identity, None, Hand::Holding(&ball)).action_set.melee.is_none());
     }
 
     /// A held weapon binds its verbs over a worn stance's, and an empty hand

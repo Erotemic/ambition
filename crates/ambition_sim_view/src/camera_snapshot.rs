@@ -25,8 +25,8 @@ use ambition_platformer2d_shared_tangle::gameplay_presentation::NormalizedScreen
 pub const MAX_CAMERA_SMOOTH_DT: f32 = 1.0 / 30.0;
 
 /// How fast a view follows a [`ViewPullBack`] (Hz): as the views of a sky do.
-const PULL_ZOOM_HZ: f32 = 10.0;
-const PULL_TARGET_HZ: f32 = 12.0;
+const PULL_ZOOM_HZ: f32 = 20.0;
+const PULL_TARGET_HZ: f32 = 45.0;
 
 /// Asked of this view for now: show more of the world, and let go of the room.
 /// It writes nothing in the simulation. A view with no component, or with a
@@ -611,10 +611,42 @@ pub fn resolve_follow_camera_snapshot(
     let half_view_w = visible_view.x * 0.5;
     let half_view_h = visible_view.y * 0.5;
 
+    let target_roll = presented_roll_radians(
+        input.reference_frame,
+        input.subject_down,
+        input.chart_transit,
+    );
+    // Ease ordinary subject-frame roll changes in the resolver. Chart transits adopt immediately so
+    // the portal seam stays aligned; stateless captures use the raw target roll.
+    let rotation_radians = match ease_state.as_deref_mut() {
+        Some(state) if input.chart_transit.is_none() => {
+            let eased = match state.live_observer_roll {
+                // First resolve for this view: ADOPT.
+                None => target_roll,
+                Some(current) => {
+                    ambition_camera_presentation::ease_roll_radians(current, target_roll, input.dt)
+                }
+            };
+            state.live_observer_roll = Some(eased);
+            eased
+        }
+        Some(state) => {
+            state.live_observer_roll = Some(target_roll);
+            target_roll
+        }
+        None => target_roll,
+    };
+
     // A view that turns to its subject's down turns with it what moves its
     // target: the framing's bias and its zones' offsets.
+    // During a turn the view offset must rotate at the same rate as the
+    // picture. An immediate change can put the subject outside the view.
     let offset_down = match input.reference_frame {
         CameraReferenceFrame::WorldFixed => None,
+        CameraReferenceFrame::SubjectFrame if input.chart_transit.is_none() && rotation_radians != target_roll => {
+            let (x, y) = rotation_radians.sin_cos();
+            Some(ae::Vec2::new(x, y))
+        }
         CameraReferenceFrame::SubjectFrame => input.subject_down.and_then(|down| down.try_normalize()),
     }
     .unwrap_or(ae::Vec2::Y);
@@ -689,32 +721,6 @@ pub fn resolve_follow_camera_snapshot(
     };
 
     // Skip the framing dead zone during blink preparation and arrival.
-    let target_roll = presented_roll_radians(
-        input.reference_frame,
-        input.subject_down,
-        input.chart_transit,
-    );
-    // Ease ordinary subject-frame roll changes in the resolver. Chart transits adopt immediately so
-    // the portal seam stays aligned; stateless captures use the raw target roll.
-    let rotation_radians = match ease_state.as_deref_mut() {
-        Some(state) if input.chart_transit.is_none() => {
-            let eased = match state.live_observer_roll {
-                // First resolve for this view: ADOPT.
-                None => target_roll,
-                Some(current) => {
-                    ambition_camera_presentation::ease_roll_radians(current, target_roll, input.dt)
-                }
-            };
-            state.live_observer_roll = Some(eased);
-            eased
-        }
-        Some(state) => {
-            state.live_observer_roll = Some(target_roll);
-            target_roll
-        }
-        None => target_roll,
-    };
-
     let soft_framing = input
         .screen_framing
         .filter(|framing| framing.active)

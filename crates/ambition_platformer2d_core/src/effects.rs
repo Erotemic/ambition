@@ -44,6 +44,8 @@ pub enum NumericAttribute {
     /// The multiplier on an axis-swept body's free flight: its top speed and
     /// how fast it gets there.
     Flight,
+    /// Distance along the local side axis per unit of room width in flight.
+    FlightSideDistance,
 }
 
 impl NumericAttribute {
@@ -55,6 +57,7 @@ impl NumericAttribute {
             Self::GroundFriction => 3,
             Self::GroundBrake => 4,
             Self::Flight => 5,
+            Self::FlightSideDistance => 6,
         }
     }
 
@@ -66,6 +69,7 @@ impl NumericAttribute {
             3 => Self::GroundFriction,
             4 => Self::GroundBrake,
             5 => Self::Flight,
+            6 => Self::FlightSideDistance,
             _ => return None,
         })
     }

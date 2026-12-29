@@ -260,7 +260,8 @@ pub(super) fn integrate_velocity_clusters(
         let scale = clusters.effects.resolve(crate::effects::NumericAttribute::Flight, 1.0);
         tuning.flight.terminal_speed *= scale;
         tuning.flight.accel *= scale;
-        integrate_flight_clusters(clusters.kinematics, state, input, dt, frame, tuning);
+        let side_distance = clusters.effects.resolve(crate::effects::NumericAttribute::FlightSideDistance, 1.0);
+        integrate_flight_clusters(clusters.kinematics, state, input, dt, frame, tuning, side_distance);
     } else {
         // Normal mode — the shared physics spine (gravity-direction-relative).
         free_arc = true;
@@ -2061,6 +2062,7 @@ pub(super) fn integrate_flight_clusters(
     dt: f32,
     frame: MotionFrame,
     tuning: AxisSweptParams,
+    side_distance: f32,
 ) {
     state.fast_falling = false;
     state.wall_hold = crate::WallHold::None;
@@ -2070,7 +2072,10 @@ pub(super) fn integrate_flight_clusters(
     // it reaches `InputState`; this layer only projects local side/down motion
     // into world space.
     let basis = frame.basis();
-    let vel_run = kinematics.vel.dot(basis.side);
+    // Steer and brake in units of distance. Only the room coordinates
+    // contract when a unit of width covers more distance at altitude.
+    let side_distance = side_distance.max(f32::EPSILON);
+    let vel_run = kinematics.vel.dot(basis.side) * side_distance;
     let vel_descend = kinematics.vel.dot(basis.down);
     let local_stick = input.local_axis();
 
@@ -2166,6 +2171,7 @@ pub(super) fn integrate_flight_clusters(
             local_velocity = local_velocity.normalize() * terminal;
         }
     }
+    local_velocity.x /= side_distance;
     kinematics.vel = frame.to_world(local_velocity);
 }
 

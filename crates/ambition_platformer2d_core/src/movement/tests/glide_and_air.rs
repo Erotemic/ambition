@@ -1105,3 +1105,30 @@ fn a_jump_leaves_a_platform_that_goes_down_and_a_platform_that_goes_up_is_as_it_
     }
     assert_eq!(landings, 0);
 }
+
+#[test]
+fn a_diagonal_course_keeps_its_angle_and_braking_distance_at_altitude() {
+    use crate::effects::{EffectSource, NumericAttribute, NumericOp};
+    let world = test_world();
+    let fly = |width: f32| {
+        let mut body = scratch_with(AbilitySet::sandbox_all(), Vec2::new(800.0, 500.0));
+        body.flight.fly_enabled = true;
+        body.ground.on_ground = false;
+        body.effects.apply(EffectSource::named("altitude"), NumericAttribute::FlightSideDistance, NumericOp::Mul(width), 2.0);
+        let mut path = Vec::new();
+        for tick in 0..36 {
+            let mut input = InputState::default();
+            if tick < 18 {
+                input.axes = crate::LocalAxes::new(0.6, -0.8);
+            }
+            update_player_with_tuning_scratch(&world, &mut body, input, 1.0 / 60.0, TEST_TUNING);
+            path.push(body.kinematics.vel * Vec2::new(width, 1.0));
+        }
+        path
+    };
+    let flat = fly(1.0);
+    assert!(flat[17].x > 0.0 && flat[17].y < 0.0);
+    for (low, high) in flat.into_iter().zip(fly(12.0)) {
+        assert!(low.distance(high) < 0.01, "{low:?} vs {high:?}");
+    }
+}

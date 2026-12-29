@@ -55,7 +55,10 @@ went elsewhere. A raider, a body in a fight, a follower and a resident on its ow
 
 An expedition can specify a `formation` in order from the back to the front.
 Each member leads the companion nearest to the end of its leg in the same room.
-The first place is 80 px ahead. Each subsequent place adds 45 px.
+The first place is 80 px ahead. Each subsequent place adds 56 px.
+When members on the same floor get too close, the members at the rear
+slow down to open the gaps. A member can pass a straggler. The party
+uses the same spacing on the other side of a door.
 A member can take longer strides on the approach to a jump. It returns to
 its usual stride when one body width and its stopping distance remain.
 Without a companion, a member that falls behind the middle member increases its pace.

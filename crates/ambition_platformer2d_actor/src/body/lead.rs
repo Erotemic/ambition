@@ -112,6 +112,10 @@ pub struct Company {
 impl Company {
     pub fn lead(&self) -> f32 { 80.0 + 45.0 * f32::from(self.slot) }
 
+    fn waits(&self, gap: f32) -> bool {
+        !self.catching && gap >= self.lead() + 480.0
+    }
+
     fn speed(&self, see: Sight, walk: f32, top: f32) -> f32 {
         let excess = see.gap - self.lead();
         if self.catching { return walk * 1.35; }
@@ -209,7 +213,8 @@ pub fn keep_the_lead(
             Or<(With<Visit>, With<Journey>, With<Leading>)>,
         ),
     >,
-    players: Query<(Entity, &SimId, &ae::BodyKinematics, &ae::movement::MotionModel, Has<PlayerEntity>)>,
+    players: Query<(Entity, &SimId, &ae::BodyKinematics, &ae::movement::MotionModel), With<PlayerEntity>>,
+    travelers: Query<(Entity, &SimId, &ae::BodyKinematics, &ae::movement::MotionModel)>,
 ) {
     for (body, at, ground, model, frame, brain, health, visit, journey, leaving, binding, leading, company) in &mut bodies {
         if freeze.scale_of(body) <= 0.0 {
@@ -233,12 +238,13 @@ pub fn keep_the_lead(
             let side = frame.get().side();
             let own = at.vel.dot(side);
             let heading = if own.abs() > GOES { own.signum() } else { (visit.place - at.pos).dot(side).signum() };
-            let (_, player, there, player_model, _) = players
-                .iter()
-                .filter(|(player, id, _, _, driven)| company.map_or(*driven, |c| c.player == **id) && rooms.of(*player) == room)
-                .min_by(|a, b| {
+            let (_, player, there, player_model) = if let Some(c) = company {
+                travelers.iter().find(|(other, id, ..)| c.player == **id && rooms.of(*other) == room)
+            } else {
+                players.iter().filter(|(player, ..)| rooms.of(*player) == room).min_by(|a, b| {
                     a.2.pos.distance_squared(at.pos).total_cmp(&b.2.pos.distance_squared(at.pos)).then_with(|| a.1.cmp(b.1))
-                })?;
+                })
+            }?;
             let see = Sight {
                 gap: heading * (at.pos - there.pos).dot(side),
                 distance: at.pos.distance(there.pos),
@@ -247,7 +253,8 @@ pub fn keep_the_lead(
                 at_door: leaving.is_some() && at.pos.distance(visit.place) < AT_DOOR,
             };
             let mut next = if let Some(company) = company {
-                let waits = !company.catching && see.gap >= company.lead() + 480.0;
+                let hurt = health.current() <= health.max() / 2;
+                let waits = company.waits(see.gap) || (hurt && !company.catching && see.gap >= 40.0);
                 Leading::of(player, if waits { LeadPhase::Waits } else { LeadPhase::Leads }, there.pos)
             } else {
                 next(leading.as_deref(), player, there.pos, see, guides)?
@@ -332,6 +339,36 @@ mod tests {
 
         fn phase(&self) -> Option<LeadPhase> {
             self.leading.as_ref().map(|leading| leading.phase)
+        }
+    }
+
+    #[test]
+    fn the_party_keeps_separate_places_then_waits_for_its_companion() {
+        let party: Vec<_> = (0..5).map(|slot| Company {
+            player: SimId::player_slot(0), slot, catching: false,
+        }).collect();
+        let mut gaps: Vec<_> = party.iter().map(|c| c.lead() - 70.0).collect();
+        for tick in 0..1200 {
+            let player_speed = if tick < 600 { 270.0 } else { 0.0 };
+            for (c, gap) in party.iter().zip(&mut gaps) {
+                let see = Sight { gap: *gap, distance: gap.abs(), player_speed, moves: true, at_door: false };
+                let speed = if c.waits(*gap) { 0.0 } else { c.speed(see, 150.0, 270.0).min(210.0 * 1.5) };
+                *gap += (speed - player_speed) * DT;
+                if (120..600).contains(&tick) {
+                    assert!(*gap > 0.0 && (*gap - c.lead()).abs() < 60.0);
+                }
+            }
+            assert!(gaps.windows(2).all(|pair| pair[1] - pair[0] >= 30.0));
+        }
+        let mut rear = -600.0;
+        for _ in 0..480 {
+            let see = Sight { gap: rear, distance: rear.abs(), player_speed: 0.0, moves: true, at_door: false };
+            rear += party[0].speed(see, 150.0, 270.0).min(315.0) * DT;
+            if rear >= party[0].lead() { break; }
+        }
+        assert!(rear >= party[0].lead());
+        for (c, gap) in party.iter().zip(gaps) {
+            assert!(c.waits(gap) && gap <= c.lead() + 480.0 + 75.0 * DT);
         }
     }
 

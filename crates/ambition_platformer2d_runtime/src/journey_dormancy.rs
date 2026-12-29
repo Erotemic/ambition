@@ -45,7 +45,7 @@ use ambition_platformer2d_shared_tangle::sim_id::SimId;
 /// A dormant leg takes this many times the straight walk: a body climbs,
 /// waits and turns on the way.
 pub const DORMANT_SLACK: f32 = 1.5;
-/// And this long more, for each room: a door, a look round.
+/// A traveler that crosses into a dormant room pauses at the door.
 pub const DORMANT_PAUSE_S: f32 = 2.0;
 /// The slowest walk a dormant estimate uses (px/s), for a body with no speed.
 const SLOWEST_WALK: f32 = 60.0;
@@ -87,6 +87,26 @@ enum Step {
     End(&'static str),
 }
 
+/// Only the authored graph determines the number of rooms to the destination.
+/// Admission still checks each exit when the traveler crosses it.
+#[derive(Default)]
+pub struct RoadLengths {
+    catalog: Option<ambition_platformer2d_world::rooms::SharedRooms>,
+    hops: std::collections::BTreeMap<(usize, usize), Option<usize>>,
+}
+
+impl RoadLengths {
+    fn between(&mut self, rooms: &ambition_platformer2d_world::rooms::RoomSet, from: &str, to: &str) -> Option<usize> {
+        if from == to { return Some(0); }
+        if self.catalog.as_ref().is_none_or(|list| !list.is_the_list_of(rooms.rooms())) {
+            self.catalog = Some(rooms.rooms().clone());
+            self.hops.clear();
+        }
+        let pair = (rooms.room_index_by_id(from)?, rooms.room_index_by_id(to)?);
+        *self.hops.entry(pair).or_insert_with(|| rooms.route(pair.0, pair.1).map(|path| path.len()))
+    }
+}
+
 /// What the step of a dormant journey reads.
 type DormantReads<'w, 's> = (
     Res<'w, Journeys>,
@@ -95,6 +115,7 @@ type DormantReads<'w, 's> = (
     ambition_platformer2d_world::rooms::JourneyRouting<'w>,
     Option<Res<'w, ambition_time::SimStepPeriod>>,
     Query<'w, 's, (Entity, &'static SimId), With<ae::BodyKinematics>>,
+    Local<'s, RoadLengths>,
 );
 
 /// Advance each journey whose traveler is not live. The reads are kept
@@ -187,7 +208,7 @@ fn dormant_steps(
         return Vec::new();
     }
     {
-        let Ok((journeys, occurrences, specs, routing, period, live_bodies)) = state.get(world) else {
+        let Ok((journeys, occurrences, specs, routing, period, live_bodies, mut lengths)) = state.get(world) else {
             return Vec::new();
         };
         let Some(occurrences) = occurrences else { return Vec::new() };
@@ -236,14 +257,17 @@ fn dormant_steps(
                             if Some(who.as_str()) != leader && !party.is_some_and(|p| p.0.contains(who.as_str())) { return None; }
                             let there = specs.definition_in(specs.live().of(body)?)?;
                             let rooms = specs.rooms();
-                            let distance = |from: &str| rooms.route(rooms.room_index_by_id(from)?,
-                                rooms.room_index_by_id(&record.room)?).map(|path| path.len());
+                            let mut distance = |from: &str| lengths.between(rooms, from, &record.room);
                             let speed = world.get::<ae::movement::MotionModel>(body)?.unboosted_top_speed();
-                            Some((distance(there.id())?, who, speed, there.id() == record.room, distance(&room)?))
+                            Some((distance(there.id())?, who, speed, there.id(), distance(&room)?))
                         }).min_by_key(|(n, who, ..)| (*n, *who))
-                    }).flatten().map(|(n, _, speed, last, remaining)| {
+                    }).flatten().map(|(n, _, speed, destination, remaining)| {
                         let (slot, delay) = party.map_or((0, 0), |(_, slot, delay)| (slot, delay));
-                        Escort { behind: n < remaining, speed, final_hop: last && remaining == 1, slot, delay }
+                        let final_hop = record.dormant.as_ref().filter(|leg| leg.room == room)
+                            .and_then(|leg| leg.hop.as_deref())
+                            .and_then(|hop| routing.crossing(specs.rooms(), &specs.rooms().definition_by_id(&room)?, hop))
+                            .is_some_and(|next| next.target.id() == destination);
+                        Escort { behind: n < remaining || final_hop, speed, final_hop, slot, delay }
                     });
                     dormant_step(&specs, &routing, record, &room, at, seconds_per_tick, samples, company)
                 },
@@ -407,7 +431,7 @@ fn dormant_step(
             let limit = if c.final_hop && distance <= 400.0 { 0.5 } else { 2.0 };
             let seconds = (distance / (1.35 * c.speed).max(SLOWEST_WALK)).min(limit);
             let ticks = (seconds / seconds_per_tick).ceil() as u64 + if c.final_hop { 8 * c.delay as u64 } else { 0 };
-            if ticks < leg.ticks {
+            if ticks < leg.ticks || (c.final_hop && ticks > leg.ticks) {
                 let mut faster = leg.clone();
                 faster.walked = (leg.walked as f64 * ticks as f64 / leg.ticks as f64) as u64;
                 faster.ticks = ticks;

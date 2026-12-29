@@ -233,6 +233,33 @@ impl LifeLedger {
         Some((trip.started, trip.phase == Phase::Returning))
     }
 
+    pub fn trip_member(&self, name: &str, id: &SimId) -> bool {
+        self.expeditions.0.get(name).is_some_and(|trip| trip.party.iter().any(|m| m.occurrence == id.as_str()))
+    }
+
+    /// The phase and the next condition of each active trip for the developer view.
+    pub fn trip_progress(&self, book: &LifeBook, journeys: &Journeys) -> Vec<String> {
+        self.expeditions.0.iter().filter(|(_, trip)| trip.active()).map(|(name, trip)| {
+            let reason = match trip.phase {
+                Phase::Finishing => "finish current action",
+                Phase::Preparing => "prepare to leave",
+                Phase::Approach | Phase::Gathering if !trip.companions.is_empty() => "companion near the meeting place",
+                Phase::Approach | Phase::Gathering => "meet at the marks",
+                Phase::Outbound | Phase::AtSite => "work at the site",
+                Phase::Returning => "return home",
+                Phase::TurnedBack | Phase::Returned => unreachable!(),
+            };
+            let pending = trip.party.iter().filter(|m| {
+                !matches!(trip.phase, Phase::Outbound | Phase::AtSite)
+                    || book.expeditions.get(name).is_none_or(|s| s.needs_at_site.is_empty() || s.needs_at_site.contains(&m.resident))
+            }).find_map(|m| {
+                let record = journeys.records.get(&SimId::from_snapshot(m.occurrence.clone()))?;
+                Some(format!("{} to {}", m.resident, record.place))
+            });
+            format!("{name} {:?}  {reason}  {}", trip.phase, pending.unwrap_or_default())
+        }).collect()
+    }
+
     pub fn companions_of<'a>(&'a self, guest: &'a SimId) -> impl Iterator<Item = SimId> + 'a {
         self.expeditions.0.values()
             .filter(move |trip| trip.active() && trip.companions.contains(guest.as_str()))

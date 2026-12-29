@@ -58,7 +58,9 @@ pub(crate) fn draw_navigation_overlay(
     bodies: Query<(&SimId, Entity, &ae::BodyKinematics, &Journey, Option<&Visit>, Option<&Leading>, Option<&Company>, Has<Fighting>)>,
     cameras: Query<&ResolvedCameraSnapshot>,
     menu: Option<Res<ambition_platformer2d::menu::map::MapMenuState>>,
-    players: Query<(Entity, &ae::BodyKinematics), With<ambition_platformer2d::characters::control::DrivingParticipant>>,
+    ledger: Option<Res<ambition_platformer2d::lives::life::LifeLedger>>,
+    book: Option<Res<ambition_platformer2d::lives::life::LifeBook>>,
+    players: Query<(Entity, &SimId, &ae::BodyKinematics), With<ambition_platformer2d::characters::control::DrivingParticipant>>,
 ) {
     let routes = overlay.shown || developer.as_ref().is_some_and(|d| d.show_navigation);
     let trips = developer.as_ref().is_some_and(|d| d.show_journeys);
@@ -93,6 +95,12 @@ pub(crate) fn draw_navigation_overlay(
                     let half = frame.snapshot.visible_view * 0.5;
                     let corner = frame.snapshot.center_world - half;
                     let mut line = corner + ae::Vec2::splat(16.0);
+                    if let (Some(ledger), Some(book), Some(journeys)) = (&ledger, &book, &journeys) {
+                        for label in ledger.trip_progress(book, journeys) {
+                            gizmos.text_2d(w2(world, line), &label, 10.0, Vec2::ZERO, green());
+                            line.y += 14.0;
+                        }
+                    }
                     for (id, record) in journeys.iter().flat_map(|j| j.records.iter()) {
                         let progress = if let Some(leg) = &record.dormant {
                             format!("{} {}/{} {:?}", leg.room, leg.walked, leg.ticks, leg.waiting)
@@ -116,7 +124,7 @@ pub(crate) fn draw_navigation_overlay(
                         if let Some(def) = specs.definition_in(room) {
                             for zone in &def.spec().loading_zones { cross(gizmos, point(zone.aabb.min), yellow()); }
                         }
-                        for (e, kin) in &players {
+                        for (e, _, kin) in &players {
                             if room_of_body.of(e) == Some(room) { cross(gizmos, point(kin.pos), magenta()); }
                         }
                     }
@@ -125,6 +133,9 @@ pub(crate) fn draw_navigation_overlay(
                         if mini { cross(gizmos, point(kin.pos), cyan()); }
                         let delta = kin.pos - frame.snapshot.center_world;
                         if journey.commitment.is_none() || delta.abs().cmple(half).all() { continue; }
+                        if !ledger.as_ref().is_some_and(|ledger| players.iter().any(|(e, guest, _)| {
+                            room_of_body.of(e) == Some(room) && ledger.companions_of(guest).any(|member| member == *id)
+                        })) { continue; }
                         let edge = frame.snapshot.center_world + delta / (delta.abs() / half).max_element() * 0.88;
                         draw_arrow(gizmos, w2(world, edge), w2(world, edge + delta.normalize_or_zero() * 22.0), cyan());
                         gizmos.text_2d(w2(world, edge), id.as_str(), 10.0, Vec2::ZERO, cyan());

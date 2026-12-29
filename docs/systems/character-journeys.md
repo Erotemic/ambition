@@ -47,9 +47,25 @@ actor crate's `body` module, and `journey_dormancy.rs` in the runtime.
 A player who goes the same way close behind a traveler for a second is led (`lead.rs`, `Leading`). While it leads, the traveler
 goes at the player's speed with a gap of 130 px, a little faster than the player can when they come near, and slower when they do. It stops at 300 px and
 looks back, and it waits at a door before it crosses. After 8 seconds it goes on at its own pace: nobody's day stops for a player who
-went elsewhere. A raider, a body in a fight, a follower, a party and a resident on its own rounds do not lead.
+went elsewhere. A raider, a body in a fight, a follower and a resident on its own rounds do not lead.
 
 `actor.lead` is `actor.travel_to` for a guide: it leads from the start, and it waits for as long as the player is in the room.
+
+## Parties
+
+An expedition can specify a `formation` in order from the back to the front.
+Each member leads the companion nearest to the end of its leg in the same room.
+The first place is 80 px ahead. Each subsequent place adds 45 px.
+Without a companion, a member that falls behind the middle member increases its pace.
+No member stops to wait for a slower member on the road.
+
+With a companion the party goes directly to its meeting place. When a companion
+gets near that place or enters a room closer to the site, the party goes to the site.
+Use `needs_at_site` to name the members who must be there before work starts.
+If the list is empty, work needs all the members.
+
+Use **Journeys** in the developer menu to see the live legs and the progress of
+travelers in other rooms. Enable the minimap to see the ground and exits too.
 
 ## Live and dormant travel
 
@@ -59,10 +75,13 @@ to the place in the destination room. The route is searched when a leg starts, n
 on each tick.
 
 A character with no live body walks its legs in simulation time. A leg fixes its
-room, hop, end points and time estimate when it starts. The pace is the pace of its
-brain, with one exception: a dormant traveler moves four
-times faster when its destination room is live and its arrival writes a fact. A clear, level path uses the
-walking pace; another path adds time. The whereabouts row samples the leg, so a room
+room, hop, end points and time estimate when it starts. A traveler that crosses into another dormant
+room adds a pause. A traveler that starts where its room closed has no pause.
+A follower or a party member can shorten a leg to catch up with a companion.
+A traveler ahead of the companion can wait past the door. A locked exit still
+stops the traveler. A dormant traveler moves four times faster when its
+destination room is live and its arrival writes a fact. A clear, level path
+uses the walking pace. Another path adds time. The whereabouts row samples the leg, so a room
 that opens builds the body at about the correct position. Dormant travel does not
 simulate fights, falls, jumps or solids in a room.
 

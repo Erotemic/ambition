@@ -98,7 +98,7 @@ pub fn rally_allies_to_the_fight(
     mut hits: ReplayMessageReader<BodyHitResolved>,
     mut brain_commands: MessageWriter<BrainCommand>,
     mut sources: Local<Vec<Entity>>,
-    followers: Query<(Entity, &super::journey::Journey)>,
+    followers: Query<(Entity, &super::journey::Journey, Option<&super::lead::Company>)>,
     // Every body that can be a foe or a foe's quarry, players included.
     bodies: Query<(
         Entity,
@@ -172,8 +172,9 @@ pub fn rally_allies_to_the_fight(
     // Each follower that is with its leader now, and that leader.
     let company: BTreeMap<Entity, Entity> = followers
         .iter()
-        .filter_map(|(follower, journey)| {
-            let leader = super::companion::leader_of(journey)?;
+        .filter_map(|(follower, journey, company)| {
+            let leader = super::companion::leader_of(journey)
+                .or_else(|| company.filter(|c| !c.catching).map(|c| c.player.as_str()))?;
             let (leader, ..) = bodies.iter().find(|(.., (id, ..))| id.is_some_and(|id| id.as_str() == leader))?;
             (rooms.of(leader).is_some() && rooms.of(leader) == rooms.of(follower)).then_some((follower, leader))
         })
@@ -592,7 +593,8 @@ pub fn keep_clearing_the_road(world: &mut World, body: Entity, members: &[Entity
         let crowded = !world.entity(foe).contains::<ambition_combat::components::BossPhase>()
             && members.iter().filter_map(|m| world.get::<Fighting>(*m)).filter(|f| f.foe == *id).take(2).count() >= 2;
         let helps = world.get::<ActorTarget>(foe).and_then(|t| t.entity).is_some_and(|target| companions.contains(&target))
-            || companions.iter().any(|c| world.get::<ActorAggression>(*c).is_some_and(|a| a.target == Some(foe)));
+            || world.get::<ActorAggression>(foe).and_then(|a| a.grudge.and_then(Grudge::body))
+                .is_some_and(|attacker| companions.contains(&attacker));
         (crowded, !helps)
     };
     let down = world.get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>(body)?.down();

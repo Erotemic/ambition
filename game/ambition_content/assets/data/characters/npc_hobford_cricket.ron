@@ -13,7 +13,7 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             held_item: Some("flashlight"),
-            provoked_profile: Some("hobford_adventurer_defender"),
+            provoked_profile: Some("hobford_back_defender"),
             locomotion_preset: Some("hall_walk"),
             // A body to provoke: a bare-handed civilian states her pool.
             max_health: Some(10),

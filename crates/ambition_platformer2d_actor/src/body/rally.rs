@@ -524,7 +524,7 @@ pub fn rally_allies_to_the_fight(
 ///   outing does not kill a resident for good.
 ///
 /// Answers the foe it took on this time.
-pub fn keep_clearing_the_road(world: &mut World, body: Entity) -> Option<Entity> {
+pub fn keep_clearing_the_road(world: &mut World, body: Entity, members: &[Entity], companions: &[Entity]) -> Option<Entity> {
     use super::direction::{FightRole, Fighting};
     let entity = world.get_entity(body).ok()?;
     if entity.contains::<ambition_characters::control::DrivingParticipant>() || entity.contains::<OutOfPlay>() {
@@ -588,6 +588,14 @@ pub fn keep_clearing_the_road(world: &mut World, body: Entity) -> Option<Entity>
         (Option<&InRoomInstance>, Option<&LiveRoomInstance>),
         (Option<&BodyHealth>, Has<OutOfPlay>, Option<&DepthPlane>),
     )>();
+    let priority = |foe: Entity, id: &SimId| {
+        let crowded = !world.entity(foe).contains::<ambition_combat::components::BossPhase>()
+            && members.iter().filter_map(|m| world.get::<Fighting>(*m)).filter(|f| f.foe == *id).take(2).count() >= 2;
+        let helps = world.get::<ActorTarget>(foe).and_then(|t| t.entity).is_some_and(|target| companions.contains(&target))
+            || companions.iter().any(|c| world.get::<ActorAggression>(*c).is_some_and(|a| a.target == Some(foe)));
+        (crowded, !helps)
+    };
+    let down = world.get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>(body)?.down();
     let foe = bodies
         .iter(world)
         .filter(|(foe, _, faction, disposition, kin, (stamp, root), (health, out_of_play, plane))| {
@@ -596,9 +604,14 @@ pub fn keep_clearing_the_road(world: &mut World, body: Entity) -> Option<Entity>
                 && !disposition.is_peaceful()
                 && relations.fights_beside(side, **faction).is_some()
                 && !ambition_combat::util::body_is_untouchable(*health, *out_of_play, *plane)
+                && !((here - kin.pos).dot(down) > policy.0.attack_range + 40.0
+                    && matches!(world.get::<ambition_platformer2d_core::movement::MotionModel>(*foe),
+                        Some(ambition_platformer2d_core::movement::MotionModel::AdhesiveCrawler(c)) if c.state.is_attached()))
                 && kin.pos.distance(here) <= policy.0.aggro_radius
         })
-        .min_by(|a, b| a.4.pos.distance(here).total_cmp(&b.4.pos.distance(here)).then_with(|| a.1.cmp(b.1)))
+        .min_by(|a, b| priority(a.0, a.1).cmp(&priority(b.0, b.1))
+            .then_with(|| a.4.pos.distance_squared(here).total_cmp(&b.4.pos.distance_squared(here)))
+            .then_with(|| a.1.cmp(b.1)))
         .map(|(foe, id, ..)| (foe, id.clone()));
     let (foe, foe_id) = foe?;
     let until = world.get_resource::<ambition_time::SimTick>()?.0.saturating_add(WITNESSED_THREAT_TICKS);

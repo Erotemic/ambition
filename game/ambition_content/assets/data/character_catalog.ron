@@ -491,7 +491,18 @@
             shares_sightings: true,
             tactics: (notice_s: 0.18, backs_out_of_melee_gap: true),
         ),
-        "hobford_adventurer_defender": (
+        "hobford_front_defender": (
+            template: MeleeBrute,
+            aggro_radius: 560.0,
+            attack_range: 30.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.90,
+            attack_cooldown_s: 0.82,
+            retreat_after_swing_s: 0.30,
+            shares_sightings: true,
+            tactics: (notice_s: 0.24, backs_out_of_melee_gap: true),
+        ),
+        "hobford_back_defender": (
             template: MeleeBrute,
             aggro_radius: 560.0,
             attack_range: 30.0,

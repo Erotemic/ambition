@@ -1033,9 +1033,10 @@ pub fn advance_expeditions(world: &mut World) {
         step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes, spec.as_ref());
         set_company(world, &live, &trip, spec.as_ref());
         if trip.active() && trip.phase != Phase::Finishing && spec.as_ref().is_some_and(|spec| spec.clears_the_road) {
-            for member in &trip.party {
-                let Some(&body) = live.get(&SimId::from_snapshot(member.occurrence.clone())) else { continue };
-                ambition_platformer2d_actor::body::rally::keep_clearing_the_road(world, body);
+            let members: Vec<_> = trip.party.iter().filter_map(|m| live.get(&SimId::from_snapshot(m.occurrence.clone())).copied()).collect();
+            let companions: Vec<_> = trip.companions.iter().filter_map(|id| live.get(&SimId::from_snapshot(id.clone())).copied()).collect();
+            for &body in &members {
+                ambition_platformer2d_actor::body::rally::keep_clearing_the_road(world, body, &members, &companions);
                 if mends && !world.entity(body).contains::<Fighting>() {
                     if let Some(mut health) = world.get_mut::<BodyHealth>(body).filter(|h| h.alive() && h.current() < h.max()) {
                         health.heal(1);

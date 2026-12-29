@@ -1888,13 +1888,7 @@ title: mine_guard_walk
 <<else>>
     West through the woods. I'll wait up if you fall behind.
 <<endif>>
--> I'll walk with you. <<if verdict_pair("expedition.accompanying", "mine_escort", "@initiator") == "not_satisfied">>
-    <<command "expedition.join" "mine_escort" "@initiator">>
-    Good. Stay where I can see you.
--> Go on without me. <<if condition_pair("expedition.accompanying", "mine_escort", "@initiator")>>
-    <<command "expedition.leave" "mine_escort" "@initiator">>
-    Right. Take care of yourself.
--> ‹go›
+<<jump guard_road>>
 ===
 
 title: salt_party_invitation
@@ -1929,13 +1923,7 @@ title: salt_walk_gordon
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Gordon: I'll check everyone's feet back at the Drover's Rest. Even yours, if you like.
 <<endif>>
--> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
-    <<command "expedition.join" "salt_mine_check" "@initiator">>
-    Of course. I'll keep an eye out for you.
--> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
-    <<command "expedition.leave" "salt_mine_check" "@initiator">>
-    Take care. I've got a spare bandage if you need one.
--> ‹go›
+<<jump salt_road>>
 ===
 
 title: salt_walk_duckworth
@@ -1953,13 +1941,7 @@ title: salt_walk_duckworth
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Duckworth: Back to the Drover's Rest. Take the hatch under the oak if you're still down in the mine.
 <<endif>>
--> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
-    <<command "expedition.join" "salt_mine_check" "@initiator">>
-    Glad to have you! Stay close enough to see Cricket's light.
--> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
-    <<command "expedition.leave" "salt_mine_check" "@initiator">>
-    Right. See you back at the Drover's Rest.
--> ‹go›
+<<jump salt_road>>
 ===
 
 title: salt_walk_cricket
@@ -1977,13 +1959,7 @@ title: salt_walk_cricket
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Cricket: Mind your head on the way out. I caught mine on a root last time.
 <<endif>>
--> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
-    <<command "expedition.join" "salt_mine_check" "@initiator">>
-    Here, stay where you can see my lamp. We'll wait up.
--> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
-    <<command "expedition.leave" "salt_mine_check" "@initiator">>
-    All right. Mind the steps if you're going on alone.
--> ‹go›
+<<jump salt_road>>
 ===
 
 title: salt_walk_jean_claude
@@ -2001,13 +1977,7 @@ title: salt_walk_jean_claude
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Jean-Claude: Last one back to the Drover's Rest gets the wobbly stool!
 <<endif>>
--> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
-    <<command "expedition.join" "salt_mine_check" "@initiator">>
-    Come on then! I'll slow down. A little.
--> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
-    <<command "expedition.leave" "salt_mine_check" "@initiator">>
-    Race you back to the Drover's Rest some other time!
--> ‹go›
+<<jump salt_road>>
 ===
 
 title: gate_reader
@@ -2118,4 +2088,56 @@ Imre: This side's freight. You need clearance to go through to the ring.
     Imre: The hoist, then the road under us. Everybody in Hobford uses it.
 <<endif>>
 -> ‹go›
+===
+
+title: salt_road
+---
+<<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
+-> Still with you. Lead on.
+-> What's up ahead?
+    <<if condition("expedition.returning", "salt_mine_check")>>
+        Up the steps, out by the oak, and home to supper.
+    <<elseif condition("expedition.at_site", "salt_mine_check")>>
+        Nothing worse than a sharp rock. Give me a moment with this stripe.
+    <<elseif condition("expedition.outbound", "salt_mine_check")>>
+        <<if $listener_id == "npc_hobford_gordon">>
+            There's one on the ceiling. I'm not going to say one what.
+        <<else>>
+            Rats, then a plank over the brine. Then something that snores.
+        <<endif>>
+    <<elseif condition("expedition.gathering", "salt_mine_check")>>
+        A drop, then the adit. It's dark past the first bend, so stay in my light.
+    <<elseif $listener_id == "npc_hobford_jean_claude">>
+        A cliff! Then a hole! Then a bigger hole!
+    <<else>>
+        West through the woods, then left at the foot of the cliff. There's a sign.
+    <<endif>>
+    <<jump salt_road>>
+-> You go on ahead. I'm stopping here.
+    <<command "expedition.leave" "salt_mine_check" "@initiator">>
+    Right. We'll see it done. Catch us up if you change your mind.
+<<else>>
+-> Can I come with you?
+    <<command "expedition.join" "salt_mine_check" "@initiator">>
+    Good. Stay where I can see you.
+-> ‹go›
+<<endif>>
+===
+
+title: guard_road
+---
+<<if condition_pair("expedition.accompanying", "mine_escort", "@initiator")>>
+-> Still with you. Lead on.
+-> What's up ahead?
+    West through the woods, then left at the foot of the cliff. There's a sign.
+    <<jump guard_road>>
+-> You go on ahead. I'm stopping here.
+    <<command "expedition.leave" "mine_escort" "@initiator">>
+    Right. We'll see it done. Catch us up if you change your mind.
+<<else>>
+-> Can I come with you?
+    <<command "expedition.join" "mine_escort" "@initiator">>
+    Good. Stay where I can see you.
+-> ‹go›
+<<endif>>
 ===

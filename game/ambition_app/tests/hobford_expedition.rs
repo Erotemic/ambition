@@ -317,7 +317,8 @@ fn a_request_sends_the_party_to_the_arch() {
     cross(&mut app, body, PlayerSlot(0), INN);
     let lines = converse(&mut app, "npc_hobford_duckworth", &["Could I come along to the salt mine?"]);
     assert!(trip_condition(app.world(), "active"), "{lines:?}");
-    converse(&mut app, "npc_hobford_cricket", &["Go on without me."]);
+    converse(&mut app, "npc_hobford_cricket", &["Still with you. Lead on."]);
+    converse(&mut app, "npc_hobford_cricket", &["What's up ahead?", "You go on ahead. I'm stopping here."]);
     converse(&mut app, "npc_hobford_gordon", &["Can I come with you?"]);
     app.world_mut().resource_mut::<DayClock>().seconds += 6.0;
     for _ in 0..120 {

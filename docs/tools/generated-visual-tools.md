@@ -14,6 +14,39 @@ producer; never treat generated images or metadata as authored source.
 > [generated-music-workflow.md](../recipes/generated-music-workflow.md) and the
 > SFX bank notes.
 
+## Inspect the parts of a character
+
+Use the published drawing to check the parts that other layers cover.
+Draw the complete shape of a garment or limb under the layers that can move.
+Keep the outline and the fill separate if the joint needs both layers.
+A seam, a button or a highlight can have its own layer.
+
+```bash
+PY=~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python
+"$PY" scripts/dev/cast_parts.py npc_eve npc_bob --clip idle turnaround walk jab --out /tmp/parts.html
+```
+
+Open the HTML file in a browser. It contains the images and poses.
+Use character IDs, sprite targets or `--smash`. The default clip is `idle`.
+Use `--clip all` for all clips with parts. This can make a large file.
+The tool reports a missing clip. A baked frame has no separate layers.
+
+1. Select a tile. **Isolate** shows the complete part. **Reveal** hides the
+   layers in front of it. The tiles show the original orientation of each part.
+2. Clear a checkbox to remove a layer. Drag a visible part on the character
+   to move it. To move a covered part, select its tile and drag on empty space.
+   **Link ink** moves or hides a fill and its matching `_ink` outline together.
+   Clear it to examine the outline independently.
+3. Turn on **Pivots**. Move the slider or select **Play**. Check both ends
+   of each joint and all sides of the garment. Check the other views.
+4. Use **Save part** to get the selected image. **Reset pose** restores the
+   layer positions and visibility. These controls change only the preview.
+
+The viewer uses the full published part images and the authored frames.
+It does not simulate the game camera, lighting or interpolation.
+After a correction, publish the affected targets and make a new HTML file.
+Use `scripts/dev/cast_lineup.py` to compare the characters at game scale.
+
 ## The publish pipeline (start here)
 
 `scripts/regen/assets.sh` orchestrates the categories declared by the selected

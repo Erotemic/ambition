@@ -125,6 +125,12 @@ impl Company {
         (other.lead() - self.lead() - ahead).max(0.0)
     }
 
+    // A member behind the companion needs the full catch-up pace
+    // to open a gap without leaving the rear behind.
+    fn stride_limit(&self, gap: f32) -> f32 {
+        if !self.catching && gap < 0.0 { 1.75 } else { 1.5 }
+    }
+
     fn road_speed(&self, want: f32, walk: f32, shortfall: f32) -> f32 {
         (want - CLOSING * shortfall).max(walk * 0.5)
     }
@@ -296,6 +302,7 @@ pub fn keep_the_lead(
                 };
                 let far_to_walk = brain.leg_approach().is_some_and(|end| (end - at.pos).dot(side).abs() > approach);
                 if far_to_walk && ground.on_ground && own_top > 0.0 {
+                    let limit = company.map_or(STRIDE_MAX, |c| c.stride_limit(see.gap));
                     if let (Some(c), Some(trip)) = (company.filter(|c| !c.catching), journey) {
                         let shortfall = party.iter().filter_map(|(other, member, kin, road)| {
                             if member.catching || road.commitment != trip.commitment || rooms.of(other) != room {
@@ -308,9 +315,9 @@ pub fn keep_the_lead(
                             }
                             Some(c.shortfall(member, heading * offset.dot(side)))
                         }).fold(0.0_f32, f32::max);
-                        want = c.road_speed(want.min(own_top * 1.5), walk, shortfall);
+                        want = c.road_speed(want.min(own_top * limit), walk, shortfall);
                     }
-                    next.stride = (want / own_top).clamp(1.0, if company.is_some() { 1.5 } else { STRIDE_MAX });
+                    next.stride = (want / own_top).clamp(1.0, limit);
                 }
                 // The stick can ask for at most the full run. The stride
                 // supplies the extra speed and ends before a maneuver.
@@ -425,12 +432,12 @@ mod tests {
                 let see = Sight { gap: start[i], distance: start[i].abs(), player_speed: 270.0, moves: true, at_door: false };
                 let shortfall = party.iter().zip(start).map(|(other, at)| c.shortfall(other, at - start[i]))
                     .fold(0.0_f32, f32::max);
-                let speed = c.road_speed(c.speed(see, 150.0, 270.0).min(315.0), 150.0, shortfall);
+                let speed = c.road_speed(c.speed(see, 150.0, 270.0).min(210.0 * c.stride_limit(see.gap)), 150.0, shortfall);
                 gaps[i] += (speed - see.player_speed) * DT;
             }
         }
         assert!(gaps.windows(2).all(|pair| pair[1] - pair[0] >= 30.0), "{gaps:?}");
-        assert!(gaps[4] > -300.0);
+        assert!(gaps[4] > -150.0, "{gaps:?}");
     }
 
     #[test]

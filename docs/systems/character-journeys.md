@@ -59,6 +59,8 @@ The first place is 80 px ahead. Each subsequent place adds 56 px.
 When members on the same floor get too close, the members at the rear
 slow down to open the gaps. A member can pass a straggler. The party
 uses the same spacing on the other side of a door.
+Behind the companion, a member can increase its stride to 1.75 times
+its usual length. Once it draws level, the limit returns to 1.5.
 A member can take longer strides on the approach to a jump. It returns to
 its usual stride when one body width and its stopping distance remain.
 Without a companion, a member that falls behind the middle member increases its pace.

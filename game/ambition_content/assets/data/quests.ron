@@ -190,6 +190,14 @@
                 description: "Help Roo below or Zorlack above before you enter the hangar to see Tad Large.",
                 condition: FlagSet("tad_demonstration_seen"),
             ),
+            (
+                description: "Challenge Dr. Small on the east gantry. The lift is on the right.",
+                condition: FlagSet("tad_fight_started"),
+            ),
+            (
+                description: "Defeat Tad Large. Once he flies, you can smash the remote on the gantry.",
+                condition: FlagSet("tad_fight_over"),
+            ),
         ],
         auto_start: true,
     ),

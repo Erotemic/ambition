@@ -1,0 +1,14 @@
+(
+    id: "tad_large",
+    name: "Tad Large",
+    max_hp: 32,
+    phase1_to_transition_hp: 0.60,
+    phase2_to_enrage_hp: 0.22,
+    intro_seconds: 1.6,
+    transition_seconds: 1.2,
+    retry_from_transition: true,
+    music_intro: "nine_rooftops",
+    music_phase1: "fast_paced_violin_boss",
+    music_phase2: "fast_paced_violin_boss",
+    music_enrage: "fast_paced_violin_boss",
+)

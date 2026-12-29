@@ -21,6 +21,7 @@
         starts_when: Some("world.flag_set tad_break_in_seen and not world.flag_set zorlack_clan_story_done"),
         roles: [("doctor", Character("npc_pirate_tad_small")), ("robot", Character("npc_tad_large"))],
         beats: [
+            Attempt(line: "actor.draw @doctor robotremote", seconds_at_most: 1.0),
             CameraTrack(roles: ["doctor", "robot"], seconds: 0.65),
             Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "You're too late, Zorlack! The robot is already operational!"),
             Command(line: "actor.pose @robot boot scene"),
@@ -51,5 +52,51 @@
             Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "And now we take to the ... Oh. That was OFF."),
         ],
         seen_flag: Some("tad_demonstration_seen"),
+    ),
+    (
+        id: "tad_rearm",
+        starts_in: ["tad_hangar"],
+        starts_when: Some("world.flag_set tad_demonstration_seen and not world.flag_set tad_remote_docked and not world.flag_set tad_fight_over and not actor.holds @doctor robot_remote"),
+        roles: [("doctor", Character("npc_pirate_tad_small"))],
+        holds: Cast,
+        beats: [
+            Attempt(line: "actor.draw @doctor robotremote", seconds_at_most: 1.0),
+            Wait(seconds: 0.5),
+        ],
+    ),
+    (
+        id: "tad_takeoff",
+        starts_in: ["tad_hangar"],
+        starts_when: Some("boss.past_first_phase tad.large and not boss.cleared tad.large"),
+        beats: [
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "FLY! At last! Now where did I put the ... oh, I'm holding it."),
+            CameraTrack(roles: ["doctor"], seconds: 0.45),
+            Branch(condition: "actor.holds @doctor robot_remote", then: [
+                Command(line: "actor.stow @doctor"),
+            ]),
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "The remote goes in the console for automatic flight. Nobody touch it. Especially with a hammer."),
+        ],
+        roles: [("doctor", Character("npc_pirate_tad_small"))],
+        seen_flag: Some("tad_remote_docked"),
+    ),
+    (
+        id: "tad_remote_broken",
+        starts_in: ["tad_hangar"],
+        starts_when: Some("world.flag_set tad_remote_docked and not boss.cleared tad.large and breakable.broken placement:tad_remote"),
+        beats: [
+            Fall(character: "npc_tad_large"),
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "That's the only button I've GOT!"),
+        ],
+        seen_flag: Some("tad_remote_broken"),
+    ),
+    (
+        id: "tad_shutdown",
+        starts_in: ["tad_hangar"],
+        starts_when: Some("boss.cleared tad.large"),
+        beats: [
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "Fine! Let the pirates sing! Let the ninjas come through the roof!"),
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "Would one of you at least shut the hatch on the way out?"),
+        ],
+        seen_flag: Some("tad_fight_over"),
     ),
 ]

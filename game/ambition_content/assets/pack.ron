@@ -1538,6 +1538,7 @@
         // rung scored moves with the level-9 weight set.
         (path: "data/boss_profiles.ron", schema: "boss_profiles", version: 2),
         (path: "data/boss_encounters/clockwork_warden.ron", schema: "boss_encounter", version: 1),
+        (path: "data/boss_encounters/tad_large.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_encounters/mockingbird.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_encounters/gnu_ton_rider.ron", schema: "boss_encounter", version: 1),
         (path: "data/boss_encounters/gnu2.ron", schema: "boss_encounter", version: 1),

@@ -2,9 +2,7 @@
     characters: {
         // Dr. Tad Small's giant robot: the robot mode of the machine whose beast
         // mode is the Mockingbird (renderer `targets/characters/tad_large.py`).
-        // In the hangar it is switched off (`rest_row`). It has no fight yet:
-        // its sheet has the rows for one (`boot`, `punch`, `stomp`, `grab`,
-        // `heart`, `takeoff`, `fly`, `dash`, `stunned`, `death`).
+        // The hangar changes the placement from a resident to a boss at activation.
         "npc_tad_large": (
             display_name: "Tad Large",
             cast: (importance: Secondary, roles: {"encounter": ["boss"]}),
@@ -17,7 +15,7 @@
             rest_row: Some("dormant"),
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            tags: ["boss", "giant", "robot", "machine", "placeholder_brain"],
+            tags: ["boss", "giant", "robot", "machine"],
             barks: (
                 hall: ["*click*", "*it has not been told what to do*", "*under the ribs, a coal glows and goes out*"],
             ),

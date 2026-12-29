@@ -276,7 +276,13 @@ Trek: Search and rescue unit ready.
 
 title: tad_hangar
 ---
-<<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
+<<if verdict("world.flag_set", "tad_fight_over") == "satisfied">>
+    Dr. Tad Small: I shall build a smaller one. With two buttons. One of them will be a secret.
+    <<stop>>
+<<elseif verdict("world.flag_set", "tad_fight_started") == "satisfied">>
+    Dr. Tad Small: Get away from my console!
+    <<stop>>
+<<elseif verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
     <<if verdict("world.flag_set", "tad_heart_disconnected") == "satisfied">>
         Dr. Tad Small: A machine with a furnace that hot does NOT simply lose its pilot light.
     <<endif>>
@@ -295,6 +301,9 @@ title: tad_hangar
         Dr. Tad Small: It is RESTING! You do not wake a masterpiece to show it to a visitor.
     -> Why does it have a claw?
         Dr. Tad Small: One hand to crush, and one hand to pick up what I crushed. I am not an ANIMAL.
+-> Go on. Press it again. (Fight Tad Large) <<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
+    Dr. Tad Small: Stand well back. Actually, stand just there.
+    <<command "world.set_flag" "tad_fight_started" true>>
 -> What does the button do?
     Dr. Tad Small: Everything!
     -> With one button?

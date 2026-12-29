@@ -11,6 +11,26 @@
 // Rows are in PNG order. A row the sheet does not ship falls back to `Rest`
 // through `BossSheetSpec::resolve_anim`.
 {
+    "tad_large": (
+        label_width: 118,
+        frame_width: 505,
+        frame_height: 516,
+        rows: [
+            (Rest, (frame_count: 10, duration_secs: 0.12, source: Some("rest"))),
+            (FloorSlam, (frame_count: 18, duration_secs: 0.06, source: Some("stomp"))),
+            (SideSweep, (frame_count: 18, duration_secs: 0.06, source: Some("punch"))),
+            (SpikeHalo, (frame_count: 20, duration_secs: 0.065, source: Some("heart"))),
+            (DashEcho, (frame_count: 6, duration_secs: 0.065, source: Some("dash"))),
+            (Hit, (frame_count: 5, duration_secs: 0.08, source: Some("hit"))),
+            (Death, (frame_count: 22, duration_secs: 0.095, source: Some("death"))),
+        ],
+        collision_scale: 1.402174,
+        feet_anchor_y: -0.333333,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: Some("npc_tad_large"),
+    ),
     // idle->Rest, drift->DashEcho, noodle_whip->SideSweep,
     // meatball_volley->FloorSlam, eye_beam->SpikeHalo, hurt->Hit, death->Death.
     // The sheet also ships `pulse`, `dive`, `grasp` and `summon` AFTER these seven; the

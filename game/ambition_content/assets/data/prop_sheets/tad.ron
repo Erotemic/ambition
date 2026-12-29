@@ -2,6 +2,7 @@
 // Pirate-Ninja dimension (`targets/props/tad_lab_props.py`). The fields are in
 // `README.md` here.
 {
+    "robot_remote": (),
     "tad_front": (),
     "tad_front_rocks": (),
     "tad_sign_no": (),

@@ -1,6 +1,6 @@
 # The salt mine trip: company that costs no time
 
-**Status:** The trip is in the game. Verification continues.
+**Status:** The trip is in the game. The route and combat checks passed.
 See [character journeys](../../systems/character-journeys.md) for the current rules.
 
 Jon played the trip on 2026-12-28 and wants it polished, "because this is going to be like the basis for a lot of gameplay if we do this right".
@@ -35,31 +35,35 @@ The good part stays: the fight with the slug, and that the party helps in it.
 ### Route checks
 
 The starting kit reached the seam in 5,280 ticks (88 s) alone and with company.
-The test replays the controls with the vermin and slug cleared. It counts bodies
-within 480 px horizontally and 270 px vertically of Scout. This count estimates
-proximity. Three or more members were near Scout for 2,898 of 5,280 ticks
-(55%). The camera can move independently. The medium preset films show
-the shaft and the slug separately. The continuous camera replay lost the route
-in the meadows.
+The test used the same controls with the vermin and slug cleared. At least
+three members were within 480 px horizontally and 270 px vertically of
+Scout for 3,195 ticks (61%).
 
-The navigation check compared routes with and without an air jump in nine rooms.
-The five members still have routes in the Plough. Mutton kept both appointments
-and returned to bed. The errands for Kit, Anvil and Tuppence and both visits by Gherkin passed.
-Check the following surface pairs against other required journeys
-before changing the ground. A missing link need not be on a resident's route.
+The continuous medium preset film uses the player camera with enemies present.
+It samples the camera every 30 ticks. At least three members were in view
+in 98 of 182 samples through arrival at the seam (54%). All five were at
+the shaft with Scout. In the salt run the count fell to 5 of 51 samples.
+Scout ran past the fights. The party stopped to fight and came after Scout.
 
-| Room | Bodies | Surface pairs with no alternate path |
+| Finding | Change | Evidence |
 |---|---|---|
-| High meadow | Mutton | 17 to 13 |
-| Hobford | Agnes, Anvil, Kit and the trader | 35 to 31 |
-| Hobford | Gherkin, the knight and the hen | 33 to 31 |
-| Workshop lane | Garrett and the sandbag | 7 to 6, 9 to 7, 39 to 34 |
-| Workshop lane | Hen | 5 to 4, 6 to 5, 7 to 6, 9 to 7, 37 to 34 |
-| Salt run | Toad | 8 to 2 |
+| A member could aim into the shaft wall. Short approaches lost the longer stride. | Aim through the opening. Use body width and stopping distance to end the stride. | `78ecc462d2`, Duckworth went down both steps. |
+| The party could arrive late. | The last member entered town on tick 43. The separate follower arrived on tick 12. A member held at the inn followed the others after the meeting. | `3dfb460e3e`, `hobford_expedition` |
+| A first strike could take too long. | The first hit came 59 ticks after the rat came within melee range. No member stopped below the spider. | `3dfb460e3e`, `the_mine_party_fights_the_vermin_and_the_boss` |
+| A member could be out of sight in a different room. | Show the name at the exit. Show progress and the reason for a delay. | `0e3ca30b62`, Journeys |
 
-The Kitchen Arena script throws its food. The Gram Reaper places crystals.
-The band in `bossofthegame.rhai` performs on a lane. The remaining rooms
-and recovery from a stage edge still need a check.
+### The second jump
+
+The [route comparison](../../../dev/ambition_dev_measurements/summaries/air-jump-20261229.md)
+lists the rooms and bodies with double jumps in their old graphs. It covers
+435 rooms and all 116 resident identities. Victor can now take the stair
+to the café in rain (`dcde6f7014`). Bram can get onto the brig from the east
+pier (`55048100f1`). Keep optional high places for the unlock.
+
+The Kitchen Arena throws its food. The Gram Reaper places crystals.
+The band member left the stage position to fight. Gnu-Ton returned after a
+fall and through a portal. The duel and arena checks passed. The Smash
+checks for the roster, stage jumps and air jumps on return passed.
 
 ## Playtest brief and checks
 

@@ -705,6 +705,8 @@ pub fn holding_row(row: &str) -> Option<&'static str> {
     match row {
         "idle" => Some("item_idle"),
         "walk" => Some("item_walk"),
+        "run" => Some("item_run"),
+        "sprint" => Some("item_sprint"),
         "wave" => Some("item_wave"),
         "fight_idle" => Some("item_hold"),
         "fight_walk" => Some("item_fight_walk"),

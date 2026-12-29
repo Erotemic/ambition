@@ -577,7 +577,7 @@ impl CharacterAnimator {
         // A body on its way keeps its gait, and its face speaks.
         matches!(anim, CharacterAnim::Walk | CharacterAnim::Run | CharacterAnim::Fly)
             .then(|| social::face_row(&self.spec, act))
-            .filter(|_| matches!(row, "walk" | "run" | "fly" | "item_walk"))
+            .filter(|_| matches!(row, "walk" | "run" | "sprint" | "fly" | "item_walk" | "item_run" | "item_sprint"))
     }
 
     /// Put the face of row `slot`, `elapsed` seconds into it, on the row drawn

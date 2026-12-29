@@ -626,3 +626,50 @@ fn the_party_goes_on_and_the_late_member_follows() {
     until(&mut sim, 150, |world| world.resource::<Journeys>().records.get(&gordon)
         .and_then(|j| j.dormant.as_ref()).is_some_and(|leg| leg.room == MINE));
 }
+
+/// The party goes with Scout, who runs, stops and runs. Its members change their speed to
+/// keep with her, and their legs go with the ground: nobody's whirl, and those who hurry run.
+#[test]
+fn the_partys_legs_go_with_the_ground_when_it_keeps_up() {
+    use ambition_platformer2d::combat::hurtbox_resolution::{BodyPoseClock, Gait};
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use std::collections::BTreeMap;
+
+    let mut sim = fixed_60hz_room_sim(LANE);
+    sim.step(base());
+    set_hour(sim.world_mut(), 10.2);
+    sim.world_mut().insert_resource(DormantJourneyPace(240));
+    until(&mut sim, 90, |world| trip_condition(world, "preparing"));
+    set_hour(sim.world_mut(), 10.45);
+    let members = ["npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_gordon"];
+    // For each member: its phase before, and by gait the ticks, the cycles and the distance.
+    let mut before: BTreeMap<String, f32> = BTreeMap::new();
+    let mut told: BTreeMap<(String, String), (u32, f32, f32)> = BTreeMap::new();
+    let mut quickest = 0.0_f32;
+    for tick in 0..2400 {
+        let runs = tick % 400 < 300;
+        sim.step(ambition_app::AgentAction { move_x: if runs { -1.0 } else { 0.0 }, ..base() });
+        let world = sim.world_mut();
+        let mut bodies = world.query::<(&CharacterForm, &BodyKinematics, &BodyPoseClock)>();
+        for (form, kin, clock) in bodies.iter(world).filter(|(form, ..)| members.contains(&form.id())) {
+            let Some(phase) = clock.stride_phase() else {
+                before.remove(form.id());
+                continue;
+            };
+            if let Some(last) = before.insert(form.id().to_owned(), phase) {
+                let turned = (phase - last + 0.5).rem_euclid(1.0) - 0.5;
+                let row = told.entry((form.id().to_owned(), format!("{:?}", clock.gait))).or_default();
+                *row = (row.0 + 1, row.1 + turned.abs(), row.2 + kin.vel.x.abs() / 60.0);
+                if clock.gait == Gait::Walking {
+                    quickest = quickest.max(turned.abs() * 60.0);
+                }
+            }
+        }
+    }
+    for ((who, gait), (ticks, cycles, px)) in &told {
+        let seconds = *ticks as f32 / 60.0;
+        println!("{who} {gait}: {seconds:.1} s, {:.2} cycles/s at {:.0} px/s", cycles / seconds, px / seconds);
+    }
+    assert!(told.len() >= 3, "premise: they walk: {told:?}");
+    assert!(quickest < 2.6, "legs whirl: {quickest} cycles/s in a walk");
+}

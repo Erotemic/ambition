@@ -19,16 +19,34 @@ The story is in the story repository: `characters/tad-small.md`, and
 In the laboratory, Roo and Zorlack find each other at work on the same
 machine. Scout can pull the fuse with Roo on the floor, put the pin back
 with Zorlack on the upper walk, do both, or go straight to the hangar.
-The first visit to the hangar after the meeting ends this part of the quest.
+The first visit to the hangar after the meeting starts the demonstration.
 
 Tad starts the robot and tries the stomp and the fire in order. The pin
 stops the stomp. The fuse cuts the fire. The next press turns the robot
-off. These moves show what the robot can do. They cause no damage.
+off. The demonstration causes no damage.
 The doctor remembers the faults when Scout talks to him on the gantry.
 
 The map change is `ec5b3cb`. The quest and scenes are in `3671218bbd`.
 The app test `tad_small::each_route_disables_its_own_move` checks the two
-exits, the moves of the robot and the end of the quest.
+exits and the moves of the robot. The quest stays open after the demonstration.
+
+### The fight
+
+Talk to Tad on the east gantry and select “Go on. Press it again.”
+The lift on the right goes to the gantry. Tad Large punches, stamps and
+fires in order. A disabled move leaves time to attack. At 60% health,
+the robot takes flight inside the hangar. It dives and comes within
+reach again. At low health it moves faster.
+
+Tad docks the remote on the console for automatic flight. Hit the remote
+or defeat the robot directly. Both routes use the boss defeat record.
+Tad survives. His last scene completes the quest.
+
+The map change is `7fa5872`. The attack rule is in `061a1d9f5f` and
+the fight is in `b62b4a6d3f`. The app test
+`tad_small::the_docked_remote_brings_down_the_flying_robot` checks the
+attack cycle with the pin in place, takeoff, the remote and quest completion.
+Scout has extra health for this check.
 
 ## Tad Large is the robot mode of the Mockingbird
 
@@ -63,9 +81,6 @@ the chest), `takeoff`, `fly`, `dash`, `hit`, `stunned`, `death`.
 
 ## Next
 
-1. The fight: the floor of the hangar is empty for it, and the hatch in the roof
-   is the way to the part in the air. The button does everything "in order", so
-   the robot can go through its moves in one fixed order that a player learns.
-   The remote is a target: Tad stands on the gantry in reach.
-2. Add the crews and the Shadow Clan mission to the break-in. Keep the
-   letters on hold. The meeting does not grant Scout a rank in the clan.
+Add the crews and the Shadow Clan mission to the break-in. Keep the
+letters on hold. The meeting does not grant Scout a rank in the clan.
+The roof hatch is available for a later outdoor chase.

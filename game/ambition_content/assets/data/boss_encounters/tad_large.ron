@@ -1,7 +1,7 @@
 (
     id: "tad_large",
     name: "Tad Large",
-    max_hp: 32,
+    max_hp: 144,
     phase1_to_transition_hp: 0.60,
     phase2_to_enrage_hp: 0.22,
     intro_seconds: 1.6,

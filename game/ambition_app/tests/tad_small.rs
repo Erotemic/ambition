@@ -95,9 +95,15 @@ fn the_docked_remote_brings_down_the_flying_robot() {
     let height = |app: &bevy::prelude::App| app.world().get::<BodyKinematics>(robot).unwrap().pos.y;
     let floor = height(&app);
     assert_eq!(wall_broken(&mut app, "tad_remote"), None);
+    let allies = ["npc_pirate_admiral", "npc_ninja_shadow_oni_leader"].map(|id| npc(&mut app, id));
+    let mut fought = [false; 2];
     let mut attacks = Vec::new();
     for _ in 0..450 {
         app.update();
+        for (i, ally) in allies.iter().enumerate() {
+            fought[i] |= app.world().get::<ambition_platformer2d::combat::moveset::MovePlayback>(*ally).is_some()
+                || app.world().get::<ambition_platformer2d::engine_core::BodyDodgeState>(*ally).is_some_and(|d| d.cooldown > 0.0);
+        }
         let attack = app.world().get::<BossAttackState>(robot).unwrap();
         if let Some(profile) = &attack.active_profile {
             let key = profile.move_id();
@@ -106,6 +112,7 @@ fn the_docked_remote_brings_down_the_flying_robot() {
             }
         }
     }
+    assert!(fought.into_iter().all(|active| active), "Roo and Zorlack must both act: {fought:?}");
     assert!(attacks.starts_with(&["side_sweep".to_owned(), "full_body_pulse".to_owned()]), "{attacks:?}");
     assert!(!attacks.iter().any(|key| key == "floor_slam"));
     fight(&mut Keys::new(&mut app), |_, entity| entity == robot,

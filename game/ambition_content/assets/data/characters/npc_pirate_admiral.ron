@@ -25,7 +25,8 @@
             // summoned shark can be boarded from the character-select grid too.
             // Which shark it may board is `MountReservedFor`.
             mount: Some((pilotable_classes: ["shark"])),
-            provoked_profile: Some("pirate_boarder"),
+            actor_default_grants: [Dodge, AirJump],
+            provoked_profile: Some("pirate_admiral"),
             max_health: Some(6),
             tags: ["pirate", "faction_leader"],
             // SCAFFOLD exemplar (catalog-first overrides the legacy npcs.rs

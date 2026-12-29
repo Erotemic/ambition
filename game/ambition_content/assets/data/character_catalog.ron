@@ -417,6 +417,18 @@
             tactics: (notice_s: 0.42, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.60, firing_s: 0.18, recovery_s: 0.90)),
         ),
+        "shadow_leader": (
+            template: Fighter, fighter_level: 8,
+            aggro_radius: 1400.0, attack_range: 42.0,
+            patrol_effort: 0.4, chase_effort: 1.0,
+            tactics: (notice_s: 0.12),
+        ),
+        "pirate_admiral": (
+            template: Fighter, fighter_level: 7,
+            aggro_radius: 1400.0, attack_range: 84.0,
+            patrol_effort: 0.3, chase_effort: 0.9,
+            tactics: (notice_s: 0.22),
+        ),
         "survey_skirmisher": (
             template: Fighter, fighter_level: 5,
             aggro_radius: 850.0, attack_range: 32.0,

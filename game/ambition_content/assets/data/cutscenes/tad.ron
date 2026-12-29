@@ -79,7 +79,7 @@
             Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "You're too late, Zorlack! The robot is already operational!"),
             Attempt(line: "actor.draw @doctor robotremote", seconds_at_most: 1.0),
             CameraTrack(roles: ["doctor", "robot"], seconds: 0.65),
-            Command(line: "actor.pose @robot boot scene"),
+            Command(line: "actor.pose @robot boot hold"),
             Wait(seconds: 2.0),
             Command(line: "actor.pose @robot rest scene"),
             Branch(condition: "world.flag_set tad_stomp_disconnected", then: [
@@ -91,6 +91,17 @@
             Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "You left him his fists. TAD LARGE! Flatten that little one!"),
         ],
         seen_flag: Some("tad_fight_started"),
+    ),
+    (
+        id: "tad_clan_fights",
+        starts_in: ["tad_hangar"],
+        starts_when: Some("world.flag_set tad_entered_hangar and boss.engaged tad.large and not boss.cleared tad.large and actor.count_is npc_tad_large 1 and not actor.count_is player_robot_v3 0 and not actor.in_directed_fight player_robot_v3"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.fight_to_yield npc_ninja_shadow_oni_leader npc_tad_large"),
+            Command(line: "actor.fight_to_yield npc_pirate_admiral npc_tad_large"),
+            Command(line: "actor.join_fight player_robot_v3 npc_tad_large"),
+        ],
     ),
     (
         id: "tad_rearm",
@@ -133,6 +144,11 @@
         starts_in: ["tad_hangar"],
         starts_when: Some("boss.cleared tad.large"),
         beats: [
+            Branch(condition: "world.flag_set tad_entered_hangar", then: [
+                Command(line: "actor.stand_down npc_ninja_shadow_oni_leader"),
+                Command(line: "actor.stand_down npc_pirate_admiral"),
+                Command(line: "actor.stand_down player_robot_v3"),
+            ]),
             Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "Fine! Let the pirates sing! Let the ninjas come through the roof!"),
             Branch(condition: "world.flag_set tad_entered_hangar", then: [
                 Branch(condition: "world.flag_set tad_alarm", then: [

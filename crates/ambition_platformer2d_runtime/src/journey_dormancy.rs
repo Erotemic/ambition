@@ -428,7 +428,9 @@ fn dormant_step(
             if leg.at().distance(leg.from) >= lead || leg.done() { return None; }
         } else if !leg.done() {
             let distance = leg.from.distance(leg.to);
-            let limit = if c.final_hop && distance <= 400.0 { 0.5 } else { 2.0 };
+            // Two seconds at a run puts the whole group outside the view.
+            // Keep the extra time only for rooms farther back on the road.
+            let limit = if c.final_hop { 0.5 } else { 2.0 };
             let seconds = (distance / (1.35 * c.speed).max(SLOWEST_WALK)).min(limit);
             let ticks = (seconds / seconds_per_tick).ceil() as u64 + if c.final_hop { 8 * c.delay as u64 } else { 0 };
             if ticks < leg.ticks || (c.final_hop && ticks > leg.ticks) {
@@ -480,6 +482,8 @@ fn dormant_step(
     };
     let into_id = next.target.id().to_owned();
     let feet = ae::Vec2::new(next.arrival.x, ambition_platformer2d_world::rooms::arrival_feet(next.arrival));
+    // An edge can put the feet inside a step. Enter on its upper face.
+    let feet = walking_sample(&next.target.spec().world, feet, record.size)?;
     let live_into: Vec<LiveRoomInstance> =
         specs.live_rooms().filter(|(_, definition)| **definition == next.target).map(|(live, _)| live).collect();
     Some(match live_into.as_slice() {

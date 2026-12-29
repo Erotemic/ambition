@@ -78,6 +78,9 @@ A character with no live body walks its legs in simulation time. A leg fixes its
 room, hop, end points and time estimate when it starts. A traveler that crosses into another dormant
 room adds a pause. A traveler that starts where its room closed has no pause.
 A follower or a party member can shorten a leg to catch up with a companion.
+Allow up to two seconds for each room behind the companion. Allow up to
+half a second for the last leg. Add eight ticks between slots at the door.
+If an arrival point is inside a step, put the feet on the upper face.
 A traveler ahead of the companion can wait past the door. A locked exit still
 stops the traveler. A dormant traveler moves four times faster when its
 destination room is live and its arrival writes a fact. A clear, level path

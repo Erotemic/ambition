@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambition · Character parts</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#141a28;color:#eef2fa;font:15px system-ui,sans-serif;color-scheme:dark}
+header,.bar,footer {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header {padding:18px 3vw;border-bottom:1px solid #374158}
+h1 {font-size:21px;margin:0 auto 0 0}
+small,footer,#count {color:#b9c4d9}
+button,select,a {font:inherit;color:inherit;border:1px solid #52617c;border-radius:7px;background:#263149;padding:7px 11px;cursor:pointer;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true] {background:#ffe0a2;color:#141a28}
+main {display:grid;grid-template-columns: minmax(320px,38%) 1fr;gap:24px;margin:20px 3vw}
+section {min-width:0}
+#left {position:sticky;top:12px;align-self:start}
+#stage {display:block;width:100%;height:min(65vh,660px);background:#495674;border-radius:12px;touch-action:none;cursor:grab;margin:12px 0}
+#stage:active {cursor:grabbing}
+input {accent-color:#ffcf76}
+#frame {min-width:80px;flex:1}
+#step {font-variant-numeric:tabular-nums}
+#grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;margin-top:12px}
+.tile {background:#253047;border:2px solid transparent;border-radius:10px;overflow:hidden;min-width:0}
+.tile.chosen {border-color:#ffcf76}
+.tile label {display:flex;align-items:center;gap:4px;padding:7px;font-size:13px;overflow-wrap:anywhere;cursor:pointer}
+.tile button {width:100%;padding:0;border:0;background:#52617e;border-radius:0;display:block}
+.tile button:hover {background:#687da4}
+.tile img {display:block;width:100%;height:130px;object-fit:contain;padding:9px}
+.tile.off img {opacity:.3}
+footer {font-size:13px;line-height:1.5;margin-top:12px}
+#detail {overflow-wrap:anywhere;margin-right:auto}
+@media(max-width:760px){main{display:block}#left{position:static;margin-bottom:20px}#stage{height:42vh}}
+</style>
+<header><h1>Character parts</h1><select id="actor" aria-label="Character"></select><select id="clip" aria-label="Clip"></select><button id="reset">Reset pose</button></header>
+<main>
+<section id="left">
+<div class="bar"><button id="play">Play</button><input type="range" min="0" value="0" id="frame" aria-label="Frame"><span id="step"></span></div>
+<canvas id="stage" aria-label="Assembled character"></canvas>
+<div class="bar"><button id="solo" aria-pressed="false">Isolate</button><button id="reveal" aria-pressed="false">Reveal</button><label><input type="checkbox" id="pivots"> Pivots</label>
+<label><input type="checkbox" id="ink" checked> Link ink</label><a id="save">Save part</a></div>
+<footer>Drag a part on the character to move it. Select a tile and use Reveal to hide the layers in front. Drag on empty space to move the selected part.</footer>
+</section>
+<section>
+<div class="bar"><strong id="detail"></strong><small id="count"></small><button id="show">Show all</button></div>
+<div id="grid"></div>
+</section>
+</main>
+<script>
+const actors = /* CAST_DATA */;
+const $ = id => document.getElementById(id);
+const canvas = $('stage'), ctx = canvas.getContext('2d');
+const hidden = new Set(), offsets = new Map();
+let actor, row, frame, selected, drag, timer, camera, mode;
+function options(id, names) {
+  $(id).replaceChildren(...names.map(name => new Option(name,name)));
+}
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  $('play').textContent = 'Play';
+}
+function chooseActor() {
+  actor = actors[$('actor').selectedIndex];
+  options('clip', Object.keys(actor.rows));
+  hidden.clear();
+  chooseClip();
+}
+function chooseClip() {
+  camera = null;
+  row = actor.rows[$('clip').value];
+  $('frame').max = row.frames.length - 1;
+  $('frame').value = 0;
+  const pending = new Set();
+  for (const pose of row.frames) {
+    const seen = new Map();
+    for (const d of pose) {
+      const n = (seen.get(d.track) || 0) + 1;
+      seen.set(d.track,n);
+      d.key = n === 1 ? d.track : d.track + ' · ' + n;
+      pending.add(d.image);
+    }
+  }
+  for (const i of pending) {
+    const part = actor.images[i];
+    if (part.img) continue;
+    part.img = new Image();
+    part.img.onload = draw;
+    part.img.src = 'data:image/png;base64,' + part.png;
+  }
+  offsets.clear();
+  stop();
+  mode = null;
+  selected = null;
+  display();
+}
+function reset() {
+  stop();
+  hidden.clear();
+  offsets.clear();
+  selected = null;
+  mode = null;
+  display();
+}
+// Some limbs have a separate outline behind the fill so the joint stays open.
+function linked(key) {
+  if (!$('ink').checked) return [key];
+  const other = key.endsWith('_ink') ? key.slice(0,-4) : key+'_ink';
+  return frame.some(d => d.key === other) ? [key,other] : [key];
+}
+function display() {
+  const index = Number($('frame').value);
+  frame = row.frames[index];
+  $('step').textContent = (index+1) + ' / ' + row.frames.length;
+  $('count').textContent = frame.length + ' layers · front first';
+  canvas.style.opacity = row.opacity?.[index] ?? 1;
+  if (!selected) selected = frame.at(-1)?.key;
+  const grid = $('grid');
+  grid.replaceChildren();
+  for (const d of [...frame].reverse()) {
+    const tile = document.createElement('div'), button = document.createElement('button');
+    tile.className = 'tile';
+    const image = actor.images[d.image].img.cloneNode();
+    image.alt = d.key;
+    button.append(image);
+    button.onclick = () => { stop(); selected = d.key; refresh(); };
+    const label = document.createElement('label'), check = document.createElement('input');
+    check.type = 'checkbox';
+    check.onchange = () => {
+      for (const key of linked(d.key)) {
+        if (check.checked) hidden.delete(key); else hidden.add(key);
+      }
+      mode = null;
+      refresh();
+    };
+    label.append(check, d.key);
+    tile.append(button, label);
+    grid.append(tile);
+  }
+  refresh();
+}
+function visible(d) {
+  if (mode === 'solo') return linked(selected).includes(d.key);
+  if (mode === 'reveal') {
+    const front = frame.findIndex(layer => layer.key === selected);
+    if (front >= 0 && frame.indexOf(d) >= front) return d.key === selected;
+  }
+  return !hidden.has(d.key);
+}
+function refresh() {
+  const layer = frame.find(d => d.key === selected);
+  for (const id of ['solo','reveal']) $(id).setAttribute('aria-pressed',String(mode === id));
+  $('save').hidden = !layer;
+  $('detail').textContent = layer ? layer.key : (selected ? selected + ' · absent' : 'Empty frame');
+  if (layer) {
+    const part = actor.images[layer.image];
+    $('save').href = part.img.src;
+    $('save').download = actor.target + '-' + layer.track + '-' + part.id + '.png';
+  }
+  [...$('grid').children].forEach((tile,i) => {
+    const d = frame[frame.length-1-i];
+    tile.querySelector('input').checked = !hidden.has(d.key);
+    tile.classList.toggle('chosen',d.key === selected);
+    tile.classList.toggle('off',!visible(d));
+  });
+  draw();
+}
+// Use one scale for all frames. A moving limb must not change the camera.
+function layout() {
+  if (camera) return camera;
+  let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
+  for (const frame of row.frames) for (const d of frame) {
+    const {img,pivot} = actor.images[d.image];
+    if (!img.naturalWidth) return;
+    const m = new DOMMatrix().translate(...d.at).rotate(d.angle*180/Math.PI).scale(...d.scale).translate(-pivot[0],-pivot[1]);
+    for (const x of [0,img.naturalWidth]) for (const y of [0,img.naturalHeight]) {
+      const p = m.transformPoint({x,y});
+      left=Math.min(left,p.x); right=Math.max(right,p.x);
+      top=Math.min(top,p.y); bottom=Math.max(bottom,p.y);
+    }
+  }
+  if (!isFinite(left) || !canvas.width || !canvas.height) return;
+  const scale = .88*Math.min(canvas.width/(right-left),canvas.height/(bottom-top));
+  camera = new DOMMatrix().translate(canvas.width/2,canvas.height/2).scale(scale).translate(-(left+right)/2,-(top+bottom)/2);
+  return camera;
+}
+function draw() {
+  if (!frame) return;
+  ctx.resetTransform();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const base = layout();
+  if (!base) return;
+  for (const d of frame) {
+    if (!visible(d)) continue;
+    const {img,pivot} = actor.images[d.image];
+    const m = base.translate(...d.at).translate(...(offsets.get(d.key)||[0,0]));
+    d.matrix = m.rotate(d.angle*180/Math.PI).scale(...d.scale).translate(-pivot[0],-pivot[1]);
+    ctx.setTransform(d.matrix);
+    ctx.globalAlpha = d.opacity;
+    ctx.drawImage(img,0,0);
+  }
+  ctx.resetTransform();
+  ctx.globalAlpha = 1;
+  if ($('pivots').checked) for (const d of frame) {
+    if (!visible(d)) continue;
+    const [x,y] = actor.images[d.image].pivot;
+    const p = d.matrix.transformPoint({x,y});
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,4*devicePixelRatio,0,Math.PI*2);
+    ctx.fillStyle = d.key === selected ? '#ffcb69' : '#8fffe9';
+    ctx.fill(); ctx.stroke();
+  }
+}
+function point(event) {
+  const b=canvas.getBoundingClientRect();
+  return new DOMPoint((event.clientX-b.left)*canvas.width/b.width,(event.clientY-b.top)*canvas.height/b.height);
+}
+const pixel = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+function hit(d,at) {
+  if (!visible(d) || !d.matrix || !d.opacity) return false;
+  const p = d.matrix.inverse().transformPoint(at);
+  const img = actor.images[d.image].img;
+  if (p.x<0 || p.y<0 || p.x>=img.width || p.y>=img.height) return false;
+  pixel.clearRect(0,0,1,1);
+  pixel.drawImage(img,Math.floor(p.x),Math.floor(p.y),1,1,0,0,1,1);
+  return pixel.getImageData(0,0,1,1).data[3]>12;
+}
+canvas.onpointerdown = e => {
+  stop();
+  const p = point(e), base = layout();
+  if (!base || !frame.length) return;
+  selected = [...frame].reverse().find(d => hit(d,p))?.key || selected;
+  if (!frame.some(d => d.key === selected && visible(d))) return;
+  const parts = linked(selected).map(key => [key,offsets.get(key)||[0,0]]);
+  drag = {p, scale:base.a, parts};
+  canvas.setPointerCapture(e.pointerId);
+  refresh();
+};
+canvas.onpointermove = e => {
+  if (!drag) return;
+  const p = point(e);
+  for (const [key,start] of drag.parts) {
+    offsets.set(key,[start[0]+(p.x-drag.p.x)/drag.scale,start[1]+(p.y-drag.p.y)/drag.scale]);
+  }
+  draw();
+};
+canvas.onlostpointercapture = () => drag = null;
+canvas.ondblclick = $('reset').onclick = reset;
+$('show').onclick = () => { hidden.clear(); mode=null; display(); };
+for (const id of ['solo','reveal']) {
+  $(id).onclick = () => { mode = mode === id ? null : id; refresh(); };
+}
+$('ink').onchange = refresh;
+$('pivots').onchange = draw;
+$('actor').onchange = chooseActor;
+$('clip').onchange = chooseClip;
+$('frame').oninput = () => { stop(); display(); };
+$('play').onclick = () => {
+  if (timer) return stop();
+  $('play').textContent = 'Pause';
+  timer = setInterval(() => {
+    $('frame').value = (Number($('frame').value)+1)%row.frames.length;
+    display();
+  },row.ms);
+};
+new ResizeObserver(() => {
+  camera = null;
+  canvas.width = Math.round(canvas.clientWidth*devicePixelRatio);
+  canvas.height = Math.round(canvas.clientHeight*devicePixelRatio);
+  draw();
+}).observe(canvas);
+options('actor',actors.map(a => a.name));
+chooseActor();
+</script>
+</html>

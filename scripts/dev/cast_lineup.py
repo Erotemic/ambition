@@ -84,10 +84,9 @@ def _holders(name: str, bundles: dict) -> list[str]:
     return [b for b in (own, *(v for k, v in bundles.items() if k.startswith("wardrobe:"))) if b]
 
 
-def parts_pose(target: str, bundles: dict, enlarge: float) -> tuple[Image.Image, float] | None:
-    """The first idle frame at ``enlarge`` times its size on the sheet, and the y of the feet."""
+def published_book(target: str, bundles: dict):
+    """Read the published parts and their motion. Include the base body of a wardrobe."""
     sys.path.insert(0, str(REPO / "tools/ambition_sprite2d_renderer"))
-    from dataclasses import replace
 
     from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
     from ambition_sprite2d_renderer.authoring.part_wardrobe import joined
@@ -99,7 +98,15 @@ def parts_pose(target: str, bundles: dict, enlarge: float) -> tuple[Image.Image,
     if getattr(book, "worn", None):
         base = published_path(f"{book.worn.base}_parts.ron", bundles)
         book = joined(book, PartFlipbook.from_published(base, resolve_page=lambda page: base.parent / page))
-    if "idle" not in book.clips:
+    return book
+
+
+def parts_pose(target: str, bundles: dict, enlarge: float) -> tuple[Image.Image, float] | None:
+    """Return the first idle frame at the specified scale and the height of the feet."""
+    from dataclasses import replace
+
+    book = published_book(target, bundles)
+    if book is None or "idle" not in book.clips:
         return None
     k = enlarge / book.texel_scale
     canvas = Image.new("RGBA", tuple(round(side * k) for side in book.frame_size), (0, 0, 0, 0))

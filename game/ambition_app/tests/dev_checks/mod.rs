@@ -27,6 +27,9 @@
 /// Run when you change the rooms or people of the Bamboo Pass.
 pub(crate) mod the_bamboo_pass;
 
+/// Run when you change the rooms of Dr. Tad Small.
+pub(crate) mod the_laboratory_of_dr_tad_small;
+
 /// Run when you change the rooms or people of Castle Godwin's lower floor.
 pub(crate) mod the_castle_kitchens;
 

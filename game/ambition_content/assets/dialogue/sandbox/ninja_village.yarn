@@ -273,3 +273,38 @@ Trek: Search and rescue unit ready.
 -> Watch the dog.
     Trek: *counts the dogs: six. Counts again: six. Stands easier*
 ===
+
+title: tad_hangar
+---
+Dr. Tad Small: HALT! You stand in the hangar of DOCTOR TAD SMALL! Wipe your feet.
+-> What is that?
+    Dr. Tad Small: THAT is TAD LARGE! Seven and a half metres of ME!
+    -> It has your moustache.
+        Dr. Tad Small: It has a BETTER moustache. Mine does not stop cannonballs.
+    -> Is it on?
+        Dr. Tad Small: It is RESTING! You do not wake a masterpiece to show it to a visitor.
+    -> Why does it have a claw?
+        Dr. Tad Small: One hand to crush, and one hand to pick up what I crushed. I am not an ANIMAL.
+-> What does the button do?
+    Dr. Tad Small: Everything!
+    -> With one button?
+        Dr. Tad Small: Everything, IN ORDER! It walks. It punches. It stamps. It flies. It waves.
+        Dr. Tad Small: If I want it to stamp a second time, I go round again.
+    -> Can I press it?
+        Dr. Tad Small: *holds it as high as he can, which is not high*
+        Dr. Tad Small: NO!
+-> What is it for?
+    Dr. Tad Small: The pirates sing until three! The ninjas come through my roof and do not CLOSE it! Soon there will be NO pirates, and NO ninjas, and I will have a NAP.
+-> I will leave you to it.
+    Dr. Tad Small: Take the chute! The door is for people with appointments!
+===
+
+title: tad_large_asleep
+---
+Tad Large: *it hangs in its clamps. Under the ribs something glows, slowly, and goes dark*
+-> Knock on its boot.
+    Tad Large: *bong*
+-> Look for a switch.
+    Tad Large: *there is a small door in the heel. Inside is a note: NICE TRY. T.S.*
+-> Leave it alone.
+===

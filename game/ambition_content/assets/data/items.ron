@@ -440,6 +440,14 @@
         icon: Some("sprites/full/ear_trumpet_spritesheet.png"),
     ),
     (
+        id: "robotremote",
+        display_name: "Robot Remote",
+        description: "One antenna. One button. The button does everything, in order.",
+        category: Held,
+        held_item_id: Some("robot_remote"),
+        icon: Some("sprites/full/robot_remote_spritesheet.png"),
+    ),
+    (
         id: "punchedroll",
         display_name: "Roll of Punched Paper",
         description: "A fugue in four voices, as a job for a machine.",

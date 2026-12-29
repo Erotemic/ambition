@@ -227,6 +227,7 @@
     // What the people of the Art dimension carry.
     "magnifying_glass": (use_behavior: Keep),
     "ear_trumpet": (use_behavior: Keep),
+    "robot_remote": (use_behavior: Keep),
     "punched_roll": (use_behavior: Keep),
     "mirror_notebook": (use_behavior: Keep),
     // What the people of the History dimension hold.

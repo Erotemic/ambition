@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("robot_remote"),
             tags: ["townsfolk", "pirate_port", "villain"],
             barks: (
                 idle: ["Pirates! Ninjas! BAH!", "Soon. SOON!", "*nasal, delighted laughter*"],

@@ -172,6 +172,12 @@ impl HeldItemSpec {
 }
 
 impl HeldItemSpec {
+    /// Whether the item is only a thing to carry: a plain `Attack` neither uses it
+    /// nor throws it, so the press is the body's own.
+    pub fn is_only_carried(&self) -> bool {
+        self.use_behavior == HeldUseBehavior::KeepOnUse && self.melee.is_none() && self.ranged.is_none() && self.rebinds.is_empty()
+    }
+
     pub fn grants_ranged(&self) -> bool {
         self.ranged.is_some()
     }

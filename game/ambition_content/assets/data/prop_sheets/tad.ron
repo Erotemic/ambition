@@ -1,0 +1,33 @@
+// The `tad_*` prop sheets: Dr. Tad Small's laboratory in the crags of the
+// Pirate-Ninja dimension (`targets/props/tad_lab_props.py`). The fields are in
+// `README.md` here.
+{
+    "tad_front": (),
+    "tad_front_rocks": (),
+    "tad_sign_no": (),
+    "tad_sign_other": (),
+    "tad_horn_spark": (),
+    "tad_lab_wall": (),
+    "tad_lab_wall_goggles": (),
+    "tad_hangar_wall": (),
+    "tad_hangar_wall_high": (),
+    "tad_coil": (),
+    "tad_blueprint": (),
+    "tad_bench": (),
+    "tad_heart_tank": (),
+    "tad_spare_fist": (),
+    "tad_spare_horns": (),
+    "tad_height_chart": (),
+    "tad_boot_rack": (),
+    "tad_console": (),
+    "tad_drums": (),
+    "tad_cradle": (),
+    "tad_hoses": (),
+    "tad_crane": (),
+    "tad_hatch": (),
+    "tad_hangar_sign": (),
+    "tad_beacon": (),
+    "tad_chute": (),
+    "tad_walk": (),
+    "tad_front_door": (),
+}

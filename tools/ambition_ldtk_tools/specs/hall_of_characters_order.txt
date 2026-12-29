@@ -961,6 +961,7 @@ noodly_walking_egg
 noodly_brown_egg
 npc_smart_house
 npc_mockingbird_boss
+npc_tad_large
 npc_smirking_behemoth_boss
 npc_hunny_horror_boss
 npc_trex_enemy

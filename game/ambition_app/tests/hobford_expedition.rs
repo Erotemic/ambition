@@ -274,12 +274,42 @@ fn the_mine_party_fights_the_vermin_and_the_boss() {
     };
     let mut hurt = std::collections::BTreeSet::new();
     let members = ["npc_hobford_duckworth", "npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_jean_claude"];
-    for _ in 0..9000 {
+    use ambition_platformer2d::engine_core::{BodyKinematics, MotionModel};
+    use ambition_platformer2d::combat::actor_tuning::ActorPolicy;
+    let mut first_contact = None;
+    let mut first_hit = None;
+    let mut under = [0; 5];
+    let mut saw_ceiling = false;
+    let mut longest = 0;
+    for tick in 0..9000 {
         // Scout stays at the mouth of the mine, out of each fight.
         sim.teleport_player((224.0, 168.0));
         sim.step(base());
+        let world = sim.world_mut();
+        let mut bodies = world.query::<(&CharacterForm, &BodyKinematics, &MotionModel, Option<&ActorPolicy>)>();
+        let rat = bodies.iter(world).find(|(form, ..)| form.id() == "giant_rat").map(|(_, kin, ..)| (kin.pos, kin.size()));
+        let spider = bodies.iter(world).find(|(form, _, model, _)| {
+            form.id() == "giant_spider" && matches!(model, MotionModel::AdhesiveCrawler(c) if c.state.is_attached())
+        }).map(|(_, kin, ..)| (kin.pos, kin.size().x * 0.5));
+        for (form, kin, _, policy) in bodies.iter(world) {
+            let Some(index) = members.iter().position(|id| *id == form.id()) else { continue };
+            // Start at melee range. The party can see the rat across the room.
+            if rat.zip(policy).is_some_and(|((at, size), policy)| {
+                let gap = (kin.pos - at).abs() - (kin.size() + size) * 0.5;
+                gap.x.max(0.0).hypot(gap.y.max(0.0)) <= policy.0.attack_range
+            }) {
+                first_contact.get_or_insert(tick);
+            }
+            let below = spider.is_some_and(|(at, half)| {
+                kin.pos.y - at.y > 92.0 && (kin.pos.x - at.x).abs() <= half + kin.size().x * 0.5
+            });
+            saw_ceiling |= below;
+            under[index] = if below && kin.vel.x.abs() < 20.0 { under[index] + 1 } else { 0 };
+            longest = longest.max(under[index]);
+        }
         for foe in ["giant_rat", "plague_rat", "great_puppy_slug"] {
             if health(&mut sim, foe).is_some_and(|(now, all)| now < all) {
+                if foe == "giant_rat" { first_hit.get_or_insert(tick); }
                 hurt.insert(foe);
             }
         }
@@ -297,6 +327,10 @@ fn the_mine_party_fights_the_vermin_and_the_boss() {
         .filter(|(form, ..)| members.contains(&form.id()))
         .map(|(form, kin, _)| (form.id().to_owned(), kin.pos))
         .collect();
+    eprintln!("Mine combat: entered range at {first_contact:?}, first blow at {first_hit:?}, beneath the spider {saw_ceiling}, longest stop {longest} ticks");
+    assert!(first_contact.zip(first_hit).is_some_and(|(start, hit)| hit <= start + 120),
+        "expected a hit within two seconds of melee range, contact {first_contact:?}, hit {first_hit:?}");
+    assert!(saw_ceiling && longest <= 60);
     assert!(hurt.contains("giant_rat"), "the party hurts a rat: {hurt:?}, {places:?}");
     assert!(hurt.contains("great_puppy_slug"), "the party hurts the slug: {hurt:?}, {places:?}");
 }
@@ -527,4 +561,68 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
         }
     }
     panic!("the same input with company ended in {room} at {:?}", pad.world().get::<BodyKinematics>(player));
+}
+
+#[test]
+fn the_party_and_a_follower_come_through_the_inn_door_with_scout() {
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use crate::common::scenario::Scenario;
+    use crate::common::walk::{the_player, the_players_room_id};
+    let mut scene = Scenario::in_room(INN);
+    set_hour(scene.sim.world_mut(), 6.0);
+    scene.run("expedition.start salt_mine_check").unwrap();
+    let scout = the_player(scene.sim.world_mut());
+    let who = scene.sim.world().get::<CharacterForm>(scout).unwrap().id().to_owned();
+    scene.run(&format!("expedition.join salt_mine_check {who}")).unwrap();
+    scene.until("expedition.approaching salt_mine_check", 10.0).unwrap();
+    scene.run("actor.follow dwarf_wayfarer player keeps_to_its_tasks").unwrap();
+    scene.sim.step_n(base(), 3);
+    let travelers = ["npc_hobford_gordon", "npc_hobford_cricket", "npc_fantasy_knight",
+        "npc_hobford_jean_claude", "npc_hobford_duckworth", "dwarf_wayfarer"];
+    let mut arrivals = std::collections::BTreeMap::new();
+    let mut cast = scene.sim.world_mut().query::<(bevy::prelude::Entity, &CharacterForm)>();
+    assert_eq!(cast.iter(scene.sim.world()).filter(|(_, form)| travelers.contains(&form.id())).count(), travelers.len());
+    crate::neighbor_prefetch_prepares_rooms::cross(scene.sim.app_mut(), scout, PlayerSlot(0), "intro_hobford");
+    for tick in 0..=90 {
+        let world = scene.sim.world();
+        for (entity, form) in cast.iter(world) {
+            if travelers.contains(&form.id()) && the_players_room_id(world, entity) == "intro_hobford" {
+                arrivals.entry(form.id().to_owned()).or_insert(tick);
+            }
+        }
+        if arrivals.len() == travelers.len() { break; }
+        scene.sim.step(base());
+    }
+    eprintln!("Inn arrivals {arrivals:?}");
+    assert_eq!(arrivals.len(), travelers.len(), "arrivals within 1.5 s {arrivals:?}");
+}
+
+#[test]
+fn the_party_goes_on_and_the_late_member_follows() {
+    let mut sim = fixed_60hz_room_sim(MOOR);
+    sim.step(base());
+    set_hour(sim.world_mut(), 10.2);
+    until(&mut sim, 90, |world| trip_condition(world, "preparing"));
+    sim.world_mut().insert_resource(DormantJourneyPace(240));
+    set_hour(sim.world_mut(), 10.45);
+    until(&mut sim, 90, |world| trip_condition(world, "approaching"));
+    let gordon = sim.world().resource::<Journeys>().records.iter()
+        .find(|(_, j)| j.place == "@salt_mine_rally_3").unwrap().0.clone();
+    // Keep Gordon at the start of his first leg until the others leave the sign.
+    for _ in 0..600 {
+        if let Some(leg) = &mut sim.world_mut().resource_mut::<Journeys>().records.get_mut(&gordon).unwrap().dormant {
+            assert_eq!(leg.room, INN);
+            leg.walked = 0;
+            leg.ticks = 3600;
+        }
+        sim.step(base());
+        if trip_condition(sim.world(), "gathering") { break; }
+    }
+    assert!(trip_condition(sim.world(), "gathering"), "{}", party_state(&mut sim));
+    set_hour(sim.world_mut(), 11.2);
+    until(&mut sim, 45, |world| trip_condition(world, "outbound"));
+    until(&mut sim, 45, |world| world.resource::<Journeys>().records.get(&gordon)
+        .is_some_and(|j| j.place == "@salt_mine_supply_stop"));
+    until(&mut sim, 150, |world| world.resource::<Journeys>().records.get(&gordon)
+        .and_then(|j| j.dormant.as_ref()).is_some_and(|leg| leg.room == MINE));
 }

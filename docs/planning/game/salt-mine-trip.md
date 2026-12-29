@@ -32,6 +32,35 @@ The good part stays: the fight with the slug, and that the party helps in it.
 | A conversation stopped the walkers. | Use `walks_on` for the calls along the road. | `53127ced74`, `f6e7986a92` |
 | A trip with company could cost time. | Replay the same controls from the inn to the seam. Allow at most 180 more ticks at 60 Hz. | `b0cf92848e`, `company_costs_no_time_on_the_road_to_the_seam` |
 
+### Route checks
+
+The starting kit reached the seam in 5,280 ticks (88 s) alone and with company.
+The test replays the controls with the vermin and slug cleared. It counts bodies
+within 480 px horizontally and 270 px vertically of Scout. This count estimates
+proximity. Three or more members were near Scout for 2,898 of 5,280 ticks
+(55%). The camera can move independently. The medium preset films show
+the shaft and the slug separately. The continuous camera replay lost the route
+in the meadows.
+
+The navigation check compared routes with and without an air jump in nine rooms.
+The five members still have routes in the Plough. Mutton kept both appointments
+and returned to bed. The errands for Kit, Anvil and Tuppence and both visits by Gherkin passed.
+Check the following surface pairs against other required journeys
+before changing the ground. A missing link need not be on a resident's route.
+
+| Room | Bodies | Surface pairs with no alternate path |
+|---|---|---|
+| High meadow | Mutton | 17 to 13 |
+| Hobford | Agnes, Anvil, Kit and the trader | 35 to 31 |
+| Hobford | Gherkin, the knight and the hen | 33 to 31 |
+| Workshop lane | Garrett and the sandbag | 7 to 6, 9 to 7, 39 to 34 |
+| Workshop lane | Hen | 5 to 4, 6 to 5, 7 to 6, 9 to 7, 37 to 34 |
+| Salt run | Toad | 8 to 2 |
+
+The Kitchen Arena script throws its food. The Gram Reaper places crystals.
+The band in `bossofthegame.rhai` performs on a lane. The remaining rooms
+and recovery from a stage edge still need a check.
+
 ## Playtest brief and checks
 
 The following sections give the requested behavior and the checks for it.
@@ -97,7 +126,7 @@ when the room closed has no pause. Give `DormantLeg` a `first: bool`, true for t
 **For a companion's party, and for a body that `actor.follow` sends after a leader:** nobody sees the road behind the player, so it can be short.
 
 - When the hop of the leg ends in the player's live room, the leg takes `distance / (1.35 * the player's top speed)`, and at most 0.5 s from
-  400 px or nearer, and 2 s from farther away.
+  400 px or nearer, and 2 s from farther away. The implementation uses the tighter limit of eight ticks for the first body.
 - When they are more than one room behind, each room on the road takes at most 2 s.
 - Slots leave the door 8 ticks apart, the last slot first, so that they do not all stand on one arrival point.
 - **When they go first** into a room that is not live, they stop at their place past the door until the player's room opens. They must not walk

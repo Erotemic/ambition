@@ -1,40 +1,93 @@
-title: tad_lower_relay
+title: tad_briefing
 ---
-<<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
-    Admiral: See the hatch above him? When that opens I want a ship under me. Preferably mine.
-<<elseif verdict("world.flag_set", "tad_heart_disconnected") == "satisfied">>
-    Admiral: A brass fuse the size of a belaying pin. I'll put it back when he's done trying to set fire to my fleet.
-<<else>>
-    Admiral: Hold this lamp a moment. I've got the wire from his chest down to here. See the little flame on the fuse?
-    -> Pull the fuse.
-        <<command "world.set_flag" "tad_heart_disconnected" true>>
-        Admiral: Yoink! There goes the fire. Let's see him light a pipe with that thing now.
-        <<if verdict("world.flag_set", "tad_stomp_disconnected") == "not_satisfied">>
-            Admiral: The ninja's up on the walk. Climb the bench and the horns if you want to lend him a hand.
-        <<endif>>
-    -> Leave it in.
-        Admiral: Fair enough. Mind where you stand when he tries it.
+<<if verdict("world.flag_set", "tad_joined") == "satisfied">>
+    Zorlack: Blue Scarf has the front. I'll take the upper walk. You want the vent above the goggles.
+    <<stop>>
 <<endif>>
+Zorlack: Down, Scout. See the chalk line on the cliff?
+Zorlack: That's the height of the school roof. The doctor was out here this morning measuring how high his machine has to lift its foot.
+Zorlack: We go in tonight. I need a third shadow.
+-> Count me in.
+    <<command "world.set_flag" "tad_joined" true>>
+    Zorlack: Blue Scarf will pick the front lock. I'll get to the foot release. You cut the watch circuit.
+    Zorlack: Climb his moustache, then the strap of his goggles. There's an air shaft on top. Inside, jump east to the little bridge over the coils. The cutout is there.
+    Zorlack: If you hear a bell, silence the watch before you go any further.
+-> How much experience do you have with this?
+    Zorlack: My résumé runs to six pages.
+    Zorlack: It's all dates. Everything between the dates is classified.
+-> I'll sit this one out.
+    Zorlack: Then stay clear of the windows.
+===
+
+title: tad_scout
+---
+<<if verdict("world.flag_set", "tad_inside") == "satisfied">>
+    Blue Scarf: The bench, the spare horns, then the shelves. You can get to the shaft without going under the watch.
+<<else>>
+    Blue Scarf: I'm going in through the keyhole.
+    Blue Scarf: With a pick, Scout. I'm very good, but I'm not that good.
+<<endif>>
+===
+
+title: tad_watch
+---
+Watch: *a red lens turns towards you*
 ===
 
 title: tad_upper_relay
 ---
-<<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
-    Zorlack: The lift at the far end of the hangar goes up to the doctor. Watch his thumb.
+<<if verdict("world.flag_set", "tad_break_in_seen") != "satisfied">>
+    Zorlack: The catch is wired to the bell. Cut the circuit on the bridge first.
 <<elseif verdict("world.flag_set", "tad_stomp_disconnected") == "satisfied">>
-    Zorlack: Good. Both feet are locked to the cradle. The walkway leads straight to the hangar.
+    Zorlack: The foot's secure. Take the east walk into the hangar.
 <<else>>
-    Zorlack: He's marked the release for the foot clamps. I can hold the catch open. Can you reach the pin?
+    Zorlack: I'm holding the spring back. The moment I let go, the stomping gear engages.
     -> Slide the pin through the catch.
         <<command "world.set_flag" "tad_stomp_disconnected" true>>
-        Zorlack: That should keep him from putting a foot through the roof of the school.
-        <<if verdict("world.flag_set", "tad_heart_disconnected") == "not_satisfied">>
-            Zorlack: Badely's below us. He's found the ignition circuit.
+        <<command "world.set_flag" "tad_sabotaged" true>>
+        Zorlack: Letting go in three. Two. One.
+        Zorlack: Good. No stamp. We can get through the east shutters now.
+        <<if verdict("world.flag_set", "tad_heart_disconnected") != "satisfied">>
+            Zorlack: If you want to get the burner too, Badely's below us.
         <<endif>>
-    -> Leave the catch alone.
-        Zorlack: Mind the floor in there, then.
-    -> Does this sort of thing go on your résumé?
-        Zorlack: I've got six pages of dates.
-        Zorlack: Everything between the dates is classified.
+    -> Keep holding it.
+        Zorlack: Take your time. These are somebody else's fingers.
+<<endif>>
+===
+
+title: tad_lower_relay
+---
+<<if verdict("world.flag_set", "tad_heart_disconnected") == "satisfied">>
+    Admiral: I'm keeping this fuse. It'll make a lovely belaying pin.
+<<else>>
+    Admiral: Pass me your hand. Feel that heat? When I lift this cover, pull the brass fuse straight out.
+    -> Pull the fuse.
+        <<command "world.set_flag" "tad_heart_disconnected" true>>
+        <<command "world.set_flag" "tad_sabotaged" true>>
+        Admiral: Ha! Try setting fire to my fleet now. The east shutters are up.
+        <<if verdict("world.flag_set", "tad_stomp_disconnected") != "satisfied">>
+            Admiral: Want to help the ninja too? Take the shelves up from the rack of horns.
+        <<endif>>
+    -> Leave it in.
+        Admiral: Mind the sparks, then.
+<<endif>>
+===
+
+title: tad_cover
+---
+<<if verdict("world.flag_set", "tad_fight_over") == "satisfied">>
+    Zorlack: Tomorrow morning, when they sit down for lessons, nobody at the school will know how close that was.
+    Zorlack: Good work, Scout.
+<<else>>
+    Zorlack: Watch his thumb. He has to press the button for every attack.
+<<endif>>
+===
+
+title: tad_escape
+---
+<<if verdict("world.flag_set", "tad_fight_over") == "satisfied">>
+    Admiral: Scrap chute on the far right. Last one out shuts the hatch.
+<<else>>
+    Admiral: He's got a socket for that remote up there on the right. If he puts it down, smash it.
 <<endif>>
 ===

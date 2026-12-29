@@ -398,6 +398,14 @@
     // The Voyage of the Beagle (`voyage.ldtk`; the deck of Badely's ship is at
     // y=832, and the main yard at y=640). The scene `beagle_board` starts it.
     // The prawns of Commodore Thermidor come over the rail in two waves.
+    "tad.watch": [
+        (
+            label: "Silence the night watch",
+            mobs: [
+                (kind: "combatant", character: Some("npc_robot_guardian"), spawn: (1300.0, 734.0), size: (34.0, 68.0), delay: 0.0),
+            ],
+        ),
+    ],
     "beagle.boarders": [
         (
             label: "wave 1 — over the rail",

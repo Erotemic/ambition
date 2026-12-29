@@ -9,6 +9,13 @@
 //
 // A saved edit is played at the next content reload, with no Rust build.
 {
+    // Close all three ways out when the fight starts.
+    "hangar_low": Bars(until: "not world.flag_set tad_fight_started or boss.cleared tad.large"),
+    "hangar_high": Bars(until: "not world.flag_set tad_fight_started or boss.cleared tad.large"),
+    "hangar_chute": Bars(until: "not world.flag_set tad_fight_started or boss.cleared tad.large"),
+    "crag_chute": Bars(until: "not world.flag_set tad_joined or boss.cleared tad.large"),
+    "lab_low": Bars(until: "not world.flag_set tad_joined or world.flag_set tad_sabotaged"),
+    "lab_high": Bars(until: "not world.flag_set tad_joined or world.flag_set tad_sabotaged"),
     // The sandbox's door-lock lab (generators/door_lock_lab): the barred door
     // and the barred way east open while the lever is on; the chained door
     // takes the bronze ward key from the shelf between them.

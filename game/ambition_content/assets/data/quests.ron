@@ -179,19 +179,27 @@
     ),
     (
         id: "tad_break_in",
-        title: "One Button",
-        summary: "Pirates and ninjas have picked the same night to break into Dr. Small's laboratory.",
+        title: "Through the Roof",
+        summary: "The Shadow Clan has one night to stop Dr. Small from flattening the school.",
         steps: [
             (
-                description: "Find the laboratory beyond the Bamboo Pass.",
+                description: "Meet Zorlack at the crag beyond the Bamboo Pass.",
+                condition: FlagSet("tad_joined"),
+            ),
+            (
+                description: "Enter the lab. Climb the moustache and goggles to reach the roof vent.",
+                condition: FlagSet("tad_inside"),
+            ),
+            (
+                description: "Stay above the watch. Cut the circuit on the narrow bridge over the coils.",
                 condition: FlagSet("tad_break_in_seen"),
             ),
             (
-                description: "Help Roo below or Zorlack above before you enter the hangar to see Tad Large.",
-                condition: FlagSet("tad_demonstration_seen"),
+                description: "Pin the foot release with Zorlack above or pull the ignition fuse with Roo below.",
+                condition: FlagSet("tad_sabotaged"),
             ),
             (
-                description: "Challenge Dr. Small on the east gantry. The lift is on the right.",
+                description: "Enter the hangar at the east end of either walk.",
                 condition: FlagSet("tad_fight_started"),
             ),
             (

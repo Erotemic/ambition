@@ -282,14 +282,6 @@ title: tad_hangar
 <<elseif verdict("world.flag_set", "tad_fight_started") == "satisfied">>
     Dr. Tad Small: Get away from my console!
     <<stop>>
-<<elseif verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
-    <<if verdict("world.flag_set", "tad_heart_disconnected") == "satisfied">>
-        Dr. Tad Small: A machine with a furnace that hot does NOT simply lose its pilot light.
-    <<endif>>
-    <<if verdict("world.flag_set", "tad_stomp_disconnected") == "satisfied">>
-        Dr. Tad Small: Who put the safety pin back in? I took that out MYSELF.
-    <<endif>>
-    Dr. Tad Small: Stop looking at my thumb. I have to go all the way round again to get to FLY.
 <<else>>
     Dr. Tad Small: HALT! You stand in the hangar of DOCTOR TAD SMALL! Wipe your feet.
 <<endif>>
@@ -301,9 +293,6 @@ title: tad_hangar
         Dr. Tad Small: It is RESTING! You do not wake a masterpiece to show it to a visitor.
     -> Why does it have a claw?
         Dr. Tad Small: One hand to crush, and one hand to pick up what I crushed. I am not an ANIMAL.
--> Go on. Press it again. (Fight Tad Large) <<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
-    Dr. Tad Small: Stand well back. Actually, stand just there.
-    <<command "world.set_flag" "tad_fight_started" true>>
 -> What does the button do?
     Dr. Tad Small: Everything!
     -> With one button?

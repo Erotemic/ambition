@@ -1,61 +1,97 @@
-//! Each control in the laboratory disables one move in the hangar.
+//! The Shadow Clan can get to the cutout without alerting the watch.
 
 use crate::alices_reading_reaches_bob::{converse, flag, npc, tap};
-use crate::common::world::{a_session_in, go, quest_completed};
-use ambition_platformer2d::actors::body::direction::Posed;
-use bevy::prelude::KeyCode;
+use crate::common::walk::{fight, the_base_kit, Keys};
+use crate::common::world::{a_session_in, go, go_to, quest_completed, stand_primary_at};
+use ambition_platformer2d::{engine_core::Vec2, world::rooms::{DoorLockPhases, ShutterPhase}};
+use bevy::prelude::{App, KeyCode};
 
-#[test]
-fn each_route_disables_its_own_move() {
-    for (speaker, choice, exit, expected) in [
-        ("npc_pirate_admiral", "Pull the fuse.", "lab_low", ["boot", "stomp", "stunned"]),
-        ("npc_ninja_shadow_oni_leader", "Slide the pin through the catch.", "lab_high", ["boot", "stunned", "heart"]),
-    ] {
-        let mut app = a_session_in("tad_laboratory");
-        converse(&mut app, speaker, &[choice]);
-        go(&mut app, "tad_hangar", Some(exit));
-        let robot = npc(&mut app, "npc_tad_large");
-        let mut moves = Vec::new();
-        for _ in 0..80 {
-            tap(&mut app, KeyCode::Space);
-            for _ in 0..6 {
-                app.update();
-            }
-            if let Some(pose) = app.world().get::<Posed>(robot) {
-                let row = pose.row.as_str();
-                if matches!(row, "boot" | "stomp" | "heart" | "stunned") && moves.last().map(String::as_str) != Some(row) {
-                    moves.push(row.to_owned());
-                }
-            }
-            if flag(&app, "tad_demonstration_seen") {
-                break;
-            }
-        }
-        assert!(flag(&app, "tad_demonstration_seen"), "{moves:?}");
-        app.update();
-        assert!(!quest_completed(&app, "tad_break_in"));
-        assert_eq!(moves, expected, "{exit}");
+fn advance_to(app: &mut App, event: &str) {
+    for _ in 0..100 {
+        if flag(app, event) { return; }
+        tap(app, KeyCode::Space);
+        for _ in 0..6 { app.update(); }
+    }
+    panic!("did not reach {event}");
+}
+
+fn join() -> App {
+    let mut app = a_session_in("tad_crag");
+    the_base_kit(&mut Keys::new(&mut app));
+    converse(&mut app, "npc_ninja_shadow_oni_leader", &["Count me in."]);
+    assert!(flag(&app, "tad_joined"));
+    app
+}
+
+fn infiltrate() -> App {
+    let mut app = join();
+    go_to(&mut app, Vec2::new(1100.0, 588.0), "the moustache");
+    go_to(&mut app, Vec2::new(1040.0, 348.0), "the roof");
+    go(&mut app, "tad_laboratory", Some("crag_vent"));
+    advance_to(&mut app, "tad_inside");
+    assert!(!flag(&app, "tad_break_in_seen"));
+    go_to(&mut app, Vec2::new(1632.0, 424.0), "the cutout");
+    tap(&mut app, KeyCode::KeyF);
+    advance_to(&mut app, "tad_break_in_seen");
+    assert!(!flag(&app, "tad_alarm"));
+    app
+}
+
+fn check_exits(app: &App, phase: ShutterPhase) {
+    let locks = app.world().resource::<DoorLockPhases>();
+    for zone in ["hangar_high", "hangar_low", "hangar_chute"] {
+        assert_eq!(locks.phase(zone), phase, "{zone}");
     }
 }
 
 #[test]
+fn the_watch_hears_scout_on_the_floor() {
+    use ambition_platformer2d::combat::components::ActorDisposition;
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+
+    let mut app = join();
+    go(&mut app, "tad_laboratory", Some("crag_front_door"));
+    advance_to(&mut app, "tad_inside");
+    stand_primary_at(&mut app, Vec2::new(1160.0, 744.0));
+    advance_to(&mut app, "tad_alarm");
+    assert!(flag(&app, "tad_watch_busy"));
+    fight(&mut Keys::new(&mut app),
+        |world, entity| world.get::<ActorDisposition>(entity).is_some_and(|foe| foe.is_hostile()),
+        |world| !world.resource::<AmbitionGameSave>().data().flag("tad_watch_busy"),
+        Vec2::new(1300.0, 744.0), 1200).expect("Scout can silence the watch");
+    assert!(!flag(&app, "tad_break_in_seen"));
+}
+
+#[test]
+fn roo_can_cut_the_burner_instead_of_pinning_the_foot() {
+    let mut app = infiltrate();
+    converse(&mut app, "npc_pirate_admiral", &["Pull the fuse."]);
+    go(&mut app, "tad_hangar", Some("lab_low"));
+    advance_to(&mut app, "tad_fight_started");
+    assert!(flag(&app, "tad_heart_disconnected"));
+    assert!(!flag(&app, "tad_stomp_disconnected"));
+    assert!(!quest_completed(&app, "tad_break_in"));
+}
+
+#[test]
 fn the_docked_remote_brings_down_the_flying_robot() {
-    use ambition_platformer2d::{characters::actor::BodyHealth, engine_core::{BodyKinematics, Vec2}};
+    use ambition_platformer2d::{characters::actor::BodyHealth, engine_core::BodyKinematics};
     use ambition_platformer2d::characters::brain::BossAttackState;
     use crate::common::world::{break_the_wall, wall_broken};
-    use crate::common::walk::{fight, Keys};
     use crate::neighbor_prefetch_prepares_rooms::alice;
 
-    let mut app = a_session_in("tad_laboratory");
+    let mut app = infiltrate();
     let scout = alice(&mut app);
     app.world_mut().get_mut::<BodyHealth>(scout).unwrap().health.max = 100;
     app.world_mut().get_mut::<BodyHealth>(scout).unwrap().health.current = 100;
     converse(&mut app, "npc_ninja_shadow_oni_leader", &["Slide the pin through the catch."]);
     go(&mut app, "tad_hangar", Some("lab_high"));
-    converse(&mut app, "npc_pirate_tad_small", &["Go on. Press it again. (Fight Tad Large)"]);
+    advance_to(&mut app, "tad_fight_started");
     for _ in 0..140 { app.update(); }
-    assert!(flag(&app, "tad_fight_started"));
+    check_exits(&app, ShutterPhase::Shut);
     let robot = npc(&mut app, "npc_tad_large");
+    let pin = app.world().get::<ambition_platformer2d::sprite_sheet::character::PinnedRow>(robot);
+    assert!(!pin.is_some_and(|pin| pin.rows.iter().any(|row| row == "dormant")));
     let height = |app: &bevy::prelude::App| app.world().get::<BodyKinematics>(robot).unwrap().pos.y;
     let floor = height(&app);
     assert_eq!(wall_broken(&mut app, "tad_remote"), None);
@@ -92,4 +128,6 @@ fn the_docked_remote_brings_down_the_flying_robot() {
     assert!(flag(&app, "tad_fight_over"));
     app.update();
     assert!(quest_completed(&app, "tad_break_in"));
+    for _ in 0..90 { app.update(); }
+    check_exits(&app, ShutterPhase::Open);
 }

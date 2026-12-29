@@ -11,12 +11,9 @@ The first voyage of S5 is built; the others are content. An agent judges each st
 from traces and captured frames; no step waits for a person to fly it.
 **Each dimension has its own space (Jon, 2026-12-24; built 2026-12-26).** Only a gate
 goes from one dimension to another. Eureka is alone in `sky/space_science`.
-**Jon, 2026-12-23:** a room change at the space boundary is acceptable for
-now, if the parts that can make it seamless later stay in place. On 2026-12-24 he
-asked for the seamless one:
-[from the ground to another planet with no cut](../game/unbroken-space-flight.md). A first set of
-measurements ran on 2026-12-22. Story mechanics SM18,
-[`../game/story-mechanics.md`](../game/story-mechanics.md).
+See [one flight across rooms](#one-flight-across-rooms) for the crossing
+from the Western to the Little Moon and back. See also story mechanic SM18 in
+[story mechanics](../game/story-mechanics.md).
 
 **Customer:** the story's Ship of the Imagination voyages: a learned
 technique that manifests a small vessel and flies it from a planet's
@@ -248,6 +245,21 @@ What it does not answer:
   is neutral, so nobody attacks it.
 - The rider's stick flies it. It goes up through a sky and across space as
   Scout's own flight does.
+- In an outdoor room with a sky, in the sky or in space, press Projectile
+  (default V) to select the next planet. The ship keeps the destination
+  when you fly by hand. The Western starts with the Little Moon selected.
+- Hold Attack (default X) with the stick at rest to follow the course.
+  Move the stick to steer by hand. Release Attack to stop guidance.
+  Dash (default C) switches warp on or off if the ship has the Warp Drive.
+  Guidance works without the drive.
+- The small chart keeps north at the top. Cyan shows the ship. Gold shows
+  its destination. The gold arrow beside the ship turns with the view.
+  It shows the next direction of flight. The text gives the distance to
+  the surface. The nose points along the velocity of the ship.
+- The course climbs above the cloud, goes around the planet to the launch
+  point and crosses space. It continues down through the cloud until the
+  pilot can see the ground. The normal collision rules apply. If you leave
+  the clear route between planets, steer around rocks by hand.
 - A ship that is left in a room is gone. Scout can call it again.
 - Every run starts with the item (Jon, 2026-12-24). No event in the world has
   to give it.
@@ -344,6 +356,32 @@ sky/space` or `sky/space_science`.
 |---|---|
 | Lands that close | Eureka's two ends still need a road between them on the ground |
 | Cost in a release build | Not measured |
+
+### One flight across rooms
+
+Keep the ground in flat rooms. Apply the curve only to the picture.
+Keep the ring closed. Derive sky openings from the rooms.
+
+- A mount takes the arrival momentum of its rider at an open boundary.
+  A door still resets momentum. `RoomSource::carried_motion` maps the
+  velocity into the next room. Warp slows the ship before descent.
+- `FlightSideDistance` gives the distance per unit of sky width. The flight
+  system steers and brakes in distance units. It converts only the side
+  velocity back to room units. This keeps the angle of diagonal flight.
+- Prepare the next room before the crossing. Keep the last picture until
+  the next one is ready. If the device cannot hold a picture, fade through
+  the cloud colour. Do not give a hit flash, burst or sound at the boundary.
+- `ViewPullBack` and `ViewHaze` hide the change of scale between the land
+  and the sky. Use the clear height above platforms for the descent.
+  Turn the camera offset with the view. Keep the ship large enough to
+  see its heading in space.
+- The app tests in `a_flight_to_the_moon_and_back_is_one_flight.rs` check
+  manual flight, guidance and return. Check room order under rewinds with
+  `a_flight_crosses_space_to_another_planet`.
+- See the [four-CPU flight measurements](../../../dev/ambition_dev_measurements/summaries/western-ship-flight-20261229.md).
+  If a boundary stops the ship for more than six frames on four CPUs,
+  review early room activation with the [railway](../game/seamless-railway.md).
+  Split screen and small devices still need visual checks.
 
 ## S4, space from a chart
 

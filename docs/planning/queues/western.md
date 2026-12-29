@@ -261,9 +261,12 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 17. **Each dimension has its own space.** **Built 2026-12-26:** a flight from the
     Western never reaches Science. More moons round the gas giant are content, and
     which ones is Jon's choice.
-18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
-    **Built 2026-12-26:** one flight, through cloud, with nothing black, at one speed. The
-    page says what was not seen: the ship in a film, a split screen, a small device.
+18. **[From the ground to another planet with no cut](../engine/continuous-space-travel-spike.md#one-flight-across-rooms).**
+    The pilot could lose the course after launch. The ship now keeps its
+    destination, turns with its velocity and can follow a course through
+    descent (`6bd8a32e0f`, `3f20fa7552`). See
+    `a_manual_climb_keeps_the_destination_in_space` and the
+    [four-CPU runs](../../../dev/ambition_dev_measurements/summaries/western-ship-flight-20261229.md).
 
 ## Order
 

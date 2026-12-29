@@ -459,7 +459,12 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
         use ambition_combat::hurtbox_resolution::{BodyPoseClock, GaitCycles};
         let gait_cycles = prepared.sheet.as_deref()
             .and_then(|sheet| ambition_sprite_sheet::baked_landmarks::body_landmarks(sprite_content, sheet))
-            .map_or_else(GaitCycles::default, |table| GaitCycles::from_landmarks(&table));
+            .map_or_else(GaitCycles::default, |table| {
+                let height = prepared.sheet.as_deref()
+                    .and_then(|sheet| ambition_sprite_sheet::character::sheets::record_for_sheet_key(sprite_content, sheet))
+                    .and_then(|record| Some(record.body_metrics.as_ref()?.body_pixel_bbox.as_ref()?.h as f32));
+                GaitCycles::from_landmarks(&table, height)
+            });
         let pose_clock = gait_cycles.has_travel() || prepared.body_rig.is_some()
             || prepared.hurtboxes.as_ref().is_some_and(|doc| !doc.poses.is_empty());
         scope.insert(ProjectedCharacterKit {

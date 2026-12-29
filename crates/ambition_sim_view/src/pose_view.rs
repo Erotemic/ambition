@@ -842,6 +842,7 @@ pub(crate) fn advance_body_pose_history(
                 {
                     Some(Gait::Walking) => CharacterAnim::Walk,
                     Some(Gait::Running) => CharacterAnim::Run,
+                    Some(Gait::Sprinting) => CharacterAnim::Sprint,
                     Some(Gait::Skidding) => CharacterAnim::Skid,
                     _ => CharacterAnim::Idle,
                 }

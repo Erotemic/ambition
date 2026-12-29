@@ -711,7 +711,7 @@ pub fn pick_body_anim(v: &BodyAnimView) -> CharacterAnim {
             ambition_combat::hurtbox_resolution::Gait::Walking => Walk,
             // The same gait, refined for the picture only: the hurt geometry
             // and the rig clip read it as `Running`.
-            ambition_combat::hurtbox_resolution::Gait::Running => {
+            ambition_combat::hurtbox_resolution::Gait::Running | ambition_combat::hurtbox_resolution::Gait::Sprinting => {
                 if v.top_speed_frac >= SPRINT_FRAC {
                     Sprint
                 } else {

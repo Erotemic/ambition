@@ -7,7 +7,7 @@ use ambition_platformer2d_actor::body::direction::{pin_pose, PinnedPose, Posed, 
 use ambition_platformer2d_actor::body::furniture::{FurnitureUse, TaskStances};
 use ambition_platformer2d_actor::body::journey::{Journey, JourneyOutcome};
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::sim_id::SimId;
+use ambition_platformer2d_shared_tangle::{lifecycle::LiveRooms, markers::PlayerEntity, sim_id::SimId};
 use ambition_sprite_sheet::character::{PinnedRow, Posture};
 use bevy::prelude::*;
 
@@ -26,9 +26,12 @@ pub(crate) fn state_task_stances(
 ) {
     let (Some(clock), Some(cycle)) = (clock.as_deref(), cycle.as_deref()) else { return };
     for (body, life, character, id, playing) in &lives {
-        let row = playing.filter(|playing| playing.started.is_some()).map(|playing| playing.row.as_str())
-            .or_else(|| Some(ledger.as_deref()?.expeditions.activity_pose(&book, id, character.id(), clock, cycle)?.0))
-            .or_else(|| Some(book.activity_pose(character.id(), life, clock, cycle)?.0));
+        let row = playing.filter(|playing| playing.started.is_some()).map(|playing| playing.row.as_str()).or_else(|| {
+            let pose = ledger.as_deref().and_then(|ledger| ledger.expeditions.activity_pose(&book, id, character.id(), clock, cycle))
+                .or_else(|| book.activity_pose(character.id(), life, clock, cycle))?;
+            // One who speaks to somebody turns to them.
+            (!pose.company).then_some(pose.row)
+        });
         if let Some(row) = row {
             stances.0.push((body, Stance { posture: Posture::of_row(row).unwrap_or(Posture::Standing), turning: Turning::Fixed }));
         }
@@ -38,27 +41,67 @@ pub(crate) fn state_task_stances(
 /// How near the one that a resident speaks to stands (px).
 const SPEAKS_TO: f32 = 160.0;
 
+/// The people of the live rooms, as one who speaks sees them.
+type People<'w, 's> = Query<'w, 's, (Entity, &'static CharacterForm, &'static ae::BodyKinematics, &'static SimId, Option<&'static BodyHealth>), Without<PlayerEntity>>;
+
+/// The nearest of `people` that `body` can speak to.
+fn partner<'a>(
+    body: Entity,
+    at: ae::Vec2,
+    people: &'a People,
+    rooms: &LiveRooms,
+    wanted: impl Fn(&str) -> bool,
+) -> Option<(Entity, &'a ae::BodyKinematics)> {
+    people.iter()
+        .filter(|(other, form, kin, _, health)| {
+            *other != body && kin.pos.distance(at) <= SPEAKS_TO && wanted(form.id())
+                && rooms.of(*other) == rooms.of(body) && health.is_none_or(|health| health.alive())
+        })
+        .min_by(|a, b| a.2.pos.distance(at).total_cmp(&b.2.pos.distance(at)).then_with(|| a.3.cmp(b.3)))
+        .map(|(other, _, kin, ..)| (other, kin))
+}
+
+/// The resident who stands with `body`, for one who chats.
+fn company<'a>(
+    body: Entity,
+    at: ae::Vec2,
+    people: &'a People,
+    rooms: &LiveRooms,
+    lived: &Query<(), With<Life>>,
+) -> Option<(Entity, &'a ae::BodyKinematics)> {
+    partner(body, at, people, rooms, |_| true).filter(|(other, kin)| lived.contains(*other) && kin.vel.length() < 20.0)
+}
+
 /// A resident who says a line on its day looks at the one that its life watches
-/// for ([`Observation::Present`]), when that one is near.
+/// for ([`Observation::Present`]), when that one is near. One who chats looks at
+/// the resident who is nearest.
 pub(crate) fn attend_while_saying(
     book: Option<Res<LifeBook>>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    clock: Option<Res<ambition_time::DayClock>>,
+    cycle: Option<Res<ambition_time::DayCycle>>,
+    rooms: LiveRooms,
     lives: Query<(Entity, &Life, &CharacterForm, &ae::BodyKinematics)>,
-    others: Query<(Entity, &CharacterForm, &ae::BodyKinematics, &SimId, Option<&BodyHealth>)>,
+    lived: Query<(), With<Life>>,
+    people: People,
     mut claims: ResMut<AttentionClaims>,
 ) {
     let Some(book) = book else { return };
     for (body, life, form, kin) in &lives {
         let says = life.steps.first().is_some_and(|step| step.action.verb == SAY) && matches!(life.doing, Doing::Holding { .. });
-        let Some(spec) = says.then(|| book.lives.get(form.id())).flatten() else { continue };
-        let watched = |other: &str| spec.observes.values().any(|seen| matches!(seen, Observation::Present(name) if name == other));
-        let partner = others.iter()
-            .filter(|(other, form, at, _, health)| {
-                *other != body && watched(form.id()) && at.pos.distance(kin.pos) <= SPEAKS_TO
-                    && rooms.of(*other) == rooms.of(body) && health.is_none_or(|health| health.alive())
+        let chats = !says && clock.as_deref().zip(cycle.as_deref()).is_some_and(|(clock, cycle)| {
+            book.activity_pose(form.id(), life, clock, cycle).is_some_and(|pose| pose.company)
+        });
+        let other = if says {
+            let Some(spec) = book.lives.get(form.id()) else { continue };
+            partner(body, kin.pos, &people, &rooms, |other| {
+                spec.observes.values().any(|seen| matches!(seen, Observation::Present(name) if name == other))
             })
-            .min_by(|a, b| a.2.pos.distance(kin.pos).total_cmp(&b.2.pos.distance(kin.pos)).then_with(|| a.3.cmp(b.3)));
-        if let Some((partner, _, at, ..)) = partner {
+        } else if chats {
+            company(body, kin.pos, &people, &rooms, &lived)
+        } else {
+            None
+        };
+        if let Some((partner, at)) = other {
             claims.claim(body, partner, at.pos, AttentionSource::Life);
         }
     }
@@ -72,6 +115,9 @@ pub fn pin_activities(
     ledger: Option<Res<LifeLedger>>,
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
+    rooms: LiveRooms,
+    lived: Query<(), With<Life>>,
+    people: People,
     mut bodies: Query<
         (
             Entity,
@@ -103,9 +149,12 @@ pub fn pin_activities(
             let traveling = journey.is_some_and(|journey| journey.outcome == JourneyOutcome::Pending);
             let party_pose = ledger.as_ref().filter(|_| !traveling).and_then(|ledger| {
                 ledger.expeditions.activity_pose(book, id, character.id(), clock, cycle)
-                    .map(|(row, elapsed)| (row, elapsed, true))
             });
-            let (row, elapsed, looping) = party_pose.or_else(|| book.activity_pose(character.id(), life, clock, cycle))?;
+            let pose = party_pose.or_else(|| book.activity_pose(character.id(), life, clock, cycle))?;
+            let (row, (elapsed, looping)) = (pose.row, pose.playing?);
+            if pose.company && company(body, motion.pos, &people, &rooms, &lived).is_none() {
+                return None;
+            }
             Some(PinnedPose { row, elapsed, looping, offset: ae::Vec2::ZERO })
         });
         pin_pose(&mut commands, body, pinned, ACTIVITY_ROW_WRITER, &[], pose);

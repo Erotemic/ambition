@@ -209,6 +209,7 @@ pub fn gait_clip_chain(gait: Gait) -> &'static [&'static str] {
         Gait::Standing => &["idle"],
         Gait::Walking => &["walk", "idle"],
         Gait::Running => &["run", "walk", "idle"],
+        Gait::Sprinting => &["sprint", "run", "walk", "idle"],
         Gait::Skidding => &["skid", "idle"],
     }
 }

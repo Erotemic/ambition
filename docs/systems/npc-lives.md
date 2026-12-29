@@ -43,6 +43,17 @@ are ongoing personal state, `authored` holds the schedule configuration,
 time; a live-reloaded domain is used on a subsequent plan, without a second
 planner inside the actor.
 
+A row named in `gestures` is made now and then, and the body stands between
+two of them. One with `company: true` (`talk`) is made only to another resident
+who stands near, and the two look at each other. Every other row is held for the
+whole stop. The row `idle` is the ordinary stand. Give a row that shows the back
+(`idle_back`) only to a place with something on the wall behind it.
+
+A resident who goes to a place where somebody stands stops beside them, and one
+who walks on another's heels falls back (`body/elbow_room.rs`). This applies to
+every peaceful body, not to a party, which has its own order. A place that the
+resident has claimed is for it alone.
+
 ## Current action semantics
 
 | Action | Current execution |

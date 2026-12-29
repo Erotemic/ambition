@@ -276,6 +276,10 @@ pub struct NpcLives {
     /// is done the tick it starts; `go_to` is done on arrival.
     #[serde(default)]
     pub holds: BTreeMap<String, f32>,
+    /// The activity rows that are gestures: made now and then, and not for the
+    /// whole of a task. Every other row is a state, and loops.
+    #[serde(default)]
+    pub gestures: BTreeMap<String, Gesture>,
     /// Seat points and their focus points, by room.
     #[serde(default)]
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
@@ -286,6 +290,21 @@ pub struct NpcLives {
     /// Whose the breakable things of a room are, by room id.
     #[serde(default)]
     pub property: BTreeMap<String, RoomProperty>,
+}
+
+/// A gesture of a body at its task (seconds).
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Gesture {
+    pub lasts: f32,
+    /// From the start of one to the start of the next.
+    pub every: f32,
+    /// The row goes round while the gesture lasts, and does not hold its end.
+    #[serde(default)]
+    pub loops: bool,
+    /// It is made to somebody: a body alone does not make it.
+    #[serde(default)]
+    pub company: bool,
 }
 
 /// An owned room: a player who breaks its things in the owner's sight owes
@@ -613,6 +632,11 @@ fn problems(authored: &NpcLives) -> Vec<String> {
     for (verb, hours) in &lives.holds {
         if !(hours.is_finite() && *hours >= 0.0) {
             problems.push(format!("`holds.{verb}` is {hours}; a hold is hours, 0 or more"));
+        }
+    }
+    for (row, gesture) in &lives.gestures {
+        if !(gesture.lasts > 0.0 && gesture.every > gesture.lasts && gesture.every.is_finite()) {
+            problems.push(format!("`gestures.{row}` lasts {} s of each {} s; it must be shorter than the time between two", gesture.lasts, gesture.every));
         }
     }
     for (room, seats) in &lives.seats {

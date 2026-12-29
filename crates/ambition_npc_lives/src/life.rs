@@ -118,6 +118,8 @@ pub struct LifeBook {
     pub offices: BTreeMap<String, crate::office::Office>,
     /// How long a verb holds a body at its task (hours of the day).
     pub holds: BTreeMap<String, f32>,
+    /// The rows that are gestures. Every other row is a state, and loops.
+    pub gestures: BTreeMap<String, Gesture>,
     /// Room names, seat points, and the focus point for each seat.
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
     pub instruments: BTreeMap<String, crate::performance::Instrument>,
@@ -157,14 +159,15 @@ pub struct LifeSpec {
 }
 
 impl LifeBook {
-    /// The row and elapsed time for the current activity.
+    /// What the current activity looks like. The row `idle` is no pose: the
+    /// body stands as a body with nothing to do stands.
     pub(crate) fn activity_pose<'a>(
         &'a self,
         character: &str,
         life: &Life,
         clock: &ambition_time::DayClock,
         cycle: &ambition_time::DayCycle,
-    ) -> Option<(&'a str, f32, bool)> {
+    ) -> Option<ActivityPose<'a>> {
         let step = life.steps.first()?;
         let verb = &step.action.verb;
         let spec = self.lives.get(character)?;
@@ -179,11 +182,57 @@ impl LifeBook {
                 } else {
                     hold_seconds(*self.holds.get(verb)?, cycle)
                 };
-                Some((row, (now - until + length).max(0.0) as f32, true))
+                self.pose_at(row, (now - until + length).max(0.0) as f32)
             }
             _ => None,
         }
     }
+
+    /// `row`, `elapsed` seconds into the activity.
+    pub(crate) fn pose_at<'a>(&self, row: &'a str, elapsed: f32) -> Option<ActivityPose<'a>> {
+        if row == IDLE {
+            return None;
+        }
+        let Some(gesture) = self.gestures.get(row) else {
+            return Some(ActivityPose { row, playing: Some((elapsed, true)), company: false });
+        };
+        let since = elapsed - GESTURE_AFTER;
+        let into = since.rem_euclid(gesture.every);
+        Some(ActivityPose {
+            row,
+            playing: (since >= 0.0 && into < gesture.lasts).then_some((into, gesture.loops)),
+            company: gesture.company,
+        })
+    }
+}
+
+/// The row of a body with nothing to do.
+const IDLE: &str = "idle";
+/// How long a body stands at a place before its first gesture (s).
+const GESTURE_AFTER: f32 = 0.8;
+
+/// A row that is a gesture and not a state: the body makes it, stands, and
+/// makes it again.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gesture {
+    /// How long one gesture is (s).
+    pub lasts: f32,
+    /// From the start of one to the start of the next (s).
+    pub every: f32,
+    /// The row goes round for as long as the gesture is. If not, it holds its end.
+    pub loops: bool,
+    /// It is made to somebody. A body alone does not make it.
+    pub company: bool,
+}
+
+/// How an activity looks now.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ActivityPose<'a> {
+    pub row: &'a str,
+    /// The time in the row, and if it loops. `None`: the body stands between
+    /// two gestures.
+    pub playing: Option<(f32, bool)>,
+    pub company: bool,
 }
 
 /// A fact the world states, read when a body plans.
@@ -794,6 +843,9 @@ fn elsewhere<'t>(target: &'t str, here: Option<&str>) -> Option<(&'t str, &'t st
     target.split_once(':').filter(|(room, _)| Some(*room) != here)
 }
 
+/// How often a body that stands on another one looks for a free place (ticks).
+const STEPS_ASIDE_EVERY: u64 = 30;
+
 /// Plan when a plan is due, and carry the plan out one step at a time.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn live_lives(
@@ -893,6 +945,8 @@ pub(crate) fn live_lives(
     let mut order: Vec<(String, Entity)> =
         bodies.iter().map(|(body, _, worn, ..)| (worn.id().to_string(), body)).collect();
     order.sort();
+    let crowds = tick.as_ref().is_some_and(|tick| tick.0 % STEPS_ASIDE_EVERY == 0);
+    let mut standing: Vec<(Option<LiveRoomInstance>, ae::Aabb)> = Vec::new();
     for (character, body) in order {
         let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving, journey, sim_id, binding),
             seat_body, (chair, playing))) = bodies.get_mut(body) else { continue };
@@ -1038,6 +1092,22 @@ pub(crate) fn live_lives(
             life.because = life.stopped.clone();
             replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
             let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts, pose, kinematics, &mut instruments);
+        }
+        // Two who stand on each other: the second steps aside, and goes on
+        // with what it does. The walk is not a step of its plan.
+        let still = ready.is_some_and(|(_, still)| still) && !matches!(life.doing, Doing::GoingTo(_));
+        let mine = visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. }));
+        if still && mine && visit.is_some_and(|visit| visit.outcome != VisitOutcome::Pending) {
+            commands.entity(body).remove::<Visit>();
+        } else if crowds && still && visit.is_none() {
+            let on = kinematics.aabb();
+            let free = life.claim.is_none() && chair.is_none() && playing.is_none();
+            let on_another = standing.iter().any(|(room, other)| *room == look.room && ambition_platformer2d_core::AabbExt::strict_intersects(*other, on));
+            if free && on_another {
+                commands.entity(body).insert(Visit::owned(look.here, VisitOwner::Life { revision: life.revision }).shared());
+            } else {
+                standing.push((look.room, on));
+            }
         }
     }
     // The bookings this tick's catch-ups made, kept for the bodies that come
@@ -1526,7 +1596,10 @@ fn carry_out(
                     finish_step(life, book);
                     continue;
                 }
-                commands.entity(body).insert(Visit::owned(place, VisitOwner::Life { revision: life.revision }));
+                let visit = Visit::owned(place, VisitOwner::Life { revision: life.revision });
+                // What it claimed is for it alone.
+                let alone = life.claim.as_deref() == Some(target.as_str());
+                commands.entity(body).insert(if alone { visit } else { visit.shared() });
                 life.doing = Doing::GoingTo(place);
                 return Carried::Waits;
             }
@@ -2183,6 +2256,23 @@ mod tests {
                 plan[0].task.clone()
             })
             .collect()
+    }
+
+    #[test]
+    fn a_gesture_is_made_now_and_then_and_a_state_is_held() {
+        let gesture = |loops, company| Gesture { lasts: 1.0, every: 5.0, loops, company };
+        let book = LifeBook {
+            gestures: [("interact".to_string(), gesture(false, false)), ("talk".to_string(), gesture(true, true))].into(),
+            ..Default::default()
+        };
+        let playing = |row: &str, at| book.pose_at(row, at).and_then(|pose| pose.playing);
+        let made = |row: &str| (0..700).filter(|tick| playing(row, *tick as f32 / 60.0).is_some()).count();
+        // 11.7 s at a place: a gesture at 0.8 s, 5.8 s and 10.8 s.
+        assert!((170..=180).contains(&made("interact")), "{}", made("interact"));
+        assert_eq!((playing("interact", 0.5), playing("interact", 3.0)), (None, None));
+        assert!(book.pose_at("talk", 1.0).is_some_and(|pose| pose.company && pose.playing.is_some_and(|(_, loops)| loops)));
+        assert_eq!(playing("idle_back", 3.0), Some((3.0, true)), "a state");
+        assert_eq!(book.pose_at("idle", 1.0), None);
     }
 
     #[test]

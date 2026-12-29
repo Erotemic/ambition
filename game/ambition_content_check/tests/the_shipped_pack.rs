@@ -64,3 +64,20 @@ fn the_shipped_pack_has_no_schema_reference_or_conflict_errors() {
     println!("{text}");
 }
 
+
+/// A resident turns their back only to work at something on the wall. To add a
+/// place, see that it has such a thing in the room. Everywhere else the row is `idle`.
+#[test]
+fn a_resident_turns_their_back_only_at_a_shelf_or_an_oven() {
+    const AT_A_WALL: [&str; 11] = [
+        "$shelf", "$stores", "capital_grocer_shelf", "jean_range_spot", "market_rima_oven", "rusk_mill_wall",
+        "temper_hearth", "temper_shelf", "terminus_nell_board", "tuppence_crates", "yard_merritt_rack",
+    ];
+    let lives = std::fs::read_to_string(shipped_pack().join("data/npc_lives.ron")).expect("the lives");
+    let places: Vec<&str> = lives.match_indices("\", \"idle_back\")")
+        .map(|(end, _)| lives[..end].rsplit('"').next().unwrap_or_default())
+        .collect();
+    assert!(places.len() > 10, "premise: {places:?}");
+    let odd: Vec<_> = places.iter().filter(|place| !AT_A_WALL.contains(place)).collect();
+    assert!(odd.is_empty(), "their backs are to the room at {odd:?}");
+}

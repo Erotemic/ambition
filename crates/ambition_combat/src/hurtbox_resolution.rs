@@ -36,32 +36,86 @@ pub struct BodyPoseClock {
     pub gait_cycles: GaitCycles,
 }
 
-/// Ground travel and duration of the two locomotion rows.
+/// Ground travel and duration of the locomotion rows.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GaitCycles {
     walk: Option<GaitCycle>,
     run: Option<GaitCycle>,
+    sprint: Option<GaitCycle>,
     frame_height: f32,
+    /// The height of the body in sheet pixels, or 0 when the sheet does not state it.
+    body_height: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct GaitCycle {
     distance_px: f32,
     duration_s: f32,
+    /// The art does not state its travel, and `distance_px` is a stride for the
+    /// height of the body. Its row then goes slower than its own clock with a slow
+    /// body, and never faster.
+    guessed: bool,
+}
+
+/// The stride of a walk whose art states none, as a part of the height of the body.
+const USUAL_STRIDE: f32 = 0.6;
+/// The slowest that such a row goes, as a part of its own clock.
+const USUAL_SLOWEST: f32 = 0.4;
+/// The most cycles in a second that legs go, for a body [`CADENCE_HEIGHT`] px high. A
+/// faster body slides a little. Its legs do not whirl.
+const WALK_CADENCE: f32 = 1.7;
+const RUN_CADENCE: f32 = 2.4;
+const SPRINT_CADENCE: f32 = 2.8;
+const CADENCE_HEIGHT: f32 = 80.0;
+/// A walk that needs this many times its cadence is a run, if there is a run to draw.
+const HURRIES: f32 = 1.15;
+
+/// How fast the legs of a body `height` px high can go (cycles per second). Short legs
+/// swing faster, as a short pendulum does.
+fn cadence(gait: Gait, height: f32) -> f32 {
+    let most = match gait {
+        Gait::Running => RUN_CADENCE,
+        Gait::Sprinting => SPRINT_CADENCE,
+        _ => WALK_CADENCE,
+    };
+    most * (CADENCE_HEIGHT / height.max(1.0)).sqrt().clamp(0.5, 2.0)
 }
 
 impl GaitCycles {
-    pub fn from_landmarks(table: &ambition_characters::actor::BodyLandmarkTable) -> Self {
+    /// The cycles of a sheet, on which the body is `body_height` px high.
+    pub fn from_landmarks(table: &ambition_characters::actor::BodyLandmarkTable, body_height: Option<f32>) -> Self {
+        let body_height = body_height.unwrap_or(0.0);
         let cycle = |name| {
             let clip = table.clip(name)?;
-            let distance_px = clip.gait_cycle_px?;
+            let usual = (name == "walk" && body_height > 0.0).then_some(USUAL_STRIDE * body_height);
+            let distance_px = clip.gait_cycle_px.or(usual)?;
             (clip.looping && distance_px > 0.0 && clip.frame_duration_s > 0.0 && !clip.frames.is_empty())
                 .then(|| GaitCycle {
                     distance_px,
                     duration_s: clip.frame_duration_s * clip.frames.len() as f32,
+                    guessed: clip.gait_cycle_px.is_none(),
                 })
         };
-        Self { walk: cycle("walk"), run: cycle("run"), frame_height: table.frame_height }
+        Self { walk: cycle("walk"), run: cycle("run"), sprint: cycle("sprint"), frame_height: table.frame_height, body_height }
+    }
+
+    /// The gait that carries a body at `speed`: a walk whose legs cannot keep up is a
+    /// run, and a run whose legs cannot is a sprint, if the art has one whose travel is
+    /// known. `was` is the gait now.
+    fn hurried(self, mut gait: Gait, was: Gait, speed: f32, pixels_to_world: Option<f32>) -> Gait {
+        let Some(scale) = pixels_to_world.filter(|_| self.body_height > 0.0) else { return gait };
+        let known = |gait| self.cycle(gait).filter(|(_, cycle)| !cycle.guessed);
+        for (slow, fast, row) in [(Gait::Walking, Gait::Running, "run"), (Gait::Running, Gait::Sprinting, "sprint")] {
+            let Some((_, legs)) = known(slow).filter(|_| gait == slow && known(fast).is_some_and(|(name, _)| name == row)) else {
+                continue;
+            };
+            // One who runs goes on until a walk is enough.
+            let from = if was as u8 >= fast as u8 { 1.0 } else { HURRIES };
+            if speed > cadence(slow, self.body_height * scale) * legs.distance_px * scale * from {
+                gait = fast;
+            }
+        }
+        gait
     }
 
     pub fn has_travel(self) -> bool {
@@ -73,6 +127,7 @@ impl GaitCycles {
             Gait::Walking => self.walk.map(|cycle| ("walk", cycle)),
             Gait::Running => self.run.map(|cycle| ("run", cycle))
                 .or_else(|| self.walk.map(|cycle| ("walk", cycle))),
+            Gait::Sprinting => self.sprint.map(|cycle| ("sprint", cycle)).or_else(|| self.cycle(Gait::Running)),
             _ => None,
         }
     }
@@ -125,6 +180,12 @@ impl BodyPoseClock {
         (self.pose == POSE_IDLE).then_some((row, self.gait_elapsed_s))
     }
 
+    /// How far through its stride the body is, 0 to 1, while its legs go with the ground.
+    pub fn stride_phase(&self) -> Option<f32> {
+        let (_, cycle) = self.gait_cycles.cycle(self.gait)?;
+        Some(self.gait_elapsed_s / cycle.duration_s)
+    }
+
     /// Continue the current stride on a copy of the clock for presentation.
     pub fn continue_stride(
         &mut self,
@@ -141,7 +202,16 @@ impl BodyPoseClock {
         self.gait_elapsed_s = if let Some((_, cycle)) = self.gait_cycles.cycle(gait) {
             let phase = self.gait_cycles.cycle(self.gait)
                 .map_or(0.0, |(_, previous)| self.gait_elapsed_s / previous.duration_s);
-            let advance = pixels_to_world.map_or(dt / cycle.duration_s, |scale| travel / (cycle.distance_px * scale));
+            let own = dt / cycle.duration_s;
+            let height = self.gait_cycles.body_height;
+            let advance = pixels_to_world.map_or(own, |scale| {
+                let on_the_ground = travel / (cycle.distance_px * scale);
+                if cycle.guessed {
+                    return on_the_ground.abs().clamp(own * USUAL_SLOWEST, own);
+                }
+                let most = if height > 0.0 { cadence(gait, height * scale) * dt } else { f32::INFINITY };
+                on_the_ground.clamp(-most, most)
+            });
             (phase + advance).rem_euclid(1.0) * cycle.duration_s
         } else if self.gait == gait {
             self.gait_elapsed_s + dt
@@ -200,6 +270,8 @@ pub enum Gait {
     Standing,
     Walking,
     Running,
+    /// A run that its legs cannot keep up with ([`GaitCycles`]).
+    Sprinting,
     Skidding,
 }
 
@@ -526,6 +598,9 @@ pub fn advance_body_pose_clocks(
             clock.pose = pose.to_string();
             clock.elapsed_s = 0.0;
         }
+        let pixels_to_world = clock.gait_cycles.has_travel().then(|| {
+            crate::body_landmarks::drawn_world_per_pixel(posed, render_size, clock.gait_cycles.frame_height)
+        }).flatten();
         let gait = match (ground.is_some_and(|g| g.on_ground), kinematics, facts) {
             (true, Some(kinematics), Some(facts)) => {
                 let side = frame.map_or_else(
@@ -538,7 +613,8 @@ pub fn advance_body_pose_clocks(
                     .unwrap_or_else(|| kinematics.vel.dot(side).abs())
                     / kinematics.material.scale();
                 let running = facts.running || (clock.gait_cycles.has_travel() && facts.initial_dashing);
-                grounded_gait(speed, running, facts.skidding, STANDING_BELOW)
+                let gait = grounded_gait(speed, running, facts.skidding, STANDING_BELOW);
+                clock.gait_cycles.hurried(gait, clock.gait, speed, pixels_to_world)
             }
             _ => Gait::Standing,
         };
@@ -549,9 +625,6 @@ pub fn advance_body_pose_clocks(
             .map_or(0.0, |(events, kin)| {
                 events.ground_travel * kin.facing.signum() / kin.material.scale()
             });
-        let pixels_to_world = clock.gait_cycles.has_travel().then(|| {
-            crate::body_landmarks::drawn_world_per_pixel(posed, render_size, clock.gait_cycles.frame_height)
-        }).flatten();
         clock.advance_gait(gait, travel, pixels_to_world, dt);
     }
 }

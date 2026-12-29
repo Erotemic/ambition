@@ -297,7 +297,11 @@ impl ClipRequest {
             return None;
         }
         let (row, elapsed) = clock?.distance_gait()?;
-        let beat = if row == "run" { CharacterAnim::Run } else { CharacterAnim::Walk };
+        let beat = match row {
+            "sprint" => CharacterAnim::Sprint,
+            "run" => CharacterAnim::Run,
+            _ => CharacterAnim::Walk,
+        };
         Some(Self::only(row).timed(ClipTime::Seconds { elapsed, looping: true }).with_beat(beat))
     }
 

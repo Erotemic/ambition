@@ -945,7 +945,7 @@ mod actor_decision_phase_tests {
         ActorDecisionSet::Publish,
     ];
 
-    const DECISION_MEMBERSHIP: [(&str, ActorDecisionSet); 12] = [
+    const DECISION_MEMBERSHIP: [(&str, ActorDecisionSet); 13] = [
         ("dissolve_settled_grudges", ActorDecisionSet::Targeting),
         ("select_actor_targets", ActorDecisionSet::Targeting),
         ("assess_dormancy", ActorDecisionSet::Prepare),
@@ -954,6 +954,7 @@ mod actor_decision_phase_tests {
         ("collect_perception_projectiles", ActorDecisionSet::Observe),
         ("observe_actor_decision_inputs", ActorDecisionSet::Observe),
         ("snapshot_body_contact", ActorDecisionSet::Observe),
+        ("observe_elbow_room", ActorDecisionSet::Observe),
         ("advise_navigation", ActorDecisionSet::Observe),
         ("tick_actor_brains", ActorDecisionSet::Decide),
         ("publish_actor_decision_frames", ActorDecisionSet::Publish),

@@ -1099,7 +1099,7 @@
                 (id: "morning_at_home", hours: (7, 9), at: Some("$home"),
                  activity: Visit("$home_table"), remain: Some("$home_table")),
                 (id: "worked_shift", hours: (9, 16), at: Some("$inn"),
-                 activity: Round([("inn_common_table_work", "interact"), ("inn_bar_end", "idle_back")])),
+                 activity: Round([("inn_common_table_work", "interact"), ("inn_bar_end", "idle")])),
                 (id: "home_for_supper", hours: (18, 21), at: Some("$home"),
                  activity: Visit("$home_table"), remain: Some("$home_table")),
                 (id: "slept", hours: (21, 6), at: Some("$home"), activity: Sleep(["$home"])),
@@ -1362,7 +1362,7 @@
         "castle_night_watch": (
             otherwise: Some("$off"),
             windows: [
-                (id: "kept_the_gate", hours: (18, 6), activity: Round([("$gate", "idle_back"), ("$door", "interact")])),
+                (id: "kept_the_gate", hours: (18, 6), activity: Round([("$gate", "idle"), ("$door", "interact")])),
                 (id: "sat_down_after_the_watch", hours: (6, 8), activity: Round([("$off", "interact"), ("kitchens_warm_wall", "talk")])),
                 (id: "slept", hours: (8, 15), at: Some("$bed"), activity: Sleep(["$bed"])),
                 (id: "ate_before_the_watch", hours: (15, 18), activity: Round([("$off", "interact"), ("kitchens_warm_wall", "talk")])),
@@ -1371,7 +1371,7 @@
         "castle_day_watch": (
             otherwise: Some("$off"),
             windows: [
-                (id: "kept_the_gate", hours: (6, 18), activity: Round([("$gate", "idle_back"), ("$door", "interact")])),
+                (id: "kept_the_gate", hours: (6, 18), activity: Round([("$gate", "idle"), ("$door", "interact")])),
                 (id: "sat_down_after_the_watch", hours: (18, 21), activity: Round([("$off", "interact"), ("kitchens_warm_wall", "talk")])),
                 (id: "slept", hours: (21, 5), at: Some("$bed"), activity: Sleep(["$bed"])),
                 (id: "ate_before_the_watch", hours: (5, 6), activity: Round([("$off", "interact"), ("kitchens_warm_wall", "talk")])),
@@ -1384,7 +1384,7 @@
             otherwise: Some("$home"),
             windows: [
                 (id: "slept", hours: (22, 7), at: Some("$home"), activity: Sleep(["$home"])),
-                (id: "kept_post", hours: (7, 18), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
+                (id: "kept_post", hours: (7, 18), activity: Round([("$post", "interact"), ("$round", "idle")])),
                 (id: "evening_in_company", hours: (18, 22), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
             ],
         ),
@@ -1392,7 +1392,7 @@
             otherwise: Some("$home"),
             windows: [
                 (id: "slept", hours: (21, 6), at: Some("$home"), activity: Sleep(["$home"])),
-                (id: "kept_post", hours: (6, 17), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
+                (id: "kept_post", hours: (6, 17), activity: Round([("$post", "interact"), ("$round", "idle")])),
                 (id: "evening_in_company", hours: (17, 21), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
             ],
         ),
@@ -1401,8 +1401,8 @@
         "keeper_day": (
             otherwise: Some("$post"),
             windows: [
-                (id: "kept_house", hours: (6, 23), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
-                (id: "kept_the_night", hours: (23, 6), activity: Round([("$round", "idle_back"), ("$post", "interact")])),
+                (id: "kept_house", hours: (6, 23), activity: Round([("$post", "interact"), ("$round", "idle")])),
+                (id: "kept_the_night", hours: (23, 6), activity: Round([("$round", "idle"), ("$post", "interact")])),
             ],
         ),
         // Fred (dialogue: magical_fred_frog) is by the pond by day, and at home
@@ -1435,7 +1435,7 @@
         "complaints_day": (
             otherwise: Some("$night"),
             windows: [
-                (id: "office_hours", hours: (9, 17), activity: Round([("$queue", "idle_back"), ("complaints_box", "interact")])),
+                (id: "office_hours", hours: (9, 17), activity: Round([("$queue", "idle"), ("complaints_box", "interact")])),
                 (id: "evening_in_the_warm", hours: (17, 22), activity: Round([("$night", "talk"), ("kitchens_guild_table", "interact")])),
                 (id: "slept", hours: (22, 7), at: Some("$bed"), activity: Sleep(["$bed"])),
                 (id: "morning_in_the_warm", hours: (7, 9), activity: Round([("kitchens_guild_table", "interact"), ("$night", "talk")])),
@@ -1445,7 +1445,7 @@
         "associates_office_day": (
             otherwise: Some("$evening"),
             windows: [
-                (id: "office_hours", hours: (8, 18), activity: Round([("$desk", "interact"), ("$beside", "idle_back")])),
+                (id: "office_hours", hours: (8, 18), activity: Round([("$desk", "interact"), ("$beside", "idle")])),
                 (id: "evening_lecture", hours: (18, 22), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
                 (id: "slept", hours: (22, 7), at: Some("$bed"), activity: Sleep(["$bed"])),
             ],
@@ -2217,6 +2217,12 @@
     // hour of the day, a rest an hour, a line a few minutes. The executor
     // carries out `go_to`, `claim`, `release` and `say` itself; any other verb
     // must be named here.
+    gestures: {
+        // Everything else (`idle_back` at a shelf, `front`) is held for the whole stop.
+        "interact": (lasts: 0.9, every: 5.0),
+        "notice": (lasts: 1.2, every: 9.0),
+        "talk": (lasts: 2.4, every: 5.5, loops: true, company: true),
+    },
     holds: {
         // The end of the window limits a set and a night.
         "play": 24.0,

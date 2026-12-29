@@ -113,6 +113,9 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             })
         }).collect(),
         holds: lives.holds.clone(),
+        gestures: lives.gestures.iter().map(|(row, gesture)| (row.clone(), ambition_platformer2d::lives::life::Gesture {
+            lasts: gesture.lasts, every: gesture.every, loops: gesture.loops, company: gesture.company,
+        })).collect(),
         seats: lives.seats.clone(),
         instruments: lives.instruments.iter().map(|(name, instrument)| {
             use ambition_content_schemas::npc_lives::Instrument as Authored;

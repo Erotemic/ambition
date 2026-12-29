@@ -340,6 +340,11 @@ where
         "derived.actor_decision_frames",
         "rebuilt by autonomous decision and consumed by same-tick control publication",
     );
+    registrar.declare_rollback_derived_resource::<crate::body::elbow_room::ElbowRoom>(
+        OWNER,
+        "derived.elbow_room",
+        "rebuilt in the Observe phase from where the peaceful bodies are and how they go, before the advisor reads it",
+    );
     registrar.declare_rollback_derived_resource::<crate::body::navigation::NavigationAdvice>(
         OWNER,
         "derived.navigation_advice",

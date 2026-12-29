@@ -375,7 +375,7 @@ pub fn advise_navigation(
     // The room graph and the live rooms, for an errand item in another room.
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     mut cache: ResMut<RoomNavigation>,
-    mut advice: ResMut<NavigationAdvice>,
+    (mut advice, elbow): (ResMut<NavigationAdvice>, bevy::prelude::Res<super::elbow_room::ElbowRoom>),
     bodies: Query<
         (
             Entity,
@@ -516,7 +516,7 @@ pub fn advise_navigation(
             .map_or(0.0, |(_, _, at, model)| model.unboosted_top_speed() * at.material.scale());
         let waiting = |reason| NavAdvice {
             catch_up_speed,
-            lead_pace,
+            lead_pace: lead_pace.or_else(|| elbow.pace_of(entity)),
             feet: physical_feet,
             goal: request.next_leg,
             next: request.next_leg.map_or(NavNext::NoRequest, |_| NavNext::Waiting(reason)),
@@ -606,6 +606,17 @@ pub fn advise_navigation(
         let Some(map) = cache.graphs.ground(&key, world) else {
             advice.by_body.insert(entity, waiting(RouteWait::Unsupported));
             continue;
+        };
+        // A place where somebody stands is taken: the visit ends beside them.
+        let task = match (task, pending_visit) {
+            (TaskPlace::InRoom(place), Some(visit)) if visit.shares && pending_errand.is_none() => {
+                map.surface_under(place, TARGET_DEPTH).map_or(task, |surface| {
+                    let wanted = map.frame.along(map.point_on(surface, map.frame.along(place)));
+                    let spot = elbow.spot(entity, wanted, |at| (map.frame.along(map.point_on(surface, at)) - at).abs() < 1.0);
+                    TaskPlace::InRoom(if spot == wanted { place } else { map.point_on(surface, spot) })
+                })
+            }
+            _ => task,
         };
         // A body on a slope piece stands on no surface. It walks the piece to
         // the surface at its end toward where it is going, and routes from

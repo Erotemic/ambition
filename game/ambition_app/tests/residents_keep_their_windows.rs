@@ -283,9 +283,9 @@ fn a_rest_brings_the_travelers_home() {
     }
 }
 
-/// The rows that `character` holds a pose in, and the places (to 20 px) where it
-/// does so, while the clock goes from `from` to `until` in `room`; and for how
-/// many seconds it holds one.
+/// The rows that `character` plays at its tasks, and the places (to 20 px) where it is at
+/// one, while the clock goes from `from` to `until` in `room`; and for how many seconds it
+/// is. Between two gestures it stands at its task.
 fn at_work(room: &str, character: &str, from: f32, until: f32) -> (Vec<String>, Vec<i32>, f32) {
     use ambition_platformer2d::sprite_sheet::character::PinnedRow;
     let mut sim = boot(room, from);
@@ -294,10 +294,14 @@ fn at_work(room: &str, character: &str, from: f32, until: f32) -> (Vec<String>, 
         sim.step(base());
         let world = sim.world_mut();
         let Some(body) = body_of(world, character) else { continue };
-        let Some(row) = world.get::<PinnedRow>(body).and_then(|pinned| pinned.rows.first().map(ToString::to_string)) else { continue };
+        let row = world.get::<PinnedRow>(body).and_then(|pinned| pinned.rows.first().map(ToString::to_string));
+        let works = world.get::<Life>(body).is_some_and(|life| matches!(life.doing, Doing::Holding { .. }));
+        if row.is_none() && !works {
+            continue;
+        }
         let x = world.get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("a body").pos.x;
         ticks += 1;
-        if !rows.contains(&row) {
+        if let Some(row) = row.filter(|row| !rows.contains(row)) {
             rows.push(row);
         }
         let place = (x / 20.0).round() as i32;
@@ -459,7 +463,7 @@ fn a_watchman_climbs_to_the_gate_and_down_again() {
 #[test]
 fn mudge_waits_at_the_complaints_office_in_its_hours() {
     let (rows, _, seconds) = at_work("castle_godwin_complaints", "npc_evil_mudge", 10.0, 10.5);
-    assert!(seconds > 5.0, "{seconds} s at {rows:?}");
+    assert!(seconds > 5.0 && rows.iter().all(|row| row != "idle_back"), "{seconds} s at {rows:?}");
     let out = still_out("castle_godwin_complaints", 17.0, 18.5, &["npc_evil_mudge"]);
     assert!(out.is_empty(), "{out:#?}");
 }
@@ -468,7 +472,7 @@ fn mudge_waits_at_the_complaints_office_in_its_hours() {
 fn the_people_of_the_office_go_to_the_lecture() {
     comes_to("business_associates_lobby", "npc_sybil_reception", 18.0, 1.5, "business_college_lecture_hall", "college_seat_reception");
     let (rows, places, _) = at_work("business_associates_lobby", "npc_sybil_reception", 10.0, 10.5);
-    assert!(rows.len() >= 2 && places.len() >= 2, "{rows:?} at {places:?}");
+    assert!(!rows.is_empty() && places.len() >= 2, "{rows:?} at {places:?}");
 }
 
 /// Each scientist has a place for the night, and it is not the door of the lab.
@@ -796,10 +800,12 @@ fn the_streets_of_the_capital_are_empty_at_eleven() {
 /// The residents here who are at work, on their way, or in a seat or a bed.
 fn busy_people(world: &mut World) -> Vec<String> {
     use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    // One who is at a stop of a round stands between two gestures.
+    let works = |life: &Life| matches!(life.doing, Doing::Holding { .. });
     world
         .query::<(&CharacterForm, &Life, Option<&PinnedRow>, Option<&FurnitureUse>, &ambition_platformer2d::engine_core::BodyKinematics)>()
         .iter(world)
-        .filter(|(_, _, row, seat, body)| row.is_some_and(|row| !row.rows.is_empty()) || seat.is_some() || body.vel.x.abs() > 20.0)
+        .filter(|(_, life, row, seat, body)| works(life) || row.is_some_and(|row| !row.rows.is_empty()) || seat.is_some() || body.vel.x.abs() > 20.0)
         .map(|(form, ..)| form.id().to_owned())
         .collect()
 }
@@ -935,4 +941,57 @@ fn brackenford_and_the_painters_meet_in_the_evening() {
         ("art_library_of_endings", &["npc_art_edgar_allan_crow"][..]),
         ("brackenford_inn", &["npc_fantasy_cooper", "gnome_tinker", "npc_fantasy_broker", "gnome_forager"][..]),
     ]);
+}
+
+/// How the residents of `room` stand and walk from `from` until `until`: for how long
+/// (s) two of them are over each other, for how long one shows the room its back, the
+/// names, and the most people there at one time.
+fn in_each_others_way(room: &str, from: f32, until: f32) -> (f32, f32, std::collections::BTreeMap<String, u32>, usize) {
+    use ambition_platformer2d::engine_core::{AabbExt as _, BodyKinematics};
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    let mut sim = boot(room, from);
+    let (mut over, mut backs, mut who, mut most) = (0_u32, 0_u32, std::collections::BTreeMap::new(), 0);
+    while hour(sim.world()) < until {
+        sim.step(base());
+        let world = sim.world_mut();
+        let mut people: Vec<_> = world
+            .query_filtered::<(&CharacterForm, &BodyKinematics, Option<&PinnedRow>), bevy::prelude::With<Life>>()
+            .iter(world)
+            .map(|(form, kin, row)| {
+                let back = row.is_some_and(|row| row.rows.first().is_some_and(|row| *row == "idle_back"));
+                (form.id().to_owned(), kin.aabb(), kin.vel.x, back)
+            })
+            .collect();
+        people.sort_by(|a, b| a.0.cmp(&b.0));
+        most = most.max(people.len());
+        backs += people.iter().filter(|person| person.3).count() as u32;
+        for (index, a) in people.iter().enumerate() {
+            for b in &people[index + 1..] {
+                // Two who meet go past each other.
+                if a.1.strict_intersects(b.1) && a.2 * b.2 >= 0.0 && (a.2 != 0.0) == (b.2 != 0.0) {
+                    over += 1;
+                    *who.entry(format!("{} {}", a.0, b.0)).or_default() += 1;
+                }
+            }
+        }
+    }
+    (over as f32 / 60.0, backs as f32 / 60.0, who, most)
+}
+
+/// The people of a village and of an inn do not stand or walk on each other, and none of
+/// them turns their back to the room.
+#[test]
+fn people_keep_their_elbow_room() {
+    // Two go back from the same door at the same time; they meet in the evening; the
+    // master and his pupil; and the guests of an inn, who all come to one point.
+    for (room, from, until, crowd) in
+        [("ninja_village_street", 6.9, 7.8, 4), ("ninja_village_tea_room", 17.8, 19.0, 5), ("ninja_village_dojo", 9.0, 9.6, 2),
+         ("hobford_plough", 18.0, 18.75, 6)]
+    {
+        let (over, backs, who, most) = in_each_others_way(room, from, until);
+        println!("{room}: {over:.1} s over each other, {backs:.1} s backs, {who:?}, {most} people");
+        assert!(most >= crowd, "premise: {most} people in {room}");
+        assert!(over < 1.0, "{room}: {over} s over each other: {who:?}");
+        assert_eq!(backs, 0.0, "{room}");
+    }
 }

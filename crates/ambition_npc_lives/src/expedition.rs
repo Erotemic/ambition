@@ -286,7 +286,7 @@ impl ExpeditionLog {
         resident: &str,
         clock: &ambition_time::DayClock,
         cycle: &ambition_time::DayCycle,
-    ) -> Option<(&'a str, f32)> {
+    ) -> Option<crate::life::ActivityPose<'a>> {
         self.0.iter().find_map(|(name, trip)| {
             let spec = book.expeditions.get(name)?;
             if !trip.party.iter().any(|member| member.occurrence == id.as_str()) {
@@ -301,7 +301,7 @@ impl ExpeditionLog {
             let start = trip.site_ready_since.unwrap_or_else(|| trip.deadline.saturating_sub(u64::from(length)));
             let now = f64::from(clock.day) * 1440.0 + f64::from(clock.hour(cycle)) * 60.0;
             let elapsed = (now - start as f64).max(0.0) as f32 * cycle.day_length_s / 1440.0;
-            Some((row.as_str(), elapsed))
+            book.pose_at(row, elapsed)
         })
     }
 }

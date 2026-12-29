@@ -510,7 +510,7 @@ pub fn drive_journeys(
                     }
                 }
                 _ => {
-                    commands.entity(body).remove::<Leaving>().insert(Visit::owned(place, VisitOwner::Journey));
+                    commands.entity(body).remove::<Leaving>().insert(Visit::owned(place, VisitOwner::Journey).shared());
                 }
             }
             continue;

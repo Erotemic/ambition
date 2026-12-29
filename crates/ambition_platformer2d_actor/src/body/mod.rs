@@ -58,6 +58,7 @@ pub mod journey;
 pub mod ladder;
 pub mod follow;
 pub mod furniture;
+pub mod elbow_room;
 pub mod lead;
 pub(crate) mod companion;
 pub mod condition;
@@ -297,6 +298,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         app.init_resource::<ActorDecisionFacts>();
         app.init_resource::<ActorDecisionFrames>();
         app.init_resource::<crate::body::navigation::NavigationAdvice>();
+        app.init_resource::<crate::body::elbow_room::ElbowRoom>();
         app.init_resource::<crate::body::navigation::RoomNavigation>();
         app.init_resource::<ActorSteering>();
         // Decisions and movement share the entry-state boxes. The snapshot is
@@ -323,7 +325,11 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                     },
                 ),
                 observe_actor_decision_inputs,
-                (crate::body::lead::keep_the_lead, crate::body::navigation::advise_navigation).chain(),
+                (
+                    (crate::body::lead::keep_the_lead, crate::body::elbow_room::observe_elbow_room),
+                    crate::body::navigation::advise_navigation,
+                )
+                    .chain(),
             )
                 .in_set(ActorDecisionSet::Observe),
         );

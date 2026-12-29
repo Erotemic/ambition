@@ -61,16 +61,20 @@ function stop() {
   $('play').textContent = 'Play';
 }
 function chooseActor() {
+  const clip = $('clip').value;
+  const index = Number($('frame').value);
   actor = actors[$('actor').selectedIndex];
   options('clip', Object.keys(actor.rows));
+  const match = Object.hasOwn(actor.rows, clip);
+  if (match) $('clip').value = clip;
   hidden.clear();
-  chooseClip();
+  chooseClip(match ? index : 0);
 }
-function chooseClip() {
+function chooseClip(index = 0) {
   camera = null;
   row = actor.rows[$('clip').value];
   $('frame').max = row.frames.length - 1;
-  $('frame').value = 0;
+  $('frame').value = Math.min(index, row.frames.length - 1);
   const pending = new Set();
   for (const pose of row.frames) {
     const seen = new Map();
@@ -253,7 +257,7 @@ for (const id of ['solo','reveal']) {
 $('ink').onchange = refresh;
 $('pivots').onchange = draw;
 $('actor').onchange = chooseActor;
-$('clip').onchange = chooseClip;
+$('clip').onchange = () => chooseClip();
 $('frame').oninput = () => { stop(); display(); };
 $('play').onclick = () => {
   if (timer) return stop();

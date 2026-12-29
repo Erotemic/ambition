@@ -6,8 +6,9 @@
     $PY scripts/dev/cast_lineup.py player_robot_v3 npc_quison --feet --out /tmp/two.png
 
 The size is the body's height from the character catalog. The picture is the
-published canonical pose, so publish a character before you look at it here. A
-tool that crops each picture to its own box cannot show who is taller.
+first idle frame, drawn from the published parts of the game, so publish a
+character before you look at it here. The canonical image has fewer pixels than
+the game. It stands in only for a character without parts. A tool that crops each picture to its own box cannot show who is taller.
 """
 from __future__ import annotations
 
@@ -73,10 +74,50 @@ def body_box(folder: Path, target: str) -> tuple[int, int, int, int]:
     return tuple(map(int, box.groups()))
 
 
+def published_path(name: str, bundles: dict) -> Path | None:
+    """The file ``name`` of the full tier. A person on a shared body has it in the bundle of the wardrobe."""
+    return next((path for bundle in _holders(name, bundles) if (path := ART / "bundles" / bundle / "runtime/full/sprites/full" / name).is_file()), None)
+
+
+def _holders(name: str, bundles: dict) -> list[str]:
+    own = bundles.get("target:" + name.removesuffix("_parts.ron"))
+    return [b for b in (own, *(v for k, v in bundles.items() if k.startswith("wardrobe:"))) if b]
+
+
+def parts_pose(target: str, bundles: dict, enlarge: float) -> tuple[Image.Image, float] | None:
+    """The first idle frame at ``enlarge`` times its size on the sheet, and the y of the feet."""
+    sys.path.insert(0, str(REPO / "tools/ambition_sprite2d_renderer"))
+    from dataclasses import replace
+
+    from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
+    from ambition_sprite2d_renderer.authoring.part_wardrobe import joined
+
+    path = published_path(f"{target}_parts.ron", bundles)
+    if path is None:
+        return None
+    book = PartFlipbook.from_published(path, resolve_page=lambda page: path.parent / page)
+    if getattr(book, "worn", None):
+        base = published_path(f"{book.worn.base}_parts.ron", bundles)
+        book = joined(book, PartFlipbook.from_published(base, resolve_page=lambda page: base.parent / page))
+    if "idle" not in book.clips:
+        return None
+    k = enlarge / book.texel_scale
+    canvas = Image.new("RGBA", tuple(round(side * k) for side in book.frame_size), (0, 0, 0, 0))
+    draws = [replace(d, at=(d.at[0] * k, d.at[1] * k), scale=(d.scale[0] * k, d.scale[1] * k)) for d in book.clips["idle"][1][0]]
+    book.placement = "continuous"
+    book._paint_draws(canvas, draws, (book.feet[0] * k, book.feet[1] * k))
+    return canvas, book.feet[1] * k
+
+
 def picture(target: str, bundle: str, px_per_unit: float, height: float) -> tuple[Image.Image, int]:
     """The pose at scale, and the y of its feet."""
     folder = ART / "bundles" / bundle
     _, y, _, h = body_box(folder, target)
+    bundles = json.loads((ART / "published.json").read_text(encoding="utf-8"))["bundles"]
+    if drawn := parts_pose(target, bundles, px_per_unit * height / h):
+        image, feet = drawn
+        left, top, right, bottom = image.getbbox()
+        return image.crop((left, top, right, bottom)), round(feet) - top
     pose = folder / f"review/full/{target}_canonical_transparent.png"
     if pose.is_file():
         image = Image.open(pose).convert("RGBA")

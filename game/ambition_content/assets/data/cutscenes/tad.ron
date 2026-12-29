@@ -1,0 +1,55 @@
+[
+    (
+        id: "tad_break_in",
+        starts_in: ["tad_laboratory"],
+        starts_when: Some("not world.flag_set zorlack_clan_story_done"),
+        roles: [("roo", Character("npc_pirate_admiral")), ("zorlack", Character("npc_ninja_shadow_oni_leader"))],
+        beats: [
+            CameraTrack(roles: ["roo", "zorlack"], seconds: 0.7),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "Psst. Up there. Pass me that spanner."),
+            Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "Badely?"),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "Zorlack! Oh, this IS a good burglary."),
+            Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "He's going to flatten our school. I'm locking his feet to the floor."),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "And he's going to burn my ships. I'll take the fire out of his belly."),
+            Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "Scout. Lend a hand up here or down there. Once we go through to the hangar, he'll see us."),
+        ],
+        seen_flag: Some("tad_break_in_seen"),
+    ),
+    (
+        id: "tad_demonstration",
+        starts_in: ["tad_hangar"],
+        starts_when: Some("world.flag_set tad_break_in_seen and not world.flag_set zorlack_clan_story_done"),
+        roles: [("doctor", Character("npc_pirate_tad_small")), ("robot", Character("npc_tad_large"))],
+        beats: [
+            CameraTrack(roles: ["doctor", "robot"], seconds: 0.65),
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "You're too late, Zorlack! The robot is already operational!"),
+            Command(line: "actor.pose @robot boot scene"),
+            Wait(seconds: 2.0),
+            Command(line: "actor.pose @robot rest scene"),
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "TAD LARGE! Show them what we do to a ninja school!"),
+            Branch(condition: "world.flag_set tad_stomp_disconnected", then: [
+                Command(line: "actor.pose @robot stunned scene"),
+                Wait(seconds: 0.8),
+                Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "Lift your foot. Either foot. Oh, for the love of ME."),
+            ], otherwise: [
+                Command(line: "actor.pose @robot stomp scene"),
+                Wait(seconds: 0.65),
+                Sound(cue: "hit.impact.heavy"),
+                Wait(seconds: 0.4),
+            ]),
+            Command(line: "actor.pose @robot rest scene"),
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "And now, for the benefit of the navy ..."),
+            Branch(condition: "world.flag_set tad_heart_disconnected", then: [
+                Command(line: "actor.pose @robot stunned scene"),
+                Wait(seconds: 0.8),
+                Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "Was that a SPARK? I distinctly ordered an INFERNO."),
+            ], otherwise: [
+                Command(line: "actor.pose @robot heart scene"),
+                Wait(seconds: 1.25),
+            ]),
+            Command(line: "actor.pose @robot dormant scene"),
+            Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "And now we take to the ... Oh. That was OFF."),
+        ],
+        seen_flag: Some("tad_demonstration_seen"),
+    ),
+]

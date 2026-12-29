@@ -262,6 +262,7 @@ mod a_player_sits_in_with_the_band;
 mod the_way_out_of_the_castle;
 mod hobford_goose_visit;
 mod hobford_expedition;
+mod tad_small;
 mod hobford_kit_repairs;
 mod hobford_residents_keep_their_days;
 mod mara_town_mayor;

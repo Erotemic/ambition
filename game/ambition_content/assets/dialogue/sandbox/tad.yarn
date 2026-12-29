@@ -1,0 +1,40 @@
+title: tad_lower_relay
+---
+<<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
+    Admiral: See the hatch above him? When that opens I want a ship under me. Preferably mine.
+<<elseif verdict("world.flag_set", "tad_heart_disconnected") == "satisfied">>
+    Admiral: A brass fuse the size of a belaying pin. I'll put it back when he's done trying to set fire to my fleet.
+<<else>>
+    Admiral: Hold this lamp a moment. I've got the wire from his chest down to here. See the little flame on the fuse?
+    -> Pull the fuse.
+        <<command "world.set_flag" "tad_heart_disconnected" true>>
+        Admiral: Yoink! There goes the fire. Let's see him light a pipe with that thing now.
+        <<if verdict("world.flag_set", "tad_stomp_disconnected") == "not_satisfied">>
+            Admiral: The ninja's up on the walk. Climb the bench and the horns if you want to lend him a hand.
+        <<endif>>
+    -> Leave it in.
+        Admiral: Fair enough. Mind where you stand when he tries it.
+<<endif>>
+===
+
+title: tad_upper_relay
+---
+<<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
+    Zorlack: The lift at the far end of the hangar goes up to the doctor. Watch his thumb.
+<<elseif verdict("world.flag_set", "tad_stomp_disconnected") == "satisfied">>
+    Zorlack: Good. Both feet are locked to the cradle. The walkway leads straight to the hangar.
+<<else>>
+    Zorlack: He's marked the release for the foot clamps. I can hold the catch open. Can you reach the pin?
+    -> Slide the pin through the catch.
+        <<command "world.set_flag" "tad_stomp_disconnected" true>>
+        Zorlack: That should keep him from putting a foot through the roof of the school.
+        <<if verdict("world.flag_set", "tad_heart_disconnected") == "not_satisfied">>
+            Zorlack: Badely's below us. He's found the ignition circuit.
+        <<endif>>
+    -> Leave the catch alone.
+        Zorlack: Mind the floor in there, then.
+    -> Does this sort of thing go on your résumé?
+        Zorlack: I've got six pages of dates.
+        Zorlack: Everything between the dates is classified.
+<<endif>>
+===

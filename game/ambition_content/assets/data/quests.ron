@@ -177,6 +177,22 @@
             ],
         )),
     ),
+    (
+        id: "tad_break_in",
+        title: "One Button",
+        summary: "Pirates and ninjas have picked the same night to break into Dr. Small's laboratory.",
+        steps: [
+            (
+                description: "Find the laboratory beyond the Bamboo Pass.",
+                condition: FlagSet("tad_break_in_seen"),
+            ),
+            (
+                description: "Help Roo below or Zorlack above before you enter the hangar to see Tad Large.",
+                condition: FlagSet("tad_demonstration_seen"),
+            ),
+        ],
+        auto_start: true,
+    ),
     // The Ninja Village (gate address SILENT): the dojo's rank exam. Clear
     // the exam floor (the dummies, then the examiner), then report to the
     // teacher (his talk sets the flag).

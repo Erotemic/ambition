@@ -1177,6 +1177,7 @@
         (path: "data/cutscenes/gnu_ton.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/story.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/voyage.ron", schema: "cutscene_library", version: 1),
+        (path: "data/cutscenes/tad.ron", schema: "cutscene_library", version: 1),
         // ⭐⭐ EVERY MOVE TABLE THIS PROVIDER AUTHORS IS CONTENT, NOT CODE
         // (fast-iteration I2, step 5). No `authored/*.rs` and no robot lineage
         // code compiles a moveset into the host any more;
@@ -1483,6 +1484,7 @@
         (path: "dialogue/sandbox/pirate_port.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/military_tower.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/ninja_village.yarn", schema: "yarn_dialogue", version: 1),
+        (path: "dialogue/sandbox/tad.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/comet.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/voyage.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/eureka.yarn", schema: "yarn_dialogue", version: 1),

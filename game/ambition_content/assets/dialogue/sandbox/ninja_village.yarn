@@ -276,7 +276,17 @@ Trek: Search and rescue unit ready.
 
 title: tad_hangar
 ---
-Dr. Tad Small: HALT! You stand in the hangar of DOCTOR TAD SMALL! Wipe your feet.
+<<if verdict("world.flag_set", "tad_demonstration_seen") == "satisfied">>
+    <<if verdict("world.flag_set", "tad_heart_disconnected") == "satisfied">>
+        Dr. Tad Small: A machine with a furnace that hot does NOT simply lose its pilot light.
+    <<endif>>
+    <<if verdict("world.flag_set", "tad_stomp_disconnected") == "satisfied">>
+        Dr. Tad Small: Who put the safety pin back in? I took that out MYSELF.
+    <<endif>>
+    Dr. Tad Small: Stop looking at my thumb. I have to go all the way round again to get to FLY.
+<<else>>
+    Dr. Tad Small: HALT! You stand in the hangar of DOCTOR TAD SMALL! Wipe your feet.
+<<endif>>
 -> What is that?
     Dr. Tad Small: THAT is TAD LARGE! Seven and a half metres of ME!
     -> It has your moustache.

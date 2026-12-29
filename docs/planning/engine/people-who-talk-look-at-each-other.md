@@ -47,9 +47,22 @@ for one scene `stage` with `look`.
 In Mara Town, the tavern, a coach of the railway, Hobford's inn (at the tables too) and Garrett's workshop, a film with the text hidden shows who talks to whom and who speaks.
 Film each with the player who walks in, stands, and leaves in the middle of a line. In a hosted game with two players in the tavern, both see the same.
 
-The medium preset clips cover Mara Town, the tavern, a railway coach, the Plough and the workshop.
-The coach and the Plough show a seated speaker with `chair_talk`. At the desk the clip shows the turns.
-They do not show a speaking pose at each seat or a departure during a line at every location.
+### Camera and network checks
+
+The medium preset films show Scout move in, stop and leave. The dialogue text is hidden.
+The speaker moves the mouth as the letters appear. The line then stays on the screen for the reader.
+The table gives the simulation ticks at which the camera saw the speaking row.
+A mouth can close before the line ends.
+
+| Place | Speaker | Row | Ticks |
+|---|---|---|---|
+| Mara Town | Subclause | `talk` | 47 to 59 |
+| Tavern | Elara | `talk` | 35 to 63 |
+| Railway coach | Seed salesman | `chair_talk` | 45 to 85 |
+| Plough table | Sir Cumference | `chair_talk` | 885 to 925 |
+| Workshop | Garrett | `talk` | 576 to 580 |
+
+Scout starts to leave the Plough table on tick 900. The other clips show the turn and the departure.
 The hosted tavern check compares the facing of each body on the host and guest after the speaker changes
 (`a_guest_sees_the_same_turns_at_the_tavern_table`).
 

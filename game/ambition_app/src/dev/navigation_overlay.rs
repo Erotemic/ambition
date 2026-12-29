@@ -22,6 +22,7 @@ use ambition_platformer2d::world::navigation::geometry_stamp;
 use bevy::gizmos::GizmoAsset;
 use ambition_platformer2d::{
     actors::body::{direction::Fighting, journey::{Journey, Journeys}, lead::{Company, Leading}, visit::Visit},
+    characters::actor::{CharacterForm, character_catalog::CharacterCatalog},
     engine_core as ae, platformer::sim_id::SimId,
     sim_view::camera_snapshot::ResolvedCameraSnapshot,
 };
@@ -55,17 +56,20 @@ pub(crate) fn draw_navigation_overlay(
     navigation: Option<Res<RoomNavigation>>,
     advice: Option<Res<NavigationAdvice>>,
     journeys: Option<Res<Journeys>>,
-    bodies: Query<(&SimId, Entity, &ae::BodyKinematics, &Journey, Option<&Visit>, Option<&Leading>, Option<&Company>, Has<Fighting>)>,
+    bodies: Query<(&SimId, Entity, &ae::BodyKinematics, &Journey, Option<&Visit>, Option<&Leading>, Option<&Company>, Has<Fighting>, Option<&CharacterForm>)>,
     cameras: Query<&ResolvedCameraSnapshot>,
     menu: Option<Res<ambition_platformer2d::menu::map::MapMenuState>>,
     ledger: Option<Res<ambition_platformer2d::lives::life::LifeLedger>>,
-    book: Option<Res<ambition_platformer2d::lives::life::LifeBook>>,
+    (book, catalog): (Option<Res<ambition_platformer2d::lives::life::LifeBook>>, Option<Res<CharacterCatalog>>),
     players: Query<(Entity, &SimId, &ae::BodyKinematics), With<ambition_platformer2d::characters::control::DrivingParticipant>>,
 ) {
     let routes = overlay.shown || developer.as_ref().is_some_and(|d| d.show_navigation);
     let trips = developer.as_ref().is_some_and(|d| d.show_journeys);
     if !trips && !routes { drawings.finish(); return; }
     let Some(navigation) = navigation else { drawings.finish(); return };
+    let name = |id: &SimId, form: Option<&CharacterForm>| {
+        form.and_then(|form| catalog.as_ref()?.display_name(form.id())).unwrap_or(id.as_str()).to_owned()
+    };
     for &room in &roots {
         let Some(walls) = collision.room(Some(&InRoomInstance(room))) else {
             continue;
@@ -80,15 +84,16 @@ pub(crate) fn draw_navigation_overlay(
         }
         drawings.draw(DrawingScope::Room(room), |gizmos| {
             if trips {
-                for (id, body, kin, journey, leg, lead, company, fights) in &bodies {
+                for (id, body, kin, journey, leg, lead, company, fights, form) in &bodies {
                     if room_of_body.of(body) != Some(room) { continue; }
                     let at = w2(world, kin.pos);
                     if let Some(leg) = leg { draw_arrow(gizmos, at, w2(world, leg.place), cyan()); }
-                    let state = if fights { "fights" } else if journey.is_blocked() || lead.is_some_and(Leading::waits) {
+                    let state = if fights { "fights" } else if journey.wait > 0 || leg.is_some_and(|v| v.paused) || lead.is_some_and(Leading::waits) {
                         "waits"
-                    } else if company.is_some_and(|c| c.catching) { "catches up" }
+                    } else if company.is_some_and(|c| c.catching)
+                        || lead.is_some_and(|l| (l.player_at - kin.pos).dot(kin.vel) > 0.0) { "catches up" }
                     else if lead.is_some() { "leads" } else { "walks" };
-                    let label = format!("{} {state} {:.0} px/s", id.as_str(), kin.vel.length());
+                    let label = format!("{} {state} {:.0} px/s", name(id, form), kin.vel.length());
                     gizmos.text_2d(at + Vec2::Y * 42.0, &label, 10.0, Vec2::ZERO, cyan());
                 }
                 for frame in cameras.iter().filter_map(|cam| cam.frame()).filter(|f| f.room == room) {
@@ -102,13 +107,28 @@ pub(crate) fn draw_navigation_overlay(
                         }
                     }
                     for (id, record) in journeys.iter().flat_map(|j| j.records.iter()) {
-                        let progress = if let Some(leg) = &record.dormant {
-                            format!("{} {}/{} {:?}", leg.room, leg.walked, leg.ticks, leg.waiting)
+                        let (who, progress) = if let Some(leg) = &record.dormant {
+                            let wait = leg.waiting.map_or_else(String::new, |why| format!(" {why:?}"));
+                            let left = leg.at().distance(leg.to);
+                            (id.as_str().to_owned(), format!("{}  {left:.0} px  {}/{}{wait}", leg.room, leg.walked, leg.ticks))
+                        } else if let Some((_, body, kin, journey, visit, lead, _, fights, form)) = bodies.iter().find(|v| v.0 == id) {
+                            let here = specs.spec_of(body).map_or("between rooms", |r| r.id.as_str());
+                            let progress = if fights {
+                                "in combat".to_owned()
+                            } else if journey.wait > 0 {
+                                format!("retry in {} ticks", journey.wait)
+                            } else if lead.is_some_and(Leading::waits) {
+                                "waiting for companion".to_owned()
+                            } else if let Some(visit) = visit {
+                                format!("{:.0} px to next stop", kin.pos.distance(visit.place))
+                            } else {
+                                "choosing next leg".to_owned()
+                            };
+                            (name(id, form), format!("{here}  {progress}"))
                         } else {
-                            bodies.iter().find(|v| v.0 == id).and_then(|v| specs.spec_of(v.1))
-                                .map_or_else(|| "between rooms".into(), |r| r.id.clone())
+                            (id.as_str().to_owned(), "between rooms".to_owned())
                         };
-                        let label = format!("{}  {progress}  -> {}", id.as_str(), record.place);
+                        let label = format!("{who}  {progress}  -> {}", record.place);
                         gizmos.text_2d(w2(world, line), &label, 10.0, Vec2::ZERO, yellow());
                         line.y += 14.0;
                     }
@@ -128,17 +148,48 @@ pub(crate) fn draw_navigation_overlay(
                             if room_of_body.of(e) == Some(room) { cross(gizmos, point(kin.pos), magenta()); }
                         }
                     }
-                    for (id, e, kin, journey, ..) in &bodies {
-                        if room_of_body.of(e) != Some(room) { continue; }
-                        if mini { cross(gizmos, point(kin.pos), cyan()); }
-                        let delta = kin.pos - frame.snapshot.center_world;
-                        if journey.commitment.is_none() || delta.abs().cmple(half).all() { continue; }
-                        if !ledger.as_ref().is_some_and(|ledger| players.iter().any(|(e, guest, _)| {
-                            room_of_body.of(e) == Some(room) && ledger.companions_of(guest).any(|member| member == *id)
-                        })) { continue; }
-                        let edge = frame.snapshot.center_world + delta / (delta.abs() / half).max_element() * 0.88;
+                    if mini {
+                        for (_, e, kin, ..) in &bodies {
+                            if room_of_body.of(e) == Some(room) { cross(gizmos, point(kin.pos), cyan()); }
+                        }
+                    }
+                    let Some(ledger) = &ledger else { continue };
+                    let members = players.iter().filter(|(e, ..)| room_of_body.of(*e) == Some(room))
+                        .flat_map(|(_, guest, _)| ledger.companions_of(guest))
+                        .collect::<std::collections::BTreeSet<_>>();
+                    let Some(def) = specs.definition_in(room) else { continue };
+                    let rooms = specs.rooms();
+                    let Some(from) = rooms.room_index_by_id(&def.spec().id) else { continue };
+                    let mut at_exit = std::collections::BTreeMap::<String, Vec<String>>::new();
+                    let mut mark = |target: ae::Vec2, names: &[String]| {
+                        let delta = target - frame.snapshot.center_world;
+                        let edge = frame.snapshot.center_world + delta / (delta.abs() / half).max_element().max(1.0) * 0.88;
                         draw_arrow(gizmos, w2(world, edge), w2(world, edge + delta.normalize_or_zero() * 22.0), cyan());
-                        gizmos.text_2d(w2(world, edge), id.as_str(), 10.0, Vec2::ZERO, cyan());
+                        for (i, who) in names.iter().enumerate() {
+                            gizmos.text_2d(w2(world, edge) + Vec2::Y * (i as f32 * 12.0), who, 10.0, Vec2::ZERO, cyan());
+                        }
+                    };
+                    for id in members {
+                        let live = bodies.iter().find(|v| *v.0 == id);
+                        let who = name(&id, live.and_then(|v| v.8));
+                        if let Some((_, _, kin, ..)) = live.filter(|v| room_of_body.of(v.1) == Some(room)) {
+                            if !(kin.pos - frame.snapshot.center_world).abs().cmple(half).all() {
+                                mark(kin.pos, &[who]);
+                            }
+                            continue;
+                        }
+                        // Group the names of members who are past the same exit.
+                        let other = live.and_then(|v| specs.spec_of(v.1)).map(|r| &r.id)
+                            .or_else(|| Some(&journeys.as_ref()?.records.get(&id)?.dormant.as_ref()?.room));
+                        let Some(to) = other.and_then(|r| rooms.room_index_by_id(r)) else { continue };
+                        if let Some(hop) = rooms.route(from, to).and_then(|path| path.into_iter().next()) {
+                            at_exit.entry(hop.zone).or_default().push(who);
+                        }
+                    }
+                    for zone in &def.spec().loading_zones {
+                        if let Some(names) = at_exit.get(&zone.id) {
+                            mark((zone.aabb.min + zone.aabb.max) * 0.5, names);
+                        }
                     }
                 }
             }

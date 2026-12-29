@@ -1,51 +1,30 @@
-// Radial falloff and terrain shadows for room lights.
+// Falloff of the room lights, round or a beam.
 #define_import_path ambition_render::lamps
 
 const MAX_LAMPS: u32 = 64u;
-// How far into the solid a light still shows, and how soft its shadow's edge
-// is (`occlusion::FACE`, `occlusion::SOFT`: a grid cell).
-const FACE: f32 = 16.0;
-const SOFT: f32 = 16.0;
-
 struct Lamps {
     // Per light: x, y, radius, intensity.
     at: array<vec4<f32>, 64>,
-    // Per light: r, g, b, and the directions in its reach row (0: unshadowed).
+    // Per light: r, g, b.
     color: array<vec4<f32>, 64>,
+    // Per light: the way of a beam, half its width at the lens (0: a round
+    // light), and how much each half gets wider for each unit of way.
+    beam: array<vec4<f32>, 64>,
     count: u32,
     // How many of the last of them a player carries.
     carried: u32,
 };
 
-// A direction's turn from +x, 0..4 a quarter at a time (`occlusion::diamond`).
-fn diamond(v: vec2<f32>) -> f32 {
-    if v.x >= 0.0 && v.y >= 0.0 {
-        return v.y / (v.x + v.y);
-    }
-    if v.x < 0.0 && v.y >= 0.0 {
-        return 1.0 - v.x / (v.y - v.x);
-    }
-    if v.x < 0.0 {
-        return 2.0 - v.y / (-v.x - v.y);
-    }
-    return 3.0 + v.x / (v.x - v.y);
-}
-
-// How much of light `n` (whose reach row holds `rays` directions) reaches
-// `p` past the ground (`occlusion::lit_part`).
-fn lit_part(reach: texture_2d<f32>, n: u32, rays: u32, at: vec2<f32>, p: vec2<f32>) -> f32 {
-    let offset = p - at;
-    let distance = length(offset);
-    if distance < 1e-3 {
+// How much of the light goes to `p` (`Lamp::beam_part`).
+fn beam_part(beam: vec4<f32>, at: vec2<f32>, p: vec2<f32>) -> f32 {
+    if beam.z <= 0.0 {
         return 1.0;
     }
-    let turn = diamond(offset) / 4.0 * f32(rays);
-    let below = u32(floor(turn)) % rays;
-    let t = fract(turn);
-    let r0 = textureLoad(reach, vec2<i32>(i32(below), i32(n)), 0).r;
-    let r1 = textureLoad(reach, vec2<i32>(i32((below + 1u) % rays), i32(n)), 0).r;
-    let limit = mix(r0, r1, t);
-    return clamp((limit + FACE - distance) / SOFT, 0.0, 1.0);
+    let offset = p - at;
+    let along = dot(offset, beam.xy);
+    let across = abs(offset.x * beam.y - offset.y * beam.x);
+    let half = beam.z + max(along, 0.0) * beam.w;
+    return (1.0 - smoothstep(0.0, 1.0, across / half)) * smoothstep(-beam.z, beam.z, along);
 }
 
 // Inside `core` the lamp gives its full intensity.
@@ -58,10 +37,11 @@ fn radial_light(lamp: vec4<f32>, p: vec2<f32>, core: f32) -> f32 {
     return lamp.w * (1.0 - s * s * (3.0 - 2.0 * s));
 }
 
-fn light_of(lamp: vec4<f32>, rays: u32, n: u32, reach: texture_2d<f32>, p: vec2<f32>, core: f32) -> f32 {
-    var light = radial_light(lamp, p, core);
-    if rays > 0u && light > 0.0 {
-        light *= lit_part(reach, n, rays, lamp.xy, p);
+// The light that lamp `n` gives at `p`.
+fn light_of(lamp: vec4<f32>, beam: vec4<f32>, p: vec2<f32>, core: f32) -> f32 {
+    let light = radial_light(lamp, p, core);
+    if light <= 0.0 {
+        return 0.0;
     }
-    return light;
+    return light * beam_part(beam, lamp.xy, p);
 }

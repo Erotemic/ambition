@@ -40,8 +40,8 @@
     // A person of 176 cm holds them at 48.5 world units for one metre.
     "laser_sword": (path: "sprites/full/valley_laser_sword_spritesheet.png", size: (50.0, 9.7), grip: Some(0.146)),
     "flashlight": (
-        path: "sprites/full/flashlight_spritesheet.png", size: (39.8, 18.4), grip: Some(0.195),
-        light: Some((reach: 230.0, lens: 0.5, color: (1.0, 0.93, 0.70))),
+        path: "sprites/full/flashlight_spritesheet.png", size: (20.8, 8.3), grip: Some(0.35),
+        light: Some((reach: 380.0, lens: 0.91, color: (1.0, 0.93, 0.70))),
     ),
     // What the people of the Art dimension carry (the same file and scale).
     "magnifying_glass": (path: "sprites/full/magnifying_glass_spritesheet.png", size: (22.3, 11.6), grip: Some(0.283)),

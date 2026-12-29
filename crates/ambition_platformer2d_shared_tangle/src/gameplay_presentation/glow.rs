@@ -67,6 +67,17 @@ pub struct CastsLight {
     pub color: [f32; 3],
 }
 
+/// Makes the light of its entity ([`CastsLight`]) a beam: it starts at the
+/// entity and goes along the entity's own +x, and [`CastsLight::radius`] is
+/// how far. Its edges are soft.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct LightBeam {
+    /// Half the width of the beam where it starts, in world units.
+    pub lens: f32,
+    /// How much each half gets wider for each unit of way.
+    pub spread: f32,
+}
+
 /// The light each player gives in a dark room: what the veil's hole and the
 /// light map draw about a player (dark rooms, DR1 and DR2). A game sets it
 /// (a lantern that widens it); without it a player's light is the default.

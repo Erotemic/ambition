@@ -14,7 +14,6 @@
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> light: vec4<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(1) var<uniform> lamps: Lamps;
-@group(#{MATERIAL_BIND_GROUP}) @binding(2) var reach: texture_2d<f32>;
 
 @fragment
 fn fragment(mesh: MeshFragment) -> @location(0) vec4<f32> {
@@ -28,7 +27,7 @@ fn fragment(mesh: MeshFragment) -> @location(0) vec4<f32> {
     var still_tint = vec3(0.0);
     let still = lamps.count - lamps.carried;
     for (var n = 0u; n < min(lamps.count, MAX_LAMPS); n++) {
-        let given = light_of(lamps.at[n], u32(lamps.color[n].w), n, reach, p, 0.0);
+        let given = light_of(lamps.at[n], lamps.beam[n], p, 0.0);
         if given > 0.0 {
             dark *= 1.0 - given;
             lit += given;

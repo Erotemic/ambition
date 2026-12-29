@@ -159,8 +159,9 @@ every room: Potato draws a flat veil and caps the darkness, and higher tiers
 add light, never information. A room is dark because of what it is (a cellar,
 a passage under a hill), not as a gate. Place a lamp with a `LightSource`
 entity. A game's own glowing thing adds `CastsLight`, and a carried light sets
-`PlayerLight`, so the renderer names no item. At the highest tier the room's
-solid ground stops the light.
+`PlayerLight`, so the renderer names no item. `LightBeam` beside `CastsLight`
+makes a beam, for a flashlight or a headlight. No light casts a shadow: it goes
+through the ground and fades, because an edge of shadow does not suit the art.
 
 In a build with `dev_hot_reload`, save the LDtk file and press F11 to apply the
 edit in the game. See [LDtk hot reload](ldtk-hot-reload.md).

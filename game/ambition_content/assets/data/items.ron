@@ -403,8 +403,8 @@
         icon: Some("sprites/full/props/inventory_portal_edge.png"),
         starting: 1,
     ),
-    // The laser sword of the valley's knights and the flashlight of its wizards,
-    // as things to give, drop or pick up. Nothing gives them to the player yet.
+    // The laser sword of the valley's knights, to give, drop or pick up.
+    // Nothing gives it to the player yet.
     (
         id: "lasersword",
         display_name: "Laser Sword",
@@ -416,10 +416,11 @@
     (
         id: "flashlight",
         display_name: "Flashlight",
-        description: "Noon, in a tube. Hold it to see ahead of you in a dark room.",
+        description: "Noon, in a tube. Hold it to see ahead of you at night and in a dark room.",
         category: Held,
         held_item_id: Some("flashlight"),
         icon: Some("sprites/full/flashlight_spritesheet.png"),
+        starting: 1,
     ),
     // What the people of the Art dimension carry. Nothing gives them to the
     // player yet.

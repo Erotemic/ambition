@@ -460,10 +460,10 @@ pub enum DarknessQuality {
     AroundThePlayer,
     /// A light map over the view: the player's light and every lamp of the
     /// room (`LightSource`) take the darkness away where they reach.
+    ///
+    /// The alias is a tier that a saved budget can name: it had shadows.
+    #[serde(alias = "ShadowedLightMap")]
     LightMap,
-    /// The light map, and a light does not pass through the room's solid
-    /// ground: a tunnel's bends cast shadow.
-    ShadowedLightMap,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -701,7 +701,7 @@ impl VisualQualityBudget {
                     spawn_rate_scale: 1.0,
                     detail: ParticleDetail::Rich,
                 },
-                glow: GlowBudget { actor_glow: ActorGlowQuality::Light, darkness: DarknessQuality::ShadowedLightMap },
+                glow: GlowBudget { actor_glow: ActorGlowQuality::Light, darkness: DarknessQuality::LightMap },
                 raster: RasterBudget {
                     max_scale_factor: None,
                     msaa_samples: 4,

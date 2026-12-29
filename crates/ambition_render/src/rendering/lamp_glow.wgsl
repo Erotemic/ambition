@@ -13,11 +13,20 @@
 
 @fragment
 fn fragment(mesh: MeshFragment) -> @location(0) vec4<f32> {
-    let d = length(mesh.uv);
-    if d >= 3.0 {
-        discard;
+    var part = 0.0;
+    if mesh.color.a < 0.0 {
+        // The shaft of a beam (`glow_mesh`).
+        let half = mix(-mesh.color.a, 1.0, mesh.uv.x);
+        let fade = 1.0 - mesh.uv.x;
+        part = (1.0 - smoothstep(0.0, 1.0, abs(mesh.uv.y) / half)) * fade * fade;
+    } else {
+        let d = length(mesh.uv);
+        if d >= 3.0 {
+            discard;
+        }
+        part = exp(-d * d);
     }
-    var color = vec4(mesh.color.rgb * exp(-d * d) * glow.x, 1.0);
+    var color = vec4(mesh.color.rgb * part * glow.x, 1.0);
 #ifdef SRGB_OUTPUT
     color = vec4(linear_to_srgb(color.rgb), 1.0);
 #endif

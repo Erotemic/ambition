@@ -128,6 +128,8 @@ pub(crate) fn spawn_inventory_menu(
     app: &mut App,
     state: ambition_platformer2d::inventory_ui::InventoryUiState,
 ) {
+    // What each item does in the hand: an equip of an item with no row is refused.
+    app.insert_resource(ambition_platformer2d::characters::held_items::test_held_items().clone());
     app.world_mut().spawn(
         (
             crate::menu::MenuInstance,

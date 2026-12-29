@@ -54,10 +54,10 @@
             items: ["doublejump", "flight", "shield", "roll", "grab", "lantern", "metaldetector"],
         ),
         "weapons": (
-            title: "Weapon",
+            title: "In Hand",
             description: "What Scout holds. One at a time.",
             icon: Some("sprites/full/props/inventory_gun_sword.png"),
-            items: ["gunsword", "portalgun", "portalsword", "grapple", "puppysluggun", "bomb", "markrecall", "gatepart"],
+            items: ["gunsword", "portalgun", "portalsword", "grapple", "puppysluggun", "bomb", "markrecall", "flashlight", "gatepart"],
         ),
         "costumes": (
             title: "Costume",

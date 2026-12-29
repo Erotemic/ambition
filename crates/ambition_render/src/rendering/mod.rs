@@ -125,7 +125,6 @@ pub mod actors;
 pub mod ambient_motes;
 /// The light of the time of day over the world of a sunlit room.
 pub mod darkness;
-pub mod occlusion;
 pub mod daylight;
 pub mod view_haze;
 pub mod rain;

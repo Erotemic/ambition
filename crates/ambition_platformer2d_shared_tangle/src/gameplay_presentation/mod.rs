@@ -40,7 +40,7 @@ pub use defense::{
 };
 pub use entrance::ActorEntrance;
 // A light about an actor, and the route's rule for which bodies wear one.
-pub use glow::{ActivePlayerGlow, ActorGlow, CastsLight, GlowLayer, GlowLook, GlowPulse, PlayerGlowCatalog, PlayerLight};
+pub use glow::{ActivePlayerGlow, ActorGlow, CastsLight, GlowLayer, GlowLook, GlowPulse, LightBeam, PlayerGlowCatalog, PlayerLight};
 pub use control_regions::{
     ControlAnchor, ControlFootprint, ControlFootprints, ControlPlacement, ControlPlacementPolicy,
     PlacedControl, ResolvedControlRegions,

@@ -211,6 +211,15 @@ and 2.8.
 
 ## Requests
 
+- **The game can use all the memory of the graphics card, and then it stops drawing for good** (Jon, 2026-12-29, 16 minutes into a run).
+  The log: `Out of Memory` when a 16.8 MP picture was made. The game held 3,271 pictures (5.4 GB). 1,442 of them (2.7 GB) were
+  never drawn, and 918 of the total were character sheets. Not known: what else used the card. Three parts, in order:
+  1. A room keeps the sheets of its whole cast and of the casts of the rooms next to it (`RoomResidencyOwners`,
+     `crates/ambition_platformer2d/src/world_flow/room_transition_assets.rs`). The halls of characters have hundreds. Find
+     the room of the 918, then load the sheets of a wide room by distance, as `far_art.rs` hides them, and load less of a large neighbour.
+  2. Before the memory is full, drop what nobody draws. The census of `image_stages.rs` knows it.
+  3. `render_recovery.rs` stops the drawing after `OutOfMemory`. Drop the unused art and make the renderer again one time,
+     or tell the player and save. Check first that a new renderer gets back the pictures that are only on the card.
 - **Three more findings of 2026-12-28.** `engine_policies` fails with four findings (`ambition_entity_catalog`, `furniture.rs`,
   `trains.rs`). `the_generic_presentation_face_places_world_labels` of Mary-O fails (needs `--features visible`). Seven moving
   platforms in Ambition's maps have no picture of their own: six draw the shared one now, and one that is higher than wide is a block.

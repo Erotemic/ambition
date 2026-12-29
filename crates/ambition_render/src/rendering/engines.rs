@@ -9,7 +9,7 @@ use bevy::platform::collections::HashMap;
 
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::config::world_to_bevy;
-use ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight;
+use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, LightBeam};
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, LiveRoomInstance, RoomInstanceRoot, SessionSpawnScope, SpawnSessionScopedExt,
 };
@@ -130,25 +130,16 @@ fn emitter(at: ae::Vec2, room: LiveRoomInstance) -> SfxEmitter {
     SfxEmitter::Spatial { shape: SfxShape::Point(at), falloff: SfxFalloff::new(HEARD.0, HEARD.1), space: sfx_space(Some(room)) }
 }
 
-/// The beam of a headlight: round lights in a row, each one farther ahead of
-/// the lens, lower, wider and weaker. They stand close together, so they show
-/// as one beam and not as a row of lamps. (Ahead, below, radius, intensity.)
-const BEAM: [(f32, f32, f32, f32); 8] = [
-    (4.0, 0.0, 44.0, 0.9),
-    (50.0, 5.0, 72.0, 0.4),
-    (105.0, 12.0, 100.0, 0.33),
-    (170.0, 21.0, 130.0, 0.28),
-    (250.0, 32.0, 160.0, 0.24),
-    (345.0, 45.0, 190.0, 0.2),
-    (455.0, 58.0, 220.0, 0.16),
-    (580.0, 72.0, 250.0, 0.12),
-];
+/// The beam of a headlight: how far it goes, how much lower it is for each
+/// unit of way, and its shape.
+const BEAM_REACH: f32 = 860.0;
+const BEAM_DROP: f32 = 0.1;
+const BEAM: LightBeam = LightBeam { lens: 16.0, spread: 0.3 };
 const HEADLIGHT: [f32; 3] = [1.0, 0.91, 0.68];
 
-/// One light of the beam of a leading engine: its room, its platform and its
-/// place in [`BEAM`].
+/// The beam of a leading engine: its room and its platform.
 #[derive(Component, Clone, Debug, PartialEq, Eq, Hash)]
-pub struct HeadlightBeam(LiveRoomInstance, String, usize);
+pub struct HeadlightBeam(LiveRoomInstance, String);
 
 /// The headlight of each engine at the front of its train. What draws the
 /// night and a dark room reads the lights ([`CastsLight`]); by day they show
@@ -168,10 +159,9 @@ pub fn light_the_line(
             let Some(lens) = engine.headlight_px else { continue };
             let lens = sheet_place(look, platform, platform.pos, lens);
             let way = if faces_right(engine, platform) { 1.0 } else { -1.0 };
-            for (n, (ahead, below, ..)) in BEAM.into_iter().enumerate() {
-                let at = world_to_bevy(&world.0, lens + ae::Vec2::new(ahead * way, below), 0.0);
-                wanted.insert(HeadlightBeam(*room, platform.id.clone(), n), Transform::from_translation(at));
-            }
+            let at = world_to_bevy(&world.0, lens, 0.0);
+            let turn = Quat::from_rotation_z((-BEAM_DROP).atan2(way));
+            wanted.insert(HeadlightBeam(*room, platform.id.clone()), Transform::from_translation(at).with_rotation(turn));
         }
     }
     for (entity, beam, mut transform) in &mut beams {
@@ -184,10 +174,10 @@ pub fn light_the_line(
     }
     let Some(scope) = SessionSpawnScope::for_optional_active_session(session.as_deref()) else { return };
     for (beam, place) in wanted {
-        let (_, _, radius, intensity) = BEAM[beam.2];
         commands.spawn_session_scoped(
             scope.in_room(Some(beam.0)),
-            (Name::new("Headlight beam"), beam, place, Visibility::Inherited, CastsLight { radius, intensity, color: HEADLIGHT }),
+            (Name::new("Headlight beam"), beam, place, Visibility::Inherited, BEAM,
+                CastsLight { radius: BEAM_REACH, intensity: 0.95, color: HEADLIGHT }),
         );
     }
 }

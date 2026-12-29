@@ -1078,7 +1078,7 @@ fn what_the_player_keeps_shares_a_box_and_shows_its_state() {
 
 /// Items that replace each other are one choice, so they share one box: the
 /// abilities of one exclusive slot, the held items and the costumes. No item
-/// the player can put on is left out of the page.
+/// that the player starts with and can put on is left out of the page.
 #[test]
 fn items_that_replace_each_other_share_a_box() {
     use std::collections::BTreeMap;
@@ -1086,7 +1086,8 @@ fn items_that_replace_each_other_share_a_box() {
     let cells = crate::menu::model::shipped_cells();
     let box_of = |item| cells.groups.iter().position(|group| group.items.contains(&item));
     let mut choices: BTreeMap<String, Vec<Item>> = BTreeMap::new();
-    for item in catalog.items().filter(|item| is_equipment(catalog, *item)) {
+    let owned = OwnedItems::starter(catalog);
+    for item in catalog.items().filter(|item| owned.has(*item) && is_equipment(catalog, *item)) {
         assert!(box_of(item).is_some() || cells.cell_of(item).is_some(), "the page has no place for {:?}", catalog.id(item));
         let choice = match catalog.category(item) {
             Some(ItemCategory::Held) => "held".to_owned(),

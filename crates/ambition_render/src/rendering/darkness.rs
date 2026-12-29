@@ -23,7 +23,7 @@ use bevy::sprite_render::{AlphaMode2d, Material2d};
 use ambition_characters::control::DrivingParticipant;
 use ambition_persistence::settings::{DarknessQuality, ResolvedVisualQuality};
 use ambition_platformer2d_core::config::world_to_bevy;
-use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, PlayerLight};
+use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, LightBeam, PlayerLight};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
 use ambition_sim_view::presented_pose::draw_pos;
@@ -31,7 +31,7 @@ use ambition_sim_view::{BodyPoseView, PresentedForView, PresentedPose, ResolvedV
 
 use super::camera::coverage::GameplayOutputs;
 use super::daylight::DAYLIGHT_VEIL_Z;
-use super::lamps::{pack, room_lamps, Lamp, LampsPlugin, LampsUniform};
+use super::lamps::{cast_lamp, pack, room_lamps, Lamp, LampsPlugin, LampsUniform};
 use super::planar_mesh::{install_planar_material, PreparedPlanarMesh};
 use super::view_isolation::lighting_layers;
 
@@ -103,7 +103,7 @@ impl Plugin for DarknessPlugin {
 fn lamp_light(lamp: &Lamp, p: Vec2) -> f32 {
     let r = p.distance(lamp.at) / lamp.radius.max(1.0);
     let t = ((r - MASK_CORE) / (1.0 - MASK_CORE)).clamp(0.0, 1.0);
-    lamp.intensity.clamp(0.0, 1.0) * (1.0 - t * t * (3.0 - 2.0 * t))
+    lamp.intensity.clamp(0.0, 1.0) * (1.0 - t * t * (3.0 - 2.0 * t)) * lamp.beam_part(p)
 }
 
 fn light_map(texels: UVec2, bounds: Rect, ambient: Vec4, lamps: &[Lamp]) -> Vec<u8> {
@@ -215,7 +215,7 @@ impl DarknessAssets<'_> {
             ViewLightMap::Shader(handle) => {
                 if let Some(mut material) = self.materials.as_deref_mut().and_then(|materials| materials.get_mut(handle)) {
                     material.veil = sample.ambient;
-                    material.lamps = pack(&sample.lamps, None, bounds.center(), bounds.size()).0;
+                    material.lamps = pack(&sample.lamps, bounds.center(), bounds.size());
                 }
             }
         }
@@ -273,7 +273,7 @@ pub(crate) fn darken_the_room(
     roots: Query<(), With<PresentedForView>>,
     live: LiveRooms,
     players: LightCarriers,
-    casters: Query<(Entity, &GlobalTransform, &CastsLight, &InheritedVisibility)>,
+    casters: Query<(Entity, &GlobalTransform, &CastsLight, Option<&LightBeam>, &InheritedVisibility)>,
     player_light: Option<Res<PlayerLight>>,
     mut pictures: VeilPictures,
     mut assets: DarknessAssets,
@@ -319,6 +319,7 @@ pub(crate) fn darken_the_room(
         let player_lamp = |at| Lamp {
             at, radius: player_light.radius, intensity: 1.0,
             color: player_light.color.unwrap_or(ambient.truncate().to_array()),
+            beam: Vec4::ZERO,
         };
         let lamps = match quality {
             DarknessQuality::Flat => Vec::new(),
@@ -326,14 +327,11 @@ pub(crate) fn darken_the_room(
                 let subject = views.get(view).ok().and_then(|subject| subject.0);
                 view_player_position(player_positions(), subject, frame.plane_center).into_iter().map(player_lamp).collect()
             }
-            DarknessQuality::LightMap | DarknessQuality::ShadowedLightMap => {
+            DarknessQuality::LightMap => {
                 let mut lamps = room_lamps(spec);
                 lamps.extend(player_positions().map(|(_, at)| player_lamp(at)));
-                lamps.extend(casters.iter().filter(|(entity, _, _, shown)| shown.get() && live.of(*entity) == Some(frame.room))
-                    .map(|(_, at, light, _)| Lamp {
-                        at: at.translation().truncate(), radius: light.radius,
-                        intensity: light.intensity.clamp(0.0, 1.0), color: light.color,
-                    }));
+                lamps.extend(casters.iter().filter(|(entity, .., shown)| shown.get() && live.of(*entity) == Some(frame.room))
+                    .map(|(_, at, light, beam, _)| cast_lamp(at, light, beam, light.color)));
                 lamps
             }
         };
@@ -372,8 +370,8 @@ mod tests {
     #[test]
     fn the_light_map_is_clear_at_each_lamp_and_dark_between() {
         let lamps = [
-            Lamp { at: Vec2::new(-400.0, 0.0), radius: 200.0, intensity: 1.0, color: [1.0, 0.75, 0.4] },
-            Lamp { at: Vec2::new(400.0, 0.0), radius: 200.0, intensity: 0.5, color: [1.0, 0.75, 0.4] },
+            Lamp { at: Vec2::new(-400.0, 0.0), radius: 200.0, intensity: 1.0, color: [1.0, 0.75, 0.4], beam: Vec4::ZERO },
+            Lamp { at: Vec2::new(400.0, 0.0), radius: 200.0, intensity: 0.5, color: [1.0, 0.75, 0.4], beam: Vec4::ZERO },
         ];
         let texels = UVec2::new(160, 90);
         let size = Vec2::new(1600.0, 900.0);

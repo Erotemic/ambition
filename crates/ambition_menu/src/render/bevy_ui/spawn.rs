@@ -380,7 +380,13 @@ fn spawn_control<Action>(
         // like the kaleidoscope backend does (`page.rs`).
         if let Some(detail) = detail.as_ref().filter(|_| parts.detail) {
             let fit = parts.caption_fit(kind, rect, surface, detail, true);
-            spawn_caption(c, detail, look.text, font, fit, caption_node(kind, parts.sided, true));
+            let mut node = caption_node(kind, parts.sided, true);
+            if kind == MenuControlKind::Item && !parts.label {
+                // Under a flat picture there is more room, and the words of
+                // each cell have one size.
+                node.max_height = Val::Percent((1.0 - ICON_SHARE) * 100.0);
+            }
+            spawn_caption(c, detail, look.text, font, fit, node);
         }
         if let Some(thumb) = thumb.filter(|_| parts.thumb) {
             c.spawn((

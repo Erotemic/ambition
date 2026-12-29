@@ -2,6 +2,7 @@
 //! sprites. The item snapshots supply poses. A presentation component on the
 //! holder can select the held item's art.
 
+use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, LightBeam};
 use ambition_platformer2d_shared_tangle::binding::{
     log_unresolved, Namespace, ReportedOnce, Resolver, UnresolvedRef,
 };
@@ -725,12 +726,12 @@ const PLAYED_UNDER_NECK: (f32, f32) = (0.08, 0.28);
 /// between the hand and the draw before it.
 const HELD_ITEM_UNDER_HAND: f32 = 0.5e-4;
 
-/// The lights of the beam of a lit item ([`HeldItemLight`]): each one's place
-/// from the lens and its radius in reaches of the beam, and its intensity. The
-/// circles get wider and weaker with distance, and together they are a beam.
-///
-/// [`HeldItemLight`]: ambition_platformer2d_shared_tangle::held_item_art::HeldItemLight
-const ITEM_BEAM: [(f32, f32, f32); 4] = [(0.05, 0.16, 1.0), (0.24, 0.22, 0.95), (0.48, 0.30, 0.85), (0.76, 0.36, 0.6)];
+/// The beam of a lit item: half the width of the lens in lengths of the item,
+/// and how much each half gets wider for each unit of way.
+const ITEM_BEAM: (f32, f32) = (0.22, 0.42);
+/// How much lower a lit item points for each unit of way, so its beam also
+/// lights the ground ahead.
+const LIT_ITEM_DROP: f32 = 0.12;
 
 /// Marks the sprite shown in the player's hand for the currently held item.
 #[derive(Component)]
@@ -880,7 +881,9 @@ pub(crate) fn sync_held_item_visual(
             posed_grip.map(|(at, length)| (at, length * held.scale)));
 
         // A living holder aims a ranged item or an item with aiming art.
-        let aim = held.aim.filter(|_| held.ranged || entry.as_ref().is_some_and(|entry| entry.aims));
+        // A lit item points ahead of its holder: its beam does too.
+        let ahead = entry.as_ref().and_then(|entry| entry.light).map(|_| Vec2::new(held.facing, LIT_ITEM_DROP));
+        let aim = held.aim.filter(|_| held.ranged || entry.as_ref().is_some_and(|entry| entry.aims)).or(ahead);
         let (rotation, flip_x, flip_y) = if let (true, Some((grip, length))) = (held.played, posed_grip) {
             // It hangs on its strap before the body, under the near hand, and
             // its neck goes to the far hand when that is up at it.
@@ -1034,23 +1037,18 @@ pub(crate) fn sync_held_item_visual(
             ),
         ).id();
         if let Some((light, length)) = lamp {
-            for (ahead, radius, intensity) in ITEM_BEAM {
-                let at = (light.lens - 0.5) * length + ahead * light.reach;
-                commands.spawn_session_scoped(
-                    session_scope.in_room(Some(room)),
-                    (
-                        ChildOf(item),
-                        Name::new("Held item light"),
-                        Transform::from_xyz(at, 0.0, 0.0),
-                        Visibility::Inherited,
-                        ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight {
-                            radius: radius * light.reach,
-                            intensity,
-                            color: light.color,
-                        },
-                    ),
-                );
-            }
+            let (lens, spread) = ITEM_BEAM;
+            commands.spawn_session_scoped(
+                session_scope.in_room(Some(room)),
+                (
+                    ChildOf(item),
+                    Name::new("Held item light"),
+                    Transform::from_xyz((light.lens - 0.5) * length, 0.0, 0.0),
+                    Visibility::Inherited,
+                    CastsLight { radius: light.reach, intensity: 1.0, color: light.color },
+                    LightBeam { lens: lens * length, spread },
+                ),
+            );
         }
     }
 }

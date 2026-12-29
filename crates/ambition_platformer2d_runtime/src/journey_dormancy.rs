@@ -428,11 +428,16 @@ fn dormant_step(
             if leg.at().distance(leg.from) >= lead || leg.done() { return None; }
         } else if !leg.done() {
             let distance = leg.from.distance(leg.to);
-            // Two seconds at a run puts the whole group outside the view.
-            // Keep the extra time only for rooms farther back on the road.
-            let limit = if c.final_hop { 0.5 } else { 2.0 };
-            let seconds = (distance / (1.35 * c.speed).max(SLOWEST_WALK)).min(limit);
-            let ticks = (seconds / seconds_per_tick).ceil() as u64 + if c.final_hop { 8 * c.delay as u64 } else { 0 };
+            // The companion is first through the door. Give the next
+            // traveler one slot to follow, then one slot per body.
+            const DOOR_TICKS: u64 = 8;
+            let seconds = (distance / (1.35 * c.speed).max(SLOWEST_WALK)).min(2.0);
+            let ticks = (seconds / seconds_per_tick).ceil() as u64;
+            let ticks = if c.final_hop {
+                ticks.min(DOOR_TICKS) + DOOR_TICKS * c.delay as u64
+            } else {
+                ticks
+            };
             if ticks < leg.ticks || (c.final_hop && ticks > leg.ticks) {
                 let mut faster = leg.clone();
                 faster.walked = (leg.walked as f64 * ticks as f64 / leg.ticks as f64) as u64;

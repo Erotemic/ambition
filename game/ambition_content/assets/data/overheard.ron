@@ -102,6 +102,12 @@
             ],
         ),
         (
+            id: "mine_shelf", walks_on: true, far: true, earshot: 400.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (4080.0, 4460.0), jump: true, boss: Some(("intro_salt_run_great_slug", true)))),
+            speakers: ["npc_hobford_jean_claude"],
+            lines: [("npc_hobford_jean_claude", "I bet I could bounce right up to the shelf.")],
+        ),
+        (
             id: "mine_seam", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
             road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (5220.0, 5990.0))),
             speakers: ["npc_hobford_cricket"],
@@ -254,7 +260,7 @@
             // Temper for a laser sword. In the evening Temper is at the inn's
             // door (smith_day) and Sir Cumference at the party's table, so he
             // calls across the common room; the earshot spans it.
-            id: "hobford_a_sword_that_hums",
+            id: "hobford_a_sword_that_hums", far: true,
             speakers: ["npc_fantasy_knight", "dwarf_smith"],
             earshot: 420.0,
             lines: [

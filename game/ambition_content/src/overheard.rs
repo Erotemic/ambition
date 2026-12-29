@@ -85,6 +85,9 @@ struct Road {
     wait_s: f32,
     #[serde(default)]
     hurt: bool,
+    /// The first speaker jumps once at the start of the line.
+    #[serde(default)]
+    jump: bool,
 }
 
 /// One authored exchange.
@@ -257,6 +260,12 @@ impl Plugin for OverheardPlugin {
             app, "content.room_talks", talks::retract,
         );
         let sim = app.sim_schedule();
+        app.add_systems(
+            sim,
+            talks::jump_on_cue
+                .in_set(ambition_platformer2d_shared_tangle::schedule::ActorDecisionSet::Decide)
+                .after(ambition_platformer2d_actor::body::tick_actor_brains),
+        );
         app.add_systems(
             sim,
             talks::conduct_room_talks

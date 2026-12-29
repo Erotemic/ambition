@@ -295,6 +295,26 @@ impl Told {
     }
 }
 
+/// Give the speaker the same jump input as a controller. Do not spend an air jump.
+pub(super) fn jump_on_cue(
+    tick: Res<SimTick>,
+    scenes: Res<OverheardScenes>,
+    talks: Res<RoomTalks>,
+    replay: Option<Res<RoomReplay>>,
+    mut bodies: Query<(&SimId, &ae::BodyGroundState, &mut ambition_platformer2d::characters::control::ActorControl), Without<DrivingParticipant>>,
+) {
+    for (room, talk) in talks.playing() {
+        if talk.line != 0 || talk.began != tick.0 || !scenes.0[talk.scene].road.as_ref().is_some_and(|r| r.jump)
+            || replay.as_ref().is_some_and(|r| !r.allows(Some(room))) { continue; }
+        if let Some((_, ground, mut control)) = bodies.iter_mut().find(|(id, ..)| Some(*id) == talk.cast.first()) {
+            if ground.on_ground {
+                control.0.set_jump_pressed(true);
+                control.0.set_jump_held(true);
+            }
+        }
+    }
+}
+
 /// Play the talk of each live room, line by line, and say whom each body of it
 /// attends to.
 ///
@@ -403,6 +423,10 @@ pub(super) fn conduct_room_talks(
                     { return None; }
                 }
                 let cast = cast_of(scene, &people)?;
+                if let Some(road) = scene.road.as_ref().filter(|road| road.jump) {
+                    let first = people.get(*cast.first()?)?;
+                    if !(road.span.0..=road.span.1).contains(&first.pos.x) { return None; }
+                }
                 (!scene.walks_on || !cast.iter().any(|at| fighting.contains(people[*at].body))).then_some(cast)
             }).collect();
         let find = |id: &SimId| people.iter().position(|person| person.id == *id);

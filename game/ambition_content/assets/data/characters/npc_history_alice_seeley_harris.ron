@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_alice_seeley_harris"),
             tags: ["townsfolk", "history", "congo_free_state", "peaceful"],
             barks: (
                 idle: ["Hold still.", "*click*", "People argue with letters. Not with photographs."],

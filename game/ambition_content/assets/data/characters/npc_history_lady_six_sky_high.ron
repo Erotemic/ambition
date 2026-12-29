@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_lady_six_sky_high"),
             tags: ["townsfolk", "history", "maya_city", "peaceful"],
             barks: (
                 idle: ["Lady Six Sky. Of Naranjo. And of everywhere near it.", "A taller headdress means more authority. That is simply astronomy.", "*she straightens a posture that was already perfectly straight*"],

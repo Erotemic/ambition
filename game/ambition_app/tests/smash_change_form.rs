@@ -164,4 +164,18 @@ fn mallory_turns_on_her_first_hit_and_not_on_her_first_swing() {
     };
     assert_eq!(jab(&mut app, 260.0), MALLORY, "a swing at nobody turned her");
     assert_eq!(jab(&mut app, 34.0), "npc_mallory_malice", "the first hit she landed did not turn her");
+    let panel = |app: &App| {
+        app.world()
+            .resource::<ambition_platformer2d::presentation::HudReadouts>()
+            .get(&ambition_platformer2d::presentation::HudSlotId::from(ambition_demo_smash::FIGHTER_HUD_SLOTS[0]))
+            .and_then(|readout| match &readout.figure {
+                Some(ambition_platformer2d::presentation::HudFigure::Standing(standing)) => standing.portrait.clone(),
+                _ => None,
+            })
+    };
+    assert!(
+        panel(&app).is_some_and(|image| image.contains("mallory_malice")),
+        "her panel does not show the form she is in: {:?}",
+        panel(&app)
+    );
 }

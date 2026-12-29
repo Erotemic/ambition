@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_pounamu_carver"),
             tags: ["townsfolk", "history", "aotearoa", "peaceful"],
             barks: (
                 idle: ["Grind, wet, grind, wet.", "*she holds the green blade up to the light*", "One more week."],

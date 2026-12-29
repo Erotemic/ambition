@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_mansa_moolah"),
             tags: ["townsfolk", "history", "peaceful"],
             barks: (
                 on_hit: ["Ow! Here, take some gold. Please. Take it.", "You hit me? I will build you a mosque anyway."],

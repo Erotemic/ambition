@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_king_sejong"),
             tags: ["townsfolk", "history", "joseon", "peaceful"],
             barks: (
                 idle: ["A king's work is to let his people speak.", "*he turns a page, and nods*", "Twenty-eight letters. Learn them by lunch."],

@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_kandake_can_do"),
             tags: ["townsfolk", "history", "aksum_kush", "peaceful"],
             barks: (
                 idle: ["Can it be done? Yes. Next question.", "Kush had more pyramids than Egypt. Count them. I did.", "*she tests the bow string, and nods*"],

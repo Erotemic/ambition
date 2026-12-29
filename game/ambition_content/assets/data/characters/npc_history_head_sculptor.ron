@@ -15,6 +15,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_head_sculptor"),
             tags: ["townsfolk", "history", "olmec_heartland", "peaceful"],
             barks: (
                 idle: ["Peck, peck, peck. Stone on harder stone. The face is in there somewhere.", "We brought this basalt down from the Tuxtla mountains with no wheels and no oxen. Rafts, rollers, ropes and a great many cousins.", "*she blows the dust off a cheek and looks at it for a long time*"],

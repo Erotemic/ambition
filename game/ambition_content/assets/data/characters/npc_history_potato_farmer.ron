@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_potato_farmer"),
             tags: ["townsfolk", "history", "andean_highlands", "peaceful"],
             barks: (
                 idle: ["This one is for boiling. This one is for chuno. This one is for showing off.", "*she turns a potato in her hand, checks its eyes, and nods*", "Cold nights, hard sun. Good for chuno."],

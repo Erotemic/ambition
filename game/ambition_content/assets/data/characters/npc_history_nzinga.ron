@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_nzinga"),
             tags: ["townsfolk", "history", "ndongo", "peaceful"],
             barks: (
                 idle: ["Stand up straight.", "*she tests the bowstring*", "Nobody gives me a mat."],

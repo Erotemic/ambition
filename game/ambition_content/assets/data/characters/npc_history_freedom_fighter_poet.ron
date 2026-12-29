@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_freedom_fighter_poet"),
             tags: ["townsfolk", "history", "bengal", "peaceful"],
             barks: (
                 idle: ["Listen: the radio.", "*he writes a line, then hides the notebook*", "Joy Bangla."],

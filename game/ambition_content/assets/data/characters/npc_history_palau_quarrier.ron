@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_palau_quarrier"),
             tags: ["townsfolk", "history", "yap", "peaceful"],
             barks: (
                 idle: ["*cough* Limestone dust.", "*he brushes off his arms*", "Half a year in Palau, carving."],

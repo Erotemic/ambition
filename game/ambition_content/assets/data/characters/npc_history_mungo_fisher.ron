@@ -14,6 +14,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_mungo_fisher"),
             tags: ["townsfolk", "history", "lake_mungo", "peaceful"],
             barks: (
                 idle: ["The lake is full this year.", "*she shakes out a net bag of mussels*", "Mind the fire. Mind the yabbies."],

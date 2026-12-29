@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_cacica_of_boriken"),
             tags: ["townsfolk", "history", "taino_islands", "peaceful"],
             barks: (
                 idle: ["Welcome to the batey. Mind the ball; the game is serious here.", "Cassava bread keeps for months. Bake it on the buren, keep it dry, and nobody goes hungry when the storms come.", "*she counts the canoes on the beach, and knows each family by its canoe*"],

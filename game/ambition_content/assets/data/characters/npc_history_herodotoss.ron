@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_herodotoss"),
             tags: ["townsfolk", "history", "classical", "peaceful"],
             barks: (
                 on_hit: ["I shall write that down. Unflatteringly."],

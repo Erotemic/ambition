@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_muslin_weaver"),
             tags: ["townsfolk", "history", "bengal", "peaceful"],
             barks: (
                 idle: ["Woven air.", "*the shuttle flies*", "Hold it to the light. You will see your hand through it."],

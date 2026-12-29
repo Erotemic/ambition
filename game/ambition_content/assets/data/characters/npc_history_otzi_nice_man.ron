@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_otzi_nice_man"),
             tags: ["townsfolk", "history", "first_farmers", "peaceful"],
             barks: (
                 idle: ["Lovely day! Bit chilly.", "Copper axe! Very modern. Very shiny.", "*he checks his grass cape for holes*"],

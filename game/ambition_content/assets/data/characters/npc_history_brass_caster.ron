@@ -14,6 +14,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_brass_caster"),
             tags: ["townsfolk", "history", "benin_city", "peaceful"],
             barks: (
                 idle: ["Wax, clay, fire, brass. In that order. Never any other order.", "This one is a horn player. Listen closely and you can almost hear him.", "*he squints into the furnace, and judges the heat by its colour*"],

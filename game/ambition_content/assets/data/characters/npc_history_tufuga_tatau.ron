@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_tufuga_tatau"),
             tags: ["townsfolk", "history", "tonga_samoa", "peaceful"],
             barks: (
                 idle: ["Sit. It will hurt.", "*tap, tap, tap*", "Do not cry out. Your family is watching."],

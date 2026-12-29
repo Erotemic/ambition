@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_catherine_flon"),
             tags: ["townsfolk", "history", "haitian_revolution", "peaceful"],
             barks: (
                 idle: ["Blue, then red. Small stitches. It has to hold in a war.", "*she checks the seam once more, though it is perfect*", "Liberty or death."],

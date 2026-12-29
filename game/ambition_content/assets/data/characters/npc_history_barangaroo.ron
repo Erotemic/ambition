@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_barangaroo"),
             tags: ["townsfolk", "history", "sydney_cove", "peaceful"],
             barks: (
                 idle: ["Stay out of my way. I am fishing.", "*she re-ties a shell hook to a bark line*", "The fish are biting."],

@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_money_printer"),
             tags: ["townsfolk", "history", "song", "peaceful"],
             barks: (
                 idle: ["Fresh money! Do not lick it, the ink is wet.", "*he presses the plate, peels the sheet, admires it*", "Copper is heavy. Paper is the future."],

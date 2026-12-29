@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_george_washington_williams"),
             tags: ["townsfolk", "history", "congo_free_state", "peaceful"],
             barks: (
                 idle: ["Write it down.", "*he writes, fast*", "The king promised schools. I found none."],

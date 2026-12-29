@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_pandanus_weaver"),
             tags: ["townsfolk", "history", "marshalls", "peaceful"],
             barks: (
                 idle: ["Iakwe.", "*strip, soften, plait*", "A mat for a sail, a mat for a wedding."],

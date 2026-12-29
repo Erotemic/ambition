@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_begum_rokeya"),
             tags: ["townsfolk", "history", "bengal", "peaceful"],
             barks: (
                 idle: ["Educate the girls. Then see.", "*she adjusts the end of her sari*", "In my story, the men stay indoors."],

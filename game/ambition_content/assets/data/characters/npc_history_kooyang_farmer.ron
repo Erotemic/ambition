@@ -11,6 +11,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_kooyang_farmer"),
             tags: ["townsfolk", "history", "budj_bim", "peaceful"],
             barks: (
                 idle: ["The water is rising.", "*he settles the trap in the gap of the weir*", "Step on the stones, not in the channels."],

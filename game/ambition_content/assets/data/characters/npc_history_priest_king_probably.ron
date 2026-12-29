@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_priest_king_probably"),
             tags: ["townsfolk", "history", "south_asia", "peaceful"],
             barks: (
                 idle: ["I am a priest. Or a king. Or both. Probably.", "*he squints, as if to read the signs over the gate*", "Lovely drains, though. Have you seen our drains?"],

@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_enheduanna"),
             tags: ["townsfolk", "history", "uruk", "peaceful"],
             barks: (
                 idle: ["Sign your work. Every time.", "A hymn to the moon, a hymn to the temple, a hymn to the other temple. It is a busy job.", "*she corrects a wedge on the tablet with her thumb*"],

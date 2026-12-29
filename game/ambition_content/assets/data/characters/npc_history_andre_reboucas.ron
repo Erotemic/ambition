@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_andre_reboucas"),
             tags: ["townsfolk", "history", "rio", "peaceful"],
             barks: (
                 idle: ["Measure twice, build once.", "*he unrolls a plan of the docks*", "The law is signed. Now the land."],

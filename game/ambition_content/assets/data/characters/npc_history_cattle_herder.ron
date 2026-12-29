@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_cattle_herder"),
             tags: ["townsfolk", "history", "green_sahara", "peaceful"],
             barks: (
                 idle: ["That one is Spotted Moon. That one is Spotted Moon Also. We ran out of names.", "Grass to the horizon, lakes in the hollows. Remember this.", "*he counts the herd, and frowns, and counts again*"],

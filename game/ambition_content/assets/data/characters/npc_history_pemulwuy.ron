@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_pemulwuy"),
             tags: ["townsfolk", "history", "sydney_cove", "peaceful"],
             barks: (
                 idle: ["I see you.", "*he watches the tree line*", "Remember whose land you walk on."],

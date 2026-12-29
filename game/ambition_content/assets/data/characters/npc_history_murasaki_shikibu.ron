@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_murasaki_shikibu"),
             tags: ["townsfolk", "history", "heian", "peaceful"],
             barks: (
                 idle: ["*she writes a line, and crosses it out*", "Shining Genji is a character. Do not fall in love with him.", "I see more than I say."],

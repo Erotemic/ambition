@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_dragao_do_mar"),
             tags: ["townsfolk", "history", "rio", "peaceful"],
             barks: (
                 idle: ["The sea is free. So is everyone on it.", "*he coils the rope*", "No jangada in Fortaleza will carry them. Not one."],

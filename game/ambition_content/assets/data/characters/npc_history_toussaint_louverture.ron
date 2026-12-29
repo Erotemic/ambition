@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_toussaint_louverture"),
             tags: ["townsfolk", "history", "haitian_revolution", "peaceful"],
             barks: (
                 idle: ["*he dictates a letter, then another, then another*", "*he reads, one finger on the line, and looks up when you come near*", "The mountains are on our side. They always were."],

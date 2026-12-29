@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_iyoba_idia"),
             tags: ["townsfolk", "history", "benin_city", "peaceful"],
             barks: (
                 idle: ["The court of Benin keeps its history in brass and in memory. Remember that when the strangers come.", "*she lifts the eben, and the court falls quiet*", "Coral beads are for the Oba and those he honours. These are mine."],

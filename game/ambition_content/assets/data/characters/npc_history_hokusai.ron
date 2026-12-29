@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_hokusai"),
             tags: ["townsfolk", "history", "edo", "peaceful"],
             barks: (
                 idle: ["From the age of six I had a mania for drawing.", "*he draws without looking up*", "Not yet. Not good enough yet."],

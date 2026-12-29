@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_dentist_of_mehrgarh"),
             tags: ["townsfolk", "history", "south_asia", "peaceful"],
             barks: (
                 idle: ["Open wide!", "This will not hurt a bit. Well. A bit.", "*bzzzzzt* goes the bow-drill"],

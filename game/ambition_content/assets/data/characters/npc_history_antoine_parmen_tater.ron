@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_antoine_parmen_tater"),
             tags: ["townsfolk", "history", "andean_highlands", "peaceful"],
             barks: (
                 on_hit: ["Ow! Is that how you treat a man of science?", "Mon dieu! Mind the flowers!"],

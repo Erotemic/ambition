@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_not_a_druid"),
             tags: ["townsfolk", "history", "megalith", "peaceful"],
             barks: (
                 idle: ["I built Stonehenge. Mostly. In spirit.", "Mistletoe. Golden sickle. Very druid. Totally a druid.", "Do not look at the dates. Look at my beard."],

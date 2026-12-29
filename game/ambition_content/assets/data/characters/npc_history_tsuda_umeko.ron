@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_tsuda_umeko"),
             tags: ["townsfolk", "history", "meiji", "peaceful"],
             barks: (
                 idle: ["Women can learn anything. Teach them.", "*she corrects an English essay*", "Again, please. More clearly."],

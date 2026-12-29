@@ -12,41 +12,42 @@ The story is in the story repository: `characters/tad-small.md`, and
   loop: the front door, the laboratory, the hangar, the scrap chute. The high
   road and the low road both go from the laboratory to the hangar.
 - **Tad Large** (`npc_tad_large`), 7.6 m without the horns. It stands in its
-  cradle on the row `dormant` (`rest_row`).
+  cradle. Only the resident placement has the `dormant` pose. A rest
+  row on the character also overrides the attacks of the live boss.
 
-### One Button
+### Through the Roof
 
-In the laboratory, Roo and Zorlack find each other at work on the same
-machine. Scout can pull the fuse with Roo on the floor, put the pin back
-with Zorlack on the upper walk, do both, or go straight to the hangar.
-The first visit to the hangar after the meeting starts the demonstration.
+Meet Zorlack at the crag and select “Count me in.” Scout can climb the
+moustache and goggles to enter the roof vent. Blue Scarf takes the front
+door. Zorlack goes to the foot release. A visit without the mission
+leaves the laboratory and hangar open for inspection.
 
-Tad starts the robot and tries the stomp and the fire in order. The pin
-stops the stomp. The fuse cuts the fire. The next press turns the robot
-off. The demonstration causes no damage.
-The doctor remembers the faults when Scout talks to him on the gantry.
+Stay on the upper walk and jump to the switch on the short bridge above
+the coils. If Scout gets too close to the watch on the floor, Blue Scarf
+stops the bell. Defeat the watch. Use the bench, horns and shelves to
+get back to the bridge.
 
-The map change is `ec5b3cb`. The quest and scenes are in `3671218bbd`.
-The app test `tad_small::each_route_disables_its_own_move` checks the two
-exits and the moves of the robot. The quest stays open after the demonstration.
+Cut the circuit to find Roo at the lower console. Pin the foot release
+with Zorlack to stop the stomp. Pull the fuse with Roo to stop the fire.
+Either action opens both ways east. Scout can do both before entry.
 
 ### The fight
 
-Talk to Tad on the east gantry and select “Go on. Press it again.”
-The lift on the right goes to the gantry. Tad Large punches, stamps and
-fires in order. A disabled move leaves time to attack. At 60% health,
-the robot takes flight inside the hangar. It dives and comes within
-reach again. At low health it moves faster.
+Tad starts the robot when the team enters the hangar. Both side exits
+and the scrap chute stay shut during the fight. The boss defeat record
+opens all three exits. Use the steps or the lift on the right to get to the gantry.
+
+Tad Large punches, stamps and fires in order. A disabled move leaves
+time to attack. At 60% health, the robot takes flight inside the hangar.
+It dives and comes within reach again. At low health it moves faster.
 
 Tad docks the remote on the console for automatic flight. Hit the remote
-or defeat the robot directly. Both routes use the boss defeat record.
-Tad survives. His last scene completes the quest.
+or defeat the robot directly. Tad survives. His last scene completes
+the quest.
 
-The map change is `7fa5872`. The attack rule is in `061a1d9f5f` and
-the fight is in `b62b4a6d3f`. The app test
-`tad_small::the_docked_remote_brings_down_the_flying_robot` checks the
-attack cycle with the pin in place, takeoff, the remote and quest completion.
-Scout has extra health for this check.
+Maps `8c37ee0` and `ae5bae4`, quest `4f57df29e6`. The `tad_small` app tests cover the roof
+route, alarm, sabotage, launch, shutters, takeoff and remote. Scout has
+extra health for the boss check.
 
 ## Tad Large is the robot mode of the Mockingbird
 
@@ -81,6 +82,5 @@ the chest), `takeoff`, `fly`, `dash`, `hit`, `stunned`, `death`.
 
 ## Next
 
-Add the crews and the Shadow Clan mission to the break-in. Keep the
-letters on hold. The meeting does not grant Scout a rank in the clan.
+Keep the letters on hold. The meeting does not grant Scout a rank in the clan.
 The roof hatch is available for a later outdoor chase.

@@ -227,7 +227,26 @@ fn dormant_steps(
                 Some(change)
             } else { match whereabouts_of(&occurrences, specs.rooms(), id) {
                 Whereabouts::At { room, .. } if pinned == Some(room.as_str()) => None,
-                Whereabouts::At { room, at } => dormant_step(&specs, &routing, record, &room, at, seconds_per_tick, samples),
+                Whereabouts::At { room, at } => {
+                    let party = record.commitment.as_deref()
+                        .and_then(|name| ambition_npc_lives::expedition::party_at_door(world, name, id));
+                    let leader = ambition_platformer2d_actor::body::follow::followed(&record.place);
+                    let company = (party.is_some() || leader.is_some()).then(|| {
+                        live_bodies.iter().filter_map(|(body, who)| {
+                            if Some(who.as_str()) != leader && !party.is_some_and(|p| p.0.contains(who.as_str())) { return None; }
+                            let there = specs.definition_in(specs.live().of(body)?)?;
+                            let rooms = specs.rooms();
+                            let distance = |from: &str| rooms.route(rooms.room_index_by_id(from)?,
+                                rooms.room_index_by_id(&record.room)?).map(|path| path.len());
+                            let speed = world.get::<ae::movement::MotionModel>(body)?.unboosted_top_speed();
+                            Some((distance(there.id())?, who, speed, there.id() == record.room, distance(&room)?))
+                        }).min_by_key(|(n, who, ..)| (*n, *who))
+                    }).flatten().map(|(n, _, speed, last, remaining)| {
+                        let (slot, delay) = party.map_or((0, 0), |(_, slot, delay)| (slot, delay));
+                        Escort { behind: n < remaining, speed, final_hop: last && remaining == 1, slot, delay }
+                    });
+                    dormant_step(&specs, &routing, record, &room, at, seconds_per_tick, samples, company)
+                },
                 // Carried: it goes where it is carried, and walks on after.
                 Whereabouts::Held => None,
                 Whereabouts::Gone => Some(Step::End("the occurrence is gone")),
@@ -272,7 +291,9 @@ fn begin_leg(
             .ok_or("no route of rooms leads there")?;
         (zone_point(spec, &hop, at).ok_or("the route's zone is not in the room")?, Some(hop))
     };
-    let seconds = travel_seconds(spec, at, to, record.speed.max(SLOWEST_WALK));
+    // A completed leg in another room records a door crossing.
+    let pause = if record.dormant.as_ref().is_some_and(|leg| leg.room != room) { DORMANT_PAUSE_S } else { 0.0 };
+    let seconds = travel_seconds(spec, at, to, record.speed.max(SLOWEST_WALK)) + pause;
     let ticks = (seconds / seconds_per_tick.max(1e-6)).ceil() as u64;
     Ok(DormantLeg { room: room.to_owned(), hop, from: at, to, ticks, walked: 0, waiting: None })
 }
@@ -296,9 +317,9 @@ fn travel_seconds(room: &ambition_platformer2d_world::rooms::RoomSpec, from: ae:
                 && tile.aabb.min.y < floor_y - 2.0 && tile.aabb.max.y > floor_y - 48.0
         })
     {
-        return walk.x / speed + DORMANT_PAUSE_S;
+        return walk.x / speed;
     }
-    (walk.x + walk.y) * DORMANT_SLACK / speed + DORMANT_PAUSE_S
+    (walk.x + walk.y) * DORMANT_SLACK / speed
 }
 
 /// A straight line between landings can pass through a hill. Never
@@ -338,6 +359,14 @@ fn states_positions(tick: Option<&ambition_time::SimTick>) -> bool {
 }
 
 /// The step of one dormant traveler that is in `room`, at `at`.
+struct Escort {
+    behind: bool,
+    speed: f32,
+    final_hop: bool,
+    slot: usize,
+    delay: usize,
+}
+
 fn dormant_step(
     specs: &ambition_platformer2d_world::rooms::LiveRoomSpecs,
     routing: &ambition_platformer2d_world::rooms::JourneyRouting,
@@ -347,6 +376,7 @@ fn dormant_step(
     seconds_per_tick: f32,
     // Whether this tick states where the walkers are ([`states_positions`]).
     samples: bool,
+    company: Option<Escort>,
 ) -> Option<Step> {
     let rooms = specs.rooms();
     let here = rooms.definition_by_id(room)?;
@@ -368,6 +398,23 @@ fn dormant_step(
             });
         }
     };
+    if let Some(c) = company {
+        if !c.behind {
+            let lead = 80.0 + 45.0 * c.slot as f32;
+            if leg.at().distance(leg.from) >= lead || leg.done() { return None; }
+        } else if !leg.done() {
+            let distance = leg.from.distance(leg.to);
+            let limit = if c.final_hop && distance <= 400.0 { 0.5 } else { 2.0 };
+            let seconds = (distance / (1.35 * c.speed).max(SLOWEST_WALK)).min(limit);
+            let ticks = (seconds / seconds_per_tick).ceil() as u64 + if c.final_hop { 8 * c.delay as u64 } else { 0 };
+            if ticks < leg.ticks {
+                let mut faster = leg.clone();
+                faster.walked = (leg.walked as f64 * ticks as f64 / leg.ticks as f64) as u64;
+                faster.ticks = ticks;
+                return Some(Step::Begin(faster));
+            }
+        }
+    }
     if !leg.done() {
         // Catch up only for an expected arrival in a live destination.
         // Keep the saved leg and its progress when a listener comes or goes.
@@ -448,9 +495,6 @@ fn apply(world: &mut World, sim_id: &SimId, step: Step) {
         }
         Step::Cross { room, at } => {
             place(world, sim_id, &room, at);
-            if let Some(record) = world.resource_mut::<Journeys>().records.get_mut(&id) {
-                record.dormant = None;
-            }
         }
         Step::Enter { into, room, at } => match build_traveler(world, sim_id, into, at) {
             // The body stands there: its row says so, and it walks on live

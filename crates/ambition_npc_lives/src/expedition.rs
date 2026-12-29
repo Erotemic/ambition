@@ -205,6 +205,16 @@ fn set_company(world: &mut World, live: &BTreeMap<SimId, Entity>, trip: &Commitm
     }
 }
 
+/// Companions and distance from the front of this party at a door.
+pub fn party_at_door<'a>(world: &'a World, name: &str, id: &SimId) -> Option<(&'a BTreeSet<String>, usize, usize)> {
+    let trip = world.get_resource::<LifeLedger>()?.expeditions.0.get(name)?;
+    if !trip.active() || trip.companions.is_empty() { return None; }
+    let member = trip.party.iter().find(|m| m.occurrence == id.as_str())?;
+    let formation = &world.get_resource::<LifeBook>()?.expeditions.get(name)?.formation;
+    let slot = formation.iter().position(|m| *m == member.resident).unwrap_or(0);
+    Some((&trip.companions, slot, formation.len().saturating_sub(slot + 1)))
+}
+
 pub fn travelers(world: &World) -> BTreeSet<SimId> {
     world.get_resource::<LifeLedger>().into_iter()
         .flat_map(|ledger| ledger.expeditions.0.values())

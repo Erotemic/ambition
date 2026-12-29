@@ -46,6 +46,7 @@
     "menu.map.travel": "Fast travel",
     "menu.map.legend.door": "Door",
     "menu.map.legend.resident": "Resident",
+    "menu.map.legend.companion": "Companion",
     "menu.map.legend.shrine": "Shrine",
     "menu.map.legend.survey": "Survey",
     "menu.map.legend.unvisited": "Unvisited",

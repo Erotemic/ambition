@@ -49,6 +49,7 @@ pub enum DevToggleId {
     MicroGrid,
     CameraFrame,
     Navigation,
+    Journeys,
     ObservedGeometry,
     // Which observer the layer draws: every one, or one (a cycle over the
     // installed observers, GOBS-1).
@@ -95,7 +96,7 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 38] = [
+    pub const ALL: [Self; 39] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
@@ -123,6 +124,7 @@ impl DevToggleId {
         Self::MicroGrid,
         Self::CameraFrame,
         Self::Navigation,
+        Self::Journeys,
         Self::ObservedGeometry,
         Self::ObservedGeometryProvider,
         Self::ObservedGeometrySubject,
@@ -182,6 +184,7 @@ impl DevToggleId {
             Self::MicroGrid => "Micro Grid",
             Self::CameraFrame => "Camera Frame",
             Self::Navigation => "Navigation Graph",
+            Self::Journeys => "Journeys",
             Self::ObservedGeometry => "Observed Geometry",
             Self::ObservedGeometryProvider => "Geometry Observer",
             Self::ObservedGeometrySubject => "Geometry Subject",
@@ -224,6 +227,7 @@ impl DevToggleId {
             Self::FillDebugBoxes => "Fill gizmo AABBs with a translucent tint.",
             Self::MicroGrid => "Draw an 8px subdivision grid over the tile grid.",
             Self::CameraFrame => "Draw the requested/actual camera frame rectangles.",
+            Self::Journeys => "Show travelers, the routes they take and their progress.",
             Self::Navigation => "Draw where each navigating body can stand, and its hops and drops.",
             Self::ObservedGeometry => {
                 "Draw what each geometry observer reports: the walls a body meets, what they replaced, combat volumes."

@@ -33,6 +33,7 @@ pub struct MapDoor {
 /// What a pin on the map marks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MapPinKind {
+    Companion,
     /// Someone to talk to.
     Resident,
     /// A shrine.

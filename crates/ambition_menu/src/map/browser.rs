@@ -581,7 +581,7 @@ impl MapBrowser {
                     // A survey can mark a destination before the first visit.
                     // Keep it in view even when the other markers would crowd the map.
                     pins.extend(room.pins.iter().filter_map(|pin| {
-                        if pin.kind != MapPinKind::Survey && !show_details {
+                        if !matches!(pin.kind, MapPinKind::Survey | MapPinKind::Companion) && !show_details {
                             return None;
                         }
                         let at = room.world_min + pin.at;

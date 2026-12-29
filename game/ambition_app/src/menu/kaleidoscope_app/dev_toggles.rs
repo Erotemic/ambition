@@ -130,6 +130,7 @@ pub(crate) fn dev_snapshot(ctx: DevToggleRead<'_>) -> DevSnapshot {
     values.push(DevSnapshot::toggle(D::MicroGrid, dev.show_micro_grid));
     values.push(DevSnapshot::toggle(D::CameraFrame, dev.show_camera_frame));
     values.push(DevSnapshot::toggle(D::Navigation, dev.show_navigation));
+    values.push(DevSnapshot::toggle(D::Journeys, dev.show_journeys));
     values.push(DevSnapshot::toggle(D::ObservedGeometry, dev.show_observed_geometry));
     values.push(DevSnapshot::cycle(D::ObservedGeometryProvider, dev.observed_geometry_label()));
     values.push(DevSnapshot::cycle(D::ObservedGeometrySubject, dev.observed_subject_label().to_owned()));
@@ -239,6 +240,7 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
         D::FillDebugBoxes => { dev.mark_debug_view_custom(); dev.fill_debug_boxes = !dev.fill_debug_boxes; },
         D::MicroGrid => { dev.mark_debug_view_custom(); dev.show_micro_grid = !dev.show_micro_grid; },
         D::CameraFrame => { dev.mark_debug_view_custom(); dev.show_camera_frame = !dev.show_camera_frame; },
+        D::Journeys => { dev.mark_debug_view_custom(); dev.show_journeys = !dev.show_journeys; },
         D::Navigation => { dev.mark_debug_view_custom(); dev.show_navigation = !dev.show_navigation; },
         D::ObservedGeometry => { dev.mark_debug_view_custom(); dev.show_observed_geometry = !dev.show_observed_geometry; },
         D::ObservedGeometryProvider => dev.cycle_observed_geometry_provider(dir),

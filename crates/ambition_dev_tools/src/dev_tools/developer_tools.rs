@@ -156,6 +156,7 @@ pub struct DeveloperTools {
     /// Draw the surface graph each navigating body is advised from: where it
     /// can stand, and its hops and drops.
     pub show_navigation: bool,
+    pub show_journeys: bool,
     /// Draw every installed geometry observer's answer for the shown room
     /// (`ambition_geometry_observation`): the walls as composed and as the
     /// player meets them, the authored blocks they replace, and the combat
@@ -274,6 +275,7 @@ impl Default for DeveloperTools {
             show_micro_grid: false,
             show_camera_frame: false,
             show_navigation: false,
+            show_journeys: false,
             show_observed_geometry: false,
             observed_geometry_only: None,
             observed_geometry_subject: GeometrySubjectSelection::View,
@@ -466,6 +468,7 @@ impl DeveloperTools {
                 self.set_observed_geometry_preset(true, &["navigation."]);
                 self.observed_geometry_subject = GeometrySubjectSelection::Room;
                 self.show_navigation = false;
+                self.show_journeys = false;
             }
             DebugViewMode::All => {
                 self.set_observed_geometry_preset(true, &[]);

@@ -1,5 +1,12 @@
 //! The map page shared by the Cube and Grid menus.
 
+use ambition_platformer2d::{
+    lives::life::LifeLedger,
+    engine_core::BodyKinematics,
+    platformer::{sim_id::SimId, lifecycle::AuthoredOccurrences},
+    actors::body::journey::{whereabouts_of, Whereabouts},
+    menu::map::view::{MapPin, MapPinKind},
+};
 use ambition_platformer2d::menu::map::browser::{
     MapAccess, MapAction, MapAtlas, MapBrowser, MapBrowserView, MapHierarchy, MapTime,
 };
@@ -63,6 +70,9 @@ impl MapPagePresentation {
 #[derive(SystemParam)]
 pub(crate) struct MapPageSource<'w, 's> {
     map: Option<Res<'w, MapMenuState>>,
+    ledger: Option<Res<'w, LifeLedger>>,
+    occurrences: Option<Res<'w, AuthoredOccurrences>>,
+    bodies: Query<'w, 's, (Entity, &'static SimId, &'static BodyKinematics)>,
     hierarchy: Option<Res<'w, MapHierarchy>>,
     rollback: Option<Res<'w, ambition_platformer2d::rollback::RollbackSessionOwnership>>,
     network: Option<Res<'w, ambition_platformer2d::platformer::lifecycle::NetworkMenuPause>>,
@@ -114,7 +124,25 @@ impl MapPageSource<'_, '_> {
         if map.rooms.is_empty() {
             return None;
         }
-        let atlas = MapAtlas::new(&map.rooms, self.hierarchy.as_deref());
+        let mut rooms = std::borrow::Cow::Borrowed(map.rooms.as_slice());
+        if let (Some(ledger), Some(specs), Some((_, guest, _))) =
+            (&self.ledger, &self.room, body.and_then(|body| self.bodies.get(body).ok()))
+        {
+            for id in ledger.companions_of(guest) {
+                let location = self.bodies.iter().find(|(_, who, _)| **who == id)
+                    .and_then(|(body, _, kin)| Some((specs.spec_of(body)?.id.clone(), kin.pos)))
+                    .or_else(|| match whereabouts_of(self.occurrences.as_deref()?, specs.rooms(), &id) {
+                        Whereabouts::At { room, at } => Some((room, at)),
+                        _ => None,
+                    });
+                if let Some((room, at)) = location {
+                    if let Some(node) = rooms.to_mut().iter_mut().find(|node| node.id == room) {
+                        node.pins.push(MapPin { at: Vec2::new(at.x, at.y), kind: MapPinKind::Companion });
+                    }
+                }
+            }
+        }
+        let atlas = MapAtlas::new(rooms.iter(), self.hierarchy.as_deref());
         let mut view = browser
             .unwrap_or(&MapBrowser::default())
             .view(&atlas, self.access(map, body), aspect);

@@ -150,7 +150,6 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         LANE,
     );
     until(&mut sim, 2200, |world| trip_condition(world, "gathering"));
-    until(&mut sim, 600, |world| outward(world) == 0);
     sim.step_n(base(), 30);
     assert!(trip_condition(sim.world(), "gathering"));
     // The mine's boss was beaten since the last rest: this is about the survey,
@@ -167,13 +166,8 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         ambition_platformer2d::characters::control::PlayerSlot(0),
         MINE,
     );
-    until(&mut sim, 5500, |world| {
-        outward(world) == 0
-            && party.iter().all(|id| {
-                matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
-            Some(OccurrenceWhereabouts::Placed { room, .. }) if room == MINE)
-            })
-    });
+    // The party can go on without the last arrival. Cricket starts the survey.
+    until(&mut sim, 7500, |world| trip_condition(world, "at_site"));
     assert!(!reported_return(sim.world()));
     for _ in 0..180 {
         if examining_the_seam(&mut sim) {
@@ -315,12 +309,16 @@ fn a_request_sends_the_party_to_the_arch() {
     let mut app = the_shipped_session();
     let body = alice(&mut app);
     cross(&mut app, body, PlayerSlot(0), INN);
+    // The dialogue fixture waits for each speaker to stand still. Keep the
+    // preparation window open until the last question.
+    app.world_mut().resource_mut::<DayCycle>().day_length_s *= 10.0;
+    app.world_mut().resource_mut::<DayClock>().seconds *= 10.0;
     let lines = converse(&mut app, "npc_hobford_duckworth", &["Could I come along to the salt mine?"]);
     assert!(trip_condition(app.world(), "active"), "{lines:?}");
     converse(&mut app, "npc_hobford_cricket", &["Still with you. Lead on."]);
     converse(&mut app, "npc_hobford_cricket", &["What's up ahead?", "You go on ahead. I'm stopping here."]);
     converse(&mut app, "npc_hobford_gordon", &["Can I come with you?"]);
-    app.world_mut().resource_mut::<DayClock>().seconds += 6.0;
+    app.world_mut().resource_mut::<DayClock>().seconds += 60.0;
     for _ in 0..120 {
         app.update();
         if trip_condition(app.world(), "approaching") {
@@ -341,7 +339,6 @@ fn a_request_sends_the_party_to_the_arch() {
         }
     }
     panic!("Gordon did not take his place in the party");
-
 }
 
 #[test]
@@ -384,6 +381,7 @@ fn a_guard_weighs_the_request_and_returns_to_the_inn() {
     assert!(scene.holds("expedition.accompanying mine_escort npc_hobford_cricket"));
     assert!(scene.run("expedition.start salt_mine_check").is_err());
     scene.until("expedition.outbound mine_escort", 15.0).unwrap();
+    scene.run("expedition.leave mine_escort npc_hobford_cricket").unwrap();
     scene.sim.world_mut().insert_resource(DormantJourneyPace(240));
     scene.until("expedition.at_site mine_escort", 80.0).unwrap();
     scene.until("expedition.returned mine_escort", 90.0).unwrap();
@@ -419,4 +417,81 @@ fn scout_keeps_the_air_jump_in_the_sandbox() {
     let scout = crate::common::walk::the_player(sim.world_mut());
     let abilities = sim.world().get::<ambition_platformer2d::engine_core::BodyAbilities>(scout).unwrap();
     assert!(abilities.abilities.double_jump);
+}
+
+#[test]
+#[ignore = "dev check: walk the road to the seam twice"]
+fn company_costs_no_time_on_the_road_to_the_seam() {
+    use crate::common::scenario::Scenario;
+    use crate::common::walk::{Pad, Press, Walker, the_player, the_players_room_id, walk_through, walk_to};
+    use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
+    use ambition_platformer2d::persistence::{save::AmbitionGameSave, save_data::PersistedEncounterState};
+
+    struct Road<'a> {
+        pad: Pad<'a>,
+        input: Vec<Press>,
+    }
+    impl Walker for Road<'_> {
+        fn world(&self) -> &World { self.pad.world() }
+        fn world_mut(&mut self) -> &mut World { self.pad.world_mut() }
+        fn step(&mut self, press: Press) {
+            self.input.push(press);
+            self.pad.step(press);
+        }
+    }
+
+    fn start(with_party: bool) -> Platformer2dSimHarness {
+        let mut scene = Scenario::in_room(INN);
+        set_hour(scene.sim.world_mut(), 6.0);
+        let mut save = scene.sim.world_mut().resource_mut::<AmbitionGameSave>();
+        save.data_mut().set_flag("intro_wake_seen", true);
+        save.data_mut().set_boss("intro_salt_run_great_slug", PersistedEncounterState::Cleared);
+        if with_party {
+            scene.run("expedition.start salt_mine_check").unwrap();
+            let player = the_player(scene.sim.world_mut());
+            let who = scene.sim.world().get::<CharacterForm>(player).unwrap().id().to_owned();
+            scene.run(&format!("expedition.join salt_mine_check {who}")).unwrap();
+            scene.until("expedition.approaching salt_mine_check", 10.0).unwrap();
+        }
+        scene.sim
+    }
+
+    fn clear_vermin(world: &mut World) {
+        let mut bodies = world.query::<(&CharacterForm, &mut BodyHealth)>();
+        for (form, mut health) in bodies.iter_mut(world) {
+            if matches!(form.id(), "giant_rat" | "plague_rat" | "giant_spider") {
+                let hp = health.current();
+                health.damage(hp);
+            }
+        }
+    }
+
+    let seam = Vec2::new(5656.0, 192.0);
+    let mut alone = start(false);
+    let mut road = Road { pad: Pad::new(&mut alone), input: vec![] };
+    for room in ["intro_hobford", "hobford_lower_meadow", "intro_high_meadow", "intro_woods", LANE, "intro_salt_adit", MINE] {
+        walk_through(&mut road, room).unwrap_or_else(|why| panic!("to {room}: {why}"));
+        clear_vermin(road.world_mut());
+    }
+    walk_to(&mut road, seam).unwrap();
+    let input = road.input;
+    drop(alone);
+    let mut together = start(true);
+    let player = the_player(together.world_mut());
+    let mut pad = Pad::new(&mut together);
+    let mut room = INN.to_owned();
+    for press in input.into_iter().chain([Press::default(); 180]) {
+        pad.step(press);
+        let here = the_players_room_id(pad.world(), player);
+        if room != here {
+            clear_vermin(pad.world_mut());
+            room = here;
+        }
+        let kin = pad.world().get::<BodyKinematics>(player).unwrap();
+        if room == MINE && kin.pos.distance(seam) < 50.0 {
+            assert!(trip_condition(pad.world(), "active"));
+            return;
+        }
+    }
+    panic!("the same input with company ended in {room} at {:?}", pad.world().get::<BodyKinematics>(player));
 }

@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_juda"),
             tags: ["townsfolk", "history", "bikini", "peaceful"],
             barks: (
                 idle: ["We are packing.", "*he turns his hat in his hands*", "Look after the island."],

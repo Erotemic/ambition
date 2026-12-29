@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_phosphate_digger"),
             tags: ["townsfolk", "history", "nauru", "peaceful"],
             barks: (
                 idle: ["Dig, fill, carry. Again.", "*he leans on the shovel for a moment*", "Three years, then home."],

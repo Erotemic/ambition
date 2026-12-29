@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_soup_joumou_cook"),
             tags: ["townsfolk", "history", "haitian_revolution", "peaceful"],
             barks: (
                 idle: ["Sit. Eat. It is the first day.", "*he stirs the pot and tastes, and adds one more pepper*", "Squash, beef, cabbage, time."],

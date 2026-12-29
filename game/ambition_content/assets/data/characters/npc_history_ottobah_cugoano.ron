@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_ottobah_cugoano"),
             tags: ["townsfolk", "history", "door_of_no_return", "peaceful"],
             barks: (
                 idle: ["If there were no buyers, there would be no sellers.", "*he holds his book closed, one hand flat on the cover*", "I was thirteen."],

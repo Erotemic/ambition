@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_marco_polo_neck"),
             tags: ["townsfolk", "history", "silk", "peaceful"],
             barks: (
                 on_hit: ["Ow! That goes in the book. Nobody will believe it."],

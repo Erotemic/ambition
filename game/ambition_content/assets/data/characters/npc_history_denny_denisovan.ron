@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_denny_denisovan"),
             tags: ["townsfolk", "history", "east_asia", "peaceful"],
             barks: (
                 idle: ["Have you seen my finger? Here it is.", "*he polishes the finger bone with his sleeve*", "Do not touch the finger."],

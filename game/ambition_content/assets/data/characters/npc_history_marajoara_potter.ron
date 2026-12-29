@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_marajoara_potter"),
             tags: ["townsfolk", "history", "amazonia", "peaceful"],
             barks: (
                 idle: ["Red, black, white. Always in that order? No.", "*she paints a fine band*", "The flood is coming. The pots are ready."],

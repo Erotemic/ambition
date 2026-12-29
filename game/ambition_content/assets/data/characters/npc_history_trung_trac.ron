@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_trung_trac"),
             tags: ["townsfolk", "history", "dong_son", "peaceful"],
             barks: (
                 idle: ["Sixty-five citadels. Count them if you doubt me.", "*she sets the sword point-down, and waits*", "Mê Linh is ours."],

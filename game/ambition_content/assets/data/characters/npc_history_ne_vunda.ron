@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_ne_vunda"),
             tags: ["townsfolk", "history", "kongo", "peaceful"],
             barks: (
                 idle: ["Is this the road to Rome?", "*he checks his letters of credence*", "Four years on the road. Pirates, twice."],

@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_hammer_deroburt"),
             tags: ["townsfolk", "history", "nauru", "peaceful"],
             barks: (
                 idle: ["I have a court date.", "*he straightens a folder of papers*", "Nauruans decide for Nauru."],

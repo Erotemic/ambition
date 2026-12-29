@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_chestnut_keeper"),
             tags: ["townsfolk", "history", "jomon", "peaceful"],
             barks: (
                 idle: ["Chestnut? Roasted this morning.", "*he cracks a burr open with his heel*", "Is it farming? We were too busy eating."],

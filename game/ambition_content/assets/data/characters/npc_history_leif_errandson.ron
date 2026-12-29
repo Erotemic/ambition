@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_leif_errandson"),
             tags: ["townsfolk", "history", "viking", "peaceful"],
             barks: (
                 idle: ["Vinland! Grapes! Well, berries. Grape-ish.", "Got there first. Came home. Told almost nobody.", "*he turns the map the right way up*"],

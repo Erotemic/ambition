@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_caral_flautist"),
             tags: ["townsfolk", "history", "caral", "peaceful"],
             barks: (
                 idle: ["*a few high notes, bright as the sun on the stones*", "Thirty-two flutes in one plaza. We were not a quiet city.", "Mind the steps."],

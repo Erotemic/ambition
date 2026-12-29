@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_dark_earth_gardener"),
             tags: ["townsfolk", "history", "amazonia", "peaceful"],
             barks: (
                 idle: ["Charcoal, pottery, fish bones: the recipe for soil.", "*he crumbles black earth between his fingers*", "This forest? We planted half of it."],

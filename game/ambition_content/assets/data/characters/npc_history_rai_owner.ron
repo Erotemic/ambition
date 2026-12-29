@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_rai_owner"),
             tags: ["townsfolk", "history", "yap", "peaceful"],
             barks: (
                 idle: ["Do not lean on my money.", "*he offers you betel nut*", "Everyone knows whose stone it is."],

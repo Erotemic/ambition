@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_henry_williams"),
             tags: ["townsfolk", "history", "waitangi", "peaceful"],
             barks: (
                 idle: ["I have not slept.", "*he crosses out a word, and writes it again*", "'Sovereignty' has no word in Māori."],

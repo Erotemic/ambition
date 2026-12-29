@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_luis_gama"),
             tags: ["townsfolk", "history", "rio", "peaceful"],
             barks: (
                 idle: ["The law is a weapon. I aim it carefully.", "*he leafs through the papers*", "Next case."],

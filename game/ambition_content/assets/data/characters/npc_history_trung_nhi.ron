@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_trung_nhi"),
             tags: ["townsfolk", "history", "dong_son", "peaceful"],
             barks: (
                 idle: ["*the banner snaps in the wind*", "The stories say we rode elephants. The stories are right.", "My sister talks. I ride."],

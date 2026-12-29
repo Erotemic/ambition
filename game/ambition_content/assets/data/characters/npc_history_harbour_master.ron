@@ -14,6 +14,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_harbour_master"),
             tags: ["townsfolk", "history", "srivijaya", "peaceful"],
             barks: (
                 idle: ["Ship's name, cargo, port. And the toll.", "*the little scale tips, and he smiles*", "Everything stops here. Everything pays a little."],

@@ -14,6 +14,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_hojo_tokimune"),
             tags: ["townsfolk", "history", "kamakura", "peaceful"],
             barks: (
                 idle: ["Another letter from the Great Khan? Put it with the others.", "*he studies a map of Kyushu*", "Build the wall higher."],

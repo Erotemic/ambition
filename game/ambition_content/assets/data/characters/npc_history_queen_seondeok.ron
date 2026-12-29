@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_queen_seondeok"),
             tags: ["townsfolk", "history", "silla", "peaceful"],
             barks: (
                 idle: ["Yes, the queen.", "*she closes her fan with a snap*", "A kingdom must know when to plant, and when to worry."],

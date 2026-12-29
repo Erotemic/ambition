@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_scribe_of_debts"),
             tags: ["townsfolk", "history", "crescent", "peaceful"],
             barks: (
                 idle: ["Name? Barley owed? Sign here. Press hard: it is clay.", "Writing was invented to count barley. Poetry came later. Much later. Too late, if you ask me."],

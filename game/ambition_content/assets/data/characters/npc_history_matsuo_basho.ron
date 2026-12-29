@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_matsuo_basho"),
             tags: ["townsfolk", "history", "edo", "peaceful"],
             barks: (
                 idle: ["Seventeen sounds. Not one more.", "*he looks at the pond for a long time*", "Every day is a journey, and the journey itself is home."],

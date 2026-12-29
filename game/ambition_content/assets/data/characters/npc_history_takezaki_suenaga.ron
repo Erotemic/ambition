@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_takezaki_suenaga"),
             tags: ["townsfolk", "history", "kamakura", "peaceful"],
             barks: (
                 idle: ["I was first into the fight. Write that down.", "*he polishes his armour, again*", "Have you seen my scroll?"],

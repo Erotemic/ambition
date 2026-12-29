@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_moa_hunter"),
             tags: ["townsfolk", "history", "aotearoa", "peaceful"],
             barks: (
                 idle: ["Shh. A moa.", "*he listens to the bush*", "Fewer every year."],

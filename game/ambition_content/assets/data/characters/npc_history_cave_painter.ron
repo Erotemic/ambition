@@ -15,6 +15,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_cave_painter"),
             tags: ["townsfolk", "history", "ice_age", "peaceful"],
             barks: (
                 idle: ["Hold still. No, not you. The horse.", "Red from the earth, black from the fire. That is all the colours there are.", "*she blows ochre round her hand*"],

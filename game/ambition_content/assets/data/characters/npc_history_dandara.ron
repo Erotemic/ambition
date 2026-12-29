@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_dandara"),
             tags: ["townsfolk", "history", "palmares", "peaceful"],
             barks: (
                 idle: ["Plant, then defend what you planted.", "*she shifts the hoe on her shoulder*", "Ask me about capoeira. Or don't."],

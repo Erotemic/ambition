@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_teosinte_breeder"),
             tags: ["townsfolk", "history", "first_maize", "peaceful"],
             barks: (
                 idle: ["This little one is my grandmother's grandmother's corn.", "Keep the biggest seeds. Plant them. Wait. Repeat for a few thousand years.", "Maize, beans and squash: three sisters in one field."],

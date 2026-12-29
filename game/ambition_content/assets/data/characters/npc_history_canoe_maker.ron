@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_canoe_maker"),
             tags: ["townsfolk", "history", "taino_islands", "peaceful"],
             barks: (
                 idle: ["Burn a little, chip a little, burn a little more. A canoe is one tree and a great deal of patience.", "This one seats forty. The cacica's seats a hundred, and it does not leak.", "*he runs his thumb along the edge of the stone axe, and nods*"],

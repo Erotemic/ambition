@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_ochre_artist"),
             tags: ["townsfolk", "history", "southern_coast", "peaceful"],
             barks: (
                 idle: ["Look at it properly. No, properly.", "Each bead is one shell, with one hole, made by hand. Count them later.", "The sea is good to us here. Fish, shells, and time to think."],

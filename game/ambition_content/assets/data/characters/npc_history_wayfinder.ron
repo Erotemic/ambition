@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_wayfinder"),
             tags: ["townsfolk", "history", "wayfinders", "peaceful"],
             barks: (
                 idle: ["*he looks up, finds his star, and nods*", "Feel that? A swell from the south, under the one from the east.", "No compass. No chart. Just everything else."],

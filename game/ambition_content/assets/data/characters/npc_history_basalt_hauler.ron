@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_basalt_hauler"),
             tags: ["townsfolk", "history", "nan_madol", "peaceful"],
             barks: (
                 idle: ["Hup. Hup.", "*he shifts the column on his shoulder*", "Mind the canals."],

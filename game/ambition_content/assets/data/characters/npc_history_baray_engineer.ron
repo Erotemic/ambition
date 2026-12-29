@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_baray_engineer"),
             tags: ["townsfolk", "history", "angkor", "peaceful"],
             barks: (
                 idle: ["It is not a lake. It is a reservoir.", "*she sights along the rod, and frowns at the dike*", "Eight kilometres, give or take a canal."],

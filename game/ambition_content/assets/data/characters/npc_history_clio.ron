@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_clio"),
             tags: ["townsfolk", "history", "crescent", "peaceful"],
             barks: (
                 idle: ["Walk east. It gets later.", "Please do not skip to the end. Everybody skips to the end.", "Footnote. Footnote. Oh, that one is good."],

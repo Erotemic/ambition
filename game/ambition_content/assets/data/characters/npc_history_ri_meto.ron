@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_ri_meto"),
             tags: ["townsfolk", "history", "marshalls", "peaceful"],
             barks: (
                 idle: ["Close your eyes. Feel the swell.", "*he traces a curved stick with his finger*", "The east swell is strong today."],

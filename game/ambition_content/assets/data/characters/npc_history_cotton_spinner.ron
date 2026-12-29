@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_cotton_spinner"),
             tags: ["townsfolk", "history", "bengal", "peaceful"],
             barks: (
                 idle: ["Quiet. The thread is thinner than a hair.", "*she wets her fingers*", "Morning is best. The damp holds the thread."],

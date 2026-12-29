@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_boudic_car"),
             tags: ["townsfolk", "history", "celtic", "peaceful"],
             barks: (
                 idle: ["Ask me about my chariot.", "Vroom. That is a chariot noise. I invented it.", "*she flicks her hair, which is most of her*"],

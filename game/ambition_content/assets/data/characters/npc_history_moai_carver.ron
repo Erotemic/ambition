@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_moai_carver"),
             tags: ["townsfolk", "history", "rapa_nui", "peaceful"],
             barks: (
                 idle: ["Tuff is soft. Basalt is hard. That is the whole trick, and also the rest of my life.", "*tap, tap, tap with the toki*", "It is not only a head. It has a body. Half of it is in the ground."],

@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_katsushika_oi"),
             tags: ["townsfolk", "history", "edo", "peaceful"],
             barks: (
                 idle: ["My father calls me 'Oi!' That is my name, and also how he calls me.", "*she grinds the ink*", "Light, and the shadow beside it."],

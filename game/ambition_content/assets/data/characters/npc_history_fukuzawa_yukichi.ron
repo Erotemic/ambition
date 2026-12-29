@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_fukuzawa_yukichi"),
             tags: ["townsfolk", "history", "meiji", "peaceful"],
             barks: (
                 idle: ["Learn, or be learned about.", "*he reads an English dictionary*", "Independence of the person, then of the country."],

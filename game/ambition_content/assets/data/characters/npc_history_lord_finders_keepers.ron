@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_lord_finders_keepers"),
             tags: ["townsfolk", "history", "benin_city", "peaceful"],
             barks: (
                 on_hit: ["I say! That is assault. Unlike 1897, which was an expedition.", "Ow! Mind the plaque!"],

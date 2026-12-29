@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_basket_weaver"),
             tags: ["townsfolk", "history", "budj_bim", "peaceful"],
             barks: (
                 idle: ["Over, under, over, under.", "*she pulls the sedge tight*", "Hold this end for me."],

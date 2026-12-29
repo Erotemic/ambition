@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_mungo_ranger"),
             tags: ["townsfolk", "history", "lake_mungo", "peaceful"],
             barks: (
                 idle: ["Mind where you step.", "*she checks the footprints after the rain*", "Walk softly. You are a guest here."],

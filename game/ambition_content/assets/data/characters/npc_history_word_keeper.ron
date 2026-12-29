@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("history_item_word_keeper"),
             tags: ["townsfolk", "history", "austronesian_islands", "peaceful"],
             barks: (
                 idle: ["Mata. Eye. Say it. Good.", "*she turns the red pot in her hands, and hums a word list*", "Lima: five, and the hand. Count on it."],

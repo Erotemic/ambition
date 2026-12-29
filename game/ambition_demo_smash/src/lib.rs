@@ -762,15 +762,6 @@ pub fn publish_smash_hud(
                 .collect(),
         ));
     }
-    // A panel says whose it is, so a fighter who changes form as the match goes
-    // keeps the face it was picked by.
-    let picked = |form: &str| {
-        rules
-            .ascents
-            .iter()
-            .find(|ascent| [&ascent.on_first_hit, &ascent.on_full_limit].iter().any(|id| id.as_str() == form))
-            .map_or_else(|| form.to_string(), |ascent| ascent.fighter.clone())
-    };
     let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>, [f32; 3])> = fighters
         .iter()
         .map(|(seat, health, stocks, combat, name, worn, skin, bank, team)| {
@@ -779,7 +770,8 @@ pub fn publish_smash_hud(
                     catalog,
                     Some(ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&content).portraits()),
                     declared.get(),
-                    &skin.map_or_else(|| picked(worn.id()), |skin| skin.id().to_string()),
+                    // The form that is worn now: a fighter who changes form changes the face on the panel.
+                    skin.map_or_else(|| worn.id(), |skin| skin.id()),
                 )
             });
             (

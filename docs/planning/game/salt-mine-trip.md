@@ -37,16 +37,24 @@ The good part stays: the fight with the slug, and that the party helps in it.
 The starting kit reached the seam in 5,280 ticks (88 s) alone and with company.
 The test used the same controls with the vermin and slug cleared. At least
 three members were within 480 px horizontally and 270 px vertically of
-Scout for 3,195 ticks (61%).
+Scout for 3,246 ticks (61%).
 
-The continuous medium preset film uses the player camera with enemies present.
+The film before the spacing change used the player camera with enemies present.
 It samples the camera every 30 ticks. At least three members were in view
 in 98 of 182 samples through arrival at the seam (54%). All five were at
 the shaft with Scout. In the salt run the count fell to 5 of 51 samples.
 Scout ran past the fights. The party stopped to fight and came after Scout.
 
+After the spacing change, the medium preset comparison covered the first
+46 samples. In the lower meadow, 27 samples had all five members in each
+run. The number with two or more close pairs fell from 27 to 12. A close
+pair has adjacent positions along the road with less than 30 px between
+them horizontally and less than 48 px vertically. The capture stopped
+before the full trip ended.
+
 | Finding | Change | Evidence |
 |---|---|---|
+| The party ran in a group after a jump. | Give each member 56 px of space on open ground. Let members behind the companion take longer strides. | `f0f6cefaff`, `679fc78ba4`, `a_party_that_lands_together_spreads_out_while_it_catches_up` |
 | A member could aim into the shaft wall. Short approaches lost the longer stride. | Aim through the opening. Use body width and stopping distance to end the stride. | `78ecc462d2`, Duckworth went down both steps. |
 | The party could arrive late. | The last member entered town on tick 43. The separate follower arrived on tick 12. A member held at the inn followed the others after the meeting. | `3dfb460e3e`, `hobford_expedition` |
 | A first strike could take too long. | The first hit came 59 ticks after the rat came within melee range. No member stopped below the spider. | `3dfb460e3e`, `the_mine_party_fights_the_vermin_and_the_boss` |
@@ -106,13 +114,13 @@ for a player who walks with them runs no command.
   each live member when a companion joins, and takes it off when they leave, when the trip ends, and while a member fights.
 - `keep_the_lead` accepts a journey with a `commitment` when the body has a `Company`. It then goes as a guide does: it leads at once, and it
   never gives up.
-- **The place.** The lead of slot `n` is `80 + 45 * n` px in front of the player: Gordon 0, Cricket 1 (her light is near the player), Sir
-  Cumference 2, Jean-Claude 3, Duckworth 4 (260 px, the shield is first). So they do not walk in one heap.
-- **The pace.** `pace()` with that lead in the place of `LEAD`. The limits: at most `1.15` of the player's top speed, and at least the member's
-  own walk. A member behind the player gets `1.35` until it has its place again.
-- **Far ahead.** At 300 px more than its own place it goes at half its walk. At 480 px more it stops and looks back. It has no other stop.
-- **Stride.** `STRIDE_MAX` is 1.4. For a company use `1.5`. Give all five `locomotion_preset: "hall_walk"` (210 px/s). `210 * 1.5 = 315`,
-  and `1.15 * 270 = 310`. Gordon has 132 now, and no stride makes 270 of that. Check the gait of each (`gait_cycle_px`).
+- **The place.** The lead of slot `n` is `80 + 56 * n` px in front of the player: Gordon 0, Cricket 1 (her light is near the player), Sir
+  Cumference 2, Jean-Claude 3, Duckworth 4 (304 px, the shield is first). So they do not walk in one heap.
+- **The pace.** A member can go up to 1.15 times the companion's top speed. Behind the companion the limit is 1.35.
+  On open ground, a member can slow to half its walk to give the members ahead room. It can pass a straggler.
+- **Far ahead.** At 300 px past its place a member goes at half its walk. At 480 px past its place it stops and looks back.
+- **Stride.** The five members use `hall_walk` (210 px/s). A stride limit of 1.5 gives 315 px/s.
+  Behind the companion the limit is 1.75. This lets a member reach 1.35 times Scout's 270 px/s.
 - **No member waits for a member.** Delete `Commitment::pace`, `waits`, `CatchUp`, `ExpeditionLog::waiting` and `pause_waiting_members`. A trip
   with no player has one rule: a member more than 160 px behind the middle one goes at `1.35` of its walk until it is within 80 px.
   Raise the version of `ExpeditionsSection`. Do not write a migration ([ruling](../maintainer-decisions.md)).

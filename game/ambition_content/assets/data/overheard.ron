@@ -17,6 +17,95 @@
 (
     scenes: [
         (
+            id: "mine_woods", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_woods", span: (0.0, 9999.0))),
+            speakers: ["npc_hobford_jean_claude", "npc_hobford_gordon"],
+            lines: [
+                ("npc_hobford_jean_claude", "Race you to the cliff!"),
+                ("npc_hobford_gordon", "You said that at the bridge."),
+            ],
+        ),
+        (
+            id: "mine_hole", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_wake_room", span: (1500.0, 2240.0))),
+            speakers: ["npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_duckworth"],
+            lines: [
+                ("npc_hobford_cricket", "Lamp's lit."),
+                ("npc_fantasy_knight", "It's four and a half fathoms, by my reckoning."),
+                ("npc_hobford_duckworth", "It's a hop."),
+            ],
+        ),
+        (
+            id: "mine_drop", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_wake_room", span: (1180.0, 1500.0))),
+            speakers: ["npc_hobford_duckworth"],
+            lines: [
+                ("npc_hobford_duckworth", "That's all of us. In we go."),
+            ],
+        ),
+        (
+            id: "mine_tally", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (1660.0, 2200.0))),
+            speakers: ["npc_fantasy_knight", "npc_hobford_duckworth"],
+            lines: [
+                ("npc_fantasy_knight", "A hundred and twelve, and nothing paid."),
+                ("npc_hobford_duckworth", "Don't get ideas."),
+            ],
+        ),
+        (
+            id: "mine_spider", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (2200.0, 2670.0))),
+            speakers: ["npc_hobford_gordon", "npc_hobford_cricket"],
+            lines: [
+                ("npc_hobford_gordon", "Don't look up."),
+                ("npc_hobford_cricket", "What's up?"),
+                ("npc_hobford_gordon", "I said don't."),
+            ],
+        ),
+        (
+            id: "mine_chimney", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (2750.0, 3450.0))),
+            speakers: ["npc_hobford_jean_claude", "npc_hobford_gordon"],
+            lines: [
+                ("npc_hobford_jean_claude", "I could get up there."),
+                ("npc_hobford_gordon", "You could get up there once."),
+            ],
+        ),
+        (
+            id: "mine_sleep", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (3480.0, 4060.0), boss: Some(("intro_salt_run_great_slug", false)))),
+            speakers: ["npc_hobford_cricket", "npc_hobford_jean_claude"],
+            lines: [
+                ("npc_hobford_cricket", "It's snoring."),
+                ("npc_hobford_jean_claude", "First kick's mine!"),
+            ],
+        ),
+        (
+            id: "mine_down", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (3900.0, 5060.0), boss: Some(("intro_salt_run_great_slug", true)))),
+            speakers: ["npc_hobford_jean_claude", "npc_hobford_duckworth"],
+            lines: [
+                ("npc_hobford_jean_claude", "Did you see that?"),
+                ("npc_hobford_duckworth", "Good boy. Stay down."),
+            ],
+        ),
+        (
+            id: "mine_seam", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (5220.0, 5990.0))),
+            speakers: ["npc_hobford_cricket"],
+            lines: [
+                ("npc_hobford_cricket", "There. Pink all the way through."),
+            ],
+        ),
+        (
+            id: "mine_oak", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
+            road: Some((trip: "salt_mine_check", room: "hobford_ga_viaduct", span: (0.0, 9999.0), returning: true)),
+            speakers: ["npc_hobford_gordon"],
+            lines: [
+                ("npc_hobford_gordon", "Five. And one. Everyone's here."),
+            ],
+        ),
+        (
             id: "workshop_crossing",
             speakers: ["npc_creator", "npc_alice"],
             requires: ["intro_greeting_started", "alice_at_the_workshop"],

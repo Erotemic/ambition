@@ -119,6 +119,7 @@ const MEND_TICKS: u64 = 120;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Commitment {
+    started: u64,
     day: u32,
     phase: Phase,
     deadline: u64,
@@ -145,6 +146,7 @@ ambition_persistence::canonical_encoding!(Member {
     damage
 });
 ambition_persistence::canonical_encoding!(Commitment {
+    started,
     day,
     phase,
     deadline,
@@ -222,6 +224,20 @@ pub fn travelers(world: &World) -> BTreeSet<SimId> {
         .filter(|trip| trip.active() && trip.phase != Phase::Finishing)
         .flat_map(|trip| trip.party.iter().map(|member| SimId::from_snapshot(member.occurrence.clone())))
         .collect()
+}
+
+impl LifeLedger {
+    /// The start tick and direction of an active trip.
+    pub fn trip(&self, name: &str) -> Option<(u64, bool)> {
+        let trip = self.expeditions.0.get(name).filter(|trip| trip.active())?;
+        Some((trip.started, trip.phase == Phase::Returning))
+    }
+
+    pub fn companions_of<'a>(&'a self, guest: &'a SimId) -> impl Iterator<Item = SimId> + 'a {
+        self.expeditions.0.values()
+            .filter(move |trip| trip.active() && trip.companions.contains(guest.as_str()))
+            .flat_map(|trip| trip.party.iter().map(|member| SimId::from_snapshot(member.occurrence.clone())))
+    }
 }
 
 impl ExpeditionLog {
@@ -729,6 +745,7 @@ fn admit(
         }
     }
     Some(Commitment {
+        started: world.resource::<ambition_time::SimTick>().0,
         day,
         phase: if deferred { Phase::Finishing } else if !prepared { Phase::Preparing } else if spec.rally.is_empty() { Phase::Outbound } else { Phase::Approach },
         deadline: minute + u64::from(if prepared { spec.leg_minutes } else { spec.prep_minutes }),

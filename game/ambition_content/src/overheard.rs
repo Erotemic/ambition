@@ -69,6 +69,18 @@ fn stated<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(field: D) -> Re
     T::deserialize(field).map(Some)
 }
 
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Road {
+    trip: String,
+    room: String,
+    span: (f32, f32),
+    #[serde(default)]
+    returning: bool,
+    #[serde(default)]
+    boss: Option<(String, bool)>,
+}
+
 /// One authored exchange.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -90,6 +102,10 @@ pub struct OverheardScene {
     /// Each speaker has a Talk entry that continues this exchange.
     #[serde(default)]
     pub joinable: bool,
+    #[serde(default)]
+    pub walks_on: bool,
+    #[serde(default)]
+    road: Option<Road>,
     /// How quickly the lines follow each other: the time a typed-out line
     /// stays up is divided by this. The typing speed is the player's setting.
     #[serde(default = "default_pace")]
@@ -159,6 +175,7 @@ type Heard = BTreeMap<String, u64>;
 fn next_scene(
     scenes: &[OverheardScene],
     heard: &Heard,
+    ledger: Option<&ambition_platformer2d::lives::life::LifeLedger>,
     now: u64,
     ticks: impl Fn(f32) -> u64,
     can_play: impl Fn(usize) -> bool,
@@ -166,7 +183,9 @@ fn next_scene(
     scenes
         .iter()
         .enumerate()
-        .filter_map(|(index, scene)| match (heard.get(&scene.id), scene.repeat_after) {
+        .filter_map(|(index, scene)| match (heard.get(&scene.id).filter(|end| {
+            scene.road.as_ref().and_then(|r| ledger?.trip(&r.trip)).is_none_or(|(start, _)| **end >= start)
+        }), scene.repeat_after) {
             (None, _) => Some((index, None)),
             (Some(ended), Some(wait)) if now.saturating_sub(*ended) >= ticks(wait) => Some((index, Some(*ended))),
             _ => None,
@@ -410,7 +429,7 @@ mod tests {
         // Each scene is 10 s long, and one is asked for each second (here, a tick).
         let mut now = 0;
         while now < 200 {
-            if let Some(index) = next_scene(&scenes, &heard, now, ticks, |_| true) {
+            if let Some(index) = next_scene(&scenes, &heard, None, now, ticks, |_| true) {
                 order.push((scenes[index].id.as_str(), now));
                 now += 10;
                 heard.insert(scenes[index].id.clone(), now);
@@ -424,7 +443,7 @@ mod tests {
         );
         // A visitor's scene that is not heard yet comes before a repeat.
         heard.remove("b");
-        assert_eq!(next_scene(&scenes, &heard, 1000, ticks, |_| true), Some(2));
-        assert_eq!(next_scene(&scenes, &heard, 1000, ticks, |scene| scene == 0), Some(0));
+        assert_eq!(next_scene(&scenes, &heard, None, 1000, ticks, |_| true), Some(2));
+        assert_eq!(next_scene(&scenes, &heard, None, 1000, ticks, |scene| scene == 0), Some(0));
     }
 }

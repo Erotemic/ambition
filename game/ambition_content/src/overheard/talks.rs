@@ -294,6 +294,8 @@ pub(super) fn conduct_room_talks(
     (save, scenes): (Option<Res<AmbitionGameSave>>, Res<OverheardScenes>),
     (rooms, replay): (Option<LiveRoomSpecs>, Option<Res<RoomReplay>>),
     conversation: Option<Res<ActiveConversation>>,
+    ledger: Option<Res<ambition_platformer2d::lives::life::LifeLedger>>,
+    fighting: Query<(), With<ambition_platformer2d_actor::body::direction::Fighting>>,
     bodies: Query<TalkBody>,
     walkers: Query<Walker>,
     mut talks: ResMut<RoomTalks>,
@@ -360,7 +362,17 @@ pub(super) fn conduct_room_talks(
         let spec = rooms.definition_in(room).map(|definition| definition.spec());
         let gallery = spec.is_some_and(|spec| spec.metadata.gallery);
         let casts: Vec<Option<Vec<usize>>> = scenes.0.iter().zip(told)
-            .map(|(scene, told)| told.then(|| cast_of(scene, &people)).flatten()).collect();
+            .map(|(scene, told)| {
+                if !told { return None; }
+                if let Some(road) = &scene.road {
+                    if spec?.id != road.room || ledger.as_deref()?.trip(&road.trip)?.1 != road.returning
+                        || !listeners.iter().any(|at| (road.span.0..=road.span.1).contains(&at.x))
+                        || road.boss.as_ref().is_some_and(|(id, cleared)| save.as_ref().is_some_and(|s| s.data().boss_is_cleared(id)) != *cleared)
+                    { return None; }
+                }
+                let cast = cast_of(scene, &people)?;
+                (!scene.walks_on || !cast.iter().any(|at| fighting.contains(people[*at].body))).then_some(cast)
+            }).collect();
         let find = |id: &SimId| people.iter().position(|person| person.id == *id);
         // One listener hears the whole cast.
         let heard_by_one = |cast: &[usize], reach: f32| {
@@ -370,7 +382,8 @@ pub(super) fn conduct_room_talks(
         if let Some(mut talk) = talks.playing.get(&room).cloned() {
             let scene = &scenes.0[talk.scene];
             let cast: Option<Vec<usize>> = talk.cast.iter().map(|id| find(id).filter(|at| people[*at].free)).collect();
-            let goes_on = told[talk.scene] && cast.is_some_and(|cast| heard_by_one(&cast, scene.earshot * 1.5));
+            let goes_on = told[talk.scene] && cast.is_some_and(|cast| heard_by_one(&cast, scene.earshot * 1.5)
+                && (!scene.walks_on || !cast.iter().any(|at| fighting.contains(people[*at].body))));
             let last = talk.line + 1 >= scene.lines.len();
             if goes_on && now >= talk.ends && !last {
                 talk.line += 1;
@@ -379,7 +392,7 @@ pub(super) fn conduct_room_talks(
                 talks.play(at, Some(talk));
             } else if !goes_on || now >= talk.ends {
                 talks.play(at, None);
-                talks.part(at, Some((talk.cast, now + ticks(PARTING_S))));
+                if !scene.walks_on { talks.part(at, Some((talk.cast, now + ticks(PARTING_S)))); }
                 if goes_on {
                     talks.was_heard(at, &scene.id);
                 }
@@ -387,10 +400,10 @@ pub(super) fn conduct_room_talks(
         } else {
             let on_the_way = |at: &usize| walkers.get(people[*at].body)
                 .is_ok_and(|(journey, ..)| journey.is_some_and(|journey| journey.outcome == JourneyOutcome::Pending));
-            let next = next_scene(&scenes.0, &talks.heard, now, ticks, |index| {
+            let next = next_scene(&scenes.0, &talks.heard, ledger.as_deref(), now, ticks, |index| {
                 casts[index].as_ref().is_some_and(|cast| {
                     heard_by_one(cast, scenes.0[index].earshot)
-                        && !cast.iter().any(on_the_way)
+                        && (scenes.0[index].walks_on || !cast.iter().any(on_the_way))
                         && (!gallery || cast.iter().any(|at| listeners.iter().any(|me| stands_in_front(*me, people[*at].pos))))
                 })
             });
@@ -414,7 +427,7 @@ pub(super) fn conduct_room_talks(
         let talk = talks.playing.get(&room);
         let cast: BTreeSet<usize> = talk.iter().flat_map(|talk| &talk.cast).filter_map(find).collect();
         let parting = talks.parting.get(&room).filter(|(_, until)| *until > now);
-        stand.extend(cast.iter().copied()
+        stand.extend(cast.iter().copied().filter(|_| talk.is_none_or(|t| !scenes.0[t.scene].walks_on))
             .chain(parting.iter().flat_map(|(cast, _)| cast).filter_map(find))
             .filter(|at| people[*at].free).map(|at| people[at].body));
         for member in &cast {

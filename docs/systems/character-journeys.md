@@ -56,6 +56,8 @@ went elsewhere. A raider, a body in a fight, a follower and a resident on its ow
 An expedition can specify a `formation` in order from the back to the front.
 Each member leads the companion nearest to the end of its leg in the same room.
 The first place is 80 px ahead. Each subsequent place adds 45 px.
+A member can take longer strides on the approach to a jump. It returns to
+its usual stride when one body width and its stopping distance remain.
 Without a companion, a member that falls behind the middle member increases its pace.
 No member stops to wait for a slower member on the road.
 
@@ -65,9 +67,16 @@ Use `needs_at_site` to name the members who must be there before work starts.
 If the list is empty, work needs all the members.
 
 Use **Journeys** in the developer menu to see the live legs and the progress of
-travelers in other rooms. Enable the minimap to see the ground and exits too.
+travelers in other rooms. Each line gives the next stop and the distance or
+the reason for a delay. The arrow for a member in another room points to
+the first exit on the route to that room. Enable the minimap to see the
+ground and exits too.
 
 ## Live and dormant travel
+
+For a vertical edge exit, aim at the middle of the opening. A point at the
+edge of a shaft can be inside a wall. For a floor exit, put the feet at
+the top of the exit. This lets the traveler find the last step on the way down.
 
 A journey is one intent at two fidelities. While the body is live, the room route
 gives it one leg at a time: a visit to the next hop's zone and a crossing, or a visit

@@ -269,7 +269,14 @@ pub fn keep_the_lead(
                 let walk = brain.travel_pace().unwrap_or(own_top).min(own_top);
                 let top = player_model.unboosted_top_speed() * there.material.scale();
                 let want = company.map_or_else(|| pace(see, walk, top), |c| c.speed(see, walk, top));
-                let far_to_walk = brain.leg_approach().is_some_and(|end| (end - at.pos).dot(side).abs() > STRIDE_ENDS);
+                // A short platform can be shorter than a guide's approach.
+                // Leave one body width and enough ground to stop at the next jump.
+                let approach = if company.is_some() {
+                    at.size().x + model.ground_coast_distance(want)
+                } else {
+                    STRIDE_ENDS
+                };
+                let far_to_walk = brain.leg_approach().is_some_and(|end| (end - at.pos).dot(side).abs() > approach);
                 if far_to_walk && ground.on_ground && own_top > 0.0 {
                     next.stride = (want / own_top).clamp(1.0, if company.is_some() { 1.5 } else { STRIDE_MAX });
                 }

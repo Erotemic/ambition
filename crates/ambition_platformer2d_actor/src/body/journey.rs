@@ -335,6 +335,13 @@ fn zone_approach(
     let mut point = here.clamp(zone.aabb.min, zone.aabb.max);
     if zone.is_side_exit() {
         point.y = (zone.aabb.max.y - half_height).max(zone.aabb.min.y);
+    } else if zone.activation == ambition_platformer2d_world::rooms::LoadingZoneActivation::EdgeExit {
+        // At the side of a shaft the point can be inside the wall. Aim
+        // through the opening, with the feet above a floor exit.
+        point.x = (zone.aabb.min.x + zone.aabb.max.x) * 0.5;
+        if here.y < zone.aabb.min.y {
+            point.y = zone.aabb.min.y - half_height;
+        }
     }
     Some(point)
 }

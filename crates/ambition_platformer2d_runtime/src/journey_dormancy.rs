@@ -482,8 +482,9 @@ fn dormant_step(
     };
     let into_id = next.target.id().to_owned();
     let feet = ae::Vec2::new(next.arrival.x, ambition_platformer2d_world::rooms::arrival_feet(next.arrival));
-    // An edge can put the feet inside a step. Enter on its upper face.
-    let feet = walking_sample(&next.target.spec().world, feet, record.size)?;
+    // Lift the arrival point out of a step. A shelf above the feet must
+    // not stop a tall traveler from entering through a door.
+    let feet = walking_sample(&next.target.spec().world, feet, None).unwrap_or(feet);
     let live_into: Vec<LiveRoomInstance> =
         specs.live_rooms().filter(|(_, definition)| **definition == next.target).map(|(live, _)| live).collect();
     Some(match live_into.as_slice() {

@@ -67,6 +67,7 @@ pub struct Expedition {
     /// The party fights the foes it meets in a dangerous room.
     pub clears_the_road: bool,
     pub formation: Vec<String>,
+    pub needs_at_site: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -752,7 +753,8 @@ fn step(
     spec: Option<&Expedition>,
 ) {
     let setting_out = trip.phase == Phase::Preparing && minute >= trip.deadline;
-    let road = spec.and_then(|spec| spec.open_road.as_ref());
+    let accompanied = !trip.companions.is_empty();
+    let road = spec.filter(|_| !accompanied).and_then(|spec| spec.open_road.as_ref());
     if let Some(road) = road.filter(|road| setting_out && road.is_open(world)) {
         for member in &mut trip.party {
             if let Some(stop) = road.stop.get(&member.resident) {
@@ -843,30 +845,54 @@ fn step(
         trip.deadline = minute + leg_minutes;
     }
     if trip.phase != Phase::Returning {
-        let meeting = matches!(trip.phase, Phase::Approach | Phase::Gathering);
+        let mut meeting = matches!(trip.phase, Phase::Approach | Phase::Gathering);
+        if meeting && accompanied && trip.companions.iter().any(|guest| {
+            let Some(here) = traveler(world, rooms, live, &SimId::from_snapshot(guest.clone())) else { return false };
+            party.iter().any(|(member, _, _)| {
+                let Some(mark) = member.rally.as_deref() else { return false };
+                let Some(room) = room_of(rooms, mark) else { return false };
+                if here.room == room {
+                    return rooms.definition_by_id(room).and_then(|r| place_feet(r.spec(), mark, here.feet))
+                        .is_some_and(|at| at.distance(here.feet) <= 480.0);
+                }
+                let distance = |from: &str| {
+                    let to = room_of(rooms, &member.site)?;
+                    rooms.route(rooms.room_index_by_id(from)?, rooms.room_index_by_id(to)?).map(|path| path.len())
+                };
+                matches!((distance(&here.room), distance(room)), (Some(a), Some(b)) if a < b)
+            })
+        }) {
+            meeting = false;
+            trip.phase = Phase::Outbound;
+            trip.deadline = minute + leg_minutes;
+            trip.site_ready_since = None;
+        }
         let mut arrived = 0;
+        let mut needed = 0;
         for (member, id, here) in &party {
             let target = if meeting { member.first_stop() } else { &member.site };
+            let required = meeting || spec.is_none_or(|s| s.needs_at_site.is_empty() || s.needs_at_site.contains(&member.resident));
+            if required { needed += 1; }
             let Some(here) = here.as_ref().filter(|here| here.available) else { continue };
-            if world.resource::<Journeys>().records.contains_key(id) {
-                continue;
-            }
+            if world.resource::<Journeys>().records.get(id).is_some_and(|j| {
+                j.commitment.as_deref() != Some(name) || j.place == target
+            }) { continue; }
             if reached(rooms, here, target) {
-                arrived += 1;
+                if required { arrived += 1; }
             } else if let Some(room) = room_of(rooms, target).filter(|room| route_exists(rooms, &here.room, room)) {
-                // A room load or an interruption can move a waiting body.
                 send(world, id.clone(), here, assigned_journey(name, room, target, &trip.brain));
             }
         }
         if trip.phase == Phase::Approach && arrived > 0 {
             trip.phase = Phase::Gathering;
-            trip.deadline = trip.deadline.min(minute + RALLY_WAIT_MINUTES);
+            trip.deadline = minute + RALLY_WAIT_MINUTES;
         }
-        if arrived == party.len() {
-            // Both stops need the full party for one continuous interval.
+        if meeting && accompanied { return; }
+        let late = trip.phase == Phase::Gathering && minute >= trip.deadline;
+        if arrived == needed || late {
             let since = *trip.site_ready_since.get_or_insert(minute);
             if meeting {
-                if minute >= since + RALLY_PAUSE_MINUTES {
+                if late || minute >= since + RALLY_PAUSE_MINUTES {
                     trip.site_ready_since = None;
                     // From the stop on the open road, go on to the rally places.
                     if let Some((spec, road)) = spec.and_then(|spec| Some((spec, spec.open_road.as_ref()?))) {
@@ -897,7 +923,7 @@ fn step(
         } else {
             trip.site_ready_since = None;
         }
-        if !trip.surveyed && minute < trip.deadline {
+        if !trip.surveyed && (accompanied || minute < trip.deadline) {
             return;
         }
         if !trip.surveyed {
@@ -937,7 +963,7 @@ fn step(
             }
         }
     }
-    if all_home || minute >= trip.deadline {
+    if all_home || (!accompanied && minute >= trip.deadline) {
         if !all_home && trip.setback.is_none() {
             trip.setback = Some(Setback::Route);
         }

@@ -144,6 +144,8 @@ pub struct Expedition {
     pub clears_the_road: bool,
     #[serde(default)]
     pub formation: Vec<String>,
+    #[serde(default)]
+    pub needs_at_site: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

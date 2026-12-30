@@ -77,11 +77,11 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
    `87ce6fde08` gives Fetch its own pace. Keep the shared dog preset.
    `test_robot_dog_gait.py` checks joint travel, foot contact and the published
    stride in both directions. The Medium capture shows each turn under control.
-   Check the turns on patrol and measure the trot rate.
+   `7548bf358d` keeps the paws off the ground in flight. Check the turns on patrol.
 14. **[The great hall before Wolfenstein, and the look of the castle](../game/castle-godwin-walls-and-way-out.md#part-3-the-look-of-the-castle).** (Jon,
    2026-12-27.) Do it with item 9: both write the same rooms.
 15. **[The front of Sybil & Associates, and the desk bell of Surprise Supplies](../game/business-dimension.md#next).** (Jon, 2026-12-27.) Art only.
-16. **[Feet that fit the ground](../engine/feet-that-fit-the-ground.md).** (Jon, 2026-12-29.) The engine ties the walk to the distance. Measure each sheet's stride when it is published, and lower the limits. Do step 1 before item 13.
+16. **[Feet that fit the ground](../engine/feet-that-fit-the-ground.md).** The six subjects passed the ground contact check. Finish the other story rigs.
 17. **[Guards and jail](../game/guards-and-jail.md).** (Jon, 2026-12-29: "Stop You Violated the law".)
 19. **[Things are not characters](../engine/things-are-not-characters.md).** (Jon, 2026-12-29.) A leek and a news board are in the character list. Step 1 sorts the inspector and needs no Rust.
 20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 to 5 are built. Next is the CPU's use (step 6), then the art (step 7).

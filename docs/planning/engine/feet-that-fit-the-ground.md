@@ -1,7 +1,6 @@
 # Feet that fit the ground
 
-**Status.** The engine limits and the robot dog sheets are in use. Check the
-other rigs, publish their sheets and measure the result in the game.
+**Status.** The six subjects passed the ground contact check. Check the other story rigs.
 **Queue:** [cast and combat](../queues/cast-and-combat.md), item 16.
 
 Jon, 2026-12-29:
@@ -55,8 +54,15 @@ A resident on a daily round is in no hurry. A preset `stroll` (`run_speed: 90.0,
 
 ## The robot dogs
 
-Item 13 of the [queue](../queues/cast-and-combat.md) has their pace and their turn. Jon asked again on 2026-12-29. Step 1 gives them a measured stride, so in item 13 only the longer steps, the slower Fetch and the turn stay.
+The walk had no travel. `87ce6fde08` sets the pace for Fetch. The trot
+lost its flight phase when the renderer put the lowest paw on the floor
+in each frame. `7548bf358d` keeps the flight phase. See
+`test_robot_dog_gait.py`. Keep the pace of the other dogs.
 
-## Done when
+## Ground contact
 
-A film with a mark on the ground every 40 px shows Gordon, Cricket, Sir Cumference, a hen, Bolt and a goblin at three speeds. A foot on the ground moves less than 6 px.
+The test used Medium in 2.5D perspective. The film has a mark each 40 px.
+At 36, 73 and 135 px/s, the largest distance that a foot moved on the
+ground was less than 6 px for each subject. The subjects were Caper
+(formerly Gordon), Cricket, Sir Cumference, a hen, Bolt and a goblin.
+See `9c11c204b3`, `659fb0117c`, `9d3442be81` and `7548bf358d`.

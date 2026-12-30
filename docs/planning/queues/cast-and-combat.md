@@ -15,7 +15,11 @@ and modules.
 **Taken, 2026-12-26 evening, by the toothbrush session and its sub-agents:** items 1 to 11. Items 2, 3 and 5 to 10 go to one
 sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-agent, item 1 to a third. Ask before you start one.
 
-1. **Settle the [open review findings](../static-code-review.md),** S123 to S143. S143 (drips that run up) is small and Jon saw it. Start with S133 (the room editor's crash) and S130 (the lost yardmaster).
+1. **Review findings through S143.** The last open items were door lookup
+   (`2ec3f73cd2`), item motion (`3410e694d8`), replay counts (`3bc5302199`),
+   portal cameras and painted pages (`f3b8608bac`), and the yardmaster
+   (`61b5b53540`). The owner tests and the overnight route through Clinker
+   Flats passed. See [review coverage](../review-coverage.md) for leads.
    Confirm each one with its test first.
 2. **Built.** Four scaled dinosaurs shed feathers on a hit. The renderer now omits the feathers
    and keeps dust and hit effects (`a93a3276`). All four sheets and their quality tiers were

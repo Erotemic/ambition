@@ -37,6 +37,7 @@ keep their cursors. A milestone is a declared fact that they share.
    Then [three salt elementals before it](../game/salt-mine-trip.md#open-salt-elementals-before-the-slug-jon-2026-12-29) (small), and [polish its fight](../game/salt-mine-trip.md#open-polish-the-slugs-fight-jon-2026-12-29).
 13. **[Alice and Garrett at the desk](../game/alice-and-garrett-at-the-desk.md).** (Jon, 2026-12-29.) A script poses them both, so neither turns to the player, and Alice snaps, is stiff and does not speak.
    Seat them on their stools. Put the one who speaks into the talk. Alice's chair rows need a machine that publishes art.
+14. **[The house that moves, in Mara Town](../game/unfinished-dimension.md#the-house-that-moves-next-small).** (Jon, 2026-12-29.) Place `npc_smart_house` in the gap by the Works, on a short patrol. Small.
 
 ## Acceptance
 

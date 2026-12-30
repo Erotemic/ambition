@@ -63,7 +63,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
-| **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
+| **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-built-2026-12-28), built 2026-12-28 |
 | **B. Scripts** | [Script ports](script-ports.md) (R3, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R8, R10) | R8: [`panels`](declared-panels-and-looks.md#c-panels) |
 | **C. Composition** | [What held items have left](held-items-as-data.md); C3 and C5 have their steps here; [object templates](object-templates.md) and the public sets are built | C3 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
@@ -104,7 +104,7 @@ outside tests. It does not install:
 needs this repo's bank tool: an `SfxRegistry` row can only make a waveform (`crates/ambition_audio/src/spec.rs`). A row
 name outside a fixed list of about 70 is dropped (`CharacterAnim::from_name`).
 
-**Plan:** [plain sheets and sounds](public-entry-point.md#7-sheets-and-sounds-from-plain-files-m-needs-2) and [clips by name](defaults-and-overrides.md#3-clips-by-name).
+**Plan:** [plain sheets and sounds](public-entry-point.md#7-sheets-and-sounds-from-plain-files-m) and [clips by name](defaults-and-overrides.md#3-clips-by-name).
 **Done when** the consumer's sheet RON is gone and a free sound pack plays with no tool. **Size** M.
 
 ### G4 — a player that is not Ambition

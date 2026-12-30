@@ -843,6 +843,16 @@
             playful: 0.2,
             notice_radius: 120.0,
         ),
+        "robot_dog_roam": Roam(
+            speed: 30.0,
+            trot_speed: 60.0,
+            rest_min_s: 1.2,
+            rest_max_s: 4.0,
+            company: 0.25,
+            stay_within: 520.0,
+            playful: 0.2,
+            notice_radius: 120.0,
+        ),
         // Stays at its post, and comes to meet a player who walks up. It keeps
         // to the room's surfaces, so it does not walk off a ledge it was
         // standing beside.

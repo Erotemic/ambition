@@ -7,7 +7,7 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(26.0),
-            default_brain: "companion_dog_roam",
+            default_brain: "robot_dog_roam",
             default_action_set: "civic_robot_dog_shove",
             locomotion_preset: Some("civic_dog"),
             abilities: Some([Walk, Attack]),

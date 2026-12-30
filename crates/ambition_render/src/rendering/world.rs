@@ -496,6 +496,11 @@ pub fn spawn_room_visuals(
             &text,
             14.0,
             None,
+            prop_sheets.and_then(|sheets| {
+                spec.props.iter().rev()
+                    .filter(|prop| prop.holds(label.payload.position))
+                    .find_map(|prop| sheets.sign_ink(&prop.kind))
+            }),
         );
         if let Some(legend) = legend {
             commands.entity(sign).insert(legend);
@@ -1984,6 +1989,7 @@ pub fn spawn_loading_zone(
             warning,
             20.0,
             bounds,
+            None,
         );
         // Named as the zone's picture is, so a gate shut across the exit hides
         // both (`sync_lock_wall_visuals`).
@@ -2080,6 +2086,7 @@ pub fn spawn_loading_zone(
             &zone.name,
             13.0,
             bounds,
+            None,
         );
     }
 }
@@ -2290,6 +2297,7 @@ fn spawn_chest_label(
         aabb.center() + ae::Vec2::new(0.0, -half_h - 22.0),
         name,
         14.0,
+        None,
         None,
     );
 }

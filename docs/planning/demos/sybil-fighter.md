@@ -71,7 +71,7 @@ The bodies that only do one blow of a normal attack are **pictures**, not bodies
 
 Each step is one commit.
 
-1. **Her fight pictures.** Her sheet has `idle`, `walk`, `talk`, `hit`, `death`, `attack_side`, `fight_idle` and `fight_walk`. She has no jump, no ledge, no shield, no smash, no aerial. Her rig is the shared one of generated people, and that has these poses (`chargen/motion.py`; Garrett uses them:
+1. **Her fight pictures.** (She was drawn again on 2026-12-29 in the style of the main cast, `7111fafa9f`. Look at the present `sybil.py` first: the rig named below can be the old one.) Her sheet has `idle`, `walk`, `talk`, `hit`, `death`, `attack_side`, `fight_idle` and `fight_walk`. She has no jump, no ledge, no shield, no smash, no aerial. Her rig is the shared one of generated people, and that has these poses (`chargen/motion.py`; Garrett uses them:
    `extra_rows` in `dennis_finch.chargen.yaml`). Add the same rows to `ROWS` in `targets/characters/sybil.py`, for `sybil` first. Her hair must follow the turns.
 2. **She is in the grid.** `fighters/npc_sybil.ron`, `movesets/sybil.ron`, the roster in `smash_rules.ron` (after Wren), a portrait. All thirteen attacks with plain boxes in the right places, no copies yet. Now she can be played and seen.
 3. **The associates of the attacks**, as effects: one short clip for each job from the associate's own rig, drawn beside her on the clock of the move (`Vfx` with `follows`). The gold mask before, gold flakes after.

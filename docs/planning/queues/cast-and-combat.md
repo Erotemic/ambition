@@ -117,7 +117,7 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 15. **[The front of Sybil & Associates, and the desk bell of Surprise Supplies](../game/business-dimension.md#next).** (Jon, 2026-12-27.) Art only.
 16. **[Feet that fit the ground](../engine/feet-that-fit-the-ground.md).** (Jon, 2026-12-29.) The engine ties the walk to the distance. Measure each sheet's stride when it is published, and lower the limits. Do step 1 before item 13.
 17. **[Guards and jail](../game/guards-and-jail.md).** (Jon, 2026-12-29: "Stop You Violated the law".)
-18. **Two small faults of the picture:** [Scout's costume leaves the head, and sign text fades near you](../playtest-2026-12-29.md#1-the-costume-turns-with-the-head). (Jon, 2026-12-29.) Do them first.
+18. [Scout's costume leaves the head](../playtest-2026-12-29.md#1-the-costume-turns-with-the-head). (Jon, 2026-12-29.) Do this first.
 19. **[Things are not characters](../engine/things-are-not-characters.md).** (Jon, 2026-12-29.) A leek and a news board are in the character list. Step 1 sorts the inspector and needs no Rust.
 20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 and 2 first: hide as part of a move, and the side special.
 21. **[Blinks that go where you aim](../demos/blinks-that-go-where-you-aim.md).** (Jon, 2026-12-29.) The Director and Scout. Step 1 is two small faults: do it before item 20.

@@ -49,7 +49,7 @@
 ### 2. A backdrop that can change while you stand in the room
 
 - A room has one backdrop now, set when it is built (`parallax.rs`). Add a command `room.backdrop <theme> <seconds>`: the new theme's layers fade in over the old ones. It is for the picture only, but the **choice** is room state, so a rewind and a guest who joins see the right sky.
-- With the fade, a bank of cloud crosses the screen. It is the same part as in [flying to space](unbroken-space-flight.md) (its cloud step): build it once.
+- With the fade, a bank of cloud crosses the screen. The flight to space has such a cloud (`presentation/climb.rs`): use that part, and make it general if it reads the ship.
 - `sky_scroll` can change with it: 60 at sea, 90 in the clouds, 140 high up.
 - On a Low setting: cloud, cut, and no fade.
 

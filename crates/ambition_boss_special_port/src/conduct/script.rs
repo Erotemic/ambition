@@ -56,6 +56,8 @@ ambition_extension_sdk::port_record! {
         room: Option<[f32; 2]>,
         /// Current body health.
         health: i32,
+        /// The body still shows the effect of a blow.
+        struck_recently: bool,
         /// The encounter currently refuses damage to the boss.
         invulnerable: bool,
         /// Current target body geometry and move, when available.

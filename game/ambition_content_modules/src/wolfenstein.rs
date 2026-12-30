@@ -2040,7 +2040,7 @@ mod tests {
             alive: false, telegraph: None, active: None, target: None,
             hall: Some(ambition_boss_special_port::RoomHall { floor: 800.0, left: 0.0, right: 1600.0 }),
             driven: false, enraged: false, holding: false, minions: 0, between_phases: false,
-            room: Some([1600.0, 900.0]), health: 0, invulnerable: false, target_body: None,
+            room: Some([1600.0, 900.0]), health: 0, struck_recently: false, invulnerable: false, target_body: None,
             size: [140.0, 300.0], awake: false, predecessor: None, reach: None,
             points: vec![], route: vec![], practice: false,
         };

@@ -69,6 +69,7 @@ pub fn queue_boss_conducts(
         Option<&ConductedFacing>,
         Has<DrivingParticipant>,
         Option<&ambition_combat::components::ActorAggression>,
+        Option<&ambition_characters::actor::BodyCombat>,
     )>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ae::RoomGeometry>,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
@@ -96,7 +97,7 @@ pub fn queue_boss_conducts(
         return;
     }
     let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
-    for (boss, config, attack, kin, health, encounter, target, side, driven, aggression) in &bosses {
+    for (boss, config, attack, kin, health, encounter, target, side, driven, aggression, combat) in &bosses {
         // A yielded boss is out of its fight: nothing conducts it.
         if !bound.contains(config.behavior.id.as_str()) || crate::has_yielded(aggression) {
             continue;
@@ -159,6 +160,7 @@ pub fn queue_boss_conducts(
                 between_phases: encounter.between_phases(),
                 room,
                 health: health.current(),
+                struck_recently: combat.is_some_and(|c| c.recently_struck()),
                 invulnerable: encounter.encounter.as_ref().is_some_and(|state| state.boss_invulnerable()),
                 target_body: target.and_then(|t| t.entity).and_then(|tracked| bodies.get(tracked).ok()).map(|(body, playback)| {
                     BodyBox { position: [body.pos.x, body.pos.y], size: [body.size().x, body.size().y], swing: playback.map(swing_of) }

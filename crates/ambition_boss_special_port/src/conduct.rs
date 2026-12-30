@@ -107,6 +107,8 @@ pub struct BossConduct {
     pub room: Option<[f32; 2]>,
     /// The boss's current health.
     pub health: i32,
+    /// The body still shows the effect of a blow.
+    pub struck_recently: bool,
     /// The encounter refuses damage to the boss now.
     pub invulnerable: bool,
     /// The tracked body, now.
@@ -214,7 +216,8 @@ impl Port for BossConductPort {
     /// 11 (2026-11-19): the predecessor's `hall`. Version 12 (2026-12-18):
     /// `points`. Version 13 (2026-12-22): `route`.
     /// Version 14 (2026-12-26): `practice`.
-    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 14);
+    /// Version 15 adds the body's response to a blow.
+    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 15);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = BossConduct;
 
@@ -1335,6 +1338,7 @@ mod tests {
             between_phases: true,
             room: Some([1280.0, 720.0]),
             health: -2,
+            struck_recently: true,
             invulnerable: true,
             target_body: Some(BodyBox {
                 position: [9.5, 7.0],

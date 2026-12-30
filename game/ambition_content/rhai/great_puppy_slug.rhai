@@ -51,6 +51,9 @@ fn declare() {
                 #{ tag: 17, name: "fallen", kind: "u32" },
                 #{ tag: 18, name: "calm", kind: "f32" },
                 #{ tag: 19, name: "regrow", kind: #{ seq: 3, of: "f32" } },
+                #{ tag: 20, name: "rush_stopped", kind: "bool" },
+                #{ tag: 21, name: "hurt_s", kind: "f32" },
+                #{ tag: 22, name: "struck", kind: "bool" },
             ] },
         ],
         entries: [#{
@@ -243,6 +246,12 @@ fn feed(boss, x, feet, busy) {
     #{ pose: pose, speed: speed }
 }
 
+fn rush_end(slug, x, wall) {
+    let chin = [x + slug.side * global::HEAD, slug.floor - 4.0];
+    [sound("boss.gnu_ton.stomp", chin), splat(chin, 1.2),
+     request("camera_shake", #{ amplitude_px: if wall { 4.0 } else { 3.0 } })]
+}
+
 fn perform() {
     let boss = this.trigger;
     let frame = beats::advance(this.state.beat, boss, this.dt);
@@ -289,11 +298,15 @@ fn perform() {
         slug.goal = if boss.target_body == () || boss.driven { [x + slug.side * 200.0, feet] }
                     else { boss.target_body.position };
         slug.trail_s = 0.0;
+        slug.rush_stopped = false;
     }
 
     let warning = beat.stage == "warning";
     let strike = beat.stage == "strike";
     let meal = ();
+    slug.hurt_s = max(0.0, slug.hurt_s - this.dt);
+    let hit = boss.struck_recently && !slug.struck;
+    slug.struck = boss.struck_recently;
     if !boss.alive {
         slug.calm += this.dt;
         vx = 0.0;
@@ -346,18 +359,23 @@ fn perform() {
                     let ahead = slug.side * (global::HEAD + 70.0);
                     let lane = #{ center: [x + ahead, slug.floor - 20.0], half: [70.0, 20.0] };
                     this.requests.push(beats::show_box(0, lane, frame.progress, false, global::SLIME));
+                } else if slug.rush_stopped || room_ahead(boss, slug.side) <= global::WALL_GAP
+                       || (x - slug.home) * slug.side >= global::RUSH_REACH {
+                    // Stop the chin hit as soon as it meets a wall.
+                    if !slug.rush_stopped {
+                        slug.rush_stopped = true;
+                        this.requests += rush_end(slug, x, room_ahead(boss, slug.side) <= global::WALL_GAP);
+                    }
+                    drawn = row("dazed", beat.age, true);
                 } else {
                     drawn = row("rush", beat.age, true);
-                    // It does not leave its cavern.
-                    let blocked = room_ahead(boss, slug.side) <= global::WALL_GAP
-                               || (x - slug.home) * slug.side > global::RUSH_REACH;
-                    vx = if blocked { 0.0 } else { slug.side * global::RUSH_SPEED };
+                    vx = slug.side * global::RUSH_SPEED * min(1.0, beat.remaining / 0.25);
                     let chin = #{ center: [x + slug.side * (global::HEAD - 14.0), slug.floor - global::RUSH_BOX[1]],
                                   half: global::RUSH_BOX };
                     this.requests.push(beats::strike_box(0, chin, beat.generation, 1, 0.5));
                     if frame.entered { this.requests.push(sound("boss.trex.growl_snarl_a", boss.position)); }
                     slug.trail_s -= this.dt;
-                    if slug.trail_s <= 0.0 && !blocked {
+                    if slug.trail_s <= 0.0 {
                         slug.trail_s = 0.14;
                         this.requests.push(splat([x - slug.side * 90.0, slug.floor - 4.0], 0.8));
                     }
@@ -377,7 +395,10 @@ fn perform() {
             }
         }
     } else if !cries && beat.stage == "recovery" && beat.key == "slug_rush" && beat.age < 1.2 && boss.alive {
-        // It ran out of floor: the time to hit it.
+        if !slug.rush_stopped {
+            this.requests += rush_end(slug, x, false);
+            slug.rush_stopped = true;
+        }
         drawn = row("dazed", beat.age, true);
         vx = 0.0;
     } else if !cries && boss.alive && boss.awake && !boss.driven {
@@ -392,7 +413,9 @@ fn perform() {
         }
         let pace = global::CRAWL_SPEED[if boss.enraged { 2 } else if boss.health <= 12 { 1 } else { 0 }];
         slug.crawl_s += this.dt * pace / 92.0;
-        drawn = row(if holds { "idle" } else { "walk" }, slug.crawl_s, true);
+        if hit && slug.hurt_s <= 0.0 { slug.hurt_s = 0.6; }
+        drawn = if slug.hurt_s > 0.32 { row("hurt", 0.6 - slug.hurt_s, false) }
+                else { row(if holds { "idle" } else { "walk" }, slug.crawl_s, true) };
         vx = if holds { 0.0 } else { slug.side * pace };
     }
 

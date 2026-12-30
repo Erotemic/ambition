@@ -46,23 +46,7 @@ fn load_prop_sheet(sprite_content: &ambition_sprite_sheet::SpriteContent,
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PropSheetDemandSet;
 
-/// The prop sheet kinds named by the room's props, scenery cards and placements.
-pub(crate) fn room_prop_kinds(room: &ambition_platformer2d_world::rooms::RoomSpec) -> impl Iterator<Item = &str> {
-    use ambition_entity_catalog::placements::PlacementSchema;
-    room.props
-        .iter()
-        .map(|prop| prop.kind.as_str())
-        .chain(room.scenery.iter().map(|card| card.kind.as_str()))
-        .chain(room.lock_walls.iter().filter_map(|wall| wall.look.as_deref()))
-        .chain(room.moving_platforms.iter().filter_map(|platform| platform.visual.as_deref()))
-        .chain(room.placements.iter().filter_map(|placement| match &placement.schema {
-            PlacementSchema::Pickup(pickup) => pickup.sprite.as_deref(),
-            PlacementSchema::Chest(chest) => chest.look.as_deref(),
-            PlacementSchema::Hazard(hazard) => hazard.look.as_deref(),
-            PlacementSchema::Breakable(breakable) => breakable.look(),
-            _ => None,
-        }))
-}
+pub(crate) use ambition_platformer2d_world::rooms::room_prop_kinds;
 
 /// These kinds, and the outside of each that has one: it is seen first.
 fn with_covers<'a>(sheets: &'a PropSheets, kinds: impl Iterator<Item = &'a str>) -> impl Iterator<Item = &'a str> {

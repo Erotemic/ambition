@@ -74,6 +74,24 @@ pub struct RoomSpec {
     pub object_scripts: Vec<crate::object_templates::ObjectScript>,
 }
 
+/// The prop sheet kinds named by the room's props, scenery cards and placements.
+pub fn room_prop_kinds(room: &RoomSpec) -> impl Iterator<Item = &str> {
+    use ambition_entity_catalog::placements::PlacementSchema;
+    room.props
+        .iter()
+        .map(|prop| prop.kind.as_str())
+        .chain(room.scenery.iter().map(|card| card.kind.as_str()))
+        .chain(room.lock_walls.iter().filter_map(|wall| wall.look.as_deref()))
+        .chain(room.moving_platforms.iter().filter_map(|platform| platform.visual.as_deref()))
+        .chain(room.placements.iter().filter_map(|placement| match &placement.schema {
+            PlacementSchema::Pickup(pickup) => pickup.sprite.as_deref(),
+            PlacementSchema::Chest(chest) => chest.look.as_deref(),
+            PlacementSchema::Hazard(hazard) => hazard.look.as_deref(),
+            PlacementSchema::Breakable(breakable) => breakable.look(),
+            _ => None,
+        }))
+}
+
 impl RoomSpec {
     /// The theme names of the parts of the room whose ground has its own look
     /// (`LookZoneSpec`), each once.

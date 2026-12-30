@@ -157,11 +157,8 @@ impl Inputs {
                     add(&mut self.scenes, &scene.cutscene, &room.id);
                 }
 
-                for card in &room.scenery {
-                    prop(&card.kind, &room.id);
-                }
-                for placed in &room.props {
-                    prop(&placed.kind, &room.id)
+                for kind in ambition_platformer2d_world::rooms::room_prop_kinds(room) {
+                    prop(kind, &room.id);
                 }
                 for source in themes.backdrop_source_paths(&room.metadata) {
                     add(&mut self.backdrops, &source, &room.id);

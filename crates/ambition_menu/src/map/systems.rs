@@ -45,19 +45,19 @@ pub fn track_room_visits(
     // Authored rooms only. A room a source resolves from its address has no
     // map node, and one flag per address visited would grow the save with
     // every visit that changed nothing.
-    let mut unvisited: Vec<String> = rooms
-        .live_definitions()
+    let mut active: Vec<&str> = rooms.live_definitions()
         .filter(|definition| definition.catalog_index().is_some())
-        .map(|definition| room_visited_flag(definition.id()))
-        .filter(|flag| !save.data().flag(flag))
-        .collect();
-    // In sorted order, so a resimulation writes the same flags in the same
-    // order.
-    unvisited.sort();
-    unvisited.dedup();
-    for flag in unvisited {
-        save.data_mut().set_flag(flag, true);
+        .map(|definition| definition.id()).collect();
+    active.sort_unstable();
+    active.dedup();
+    if save.data().room_visits.active().iter().map(String::as_str).eq(active.iter().copied()) {
+        return;
     }
+    for id in &active {
+        let flag = room_visited_flag(id);
+        if !save.data().flag(&flag) { save.data_mut().set_flag(flag, true); }
+    }
+    save.data_mut().room_visits.enter(active.into_iter().map(str::to_owned).collect());
 }
 
 /// Read visits and survey marks from the active save. A new save must
@@ -92,6 +92,9 @@ pub fn sync_map_from_save(
         map.survey = survey;
         map.reported = reported;
         apply_survey(&mut map);
+    }
+    if map.recent != save.data().room_visits.recent() {
+        map.recent = save.data().room_visits.recent().to_vec();
     }
     if map.visited != visited {
         map.visited = visited;

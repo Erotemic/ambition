@@ -151,7 +151,7 @@ impl MapPageSource<'_, '_> {
                 }
             }
         }
-        let atlas = MapAtlas::new(rooms.iter(), self.hierarchy.as_deref());
+        let atlas = MapAtlas::new(rooms.iter(), self.hierarchy.as_deref()).with_recent(&map.recent);
         let mut view = browser
             .unwrap_or(&MapBrowser::default())
             .view(&atlas, self.access(map, body), aspect);
@@ -185,7 +185,7 @@ impl MapPageSource<'_, '_> {
                 MapOutcome::Stay
             };
         };
-        let atlas = MapAtlas::new(&map.rooms, self.hierarchy.as_deref());
+        let atlas = MapAtlas::new(&map.rooms, self.hierarchy.as_deref()).with_recent(&map.recent);
         browser.apply(&atlas, self.access(map, body), aspect, action)
     }
 
@@ -292,6 +292,8 @@ pub(crate) fn navigate(
     let dy = i8::from(input.down) - i8::from(input.up);
     let action = if input.back {
         MapAction::Up
+    } else if input.map_places {
+        MapAction::Places
     } else if input.map_home {
         MapAction::Home
     } else if input.map_zoom_in || input.map_zoom_out {

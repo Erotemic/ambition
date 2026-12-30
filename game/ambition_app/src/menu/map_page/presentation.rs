@@ -105,6 +105,13 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
             layer_rect(&mut model, Rect::from_center_size(spot, Vec2::splat(0.5)), colour(palette.brass), None, 0.98);
         }
     }
+    if let Some(rows) = &view.places {
+        for (i, row) in rows.iter().enumerate() {
+            model.control(MenuRect::new(12., 24. + i as f32 * 6.3, 31., 6.2),
+                MenuControlKind::Action, &row.label, None, row.selected, false,
+                Some(MenuPageAction::Map(MapAction::Place(row.index))));
+        }
+    }
     draw_card(&mut model, view);
     model
 }
@@ -126,7 +133,7 @@ fn draw_card(model: &mut MapModel, view: &MapBrowserView) {
     let Some(entry) = view.entries.iter().find(|e| e.selected) else { return };
     let at = entry.pieces.iter().max_by(|a, b| a.area().total_cmp(&b.area()))
         .map_or(Vec2::splat(50.), |piece| chart_point(piece.center()));
-    let x = (at.x - 17.).clamp(10., 56.);
+    let x = (at.x - 17.).clamp(if view.places.is_some() { 44. } else { 10. }, 56.);
     let y = if at.y > 54. { at.y - 20. } else { at.y + 4. };
     model.control(
         MenuRect::new(x, y, 34., 8.), MenuControlKind::Action,

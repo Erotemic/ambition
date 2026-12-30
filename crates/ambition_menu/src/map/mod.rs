@@ -40,6 +40,7 @@ pub struct MapMenuState {
     pub open: bool,
     pub minimap_enabled: bool,
     pub visited: BTreeSet<String>,
+    pub recent: Vec<String>,
     pub rooms: Vec<MapRoomNode>,
     pub survey: BTreeSet<String>,
     /// Places someone reported (`map_report.<room>.<landmark>` flags).
@@ -78,6 +79,7 @@ impl Default for MapMenuState {
             open: false,
             minimap_enabled: false,
             visited: BTreeSet::new(),
+            recent: Vec::new(),
             rooms: Vec::new(),
             survey: BTreeSet::new(),
             reported: BTreeSet::new(),

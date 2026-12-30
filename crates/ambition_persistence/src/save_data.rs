@@ -406,6 +406,29 @@ pub use crate::durable_section::{
     SectionRead, SectionReader, SectionRefusal, UnreadableSection,
 };
 
+/// The most recent distinct rooms and the rooms still in use.
+/// Keep the active set with the history so that replay sees the same arrivals.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomVisits {
+    active: Vec<String>,
+    recent: Vec<String>,
+}
+
+impl RoomVisits {
+    pub fn active(&self) -> &[String] { &self.active }
+    pub fn recent(&self) -> &[String] { &self.recent }
+
+    pub fn enter(&mut self, active: Vec<String>) {
+        for id in &active {
+            if self.active.binary_search(id).is_ok() { continue; }
+            self.recent.retain(|old| old != id);
+            self.recent.insert(0, id.clone());
+        }
+        self.recent.truncate(6 + active.len());
+        self.active = active;
+    }
+}
+
 /// Top-level sandbox save. Versioned so a future schema change can
 /// migrate or refuse to load gracefully.
 ///
@@ -424,6 +447,8 @@ pub struct AmbitionGameSaveData {
     pub(crate) bosses: Vec<PersistedBossDefeat>,
     #[serde(default)]
     pub(crate) quests: Vec<PersistedQuest>,
+    #[serde(default)]
+    pub room_visits: RoomVisits,
     #[serde(default)]
     pub(crate) flags: Vec<PersistedFlag>,
     /// Per-dialogue-id visit counters. `#[serde(default)]` keeps
@@ -637,6 +662,7 @@ impl AmbitionGameSaveData {
             switches: Vec::new(),
             bosses: Vec::new(),
             quests: Vec::new(),
+            room_visits: RoomVisits::default(),
             flags: Vec::new(),
             dialog_visits: Vec::new(),
             items: Vec::new(),
@@ -979,6 +1005,7 @@ impl AmbitionGameSaveData {
             bosses,
             quests,
             flags,
+            room_visits,
             dialog_visits,
             items,
             wallet,
@@ -1003,6 +1030,7 @@ impl AmbitionGameSaveData {
             bosses: o_bosses,
             quests: o_quests,
             flags: o_flags,
+            room_visits: o_room_visits,
             dialog_visits: o_dialog_visits,
             items: o_items,
             wallet: o_wallet,
@@ -1030,6 +1058,7 @@ impl AmbitionGameSaveData {
         check("switches", switches == o_switches);
         check("bosses", bosses == o_bosses);
         check("quests", quests == o_quests);
+        check("room_visits", room_visits == o_room_visits);
         check("flags", flags == o_flags);
         check("dialog_visits", dialog_visits == o_dialog_visits);
         check("items", items == o_items);
@@ -1231,6 +1260,7 @@ impl AmbitionGameSaveData {
             bosses,
             quests,
             flags,
+            room_visits,
             dialog_visits,
             items,
             wallet,
@@ -1252,6 +1282,7 @@ impl AmbitionGameSaveData {
         switches.clear();
         bosses.clear();
         quests.clear();
+        *room_visits = RoomVisits::default();
         flags.clear();
         dialog_visits.clear();
         items.clear();
@@ -1345,6 +1376,7 @@ mod tests {
                 d.set_quest("q", PersistedQuestState::InProgress, 1)
             }),
             (vec!["flags"], |d| d.set_flag("f", true)),
+            (vec!["room_visits"], |d| d.room_visits.enter(vec!["home".into()])),
             (vec!["dialog_visits"], |d| d.increment_dialog_visit(0, "dv")),
             (vec!["checkpoint"], |d| {
                 d.set_checkpoint(PersistedCheckpoint::new("room", 1, 2))
@@ -1436,6 +1468,7 @@ mod tests {
             "bosses",
             "quests",
             "flags",
+            "room_visits",
             "dialog_visits",
             "items",
             "wallet",
@@ -1798,6 +1831,7 @@ mod tests {
             bosses,
             quests,
             flags,
+            room_visits,
             dialog_visits,
             items,
             wallet,
@@ -1824,6 +1858,7 @@ mod tests {
                 && bosses.is_empty()
                 && quests.is_empty()
                 && flags.is_empty()
+                && room_visits.recent().is_empty()
                 && dialog_visits.is_empty()
                 && occurrences.is_empty()
                 && custody.is_empty()

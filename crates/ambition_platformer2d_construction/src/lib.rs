@@ -2143,6 +2143,7 @@ pub fn reinstatable_authored_requests(
         gravity_zones: _,
         debug_labels: _,
         lights: _,
+        sounds: _,
         mount_links: _,
         encounter_triggers: _,
         lock_walls: _,

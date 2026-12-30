@@ -44,6 +44,7 @@ mod layers;
 mod source;
 mod content;
 mod lighting;
+mod sound;
 
 
 /// Depth bands a developer hides or shows as one, far to near.
@@ -161,6 +162,8 @@ pub(crate) struct RoomEditor {
     add_filter: String,
     /// A new card's depth: negative is behind the play plane.
     card_depth: f32,
+    cue: String,
+    listen: bool,
     sky: Option<ambition_platformer2d::time::weather::Sky>,
     content: Option<content::Document>,
     content_key: String,
@@ -232,6 +235,7 @@ enum Mode {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum AddKind {
+    Sound,
     Source,
     Prop,
     Character,
@@ -281,6 +285,8 @@ impl Default for RoomEditor {
             mark_name: String::new(),
             add_filter: String::new(),
             card_depth: -60.0,
+            cue: String::new(),
+            listen: false,
             sky: None,
             content: None,
             content_key: String::new(),
@@ -433,8 +439,9 @@ impl RoomEditor {
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<RoomEditor>()
         .init_resource::<ambition_platformer2d::render::rendering::lamps::RoomVisualPreview>()
+        .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
         .add_systems(Last, (open_at_start, report_open_and_close).chain())
-        .add_systems(Update, (survey, point, camera::resolve, show_bands, read_replies, lighting::preview).chain().run_if(editor_open_or_closing))
+        .add_systems(Update, (survey, point, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
 }
@@ -463,6 +470,7 @@ fn report_open_and_close(mut editor: ResMut<RoomEditor>, tools: Option<ResMut<De
     if !open && *was {
         // The camera follows the player again when the editor closes.
         tools.camera_look_at = None;
+        editor.listen = false;
         editor.sky = None;
     }
     if open != *was {
@@ -508,6 +516,7 @@ fn survey(
         let on = editor.camera.on;
         editor.camera = Default::default();
         editor.camera.on = on;
+        editor.listen = false;
         editor.sky = None;
         editor.room = spec.id.clone();
     }
@@ -639,7 +648,7 @@ fn point(
     if !tools.room_editor_visible {
         return;
     }
-    if editor.pending.is_some() || editor.confirm_close || (editor.dirty() && !editor.camera.on) { return; }
+    if editor.pending.is_some() || editor.confirm_close { return; }
     let (over_panel, typing) = egui.iter_mut().next().map_or((false, false), |mut context| {
         let context = context.get_mut();
         (context.is_pointer_over_egui() || context.egui_is_using_pointer(), context.egui_wants_keyboard_input())
@@ -661,6 +670,7 @@ fn point(
         sight.center + Vec2::new(t.x * sight.size.x, -t.y * sight.size.y)
     });
     editor.pointer = if over_panel { None } else { at };
+    if editor.dirty() && !editor.camera.on { return; }
 
     // Look around without moving the player: a right drag pans what the
     // camera looks at, the wheel zooms, Home follows the player again.
@@ -761,6 +771,7 @@ fn point(
             if let (Some(at), true) = (editor.pointer, mouse.just_pressed(MouseButton::Left)) {
                 let foot = editor.room_point(at).round();
                 let op = match add {
+                    AddKind::Sound => serde_json::json!({"op":"add_prop","entity":{"type":"SoundSource","px":[foot.x as i64-12,foot.y as i64-12],"fields":{"cue":what}}}),
                     AddKind::Source => source::place(editor, &what, foot),
                     AddKind::Prop => serde_json::json!({"op": "add_prop", "entity": {"type": "Prop", "foot": [foot.x, foot.y],
                         "fields": {"kind": what, "name": what}}}),
@@ -1151,6 +1162,7 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
             return;
         }
         lighting::draw(&editor,g);
+        sound::draw(&editor,g);
         content::draw(&editor,g);
         // The cells a paint drag covers, and where a new thing would go.
         let stroke = editor.paint_start.zip(editor.pointer).filter(|_| editor.mode == Mode::Paint)
@@ -1346,6 +1358,7 @@ fn panel(day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>,
             add_section(ui, editor);
             layers::panel(ui, editor);
             });
+            if editor.focus == source::Focus::Sound { sound::controls(ui, editor); }
             content::panel(ui, editor);
             lighting::atmosphere(ui, editor);
             room_section(ui, editor);
@@ -1405,7 +1418,9 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                 ui.label(name.as_str());
                 let def = editor.palette.as_ref().map(|p| &p["definitions"][&view.kind]["fields"][name.as_str()]);
                 let scalar = def.is_some_and(|d| matches!(d["kind"].as_str(),Some("Int"|"Float"|"String"|"Bool"|"Color")));
-                if view.kind == "LightSource" && writable && scalar {
+                if view.kind == "SoundSource" && writable && scalar {
+                    sound::field(ui, name, text);
+                } else if view.kind == "LightSource" && writable && scalar {
                     lighting::light_field(ui, name, text);
                 } else {
                     let editable = writable && scalar && !matches!(name.as_str(),"path_id"|"id");

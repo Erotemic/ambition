@@ -693,6 +693,9 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
         vessel_order::install(app);
     app.init_resource::<ambition_sprite_sheet::SpriteContent>();
         app.init_resource::<ambition_sfx::SfxListeners>();
+        app.add_systems(bevy::prelude::PostUpdate, audio_listeners::room_sounds
+            .after(ambition_sfx::SfxPresentationSet::Listeners)
+            .before(ambition_sfx::SfxPresentationSet::Playback));
         app.add_systems(bevy::prelude::PostUpdate, audio_listeners::publish_audio_listeners
             .in_set(ambition_sfx::SfxPresentationSet::Listeners));
 

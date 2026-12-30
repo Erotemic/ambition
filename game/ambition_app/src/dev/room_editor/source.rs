@@ -8,6 +8,7 @@ pub(super) enum Focus {
     Scene,
     Platforms,
     Lighting,
+    Sound,
     Residents,
     Encounter,
     All,
@@ -21,6 +22,7 @@ impl Focus {
                 kind,
                 "OneWayPlatform" | "MovingPlatform" | "BreakablePlatform" | "KinematicPath"
             ),
+            Self::Sound => kind == "SoundSource",
             Self::Lighting => kind == "LightSource",
             Self::Residents => matches!(kind, "NpcSpawn" | "DebugLabel"),
             Self::Encounter => matches!(kind, "EnemySpawn" | "BossSpawn" | "EncounterTrigger"),
@@ -59,6 +61,7 @@ impl Instance {
                 self.kind.as_str(),
                 "OneWayPlatform"
                     | "LightSource"
+                    | "SoundSource"
                     | "DebugLabel"
                     | "NpcSpawn"
                     | "EnemySpawn"
@@ -107,7 +110,10 @@ impl RoomEditor {
                 && i.movable()
                 && i.id.is_empty()
                 && i.pivot == [0., 0.]
-                && matches!(i.kind.as_str(), "OneWayPlatform" | "LightSource")
+                && matches!(
+                    i.kind.as_str(),
+                    "OneWayPlatform" | "LightSource" | "SoundSource"
+                )
         })
     }
     pub(super) fn ledge(&self, end: Vec2) -> Option<[i32; 4]> {
@@ -135,6 +141,7 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
             (Focus::Scene, "Scene"),
             (Focus::Platforms, "Platforms"),
             (Focus::Lighting, "Lighting"),
+            (Focus::Sound, "Soundscape"),
             (Focus::Residents, "NPCs and marks"),
             (Focus::Encounter, "Encounters"),
             (Focus::All, "All LDtk entities"),
@@ -206,6 +213,9 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                 }
             }
         });
+    }
+    if e.focus == Focus::Sound {
+        sound::panel(ui, e);
     }
 }
 

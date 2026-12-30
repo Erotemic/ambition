@@ -1445,6 +1445,19 @@
       ]
     },
     {
+      "identifier": "SoundSource",
+      "probe_size": [16, 16],
+      "note": "A loop at the center of the box. Set full below silent and gain from 0 to 1.",
+      "fields": [
+        {
+          "name": "cue",
+          "presence": "required",
+          "sample": "ambient.rain.street_loop",
+          "on_invalid": "open"
+        }
+      ]
+    },
+    {
       "identifier": "MovingPlatform",
       "probe_size": [
         64,

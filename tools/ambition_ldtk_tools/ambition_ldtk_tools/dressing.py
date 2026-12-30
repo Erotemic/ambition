@@ -485,6 +485,27 @@ def _expand_exits(level: dict, room: str, ops: list[dict], lines: list[str]) -> 
     return expanded, pairs
 
 
+SOUND_SOURCE = dict(identifier="SoundSource", width=24, height=24, color="#45C6BD",
+                    docs="A loop at the center of the box. Distances use room pixels.",
+                    fields=[dict(name="cue", type="String"), dict(name="full", type="Float", default=96.0),
+                            dict(name="silent", type="Float", default=640.0), dict(name="gain", type="Float", default=1.0)])
+
+
+def _sound_source(project, fields):
+    from .edit.defs import build_entity_def
+    from .ldtk.query import find_entity_def
+    import math
+
+    if not isinstance(fields.get("cue"), str) or not fields["cue"].strip():
+        raise SystemExit("SoundSource needs a cue")
+    full, silent, gain = (fields.get(k, default) for k, default in (("full", 96), ("silent", 640), ("gain", 1)))
+    if (not all(type(v) in (int, float) and math.isfinite(v) for v in (full, silent, gain))
+            or not 0 <= full < silent <= 3.4e38 or not 0 <= gain <= 1):
+        raise SystemExit("SoundSource needs 0 <= full < silent and gain from 0 to 1")
+    if not find_entity_def(project, "SoundSource"):
+        project["defs"]["entities"].append(build_entity_def(SOUND_SOURCE, project))
+
+
 LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint", "set_room"}
 CARD_OPS = {"move_card", "set_card", "add_card", "remove_card"}
 #: Edits of the room's own `room_scenery.json` row.
@@ -565,7 +586,11 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             edit = {"op": "cells", "layer": layer_id, "value": value, "rect": [int(v) for v in op["rect"]]}
         elif kind == "add_prop":
             entity = dict(op["entity"])
-            entity.setdefault("size", _usual_size(project, entity))
+            if entity.get("type") == "SoundSource":
+                _sound_source(project, entity.get("fields", {}))
+                entity.setdefault("size", [SOUND_SOURCE["width"], SOUND_SOURCE["height"]])
+            if "size" not in entity:
+                entity["size"] = _usual_size(project, entity)
             # `foot`: where its feet go (the middle of its bottom edge), for an
             # editor that places a thing whose size it does not know.
             foot = entity.pop("foot", None)
@@ -618,6 +643,9 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                             overrides = room_overrides.note(overrides, {"op": "move", "iid": door["iid"], "kind": "LoadingZone",
                                                                         "from": was, "to": list(door["px"])})
             elif kind == "set_prop":
+                if entity["__identifier"] == "SoundSource":
+                    previous = {f["__identifier"]: f.get("__value") for f in entity["fieldInstances"]}
+                    _sound_source(project, {**previous, **op["fields"]})
                 edit = {"op": "set", **base, "at": at, "fields": dict(op["fields"])}
             else:
                 edit = {"op": "remove", **base, "at": at}
@@ -771,7 +799,7 @@ def cue_check(level: dict, frames=None, also: set[str] = frozenset(), shapes=Non
 
 
 #: Entities that do not stand on anything: zones, marks, lights, water.
-NOT_STANDING = {"LoadingZone", "CameraZone", "DebugLabel", "LightSource", "WaterVolume", "EncounterTrigger",
+NOT_STANDING = {"LoadingZone", "CameraZone", "DebugLabel", "LightSource", "SoundSource", "WaterVolume", "EncounterTrigger",
                 "SceneryCard", "SurfaceChain"}
 
 
@@ -1139,6 +1167,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         world = _WORLD_OF[room] = areas.world_of(room)
     ops = load_ops(ops) if not isinstance(ops, list) else ops
     stage = Stage()
+    definition_counts = {}
     edited: dict[Path, tuple[dict, str]] = {}  # real world -> the parse this edit changes, and its text
 
     def held(path: Path) -> dict:
@@ -1148,6 +1177,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         if real not in edited:
             stage.take(real)
             edited[real] = _working(path)
+            definition_counts[real] = len(edited[real][0].get("defs", {}).get("entities", []))
         return edited[real][0]
 
     lines: list[str] = []
@@ -1200,7 +1230,11 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
             _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
         for real, room_ids in worlds.items():
             kept, text = edited[real]
-            io.write_levels(stage.take(real), kept, sorted(set(room_ids)), text)
+            if definition_counts[real] != len(kept.get("defs", {}).get("entities", [])):
+                stage.take(scenery_file.path_for(real))
+                io.write_project(stage.take(real), kept)
+            else:
+                io.write_levels(stage.take(real), kept, sorted(set(room_ids)), text)
             if rooms_to_dress:
                 staged_cards = stage.take(scenery_file.path_for(real))
                 cards = scenery_file.read(real)

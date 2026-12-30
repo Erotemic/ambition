@@ -76,6 +76,12 @@ Change **W** or **H** on a supported object and select **Save**.
 - **Atmosphere** previews the darkness and ambient tint of the room.
   Save those fields to keep them. Weather controls preview the sky in rooms
   that use weather. They reset when you close the editor.
+- **Soundscape** lets you select a loop or enter its bank ID. Select
+  **Place a sound source**, then click in the room. The first placement
+  adds the SoundSource definition to the world if necessary. Select the
+  box to change the cue, gain or the full and silent radii. Select
+  **Listen at the pointer** to audition the room sources. Clear it to
+  listen at the followed body again. The sound bank must contain the loop.
 - **NPCs and marks** shows residents and their named stops.
 - **Encounters** lets you place an enemy or a trigger. Select it to set
   its fields.

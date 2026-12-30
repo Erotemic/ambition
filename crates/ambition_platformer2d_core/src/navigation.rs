@@ -583,6 +583,8 @@ pub struct NavAdvice {
     pub catch_up_speed: f32,
     /// The body leads a player: it goes at this pace (px/s) and not its own.
     pub lead_pace: Option<f32>,
+    /// Maximum speed on a level approach to a visit, in px/s.
+    pub walk_limit: Option<f32>,
     /// It has a place to go to, and stands and looks at this point.
     pub look_at: Option<Vec2>,
 }

@@ -828,6 +828,7 @@
 
         // The walk every humanoid who lives in the hall shares.
         "hall_walk": (run_speed: 210.0, move_style: Walk),
+        "stroll": (run_speed: 90.0, move_style: Walk),
     },
     brain_presets: {
         "stand_still": StandStill,

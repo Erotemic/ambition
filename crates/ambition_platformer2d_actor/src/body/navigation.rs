@@ -517,6 +517,8 @@ pub fn advise_navigation(
         let waiting = |reason| NavAdvice {
             catch_up_speed,
             lead_pace: lead_pace.or_else(|| elbow.pace_of(entity)),
+            walk_limit: pending_visit.filter(|_| task_kind == Some(NavigationTask::Visit))
+                .and_then(|visit| visit.walk_limit),
             feet: physical_feet,
             goal: request.next_leg,
             next: request.next_leg.map_or(NavNext::NoRequest, |_| NavNext::Waiting(reason)),

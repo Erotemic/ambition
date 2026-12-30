@@ -31,6 +31,8 @@ pub struct Visit {
     /// The body ends beside those who stand at the place, and not on them. A
     /// place for one body alone (a seat, a mark in a scene) is not shared.
     pub shares: bool,
+    /// A speed limit for a walk on level ground. Jumps keep their run-up.
+    pub walk_limit: Option<f32>,
     /// The owner can pause a leg without losing its place or its action ticket.
     pub paused: bool,
     /// The caller's action ticket, settled when the visit ends
@@ -71,7 +73,7 @@ impl Visit {
     }
 
     pub fn owned(place: ae::Vec2, owner: VisitOwner) -> Self {
-        Self { place, outcome: VisitOutcome::Pending, owner, shares: false, paused: false, reply: None }
+        Self { place, outcome: VisitOutcome::Pending, owner, shares: false, walk_limit: None, paused: false, reply: None }
     }
 
     /// This visit, to a place that others can stand at.
@@ -108,7 +110,8 @@ impl Visit {
             VisitOwner::Journey => 3,
         };
         let place = (u64::from(self.place.x.to_bits()) << 32) | u64::from(self.place.y.to_bits());
-        ae::navigation::mix(place ^ (u64::from(self.paused) << 63) ^ (u64::from(self.shares) << 62) ^ outcome ^ ae::navigation::mix(owner << 2))
+        let pace = self.walk_limit.map_or(0, |speed| ae::navigation::mix(u64::from(speed.to_bits())));
+        ae::navigation::mix(place ^ pace ^ (u64::from(self.paused) << 63) ^ (u64::from(self.shares) << 62) ^ outcome ^ ae::navigation::mix(owner << 2))
     }
 }
 

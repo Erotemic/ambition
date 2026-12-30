@@ -108,6 +108,8 @@ pub const ENGINE_VERBS: [&str; 4] = [GO_TO, CLAIM, RELEASE, SAY];
 /// tick. Lives are keyed by the character id of the body that lives them.
 #[derive(Resource, Clone, Debug, Default)]
 pub struct LifeBook {
+    /// The speed for a resident with time to walk to the next task.
+    pub stroll: Option<f32>,
     /// The planners lives plan with, by domain name.
     pub domains: BTreeMap<String, Arc<dyn LifePlanner>>,
     pub lives: BTreeMap<String, LifeSpec>,
@@ -1596,7 +1598,14 @@ fn carry_out(
                     finish_step(life, book);
                     continue;
                 }
-                let visit = Visit::owned(place, VisitOwner::Life { revision: life.revision });
+                let mut visit = Visit::owned(place, VisitOwner::Life { revision: life.revision });
+                // The plan changes on the hour. Leave time for the approach
+                // to the place and for the action that follows the walk.
+                let hour = hold_seconds(1.0, cycle);
+                let left = hour - now.rem_euclid(hour);
+                visit.walk_limit = book.stroll.filter(|speed| {
+                    *speed > 0.0 && f64::from(1.3 * look.here.distance(place) / speed) <= left
+                });
                 // What it claimed is for it alone.
                 let alone = life.claim.as_deref() == Some(target.as_str());
                 commands.entity(body).insert(if alone { visit } else { visit.shared() });

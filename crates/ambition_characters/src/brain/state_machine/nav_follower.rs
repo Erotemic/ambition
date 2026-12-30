@@ -41,6 +41,10 @@ impl DriveFollower for NavFollower {
             return self.withhold().followed;
         }
         let advice = &snapshot.navigation;
+        let pace = |far| {
+            let speed = pace(far);
+            advice.walk_limit.map_or(speed, |limit| speed.min(limit))
+        };
         let frame = snapshot.acceleration_frame();
         let side = frame.to_world(ae::Vec2::X);
         // The approach is given the time of the pace it is walked at: the

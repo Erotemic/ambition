@@ -21,6 +21,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
     let authored = lives;
     let lives = authored.expanded();
     LifeBook {
+        stroll: None,
         domains: lives
             .domains
             .iter()
@@ -149,7 +150,11 @@ pub(super) fn register(app: &mut App) {
 /// The reload half: the candidate pack's lives replace the book.
 pub(crate) fn publish(world: &mut bevy::ecs::world::World, pack: &ambition_content_pack::PreparedContentPack) {
     let lives = lowered_npc_lives(pack);
-    world.insert_resource(life_book(lives));
+    let mut book = life_book(lives);
+    book.stroll = ambition_characters::actor::character_catalog::lowered_catalog(pack)
+        .and_then(|catalog| catalog.locomotion_presets.get("stroll"))
+        .map(|preset| preset.run_speed);
+    world.insert_resource(book);
     world.insert_resource(social_book(lives));
     world.insert_resource(property_book(lives));
     #[cfg(feature = "audio")]

@@ -17,6 +17,7 @@ use bevy::sprite_render::ColorMaterial;
 use super::planar_mesh::PreparedPlanarMesh;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_sprite_sheet::game_assets::{EntitySprite, ParallaxTheme};
+use ambition_platformer2d_world::game_look::{Look, SceneryTint};
 use ambition_sprite_sheet::prop_sheets::{PropSheets, draw_geometry as prop_sprite_geometry};
 
 use super::label_layout::WorldLabelFamily;
@@ -61,6 +62,7 @@ pub fn present_live_room_visuals(
     asset_server: Option<Res<AssetServer>>,
     catalog: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
     prop_sheets: Option<Res<PropSheets>>,
+    scenery: Look<SceneryTint>,
     active_session: Option<Res<ActiveSessionScope>>,
 ) {
     let Some(session_scope) =
@@ -91,6 +93,7 @@ pub fn present_live_room_visuals(
             &|zone| rooms.rooms().way_of(definition, zone),
             assets.as_deref(),
             prop_sheets.as_deref(),
+            scenery.of_room(room),
         );
         commands.spawn_session_scoped(
             scope,
@@ -174,6 +177,7 @@ pub fn spawn_room_visuals(
     way_of: &dyn Fn(&str) -> ZoneWay,
     assets: Option<&GameAssets>,
     prop_sheets: Option<&PropSheets>,
+    scenery: SceneryTint,
 ) {
     let world = &spec.world;
     commands.spawn_session_scoped(
@@ -509,9 +513,13 @@ pub fn spawn_room_visuals(
         }
     }
     for (index, prop) in spec.props.iter().enumerate() {
-        spawn_room_prop(commands, session_scope, world, prop, index, assets, prop_sheets);
+        let tint = (scenery != SceneryTint::default() && !prop.draw.fills_box()
+            && prop_sheets.is_some_and(|sheets| sheets.takes_scenery_tint(&prop.kind))
+            && !spec.placements.iter().any(|record| prop.holds(record.aabb.center())))
+            .then_some(scenery);
+        spawn_room_prop(commands, session_scope, world, prop, index, assets, prop_sheets, tint);
     }
-    super::spatial_scenery::spawn_room_scenery(commands, session_scope, spec);
+    super::spatial_scenery::spawn_room_scenery(commands, session_scope, spec, prop_sheets, scenery);
 }
 
 /// Render size and anchor for a prop's sprite, by the kind of thing it is.
@@ -673,6 +681,7 @@ pub fn spawn_room_prop(
     index: usize,
     assets: Option<&GameAssets>,
     prop_sheets: Option<&PropSheets>,
+    tint: Option<SceneryTint>,
 ) {
     let depth = prop_depth(&prop.kind, prop.draw, prop.draw_order.map_or(index, |index| index as usize), prop_sheets);
     let mut spawn = |x: f32, width: f32, tile: Option<PropTile>| {
@@ -683,6 +692,9 @@ pub fn spawn_room_prop(
         };
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
+        if let Some(SceneryTint(r, g, b)) = tint {
+            commands.entity(visual).insert(super::primitives::PropTint(Color::srgb(r, g, b)));
+        }
         if let Some(condition) = &prop.present_when {
             commands.entity(visual).insert((super::primitives::PropPresence { when: condition.clone(), x }, Visibility::Hidden));
         }

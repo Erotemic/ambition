@@ -651,7 +651,7 @@ fn enabling_a_prop_keeps_its_intact_sheet_and_foreground_order() {
         flip_x: false, flip_y: true, draw: PropDraw::Enclosure, draw_order: Some(4), scenery_depth: None, present_when: None,
     };
     crate::rendering::world::spawn_room_prop(
-        &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED, &room, &prop, 0, Some(&assets), None,
+        &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED, &room, &prop, 0, Some(&assets), None, Default::default(),
     );
     use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
     let live = LiveRoomInstance::ACTIVATION;
@@ -732,7 +732,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,
-            &room, &prop, 0, assets, declared,
+            &room, &prop, 0, assets, declared, Default::default(),
         );
         app.world_mut().flush();
         let world = app.world_mut();
@@ -803,7 +803,7 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,
-            &room, &prop, index, None, Some(&declarations),
+            &room, &prop, index, None, Some(&declarations), Default::default(),
         );
     }
     app.world_mut().flush();

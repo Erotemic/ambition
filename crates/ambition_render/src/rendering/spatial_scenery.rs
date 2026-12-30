@@ -101,7 +101,10 @@ fn scenery_is_split(plane: PlaneViewDrawn, sights: Res<ViewSights>, keyed: Query
 /// A run of still cards adjacent in that order that differ only in place
 /// (the mirrored copies of a composition across a wide room) is one
 /// [`SceneryBatch`]: the card view draws it once.
-pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnScope, spec: &RoomSpec) {
+pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnScope, spec: &RoomSpec,
+    sheets: Option<&ambition_sprite_sheet::prop_sheets::PropSheets>,
+    scenery: ambition_platformer2d_world::game_look::SceneryTint,
+) {
     let mut ranked: Vec<usize> = (0..spec.scenery.len()).collect();
     ranked.sort_by_key(|&index| (spec.scenery[index].paint, index));
     let room_size = Vec2::new(spec.world.size.x, spec.world.size.y);
@@ -118,7 +121,12 @@ pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnSc
         run.clear();
     };
     for (rank, index) in ranked.into_iter().enumerate() {
-        let card = SpatialSceneryCard { spec: spec.scenery[index].clone(), room_size };
+        let mut card = SpatialSceneryCard { spec: spec.scenery[index].clone(), room_size };
+        if scenery != Default::default() && sheets.is_some_and(|sheets| sheets.takes_scenery_tint(&card.spec.kind)) {
+            for (value, factor) in card.spec.tint.iter_mut().zip([scenery.0, scenery.1, scenery.2]) {
+                *value *= factor;
+            }
+        }
         let center = card.render_point(0.5, 0.5);
         let entity = commands.spawn_session_scoped(
             session_scope,

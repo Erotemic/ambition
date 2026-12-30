@@ -209,6 +209,12 @@ pub struct PropSheets {
 }
 
 impl PropSheets {
+    /// Keep lamps, controls and signs at full contrast.
+    pub fn takes_scenery_tint(&self, kind: &str) -> bool {
+        self.rows.get(kind).is_some_and(|row| row.light.is_none()
+            && row.integrated_control.is_none() && self.sign_ink(kind).is_none())
+    }
+
     /// The control drawn into the sheet of the first of these prop kinds that
     /// has one. The caller gives the kinds of the props that stand where the
     /// switch is (`PropSpec::holds`), for its picture and for its sound.

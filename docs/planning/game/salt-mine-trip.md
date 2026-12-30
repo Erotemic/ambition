@@ -1,6 +1,6 @@
 # The salt mine trip: company that costs no time
 
-**Status:** The trip is in the game. The route and combat checks passed. Open: [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29), [salt elementals](#open-salt-elementals-before-the-slug-jon-2026-12-29) [the slug calms down](#open-the-slug-calms-down-jon-2026-12-29) and [the slug's fight](#open-polish-the-slugs-fight-jon-2026-12-29).
+**Status:** The trip is in the game. The route and combat checks passed. Open, in this order: [the mine is the first dungeon](#open-the-mine-is-the-first-dungeon-jon-2026-12-29), [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29), [salt elementals](#open-salt-elementals-before-the-slug-jon-2026-12-29) [the slug calms down](#open-the-slug-calms-down-jon-2026-12-29) and [the slug's fight](#open-polish-the-slugs-fight-jon-2026-12-29).
 See [character journeys](../../systems/character-journeys.md) for the current rules.
 
 Jon played the trip on 2026-12-28 and wants it polished, "because this is going to be like the basis for a lot of gameplay if we do this right".
@@ -84,7 +84,7 @@ at the seam (`needs_at_site`), and the party goes home. A player who jumps over 
 
 - `Expedition` gets `clears: Option<ClearFirst>` with `boss: String` and `marks: {member: place}`. Content of `salt_mine_check`: `clears: Some((boss: "intro_salt_run_great_slug", marks: {...}))`. Both live in `npc_lives.ron` and its schema.
 - New phase `Clearing` between `Outbound` and `AtSite`. While the boss is not cleared, the target of each member is its mark in `marks`, not its site. When the boss is cleared, the target is the site and the phase is `Outbound` again. Read the defeat as the room reads it (`cleared_in`), so a rewind agrees.
-- Five new marks `salt_mine_slug_0` to `_4` on the cavern floor (feet y 400), at x 4020, 4080, 4140, 4200 and 4260: inside the wake radius, west of the slug. Put Duckworth in front (4260), then Jean-Claude, Sir Cumference, Cricket, Gordon. Check the two salt crystals at 4164 and 4264: they are above the floor.
+- Five new marks `salt_mine_slug_0` to `_4` on the floor of [the new cavern](#open-the-mine-is-the-first-dungeon-jon-2026-12-29) (feet y 528), at x 200, 230, 260, 290 and 320: they drop in, and it wakes. Put Duckworth in front (320), then Jean-Claude, Sir Cumference, Cricket, Gordon.
 - At their marks the party fights: `clears_the_road` is on already, and the slug counts as in reach. If nobody woke it, the front member's arrival does.
 - **A player who goes past** does not pull them on. In `Clearing` the formation rule uses the marks, and not the place in front of the companion. Duckworth calls one time: "Scout! Back here! It's awake!"
 - **With a companion there is no deadline.** Without one, and with the room live, the party has 20 minutes of the day, then `Setback::Route`.
@@ -95,26 +95,12 @@ at the seam (`needs_at_site`), and the party goes home. A player who jumps over 
 
 ### B. The way out is shut until it is beaten
 
-- A boss that comes back after a rest needs a second fact. Set the permanent flag `mine_slug_beaten` with a small scene that starts when the boss is cleared (`starts_when: "boss.cleared intro_salt_run_great_slug"`, one `SetFlag`, no hold). The Barrow King's doors read a flag and `boss.cleared` for the same reason.
-- In `door_locks.ron`:
+Replaced on 2026-12-29 by [the mine is the first dungeon](#open-the-mine-is-the-first-dungeon-jon-2026-12-29). Keep from here:
 
-  ```
-  // The far way out of the salt mine opens when its slug is beaten the first time.
-  "salt_run_to_ridge": Bars(until: "world.flag_set mine_slug_beaten or boss.cleared intro_salt_run_great_slug"),
-  "ridge_to_salt_run": Bars(until: "world.flag_set mine_slug_beaten or boss.cleared intro_salt_run_great_slug"),
-  // The way back shuts while they fight.
-  "salt_run_from_adit": Bars(until: "not boss.engaged intro_salt_run_great_slug or boss.cleared intro_salt_run_great_slug"),
-  ```
+- **A lock stops residents too.** Look for each journey, life and scene whose road goes through `intro_salt_run`. If one does, give it the forest road. `the_cartographers_go_home_by_halfway_siding` names the room: look at it first.
 
-- The forest side is barred too. Someone who came in by that door would stand behind the slug with both doors shut.
-- **Nobody is trapped.** Before the slug wakes the player can go back west. After a death the room is built again, the slug sleeps and the west side is open.
-- The bars look like the ones of the lab. On a refused press at the far door, one line: "It's barred from this side. Something big is asleep back there." (a placeholder).
-- **A lock stops residents too.** Look for each journey, life and scene whose road goes through `intro_salt_run`. If one does before the first defeat, give it the forest road. `the_cartographers_go_home_by_halfway_siding` names the room: look at it first.
-- The trip's own way home is through the far door, so the lock reads `boss.cleared` also: it is true in the tick of the defeat, and the flag comes a little later.
-- Tests that set the boss as cleared in the save must also set the flag.
-
-**Tests** (`hobford_expedition.rs`): the player runs past the slug to the seam: the party stays at the marks and fights, and no member goes home. The slug falls: all go to the seam, Cricket works, and they go home by the far door. The far door refuses
-a press before the defeat and lets the player through after it, also after a rest. The player dies in the fight and can leave to the west. The trip with company still costs at most 180 more ticks, when both runs clear the slug.
+**Tests** (`hobford_expedition.rs`): the player runs past the slug to the seam: the party stays at the marks and fights, and no member goes home. The slug falls: all go to the seam, Cricket works, and they go home by the far door. The door behind the bars refuses
+them before the slug is calm. The player dies in the fight and can leave to the west. The trip with company still costs at most 180 more ticks, when both runs clear the slug.
 
 ## Playtest brief and checks
 
@@ -344,7 +330,7 @@ Jon likes the fight, and it "is kind of open-ended". Read from source; no frame 
    The aim is 40 to 70 s with company (**tune**). If the party alone wins faster than the player alone, lower the damage of a companion to this boss, not the health: health also sets the fight without them.
 2. **It answers a hit (90%).** Its sheet has a `hurt` row, but the script draws a row on each tick while it is awake, so `hurt` never shows. While `boss.struck_recently` is true (publish it to the conductor if it is not there) and no
    warning or strike is on, draw `hurt` for its four frames, at most one time in 0.6 s. During a move keep the move.
-3. **The end of its rush has a reason (95%).** It is dazed for 1.2 s after each rush, also when it only came to the limit of 330 px in open floor. That is the time to hit it, so it must be read. In the last 0.25 s ease the
+3. **The end of its rush has a reason (95%).** In the new cavern the walls are near, so most rushes end at a wall: a thump, a shake of the camera (4 px), and `dazed`. For a rush that stops in the open: It is dazed for 1.2 s after each rush, also when it only came to the limit of 330 px in open floor. That is the time to hit it, so it must be read. In the last 0.25 s ease the
    speed down in place of the stop, throw a splash of slime ahead, and put the chin on the floor with one shake of the camera (3 px). Then `dazed`.
 4. **It shakes itself like a wet dog.** Now nothing answers a crowd at its back: slam and rush go forward, and the globs go to one target. New move `slug_shake`: if two bodies are behind its middle and within 130 px, or one stands on it, it takes
    the place of the next slam, from the second phase on. Warning 0.8 s: it plants its feet and its skin ripples. Strike 0.6 s: drops fly to both sides, reach 110 px, damage 1, a short push away. One crouch under it is not safe; a jump or a step
@@ -357,11 +343,143 @@ It uses one track for all its phases, and three other bosses use the same track.
 
 **Do not add** a second health bar, smaller slugs, or a longer howl. Its three moves are clear.
 
+## Open: the mine is the first dungeon (Jon, 2026-12-29)
+
+> Cut something down from the environment the puppy slug would eat to pacify it. This counts as defeating the boss. ... you probably fall into the battle arena so stragglers in the party can catch up, but a locked door prevents the
+> treasure and the exit. We should also have a boss key for the dungeon in a proper boss key chest (we have a sprite we don't use in game ...) ... on the linear path to the boss, so you unlock the door immediately. This just introduces players to
+> the concept of enter a dungeon, get a key, unlock the boss door, fight, get a prize. The food the puppy slug eats are carrots, and even though you are underground, the carrot roots go very far down and you can cut them off as stalactites ...
+> They respawn every day or every time you request to raid regardless.
+
+**The order that a player meets:** rat, first elemental, spider, chimney, two elementals, plague rat, **the big chest with the key**, **the chained door**, **a drop**, the slug, three carrots, **the bars rise**, the strongbox, the seam, the forest.
+
+Read from source and from the pinned map; nothing was built or run. Each step is one commit.
+
+### 1. Three rooms in place of one
+
+The run is 6,240 wide and there is no free land on the map round it. So cut it where it is:
+
+| Room | From the old x | Size | What is in it |
+|---|---|---|---|
+| `intro_salt_run` | 0 to 4096 | 4096 x 640 | all of the west part, as it is |
+| `intro_salt_cavern` (new) | 4096 to 5056 | 960 x 640 | the slug, the carrots, the treasure |
+| `intro_salt_roots` (new) | 5056 to 6240 | 1184 x 640 | the seam, the five marks of the survey, the forest exit. Each x is the old one less 5056 |
+
+- The map place of each is the run's place plus that x, so nothing overlaps.
+- The three root boards and the ladder of steps between 4544 and 5056 go away. The cavern takes their place.
+- `salt_run_to_ridge` keeps its id and goes with its room; `hobford_ga_viaduct` gets the new `target_room`.
+- `npc_lives.ron` and the expedition name the room of the seam: change it to `intro_salt_roots`. Also `overheard.ron` (three spans), `area_cards.ron`, the baseline of levels, and the tests that name x values in this room
+  (`the_brine_cavern_is_climbed_by_pogo`, `the_salt_mines_slug_is_its_boss`, `a_renewing_chest_is_full_after_a_rest`, `hobford_expedition`).
+
+**The cavern,** in its own px. The floor of the pit is y 528, and the roof is y 48.
+
+```
+ x   0    16          176                                   784 800                960
+     |gallery, y 304  |                                        |#|  strongbox  door|
+     | chained door   |      carrot      carrot      carrot    |#|  x 824      896 |
+     |________________|                                        |#|                 |
+                      |        crystals          slug          |#|                 |
+                      |______________ pit, y 528 ______________|#|_________________|
+```
+
+- The gallery: x 16 to 176, floor y 304. The door `salt_cavern_west` is at x 48.
+- **The drop is 224 px.** You walk off the edge. Nobody comes back up by a plain jump, but the two pogo crystals (x 230 at y 466, and x 300 at y 334) lead to the old shelf with the health cell and back to the gallery. So nobody is shut in, and each
+  straggler of the party drops in when they arrive.
+- The slug's place is x 480. The pit is 608 wide, so its rush ends at a wall.
+- Make the hall's practice cavern the same: a pit with three carrots. There they grow again after 4 s.
+
+### 2. The boss key and its chest
+
+- Item `saltminekey` in `items.ron`: "Salt Mine Key", `KeyItem`, "A big key for a big door. The tag says: HE BITES. BRING LUNCH." (a placeholder). Use the picture of the bronze ward key until it has its own.
+- **The chest is `boss_chest`.** The renderer has it (`targets/props/boss_chest.py`), `sprites.yaml` publishes its `opening` row, and no game data uses it (95%). Add `"boss_chest": ()` to a prop sheet file and place, in the run:
+  `ChestSpawn` with its feet on 400, middle at x 3990, `look: "boss_chest"`, `reward: "item:saltminekey"`, `renews: false`. It is on the only way, just after the plague rat.
+- **Look at how a chest with a `look` is drawn.** The field's comment says that the look is drawn "opened or not", so it can stay shut when it is open. If so: closed is frame 0 of `opening`, a press plays the row, and open is its last frame.
+  Draw it at 1.5 times the size of the strongbox. Give it a slower lid and the sound of a large find, and hold the key over the opener's head for 1 s, with "You got the Salt Mine Key".
+
+### 3. The chained door
+
+- A `Door` at x 4040 in the run: `salt_run_boss_door` to `salt_cavern_west`. In `door_locks.ron`:
+
+  ```
+  // The door of the salt mine's boss. The key is in the big chest beside it.
+  "salt_run_boss_door": Key(key: "saltminekey"),
+  ```
+
+- The chest and the door are 50 px apart, in one view. The chain and the padlock are drawn by the engine now. Put a larger frame round it: timbers, and a slug's face cut in the lintel. This is the look for each boss door later: `boss_door_frame`.
+- The key opens it for good. **The key is a lesson that is given one time.** On later days the door is open.
+- **The party.** With a player, they stop at the door. Duckworth: "Key's in the big chest. Go on, you do it." After 20 s he says it again, shorter. A key lock refuses an errand (`door-locks.md`), so the journey waits; it must not count as a shut road.
+- **A trip with no player, before the first opening:** they are the ones who locked it. Give a key lock `also: ["salt_mine_check"]`: a member of that trip who has no companion goes through, and the lock stays shut. Without this, the first trip that a
+  player does not join fails each day.
+
+### 4. The bars, the treasure and the exit
+
+- One `LockWall` `salt_cavern_bars` at x 784, 16 wide, y 304 to 528, with the look of the engine's bars, and solid rock over it: `gated_by: "boss.cleared intro_salt_run_great_slug"`. It shuts both the strongbox and the door
+  `salt_cavern_east` to the roots. You see the treasure through the bars from the start.
+- The roots side must not be a way round. `salt_roots_west` (the door back into the cavern) gets `Bars(until: "boss.cleared intro_salt_run_great_slug")`. The forest door has no lock: someone who comes in there finds the seam, and a barred door.
+- **The prize:** the strongbox gets more than now, since it is the end of a dungeon: 40 coins in place of 25 (**tune**). The health cell stays on its shelf.
+- This replaces the flag `mine_slug_beaten`. The bars follow each fight, so each trip is a full one.
+
+### 5. Three carrots
+
+- **What it is:** a carrot root, 30 wide, that comes through the roof and hangs like a stalactite: orange, with rings, hairs and salt on it. Its tip is at y 400, 128 over the floor. Three, at x 300, 480 and 660. Another short one in the gallery, over the edge and
+  out of the fight, shows one that nobody can reach, with a green top in a crack: this is what it is.
+- **It is a thing, not a character.** It needs a loose breakable that hangs: do steps 2 and 3 of [things are not characters](../engine/things-are-not-characters.md) first, and add `hung: bool` to `Loose`. A blow on a hung thing does no damage: it lets go.
+  It falls, bounces one time and stays on the floor. A second blow pushes it. **Nothing destroys it,** so no player can waste one.
+- Its box for the blow is the lower 90 px. An up strike from a jump reaches it. Use the numbers of `check_reach` for the base kit. It must need no double jump.
+- A falling carrot that hits the slug's head stops its move and dazes it for 0.8 s. It does no damage.
+
+**The slug eats.** In `great_puppy_slug.rhai`, over its pattern:
+
+1. A carrot on the floor within the pit: after the move that is on, it stops, lifts its nose (0.4 s, a short happy bark), and crawls to it at 160. Its contact does no damage from here to the end of the meal.
+2. It eats for 1.6 s: crunches, orange crumbs, the tail goes. Then `retire_creation` for a made carrot, or the breakable is consumed for a placed one.
+3. The phase of the fight ends. After the third it is full: a burp, and the end of the fight ([it calms down](#open-the-slug-calms-down-jon-2026-12-29)).
+4. Two carrots on the floor: it takes the nearest, finishes the phase change, and then the other.
+
+**Its health bar is its temper.** The encounter, the music and the bar already follow its health (22, with phases that end at 12 and 5). So:
+
+- A new port for a conductor, `boss_vitals #{ floor, take }`: `floor` sets the `HealthFloor` of the boss for this tick, and `take` takes that many without a blow.
+- The floor is 13 in the first phase, 6 in the second and 1 in the third. **Blows alone cannot end a phase.** Each meal takes what is left down to 12, 5 and 0.
+- A slug that blows have brought to the floor of its phase is tired: it lies in `dazed` for 3 s and looks up at the nearest carrot. So the party's blows help, make openings, and show the way.
+- At 0 its placement is cleared as for each defeat. `take` must run the ordinary defeat, or the bars stay shut. Test this first.
+
+**Say it one time, and only when it is needed:**
+
+| When | Who | Line (placeholder) |
+|---|---|---|
+| it wakes | Gordon | Mind the teeth! He's only hungry! |
+| 12 s with no carrot cut | Cricket | Look up! Those are carrots! |
+| 25 s | Duckworth | Cut one down for him! |
+| the first meal | Jean-Claude | He likes it! Get him another! |
+
+For a player who is alone, the chalk on the gallery wall says it: a slug, an arrow and a carrot, with no words. And its snore row has a dream bubble with a carrot in it.
+A companion does not cut a root. That is for the player.
+
+### 6. New each day, and at each trip
+
+- A command `room.renew <room>`: it does for one room what a rest does for all: it takes the records that hold until a rest (`DeathRecord::UntilRest`, the renewing chests) of that room. If a room is live, it waits until nobody is in it.
+  The rest does it now in `checkpoint/establish.rs`; use the same function. It never touches a chest that is opened for good or an opened key lock.
+- Who runs it, for the three rooms: `expedition.start salt_mine_check`, when a player asks for the trip; the start of a new day (`day_cycle.rs`); and a rest, as now.
+- The carrots are breakables of the room, with `respawn: OnRest`. They grow back with it.
+- The trip that the five make alone each day also needs a slug that is hungry: they renew it when they set out.
+
+### Tests
+
+- With the player's inputs and the base kit: open the chest, unlock the door, drop, cut three roots, see the bars rise, take the strongbox, leave by the forest.
+- Two hundred blows with no carrot: it is at 1 health, and it lives. Three carrots and no blow: it is calm and the placement is cleared.
+- A carrot that falls while it is in a rush waits. Two at one time end two phases, one after the other. A rewind over a meal gives one meal.
+- Before it is calm: neither side of the bars opens. After a new trip starts: the slug is hungry, three carrots hang, the strongbox is full, the big chest is open, and the door has no chain.
+- The party arrives 10 s late: all five are in the pit 5 s after they reach the door.
+- The five go alone on the first day, before any player had the key: they come home, and the chain is still on the door.
+- Frames: the chest and the door in one view; the pit from the gallery, with the treasure behind the bars; a meal.
+
+### Not in this plan
+
+A map or a compass for the dungeon, small keys, and a second dungeon. When the next one is made, take from here the chest, the door frame, the bars and `room.renew`.
+
 ## Open: the slug calms down (Jon, 2026-12-29)
 
 > I kind of like the puppy slug calming down so you can pet it, and that's how it responds. ... you can battle this puppy slug many times, and that's how the adventurers sort of earn their living.
 
-Do this before the polish above: it changes the end of the fight. The engine has it. `boss_yield` (`crates/ambition_boss_encounter/src/yielding.rs`) makes a beaten boss a peaceful body that talks and takes no blow. Its
+Do this before the polish above: it changes the end of the fight. **How** it is beaten is in [the first dungeon](#open-the-mine-is-the-first-dungeon-jon-2026-12-29): it eats three carrots. The engine has it. `boss_yield` (`crates/ambition_boss_encounter/src/yielding.rs`) makes a beaten boss a peaceful body that talks and takes no blow. Its
 encounter stays in `Death` and its placement stays cleared, so the trip's objective, the barred doors and the rest that brings it back do not change (90%, read from source). GNU-ton does this at the end of his fight (`game/ambition_content_modules/src/gnu_ton/conductor.rs`): copy how he is built when the player comes back. No Rhai script asks for it yet.
 
 1. **The script.** Declare the request `boss_yield` in `great_puppy_slug.rhai`. When `boss.alive` is false: `vx` 0; draw `dazed` once; then `lie_down`; then `rest` as a loop, and request
@@ -371,7 +489,7 @@ encounter stays in `Death` and its placement stays cleared, so the trip's object
    before a rest: it must be built calm. Test that first, because a room that builds a cleared boss as dead gives the script no first fight (compare item 12 of agent 3's queue).
 3. **It can be petted.** Give the character `petting: Some((sound: Some("npc.dog.woof"), contact_offset: ...))` and a head landmark in its sheet. `<<pet>>` in a dialogue starts it. Its head must be low in `rest`, so that a hand reaches it.
 4. **It lets people past.** Calm, it does no contact damage and nobody aims at it. It lies 244 px long in the cavern: check that a body walks by it.
-5. **It is up again after a rest,** as now (`respawn: OnRest`), and wants to play. The first line of the fight stays its howl.
+5. **It is up again after a rest, on a new day, and at each new trip** (step 6 of the first dungeon), and wants to play. The first line of the fight stays its howl.
 6. **Art.** New rows `lie_down` (8 frames) and `rest` (8, the tail moves), and `petted` (6). Until they are published, use `dazed` and then `idle`.
 7. **Words.** A boss that is beaten is not killed. Correct each line that says so, and the comment "The slug falls" in the tests' text. The adventurers go back for it: it is their work.
 

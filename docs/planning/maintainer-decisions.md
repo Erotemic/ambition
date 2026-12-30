@@ -278,7 +278,7 @@ Open questions belong in
 | 2026-12-29 | Triangle gates replace the circle gates everywhere, the Jungle too. Two old circles live on in Geppetto's museum: the steel ring is a normal gate of the network there, not a secret one, and the bronze arch is an exhibit. | High |
 | 2026-12-29 | The Neural dimension goes into the Automaton dimension. Its rooms, people and gate stay. | High |
 | 2026-12-29 | Jem and Dill are the second and third co-op characters. People who speak to the player use the name of the robot who is there. | High |
-| 2026-12-29 | The Great Puppy Slug does not die. Beaten, it calms down and can be petted. It can be fought many times, and that is how the adventurers earn their living. | High |
+| 2026-12-29 | The Great Puppy Slug does not die. It is beaten when it has eaten three carrots, which the player cuts from the roof. Then it calms down and can be petted. The salt mine teaches a dungeon: key, boss door, fight, prize. It is new each day and at each trip. It can be fought many times, and that is how the adventurers earn their living. | High |
 | 2026-12-29 | A mantle does not slow a body in the direction it goes. A boost is a number in data. | High |
 | 2026-12-29 | Each system of the game has a way for a developer to start it that can also be put in play, such as a dialogue row. | High |
 | 2026-10-11 | **Falling sand is removed.** It distracted, and it needed a reimplementation to be what Jon wanted. Do not restore the code or fix it unless Jon asks; a new one is a new design. A new one must be rollback-owned state from the start (`bevy_falling_sand` runs private, frame-driven systems and cannot step with the simulation), keep matter in one representation, conserve it, and place its spouts as authored content. | High |

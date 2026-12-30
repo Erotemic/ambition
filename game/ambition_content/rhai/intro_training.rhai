@@ -125,18 +125,19 @@ fn lesson() {
         this.state.lesson = state;
         return;
     }
-    if room.busy { return; }
+    // Scout can hit the bag while Garrett gives the instruction.
+    if room.busy && state.phase != 2 { return; }
     let learners = room.bodies.filter(|body| body.driven && body.alive);
     let teachers = room.bodies.filter(|body| body.form == "npc_creator" && body.alive);
     let bags = room.bodies.filter(|body| body.form == "practice_sandbag");
-    if learners.is_empty() || teachers.is_empty() || bags.is_empty() { return; }
+    if learners.is_empty() || teachers.is_empty() { return; }
     let teacher = teachers[0];
-    let bag = bags[0];
+    let burst = bags.is_empty() || !bags[0].alive;
+    let struck = !burst && bags[0].struck_recently;
     let learner = learners[0];
     let stations = room.marks.filter(|mark| mark.name == "intro_practice_station");
     if stations.is_empty() { throw "the workshop has no intro_practice_station mark"; }
     let can_speak = teacher.on_ground
-        && abs(teacher.position[0] - learner.position[0]) <= global::SPEAKING_DISTANCE
         && abs(teacher.position[0] - stations[0].position[0]) <= global::TEACHING_STATION_RADIUS;
     state.visit = 0;
     if state.phase == 0 {
@@ -155,16 +156,16 @@ fn lesson() {
             this.command("world.set_flag intro_training_movement_done true");
         }
     }
-    if state.phase == 5 && can_speak {
-        state.was_struck = bag.struck_recently;
+    if state.phase == 5 && can_speak && !burst {
+        state.was_struck = struck;
         state.phase = 2;
         this.scene("intro_training_combat");
     } else if state.phase == 2 {
-        if bag.struck_recently && !state.was_struck {
+        if burst || (struck && !state.was_struck) {
             state.phase = 3;
             state.settled = 0.0;
         }
-        state.was_struck = bag.struck_recently;
+        state.was_struck = struck;
     } else if state.phase == 3 {
         state.settled += this.dt;
         if state.settled >= global::HIT_SETTLE_SECONDS && learner.on_ground && can_speak {

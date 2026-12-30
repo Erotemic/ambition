@@ -237,8 +237,10 @@ fn spawn_pieces(
     for (index, (room, request)) in requests.into_iter().enumerate() {
         let cellular = matches!(&request, DebrisRequest::Cut(fracture)
             if fracture.material.dissolve_seconds > 0.0 && fracture.breaks_apart());
-        // More small cells, within the same room and frame budgets.
-        let burst = if cellular { (budget.burst * 3).min(MAX_CELL_DISSOLVE_PIECES) } else { budget.burst };
+        let authored = matches!(&request, DebrisRequest::Cut(fracture)
+            if fracture.style == FractureStyle::AuthoredPresentation && fracture.breaks_apart());
+        // The frame and room limits still apply to an authored set of pieces.
+        let burst = if cellular || authored { (budget.burst * 3).min(MAX_CELL_DISSOLVE_PIECES) } else { budget.burst };
         let limit = available.div_ceil(source_count - index).min(burst);
         let severing = matches!(&request, DebrisRequest::Cut(fracture)
             if matches!(fracture.style, FractureStyle::Sever | FractureStyle::SeverParts));

@@ -14,6 +14,7 @@ ambition_interaction = { path = "../ambition_interaction" }
 # Geometry, the world, and the shared `BodyKinematics` body component. The
 # motion step resolves against `ae::World` per axis, so this is not optional.
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 # `EquipmentRow` / `WornEquipment` — a collected `WorldItem` RECORDS a row and
 # nothing more; what the row grants is derived by `reconcile_equipment_grants`,
 # which stays in the kernel.

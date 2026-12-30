@@ -6,6 +6,12 @@
 //! need. Motion writes the authoritative [`WorldItem::pos`].
 
 use bevy::prelude::*;
+use ambition_platformer2d_core::collision_semantics::{
+    is_full_collision_surface, is_support_surface, one_way_landing_from_previous_feet,
+    surface_supports_body_at_rest, ContactBands,
+};
+use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+use ambition_platformer2d_world::collision::{CollisionWorld, ComposedRooms};
 
 use crate::world_item::WorldItem;
 use ambition_platformer2d_core::{self as ae, AabbExt};
@@ -159,7 +165,13 @@ fn move_axis(world: &ae::World, pos: ae::Vec2, half: ae::Vec2, delta: ae::Vec2) 
     // Deterministic: `world.blocks` is an ordered slice and every push is
     // idempotent, so the result does not depend on which block is found first.
     for block in &world.blocks {
-        if !matches!(block.kind, ae::BlockKind::Solid) {
+        if !is_full_collision_surface(block.kind)
+            && !(is_support_surface(block.kind) && delta.y > 0.0
+                && one_way_landing_from_previous_feet(
+                    ae::Aabb::new(moved, half), block.aabb, block.velocity, delta,
+                    ae::Vec2::Y, false, pos.y + half.y, ContactBands::CANONICAL,
+                ))
+        {
             continue;
         }
         let aabb = ae::Aabb::new(moved, half);
@@ -195,10 +207,8 @@ fn move_axis(world: &ae::World, pos: ae::Vec2, half: ae::Vec2, delta: ae::Vec2) 
 /// room does not move.
 pub fn step_item_motion(
     time: Res<ambition_time::WorldTime>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
-        ambition_platformer2d_core::RoomGeometry,
-    >,
-    mut items: Query<(Entity, &mut WorldItem, &mut ItemMotion)>,
+    collision: CollisionWorld,
+    mut items: Query<(Entity, &mut WorldItem, &mut ItemMotion, Option<&InRoomInstance>)>,
     // At each pickup's room's pace (ISL-1b).
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
@@ -206,15 +216,16 @@ pub fn step_item_motion(
     if shared_dt <= 0.0 {
         return;
     }
-    for (entity, mut item, mut motion) in &mut items {
+    let mut composed = ComposedRooms::default();
+    for (entity, mut item, mut motion, room) in &mut items {
         let dt = shared_dt * freeze.scale_of(entity);
         if dt <= 0.0 {
             continue;
         }
-        let Some(geometry) = rooms.of(entity) else {
+        let Some(geometry) = composed.solids(&collision, room) else {
             continue;
         };
-        step_one_item(&geometry.0, &mut item, &mut motion, dt);
+        step_one_item(geometry, &mut item, &mut motion, dt);
     }
 }
 
@@ -252,6 +263,19 @@ fn step_one_item(world: &ae::World, item: &mut WorldItem, motion: &mut ItemMotio
         motion.vel.x = motion.facing * plan.speed;
 
         let half = item.half_extent;
+        if motion.vel.y >= 0.0 {
+            let body = ae::Aabb::new(item.pos, half);
+            // A moving support has already advanced to its new position.
+            if let Some(base) = world.blocks.iter().find(|block| {
+                (block.velocity != ae::Vec2::ZERO || block.drag != ae::Vec2::ZERO)
+                    && surface_supports_body_at_rest(
+                        block.kind, body, block.aabb.translated(-block.velocity),
+                        ae::Vec2::Y, false, ContactBands::CANONICAL,
+                    )
+            }) {
+                item.pos += base.velocity + base.drag * dt;
+            }
+        }
         let horizontal = move_axis(world, item.pos, half, ae::Vec2::new(motion.vel.x * dt, 0.0));
         item.pos = horizontal.pos;
         if horizontal.blocked && plan.turns_at_walls {

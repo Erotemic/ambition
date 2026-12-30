@@ -194,3 +194,42 @@ fn each_pickup_falls_onto_the_floor_of_its_own_live_room() {
         "the pickups did not each settle on the floor of their own live room"
     );
 }
+
+#[test]
+fn a_walker_rides_a_one_way_platform_until_the_floor_breaks() {
+    use ambition_platformer2d_shared_tangle::{
+        feature_overlay::FeatureEcsWorldOverlay,
+        lifecycle::{LiveRoomInstance, RoomInstanceRoot},
+    };
+    let mut app = App::new();
+    app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
+    app.add_systems(Update, step_item_motion);
+    let room = LiveRoomInstance::ACTIVATION;
+    let mut world = corridor();
+    let platform = |x| ae::Block::one_way("plank", ae::Vec2::new(x, 420.0), ae::Vec2::new(380.0, 16.0));
+    world.blocks[0] = platform(0.0);
+    let root = app.world_mut().spawn((RoomInstanceRoot, room, ae::RoomGeometry(world))).id();
+    let pickup = app.world_mut().spawn((
+        WorldItem::equipping(row(), ae::Vec2::new(250.0, 300.0), ae::Vec2::splat(12.0)),
+        ItemMotion::new(ItemMotionPlan::walker(0.0)),
+        InRoomInstance(room),
+    )).id();
+    let position = |app: &App| app.world().get::<WorldItem>(pickup).unwrap().pos;
+    for _ in 0..120 {
+        app.update();
+    }
+    assert_eq!(position(&app).y, 408.0);
+    let mut moved = platform(4.0);
+    moved.velocity.x = 4.0;
+    app.world_mut().get_mut::<ae::RoomGeometry>(root).unwrap().0.blocks[0] = moved;
+    app.update();
+    assert_eq!(position(&app), ae::Vec2::new(254.0, 408.0));
+    app.world_mut().entity_mut(root).insert(FeatureEcsWorldOverlay {
+        removed_block_names: vec!["plank".into()],
+        ..Default::default()
+    });
+    for _ in 0..15 {
+        app.update();
+    }
+    assert!(position(&app).y > 420.0);
+}

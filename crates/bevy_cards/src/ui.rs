@@ -242,6 +242,13 @@ pub(crate) fn scale_controls(
     for (mut node, control, in_view) in &mut presets {
         let Some(column) = column(in_view) else { continue };
         match control {
+            Control::Leave => {
+                let Some(scale) = scale(in_view) else { continue };
+                let size = (Val::Px(96.0 / scale.min(1.0)), Val::Px(48.0 / scale.min(1.0)));
+                if (node.min_width, node.min_height) != size {
+                    (node.min_width, node.min_height) = size;
+                }
+            }
             Control::Preset(_) => {
                 let display = if column { Display::None } else { Display::Flex };
                 if node.display != display {
@@ -449,10 +456,6 @@ fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGa
             ],
         ));
     }
-    let (out, out_label) = match way_out {
-        WayOut::LeaveButton => (Control::Leave, "Leave table"),
-        WayOut::HostMenu => (Control::Menu, "Menu"),
-    };
     commands.spawn((
         TableOwned,
         mine,
@@ -465,8 +468,31 @@ fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGa
             flex_direction: FlexDirection::Row,
             ..default()
         },
-        children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(out, out_label)],
-    ));
+    )).with_children(|row| {
+        row.spawn(small(Control::Speed, "1×"));
+        row.spawn(small(Control::Skip, "Skip >>"));
+        if way_out == WayOut::HostMenu {
+            row.spawn(small(Control::Menu, "Menu"));
+        }
+        row.spawn((
+            Control::Leave, mine, Button,
+            Node {
+                min_width: Val::Px(96.0),
+                min_height: Val::Px(48.0),
+                margin: UiRect::all(Val::Px(3.0)),
+                padding: UiRect::horizontal(Val::Px(10.0)),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                border_radius: BorderRadius::all(Val::Px(9.0)),
+                ..default()
+            },
+            BackgroundColor(p.button),
+            children![
+                (ControlText::Label(Control::Leave), mine, text("Leave", 19.0, p.button_text)),
+                hint(Control::Leave, 16.0),
+            ],
+        ));
+    });
     // A game with no bluff has no use for a poker face.
     if holdem && seen_by.seat.is_some() {
         // In the hero's corner, beside its name plate.

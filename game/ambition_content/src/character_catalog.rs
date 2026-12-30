@@ -39,11 +39,31 @@ pub fn register(app: &mut bevy::prelude::App) {
     use ambition_characters::prepared::CharacterCatalogAppExt;
 
     let pack = crate::pack::select(app.world_mut());
+    if crate::worlds::distribution().is_some() {
+        app.add_systems(bevy::prelude::PostUpdate, report_missing_slice_art);
+    }
     let catalog = catalog_of(&pack).data().clone();
     app.register_character_catalog_fragment(
         catalog_fragment(catalog, &starting_character(&pack))
             .expect("the prepared catalog carries this provider's default character"),
     );
+}
+
+/// Check the looks that bodies use. The catalog also has rows outside the distribution.
+fn report_missing_slice_art(
+    forms: bevy::prelude::Query<(bevy::prelude::Entity, &ambition_characters::actor::CharacterForm), bevy::prelude::Changed<ambition_characters::actor::CharacterForm>>,
+    catalog: bevy::prelude::Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
+    content: Option<bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>>,
+    mut reported: bevy::prelude::Local<std::collections::BTreeSet<String>>,
+) {
+    let Some(content) = content else { return };
+    let registry = ambition_platformer2d::sprite_sheet::shared_baked_sheet_registry(&content);
+    for (entity, form) in &forms {
+        let Some(target) = catalog.get(form.id()).and_then(|row| row.manifest_target()) else { continue };
+        if !target.ends_with(".png") && registry.get(target).is_none() && reported.insert(form.id().to_owned()) {
+            bevy::log::warn!("slice: no sheet for {} (body {entity:?}, target {target})", form.id());
+        }
+    }
 }
 
 /// Ambition's character fragment from a lowered catalog: the App's selected
@@ -160,9 +180,15 @@ pub fn buildable_definitions(sprite_content: &ambition_platformer2d::sprite_shee
         let Some(sheet) = row.manifest_target() else {
             continue;
         };
-        let definition =
-            CharacterDefinition::new(id, row.display_name.clone(), crate::AMBITION_CONTENT_PROVIDER)
-                .with_sheet(sheet);
+        let mut definition =
+            CharacterDefinition::new(id, row.display_name.clone(), crate::AMBITION_CONTENT_PROVIDER);
+        // Keep the body and its catalog row. Report an omitted look only if a body wears it.
+        if crate::worlds::distribution().is_none()
+            || sheet.ends_with(".png")
+            || ambition_platformer2d::sprite_sheet::shared_baked_sheet_registry(sprite_content).get(sheet).is_some()
+        {
+            definition = definition.with_sheet(sheet);
+        }
         out.push(ambition_platformer2d::content::defined_from_the_sheets(
             sprite_content,
             pack,

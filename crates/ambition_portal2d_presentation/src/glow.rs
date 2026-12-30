@@ -82,15 +82,15 @@ const SAME_PLACE_PX: f32 = 1.0;
 pub struct PortalGlowMaterial {
     #[uniform(0)]
     pub shape: Vec4,
-    #[uniform(1)]
+    #[uniform(0)]
     pub phase: Vec4,
-    #[uniform(2)]
+    #[uniform(0)]
     pub front: Vec4,
-    #[uniform(3)]
+    #[uniform(0)]
     pub back: Vec4,
-    #[uniform(4)]
+    #[uniform(0)]
     pub front_rim: Vec4,
-    #[uniform(5)]
+    #[uniform(0)]
     pub back_rim: Vec4,
 }
 

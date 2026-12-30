@@ -174,7 +174,7 @@ impl Plugin for AmbitionExperiencePlugin {
         PlatformerExperienceAuthoring::new(
             AMBITION_EXPERIENCE,
             self.config.route_id.clone(),
-            text.line("launcher.label"),
+            crate::worlds::distribution().map_or_else(|| text.line("launcher.label"), |d| d.spec.title.as_str()),
             text.line("launcher.description"),
             text.line("launcher.preparing"),
             ambition_authored_catalogs(&crate::pack::select(app.world_mut())),

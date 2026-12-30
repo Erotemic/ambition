@@ -12,7 +12,15 @@ use ambition_platformer2d_shared_tangle::held_item_art::HeldItemArtAppExt;
 use bevy::prelude::App;
 
 /// The manifest entries `pack` states.
-pub(crate) use ambition_platformer2d::content::held_item_art_entries as entries;
+pub(crate) fn entries(pack: &ambition_content_pack::PreparedContentPack)
+    -> Vec<ambition_platformer2d_shared_tangle::held_item_art::HeldItemArtEntry>
+{
+    let mut entries = ambition_platformer2d::content::held_item_art_entries(pack);
+    if let Some(items) = crate::worlds::distribution().and_then(|d| d.items.as_ref()) {
+        entries.retain(|entry| items.contains(&entry.item_id));
+    }
+    entries
+}
 
 /// Contribute the selected pack's held item art to the render manifest.
 pub(crate) fn register(app: &mut App) {

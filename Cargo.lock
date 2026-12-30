@@ -546,8 +546,21 @@ dependencies = [
 name = "ambition_content_check"
 version = "0.1.0"
 dependencies = [
+ "ambition_audio",
+ "ambition_boss_encounter",
+ "ambition_characters",
  "ambition_content_cli",
+ "ambition_content_pack",
  "ambition_content_schemas",
+ "ambition_cutscene",
+ "ambition_encounter",
+ "ambition_entity_catalog",
+ "ambition_items",
+ "ambition_platformer2d_ldtk",
+ "ambition_platformer2d_world",
+ "ambition_sfx_bank",
+ "ambition_sprite_sheet",
+ "serde_json",
 ]
 
 [[package]]
@@ -575,6 +588,8 @@ dependencies = [
  "ambition_asset_manager",
  "ambition_content_pack",
  "ambition_sprite_part_format",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -611,6 +626,7 @@ dependencies = [
  "ambition_platformer2d_world",
  "ron 0.11.0",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

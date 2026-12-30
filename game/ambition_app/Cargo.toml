@@ -28,6 +28,7 @@ crate-type = ["rlib"]
 # configures the whole stack. Command lines change from
 # `-p ambition_platformer2d_actor` to `-p ambition_app` and keep the same feature names.
 default = ["desktop_dev"]
+hub_games = ["dep:ambition_demo_sanic", "dep:ambition_demo_mary_o", "dep:ambition_demo_smash"]
 desktop_dev = [
     "visible",
     "desktop_platform",
@@ -57,7 +58,7 @@ desktop_player = [
 # Swap the game binary's global allocator to mimalloc. Opt-in so profiling
 # can A/B it: `./run_game.sh --features mimalloc_alloc`.
 mimalloc_alloc = ["dep:mimalloc"]
-card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o/card_view", "ambition_cards?/card_view", "dep:ambition_rhythm", "dep:ambition_riff_track"]
+card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o?/card_view", "ambition_cards?/card_view", "dep:ambition_rhythm", "dep:ambition_riff_track"]
 
 # What draws: the engine renderer, the portal presentation, and each
 # provider's looks. Both drawing personas include it; `rl_sim` alone does not,
@@ -67,14 +68,15 @@ render = [
     "ambition_platformer2d/ambition_render",
     "ambition_platformer2d/ambition_portal2d_presentation",
     "ambition_content/render",
-    "ambition_demo_sanic/render",
-    "ambition_demo_smash/render",
-    "ambition_demo_mary_o/render",
+    "ambition_demo_sanic?/render",
+    "ambition_demo_smash?/render",
+    "ambition_demo_mary_o?/render",
     # The saloon's poker table draws; a stepping command has none.
     "dep:ambition_cards",
 ]
 
 visible = [
+    "hub_games",
     "ambition_platformer2d/visible",
     "render",
     "ambition_content/portal",
@@ -140,8 +142,8 @@ visible_web_base = [
 ]
 visible_web = ["visible_web_base"]
 visible_web_served = ["visible_web_base", "web_served", "web_audio"]
-web = ["visible_web", "web_platform"]
-web_served_assets = ["visible_web_served", "web_platform"]
+web = ["hub_games", "visible_web", "web_platform"]
+web_served_assets = ["hub_games", "visible_web_served", "web_platform"]
 web_served = ["ambition_platformer2d/web_served"]
 web_audio = ["audio", "ambition_platformer2d/web_audio"]
 
@@ -163,7 +165,7 @@ hosted_world = ["dep:ambition_hosted_world", "ambition_tables/hosted_world"]
 # `dep:` was a second edge to the same crate that no source file used.
 causal = ["ambition_platformer2d/causal"]
 headless = ["ambition_platformer2d/headless", "input"]
-dev_tools = ["ambition_platformer2d/dev_tools", "dep:bevy-inspector-egui"]
+dev_tools = ["hub_games", "ambition_platformer2d/dev_tools", "dep:bevy-inspector-egui"]
 dev_hot_reload = ["ambition_platformer2d/dev_hot_reload", "ambition_content/dev_hot_reload"]
 static_map = ["ambition_platformer2d/static_map", "ambition_content/static_map"]
 # Embed generated content RON. Rides with every build that embeds the world
@@ -175,9 +177,9 @@ static_map = ["ambition_platformer2d/static_map", "ambition_content/static_map"]
 static_content = [
     "dep:ambition_content_library",
     "ambition_content/static_content",
-    "ambition_demo_sanic/static_content",
-    "ambition_demo_mary_o/static_content",
-    "ambition_demo_smash/static_content",
+    "ambition_demo_sanic?/static_content",
+    "ambition_demo_mary_o?/static_content",
+    "ambition_demo_smash?/static_content",
 ]
 android = [
     "visible",
@@ -223,9 +225,9 @@ ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
 # The linked game providers of the multi-game shell host. The HOST depends on
 # providers; providers never depend on hosts (each also runs unchanged in its
 # own standalone demo app).
-ambition_demo_sanic = { path = "../ambition_demo_sanic" }
-ambition_demo_mary_o = { path = "../ambition_demo_mary_o" }
-ambition_demo_smash = { path = "../ambition_demo_smash" }
+ambition_demo_sanic = { path = "../ambition_demo_sanic", optional = true }
+ambition_demo_mary_o = { path = "../ambition_demo_mary_o", optional = true }
+ambition_demo_smash = { path = "../ambition_demo_smash", optional = true }
 ambition_cards = { path = "../ambition_cards", optional = true }
 # The card tables of the world, as simulation: a headless run has them too.
 ambition_tables = { path = "../ambition_tables" }

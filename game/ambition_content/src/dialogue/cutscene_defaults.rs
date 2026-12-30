@@ -9,9 +9,18 @@ use ambition_cutscene::CutsceneLibrary;
 pub fn cutscene_scripts_of(
     pack: &ambition_content_pack::PreparedContentPack,
 ) -> Vec<ambition_cutscene::CutsceneScript> {
-    ambition_cutscene::content_schema::lowered_cutscenes(pack)
+    let mut scripts = ambition_cutscene::content_schema::lowered_cutscenes(pack)
         .cloned()
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if let Some(card) = crate::worlds::distribution().and_then(|d| d.spec.end_card.as_ref()) {
+        use ambition_cutscene::{CutsceneBeat, CutsceneScript};
+        let mut scene = CutsceneScript::new("demo_end", vec![
+            CutsceneBeat::Banner { text: card.text.clone(), seconds: 4.0 },
+        ]).with_seen_flag("demo_end_seen");
+        scene.starts_when = Some("world.flag_set demo_complete".into());
+        scripts.push(scene);
+    }
+    scripts
 }
 
 /// Every cutscene `pack` ships, as a stand-alone library to read (no provider

@@ -178,22 +178,22 @@ impl FlameAtlas {
 struct IgnitionMaterial {
     #[uniform(0)]
     uv_rect: Vec4,
-    #[uniform(1)]
+    #[uniform(0)]
     bounds: Vec4,
-    #[uniform(2)]
+    #[uniform(0)]
     frame: Vec4,
-    #[uniform(3)]
+    #[uniform(0)]
     flow: Vec4,
-    #[uniform(4)]
+    #[uniform(0)]
     edge: Vec4,
-    #[uniform(5)]
+    #[uniform(0)]
     middle: Vec4,
-    #[uniform(6)]
+    #[uniform(0)]
     core: Vec4,
     #[texture(7)]
     #[sampler(8)]
     image: Handle<Image>,
-    #[uniform(9)]
+    #[uniform(0)]
     sampling: Vec4,
     #[texture(10)]
     #[sampler(11)]
@@ -201,7 +201,7 @@ struct IgnitionMaterial {
     /// The tongue's width and the crown, then for a bed: how far the fire has
     /// caught, and its form; the heat of its coals, its smoke, the height of
     /// its authored flames (0: not a bed), and its level.
-    #[uniform(12)]
+    #[uniform(0)]
     shape: [Vec4; 2],
 }
 

@@ -9,6 +9,42 @@ The supported interface is `build_for_web.sh`. Its `--help` and `--doctor`
 output are authoritative for current features, bindgen target, output paths, and
 asset persona.
 
+## Small Ambition demos
+
+Use the same checkout and generated content as the full game. Each command
+builds an optimized program and copies the served assets into its own directory.
+
+```bash
+./build_for_web.sh --slice hylberts_hotel --brotli
+./build_for_web.sh --slice roo_badely --brotli
+python3 scripts/package/web_bundle.py serve --root target/web-demos/hylberts_hotel --port 8080
+python3 scripts/package/web_bundle.py serve --root target/web-demos/roo_badely --port 8081
+```
+
+Run the two servers in separate terminals. On a static host, keep the files
+of each directory together. Use the compression settings below. The file
+`bundle-report.json` gives the size of the code and the available assets.
+A browser fetches only some of those assets at startup.
+
+The selection is in `game/ambition_content/slices/NAME.ron`. Use `worlds` for
+whole LDtk files, `rooms` for exact names or prefixes with a final `*`, and
+`generated` for the addresses of rooms that the game makes. An `includes`
+entry adds the places and extra dependencies of another selection. The outer
+file controls the title, start, closed exits and end card. Inspect
+`target/web-demos/NAME.inputs.json` to see why the build uses each asset.
+To make only this report, run
+
+```bash
+cargo run -p ambition_content_check -- --slice game/ambition_content/slices/roo_badely.ron --slice-inputs /tmp/roo.json
+```
+
+For a desktop session with the same rooms and the local art library, run
+`./run_game.sh --slice roo_badely`. For the headless check, run
+
+```bash
+AMBITION_SLICE=roo_badely cargo test -p ambition_app --test app_it -- dev_checks::small_demos --ignored
+```
+
 ## Prerequisites
 
 ```bash
@@ -113,6 +149,11 @@ npm install --prefix /tmp/ambition-web-tools playwright
 npx --prefix /tmp/ambition-web-tools playwright install chromium
 NODE_PATH=/tmp/ambition-web-tools/node_modules node scripts/measure/measure_web.cjs http://localhost:8000/ target/mary-o-web
 ```
+
+For an Ambition demo, add `--launcher` after the output directory. This
+option sends Enter until the first room has its art. The check fails if an HTTP
+request returns an error or a body has no sheet. See `network.json` and
+`console.json` in the output directory.
 
 The capture uses a fresh temporary browser profile for both visits. It records
 a fresh visit, a cached visit, HTTP traffic, WASM memory,

@@ -9,6 +9,19 @@ description = "The content check binary: the engine's content CLI composed with 
 # The check binary composes content schemas and the runtime sheet inspector.
 # It needs no window, renderer device or game host.
 [dependencies]
+ambition_audio = { path = "../../crates/ambition_audio", features = ["content_pack"] }
+ambition_entity_catalog = { path = "../../crates/ambition_entity_catalog" }
+ambition_boss_encounter = { path = "../../crates/ambition_boss_encounter", features = ["content_pack"] }
+ambition_platformer2d_ldtk = { path = "../../crates/ambition_platformer2d_ldtk", default-features = false, features = ["portal"] }
+ambition_platformer2d_world = { path = "../../crates/ambition_platformer2d_world" }
+ambition_items = { path = "../../crates/ambition_items", features = ["content_pack"] }
+ambition_sfx_bank = { path = "../../crates/ambition_sfx_bank" }
+ambition_content_pack = { path = "../../crates/ambition_content_pack" }
+ambition_characters = { path = "../../crates/ambition_characters", features = ["content_pack"] }
+ambition_sprite_sheet = { path = "../../crates/ambition_sprite_sheet" }
+ambition_encounter = { path = "../../crates/ambition_encounter", features = ["content_pack"] }
+ambition_cutscene = { path = "../../crates/ambition_cutscene", features = ["content_pack"] }
+serde_json = "1"
 ambition_content_cli = { path = "../../crates/ambition_content_cli" }
 ambition_content_schemas = { path = "../ambition_content_schemas" }
 

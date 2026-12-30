@@ -8,7 +8,15 @@ use bevy::prelude::App;
 
 /// The door locks a pack states.
 pub(crate) fn lowered_door_locks(pack: &ambition_content_pack::PreparedContentPack) -> DoorLockRows {
-    ambition_content_pack::lowered_rules::<DoorLockRows>(pack, DOOR_LOCKS_SCHEMA).cloned().unwrap_or_default()
+    let mut rows = ambition_content_pack::lowered_rules::<DoorLockRows>(pack, DOOR_LOCKS_SCHEMA).cloned().unwrap_or_default();
+    if let Some(selection) = crate::worlds::distribution() {
+        use ambition_platformer2d::world::rooms::DoorLockKind;
+        rows.retain(|zone, _| selection.zones.contains(zone));
+        for zone in &selection.closed {
+            rows.insert(zone.clone(), DoorLockKind::Bars { until: "demo_full_game".into() });
+        }
+    }
+    rows
 }
 
 /// Register every door lock the selected pack states.

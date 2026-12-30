@@ -690,15 +690,20 @@ pub fn run_shared_host_acceptance_cycle() -> SharedHostAcceptanceReport {
     }
 
     let ambition = ambition_content::provider::AMBITION_GAMEPLAY_ROUTE;
+    #[cfg(feature = "hub_games")]
     use ambition_demo_sanic::provider::{SANIC_GAMEPLAY_ROUTE, SANIC_SELECT_ROUTE};
     // The row of the launcher, and the game that it leads to: Sanic starts at
     // his character select.
-    for (row, route) in [
+    let visits = [
         (ambition, ambition),
+        #[cfg(feature = "hub_games")]
         (SANIC_SELECT_ROUTE, SANIC_GAMEPLAY_ROUTE),
+        #[cfg(feature = "hub_games")]
         ("mary_o_gameplay", "mary_o_gameplay"),
+        #[cfg(feature = "hub_games")]
         (SANIC_SELECT_ROUTE, SANIC_GAMEPLAY_ROUTE),
-    ] {
+    ];
+    for (row, route) in visits {
         if !completed {
             break;
         }
@@ -739,7 +744,7 @@ pub fn run_shared_host_acceptance_cycle() -> SharedHostAcceptanceReport {
         }
     }
     let exit_requested = app.world().resource::<ShellRouter>().exit_requested;
-    completed &= exit_requested && title_zero_state_stops == 5;
+    completed &= exit_requested && title_zero_state_stops == visits.len() as u32 + 1;
 
     SharedHostAcceptanceReport {
         completed,

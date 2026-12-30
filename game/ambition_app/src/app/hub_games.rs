@@ -37,10 +37,13 @@ fn uses(
     capability: ambition_platformer2d::platformer::capability::Capability,
 ) -> bool {
     use ambition_platformer2d::platformer::capability::UsedCapabilities;
-    let games: [(&str, UsedCapabilities); 5] = [
+    let games: &[(&str, UsedCapabilities)] = &[
         ("ambition", UsedCapabilities::ALL),
+        #[cfg(feature = "hub_games")]
         ("sanic", ambition_demo_sanic::USED_CAPABILITIES),
+        #[cfg(feature = "hub_games")]
         ("mary_o", ambition_demo_mary_o::USED_CAPABILITIES),
+        #[cfg(feature = "hub_games")]
         ("smash", ambition_demo_smash::USED_CAPABILITIES),
         ("versus", UsedCapabilities::ALL),
     ];
@@ -54,6 +57,9 @@ pub fn selection() -> Option<&'static [String]> {
     static SELECTION: std::sync::OnceLock<Option<Vec<String>>> = std::sync::OnceLock::new();
     SELECTION
         .get_or_init(|| {
+            if ambition_content::worlds::distribution().is_some() {
+                return Some(vec!["ambition".to_owned()]);
+            }
             let list = std::env::var(HUB_GAMES_ENV)
                 .ok()
                 .or_else(|| BUILT_HUB_GAMES.map(str::to_owned))?;

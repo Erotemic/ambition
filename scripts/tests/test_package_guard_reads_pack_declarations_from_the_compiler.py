@@ -114,6 +114,7 @@ def test_a_sheet_that_the_parts_replace_is_left_out(tmp_path):
         "mixed": '( baked_clips: ["death"], )',
         "costly": "( realize: Baked, )",
         "a_prop": "( )",
+        "prize_car": "( baked_clips: [], )",
     }
     files = {}
     for tier in ("full", "half"):
@@ -128,6 +129,14 @@ def test_a_sheet_that_the_parts_replace_is_left_out(tmp_path):
     asked = {f"{root}/half/drawn_spritesheet.png": {"metadata:content://its_own_table"},
              f"{root}/full/drawn_spritesheet.png": {"metadata:content://its_own_table", "game:item/icon"}}
     kept = {f"{root}/full/drawn_spritesheet.png"}
-    assert guard.sheets_drawn_from_parts(files, asked, {"a_prop"}) == {
+    # The boss loader asks for the sheet of its character even at half size.
+    data = tmp_path / "game/example/assets/data"
+    data.mkdir(parents=True)
+    (data / "boss_sheets.ron").write_text('{"winner": (parts: Some("car")), "a_prop": ()}')
+    pack = guard.PackInputs(sources=set(), assets={
+        "sprites/full/prize_car_spritesheet.ron": {"game:character/car"},
+    })
+    whole = guard.sheets_loaded_by_target(tmp_path, pack)
+    assert guard.sheets_drawn_from_parts(files, asked, whole) == {
         f"{root}/{tier}/drawn_spritesheet{page}.png" for tier in ("full", "half") for page in ("", ".1")
     } - kept

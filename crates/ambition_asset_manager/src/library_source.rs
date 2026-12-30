@@ -173,7 +173,9 @@ impl AssetReader for LibraryAssetReader {
             if let Some(physical) = self.libraries.immutable(path) { return opened(&physical); }
         }
         if let Some(file) = self.lookup(path)? {
-            if !self.namespaced {
+            // For served files, composition checks ownership before publication.
+            // A loose-file probe would make a second HTTP request for each asset.
+            if !self.namespaced && !(cfg!(target_arch = "wasm32") && matches!(file.data, LibraryFileData::Embedded(None))) {
                 match self.fallback.read(path).await {
                     Ok(_) => return Err(std::io::Error::other(format!("Asset `{}` has both a game file and a library owner; use an explicit source", path.display())).into()),
                     Err(AssetReaderError::NotFound(_)) => {},

@@ -137,7 +137,7 @@ fn embed_libraries(
         if let Some((_, symbol)) = linked.iter().find(|(source, _)| source == &path) {
             code.push_str(&format!("&{symbol},\n"));
         } else {
-            let library = LibrarySource::prepare(&path, &output.join("prepared"), compilers);
+            let library = LibrarySource::prepare(&path, &output.join("prepared"), compilers, None);
             code.push('&');
             library.render(
                 &mut code,
@@ -155,8 +155,17 @@ fn embed_libraries(
 /// Each payload has one static allocation. Both views use that allocation
 /// for metadata. The native view can also embed the declared media files.
 pub fn embed_library(manifest: &Path, compilers: &[MetadataCompiler]) {
+    embed_library_selection(manifest, compilers, None);
+}
+
+/// Select logical files before the metadata compilers read their bytes.
+pub fn embed_library_selection(
+    manifest: &Path,
+    compilers: &[MetadataCompiler],
+    files: Option<&std::collections::BTreeSet<String>>,
+) {
     let output = output_root();
-    let library = LibrarySource::prepare(manifest, &output.join("prepared"), compilers);
+    let library = LibrarySource::prepare(manifest, &output.join("prepared"), compilers, files);
     let mut code = String::new();
     for (index, file) in library.files.iter().enumerate() {
         if let Some(path) = file.embedded_path(false) {
@@ -211,7 +220,12 @@ fn include_bytes(path: &Path) -> String {
 }
 
 impl LibrarySource {
-    fn prepare(manifest: &Path, prepared: &Path, compilers: &[MetadataCompiler]) -> Self {
+    fn prepare(
+        manifest: &Path,
+        prepared: &Path,
+        compilers: &[MetadataCompiler],
+        selection: Option<&std::collections::BTreeSet<String>>,
+    ) -> Self {
         use ambition_asset_manager::content_library::{ContentLibrary, LibraryFileData};
 
         let target = std::env::var("CARGO_CFG_TARGET_OS").ok();
@@ -239,6 +253,9 @@ impl LibrarySource {
         let prefix = format!("content://{}/", library.manifest.id);
         let mut files = Vec::new();
         for (logical, file) in library.files().unwrap_or_else(|error| panic!("{error}")) {
+            if selection.is_some_and(|keep| !keep.contains(&logical)) {
+                continue;
+            }
             let address = file
                 .asset_path()
                 .strip_prefix(&prefix)
@@ -284,8 +301,18 @@ impl LibrarySource {
                 metadata,
             });
         }
+        let manifest = if selection.is_some() {
+            let mut subset = library.manifest;
+            subset.partial = true;
+            let path = prepared.join(&subset.id).join("library.json");
+            std::fs::create_dir_all(path.parent().unwrap()).expect("library output directory");
+            std::fs::write(&path, serde_json::to_vec(&subset).unwrap()).expect("library selection");
+            path
+        } else {
+            manifest.to_owned()
+        };
         Self {
-            manifest: manifest.to_path_buf(),
+            manifest,
             catalog,
             files,
         }

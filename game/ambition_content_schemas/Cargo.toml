@@ -15,6 +15,5 @@ ambition_cells = { path = "../ambition_cells" }
 # The gate network lowers into the world capability's numbered catalog.
 ambition_platformer2d_world = { path = "../../crates/ambition_platformer2d_world" }
 
-[dev-dependencies]
-# The schema tests write their fixtures as the authored RON.
 ron = { workspace = true }
+serde_json = "1"

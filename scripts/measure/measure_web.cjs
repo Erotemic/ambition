@@ -58,7 +58,9 @@ async function main() {
     messages.push({ visit, type: message.type(), text });
     if (text.includes('[first-room-art]')) enteredGame = true;
     if (text.includes('[first-room-cover] revealed')) sceneReady = true;
-    if (text.includes('slice: no sheet')) errors.push({ visit, error: text });
+    if (launcher && /slice: no sheet|draws as a placeholder|Quitting the application due to/.test(text)) {
+      errors.push({ visit, error: text });
+    }
   });
   try {
     for (const name of ['cold', 'warm']) {
@@ -86,7 +88,7 @@ async function main() {
       }
       if (!sceneReady) throw new Error('The first room did not become ready');
       timings[name].ready_ms = await page.evaluate(() => performance.now());
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(launcher ? 3000 : 500);
       Object.assign(timings[name], await page.evaluate(() => ({
         capture_ms: performance.now(),
         download_ms: performance.getEntriesByName('mary-o-download-ready')[0]?.startTime || null,

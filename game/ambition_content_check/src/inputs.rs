@@ -398,6 +398,8 @@ fn report(
     let mut input = Inputs::default();
     input.rooms(pack, selected, spec)?;
     add(&mut input.music, "something_worth_building", "launcher");
+    // The loader prepares the fallback body before it asks for a room's bosses.
+    add(&mut input.characters, "npc_boss", "fallback boss art");
     if let Some(cues) = ambition_audio::content_schema::lowered_music_cues(pack) {
         for row in cues.room_phase_tracks() {
             if selected.rooms.contains(&row.room_id) {

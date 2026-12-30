@@ -263,6 +263,8 @@ pub fn tick_fighter_owned(
             if !lost_opening && state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
                 pressed_binding = Some(binding);
                 state.apm.presses = state.apm.presses.saturating_add(1);
+                let special = binding.verb == ambition_characters::brain::attack_kit::AttackVerb::Special;
+                state.recent.press(special.then_some(move_id.as_ref()));
                 // The charge starts on the frame the press does, because the
                 // move freezes at its authored hold point and asks what the
                 // button is doing — a hold armed a tick later has already
@@ -420,6 +422,14 @@ fn watch_the_own_attack(state: &mut FighterState, snapshot: &BrainSnapshot) {
             });
         }
     }
+}
+
+/// A fighter with a full kit does not press one special more than two times in five. A person
+/// who is shot at again and again learns nothing and enjoys nothing. A rise that brings it home
+/// is not an attack, and it is not asked here.
+fn is_tired_of(state: &FighterState, kit: usize, binding: ambition_characters::brain::attack_kit::AttackBinding, move_id: &str) -> bool {
+    use ambition_characters::brain::{attack_kit::AttackVerb, fighter::RecentPresses};
+    kit >= RecentPresses::SMALL_KIT && binding.verb == AttackVerb::Special && state.recent.tired_of(move_id)
 }
 
 fn refuses(state: &FighterState, binding: ambition_characters::brain::attack_kit::AttackBinding, move_id: &str) -> bool {
@@ -1017,7 +1027,11 @@ fn decide(
             .map(|candidate| (candidate.binding, candidate.move_id.clone()))
             .or_else(|| refined.as_ref()
                 .and_then(|refined| refined.binding.zip(refined.move_id.clone()))
-                .filter(|(binding, move_id)| !refuses(state, *binding, move_id) && !throws_itself_away(*binding, move_id)))
+                .filter(|(binding, move_id)| {
+                    !refuses(state, *binding, move_id)
+                        && !is_tired_of(state, snapshot.attack_kit.len(), *binding, move_id)
+                        && !throws_itself_away(*binding, move_id)
+                }))
             .or_else(|| {
                 // The ranking's best, or its runner-up by the same draw the
                 // movement uses: a grab beside a jab, a dash attack beside a
@@ -1027,6 +1041,7 @@ fn decide(
                     .iter()
                     .filter(|attack| {
                         !refuses(state, attack.binding, &attack.move_id)
+                            && !is_tired_of(state, snapshot.attack_kit.len(), attack.binding, &attack.move_id)
                             && !throws_itself_away(attack.binding, &attack.move_id)
                     });
                 let best = ranked.next()?;

@@ -128,10 +128,11 @@ const FLAME_TONGUES: &str = "sprites/full/entities/flame_tongues.png";
 /// The authored frames of each style of aura (`targets/props/power_aura.py`):
 /// the shares of a look's edge, middle, core and spark in the four channels.
 /// Read as the tongues are.
-const AURA_SHEETS: [(AuraStyle, &str); 7] = [
+const AURA_SHEETS: [(AuraStyle, &str); 8] = [
     (AuraStyle::Burst, "sprites/full/entities/aura_burst.png"),
     (AuraStyle::Corona, "sprites/full/entities/aura_corona.png"),
     (AuraStyle::Surge, "sprites/full/entities/aura_surge.png"),
+    (AuraStyle::Soar, "sprites/full/entities/aura_soar.png"),
     (AuraStyle::Shroud, "sprites/full/entities/aura_shroud.png"),
     (AuraStyle::Instinct, "sprites/full/entities/aura_instinct.png"),
     (AuraStyle::Drill, "sprites/full/entities/aura_drill.png"),

@@ -89,6 +89,7 @@ pub struct FeatureHitWriters<'w, 's> {
     pub worn: Query<'w, 's, &'static ambition_characters::actor::CharacterForm>,
     /// Each body's worn rows: an aura form's strength and defense (SM12).
     pub gear: Query<'w, 's, &'static ambition_characters::equipment::WornEquipment>,
+    pub statuses: Query<'w, 's, &'static ambition_combat::extension::status::BodyStatuses>,
     encounter_bodies: Query<'w, 's, (
         Entity,
         &'static ambition_combat::components::EncounterMob,

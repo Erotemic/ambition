@@ -87,6 +87,20 @@ of each track's name (`TrackKind`, `blade_far`, `near_wing`, `hit_sparks`). If
 a name does not tell, start it with the kind: `held:lantern`, `body:ring`,
 `worn:`, `wing:` or `effect:`.
 
+## Set a body on fire for a move
+
+Do not draw a new sheet of flames. Give the character a binding with `during`,
+and name the animation row of the move:
+
+```ron
+"npc_ninja_shadow_oni_leader": (look: Some("oni_fire"), intensity: 1.0, during: [(row: "smoke_fold", until: None)]),
+```
+
+`until` is the frame where the fire goes out. A look with `form: Aura(..)` is
+drawn power in the look's own colours. `Surge` stands on the ground. `Soar` is
+the same flame for a body in the air. If no style is right, add one to
+`power_aura.py` in the sprite renderer, so that every character can use it.
+
 ## Put a fire in a hearth
 
 Draw the hearth with its logs but no flames. Then bind the prop kind to a

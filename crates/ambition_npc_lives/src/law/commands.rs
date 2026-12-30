@@ -139,25 +139,13 @@ fn apply(world: &mut World, args: &[AuthoredArg], verb: &str) -> CommandOutcome 
     let amount = world.resource::<LawLedger>().owed(name, who);
     if verb == "report" {
         let kind = args[2].as_name().unwrap_or_default();
-        let worth = match kind {
-            "assault" => law.assault,
-            "resisting" => law.resisting,
-            "escape" => law.escape,
-            other => match law.fine(other) {
-                Some(n) => n,
-                None => return CommandOutcome::refused("Unknown offence."),
-            },
-        };
         let minute = crate::performance::minute(world.resource(), world.resource());
-        world.resource_mut::<LawLedger>().charge(
-            at,
-            case,
-            format!("report/{kind}"),
-            worth,
-            true,
-            minute,
-        );
-        return CommandOutcome::Done;
+        return world.resource_scope(|world, mut ledger: Mut<LawLedger>| {
+            match ledger.report(at, case, &law, kind, world.get_resource(), minute) {
+                Ok(()) => CommandOutcome::Done,
+                Err(why) => CommandOutcome::refused(why),
+            }
+        });
     }
     if amount <= 0 {
         return CommandOutcome::refused("No fine is due.");
@@ -219,6 +207,9 @@ fn apply(world: &mut World, args: &[AuthoredArg], verb: &str) -> CommandOutcome 
                 );
                 super::resist(world, &law, room, body, who);
             } else {
+                let Some(cell) = &law.cell else {
+                    return CommandOutcome::refused("This law has no cell.");
+                };
                 p.phase = Phase::Arrest;
                 if let Some(guard) = p.guard.take() {
                     direct(
@@ -228,15 +219,15 @@ fn apply(world: &mut World, args: &[AuthoredArg], verb: &str) -> CommandOutcome 
                         vec![AuthoredArg::Occupant(guard, room)],
                     );
                 }
-                arrest(world, &case, body, at, &law.cell);
+                arrest(world, &case, body, at, &cell.room);
             }
             return CommandOutcome::Done;
         }
         _ => return CommandOutcome::refused("This choice is unavailable."),
     }
     close(world, &case, at, verb);
-    if in_cell {
-        transfer(world, who, room, &law.out.0, Some(law.out.1));
+    if let Some(cell) = law.cell.filter(|_| in_cell) {
+        transfer(world, who, room, &cell.out.0, Some(cell.out.1));
     }
     CommandOutcome::Done
 }
@@ -309,7 +300,7 @@ pub(crate) fn publish(app: &mut App) {
 }
 
 pub(super) fn arrest(world: &mut World, case: &Case, body: Entity, at: RoomWrite, cell: &str) {
-    use ambition_platformer2d_actor::control::possession::{release_body, PossessionState};
+    use ambition_platformer2d_actor::control::possession::{PossessionState, release_body};
     if world
         .get_resource::<PossessionState>()
         .is_some_and(PossessionState::any_possessed)

@@ -2451,3 +2451,66 @@ title: frontier_sasquatch__talk
     <<challenge>>
 -> ‹go›
 ===
+
+title: law_capital_stop
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: Stop. You have violated ordinance eleven. I'll read it to you.
+Crook: "See reverse." That's the whole of this side.
+Crook: The fine is {fine_of("capital")} coins. What you owe the shop is between you and the shop.
+-> Pay the fine. <<if condition_pair("law.can_pay", "capital", "@initiator")>>
+    <<command "law.pay" "capital" "@initiator">>
+    Crook: Keep the receipt. It's the only copy with my good signature.
+-> I'll take the cell.
+    Crook: The door is open. It's rude to leave.
+    <<command "law.jail" "capital" "@initiator">>
+-> I haven't read the reverse. <<if condition_pair("law.can_let_off", "capital", "@initiator")>>
+    Crook: Then take my copy. Next time I'll know you've had it.
+    <<command "law.let_off" "capital" "@initiator">>
+-> Resist arrest.
+    Crook: Hold this. I can't roll my sleeves up with a pen in my hand.
+    <<command "law.resist" "capital" "@initiator">>
+===
+
+title: law_capital_cot
+---
+Somebody has left two newspapers on the cot. Both have the crossword cut out.
+<<if condition_pair("law.in_cell", "capital", "@initiator")>>
+    -> Wait for the morning edition.
+        <<command "law.serve" "capital" "@initiator">>
+    -> Pay the fine. <<if condition_pair("law.can_pay", "capital", "@initiator")>>
+        <<command "law.pay" "capital" "@initiator">>
+    -> Get up.
+<<endif>>
+===
+
+title: hall_npc_frontier_deputy
+---
+Reed: Hear that? Nobody's blowing a whistle. I like it here.
+===
+
+title: frontier_deputy
+---
+<<if boss_cleared_verdict("frontier.marshal_gallus") == "satisfied">>
+    Reed: I took the fines book home. The kids draw in it now.
+<<elseif condition_pair("law.wanted", "dry_dock", "@initiator")>>
+    <<jump law_dry_dock_stop>>
+<<else>>
+    Reed: Whistling is a fine. He owns whistling.
+    Reed: That bucket's for the dry season. Which, round here, is all of them.
+<<endif>>
+===
+
+title: law_dry_dock_stop
+---
+<<present_speaker "npc_frontier_deputy">>
+Reed: That's {fine_of("dry_dock")} coins for the town.
+-> Pay up. <<if condition_pair("law.can_pay", "dry_dock", "@initiator")>>
+    <<command "law.pay" "dry_dock" "@initiator">>
+    Reed: That buys us a bucket. Now we just need water.
+-> Can you make an exception? <<if condition_pair("law.can_let_off", "dry_dock", "@initiator")>>
+    <<command "law.let_off" "dry_dock" "@initiator">>
+    Reed: Once. I was looking the other way.
+-> I'll come back.
+    Reed: I'll be by the tower.
+===

@@ -1,6 +1,6 @@
 # Eve uses her invisibility
 
-**Status:** steps 1 to 5 are built (2026-12-30): `smash.conceal`, *Slip Past*, *High Step*, *Left You an Image*, *Prism*, and a hidden body that a CPU loses from sight past 60 px. The image is `npc_eve_image`, made by `smash.stand_in` (`ambition_fighter_specials::stand_in`). The rest of 4 s between images (`rest_s`), the prism that bends a shot into three (`smash.prism`) and the stronger strike from hiding (1.25) are built too. Open: the 1.2 times damage of a blow that finds her, the look of the pane, the CPU's choices (step 6) and the art (step 7).
+**Status:** steps 1 to 6 are built (2026-12-30): `smash.conceal`, *Slip Past*, *High Step*, *Left You an Image*, *Prism*, and a hidden body that a CPU loses from sight past 60 px. The image is `npc_eve_image`, made by `smash.stand_in` (`ambition_fighter_specials::stand_in`). The rest of 4 s between images (`rest_s`), the prism that bends a shot into three (`smash.prism`) and the stronger strike from hiding (1.25) are built too. A blow that finds her does 1.2 times the damage. Open: the look of the pane and the art (step 7). Eve has no protection while she is hidden. (Jon, 2026-12-29.)
 
 > Eve needs to incorporate her invisibility into moves. A down b that turns invisible does nothing in a smash game. Some variant of the clause side-b would be good.
 
@@ -72,7 +72,7 @@ Each step is one commit.
 4. **Down B.** The image is a made body with her sheet, no brain and 1 health. It counts as no fighter: it has no seat, no stock and no camera weight, and a CPU's target can be it. [Sybil](sybil-fighter.md)
    uses the same part (`smash.stand_in`): build it once.
 5. **Up B and neutral B.** Neutral uses the window tag `ReflectProjectiles`, as Clause's great refusal does; the turn of 45° is a new field.
-6. **CPU use** (a CPU knows now how far *Slip Past* strikes and that the image holds a foe; the rules below are open): side B when a foe is in the last part of a missed move, and as an approach one time in five; down B when a foe runs at her from more than 150 px; never two in a row.
+6. **CPU use. BUILT** (2026-12-30): a move can have an `Opening` (`ambition_entity_catalog::opening`), the moment that it is made for. A CPU gives it more worth then. Open: the approach one time in five. The plan was: side B when a foe is in the last part of a missed move, and as an approach one time in five; down B when a foe runs at her from more than 150 px; never two in a row.
 7. **Art:** a fade pose, the palm from behind, the break of the image. Use the present clips `special_side` and `special_down` until they exist.
 
 **Outside Smash:** the kit is the same in Ambition's fights. A conversation that hides her (`hall.yarn`) keeps the skin with `<<transform>>` and is not changed.

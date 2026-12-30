@@ -61,8 +61,10 @@ pub enum AuraStyle {
     Burst,
     /// The same ring at rest: plain even spikes round a white light.
     Corona,
-    /// One teardrop of large curved spikes to a point over the head.
+    /// One teardrop of large curved spikes to a point over the head, flat on the ground.
     Surge,
+    /// The same teardrop for a body in the air: it closes under the feet.
+    Soar,
     /// A dark painted mass with a bright inner cloud, and motes.
     Shroud,
     /// A tall column close to the body, white at the skin.

@@ -17,7 +17,7 @@
         "npc_eve_attack_up": [6],
         "npc_eve_attack_down": [5],
         "npc_eve_dash_attack": [8],
-        "npc_eve_smash_forward": [13],
+        "npc_eve_smash_forward": [16, 13],
         "npc_eve_smash_up": [12],
         "npc_eve_smash_down": [11, 11],
         "npc_eve_air_neutral": [6, 6],

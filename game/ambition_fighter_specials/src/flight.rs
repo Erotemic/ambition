@@ -79,11 +79,13 @@ pub struct Thrust {
     instance: u32,
     burned_s: f32,
     hits: u32,
+    /// The way that it flies now.
+    way: ae::Vec2,
 }
 
 impl Thrust {
     fn checksum(&self) -> u64 {
-        [self.instance, self.burned_s.to_bits(), self.hits]
+        [self.instance, self.burned_s.to_bits(), self.hits, self.way.x.to_bits(), self.way.y.to_bits()]
             .iter()
             .fold(0xcbf2_9ce4_8422_2325_u64, |hash, value| (hash ^ u64::from(*value)).wrapping_mul(0x0000_0100_0000_01b3))
     }
@@ -202,6 +204,22 @@ pub(crate) fn install(app: &mut App) {
     );
 }
 
+/// The next way of a body that flies `way`, for `stick`.
+fn steer(way: ae::Vec2, stick: ae::Vec2, params: &catalog::ThrustParams, dt: f32) -> ae::Vec2 {
+    let asked = if stick.length() <= TILT {
+        ae::Vec2::NEG_Y
+    } else if stick.y > TILT {
+        stick.normalize()
+    } else {
+        (stick.normalize() + ae::Vec2::NEG_Y * params.rises).normalize_or(ae::Vec2::NEG_Y)
+    };
+    if params.turn_deg_per_s <= 0.0 {
+        return asked;
+    }
+    let most = params.turn_deg_per_s.to_radians() * dt;
+    ae::Vec2::from_angle(way.angle_to(asked).clamp(-most, most)).rotate(way)
+}
+
 #[allow(clippy::type_complexity)]
 fn burn(
     mut commands: Commands,
@@ -242,19 +260,22 @@ fn burn(
             continue;
         }
         let stick = playback.recent_sticks[0];
-        let way = if stick.length() > TILT { stick.normalize() } else { ae::Vec2::NEG_Y };
+        tank.way = steer(tank.way, stick, &params, dt);
+        let way = tank.way;
         kin.vel = way * params.speed;
         motion.set_gravity_modifier(&mut effects, 0.0, dt * 2.0);
         motion.hold_velocity(dt * 2.0);
         let marks = |t: f32| (t / params.every_s).floor();
         if tank.burned_s == 0.0 || marks(tank.burned_s + dt) > marks(tank.burned_s) {
             let nozzle = kin.pos - way * params.nozzle;
-            vfx.for_room(room.map(|room| room.0)).write(VfxMessage::Effect {
-                pos: nozzle,
-                fx: FxId::new(&params.vfx),
-                scale: params.vfx_scale,
-                pose: FxPose { mirror: false, angle: ae::Vec2::NEG_Y.angle_to(way) },
-            });
+            if !params.vfx.is_empty() {
+                vfx.for_room(room.map(|room| room.0)).write(VfxMessage::Effect {
+                    pos: nozzle,
+                    fx: FxId::new(&params.vfx),
+                    scale: params.vfx_scale,
+                    pose: FxPose { mirror: false, angle: ae::Vec2::NEG_Y.angle_to(way) },
+                });
+            }
             if tank.hits < params.hits {
                 tank.hits += 1;
                 let side = if nozzle.x < kin.pos.x { -1.0 } else { 1.0 };
@@ -337,6 +358,7 @@ fn take_off(
                     params: std::sync::Arc::new(params),
                     burned_s: 0.0,
                     hits: 0,
+                    way: ae::Vec2::NEG_Y,
                 });
             }
             continue;
@@ -397,6 +419,16 @@ fn mark(commands: &mut Commands, owner: Entity, instance: u32, center: ae::Vec2,
     });
 }
 
+/// The effect that a flight carries, as its move would ask for it.
+fn carried(actor: Entity, effect: &engine::entity_catalog::EffectRef, instance: u32) -> ActorActionMessage {
+    ActorActionMessage {
+        actor,
+        request: ActionRequest::Special { spec: SpecialActionSpec::Special(effect.key.clone()), params: effect.params.clone() },
+        move_instance: Some(instance),
+        action_interval: None,
+    }
+}
+
 /// The step from `t` to `t + dt` on `leg`, body-local. With `step_s` the body
 /// waits on a cell and then takes all of the next one.
 pub(crate) fn step_on(leg: &catalog::FlightLeg, step_s: f32, t: f32, dt: f32) -> ae::Vec2 {
@@ -446,15 +478,7 @@ fn fly(
             && (control.0.jump_pressed() || control.0.melee_pressed());
         if leaves {
             if let Some(effect) = &params.left_behind {
-                actions.write(ActorActionMessage {
-                    actor: entity,
-                    request: ActionRequest::Special {
-                        spec: SpecialActionSpec::Special(effect.key.clone()),
-                        params: effect.params.clone(),
-                    },
-                    move_instance: Some(flight.instance),
-                    action_interval: None,
-                });
+                actions.write(carried(entity, effect, flight.instance));
             }
             motion.set_gravity_modifier(&mut effects, 1.0, 0.0);
             motion.hold_velocity(0.0);
@@ -479,6 +503,9 @@ fn fly(
                 commands.entity(entity).try_remove::<Flight>();
                 continue;
             }
+        }
+        if let Some(effect) = leg.leaves.as_ref().filter(|_| flight.t == 0.0) {
+            actions.write(carried(entity, effect, flight.instance));
         }
         if flight.t == 0.0 && !leg.vfx.is_empty() {
             let at = ae::Vec2::new(params.vfx_at.0 * flight.side, params.vfx_at.1);
@@ -558,12 +585,41 @@ mod tests {
 
     #[test]
     fn the_cells_of_a_step_add_up_to_the_way() {
-        let leg = catalog::FlightLeg { way: vec![(126.0, -218.0)], seconds: 0.7, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new() };
+        let leg = catalog::FlightLeg { way: vec![(126.0, -218.0)], seconds: 0.7, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new(), leaves: None };
         let dt = 1.0 / 60.0;
         let steps: Vec<_> = (0..42).map(|tick| step_on(&leg, 1.0 / 30.0, tick as f32 * dt, dt)).collect();
         let sum: ae::Vec2 = steps.iter().copied().sum();
         assert!((sum - ae::Vec2::new(126.0, -218.0)).length() < 1.0, "{sum:?}");
         assert_eq!(steps.iter().filter(|step| step.length() > 0.1).count(), 21, "it waits on each cell for one tick");
         assert!((steps.iter().map(|step| step.length()).fold(0.0, f32::max) - 12.0).abs() < 0.2);
+    }
+}
+
+#[cfg(test)]
+mod steering {
+    use super::*;
+
+    /// Where a body flies after half a second with this stick.
+    fn flown(stick: ae::Vec2) -> ae::Vec2 {
+        let params: catalog::ThrustParams = catalog::ThrustParams {
+            fuel_s: 1.0, speed: 480.0, least_s: 0.5, vfx: String::new(), vfx_scale: 1.0, every_s: 0.1, nozzle: 20.0,
+            damage: 1, knockback: 1.0, half: 10.0, hits: 1, rises: 0.9, turn_deg_per_s: 540.0,
+        };
+        let (dt, mut way, mut at) = (1.0 / 60.0, ae::Vec2::NEG_Y, ae::Vec2::ZERO);
+        for _ in 0..30 {
+            way = steer(way, stick, &params, dt);
+            at += way * params.speed * dt;
+        }
+        at
+    }
+
+    #[test]
+    fn a_burning_body_rises_with_any_stick_but_down_and_turns_in_a_curve() {
+        assert!(flown(ae::Vec2::ZERO).y < -230.0);
+        let (left, right) = (flown(ae::Vec2::NEG_X), flown(ae::Vec2::X));
+        assert!(right.x > 120.0 && left.x < -120.0, "{left:?} {right:?}");
+        assert!(right.y < -140.0 && left.y < -140.0, "a stick to the side still rises: {left:?} {right:?}");
+        let down = flown(ae::Vec2::Y);
+        assert!(down.is_finite() && down.y > 0.0, "a stick down flies down: {down:?}");
     }
 }

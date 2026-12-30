@@ -79,6 +79,7 @@ pub enum SettingsOptionId {
     FramePacing,
     Vsync,
     VisualQuality,
+    RainOnCharacters,
     // Shaders (the whole `Video > Shaders` subpage from the pause menu).
     ShaderStrength,
     ShaderCrtStrength,
@@ -172,7 +173,7 @@ impl SettingsOptionId {
     /// This array is hand-kept. `scripts/checks/check_enum_all_constants_are_complete.py`
     /// checks it against the enum.
     /// alone would go stale silently.
-    pub const ALL: [Self; 73] = [
+    pub const ALL: [Self; 74] = [
         Self::AcceptLocalJoins,
         Self::CoopFriendlyFire,
         Self::CoopRespawnBesidePartner,
@@ -245,6 +246,7 @@ impl SettingsOptionId {
         Self::TriggerRelease,
         Self::ViewShape,
         Self::VisualQuality,
+        Self::RainOnCharacters,
         Self::Vsync,
     ];
 }

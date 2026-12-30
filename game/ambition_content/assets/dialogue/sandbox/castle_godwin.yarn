@@ -26,6 +26,13 @@ Mrs Hargreave: Wipe your feet. I do not care whose side you are on, you are not 
 
 title: castle_quill
 ---
+<<if condition_pair("law.in_cell", "castle_godwin", "@initiator")>>
+    Ambrose Quill: I can file your sentence under Time Served. It goes just before Umbrella, Missing.
+    -> Wait for the paperwork.
+        <<command "law.serve" "castle_godwin" "@initiator">>
+        <<stop>>
+    -> I'd like to ask you something first.
+<<endif>>
 Ambrose Quill: Oh, a visitor who isn't a guard. Mind the heap; it's thirty years of suggestions and I'm halfway through filing them.
 -> What are you in for?
     Ambrose Quill: A strongly worded letter. To the Castle, about the drains. Third paragraph, the word "frankly". They came that afternoon.
@@ -278,4 +285,17 @@ Frank: *the front end greets you first. The back end is still coming round the c
     <<pet>>
 -> Inspect the booties.
     Frank: *Someone has sewn FRONT on two of them. It is quite a way to the other two.*
+===
+
+title: law_castle_stop
+---
+Guard: That'll be {fine_of("castle_godwin")} coins.
+-> Pay up. <<if condition_pair("law.can_pay", "castle_godwin", "@initiator")>>
+    <<command "law.pay" "castle_godwin" "@initiator">>
+    Guard: You're free to go. Keep the receipt where we can see it.
+-> I'd like to make a complaint.
+    Guard: Of course. I'll put you straight through to the Complaints Department.
+    <<command "law.jail" "castle_godwin" "@initiator">>
+-> You'll have to take me.
+    <<command "law.resist" "castle_godwin" "@initiator">>
 ===

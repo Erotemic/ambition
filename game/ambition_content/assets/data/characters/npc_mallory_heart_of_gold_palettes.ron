@@ -1,0 +1,50 @@
+// Mallory, Heart of Gold in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_mallory_heart_of_gold_crimson": (
+            display_name: "Mallory, Heart of Gold (Crimson)",
+            manifest: "sprites/full/mallory_heart_of_gold_v2_crimson_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_heart_of_gold"),
+            generation: Some((lineage: "mallory_heart_of_gold", era: "palette_crimson")),
+            tags: [],
+        ),
+        "npc_mallory_heart_of_gold_azure": (
+            display_name: "Mallory, Heart of Gold (Azure)",
+            manifest: "sprites/full/mallory_heart_of_gold_v2_azure_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_heart_of_gold"),
+            generation: Some((lineage: "mallory_heart_of_gold", era: "palette_azure")),
+            tags: [],
+        ),
+        "npc_mallory_heart_of_gold_jade": (
+            display_name: "Mallory, Heart of Gold (Jade)",
+            manifest: "sprites/full/mallory_heart_of_gold_v2_jade_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_heart_of_gold"),
+            generation: Some((lineage: "mallory_heart_of_gold", era: "palette_jade")),
+            tags: [],
+        ),
+        "npc_mallory_heart_of_gold_amber": (
+            display_name: "Mallory, Heart of Gold (Amber)",
+            manifest: "sprites/full/mallory_heart_of_gold_v2_amber_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_heart_of_gold"),
+            generation: Some((lineage: "mallory_heart_of_gold", era: "palette_amber")),
+            tags: [],
+        ),
+        "npc_mallory_heart_of_gold_ivory": (
+            display_name: "Mallory, Heart of Gold (Ivory)",
+            manifest: "sprites/full/mallory_heart_of_gold_v2_ivory_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_heart_of_gold"),
+            generation: Some((lineage: "mallory_heart_of_gold", era: "palette_ivory")),
+            tags: [],
+        ),
+    },
+)

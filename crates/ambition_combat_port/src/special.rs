@@ -194,6 +194,10 @@ pub fn param_name(path: &str) -> &str {
     path.split(['.', '[']).next().unwrap_or(path)
 }
 
+/// How much of its longest hold a held move had, `0.0` to `1.0`. The host adds it to the params of
+/// a move that can be held.
+pub const HELD_SHARE: &str = "held_share";
+
 impl MoveEffect {
     /// The number at `path`, or `None` when the move states none there.
     pub fn number(&self, path: &str) -> Option<f32> {

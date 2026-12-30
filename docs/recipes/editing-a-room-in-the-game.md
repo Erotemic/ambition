@@ -37,14 +37,14 @@ The player is held while the editor is open.
 | Remove | Delete, or the panel's Remove. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
 | Add | "Add a prop, character, card or mark": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. A mark is a named place on the floor that a resident's routine sends them to (`"@name"` in `npc_lives.ron`). |
-| Paint collision | "Paint collision": pick a value (Erase for none), drag a rectangle. |
+| Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. Press Escape to cancel before release. |
 | Duplicate | Ctrl+D or Duplicate: a copy a little to the right. |
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 
 **Unsaved changes** means that an edit needs a write. **Save** sends
-the room fields and entity fields together. Moves, paint and Scene
-Composer edits start a write when you finish the operation. Wait for
+the room fields and entity fields together. Review paint, ledge and card changes before a write. Other moves start a
+write on release. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 
 If a write fails, correct the field or the cause of the error and select
@@ -52,6 +52,51 @@ If a write fails, correct the field or the cause of the error and select
 edit that is already in the source. If you close with a draft, select
 **Cancel** to continue work on that draft.
 Without the editor server the game runs `scripts/regen/dress.sh` (slower).
+
+The brush stops at the edge of the selected grid. Layers with an offset
+are read-only. Use the editor server to read layer definitions and cells.
+The panel shows the value under the pointer. Check scenery after a stroke.
+
+Open **Playtest** in one local room. Select **Set checkpoint**, close
+the panel and play. Open the panel again and select **Retry tick**.
+Enable the snapshot option to keep up to 12 points at intervals of
+30 simulation ticks. **Rewind** takes the latest point. A change of room
+or an incompatible reload clears the points. These controls restore the
+simulation and clock. They cannot reverse a disk save or an external effect.
+
+Use the same panel to advance the day clock, toggle slow motion, inspect
+combat or save a trace. A clock change affects the saved game. See
+[developer controls](../systems/developer-hotkeys.md) for session limits.
+
+## Select the source objects
+
+Use **Scene** for the game view. **All LDtk entities** shows source boxes,
+including labels and things without a picture. Select a box to see its
+layer, pivot and size. A linked platform or an unsupported type is read-only.
+Change **W** or **H** on a supported object and select **Save**.
+
+- **Platforms** shows the start of each moving platform. Drag the top
+  of a new one-way ledge in either direction. The first point sets its height.
+- **Lighting** lets you place a light. Select its box to change its radius,
+  intensity and color. The ring shows its reach. The quality profile controls
+  the light map.
+- **Atmosphere** previews the darkness and ambient tint of the room.
+  Save those fields to keep them. Weather controls preview the sky in rooms
+  that use weather. Weather and particle opacity reset on exit.
+  **Scenery haze** changes the scale of distance fog in a bound room.
+  Select **Save** to review the refit before you write the changes.
+- **Soundscape** lets you select a loop or enter its bank ID. Select
+  **Place a sound source**, then click in the room. The first placement
+  adds the SoundSource definition to the world if necessary. Select the
+  box to change the cue, gain or the full and silent radii. Select
+  **Listen at the pointer** to audition the room sources. Clear it to
+  listen at the followed body again. The sound bank must contain the loop.
+- **NPCs and marks** shows residents and their named stops.
+- **Encounters** lets you place an enemy or a trigger. Select it to set
+  its fields.
+
+**Scenery sources** shows the recipe and number of rooms that use it.
+Hover over the count to see their names.
 
 ## Frame the camera
 
@@ -79,9 +124,20 @@ python3 scripts/dev/room_tour.py --launch intro_hobford   # photographs as playe
 
 ## Check scenery after a layout edit
 
-Cards use room coordinates in `<world>.scenery.json`. Moving a floor
-or entity in LDtk or painting collision in the game leaves the saved
-cards in place. Compare the fit before and after a layout change.
+Select **Review scenery** to compare the saved room with its current recipe.
+For a paint stroke or ledge edit the panel also shows what the proposed
+layout changes. **Existing drift** compares the saved cards with a new fit
+on the original layout. **Effect of this edit** compares the two fits.
+**Changes on disk** compares the saved room with the proposal.
+
+Check the affected rooms and files. Select **Save reviewed changes**,
+**Save layout only** when available, or **Cancel**. A layout-only save
+leaves the cards in place. Use **Refresh preview** after an external edit.
+**Reload saved world** requests another load without another write.
+If a save stops between files, the editor uses the room history on reopen
+to restore the previous revision. It refuses to replace an external change.
+
+Compare the fit before and after a layout change.
 
 ```sh
 scripts/regen/scenery.sh check --room intro_high_meadow
@@ -98,3 +154,37 @@ See the [editor plan](../planning/engine/in-game-room-editing.md).
 - `git -C game/ambition_map_assets diff --stat` names the files an edit wrote.
 - A generator room keeps the edit through `level regenerate` (it is an
   override); `level ownership status` still reads it as generated.
+
+## Edit a schedule, a conversation or a wave
+
+Open **NPC routines · Dialogue · Encounter waves**. Select an NPC or an
+encounter trigger to see its links. You can also enter a character ID,
+a Yarn node title or an encounter ID. Choose the applicable button.
+
+- **Routine** shows local roles, the marks in the current room, integer
+  schedule hours and authored hour facts. Blue lines connect the selected
+  resident to marks in this room. They show destinations. The simulation
+  chooses the route. Check the list of residents that use the same schedule.
+- **Dialogue** shows the lines and choices in source order. **Follow**
+  opens a jump target. Save or discard a draft before you follow a link.
+  Edit commands, tags and substitutions in the Yarn source.
+- **Waves** shows each mob in the wave file. Move its spawn point with the
+  X and Y controls. Blue crosses show the points. Delay uses seconds.
+  Use the LDtk enemy markers for an encounter without a wave file.
+
+These controls edit the Ambition pack. Check the source path above the
+fields. **Save** writes the content and any pending room fields in one
+room revision. **Undo last edit** restores the files. Enable reload with
+F12 to take content changes. A save alone does not confirm a reload.
+
+## Move objects with a ledge
+
+Select **Platforms** and click a one-way ledge. Open **Move with the
+ledge**. Check the props and cards to include. Distance sorts the list.
+It does not attach an object. Drag the ledge or use Shift and an arrow
+key for 16 pixels. The blue-green boxes show the group.
+
+Review the fit before you save. For a selected card, the room stores
+only the offset that remains after the fit. A drag of a repeated card
+changes that copy in that room. Other rooms can use the same recipe.
+Undo once to restore the group.

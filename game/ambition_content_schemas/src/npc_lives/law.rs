@@ -24,7 +24,10 @@ pub struct Law {
     pub word_seconds: u32,
     pub forget_hours: u32,
     pub talk: String,
-    pub cell: Cell,
+    #[serde(default)]
+    pub cell: Option<Cell>,
+    #[serde(default)]
+    pub until_boss: Option<String>,
     #[serde(default)]
     pub excused: Vec<(String, String)>,
 }
@@ -37,8 +40,8 @@ pub(super) fn check(laws: &BTreeMap<String, Law>, problems: &mut Vec<String>) {
         {
             problems.push(format!("laws.{name} needs named goods and positive fines and arrest threshold"));
         }
-        if !law.rooms.contains(&law.cell.room) || law.guards.is_empty() {
-            problems.push(format!("laws.{name} needs guards and a cell in its rooms"));
+        if law.cell.as_ref().is_some_and(|cell| !law.rooms.contains(&cell.room)) || law.guards.is_empty() {
+            problems.push(format!("laws.{name} needs guards and any cell must be in its rooms"));
         }
         for room in &law.rooms {
             if let Some(other) = owners.insert(room, name) {

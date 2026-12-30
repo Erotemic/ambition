@@ -218,3 +218,32 @@ def test_one_undo_returns_an_arrival_to_its_room(tmp_path, monkeypatch):
     assert len(tables("mara_town") - before) == 1
     dressing.undo("mara_tavern")
     assert {file: file.read_bytes() for file in tmp_path.iterdir() if file.is_file()} == original
+
+
+def test_an_interrupted_save_restores_the_world_and_removes_a_new_sidecar(tmp_path, monkeypatch):
+    import os
+    import pytest
+
+    monkeypatch.setattr(dressing, "REPO", tmp_path)
+    monkeypatch.setattr(dressing, "STATE", tmp_path / "history")
+    world, cards, overrides = [tmp_path / name for name in ("map.ldtk", "map.scenery.json", "map.overrides.json")]
+    world.write_text("saved")
+    overrides.write_text("old overrides")
+    stage = dressing.Stage()
+    for path in (world, cards, overrides):
+        stage.take(path).write_text("draft")
+    replace = os.replace
+
+    def interrupt(source, target):
+        if target == overrides:
+            raise KeyboardInterrupt
+        replace(source, target)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(os, "replace", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            dressing.apply(dict(stage=stage, room="room", lines=[]))
+    assert dressing.recover("room")
+    assert world.read_text() == "saved" and not cards.exists()
+    assert overrides.read_text() == "old overrides"
+    assert not dressing.recover("room")

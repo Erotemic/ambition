@@ -17,7 +17,7 @@
         "npc_mallory_heart_of_gold_attack_up": [10],
         "npc_mallory_heart_of_gold_attack_down": [8],
         "npc_mallory_heart_of_gold_dash_attack": [12],
-        "npc_mallory_heart_of_gold_smash_forward": [19],
+        "npc_mallory_heart_of_gold_smash_forward": [23, 19],
         "npc_mallory_heart_of_gold_smash_up": [18],
         "npc_mallory_heart_of_gold_smash_down": [17, 17],
         "npc_mallory_heart_of_gold_air_neutral": [10, 10],

@@ -88,6 +88,7 @@ fn a_sentence_returns_the_offender_to_the_plaza() {
     sim.step_n(base(), 100);
     assert_eq!(room_id(&mut sim), "authority_holding");
     assert_eq!(fine(&mut sim), 50);
+    let mut sim = room_with("authority_holding", save(&mut sim));
     choose(&mut sim, "serve");
     sim.step_n(base(), 100);
     assert_eq!(room_id(&mut sim), "authority_plaza");
@@ -224,4 +225,42 @@ fn a_lethal_blow_during_resistance_ends_in_custody() {
     assert_eq!(sim.world().get::<BodyWallet>(body).unwrap().balance, 80);
     assert!(sim.world().get::<BodyHealth>(body).unwrap().current() > 1);
     assert_eq!(fine(&mut sim), 70);
+}
+
+#[test]
+fn the_guard_challenges_the_offender_even_with_a_closer_listener() {
+    use crate::a_playthrough_of_the_persistent_world::join_the_second_seat;
+    use crate::alices_reading_reaches_bob::npc;
+    use crate::common::world::{a_session_accepting_joins_in, stand_body_at};
+    use ambition_platformer2d::conversation::ActiveConversation;
+
+    let mut app = a_session_accepting_joins_in(HALL);
+    let second = join_the_second_seat(&mut app);
+    let first = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+    let guard = npc(&mut app, "npc_authority_soldier_female");
+    let k = app.world().get::<BodyKinematics>(guard).unwrap();
+    let at = k.pos;
+    let side = ambition_platformer2d::engine_core::Vec2::new(k.facing.signum(), 0.);
+    stand_body_at(&mut app, first, at + side * 30.);
+    stand_body_at(&mut app, second, at + side * 100.);
+    let who = app.world().get::<SimId>(second).unwrap().clone();
+    app.world_mut().write_message(RunAuthoredCommand::new(
+        CommandId::new("law", "report"),
+        vec![
+            AuthoredArg::Name(LAW.into()),
+            AuthoredArg::Reference(who),
+            AuthoredArg::Name("resisting".into()),
+        ],
+        AuthoredAsk::new("test", "challenge"),
+    ));
+    for _ in 0..150 {
+        app.update();
+        let talk = app.world().resource::<ActiveConversation>();
+        if talk.of_body(guard).is_some() {
+            assert!(talk.of_body(second).is_some());
+            assert!(talk.of_body(first).is_none());
+            return;
+        }
+    }
+    panic!("the guard did not challenge the offender");
 }

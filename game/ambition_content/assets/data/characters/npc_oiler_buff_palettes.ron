@@ -1,0 +1,41 @@
+// Oiler, Buff in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_oiler_buff_brick": (
+            display_name: "Oiler, Buff (Brick)",
+            manifest: "sprites/full/oiler_buff_v2_brick_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            form_of: Some("npc_oiler_buff"),
+            generation: Some((lineage: "oiler_buff", era: "palette_brick")),
+            tags: [],
+        ),
+        "npc_oiler_buff_jade": (
+            display_name: "Oiler, Buff (Jade)",
+            manifest: "sprites/full/oiler_buff_v2_jade_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            form_of: Some("npc_oiler_buff"),
+            generation: Some((lineage: "oiler_buff", era: "palette_jade")),
+            tags: [],
+        ),
+        "npc_oiler_buff_amber": (
+            display_name: "Oiler, Buff (Amber)",
+            manifest: "sprites/full/oiler_buff_v2_amber_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            form_of: Some("npc_oiler_buff"),
+            generation: Some((lineage: "oiler_buff", era: "palette_amber")),
+            tags: [],
+        ),
+        "npc_oiler_buff_plum": (
+            display_name: "Oiler, Buff (Plum)",
+            manifest: "sprites/full/oiler_buff_v2_plum_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            form_of: Some("npc_oiler_buff"),
+            generation: Some((lineage: "oiler_buff", era: "palette_plum")),
+            tags: [],
+        ),
+    },
+)

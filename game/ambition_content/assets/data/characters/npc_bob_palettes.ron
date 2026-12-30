@@ -1,0 +1,41 @@
+// Bob in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_bob_ember": (
+            display_name: "Bob (Ember)",
+            manifest: "sprites/full/bob_v2_ember_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_bob"),
+            generation: Some((lineage: "bob", era: "palette_ember")),
+            tags: ["smash_skin"],
+        ),
+        "npc_bob_arctic": (
+            display_name: "Bob (Arctic)",
+            manifest: "sprites/full/bob_v2_arctic_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_bob"),
+            generation: Some((lineage: "bob", era: "palette_arctic")),
+            tags: ["smash_skin"],
+        ),
+        "npc_bob_forest": (
+            display_name: "Bob (Forest)",
+            manifest: "sprites/full/bob_v2_forest_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_bob"),
+            generation: Some((lineage: "bob", era: "palette_forest")),
+            tags: ["smash_skin"],
+        ),
+        "npc_bob_amber": (
+            display_name: "Bob (Amber)",
+            manifest: "sprites/full/bob_v2_amber_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_bob"),
+            generation: Some((lineage: "bob", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

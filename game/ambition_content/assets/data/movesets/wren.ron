@@ -31,7 +31,7 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.2667, tag: Startup, motion_scale: 0.3),
                                 (start_s: 0.2667, end_s: 0.35, tag: Active, motion_scale: 0.1, volumes: [
-                                    (shape: Rect(offset: (50.1, 0.0), half_extents: (40.1, 27.6)), damage: 9, knockback: 164.0, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.38)), vfx: Some("slash_arc")),
+                                    (shape: Rect(offset: (76.6, 0.0), half_extents: (13.6, 17.1)), damage: 11, knockback: 180.4, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.38)), vfx: Some("slash_arc")), (shape: Rect(offset: (50.1, 0.0), half_extents: (40.1, 27.6)), damage: 9, knockback: 164.0, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.38)), vfx: None),
                                 ]),
                                 (start_s: 0.35, end_s: 0.64, tag: Recovery, motion_scale: 0.3),
                             ],

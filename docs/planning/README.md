@@ -1,5 +1,7 @@
 # `docs/planning` — live planning control plane
 
+See the [December 30 non-Smash handoff](non-smash-handoff.md) for the last checks and open work.
+
 This directory contains current work and open proposals, not binding decisions or repository history. Git history is the
 archive. Before you treat a locally absent commit as lost evidence, read
 [repository history and reconstruction](repository-history.md).
@@ -72,7 +74,6 @@ links to.
 
 - [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
   — what is left of Jon's private list, and the defects that its review found.
-- [`static-code-review.md`](static-code-review.md) — open findings of the code reviews, each with a confidence.
 - [`review-coverage.md`](review-coverage.md) — which code no reviewer has opened.
 - [`silksong-playthrough-observations.md`](silksong-playthrough-observations.md)
   — notes from a Silksong playthrough, as proposals for Ambition.

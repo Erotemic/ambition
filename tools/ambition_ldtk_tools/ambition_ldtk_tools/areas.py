@@ -165,12 +165,14 @@ class _Room:
                 self.give(index, {"op": "set_room", "fields": {name: value}})
 
     def card(self, op: dict) -> None:
-        card_id = str(op["id"]).split("@")[0]
+        def key(value):
+            return str(value) if op["op"] == "move_local_card" else str(value).split("@")[0]
+        card_id = key(op["id"])
         at = op.get("at")
         found: list[tuple[float, int]] = []
         for index, (level, (left, top)) in enumerate(zip(self.levels, self.at)):
             for e in _entities(level):
-                if e.get("__identifier") != "SceneryCard" or str(_fields(e.get("fieldInstances")).get("id", "")).split("@")[0] != card_id:
+                if e.get("__identifier") != "SceneryCard" or key(_fields(e.get("fieldInstances")).get("id", "")) != card_id:
                     continue
                 x, y = left + e["px"][0] + e["width"] / 2, top + e["px"][1] + e["height"] / 2
                 found.append((abs(x - at[0]) + abs(y - at[1]) if at else 0.0, index))
@@ -181,7 +183,7 @@ class _Room:
         if not found:
             raise SystemExit(f"{self.room} has no card {card_id!r}")
         owners = {index for _, index in found}
-        if op["op"] in ("hide_card", "show_card") and not at and len(owners) > 1:
+        if op["op"] in ("hide_card", "show_card", "move_local_card") and not at and len(owners) > 1:
             raise SystemExit(f"{op['op']}: {len(owners)} levels of {self.room} have the card {card_id!r}; "
                              "give `at`: [x, y], its middle in the room")
         self.give(min(found)[1], {k: v for k, v in op.items() if k != "at"})
@@ -205,7 +207,7 @@ class _Room:
             if "room_px" not in op:
                 raise SystemExit(f"add_card needs `room_px`: {json.dumps(op)}")
             self.add_card(op)
-        elif kind in ("move_card", "set_card", "remove_card", "hide_card", "show_card"):
+        elif kind in ("move_local_card", "move_card", "set_card", "remove_card", "hide_card", "show_card"):
             self.card(op)
         elif kind == "backdrop":
             for index, level in enumerate(self.levels):

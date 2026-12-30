@@ -356,7 +356,10 @@ authored one; a held state has priority; a wait to the next morning gives the we
   view. Calm air moves them a little, and a storm moves them the full amount. Seen in frames of `intro_high_meadow`,
   calm and in a storm. A card does not bend in the 2D view. Hanging signs do not move yet: they turn about their top.
 - **More climates:** the moor, the sea coves, `history_monsoon`, and dust in the West, which is not rain.
-- **Rain on the sprites**, in Ultra only: [Rain on the sprites](rain-on-sprites.md).
+- **[Rain on the sprites](rain-on-sprites.md)** is in Ultra (`76248c60b9`).
+  The limits are 24 characters, 24 props and 12 extra composed rigs.
+  [CPU measurements](../../../dev/ambition_dev_measurements/summaries/rain-and-door-lookups-20261230.md)
+  cover selection and tags. Measure composition on hardware.
 - **Drops on the lens** in a storm. Only if the frames ask for it.
 
 ## Limits

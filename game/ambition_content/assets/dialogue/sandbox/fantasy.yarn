@@ -364,3 +364,39 @@ title: salt_walk_cumference
 <<endif>>
 <<jump salt_road>>
 ===
+
+title: alder_watch_warden
+---
+Warden: This is my first watch. The last fellow did forty years.
+Warden: He's still downstairs. You can hear him through the floor.
+===
+
+title: alder_old_watch
+---
+Old Watch: I'm keeping an eye on the door.
+Old Watch: The other one's asleep.
+===
+
+title: law_alder_stop
+---
+Warden: The Alder Arms has a cellar. Half beer, half jail.
+Warden: That's {fine_of("brackenford_watch")} coins if you'd like to stay upstairs.
+-> Pay the watch. <<if condition_pair("law.can_pay", "brackenford_watch", "@initiator")>>
+    <<command "law.pay" "brackenford_watch" "@initiator">>
+    Warden: Thank you. You can go.
+-> Take me downstairs.
+    Warden: Mind the last step. And don't wake Old Watch.
+    <<command "law.jail" "brackenford_watch" "@initiator">>
+-> Try and catch me.
+    <<command "law.resist" "brackenford_watch" "@initiator">>
+===
+
+title: law_alder_cot
+---
+A whistle rattles in time with the snoring. The gate is wide open.
+<<if condition_pair("law.in_cell", "brackenford_watch", "@initiator")>>
+    -> Sleep through it.
+        <<command "law.serve" "brackenford_watch" "@initiator">>
+    -> Get up.
+<<endif>>
+===

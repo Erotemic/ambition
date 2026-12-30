@@ -78,6 +78,15 @@ impl SmashSkins {
         self.0.get(fighter)?.get(index).map(String::as_str)
     }
 
+    /// The look of `fighter` in the first of `palettes` that it has and that nobody in `taken` wears.
+    pub fn in_palette<'a>(&self, fighter: &str, palettes: impl IntoIterator<Item = &'a String>, taken: &[String]) -> Option<&str> {
+        let looks = self.0.get(fighter)?;
+        palettes.into_iter().find_map(|palette| {
+            let id = format!("{fighter}_{palette}");
+            looks.iter().find(|look| **look == id && !taken.contains(look)).map(String::as_str)
+        })
+    }
+
     /// The skins of each fighter of `fighters`, from the catalog's looks.
     pub fn assemble(
         fighters: &SmashRoster,
@@ -697,6 +706,8 @@ impl SmashSelect {
         let pool = roster.rules.health_pool;
         let dummies = &crate::rules::smash_rules_in(selected_pack).dummies;
         let teams = &crate::rules::smash_rules_in(selected_pack).teams;
+        // What each seat before this one looks like, for two people who pick one fighter.
+        let mut seen: Vec<String> = Vec::new();
         roster.participants = self
             .slots
             .iter()
@@ -713,6 +724,19 @@ impl SmashSelect {
                     // A random draw wears the fighter's own look.
                     SlotPick::Random => (fighters.get(rng.draw(fighters.len())?)?, None),
                 };
+                // A team has a colour. Without one, the second of two who look the same takes
+                // another palette. A look that the player chose stays.
+                let team = usize::from(card.team).checked_sub(1).and_then(|at| teams.get(at));
+                let skin = skin.or_else(|| match team {
+                    Some(team) => skins
+                        .in_palette(character, &team.palettes, &seen)
+                        .or_else(|| skins.in_palette(character, &team.palettes, &[])),
+                    None if seen.iter().any(|look| look == character) => {
+                        skins.in_palette(character, teams.iter().flat_map(|team| &team.palettes), &seen)
+                    }
+                    None => None,
+                });
+                seen.push(skin.unwrap_or(character).to_string());
                 let authors_its_own = repertoires.contains(character);
                 let seat = MatchParticipant::new(character);
                 let seat = match skin {
@@ -738,7 +762,7 @@ impl SmashSelect {
                         },
                     })
                     // The kit this match gives seats with none, below.
-                    .on_team(match usize::from(card.team).checked_sub(1).and_then(|at| teams.get(at)) {
+                    .on_team(match team {
                         Some(team) => team.label.clone(),
                         None => format!("seat {}", slot + 1),
                     })

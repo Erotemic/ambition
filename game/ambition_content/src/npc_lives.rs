@@ -293,9 +293,12 @@ fn law_book(lives: Option<&NpcLives>) -> ambition_platformer2d::lives::law::LawB
         word_seconds: row.word_seconds,
         forget_hours: row.forget_hours,
         talk: row.talk.clone(),
-        cell: row.cell.room.clone(),
-        out: row.cell.out.clone(),
-        desk: row.cell.desk.clone(),
+        cell: row.cell.as_ref().map(|cell| ambition_platformer2d::lives::law::Cell {
+            room: cell.room.clone(),
+            out: cell.out.clone(),
+            desk: cell.desk.clone(),
+        }),
+        until_boss: row.until_boss.clone(),
         excused: row.excused.clone(),
     })).collect())
 }

@@ -693,6 +693,9 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
         vessel_order::install(app);
     app.init_resource::<ambition_sprite_sheet::SpriteContent>();
         app.init_resource::<ambition_sfx::SfxListeners>();
+        app.add_systems(bevy::prelude::PostUpdate, audio_listeners::room_sounds
+            .after(ambition_sfx::SfxPresentationSet::Listeners)
+            .before(ambition_sfx::SfxPresentationSet::Playback));
         app.add_systems(bevy::prelude::PostUpdate, audio_listeners::publish_audio_listeners
             .in_set(ambition_sfx::SfxPresentationSet::Listeners));
 
@@ -732,6 +735,8 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
             app.init_resource::<planar_mesh::PlanarUnitQuad>();
         }
         hit_flash::add_hit_flash_material_plugin(app);
+        #[cfg(not(target_os = "android"))]
+        rain::on_bodies::install(app);
         ignition::install(app);
         actor_glow::add_actor_glow_material_plugin(app);
         // The live layer of the bubble shield: a shader, on Android as the hit

@@ -1,7 +1,7 @@
 //! Each law keeps the debts of the bodies that witnesses could identify.
-use crate::property::{say, PropertyBook};
+use crate::property::{PropertyBook, say};
 use ambition_characters::{
-    actor::{character_catalog::CharacterCatalog, ActorFaction, BodyHealth, CharacterForm},
+    actor::{ActorFaction, BodyHealth, CharacterForm, character_catalog::CharacterCatalog},
     control::DrivingParticipant,
 };
 use ambition_damage::{BodyHitResolution, BodyHitResolved};
@@ -15,7 +15,7 @@ use ambition_platformer2d_actor::body::{
     witnesses::{BillRow, Bills},
 };
 use ambition_platformer2d_core::{
-    replay_messages::ReplayMessageReader, BodyKinematics, RoomGeometry, Vec2,
+    BodyKinematics, RoomGeometry, Vec2, replay_messages::ReplayMessageReader,
 };
 use ambition_platformer2d_shared_tangle::{
     lifecycle::{BrokenCommitted, LiveRoomInstance, LiveRooms, RoomWrite, TakenCommitted},
@@ -25,6 +25,13 @@ use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_time::{DayClock, DayCycle, SimTick};
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cell {
+    pub room: String,
+    pub out: (String, String),
+    pub desk: Option<(String, String)>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Law {
@@ -38,9 +45,8 @@ pub struct Law {
     pub word_seconds: u32,
     pub forget_hours: u32,
     pub talk: String,
-    pub cell: String,
-    pub out: (String, String),
-    pub desk: Option<(String, String)>,
+    pub cell: Option<Cell>,
+    pub until_boss: Option<String>,
     pub excused: Vec<(String, String)>,
 }
 
@@ -55,9 +61,13 @@ impl Law {
 
     fn excused(&self, save: Option<&AmbitionGameSave>) -> bool {
         save.is_some_and(|save| {
-            self.excused
-                .iter()
-                .any(|(start, end)| save.data().flag(start) && !save.data().flag(end))
+            self.until_boss
+                .as_ref()
+                .is_some_and(|boss| save.data().boss_is_cleared(boss))
+                || self
+                    .excused
+                    .iter()
+                    .any(|(start, end)| save.data().flag(start) && !save.data().flag(end))
         })
     }
 }
@@ -111,6 +121,28 @@ impl LawLedger {
         ambition_platformer2d_core::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
     }
 
+    pub(super) fn report(
+        &mut self,
+        at: RoomWrite,
+        case: Case,
+        law: &Law,
+        kind: &str,
+        save: Option<&AmbitionGameSave>,
+        minute: i64,
+    ) -> Result<(), &'static str> {
+        if law.excused(save) {
+            return Err("The law is suspended.");
+        }
+        let worth = match kind {
+            "assault" => law.assault,
+            "resisting" => law.resisting,
+            "escape" => law.escape,
+            other => law.fine(other).ok_or("Unknown offence.")?,
+        };
+        self.charge(at, case, format!("report/{kind}"), worth, true, minute);
+        Ok(())
+    }
+
     fn charge(
         &mut self,
         at: RoomWrite,
@@ -160,6 +192,8 @@ impl LawLedger {
 
 #[derive(Clone, Debug, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Record {
+    #[serde(default)]
+    in_cell: BTreeSet<(String, String)>,
     rows: BTreeSet<BillRow>,
     pardons: BTreeSet<(String, String)>,
     last: BTreeMap<(String, String), i64>,
@@ -168,6 +202,7 @@ pub(crate) struct Record {
 ambition_persistence::canonical_encoding!(Record {
     rows,
     pardons,
+    in_cell,
     last
 });
 pub(crate) struct Offences;
@@ -181,6 +216,12 @@ pub(crate) fn mirror(In(saved): In<Option<Record>>, ledger: Res<LawLedger>) -> O
         return None;
     }
     let rows = Record {
+        in_cell: ledger
+            .pursuits
+            .iter()
+            .filter(|(_, chase)| chase.phase == Phase::InCell)
+            .map(|((law, who), _)| (law.clone(), who.as_str().to_owned()))
+            .collect(),
         rows: ledger.rows.rows().cloned().collect(),
         pardons: ledger.pardons.clone(),
         last: ledger.last.clone(),
@@ -197,27 +238,49 @@ pub(crate) fn restore(In(saved): In<SectionRead<Record>>, mut ledger: ResMut<Law
         ledger.rows.settled = record.rows;
         ledger.last = record.last;
         ledger.pardons = record.pardons;
-        for row in ledger.rows.settled.clone() {
-            let who = SimId::from_snapshot(row.source);
-            if ledger.owed(&row.owner, &who) > 0 {
-                ledger.pursuits.insert(
-                    (row.owner, who),
-                    Pursuit {
-                        phase: Phase::Wanted,
-                        since: 0,
-                        guard: None,
-                        room: None,
-                        warned: false,
-                    },
-                );
-            }
+        resume_open_cases(&mut ledger, &record.in_cell);
+    }
+}
+
+fn resume_open_cases(ledger: &mut LawLedger, in_cell: &BTreeSet<(String, String)>) {
+    let unpaid: BTreeSet<_> = ledger
+        .rows
+        .rows()
+        .map(|row| (row.owner.clone(), row.source.clone()))
+        .collect();
+    for key in unpaid {
+        if ledger.rows.owed(&key.0, &key.1) == 0 {
+            continue;
         }
+        let phase = if in_cell.contains(&key) {
+            Phase::InCell
+        } else {
+            Phase::Wanted
+        };
+        ledger
+            .pursuits
+            .entry((key.0, SimId::from_snapshot(key.1)))
+            .or_insert(Pursuit {
+                phase,
+                since: 0,
+                guard: None,
+                room: None,
+                warned: false,
+            });
     }
 }
 
 pub(crate) fn retract(world: &mut World, room: LiveRoomInstance, saved_at: u64) {
     if let Some(mut ledger) = world.get_resource_mut::<LawLedger>() {
+        let reopened = ledger
+            .rows
+            .recent
+            .iter()
+            .any(|(write, row)| row.worth < 0 && write.retracted_by(room, saved_at));
         ledger.rows.retract(room, saved_at);
+        if reopened {
+            resume_open_cases(&mut ledger, &BTreeSet::new());
+        }
         ledger
             .sentences
             .retain(|_, write| !write.retracted_by(room, saved_at));

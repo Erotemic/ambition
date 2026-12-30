@@ -8,12 +8,19 @@ use bevy_math::Vec2;
 pub struct SfxFalloff {
     full: f32,
     silent: f32,
+    level: f32,
 }
 
 impl SfxFalloff {
     pub fn new(full: f32, silent: f32) -> Self {
         assert!(full.is_finite() && silent.is_finite() && full >= 0.0 && silent > full);
-        Self { full, silent }
+        Self { full, silent, level: 1.0 }
+    }
+
+    /// Set the level inside the full volume radius.
+    pub fn with_level(mut self, level: f32) -> Self {
+        self.level = level.clamp(0.0, 1.0);
+        self
     }
 
     pub fn gain(self, distance: f32) -> f32 {
@@ -21,7 +28,7 @@ impl SfxFalloff {
             return 0.0;
         }
         let t = ((distance - self.full) / (self.silent - self.full)).clamp(0.0, 1.0);
-        1.0 - t * t * (3.0 - 2.0 * t)
+        self.level * (1.0 - t * t * (3.0 - 2.0 * t))
     }
 }
 
@@ -30,6 +37,7 @@ impl Default for SfxFalloff {
         Self {
             full: 160.0,
             silent: 1600.0,
+            level: 1.0,
         }
     }
 }

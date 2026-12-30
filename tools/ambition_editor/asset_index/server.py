@@ -130,10 +130,17 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     return self.reply(200, room_model(repo, query.get("world", ""), query.get("room", "")))
                 except (ValueError, OSError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
+            if path == "/api/room-content":
+                from . import room_content
+                try:
+                    query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    return self.reply(200, room_content.inspect(repo, query["kind"], query["key"]))
+                except (ValueError, OSError, KeyError) as error:
+                    return self.reply(400, {"error": str(error)})
             if path == "/api/dress-palette":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
-                    return self.reply(200, dress_palette(repo, query.get("room", "")))
+                    return self.reply(200, dress_palette(repo, query.get("room", ""), query.get("cells")))
                 except (ValueError, OSError, KeyError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
             if path == "/api/room-entity":
@@ -398,11 +405,8 @@ def _warm_dressing(repo: Path, room: str) -> None:
 _PALETTE: dict = {}
 
 
-def dress_palette(repo: Path, room: str = "") -> dict:
-    """What a room editor can add: the prop and card kinds (the prop sheets'
-    keys) and the characters (the catalog's ids and names), read again when
-    either file changes; with `room`, also the cell values its collision
-    layer can paint."""
+def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
+    """Read the source layers. Send cells only for the requested layer instance."""
     import re
 
     from .tables import catalog_text, files, prop_sheets_text
@@ -430,21 +434,55 @@ def dress_palette(repo: Path, room: str = "") -> dict:
         from ambition_ldtk_tools import areas
         from ambition_ldtk_tools import room_model as model
 
+        from ambition_ldtk_tools import dressing
+        if cells is None:
+            out["recovered"] = dressing.recover(room)
         world = areas.world_of(room)
         levels = areas.levels_in(model.project(world), room)
-        # The levels of a room share their definitions, so the first tells the cells.
-        rooms = model.room(world, levels[0]["identifier"])
-        zone = next((d for d in model.project(world)["defs"]["entities"] if d["identifier"] == "CameraZone"), {})
+        from ambition_ldtk_tools.edit.intgrid import value_names
+        project = model.project(world)
+        zone = next((d for d in project["defs"]["entities"] if d["identifier"] == "CameraZone"), {})
         out["zone_fields"] = [field["identifier"] for field in zone.get("fieldDefs") or []]
-        collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
-        out["cell_values"] = (collision or {}).get("values", {})
-        out["grid"] = (collision or {}).get("grid", 16)
-        # What the room has: the first level that states a field.
         out["room_fields"] = {}
-        for level in levels:
-            for name, value in model.room(world, level["identifier"])["fields"].items():
-                if out["room_fields"].get(name) is None:
-                    out["room_fields"][name] = value
+        out["layers"] = []
+        if cells is None:
+            from ambition_ldtk_tools import scenery
+            bindings = json.loads(scenery.TABLE.read_text())["rooms"]
+            out["definitions"] = model.editor_definitions(project)
+            out["level_fields"] = [f["identifier"] for f in project["defs"]["levelFields"]]
+            out["objects"] = []
+            out["scenery"] = []
+        out["world"] = world.name
+        out["revision"] = dressing.editor_revision(room)
+        for level, (x, y) in zip(levels, areas.offsets(levels)):
+            name = level["identifier"]
+            source = model.room(world, name)
+            if cells is None:
+                out["objects"].extend(model.editor_objects(level, source, x, y))
+                binding = next((row for row in bindings if row["room"] == name), {})
+                recipe = binding.get("recipe")
+                consumers = [row["room"] for row in bindings if recipe and row.get("recipe") == recipe]
+                out["scenery"].append(dict(level=name, recipe=recipe, rooms=consumers, haze=binding.get("haze_scale", 1.),
+                                            cards=len(source["layers"]["cards"]), owner=source["owner"]))
+            for field, value in source["fields"].items():
+                if out["room_fields"].get(field) is None:
+                    out["room_fields"][field] = value
+            grids = {g["layer"]: g for g in source["layers"]["collision"]}
+            for layer in level["layerInstances"]:
+                key = layer["__identifier"]
+                iid = layer["iid"]
+                if cells is not None:
+                    if iid == cells and key in grids:
+                        return {"csv": grids[key]["csv"], "revision": out["revision"]}
+                    continue
+                dx, dy = (layer.get(f"__pxTotalOffset{axis}", layer.get(f"pxOffset{axis}", 0)) for axis in "XY")
+                out["layers"].append(dict(level=name, layer=key, iid=iid, kind=layer["__type"],
+                    owner=source["owner"]["generator"] or source["owner"]["status"],
+                    origin=[x + dx, y + dy], offset=[dx, dy], grid=layer["__gridSize"],
+                    size=[layer["__cWid"], layer["__cHei"]],
+                    values=value_names(project, key) if key in grids else {}))
+        if cells is not None:
+            raise ValueError(f"{room} has no IntGrid with IID {cells}")
     return out
 
 
@@ -466,10 +504,11 @@ def room_entity(repo: Path, room: str, iid: str) -> dict:
     levels = areas.levels_in(model.project(world), room)
     for level, (left, top) in zip(levels, areas.offsets(levels)):
         rooms = model.room(world, level["identifier"])
-        for item in rooms["layers"]["entities"]:
+        for item in rooms["layers"]["entities"] + rooms["layers"]["labels"]:
             if item["iid"] == iid or str(item["fields"].get("id") or "") == iid:
                 collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
                 return {**item, "px": [item["px"][0] + left, item["px"][1] + top], "room": room, "world": rooms["world"],
+                        "inbound": model.inbound(world, item["iid"], item["fields"].get("id")),
                         "cell_values": (collision or {}).get("values", {})}
     raise ValueError(f"{room} has no entity {iid!r}")
 
@@ -554,12 +593,12 @@ def dress(repo: Path, data: dict) -> dict:
     import tempfile
 
     action, room = data.get("action"), data.get("room", "")
-    if action not in {"preview", "apply", "undo", "show"}:
-        raise ValueError("action is preview, apply, undo or show")
+    if action not in {"preview", "review", "apply", "undo", "show"}:
+        raise ValueError("action is preview, review, apply, undo or show")
     if not isinstance(room, str) or not re.fullmatch(r"[A-Za-z0-9_]+", room):
         raise ValueError("a room is an identifier")
     ops = data.get("ops")
-    if action == "apply" and isinstance(ops, list) and ops and not data.get("capture"):
+    if action in {"apply", "review"} and isinstance(ops, list) and ops and not data.get("capture"):
         # Every edit, in this process, on the worlds it keeps parsed, writing
         # only what changed (`dressing.fast_apply`): a drag lands in a tenth of a
         # second, not a new process and a whole world.
@@ -569,7 +608,10 @@ def dress(repo: Path, data: dict) -> dict:
         from ambition_ldtk_tools import dressing
 
         try:
-            result = dressing.fast_apply(room, ops)
+            if action == "review":
+                return dict(dressing.review(room, ops), request=data.get("request"))
+            result = dressing.fast_apply(room, ops, base=data.get("base"), source=data.get("source"))
+            result["request"] = data.get("request")
         except SystemExit as error:
             raise ValueError(str(error)) from None
         if data.get("reload", True):
@@ -582,12 +624,12 @@ def dress(repo: Path, data: dict) -> dict:
         from ambition_ldtk_tools import dressing
 
         try:
-            revision = dressing.undo(room)
+            revision = dressing.undo(room, source=data.get("source"))
         except SystemExit as error:
             raise ValueError(str(error)) from None
         if data.get("reload", True):
             _ask_the_game_to_reload(repo, f"undo-{revision}")
-        return {"message": f"{room}: undid revision {revision}"}
+        return {"message": f"{room}: undid revision {revision}", "request": data.get("request")}
     command = ["bash", str(repo / "scripts" / "regen" / "dress.sh"), action, "--room", room]
     with tempfile.TemporaryDirectory(prefix="dress-") as scratch:
         if action in {"preview", "apply"}:

@@ -534,3 +534,17 @@ fn a_card_dresses_its_fighter_in_a_skin_and_a_new_pick_undresses_it() {
     select.set_pick(0, SlotPick::Fighter(0));
     assert_eq!(seated(&select)[0].as_deref(), Some("goblin_raider"));
 }
+
+/// A palette is `<fighter>_<palette>`. The first of a list that the fighter has and that nobody wears is the one.
+#[test]
+fn a_palette_is_found_by_the_name_of_the_fighter() {
+    let skins = SmashSkins(std::collections::BTreeMap::from([(
+        "ada".to_string(),
+        vec!["ada_old_coat".to_string(), "ada_red".to_string(), "ada_wine".to_string()],
+    )]));
+    let red = ["ember", "red", "wine"].map(str::to_string);
+    assert_eq!(skins.in_palette("ada", &red, &[]), Some("ada_red"));
+    assert_eq!(skins.in_palette("ada", &red, &["ada_red".to_string()]), Some("ada_wine"));
+    assert_eq!(skins.in_palette("ada", &["blue".to_string()], &[]), None);
+    assert_eq!(skins.in_palette("bea", &red, &[]), None);
+}

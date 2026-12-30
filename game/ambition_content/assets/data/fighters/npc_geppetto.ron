@@ -15,7 +15,7 @@
         "npc_geppetto_tilt_up": [6],
         "npc_geppetto_tilt_down": [5],
         "npc_geppetto_dash_attack": [8],
-        "npc_geppetto_smash_forward": [16],
+        "npc_geppetto_smash_forward": [19, 16],
         "npc_geppetto_smash_up": [14],
         "npc_geppetto_smash_down": [13],
         "npc_geppetto_air_neutral": [7],

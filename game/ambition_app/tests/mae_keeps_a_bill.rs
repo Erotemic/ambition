@@ -220,3 +220,134 @@ fn the_grocer_finds_what_broke_while_she_was_out() {
     sim.step_n(base(), 2);
     assert_eq!((owed(sim.world(), TILLY, &me), wonders(&sim)), (3, false));
 }
+
+#[test]
+fn the_grocer_reports_an_unpaid_bill_once_to_crook() {
+    use ambition_platformer2d::{conversation::ActiveConversation, engine_core::BodyKinematics, lives::law::LawLedger, characters::actor::CharacterForm};
+    use crate::the_gate_network::room_id;
+
+    let shop = "frontier_capital_lobby_arcade_grocer";
+    let mut sim = room_with(shop, Default::default());
+    let (_, id) = player(&mut sim);
+    smash(&mut sim, &format!("{shop}_crate"));
+    smash(&mut sim, &format!("{shop}_barrel"));
+    assert_eq!(sim.world().resource::<LawLedger>().owed("capital", &id), 0);
+    smash(&mut sim, &format!("{shop}_jars"));
+    assert_eq!(owed(sim.world(), "npc_capital_grocer", &id), 9);
+    assert_eq!(sim.world().resource::<LawLedger>().owed("capital", &id), 15);
+    let mut state = save(&mut sim);
+    state.set_flag("west_independent", true);
+    let civic = "frontier_capital_civic";
+    let mut sim = room_with(civic, state);
+    let (body, id) = player(&mut sim);
+    let world = sim.world_mut();
+    let (guard, _, at) = world.query::<(Entity, &CharacterForm, &BodyKinematics)>().iter(world)
+        .find(|(_, form, _)| form.id() == "npc_frontier_sheriff").expect("Crook has returned");
+    let near = (at.pos.x + at.facing.signum() * 90., at.pos.y);
+    sim.teleport_player(near);
+    for _ in 0..180 {
+        sim.step(base());
+        let talk = sim.world().resource::<ActiveConversation>();
+        if talk.of_body(guard).is_some() {
+            assert!(talk.of_body(body).is_some());
+            break;
+        }
+    }
+    assert!(sim.world().resource::<ActiveConversation>().of_body(guard).is_some());
+    for (verb, destination) in [("jail", "frontier_capital_lockup"), ("serve", civic)] {
+        sim.world_mut().write_message(RunAuthoredCommand::new(
+            CommandId::new("law", verb),
+            vec![AuthoredArg::Name("capital".into()), AuthoredArg::Reference(id.clone())],
+            AuthoredAsk::new("test", verb),
+        ));
+        sim.step_n(base(), 110);
+        assert_eq!(room_id(&mut sim), destination);
+    }
+    assert_eq!(sim.world().resource::<LawLedger>().owed("capital", &id), 0);
+    assert_eq!(owed(sim.world(), "npc_capital_grocer", &id), 9);
+}
+
+#[test]
+fn the_fire_bucket_costs_three_coins_until_gallus_loses_office() {
+    use ambition_platformer2d::{lives::law::LawLedger, persistence::save_data::PersistedEncounterState};
+    let street = "frontier_main_street";
+    let mut sim = room_with(street, Default::default());
+    let (body, id) = player(&mut sim);
+    sim.teleport_player((1220., 610.));
+    sim.step(base());
+    smash(&mut sim, "street_fire_bucket");
+    assert_eq!(sim.world().resource::<LawLedger>().owed("dry_dock", &id), 3);
+    wait_for_challenge(&mut sim, body);
+    sim.world_mut().get_mut::<BodyWallet>(body).unwrap().balance = 3;
+    law_choice(&mut sim, "dry_dock", &id, "pay");
+    assert_eq!(sim.world().get::<BodyWallet>(body).unwrap().balance, 0);
+    assert_eq!(sim.world().resource::<LawLedger>().owed("dry_dock", &id), 0);
+    let mut next = ambition_platformer2d::persistence::save_data::AmbitionGameSaveData::default();
+    next.set_boss("frontier.marshal_gallus", PersistedEncounterState::Cleared);
+    let mut sim = room_with(street, next);
+    let (_, id) = player(&mut sim);
+    smash(&mut sim, "street_fire_bucket");
+    assert_eq!(sim.world().resource::<LawLedger>().owed("dry_dock", &id), 0);
+}
+
+fn wait_for_challenge(sim: &mut Sim, body: Entity) {
+    use ambition_platformer2d::conversation::ActiveConversation;
+    for _ in 0..420 {
+        sim.step(base());
+        if sim.world().resource::<ActiveConversation>().of_body(body).is_some() { return; }
+    }
+    panic!("no challenge: {:?}",sim.world().resource::<ambition_platformer2d::lives::law::LawLedger>());
+}
+
+fn law_choice(sim: &mut Sim, name: &str, id: &SimId, verb: &'static str) {
+    sim.world_mut().write_message(RunAuthoredCommand::new(
+        CommandId::new("law", verb),
+        vec![AuthoredArg::Name(name.into()), AuthoredArg::Reference(id.clone())],
+        AuthoredAsk::new("test", verb),
+    ));
+    sim.step_n(base(), 110);
+}
+
+#[test]
+fn the_watch_takes_the_cask_breaker_down_to_the_cellar() {
+    use ambition_platformer2d::lives::law::LawLedger;
+    use crate::the_gate_network::room_id;
+
+    let mut sim = room_with("brackenford_inn", Default::default());
+    let (body, id) = player(&mut sim);
+    sim.teleport_player((714., 320.));
+    sim.step(base());
+    smash(&mut sim, "brackenford_inn_cask");
+    assert_eq!(sim.world().resource::<LawLedger>().owed("brackenford_watch", &id), 6);
+    wait_for_challenge(&mut sim, body);
+    law_choice(&mut sim, "brackenford_watch", &id, "jail");
+    assert_eq!(room_id(&mut sim), "brackenford_inn_cellar");
+    law_choice(&mut sim, "brackenford_watch", &id, "serve");
+    assert_eq!(room_id(&mut sim), "brackenford_inn");
+    assert_eq!(sim.world().resource::<LawLedger>().owed("brackenford_watch", &id), 0);
+}
+
+#[test]
+fn a_broken_jug_goes_to_the_complaints_department() {
+    use ambition_app::rl_sim::AmbitionSim as _;
+    use ambition_platformer2d::{characters::actor::CharacterForm, engine_core::BodyKinematics, lives::law::LawLedger};
+    use crate::the_gate_network::room_id;
+
+    let mut sim = Sim::new_with_options(crate::common::fixed_60hz_room_options("castle_godwin_kitchens").with_start_hour(16.)).unwrap();
+    sim.step_n(base(), 10);
+    let (body, id) = player(&mut sim);
+    let w = sim.world_mut();
+    let (_,mut k) = w.query::<(&CharacterForm,&mut BodyKinematics)>().iter_mut(w)
+        .find(|(form,_)|form.id()=="npc_castle_osgood").expect("Osgood is off duty");
+    k.facing = (990. - k.pos.x).signum();
+    let near = (k.pos.x + 74. * k.facing,k.pos.y);
+    sim.teleport_player(near);
+    smash(&mut sim, "kitchens_cream_jug");
+    assert_eq!(sim.world().resource::<LawLedger>().owed("castle_godwin", &id), 10);
+    wait_for_challenge(&mut sim, body);
+    law_choice(&mut sim, "castle_godwin", &id, "jail");
+    assert_eq!(room_id(&mut sim), "castle_godwin_cells");
+    law_choice(&mut sim, "castle_godwin", &id, "serve");
+    assert_eq!(room_id(&mut sim), "castle_godwin_complaints");
+    assert_eq!(sim.world().resource::<LawLedger>().owed("castle_godwin", &id), 0);
+}

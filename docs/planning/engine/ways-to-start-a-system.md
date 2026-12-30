@@ -43,6 +43,7 @@ tick. The developer controls refuse requests in a session with remote peers.
 Exercise a request through the menu with a local seat, then check that a
 remote peer prevents the same request. Replay the request across a rewind
 and check for one call. Check the three bands, including a missing member,
-and request the next scene at the table in room 58008.
+and check that each member can return to the schedule. The seated guests
+in room 58008 spoke after a host request (`343759b6b0`).
 
 The [script ports](script-ports.md#start-a-system-on-request) page gives the rule for new systems.

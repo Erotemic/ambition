@@ -90,6 +90,7 @@ pub(super) fn install(app: &mut App) {
             install_card_mesh_material::<AddedLightMaterial>(app);
             install_card_mesh_material::<crate::rendering::actor_glow::ActorGlowMaterial>(app);
             install_card_mesh_material::<HitFlashMaterial>(app);
+            install_card_mesh_material::<crate::rendering::rain::on_bodies::RainOnBodyMaterial>(app);
             if let Some(render) = app.get_sub_app_mut(RenderApp) {
                 render.init_resource::<FlashIsDrawn>().add_systems(
                     Render,

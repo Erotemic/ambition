@@ -124,7 +124,7 @@
                             duration_s: 0.816667,
                             windows: [
                                 (start_s: 0.0, end_s: 0.266667, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.266667, end_s: 0.35, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (41.4, -8.2), half_extents: (30.1, 30.6)), damage: 8, knockback: 154.0, knockback_growth: Some(2.95), launch_dir: Some((1.0, -0.22)), depicted_by_owner: true)]),
+                                (start_s: 0.266667, end_s: 0.35, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (61.3, -8.2), half_extents: (10.2, 19.0)), damage: 10, knockback: 169.4, knockback_growth: Some(2.95), launch_dir: Some((1.0, -0.22)), depicted_by_owner: true), (shape: Rect(offset: (41.4, -8.2), half_extents: (30.1, 30.6)), damage: 8, knockback: 154.0, knockback_growth: Some(2.95), launch_dir: Some((1.0, -0.22)), depicted_by_owner: true)]),
                                 (start_s: 0.35, end_s: 0.816667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.233333, kind: Sfx(cue: "swing.heavy")),
@@ -286,17 +286,30 @@
                             gates: (while_held: Refused, stops_at_ledge: true),
                         ),
                         (
+                            // One of her takes her foot and throws her. Pressed again in the air, a second one throws her once
+                            // more. The stick leans each throw. They fall, and hit who is under them.
+                            // The impulse is the rise that a CPU reads; the flight takes over at once.
                             id: "sybil_special_up",
                             display_name: Some("Going Up"),
                             clip: (clip: "special_up"),
-                            duration_s: 0.916667,
+                            duration_s: 1.1,
                             windows: [
-                                (start_s: 0.0, end_s: 0.183333, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.183333, end_s: 0.3, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (7.8, -42.6), half_extents: (19.9, 22.9)), damage: 4, knockback: 106.0, knockback_growth: Some(1.9), launch_dir: Some((0.14, -1.0)), vfx: Some("slash_rise"))]),
-                                (start_s: 0.3, end_s: 0.916667, tag: Recovery, motion_scale: 0.8),
+                                (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.15, end_s: 0.3, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (7.8, -42.6), half_extents: (19.9, 22.9)), damage: 4, knockback: 106.0, knockback_growth: Some(1.9), launch_dir: Some((0.14, -1.0)), vfx: Some("slash_rise"))]),
+                                (start_s: 0.3, end_s: 1.1, tag: Recovery, motion_scale: 0.8),
                             ],
-                            events: [(at_s: 0.15, kind: Sfx(cue: "swing.heavy")), (at_s: 0.183333, kind: Impulse(local: (95.0, -820.0), mode: Set))],
-                            gates: (while_held: Refused, recovery: SpendAndFreefall),
+                            events: [
+                                (at_s: 0.12, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.15, kind: Impulse(local: (0.0, -820.0), mode: Set)),
+                                (at_s: 0.15, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [
+                                        {"way": [(0.0, -222.0)], "seconds": 0.32, "vfx": "sybil_thrower", "leaves": Some({"key": "smash.left_blow", "params": ({"at": (0.0, 62.0), "half": (18.0, 24.0), "after_s": 0.2, "stays_s": 0.16, "damage": 4, "knockback": 0.9, "vfx": "starburst", "vfx_scale": 0.9})})},
+                                        {"way": [(0.0, -130.0)], "seconds": 0.24, "vfx": "sybil_thrower", "needs_press": true, "leaves": Some({"key": "smash.left_blow", "params": ({"at": (0.0, 62.0), "half": (18.0, 24.0), "after_s": 0.2, "stays_s": 0.16, "damage": 4, "knockback": 0.9, "vfx": "starburst", "vfx_scale": 0.9})})},
+                                    ],
+                                    "bend_degrees": 30.0, "keeps": 0.15, "vfx_scale": 3.571,
+                                })))),
+                            ],
+                            gates: (while_held: Refused, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.15, 1.1))),
                         ),
                         // "All in favour?" Each of her raises a hand and has a ring. Then a foe is hit once for each of her
                         // that is near: three of her outvote him.
@@ -323,6 +336,7 @@
                             clip: (clip: "grab"),
                             duration_s: 0.583333,
                             windows: [(start_s: 0.0, end_s: 0.116667, tag: Startup, motion_scale: 0.4), (start_s: 0.116667, end_s: 0.15, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [22.6, 28.8], "hold_offset": [40.1, 0.0], "offset": [28.8, 3.8]})))), (start_s: 0.15, end_s: 0.583333, tag: Recovery, motion_scale: 0.6)],
+                            events: [(at_s: 0.03, kind: Vfx(effect: "sybil_grab", at: (0.0, 0.0), scale: 3.571, sfx: None, follows: true))],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
@@ -331,6 +345,7 @@
                             clip: (clip: "grab_dash"),
                             duration_s: 0.683333,
                             windows: [(start_s: 0.0, end_s: 0.166667, tag: Startup, motion_scale: 0.8), (start_s: 0.166667, end_s: 0.2, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [22.6, 28.8], "hold_offset": [40.1, 0.0], "offset": [28.8, 3.8]})))), (start_s: 0.2, end_s: 0.683333, tag: Recovery, motion_scale: 0.6)],
+                            events: [(at_s: 0.08, kind: Vfx(effect: "sybil_grab", at: (0.0, 0.0), scale: 3.571, sfx: None, follows: true))],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             start_impulse: Some((120.0, 0.0)),
                         ),
@@ -349,7 +364,7 @@
                             clip: (clip: "throw_forward"),
                             duration_s: 0.566667,
                             windows: [],
-                            events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [1.0, -0.32]}))))],
+                            events: [(at_s: 0.14, kind: Vfx(effect: "sybil_throw_forward", at: (0.0, 0.0), scale: 3.571, sfx: None, follows: true)), (at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [1.0, -0.32]}))))],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
@@ -358,7 +373,7 @@
                             clip: (clip: "throw_back"),
                             duration_s: 0.633333,
                             windows: [],
-                            events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [-1.0, -0.38]}))))],
+                            events: [(at_s: 0.17, kind: Vfx(effect: "sybil_throw_back", at: (0.0, 0.0), scale: 3.571, sfx: None, follows: true)), (at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [-1.0, -0.38]}))))],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
@@ -367,7 +382,7 @@
                             clip: (clip: "throw_up"),
                             duration_s: 0.6,
                             windows: [],
-                            events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [0.08, -1.0]}))))],
+                            events: [(at_s: 0.12, kind: Vfx(effect: "sybil_throw_up", at: (0.0, 0.0), scale: 3.571, sfx: None, follows: true)), (at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [0.08, -1.0]}))))],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
@@ -376,7 +391,7 @@
                             clip: (clip: "throw_down"),
                             duration_s: 0.666667,
                             windows: [],
-                            events: [(at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [0.64, -0.76]}))))],
+                            events: [(at_s: 0.17, kind: Vfx(effect: "sybil_throw_down", at: (0.0, 0.0), scale: 3.571, sfx: None, follows: true)), (at_s: 0.283333, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 116.0, "knockback_growth": 2.05, "launch_dir": [0.64, -0.76]}))))],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (

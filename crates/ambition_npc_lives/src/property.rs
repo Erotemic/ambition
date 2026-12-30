@@ -126,6 +126,9 @@ pub(crate) fn find_what_broke(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn see_what_broke(
     mut breaks: ReplayMessageReader<BrokenCommitted>,
+    laws: Res<crate::law::LawBook>,
+    mut ledger: ResMut<crate::law::LawLedger>,
+    (clock, cycle): (Res<ambition_time::DayClock>, Res<ambition_time::DayCycle>),
     book: Res<PropertyBook>,
     mut witnesses: ResMut<ResidentWitnesses>,
     save: Option<Res<AmbitionGameSave>>,
@@ -149,7 +152,8 @@ pub(crate) fn see_what_broke(
     // One swing can break a shelf: the owner says one thing about it.
     let mut remarks = BTreeMap::<LiveRoomInstance, (&str, Entity)>::new();
     for broken in breaks.read() {
-        let Some(property) = specs.definition_in(broken.room).and_then(|room| book.0.get(room.id())) else { continue };
+        let Some(room) = specs.definition_in(broken.room) else { continue };
+        let Some(property) = book.0.get(room.id()) else { continue };
         let worth = property.worth_of(&broken.thing);
         let excused = property.excused.as_ref().is_some_and(|(from, until)| {
             save.as_ref().is_some_and(|save| save.data().flag(from) && !save.data().flag(until))
@@ -189,6 +193,19 @@ pub(crate) fn see_what_broke(
         };
         witnesses.bills.write(RoomWrite { room: broken.room, tick: now }, row);
         let owed = witnesses.bills.owed(&property.owner, source.as_str()) as u32;
+        // Only the item that takes the unpaid bill across the limit triggers a report.
+        if property.patience.is_some_and(|limit| owed >= limit && owed.saturating_sub(worth) < limit) {
+            if let Some((name, law)) = laws.0.iter().find(|(_, law)| {
+                law.rooms.contains(room.id()) && law.goods.contains_key("unpaid")
+            }) {
+                // The report and the bill must have the same room and tick for a rewind.
+                let _ = ledger.report(
+                    RoomWrite { room: broken.room, tick: now },
+                    (name.clone(), source.clone()), law, "unpaid", save.as_deref(),
+                    crate::performance::minute(&clock, &cycle),
+                );
+            }
+        }
         let said = remarks.entry(broken.room).or_insert(("property.broken", owner));
         said.0 = match said.0 {
             "property.enough" => "property.enough",

@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_frontier_deputy": (
+            display_name: "Deputy Reed",
+            manifest: "sprites/full/frontier_sheriff_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(158.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                occasions: {
+                    "law.saw": ["I saw that."],
+                    "law.halt": ["Hold on. That's a fine."],
+                    "law.yield": ["I'll post you the bill."],
+                },
+                idle: ["The bucket's for fires.", "Lost my whistle. Best thing that ever happened."],
+                hall: ["I'm off duty. Whistle all you want."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_deputy"),
+        ),
+    },
+)

@@ -60,6 +60,11 @@ pub fn install_for_actor_think(app: &mut App) {
 pub struct BodyStatuses(pub Vec<String>);
 
 impl BodyStatuses {
+    /// How much more a blow does to this body. One that finds a hidden body finds it unready.
+    pub fn damage_taken_scale(&self) -> f32 {
+        if self.holds(CONCEALED) { 1.2 } else { 1.0 }
+    }
+
     pub fn holds(&self, kind: &str) -> bool {
         self.0.iter().any(|held| held == kind)
     }
@@ -295,3 +300,14 @@ pub fn lower_status_clocks(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod damage_taken {
+    use super::*;
+
+    #[test]
+    fn a_blow_that_finds_a_hidden_body_does_more() {
+        assert_eq!(BodyStatuses::default().damage_taken_scale(), 1.0);
+        assert!(BodyStatuses(vec![CONCEALED.into()]).damage_taken_scale() > 1.0);
+    }
+}

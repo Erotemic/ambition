@@ -43,6 +43,7 @@ pub mod select_screen;
 pub mod shark_ride;
 pub mod paralysis;
 pub mod sing;
+pub mod strong_hits;
 pub mod smash_pack;
 pub mod rules;
 pub mod stages;
@@ -459,6 +460,11 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
                 ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
                 crate::ascent::SmashAscents(crate::rules::smash_rules_in(selected_pack).ascents.clone().into()),
             );
+            // What each fighter's heavy hit looks like (`strong_hits`).
+            app.declare_rules(
+                ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
+                crate::strong_hits::StrongHits(crate::rules::smash_rules_in(selected_pack).strong_hits.clone().into()),
+            );
             // A viewer-dependent cone is undefined with no primary player, and
             // seamless camera transit is a single-camera effect. The portal
             // presentation's own configuration stays as its owner set it.
@@ -528,6 +534,7 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
                 crate::limit::fill_limit_meters,
                 crate::ascent::ascend_on_the_first_hit,
                 crate::ascent::ascend_on_a_full_limit,
+                crate::strong_hits::show_strong_hits,
             )
                 .chain()
                 .in_set(ambition_platformer2d::platformer::schedule::CombatSet::ContentFlavor)

@@ -15,7 +15,11 @@ and modules.
 **Taken, 2026-12-26 evening, by the toothbrush session and its sub-agents:** items 1 to 11. Items 2, 3 and 5 to 10 go to one
 sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-agent, item 1 to a third. Ask before you start one.
 
-1. **Settle the [open review findings](../static-code-review.md),** S123 to S143. S143 (drips that run up) is small and Jon saw it. Start with S133 (the room editor's crash) and S130 (the lost yardmaster).
+1. **Review findings through S143.** The last open items were door lookup
+   (`2ec3f73cd2`), item motion (`3410e694d8`), replay counts (`3bc5302199`),
+   portal cameras and painted pages (`f3b8608bac`), and the yardmaster
+   (`61b5b53540`). The owner tests and the overnight route through Clinker
+   Flats passed. See [review coverage](../review-coverage.md) for leads.
    Confirm each one with its test first.
 2. **Built.** Four scaled dinosaurs shed feathers on a hit. The renderer now omits the feathers
    and keeps dust and hit effects (`a93a3276`). All four sheets and their quality tiers were
@@ -84,10 +88,10 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 16. **[Feet that fit the ground](../engine/feet-that-fit-the-ground.md).** The six subjects passed the ground contact check. Finish the other story rigs.
 17. **[Guards and jail](../game/guards-and-jail.md).** (Jon, 2026-12-29: "Stop You Violated the law".)
 19. **[Things are not characters](../engine/things-are-not-characters.md).** (Jon, 2026-12-29.) A leek and a news board are in the character list. Step 1 sorts the inspector and needs no Rust.
-20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 to 5 are built. Next is the CPU's use (step 6), then the art (step 7).
+20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 to 6 are built. Next is the art (step 7).
 21. **[Blinks that go where you aim](../demos/blinks-that-go-where-you-aim.md).** (Jon, 2026-12-29.) The Director and Scout. Built; Jon must feel them.
-22. **[The move audit](../demos/move-audit-2026-12-29.md).** (Jon, 2026-12-29.) Eight fighters share their attacks, and 17 up specials are one push. Jon has answered: build the up specials, one fighter at a time. **All of the up specials are built** (2026-12-30), and so are [Mallory's three specials](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29). The rules of the attacks are built, and a drawn swing hits where the drawing is. Next: a good spot and an own effect for each strong hit, and to feel all of it in play. Do not design the other plain specials yet.
-23. **[Sybil joins Smash](../demos/sybil-fighter.md).** (Jon, 2026-12-29.) Approved. She can be played, and three of her specials use real copies. The associates strike now (step 3). Next is *Going Up* (step 6), then the CPU's choices (step 8).
+22. **[The move audit](../demos/move-audit-2026-12-29.md).** (Jon, 2026-12-29.) Eight fighters share their attacks, and 17 up specials are one push. Jon has answered: build the up specials, one fighter at a time. **All of the up specials are built** (2026-12-30), and so are [Mallory's three specials](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29). The rules of the attacks are built, and a drawn swing hits where the drawing is. Seven forward smashes have a good spot. A heavy hit shows the fighter's own effect (`strong_hits` in `smash_rules.ron`). Next: to feel all of it in play. Do not design the other plain specials yet.
+23. **[Sybil joins Smash](../demos/sybil-fighter.md).** (Jon, 2026-12-29.) Approved. She can be played, and three of her specials use real copies. The associates strike (step 3) and throw her up (step 6). Each associate has her own job, the grab and the throws too. Next are the CPU's other choices (step 8).
 24. **The Director at ease.** The intro card uses `casual_idle` (`99cd5f9a32`). The green room uses the same clip for the standing body (`6af6ae36` in the sprite renderer). The fight keeps `rest`. Check the three poses with the boss sheet. The lobby has no standing Director.
 25. **[The two bandits](../engine/art-with-a-right-side.md).** Each cabinet keeps its lettering and fittings on both sides. The boots and attacks turn (`6928c78bf` in the sprite renderer).
 

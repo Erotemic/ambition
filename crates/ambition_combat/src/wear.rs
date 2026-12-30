@@ -194,6 +194,11 @@ fn put_on(
         }
         return Ok(());
     }
+    // A palette goes with the character through its forms: `<form>_<palette>`.
+    let palette = skin
+        .and_then(|skin| skin.id().strip_prefix(worn.id())?.strip_prefix('_'))
+        .map(|palette| CharacterId::new(format!("{}_{palette}", character.as_str())))
+        .filter(|look| cast.is_some_and(|cast| cast.get(look.as_str()).is_some()));
     if let Some(skin) = skin {
         let owned_generation = cast
             .and_then(|cast| cast.get(skin.id()))
@@ -207,6 +212,9 @@ fn put_on(
     }
     *worn = CharacterForm(character.clone());
     let mut body = commands.entity(entity);
+    if let Some(palette) = palette {
+        body.try_insert(WornSkin(palette));
+    }
     body.try_insert(RecharacterizeBody);
     if let Some(beat) = beat(admitted.sheet.as_deref()) {
         body.try_insert(TransformBeatRequested(beat));

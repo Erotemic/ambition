@@ -263,6 +263,8 @@ fn bear(world: &mut World, birth: Birth) {
     let faction = world.get::<ActorFaction>(owner).copied().unwrap_or_default();
     let team = world.get::<MatchTeam>(owner).cloned();
     let round = world.get::<RoundScopedEntity>(owner).copied();
+    // The move that makes it is not one to repeat.
+    let making = world.get::<MovePlayback>(owner).map(|playback| playback.instance);
     let actor = RuntimeActor {
         key: "stand_in".to_owned(),
         character: params.character.clone(),
@@ -292,7 +294,7 @@ fn bear(world: &mut World, birth: Birth) {
         left_s: params.seconds,
         walk: (walks && params.walk_speed > 0.0).then_some((params.walk_speed * facing, params.walk_damage)),
         echo: params.echo,
-        seen: None,
+        seen: making,
         next: None,
         break_holds_s: params.break_holds_s,
         rest_s: params.rest_s,
@@ -572,6 +574,10 @@ fn act(
             .filter(|(_, health, their_team)| health.alive() && (team.is_none() || *their_team != team))
             .map(|(body, ..)| body.pos)
             .min_by(|a, b| a.distance_squared(kin.pos).total_cmp(&b.distance_squared(kin.pos)).then(a.x.total_cmp(&b.x)));
+        // One that repeats its fighter comes down at the end of its way. Another one waits in the air.
+        if me.echo > 0.0 && me.flies.as_ref().is_some_and(|(leg, _, t)| *t >= leg.seconds) {
+            me.flies = None;
+        }
         if let Some((leg, side, t)) = me.flies.clone() {
             let way = if t < leg.seconds { crate::flight::step_on(&leg, 0.0, t, dt) } else { ae::Vec2::ZERO };
             kin.vel = ae::Vec2::new(way.x * side, way.y) / dt;

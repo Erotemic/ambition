@@ -592,7 +592,7 @@
                                 (at_s: 0.2, kind: Effect((key: "smash.flight", params: ({
                                     "legs": [{"way": [(210.0, 0.0)], "up_way": [(70.0, -64.0), (148.0, -92.0), (210.0, -90.0)], "seconds": 0.25}],
                                     "keeps": 0.12,
-                                    "twin": Some({"character": "npc_mallory_heart_of_gold_other", "part": 1.0, "lingers_s": 0.7, "echo": 1.0, "vfx": "mallory_unravel_gold", "vfx_scale": 3.571}),
+                                    "twin": Some({"character": "npc_mallory_heart_of_gold_other", "part": 1.0, "lingers_s": 1.4, "echo": 1.0, "vfx": "mallory_unravel_gold", "vfx_scale": 3.571}),
                                 })))),
                             ],
                             gates: (while_held: Refused, stops_at_ledge: true),

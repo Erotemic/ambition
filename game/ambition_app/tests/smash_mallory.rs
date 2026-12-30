@@ -66,7 +66,7 @@ fn others(app: &mut App) -> Vec<Entity> {
     world
         .query::<(Entity, &CharacterForm)>()
         .iter(world)
-        .filter(|(_, form)| form.id() == "npc_mallory_malice_other")
+        .filter(|(_, form)| form.id().starts_with("npc_mallory_") && form.id().ends_with("_other"))
         .map(|(entity, _)| entity)
         .collect()
 }
@@ -130,4 +130,27 @@ fn a_blow_makes_two_of_it_and_the_next_use_bursts_them() {
     play(&mut app, me, "special_down", Vec2::ZERO, 30);
     assert_eq!(count(&app, me), 0, "the second use bursts all of them");
     assert!(damage(&app, rival) - before >= 4, "the burst did {}", damage(&app, rival) - before);
+}
+
+#[test]
+fn in_heart_of_gold_the_other_one_repeats_her_next_attack() {
+    use ambition_platformer2d::{engine_core::resources::ActorResources, entity_catalog::smash_limit::LIMIT};
+    let (mut app, me, _) = against(300.0);
+    // A full Limit turns her, and then it runs down.
+    let mut bank = app.world_mut().get_mut::<ActorResources>(me).expect("she has a meter bank");
+    bank.level_of_mut(&LIMIT).expect("she has a Limit").refill(f32::MAX);
+    step(&mut app, 90);
+    assert_eq!(app.world().get::<CharacterForm>(me).unwrap().id(), "npc_mallory_heart_of_gold");
+    play(&mut app, me, "special_forward", Vec2::ZERO, 70);
+    let other = others(&mut app).into_iter().next().expect("the other one stays");
+    assert!(app.world().get::<MovePlayback>(other).is_none(), "she repeats the split");
+    play(&mut app, me, "attack_forward", Vec2::ZERO, 0);
+    // The game numbers each move that starts. A move that a test starts has the number 0.
+    let attack = app.world_mut().entity_mut(me).take::<MovePlayback>().expect("she attacks").at_occurrence(u32::MAX);
+    app.world_mut().entity_mut(me).insert(attack);
+    let strikes = (0..30).any(|_| {
+        step(&mut app, 1);
+        app.world().get::<MovePlayback>(other).is_some()
+    });
+    assert!(strikes, "the other one stood there and did nothing");
 }

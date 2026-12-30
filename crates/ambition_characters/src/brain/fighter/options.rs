@@ -1738,9 +1738,12 @@ pub fn generate_options(
 /// What the right moment adds to a move that is made for one, and what the wrong moment takes away.
 const OPENING_WORTH: f32 = 0.5;
 
+/// One of five spans of this many seconds is a time to come in with a strike from behind.
+const APPROACH_EVERY_S: f32 = 1.2;
+
 /// How well this moment is the one that a move is made for.
 ///
-/// - A strike from behind pays while the foe cannot turn. At any other time it is a guess.
+/// - A strike from behind pays while the foe cannot turn. One time in five it is an approach.
 /// - An image pays when a foe runs in from far. A foe who stands there has time to see it.
 /// - A count pays with two votes or more. The fighter's own vote alone is a weak blow.
 pub fn opening_value(view: &Perceived<'_>, foe: &PerceivedActor, opening: ambition_entity_catalog::opening::Opening, connects_at: f32) -> f32 {
@@ -1749,7 +1752,9 @@ pub fn opening_value(view: &Perceived<'_>, foe: &PerceivedActor, opening: ambiti
     match opening {
         Opening::FoeOpen => {
             let cannot_turn = foe.phase == BodyPhase::AttackRecovery || foe_commitment(view, foe) >= connects_at;
-            if cannot_turn { OPENING_WORTH } else { 0.0 }
+            // Now and then it is an approach: a strike from behind that comes only after a miss is no surprise.
+            let approach = (90.0..260.0).contains(&me.pos.distance(foe.pos)) && (view.sim_time / APPROACH_EVERY_S) as u64 % 5 == 0;
+            if cannot_turn || approach { OPENING_WORTH } else { 0.0 }
         }
         Opening::FoeRushes { .. } => if foe_rushes(view, foe, opening) { OPENING_WORTH } else { -OPENING_WORTH },
         Opening::Swap => {

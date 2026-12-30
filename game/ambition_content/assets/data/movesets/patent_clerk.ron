@@ -1582,7 +1582,7 @@
                             events: [
                                 (at_s: 0.0, kind: Vfx(effect: "clerk_elevator", at: (0.0, 4.0), scale: 3.2, sfx: Some("vfx.patent_clerk.proper_time_tick.loop"), follows: true)),
                                 (at_s: 0.12, kind: Impulse(local: (0.0, -920.0), mode: Set)),
-                                (at_s: 0.12, kind: Effect((key: "smash.flight", params: ({"legs": [{"way": [(0.0, -260.0)], "seconds": 0.5}], "keeps": 0.3})))),
+                                (at_s: 0.12, kind: Effect((key: "smash.flight", params: ({"legs": [{"way": [(0.0, -260.0)], "seconds": 0.5}], "keeps": 0.3, "floor": true})))),
                                 (at_s: 0.64, kind: Sfx(cue: "swing.heavy")),
                             ],
                             gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.12, 1.0))),

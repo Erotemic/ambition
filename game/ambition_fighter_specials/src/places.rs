@@ -56,6 +56,8 @@ pub struct TwoDoors {
     age_s: f32,
     /// Who has gone through.
     been: Vec<SimId>,
+    /// Who is still upside down, and for how long.
+    turned: Vec<(SimId, f32)>,
 }
 
 #[derive(Clone, Debug)]
@@ -99,7 +101,8 @@ impl DomainDeclaration for PlacesDomain {
             "two doors: where each is, their age and who has gone through",
             |doors| {
                 let second = doors.second.unwrap_or(ae::Vec2::ZERO);
-                mix([doors.first.x.to_bits(), doors.first.y.to_bits(), second.x.to_bits(), second.y.to_bits(), doors.age_s.to_bits(), doors.been.len() as u32])
+                let place = [doors.first.x, doors.first.y, second.x, second.y, doors.age_s].map(f32::to_bits);
+                mix(place.into_iter().chain([doors.been.len() as u32]).chain(doors.turned.iter().map(|(_, left_s)| left_s.to_bits())))
             },
         );
         registrar.rollback_component_clone_checksum::<LeftBlows>(
@@ -137,7 +140,8 @@ pub(crate) fn install(app: &mut App) {
             (catalog::LEFT_BLOW, offer(catalog::check_left_blow_params)),
             (catalog::SLICK, offer(catalog::check_slick_params)),
         ],
-        open.in_set(CombatSet::Materialize).in_set(GameplayGated),
+        // After the flights: a flight that is struck asks for its blow on that same tick.
+        open.after(crate::flight::fly).in_set(CombatSet::Materialize).in_set(GameplayGated),
     );
     let sim = app.sim_schedule();
     app.add_systems(
@@ -151,6 +155,14 @@ pub(crate) fn install(app: &mut App) {
             .chain()
             .after(open)
             .in_set(CombatSet::Materialize)
+            .in_set(GameplayGated),
+    );
+    app.add_systems(
+        sim,
+        turn_over
+            .run_if(any_with_component::<TwoDoors>)
+            .after(engine::combat::capture::systems::mirror_capture_into_anim_facts)
+            .in_set(CombatSet::Settle)
             .in_set(GameplayGated),
     );
 }
@@ -180,7 +192,7 @@ fn open(
             catalog::TWO_DOORS => {
                 let Ok(params) = params.hydrate::<catalog::TwoDoorsParams>() else { continue };
                 show(&mut vfx, room, kin.pos, &params.vfx, params.vfx_scale);
-                commands.entity(message.actor).insert(TwoDoors { params: std::sync::Arc::new(params), first: kin.pos, second: None, age_s: 0.0, been: Vec::new() });
+                commands.entity(message.actor).insert(TwoDoors { params: std::sync::Arc::new(params), first: kin.pos, second: None, age_s: 0.0, been: Vec::new(), turned: Vec::new() });
             }
             catalog::LEFT_BLOW => {
                 let Ok(params) = params.hydrate::<catalog::LeftBlowParams>() else { continue };
@@ -237,6 +249,25 @@ fn strike_again(
         if blows.0.is_empty() {
             commands.entity(owner).try_remove::<LeftBlows>();
         }
+    }
+}
+
+/// Who falls out of the second door is upside down for as long as it cannot act.
+/// After the pose of a held body, which writes the same turn.
+fn turn_over(
+    time: Res<engine::time::WorldTime>,
+    mut doors: Query<&mut TwoDoors>,
+    mut bodies: Query<(&SimId, &mut engine::characters::actor::BodyAnimFacts)>,
+) {
+    let dt = time.sim_dt();
+    for mut doors in doors.iter_mut().filter(|doors| !doors.turned.is_empty()) {
+        for (id, left_s) in &mut doors.turned {
+            *left_s -= dt;
+            if let Some((_, mut facts)) = bodies.iter_mut().find(|(body, _)| *body == id) {
+                facts.capture_roll = if *left_s > 0.0 { std::f32::consts::PI } else { 0.0 };
+            }
+        }
+        doors.turned.retain(|(_, left_s)| *left_s > 0.0);
     }
 }
 
@@ -369,7 +400,9 @@ fn carry(
             continue;
         };
         if doors.age_s >= params.rises_s + params.seconds {
-            commands.entity(owner).try_remove::<TwoDoors>();
+            if doors.turned.is_empty() {
+                commands.entity(owner).try_remove::<TwoDoors>();
+            }
             continue;
         }
         let door = ae::Aabb::new(doors.first, ae::Vec2::from(params.half));
@@ -379,6 +412,7 @@ fn carry(
                 continue;
             }
             doors.been.push(id.clone());
+            doors.turned.push((id.clone(), params.holds_s));
             let mut clusters = body.as_clusters_mut();
             ae::movement::transit_body(&mut model, &mut clusters, second, ae::movement::TransitVelocity::Zero);
             // The strike is the door's, and it is where the foe comes out.

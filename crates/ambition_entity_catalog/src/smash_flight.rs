@@ -140,6 +140,9 @@ pub struct FlightParams {
     /// The end of the flight is the end of the move.
     #[serde(default)]
     pub ends_move: bool,
+    /// It rides on a floor: a strike of a foe from under its feet stops there.
+    #[serde(default)]
+    pub floor: bool,
     #[serde(default)]
     pub twin: Option<FlightTwin>,
 }
@@ -160,6 +163,9 @@ pub struct MomentumLiftParams {
     pub drift: f32,
     /// The effect at the rise, larger with the speed that was kept.
     pub vfx: String,
+    /// While the body falls, the row `<ring>_1` to `<ring>_5` round it says how much it has. Empty for none.
+    #[serde(default)]
+    pub ring: String,
 }
 
 pub fn check_momentum_lift_params(params: &crate::ParamValue) -> Result<(), String> {
@@ -213,6 +219,12 @@ pub fn check_thrust_params(params: &crate::ParamValue) -> Result<(), String> {
 }
 
 impl MomentumLiftParams {
+    /// Which of the five steps of the ring a fall at `fall` fills. `0` is an empty ring, and it is not shown.
+    pub fn step(&self, fall: f32) -> u32 {
+        let more = (fall.max(0.0) / 100.0 * self.gain_per_100).min(self.most);
+        if self.most > 0.0 { (5.0 * more / self.most + 1e-4) as u32 } else { 0 }
+    }
+
     /// The velocity of the rise for a body that moved at `side` and fell at `fall`.
     pub fn velocity(&self, side: f32, fall: f32) -> (f32, f32) {
         let more = (fall.max(0.0) / 100.0 * self.gain_per_100).min(self.most);
@@ -293,7 +305,8 @@ mod tests {
 
     #[test]
     fn a_faster_fall_gives_more_height_and_none_gives_less() {
-        let lift = MomentumLiftParams { after_s: 0.1, rise: 940.0, gain_per_100: 0.07, most: 0.35, drift: 0.6, vfx: String::new() };
+        let lift = MomentumLiftParams { after_s: 0.1, rise: 940.0, gain_per_100: 0.07, most: 0.35, drift: 0.6, vfx: String::new(), ring: String::new() };
+        assert_eq!((lift.step(-300.0), lift.step(90.0), lift.step(250.0), lift.step(900.0)), (0, 0, 2, 5));
         let height = |fall: f32| lift.velocity(0.0, fall).1.powi(2) / 940.0_f32.powi(2);
         assert!((height(-300.0) - 1.0).abs() < 1e-4, "a press while she rises is a plain one");
         assert!((height(300.0) - 1.21).abs() < 1e-3);

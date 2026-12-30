@@ -14,7 +14,7 @@ use engine::characters::control::ActorControl;
 use engine::characters::brain::{ActionRequest, ActorActionMessage, SpecialActionSpec};
 use engine::combat::{
     hitbox::Hitbox,
-    strike::{spawn_body_strike, DepictedByOwner, HitboxAnchor, StrikeOrigin},
+    strike::{spawn_body_strike, DepictedByOwner, HitboxAnchor, HitboxExclusions, StrikeOrigin},
     moveset::{cancel_move_playback, MoveEnd, MovePlayback},
     technique::{NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams},
 };
@@ -190,6 +190,18 @@ pub(crate) fn install(app: &mut App) {
     );
     app.add_systems(
         sim,
+        stop_blows_from_below
+            .run_if(any_with_component::<Flight>)
+            .after(fly)
+            .in_set(CombatSet::Materialize)
+            .in_set(GameplayGated),
+    );
+    app.add_systems(
+        sim,
+        show_the_kept_speed.in_set(CombatSet::Materialize).in_set(GameplayGated),
+    );
+    app.add_systems(
+        sim,
         burn.run_if(any_with_component::<Thrust>)
             .after(fly)
             .in_set(CombatSet::Materialize)
@@ -302,6 +314,32 @@ fn burn(
         if tank.burned_s >= params.fuel_s {
             kin.vel *= 0.5;
         }
+    }
+}
+
+/// The ring round a body that falls and whose up special keeps its speed. Presentation only.
+fn show_the_kept_speed(
+    tick: Res<engine::time::SimTick>,
+    bodies: Query<(Entity, &ae::BodyKinematics, &ae::BodyGroundState, &engine::combat::moveset::ActorMoveset, Option<&InRoomInstance>), Without<MomentumLift>>,
+    mut vfx: MessageWriter<engine::vfx::FxRequest>,
+) {
+    // The row is a little longer than this, so the ring does not blink.
+    if tick.0 % 10 != 0 {
+        return;
+    }
+    for (entity, kin, ground, moves, room) in &bodies {
+        // No game turns 100 px/s of fall into a step, so most bodies stop here.
+        if ground.on_ground || kin.vel.y < 100.0 {
+            continue;
+        }
+        let kept = moves.0.move_for_verb("special_up").and_then(|spec| spec.events.iter().find_map(|event| match &event.kind {
+            engine::entity_catalog::MoveEventKind::Effect(effect) if effect.key == catalog::MOMENTUM_LIFT => effect.params.hydrate::<catalog::MomentumLiftParams>().ok(),
+            _ => None,
+        }));
+        let Some((ring, step)) = kept.map(|kept| (kept.ring.clone(), kept.step(kin.vel.y))).filter(|(ring, step)| !ring.is_empty() && *step > 0) else { continue };
+        let mut request = engine::vfx::FxRequest::new(room.map(|room| room.0), kin.pos, FxId::new(&format!("{ring}_{step}"))).with_scale(3.0).following(entity);
+        request.sfx = engine::vfx::FxSound::Silent;
+        vfx.write(request);
     }
 }
 
@@ -453,8 +491,34 @@ pub(crate) fn step_on(leg: &catalog::FlightLeg, step_s: f32, t: f32, dt: f32) ->
     at(t + dt) - at(t)
 }
 
+/// The floor under a flight that has one stops each strike whose middle is lower than the feet.
+fn stop_blows_from_below(
+    mut commands: Commands,
+    riders: Query<(Entity, &Flight, &ae::BodyKinematics)>,
+    owners: Query<&ae::BodyKinematics>,
+    mut strikes: Query<(Entity, &Hitbox, Option<&mut HitboxExclusions>)>,
+) {
+    for (rider, _, body) in riders.iter().filter(|(_, flight, _)| flight.params.floor) {
+        let floor = body.pos.y + body.half_extent().y;
+        for (strike, hitbox, stopped) in &mut strikes {
+            let Ok(reach) = hitbox.world_aabb(owners.get(hitbox.owner).ok()) else { continue };
+            if hitbox.owner == rider || (reach.min.y + reach.max.y) * 0.5 <= floor {
+                continue;
+            }
+            match stopped {
+                Some(mut stopped) => {
+                    if !stopped.bodies.contains(&rider) {
+                        stopped.bodies.insert(rider);
+                    }
+                }
+                None => { commands.entity(strike).try_insert(HitboxExclusions { bodies: [rider].into() }); }
+            }
+        }
+    }
+}
+
 #[allow(clippy::type_complexity)]
-fn fly(
+pub(crate) fn fly(
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
     mut actions: MessageWriter<ActorActionMessage>,

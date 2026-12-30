@@ -288,8 +288,42 @@ fn who_touches_the_door_of_clause_falls_out_of_the_other_one() {
     for _ in 0..3 {
         app.update();
     }
-    let rival = at(&app, rival);
-    assert!(from.y - rival.y > top * 0.5, "the rival is at {rival:?}, and the door is at {from:?}");
+    let place = at(&app, rival);
+    assert!(from.y - place.y > top * 0.5, "the rival is at {place:?}, and the door is at {from:?}");
+    let turn = |app: &App| app.world().get::<ambition_platformer2d::characters::actor::BodyAnimFacts>(rival).expect("he is drawn").capture_roll;
+    assert_eq!(turn(&app), std::f32::consts::PI, "he comes out upside down");
+    for _ in 0..30 {
+        app.update();
+    }
+    assert_eq!(turn(&app), 0.0, "and he is upright again");
+}
+
+/// The floor of the elevator stops a blow from below. A blow from the side goes through the grille.
+#[test]
+fn the_floor_of_the_elevator_stops_a_blow_from_below() {
+    use ambition_platformer2d::combat::strike::{spawn_body_strike, StrikeOrigin};
+    let hurt_from = |under: Vec2| {
+        let (mut app, clerk, rival) = beside_a_rival("special_patent_clerk", Vec2::new(300.0, 0.0));
+        let spec = app.world().get::<ActorMoveset>(clerk).and_then(|moves| moves.0.move_for_verb("special_up").cloned()).expect("an up special");
+        app.world_mut().entity_mut(clerk).insert(MovePlayback::new(std::sync::Arc::new(spec), 1.0));
+        for _ in 0..15 {
+            app.update();
+        }
+        let hurt = |app: &App| app.world().get::<ambition_platformer2d::characters::actor::BodyHealth>(clerk).expect("he has health").damage_taken();
+        let before = hurt(&app);
+        for tick in 0..6 {
+            let place = at(&app, clerk) + under;
+            let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(rival).expect("he has a body");
+            (kin.pos, kin.vel) = (place, Vec2::ZERO);
+            if tick == 0 {
+                spawn_body_strike(&mut app.world_mut().commands(), rival, StrikeOrigin::Independent, Vec2::ZERO, 1.0, Vec2::new(70.0, 90.0), 5, 1.0, 0.1, None);
+            }
+            app.update();
+        }
+        hurt(&app) - before
+    };
+    assert_eq!(hurt_from(Vec2::new(0.0, 80.0)), 0, "a blow from below came through the floor");
+    assert!(hurt_from(Vec2::new(70.0, 0.0)) > 0, "a blow from the side does not land");
 }
 
 #[test]
@@ -312,4 +346,70 @@ fn the_exit_of_gnu_ton_pulls_a_foe() {
     }
     let moved = at(&app, rival2).x - beside.x;
     assert!(moved < -20.0, "the pull moved the foe by {moved}");
+}
+
+/// How often the last tick asked for the effect `name`.
+fn asked_for(app: &App, name: &str) -> usize {
+    use ambition_platformer2d::vfx::{fx::FxId, vfx::{VfxInRoom, VfxMessage}, FxRequest};
+    let (world, wanted) = (app.world(), FxId::new(name));
+    let one_shots = world.resource::<Messages<VfxInRoom>>().iter_current_update_messages()
+        .filter(|sent| matches!(&sent.vfx, VfxMessage::Effect { fx, .. } if *fx == wanted)).count();
+    one_shots + world.resource::<Messages<FxRequest>>().iter_current_update_messages().filter(|request| request.fx == wanted).count()
+}
+
+#[test]
+fn a_ring_round_emmy_fills_as_she_falls_faster() {
+    let ring = |fall: f32| {
+        let (mut app, emmy, _) = alone_on_the_stage("npc_emmy_noether");
+        let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(emmy).expect("she has a body");
+        (kin.pos.y, kin.vel.y) = (kin.pos.y - 300.0, fall);
+        (0..11).map(|_| { app.update(); (1..=5).map(|step| asked_for(&app, &format!("emmy_ring_{step}"))).sum::<usize>() }).sum::<usize>()
+    };
+    assert_eq!(ring(-600.0), 0, "she rises, and has nothing to keep");
+    assert!(ring(260.0) > 0, "she falls, and no ring shows it");
+}
+
+#[test]
+fn a_blow_on_the_way_sets_the_rocket_off_early() {
+    let (mut app, goblin, rival) = alone_on_the_stage("goblin");
+    let spec = app.world().get::<ActorMoveset>(goblin).and_then(|moves| moves.0.move_for_verb("special_up").cloned()).expect("an up special");
+    app.world_mut().entity_mut(goblin).insert(MovePlayback::new(std::sync::Arc::new(spec), 1.0));
+    for _ in 0..20 {
+        app.update();
+    }
+    // A blow ends his move and leaves him reeling. The rival is beside him.
+    let place = at(&app, goblin) + Vec2::new(34.0, 0.0);
+    let hurt = |app: &App| app.world().get::<ambition_platformer2d::characters::actor::BodyHealth>(rival).expect("he has health").damage_taken();
+    let before = hurt(&app);
+    app.world_mut().get_mut::<ambition_platformer2d::characters::actor::BodyCombat>(goblin).expect("he can be hit").hitstun_timer = 0.4;
+    app.world_mut().entity_mut(goblin).remove::<MovePlayback>();
+    for _ in 0..20 {
+        let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(rival).expect("he has a body");
+        (kin.pos, kin.vel) = (place, Vec2::ZERO);
+        app.update();
+    }
+    assert!(hurt(&app) >= before + 9, "the rocket did not go off: {} to {}", before, hurt(&app));
+}
+
+#[cfg(feature = "input")]
+#[test]
+fn each_beat_of_wrens_wings_throws_feathers() {
+    use leafwing_input_manager::prelude::Buttonlike;
+    let (mut app, _) = crate::smash_in_the_host::a_person_fighting_as("npc_wren");
+    crate::common::smash::stand_down_rivals(&mut app, 0);
+    for _ in 0..90 {
+        app.update();
+    }
+    let mut beats = 0;
+    for tick in 0..75 {
+        // A jump, and then two beats.
+        match tick % 25 {
+            0 => Buttonlike::press(&KeyCode::KeyZ, app.world_mut()),
+            5 => Buttonlike::release(&KeyCode::KeyZ, app.world_mut()),
+            _ => {}
+        }
+        app.update();
+        beats += asked_for(&app, "wren_wing_beat");
+    }
+    assert_eq!(beats, 2, "one burst of feathers for each beat");
 }

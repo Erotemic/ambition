@@ -76,7 +76,7 @@ All numbers are first guesses: **tune**.
 
 ### Emmy: Conservation
 
-**Built** (2026-12-30): `smash.momentum_lift`. Open: the ring that fills while she falls.
+**Built** (2026-12-30): `smash.momentum_lift`, and the ring that fills while she falls (`emmy_ring_fx`, five steps).
 
 - **Plain:** the rise that she has now (940 px/s). It reaches the ledge from the same places as today.
 - **Powered:** her speed at the press is kept and turned up. Each 100 px/s of fall adds 7% of height, to 35% at most. Sideways speed adds drift in the same way.
@@ -142,14 +142,14 @@ each from its first picture.
 
 ### Patent Clerk: the Elevator
 
-**Built** (2026-12-30). Open: the floor that stops a blow from below.
+**Built** (2026-12-30), with the floor that stops a blow from below (`floor` of `smash.flight`).
 
 - A box with a floor and a grille closes round him in 0.12 s and rises 260 px in 0.5 s. A blow from below stops at the floor. Who is in the box rides too, and is thrown out at the top (damage 9).
 - The doors open. He can step out to either side.
 
 ### Clause: Leaves by the Triangle ("can also be buffed")
 
-**Built** (2026-12-30): `smash.two_doors`. Open: the foe comes out upside down.
+**Built** (2026-12-30): `smash.two_doors`. The foe comes out upside down for as long as it cannot act.
 
 - As now, and the triangle stays for 1.5 s at the start and a second one at the top. A foe who touches the lower one falls out of the upper one upside down, and cannot act for 0.3 s.
 - Rise from 800 to 860. Damage from 4 to 7. One pair at a time.

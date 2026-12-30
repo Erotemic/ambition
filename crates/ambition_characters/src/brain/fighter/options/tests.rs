@@ -4365,9 +4365,18 @@ fn a_move_that_is_made_for_a_moment_waits_for_it() {
         opening_value(&view, &view.actors[0], opening, 0.3)
     };
     let mut view = view_with(0.0, 60.0);
+    view.sim_time = APPROACH_EVERY_S * 1.5;
     let idle = value(&view, Opening::FoeOpen);
     view.actors[0].phase = BodyPhase::AttackRecovery;
     assert!(value(&view, Opening::FoeOpen) > idle, "a foe who missed cannot turn");
+    let approaches = (0..10)
+        .filter(|span| {
+            let mut far = view_with(0.0, 200.0);
+            far.sim_time = APPROACH_EVERY_S * (*span as f32 + 0.5);
+            value(&far, Opening::FoeOpen) > 0.0
+        })
+        .count();
+    assert_eq!(approaches, 2, "one time in five it is an approach");
 
     let image = Opening::FoeRushes { beyond_px: 150.0 };
     let mut far = view_with(0.0, 260.0);

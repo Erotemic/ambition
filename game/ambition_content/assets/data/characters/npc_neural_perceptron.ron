@@ -12,7 +12,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            tags: ["townsfolk", "neural", "machine", "prop_like", "peaceful"],
+            tags: ["townsfolk", "neural", "machine", "peaceful"],
             barks: (
                 on_hit: ["NO.", "NO. NO."],
                 idle: ["YES.", "NO.", "Ask me something with a straight line through it."],

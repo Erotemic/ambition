@@ -240,15 +240,19 @@ fn an_authored_teleport_records_one_scripted_remap() {
                 // an empty stage has nobody to get behind.
                 behind_nearest_foe: false,
                 behind_gap: 0.0,
+        else_forward: 0.0,
+        side_by_stick: false,
                 distance: 250.0,
                 // No assist: this arm is about the LEDGER, and a ledge catch
                 // would move the arrival for a second reason.
                 ledge_assist: 0.0,
+                aim_assist_degrees: 0.0,
                 // Nor i-frames, for the same reason: this arm asks what the
                 // teleport SPENT, and intangibility is a different question.
                 intangible_s: 0.0,
                 depart_vfx: "blink".to_string(),
                 arrive_vfx: "blink".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -303,7 +307,7 @@ fn an_ambush_arrives_on_the_far_side_of_the_foe_facing_back_at_him() {
     let me = body(1, 0, "red", ae::Vec2::new(0.0, 0.0));
     let foe = body(2, 1, "blue", ae::Vec2::new(120.0, 0.0));
     let stage = vec![me, foe];
-    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
+    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
     // Past him, by his half-width plus hers plus the authored gap.
     assert_eq!(ambush.arrival.x, 120.0 + HALF.x + HALF.x + GAP);
     // ⛔ AND SHE LOOKS BACK. She travelled +x, so she must end up facing -x.
@@ -318,7 +322,7 @@ fn a_foe_on_the_other_side_puts_the_arrival_on_the_other_side() {
     let me = body(1, 0, "red", ae::Vec2::new(0.0, 0.0));
     let foe = body(2, 1, "blue", ae::Vec2::new(-120.0, 0.0));
     let stage = vec![me, foe];
-    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
+    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
     assert_eq!(ambush.arrival.x, -120.0 - HALF.x - HALF.x - GAP);
     assert_eq!(ambush.facing, 1.0);
 }
@@ -337,7 +341,7 @@ fn a_wider_foe_pushes_the_arrival_further_out_by_exactly_its_edge() {
         ae::Vec2::new(48.0, 32.0),
     );
     let stage = vec![me, wide];
-    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
+    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
     assert_eq!(ambush.arrival.x, 120.0 + 48.0 + HALF.x + GAP);
 }
 
@@ -356,7 +360,7 @@ fn the_arrival_stands_where_the_foe_stands() {
         ae::Vec2::new(16.0, 64.0),
     );
     let stage = vec![me, tall];
-    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
+    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
     assert_eq!(
         ambush.arrival.y, -32.0,
         "her feet belong on the floor he is standing on, not at his centre"
@@ -369,7 +373,7 @@ fn the_nearest_foe_is_the_one_ambushed() {
     let far = body(2, 1, "blue", ae::Vec2::new(300.0, 0.0));
     let near = body(3, 2, "blue", ae::Vec2::new(-90.0, 0.0));
     let stage = vec![me, far, near];
-    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
+    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
     assert!(
         ambush.arrival.x < -90.0,
         "the foe 90px away is nearer than the one 300px away, and the arrival \
@@ -387,7 +391,7 @@ fn a_foe_beyond_the_reach_is_not_a_target_at_all() {
     let distant = body(2, 1, "blue", ae::Vec2::new(900.0, 0.0));
     let stage = vec![me, distant];
     assert!(
-        ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).is_none(),
+        ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).is_none(),
         "a foe 900px away is out of a 400px reach, so the move must refuse \
          rather than deposit her partway"
     );
@@ -399,14 +403,14 @@ fn a_foe_just_inside_the_reach_is_taken() {
     let me = body(1, 0, "red", ae::Vec2::new(0.0, 0.0));
     let edge = body(2, 1, "blue", ae::Vec2::new(REACH - 1.0, 0.0));
     let stage = vec![me, edge];
-    assert!(ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).is_some());
+    assert!(ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).is_some());
 }
 
 #[test]
 fn an_empty_stage_has_nobody_to_get_behind() {
     let me = body(1, 0, "red", ae::Vec2::ZERO);
     let stage = vec![me];
-    assert!(ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).is_none());
+    assert!(ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).is_none());
 }
 
 /// ⛔⛔ A TEAMMATE IS NOT A FOE, and this is the arm that separates "the nearest
@@ -418,7 +422,7 @@ fn a_teammate_standing_closer_is_never_the_target() {
     let ally = body(2, 1, "red", ae::Vec2::new(40.0, 0.0));
     let foe = body(3, 2, "blue", ae::Vec2::new(200.0, 0.0));
     let stage = vec![me, ally, foe];
-    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
+    let ambush = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
     assert!(
         ambush.arrival.x > 200.0,
         "the ally 40px away must be skipped for the foe 200px away, and the \
@@ -433,7 +437,7 @@ fn a_teammate_standing_closer_is_never_the_target() {
 fn the_teleporter_is_not_its_own_target() {
     let me = body(1, 0, "red", ae::Vec2::ZERO);
     let stage = vec![me];
-    assert!(ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).is_none());
+    assert!(ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).is_none());
 }
 
 /// ⛔⛔ AN EXACT TIE RESOLVES BY `SimId`, NOT BY LIST ORDER. Two foes equidistant
@@ -447,8 +451,8 @@ fn an_exact_distance_tie_is_broken_by_sim_id_and_not_by_query_order() {
 
     let one = vec![me(), left(), right()];
     let other = vec![me(), right(), left()];
-    let a = ambush_arrival(&one[0], &one, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
-    let b = ambush_arrival(&other[0], &other, REACH, GAP, 1.0, GRAVITY).expect("a foe in reach");
+    let a = ambush_arrival(&one[0], &one, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
+    let b = ambush_arrival(&other[0], &other, REACH, GAP, 1.0, GRAVITY, false).expect("a foe in reach");
     assert_eq!(
         a.arrival, b.arrival,
         "the two foes are exactly equidistant, so reversing the candidate list \
@@ -470,8 +474,8 @@ fn a_foe_on_the_same_column_is_passed_the_way_she_faces() {
     let me = body(1, 0, "red", ae::Vec2::new(0.0, -200.0));
     let below = body(2, 1, "blue", ae::Vec2::new(0.0, 0.0));
     let stage = vec![me, below];
-    let facing_right = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY).expect("in reach");
-    let facing_left = ambush_arrival(&stage[0], &stage, REACH, GAP, -1.0, GRAVITY).expect("in reach");
+    let facing_right = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("in reach");
+    let facing_left = ambush_arrival(&stage[0], &stage, REACH, GAP, -1.0, GRAVITY, false).expect("in reach");
     assert!(facing_right.arrival.x > 0.0);
     assert!(facing_left.arrival.x < 0.0);
 }
@@ -641,11 +645,15 @@ fn teleport_in(
                 native_blink: false,
                 behind_nearest_foe: false,
                 behind_gap: 0.0,
+        else_forward: 0.0,
+        side_by_stick: false,
                 distance: REACH_PX,
                 ledge_assist,
+                aim_assist_degrees: 0.0,
                 intangible_s: 0.0,
                 depart_vfx: "four_point_glint".to_string(),
                 arrive_vfx: "four_point_glint".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -770,11 +778,15 @@ fn a_teleport_stops_under_a_ceiling_of_its_own_live_room() {
                 // No aim, so it goes up, into the ceiling.
                 behind_nearest_foe: false,
                 behind_gap: 0.0,
+        else_forward: 0.0,
+        side_by_stick: false,
                 distance: 250.0,
                 ledge_assist: 0.0,
+                aim_assist_degrees: 0.0,
                 intangible_s: 0.0,
                 depart_vfx: "blink".to_string(),
                 arrive_vfx: "blink".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -874,11 +886,15 @@ fn ambush_through_the_system(me: ae::Vec2, foe: ae::Vec2, gravity_dir: ae::Vec2)
                 native_blink: false,
                 behind_nearest_foe: true,
                 behind_gap: GAP,
+                else_forward: 0.0,
+                side_by_stick: false,
                 distance: REACH,
                 ledge_assist: 0.0,
+                aim_assist_degrees: 0.0,
                 intangible_s: 0.0,
                 depart_vfx: "four_point_glint".to_string(),
                 arrive_vfx: "four_point_glint".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -913,4 +929,134 @@ fn in_turned_gravity_an_ambush_arrives_behind_the_foe_on_the_floor_they_share() 
         "she must arrive past him along the floor, not toward the floor from him"
     );
     assert_eq!(facing, -1.0, "she faced +1, travelled along her side axis, and must look back");
+}
+
+/// The authored numbers of an aimed recovery, as the shipped ones have them.
+fn recovery() -> TeleportParams {
+    TeleportParams {
+        native_blink: false,
+        behind_nearest_foe: false,
+        behind_gap: 0.0,
+        else_forward: 0.0,
+        side_by_stick: false,
+        distance: REACH_PX,
+        ledge_assist: 44.0,
+        aim_assist_degrees: 12.0,
+        intangible_s: 0.0,
+        depart_vfx: String::new(),
+        arrive_vfx: String::new(),
+        vfx_scale: 0.0,
+    }
+}
+
+/// The nearest miss of all: the middle of the body is over the lip, and the
+/// feet are under it. The assist refused each of these.
+#[test]
+fn feet_a_little_under_a_lip_are_lifted_onto_it() {
+    for (under, beside) in [(1.0, 0.0), (10.0, 0.0), (20.0, 0.0), (10.0, 25.0)] {
+        // Beside the stage and not inside it: its edge is at x = 100.
+        let short = ae::Vec2::new(100.0 + HALF.x + beside, under - HALF.y);
+        let at = ledge_assisted_arrival(&stage(), short, HALF, 44.0, DOWN);
+        assert_eq!(at, ae::Vec2::new(100.0, -HALF.y), "feet {under} under the lip, {beside} beside it");
+    }
+    let clear = ae::Vec2::new(100.0 + HALF.x, -HALF.y - 1.0);
+    assert_eq!(ledge_assisted_arrival(&stage(), clear, HALF, 44.0, DOWN), clear, "feet over the lip cleared it");
+}
+
+/// The way of the middle misses the corner and the body does not. The body
+/// stops at the corner. It does not come back to the start.
+#[test]
+fn a_corner_that_only_the_body_touches_does_not_cost_the_move() {
+    let world = stage();
+    let from = ae::Vec2::new(118.0, 200.0);
+    let params = TeleportParams { ledge_assist: 0.0, aim_assist_degrees: 0.0, ..recovery() };
+    let way = ae::Vec2::new(-0.08, -1.0).normalize();
+    let at = resolve_teleport_destination(Some(&world), from, HALF, way, params.distance, &params, DOWN);
+    assert!(at.distance(from) > 20.0, "the body stayed where it was: {at:?}");
+    let box_at = ae::Aabb::new(at, HALF);
+    assert!(!world.blocks.iter().any(|block| box_at.strict_intersects(block.aabb)));
+}
+
+#[test]
+fn an_aim_near_a_straight_way_is_exact_and_another_is_kept() {
+    let turned = |degrees: f32| ae::Vec2::from_angle(degrees.to_radians());
+    assert_eq!(exact_aim(turned(-90.0 + 7.0)), ae::Vec2::new(0.0, -1.0));
+    assert_eq!(exact_aim(turned(-45.0 - 7.0)), ae::Vec2::new(1.0, -1.0));
+    assert_eq!(exact_aim(turned(3.0)), ae::Vec2::new(1.0, 0.0));
+    let between = turned(-90.0 + 20.0);
+    assert_eq!(exact_aim(between), between);
+}
+
+/// A tap that would go past the lip is turned to it, by 12 degrees at most.
+/// One that already has ground under it is left alone.
+#[test]
+fn a_tap_is_turned_to_a_lip_that_it_would_just_miss() {
+    let world = stage();
+    let params = recovery();
+    let land = |from: ae::Vec2, way: ae::Vec2, params: &TeleportParams| {
+        tapped_arrival(&world, from, HALF, way.normalize(), params, DOWN)
+    };
+    let from = ae::Vec2::new(170.0, 170.0);
+    let up = ae::Vec2::new(0.0, -1.0);
+    let straight = TeleportParams { aim_assist_degrees: 0.0, ..recovery() };
+    assert!(!stands(&world, land(from, up, &straight), HALF, DOWN), "this start does not test the turn");
+    let turned = land(from, up, &params);
+    let angle = (turned - from).normalize().dot(up).acos().to_degrees();
+    if stands(&world, turned, HALF, DOWN) {
+        assert!(angle < 40.0, "turned by {angle}");
+    } else {
+        assert_eq!(turned, land(from, up, &straight));
+    }
+    let far = ae::Vec2::new(500.0, 170.0);
+    assert_eq!(land(far, up, &params), land(far, up, &straight), "a turn of 12 degrees reaches no lip from here");
+    let over = ae::Vec2::new(0.0, -100.0);
+    assert_eq!(land(over, up, &params), land(over, up, &straight), "there is ground under this one");
+}
+
+/// What the mark shows is what happens, in each frame of gravity.
+#[test]
+fn the_mark_of_a_held_aim_is_where_the_body_arrives() {
+    let world = stage();
+    let params = recovery();
+    let mut seed = 7_u32;
+    let mut next = |span: f32| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        ((seed >> 16) as f32 / 65_535.0 - 0.5) * span
+    };
+    for turn in 0..200 {
+        let down = [DOWN, -DOWN, ae::Vec2::X, -ae::Vec2::X][turn % 4];
+        let from = ae::Vec2::new(next(700.0), next(700.0));
+        if world.blocks.iter().any(|block| ae::Aabb::new(from, HALF).strict_intersects(block.aabb)) {
+            continue;
+        }
+        let point = ae::Vec2::new(next(500.0), next(500.0)).clamp_length_max(params.distance);
+        let mark = held_arrival(Some(&world), from, HALF, point, &params, down);
+        let mut playback = playback_with_teleport(&params);
+        playback.held_aim = Some(ambition_combat::moveset::HeldAim { point, arrival: mark - from });
+        let body = ae::BodyKinematics { material: Default::default(), pos: from, vel: ae::Vec2::ZERO, canonical_size: HALF * 2.0, facing: 1.0 };
+        let forecast = forecast_directional_teleport(&playback, &body, down, || Some(std::borrow::Cow::Borrowed(&world)));
+        assert_eq!(forecast, Some(mark), "from {from:?} to {point:?}");
+        let box_at = ae::Aabb::new(mark, HALF);
+        assert!(!world.blocks.iter().any(|block| box_at.strict_intersects(block.aabb)), "{mark:?} is inside the stage");
+    }
+}
+
+fn playback_with_teleport(params: &TeleportParams) -> ambition_combat::moveset::MovePlayback {
+    let spec = ambition_entity_catalog::authoring::hitless_special("held", "special_up", 0.18, 0.48);
+    ambition_combat::moveset::MovePlayback::new(
+        ambition_entity_catalog::smash_teleport::author_teleport(spec, 0.18, params.clone()), 1.0,
+    )
+}
+
+/// The stick held back brings her to the near side of him, turned to him.
+#[test]
+fn an_ambush_can_come_out_in_front() {
+    let me = ae::Vec2::new(0.0, 0.0);
+    let foe = ae::Vec2::new(120.0, 0.0);
+    let stage = [body(1, 0, "a", me), body(2, 1, "b", foe)];
+    let behind = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, false).expect("in reach");
+    let front = ambush_arrival(&stage[0], &stage, REACH, GAP, 1.0, GRAVITY, true).expect("in reach");
+    assert!(behind.arrival.x > foe.x && behind.facing < 0.0);
+    assert!(front.arrival.x < foe.x && front.facing > 0.0);
+    assert!((behind.arrival.x + front.arrival.x - 2.0 * foe.x).abs() < 1e-3);
 }

@@ -153,12 +153,19 @@ The Curator in the plaza gives directions to the door. Ask Geppetto
 at the register for the west or east tour. Follow him to the next
 exhibit. He waits there until you ask him to continue. You can ask
 questions, send him back to the register or take the lead yourself.
-When you lead, he follows the visitor who asked him.
+When you lead, he follows the visitor who asked him. Talk to him in
+each room to ask about the exhibits. He continues to follow you until
+you ask him to lead or return to the desk.
 
 The Grand Hall has the only museum placement for Geppetto. Each tour stop
 has a `tour_stop` marker. The dialogue in `sandbox/art.yarn` sends the
 speaker to that marker with `actor.lead`. The arrival flag opens
-the talk for that exhibit. Use `actor.follow` for a visitor-led walk.
+the talk for that exhibit. During a visitor-led walk, `conversation_room()`
+selects the same dialogue from the room where the conversation started.
+
+The upper walk connects Open Stores, the Grand Hall and Early Works.
+Use the brass steps at either end of each room. The ground floor has
+the same connections and continues to the other galleries.
 
 Walk west to **Open Stores** to see the rest of the rotating collection.
 The hall shows the flying shark from `a842e24bf2`. The first bay west of
@@ -166,10 +173,13 @@ the hall shows **Galwah at the Lectern**. The eight manuscript poses come
 from `9047f03cf4`. Each frame lasts 110 ms, as in `1099ff2cd6`. The two
 pirate portraits farther west use the idle poses from `663bd66a36`.
 
-The labels for the shark, Zeta and the compact robot say “Likely
-GPT-5.5”. The creator recalls that GPT probably made the unsigned
-works. The May 13 session in `54bf91b54f` identifies GPT-5.5 for
-story work. None of the three art commits confirms that model.
+Use `YYYY-MM` and a short model name on each plaque. Use the commit
+that introduced the drawing. A small edit or a registration does not
+change the artist. The maintainer confirmed that substantial code
+without a co-author trailer is GPT work. For an unsigned drawing, use
+the newest GPT version known on that date. See `design_history/models.py`
+in the renderer. Galwah is GPT 5.5. The May 13 session in `54bf91b54f`
+also identifies GPT 5.5. A question mark marks an uncertain credit.
 
 To change the display for a release, set `FEATURED` to a key in
 `COLLECTION` in `game/ambition_map_assets/ambition_content/generators/museum/make_specs.py`.
@@ -246,8 +256,9 @@ Read the credits from top to bottom. A is Alice and B is Bob. The date
 is the author date of the design commit. The commit author can differ
 from the artist. The subject of `ac2c9c47f` credits GPT-5.6 for the July
 Alice design. The maintainer confirmed that GPT-5.6 also made the July
-Bob design in `38f1fec37`. The last column uses
-the date on which both were drawn again.
+Bob design in `38f1fec37`. In panel VI, Opus 4.6 traced both drawings.
+The concept art came from a GPT 6.3-astra session. The image model
+in that session is uncertain.
 
 In Smash, select Alice or Bob. Select the portrait on the seat card to
 cycle through the five earlier designs in exhibit order. Smash fits

@@ -840,9 +840,9 @@ fn composed_quest_ids(
     // A dialogue choice can set a flag (`world.set_flag`): Alice's talk is the
     // one writer of the flag her quest step reads.
     flags.extend(crate::dialogue::dialogue_set_flags(pack));
-    // A cutscene's `SetFlag` beat writes its flag too, and a skip still
-    // applies it.
+    // A scene writes its completion flag even if no beat sets the flag.
     for script in crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack) {
+        flags.extend(script.seen_flag.iter().cloned());
         for beat in ambition_cutscene::authored_beats(&script.beats) {
             if let ambition_cutscene::CutsceneBeat::SetFlag { id, on: true } = beat {
                 flags.insert(id.clone());

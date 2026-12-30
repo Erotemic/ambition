@@ -1779,11 +1779,21 @@ def edges(rows: list[dict], out: str | None) -> int:
 
 def _rows(args) -> list[dict]:
     rows = load_table()
+    if args.action == "edges":
+        # Room generators can write cards directly. Only a transfer has a recipe.
+        from .ldtk.scenery_file import read as read_cards
+
+        known = {(row["world"], row["room"]) for row in rows}
+        for world in sorted(WORLDS.glob("*.ldtk")):
+            for room, cards in read_cards(world).items():
+                if cards and (world.name, room) not in known:
+                    rows.append({"world": world.name, "room": room})
     if args.room:
         rows = [row for row in rows if row["room"] in args.room]
         missing = set(args.room) - {row["room"] for row in rows}
         if missing:
-            raise SystemExit(f"no transfer row for {sorted(missing)}")
+            source = "saved scenery" if args.action == "edges" else "transfer row"
+            raise SystemExit(f"no {source} for {sorted(missing)}")
     return rows
 
 

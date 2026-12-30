@@ -2,6 +2,12 @@ title: creator_intro
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
+<<if not condition("world.flag_set", "intro_colour_seen") and condition("story.now", "act0.day")>>
+    <<if (condition("costume.worn", "scoutbow") and not condition_pair("costume.dyed", "scoutbow", "rose")) or (condition("costume.worn", "scoutbowtie") and not condition_pair("costume.dyed", "scoutbowtie", "rose"))>>
+        Garrett: That's a good colour on you.
+        <<command "world.set_flag" "intro_colour_seen" true>>
+    <<endif>>
+<<endif>>
 <<if verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
     Garrett: Scout. Over here. Give me a minute, I have to sit down.
     -> ‹go›
@@ -92,10 +98,15 @@ title: creator_intro__first_questions
 // The first thing he asks, after "you're finally awake". What Scout says of
 // themself is one of three flags (`scout_is_boy`, `scout_is_girl`,
 // `scout_is_robot`), and only for a small change of a line: other people say
-// "they". The bow is Scout's either way, on or in the Costume box.
+// "they". Scout keeps both costumes. The answers select which one to wear.
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
 Garrett: Are you a boy or a girl?
+-> I'm a robot.
+    <<command "world.set_flag" "scout_is_boy" false>>
+    <<command "world.set_flag" "scout_is_girl" false>>
+    <<command "world.set_flag" "scout_is_robot" true>>
+    Garrett: Well, yes. I suppose I walked into that one.
 -> Boy.
     <<command "world.set_flag" "scout_is_boy" true>>
     <<command "world.set_flag" "scout_is_girl" false>>
@@ -106,21 +117,20 @@ Garrett: Are you a boy or a girl?
     <<command "world.set_flag" "scout_is_girl" true>>
     <<command "world.set_flag" "scout_is_robot" false>>
     Garrett: A girl. Good to know.
--> I'm a robot.
-    <<command "world.set_flag" "scout_is_boy" false>>
-    <<command "world.set_flag" "scout_is_girl" false>>
-    <<command "world.set_flag" "scout_is_robot" true>>
-    Garrett: Well, yes. I suppose I walked into that one.
+<<give_item "scoutbow" 1>>
+<<give_item "scoutbowtie" 1>>
 Garrett: Do you want a bow?
 -> Yes.
-    <<give_item "scoutbow" 1>>
     <<command "costume.wear" "scoutbow">>
-    <<command "world.set_flag" "intro_first_questions_done" true>>
-    Garrett: There. That suits you.
+    Garrett: There. That suits you. I made a bow tie, too. It's in your things.
 -> No.
-    <<give_item "scoutbow" 1>>
-    <<command "world.set_flag" "intro_first_questions_done" true>>
-    Garrett: All right. I'll put it with your things, in case you change your mind.
+    Garrett: How about a bow tie?
+    -> Yes.
+        <<command "costume.wear" "scoutbowtie">>
+        Garrett: Very smart. I'll put the bow away in case you change your mind.
+    -> No.
+        Garrett: All right. I'll put them both with your things.
+<<command "world.set_flag" "intro_first_questions_done" true>>
 <<jump creator_intro__invite>>
 ===
 
@@ -308,13 +318,105 @@ title: creator_intro__rest
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
     Garrett: Alice will want to be back in {$village} before supper. I'll tell her we're done for the day.
 <<endif>>
-Garrett: The charger is on the left, past the sandbag. Once you plug in for the day, we're done until morning.
+<<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "bob_map_delivered") != "satisfied">>
+    Garrett: You still have Alice's map for Bob.
+<<endif>>
+Garrett: The charger is on the left, past the sandbag. This ends the day. Anything left undone today stays undone.
+-> I'll stay up a bit longer.
+    Garrett: All right. Use the controls when you're ready.
 -> Rest until morning.
     Garrett: Goodnight, Scout.
     <<command "world.set_flag" "intro_rest_requested" true>>
--> I'll stay up a bit longer.
-    Garrett: All right. Use the controls when you're ready.
 <<checkpoint>>
+===
+
+title: workshop_dye
+---
+<<if condition("inventory.holds", "scoutbow") or condition("inventory.holds", "scoutbowtie")>>
+    Which one?
+    -> Bow <<if condition("inventory.holds", "scoutbow")>>
+        <<jump workshop_dye__scoutbow>>
+    -> Bow Tie <<if condition("inventory.holds", "scoutbowtie")>>
+        <<jump workshop_dye__scoutbowtie>>
+    -> Leave it as it is.
+        <<stop>>
+<<else>>
+    The clip fits a bow or a bow tie.
+<<endif>>
+===
+
+title: workshop_dye__scoutbow
+---
+Which colour?
+-> Leave it as it is.
+    <<stop>>
+-> Rose
+    <<command "costume.dye_for" "scoutbow" "rose" "@initiator">>
+-> Blue
+    <<command "costume.dye_for" "scoutbow" "blue" "@initiator">>
+-> Teal
+    <<command "costume.dye_for" "scoutbow" "teal" "@initiator">>
+-> Gold
+    <<command "costume.dye_for" "scoutbow" "gold" "@initiator">>
+-> Violet
+    <<command "costume.dye_for" "scoutbow" "violet" "@initiator">>
+-> Green
+    <<command "costume.dye_for" "scoutbow" "green" "@initiator">>
+-> White
+    <<command "costume.dye_for" "scoutbow" "white" "@initiator">>
+-> Black
+    <<command "costume.dye_for" "scoutbow" "black" "@initiator">>
+<<command "set_piece.play" "dye_press" "work" 0.64>>
+===
+
+title: workshop_dye__scoutbowtie
+---
+Which colour?
+-> Leave it as it is.
+    <<stop>>
+-> Rose
+    <<command "costume.dye_for" "scoutbowtie" "rose" "@initiator">>
+-> Blue
+    <<command "costume.dye_for" "scoutbowtie" "blue" "@initiator">>
+-> Teal
+    <<command "costume.dye_for" "scoutbowtie" "teal" "@initiator">>
+-> Gold
+    <<command "costume.dye_for" "scoutbowtie" "gold" "@initiator">>
+-> Violet
+    <<command "costume.dye_for" "scoutbowtie" "violet" "@initiator">>
+-> Green
+    <<command "costume.dye_for" "scoutbowtie" "green" "@initiator">>
+-> White
+    <<command "costume.dye_for" "scoutbowtie" "white" "@initiator">>
+-> Black
+    <<command "costume.dye_for" "scoutbowtie" "black" "@initiator">>
+<<command "set_piece.play" "dye_press" "work" 0.64>>
+===
+
+title: intro_charger
+---
+<<if verdict("story.now", "act0.day") == "satisfied">>
+    <<if verdict("world.flag_set", "alice_met_scout") == "satisfied">>
+        <<jump intro_charger__turn_in>>
+    <<else>>
+        Charger: Charged. Alice is here to see Garrett. Say hello before you turn in.
+    <<endif>>
+<<elseif verdict("story.now", "act0.night") != "satisfied" and verdict("story.now", "act0.raid") != "satisfied">>
+    <<jump station_rest>>
+<<endif>>
+===
+
+title: intro_charger__turn_in
+---
+<<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "bob_map_delivered") != "satisfied">>
+    Charger: Charged. You still have Alice's map for Bob.
+<<else>>
+    Charger: Charged.
+<<endif>>
+Charger: Turn in for the night? This ends the day. Anything left undone today stays undone.
+-> Not yet.
+-> Turn in for the night.
+    <<command "world.set_flag" "intro_rest_requested" true>>
 ===
 
 title: alice_workshop
@@ -325,7 +427,6 @@ title: alice_workshop
     Alice: Hello there. Is Garrett still in the workshop? I'll catch up with you there.
     -> ‹go›
 <<else>>
-    <<command "actor.face" "npc_alice" "@initiator">>
     <<if verdict("world.flag_set", "intro_greeting_started") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied" and verdict("world.flag_set", "intro_started") == "satisfied">>
         <<if verdict("world.flag_set", "intro_training_active") == "satisfied">>
             Alice: Don't let me interrupt. I can wait.
@@ -349,7 +450,6 @@ title: alice_workshop
     <<if verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
         <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
             <<present_speaker "npc_creator">>
-            <<command "actor.face" "npc_creator" "@initiator">>
             Garrett: Scout, this is Alice.
             <<present_speaker "npc_alice">>
             Alice: Hello, Scout. Garrett's told me all about you.
@@ -435,7 +535,6 @@ title: alice_workshop__charge
 <<if verdict("world.flag_set", "intro_recharge_ready") == "not_satisfied">>
     <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
         <<present_speaker "npc_creator">>
-        <<command "actor.face" "npc_creator" "@initiator">>
         Garrett: Before I forget, Scout. The charger is at the far left, past the sandbag.
         Garrett: Plug in when you're done for the day. It'll see you through to morning.
     <<else>>
@@ -1677,6 +1776,9 @@ title: news_board_lab_incident__1
 ---
 Drain Market Bulletin: ► THE GATE ADMINISTRATION REMINDS CARRIERS THAT THE FARM GATES ARE FOR LICENSED FREIGHT.
 Drain Market Bulletin: ► RING SEVEN: CHECK BREAKER BEFORE DIALING. SOUP: TUESDAYS.
+Drain Market Bulletin: BREAKING. Smoke cleared of all wrongdoing.
+Drain Market Bulletin: Correction. Your memory has been flagged for tone.
+Drain Market Bulletin: Officials confirm the wall was always missing.
 -> ‹leave the board to its work›
 ===
 

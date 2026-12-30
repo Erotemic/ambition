@@ -80,7 +80,13 @@ score change in Git or recorded render. Sound effects use the file date of
 each cue's source. Fonts and worlds use the dates of their files. Copying
 or restoring files can change file dates. Assets with unknown dates sort last.
 
-Select **Breakables only** in the Props browser to find props with sound
+**Interactable props** lists objects that a body or a script can use. **Scenery**
+lists static props. When a sheet has both uses, its entry under **Interactable props**
+also gives the rooms that use it as scenery. **Vehicles** lists mounts. The character
+coverage report excludes objects such as pans. A category change keeps the asset
+key and all reviews. Build the inspector before you run triage for one category.
+
+Select **Breakables only** in the Interactable props browser to find props with sound
 assignments. Open a prop sheet and select **Show breakable sounds** to play
 its assigned cues.
 Each row shows the event, sound ID, and source. The panel lists different

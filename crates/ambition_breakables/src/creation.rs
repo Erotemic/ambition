@@ -43,7 +43,30 @@ pub fn create_breakables<Initialization: RuntimeInitialization>(
     let mut planned = plan_breakables(world, &context, 0, objects, limits)?;
     let rows = std::mem::take(&mut planned.rows);
     let receipt = context.commit(world, rows, &planned.names, &planned.states(), |_, _| {})?;
-    Ok(planned.created(&receipt))
+    let created = planned.created(&receipt);
+    for object in &created {
+        if let Some(mut feature) = world.get_mut::<crate::BreakableFeature>(object.entity) {
+            feature.creation_key = Some(object.key.clone());
+        }
+    }
+    if world.get::<crate::BreakableFeature>(caller).is_some_and(|root| root.broken()) {
+        inherit_blow(world, caller, &created);
+    }
+    Ok(created)
+}
+
+// A swing that split the parent must not also break its pieces on the next tick.
+fn inherit_blow(world: &mut World, parent: Entity, pieces: &[CreatedBreakable]) {
+    use ambition_combat::{components::FeatureId, moveset::MovePlayback};
+    let key = |entity| world.get::<FeatureId>(entity).map(|id| format!("breakable:{}", id.as_str()));
+    let Some(root) = key(parent) else { return };
+    let keys: Vec<_> = pieces.iter().filter_map(|piece| key(piece.entity)).collect();
+    let room = world.get::<InRoomInstance>(parent).map(|room| room.0);
+    for (at, mut playback) in world.query::<(Option<&InRoomInstance>, &mut MovePlayback)>().iter_mut(world) {
+        if at.map(|room| room.0) == room && playback.hit_targets.contains(&root) {
+            playback.hit_targets.extend(keys.iter().cloned());
+        }
+    }
 }
 
 /// A checked breakable batch: its rows and its keys. A batch that also

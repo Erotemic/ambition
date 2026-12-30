@@ -113,26 +113,28 @@ pub(crate) fn hurry_unseen_travelers(app: &mut App) {
     app.world_mut().insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(8));
 }
 
-/// Wait, as a player does, for `id` to be in the live rooms and stood
-/// still: a traveler on its way here (`actor.travel_to`) comes in and walks
-/// to its place first. At most ten minutes.
+/// Wait for a traveler to reach the destination. A follower can speak
+/// as soon as the follower and the visitor are in the same room.
 pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
-    use ambition_platformer2d::actors::body::journey::Journeys;
+    use ambition_platformer2d::actors::body::{follow::followed, journey::Journeys};
     use ambition_platformer2d::platformer::sim_id::SimId;
     let (id, _) = named_near(id);
-    // Ten minutes: Bob's walk home from the royal tomb crosses ten rooms,
-    // and on to the gate four more.
+    let visitor = primary_body(app);
+    // Bob can cross fourteen rooms before he reaches the gate.
     for _ in 0..60 * 600 {
-        let world = app.world_mut();
-        // A journey under way keeps its record, live or not (a body just
-        // built has its record before its `Journey` is put back).
-        let travelers: Vec<SimId> = world.resource::<Journeys>().records.keys().cloned().collect();
-        let standing = world
-            .query::<(&CharacterForm, Option<&SimId>)>()
-            .iter(world)
-            .any(|(worn, sim)| worn.id() == id && sim.is_none_or(|sim| !travelers.contains(sim)));
-        if standing {
-            return;
+        let mut bodies = app.world_mut().query::<(Entity, &CharacterForm, Option<&SimId>)>();
+        let journeys = app.world().resource::<Journeys>();
+        for (body, worn, sim) in bodies.iter(app.world()) {
+            if worn.id() != id {
+                continue;
+            }
+            let Some(trip) = sim.and_then(|id| journeys.records.get(id)) else {
+                return;
+            };
+            // A follower keeps the journey while the visitor asks questions.
+            if followed(&trip.place).is_some() && room_of(app, body).is_some_and(|here| Some(here) == room_of(app, visitor)) {
+                return;
+            }
         }
         app.update();
     }
@@ -373,6 +375,10 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         let selected = app.world().get_resource::<ambition_platformer2d::interaction_runtime::InteractSelection>().map(|selection| selection.of(body));
         panic!("Interact beside `{npc_id}` ({npc:?}) did not open its dialogue: player {player:?} in {room:?}, `{npc_id}` at {speaker:?}; mode {mode:?}; selected {selected:?}; reach {reach:?}");
     }
+    answer(app, npc_id, choices, forbidden)
+}
+
+pub(crate) fn answer(app: &mut App, npc_id: &str, choices: &[&str], forbidden: &[&str]) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut next = choices.iter();
     let scene_plays = |app: &App| app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>()
@@ -516,7 +522,7 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     wait_for_the_greeting(&mut app);
     let garrett = npc(&mut app, "npc_creator");
     let alice = npc(&mut app, "npc_alice");
-    use ambition_platformer2d::actors::body::direction::Posed;
+    use ambition_platformer2d::actors::body::{direction::Posed, furniture::FurnitureUse};
     approach_exchange(&mut app, body, garrett, "workshop_crossing", "npc_creator");
     use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
     use bevy::ecs::message::Messages;
@@ -575,11 +581,13 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     assert!(flag(&app, "alice_met_scout"));
     for _ in 0..120 {
         app.update();
-        if app.world().get::<Posed>(alice).is_some() {
+        if [garrett, alice].iter().all(|&body| app.world().get::<FurnitureUse>(body).is_some()) {
             break;
         }
     }
-    assert_eq!(app.world().get::<Posed>(alice).map(|pose| pose.row.as_str()), Some("sit"),
+    assert!(app.world().get::<Posed>(alice).is_none());
+    assert_eq!(app.world().get::<FurnitureUse>(alice).map(|seat| seat.slot.as_str()), Some("Alice's seat"));
+    assert_eq!(app.world().get::<FurnitureUse>(garrett).map(|seat| seat.slot.as_str()), Some("Garrett's seat"),
         "Garrett at {:?}, Alice at {:?}", app.world().get::<BodyKinematics>(garrett).unwrap().pos,
         app.world().get::<BodyKinematics>(alice).unwrap().pos);
     assert!(!app.world().resource::<ambition_content::overheard::OverheardView>().0.active);

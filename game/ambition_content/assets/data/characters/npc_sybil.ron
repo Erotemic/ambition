@@ -5,6 +5,9 @@
         "npc_sybil": (
             display_name: "Sybil",
             cast: (importance: Primary),
+            // A body: Smash seats it and the adventure builds it.
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             manifest: "sprites/full/sybil_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

@@ -361,7 +361,10 @@ def attach_review(row: dict, review: dict | None) -> None:
         row["older_review"] = {"score": review["score"], "date": review["date"]}
 
 
-def run(repo: Path, out: Path, *, categories=("props",), names=(), jobs: int = 8, python: str | None = None) -> dict:
+PROP_CATEGORIES = ("interactables", "scenery")
+
+
+def run(repo: Path, out: Path, *, categories=PROP_CATEGORIES, names=(), jobs: int = 8, python: str | None = None) -> dict:
     import sys
     from .generators import renderer_targets
     from .paths import library_path
@@ -371,7 +374,19 @@ def run(repo: Path, out: Path, *, categories=("props",), names=(), jobs: int = 8
     targets, warnings = renderer_targets(repo, python)
     publication = store(library_path(repo))
     selected = publication.selected()["bundles"] if publication else {}
-    wanted = [n for n, t in sorted(targets.items()) if t.get("category") in categories and (not names or n in names)]
+    from .reviews import read_catalog
+    inspector = repo / ".agent" / "asset_inspector"
+    groups = {}
+    if (inspector / "catalog.js").is_file():
+        for asset in read_catalog(inspector)["assets"].values():
+            if asset.get("generator") and not asset.get("tier_copy") and asset.get("category") != "props":
+                groups[asset["generator"].removeprefix("target:")] = asset.get("category")
+    wanted = []
+    for name, target in sorted(targets.items()):
+        category = groups.get(name, target.get("category"))
+        if category == "props" and set(PROP_CATEGORIES).issubset(categories) or category in categories:
+            if not names or name in names:
+                wanted.append(name)
     thumbs = out / "thumbs"
     thumbs.mkdir(parents=True, exist_ok=True)
     jobs_list, missing = [], []
@@ -462,7 +477,7 @@ c.classList.toggle('hide',(want.length&&!want.some(w=>f.includes(w)))||(un.check
 
 def cli(repo: Path, args) -> int:
     out = args.out or repo / ".agent" / "sprite_triage"
-    report = run(repo, out, categories=tuple(args.category or ["props"]), names=tuple(args.target or ()),
+    report = run(repo, out, categories=tuple(args.category or PROP_CATEGORIES), names=tuple(args.target or ()),
                  jobs=args.jobs, python=args.renderer_python)
     rows = report["rows"]
     if args.json:

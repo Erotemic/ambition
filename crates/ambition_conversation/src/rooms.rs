@@ -107,13 +107,13 @@ impl ConversationsInRooms {
         let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
         self.seen.len().hash(&mut hasher);
         for live in &self.seen {
-            live.instance.hash(&mut hasher);
+            (&live.instance, &live.voice).hash(&mut hasher);
         }
         self.changes.len().hash(&mut hasher);
         for (written, owner, replaced) in &self.changes {
             (written.room.ordinal(), written.tick).hash(&mut hasher);
             format!("{owner:?}").hash(&mut hasher);
-            replaced.as_ref().map(|live| &live.instance).hash(&mut hasher);
+            replaced.as_ref().map(|live| (&live.instance, &live.voice)).hash(&mut hasher);
         }
         hasher.finish()
     }

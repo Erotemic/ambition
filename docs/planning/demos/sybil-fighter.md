@@ -1,6 +1,6 @@
 # Sybil as a Smash fighter
 
-**Status:** OPEN and **approved** ("Yes for Sybil", Jon, 2026-12-29). (Jon, 2026-12-29: "we also are going to have to design a moveset for Sybil. She's going to get added to Smash.") Read from source; nothing was run.
+**Status:** OPEN and **approved** ("Yes for Sybil", Jon, 2026-12-29). (Jon, 2026-12-29: "we also are going to have to design a moveset for Sybil. She's going to get added to Smash.") **Steps 1, 2, 4, 5 and 7 are built** (2026-12-30): *Send Someone*, *You Must Mean Her* and *Quorum* use real copies (`npc_sybil_other`), at most two, and they go when she is launched. Open: the associates that strike (step 3), *Going Up* with a copy that throws her (step 6), the CPU (step 8), and from step 4 the pale look of a copy and what a broken copy costs her.
 
 ## Who she is, as a fighter
 
@@ -71,9 +71,8 @@ The bodies that only do one blow of a normal attack are **pictures**, not bodies
 
 Each step is one commit.
 
-1. **Her fight pictures.** (She was drawn again on 2026-12-29 in the style of the main cast, `7111fafa9f`. Look at the present `sybil.py` first: the rig named below can be the old one.) Her sheet has `idle`, `walk`, `talk`, `hit`, `death`, `attack_side`, `fight_idle` and `fight_walk`. She has no jump, no ledge, no shield, no smash, no aerial. Her rig is the shared one of generated people, and that has these poses (`chargen/motion.py`; Garrett uses them:
-   `extra_rows` in `dennis_finch.chargen.yaml`). Add the same rows to `ROWS` in `targets/characters/sybil.py`, for `sybil` first. Her hair must follow the turns.
-2. **She is in the grid.** `fighters/npc_sybil.ron`, `movesets/sybil.ron`, the roster in `smash_rules.ron` (after Wren), a portrait. All thirteen attacks with plain boxes in the right places, no copies yet. Now she can be played and seen.
+1. **Her fight pictures. DONE.** Her new drawing, `sybil_v2`, has all the rows of a fighter: jumps, ledge, shield, smashes, aerials, grabs, throws, taunt and victory. The poses are Mallory's until step 3 needs others. The associates keep their old sheets (`sybil.py`), which have no fight rows.
+2. **She is in the grid. BUILT.** `fighters/npc_sybil.ron`, `movesets/sybil.ron` and the roster in `smash_rules.ron`, after Wren. Every button has a plain blow with its name from the tables above. The boxes are where an associate will strike. Not felt in play yet, and the four specials are only plain moves.
 3. **The associates of the attacks**, as effects: one short clip for each job from the associate's own rig, drawn beside her on the clock of the move (`Vfx` with `follows`). The gold mask before, gold flakes after.
 4. **A copy that stays.** One part of the Smash rules, `smash.stand_in`: a made body of a look of the same character, with a life of one hit and a time. It is the same thing as the image of [Eve](eve-uses-her-invisibility.md) (her step 4). **Build it once.** Rollback state; at most two for each owner; it ends with
    its owner's stock and with the match.

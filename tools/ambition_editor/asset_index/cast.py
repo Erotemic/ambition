@@ -419,6 +419,16 @@ def order_by_wings(ids: list[str], wings: list[tuple[str, list[str]]]) -> tuple[
     return named + unnamed, unnamed
 
 
+def asset_kind(row) -> str:
+    """A cast row can supply the art of a thing or a vehicle."""
+    kinds = ((row.get("cast") or {}).get("roles") or {}).get("kind", [])
+    if "thing" in kinds:
+        return "interactables"
+    if "vehicle" in kinds:
+        return "vehicles"
+    return "characters"
+
+
 def hall_plan(cast: Roster, order_text: str = "") -> HallPlan:
     """The Hall's seating policy, over a hosted roster.
 
@@ -449,6 +459,9 @@ def hall_plan(cast: Roster, order_text: str = "") -> HallPlan:
                 if tier not in HALL_TIERS:
                     raise ValueError(f"{c.id!r} has tier {tier!r}; the Hall seats {HALL_TIERS}")
                 if tier_pass != (None,) and tier not in tier_pass:
+                    continue
+                if asset_kind(c) == "interactables":
+                    decisions[c.key] = {"decision": "prop", "reason": "an interactable prop has no stand"}
                     continue
                 if c.parent:
                     relation, parent = c.parent
@@ -515,8 +528,10 @@ def hall_wing_sources(cast: Roster, chargen_root: Path, boss_profiles: Path, bos
     return chargen, bosses
 
 
-def hall_category(character: Character, chargen: set[str], bosses: set[str]) -> str:
+def hall_category(character: Character, chargen: set[str], bosses: set[str]) -> str | None:
     """Select the exhibit room from the catalog and art sources."""
+    if asset_kind(character) == "interactables":
+        return None
     tags = set(character.get("tags") or [])
     cast_info = character.get("cast") or {}
     ecology = set(cast_info.get("roles", {}).get("ecology", []))

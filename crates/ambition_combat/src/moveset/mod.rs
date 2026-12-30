@@ -208,6 +208,9 @@ impl From<ambition_characters::brain::action_set::RangedActionSpec> for RangedUs
     }
 }
 
+/// How many ticks of the stick an aimed move looks back on.
+pub const AIM_MEMORY_TICKS: usize = 6;
+
 /// This actor is playing a move. Insert to start; the system removes it when
 /// the timeline completes. Facing locks at move start (the Smash convention —
 /// a swing doesn't re-aim mid-animation).
@@ -407,7 +410,16 @@ pub struct MovePlayback {
     /// technique reads this at the instant it acts, so the samples that can
     /// reach it are exactly the ones taken before that instant. The author's
     /// knob is therefore WHEN THE MOVE ACTS — a number they already write.
+    ///
+    /// The aim is the strongest tilt of the last [`AIM_MEMORY_TICKS`] ticks: a
+    /// stick that springs back to the middle gives weak and wrong directions
+    /// on its way, and the last of them must not win.
     pub aimed_stick: Option<ae::Vec2>,
+    /// The stick of the last ticks, the newest first. See [`Self::latch_aim`].
+    pub recent_sticks: [ae::Vec2; AIM_MEMORY_TICKS],
+    /// Where a held, aimed move will go. The technique of the move steers it
+    /// while the button is down, and goes there after the release.
+    pub held_aim: Option<HeldAim>,
     /// The CHARGE this use is playing, or `None` for a use that never entered
     /// charge mode.
     ///
@@ -443,6 +455,15 @@ pub struct MovePlayback {
     /// `t` is back where it was and only this says how long the flurry has been
     /// running. It is what the loop's own maximum is measured against.
     pub looped_s: f32,
+}
+
+/// The point that a held, aimed move is steered to, in world axes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeldAim {
+    /// The point the stick asks for, from the middle of the body.
+    pub point: ae::Vec2,
+    /// Where the middle of the body arrives if the button is let go now.
+    pub arrival: ae::Vec2,
 }
 
 /// One chargeable use's charge clock.
@@ -926,6 +947,8 @@ impl MovePlayback {
             // `with_aimed_stick` is that seam, and every tick of the move can
             // still overwrite it. See [`Self::aimed_stick`].
             aimed_stick: None,
+            recent_sticks: [ae::Vec2::ZERO; AIM_MEMORY_TICKS],
+            held_aim: None,
             // A use charges only when the press that started it asked to —
             // `charged_by_gesture` is that seam.
             charge: None,
@@ -949,7 +972,21 @@ impl MovePlayback {
     /// tick late.
     pub fn with_aimed_stick(mut self, aimed_stick: Option<ae::Vec2>) -> Self {
         self.aimed_stick = aimed_stick;
+        self.recent_sticks[0] = aimed_stick.unwrap_or(ae::Vec2::ZERO);
         self
+    }
+
+    /// Remember this tick's stick, and aim at the strongest of the recent ones.
+    /// Of those that are nearly as strong the newest wins, so a stick that is
+    /// rolled round its rim is followed at once.
+    pub fn latch_aim(&mut self, asked: Option<ae::Vec2>) {
+        self.recent_sticks.rotate_right(1);
+        self.recent_sticks[0] = asked.unwrap_or(ae::Vec2::ZERO);
+        if asked.is_none() {
+            return;
+        }
+        let strongest = self.recent_sticks.iter().map(|stick| stick.length()).fold(0.0, f32::max);
+        self.aimed_stick = self.recent_sticks.iter().copied().find(|stick| stick.length() >= strongest * 0.9);
     }
 
     /// Remember the STANCE this move was selected in. See
@@ -1099,7 +1136,15 @@ impl MovePlayback {
             && self.spec.events.iter().any(|event| matches!(event.kind, MoveEventKind::Ranged))
     }
 
+    ///
+    /// A held teleport is no charge: it pays nothing, and nothing glows.
     pub fn smash_charge_fraction(&self) -> Option<f32> {
+        let teleports = |event: &ambition_entity_catalog::MoveEvent| {
+            matches!(&event.kind, MoveEventKind::Effect(effect) if effect.key == ambition_entity_catalog::smash_teleport::TELEPORT)
+        };
+        if self.charge.is_none() || self.spec.events.iter().any(teleports) {
+            return None;
+        }
         self.charge
             .filter(MoveCharge::charging)
             .map(|c| c.policy.fraction_for(c.held_s))
@@ -1467,14 +1512,13 @@ pub fn advance_move_playback(
         // how a flick ends. Clearing here would make a flick-and-release
         // indistinguishable from never having touched the stick, which is the
         // whole input this exists to catch. See `MovePlayback::aimed_stick`.
-        if let Some(asked) = aim_sticks.get(owner).ok().and_then(|(control, tuning)| {
+        let asked = aim_sticks.get(owner).ok().and_then(|(control, tuning)| {
             ambition_characters::actor::attack_gesture::aimed_stick_direction(
                 control,
                 tuning.unwrap_or(&default_gesture_tuning),
             )
-        }) {
-            playback.aimed_stick = Some(asked);
-        }
+        });
+        playback.latch_aim(asked);
         let character_id = worn.map(ambition_characters::actor::CharacterForm::id);
         // Read the published attribution first. Before it lands (a body that
         // strikes on the tick it is built), ask the one authority the publisher

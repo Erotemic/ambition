@@ -369,6 +369,14 @@ impl RuntimeConstruction {
         })
     }
 
+    /// The live room of `session`, if it has exactly one.
+    fn only_room(world: &mut World, session: SessionScopeId) -> Option<LiveRoomInstance> {
+        let mut roots = world
+            .query_filtered::<(&SessionScopedEntity, &LiveRoomInstance), With<RoomInstanceRoot>>();
+        let mut rooms = roots.iter(world).filter(|(owner, _)| owner.0 == session).map(|(_, room)| *room);
+        rooms.next().filter(|_| rooms.next().is_none())
+    }
+
     fn room_is_live(world: &mut World, session: SessionScopeId, room: LiveRoomInstance) -> Result<(), String> {
         let mut roots = world
             .query_filtered::<(&SessionScopedEntity, &LiveRoomInstance), With<RoomInstanceRoot>>();
@@ -432,6 +440,8 @@ impl RuntimeConstruction {
                     .then(|| world.get::<LiveRoomInstance>(caller).copied())
                     .flatten()
             })
+            // A match does not stamp its fighters: they are in its only room.
+            .or_else(|| Self::only_room(world, session))
             .ok_or("The creator has no live room.")?;
         Self::room_is_live(world, session, room).map_err(|_| "The creator's room is no longer live.")?;
         let parent = world

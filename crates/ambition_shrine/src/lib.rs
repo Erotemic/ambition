@@ -1,6 +1,6 @@
 //! Heal/save shrines: the rest a body takes at one.
 //!
-//! One `Interact` at a placed [`HealShrine`] heals the body to full (health
+//! One `Interact` at a placed [`HealShrine`](ambition_platformer2d_world::rest_points::HealShrine) heals the body to full (health
 //! and mana) and establishes a checkpoint there. The shrine itself is a world
 //! placement; coming back to a checkpoint, and committing one, is the
 //! session's ([`RestCheckpoints`]). This crate owns the interaction, and a
@@ -11,13 +11,13 @@ use bevy::prelude::*;
 use ambition_characters::actor::BodyHealth;
 use ambition_characters::control::ActorControl;
 use ambition_platformer2d_core::BodyKinematics;
-use ambition_platformer2d_core::{self as ae, AabbExt};
+use ambition_platformer2d_core as ae;
 use ambition_platformer2d_session::checkpoint::{RestCheckpoint, RestCheckpoints};
 use ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablish;
 use ambition_platformer2d_shared_tangle::schedule::{
     GameplayGated, HeldItemStep, ItemPickupSet, SimScheduleExt as _,
 };
-use ambition_platformer2d_world::rest_points::HealShrine;
+use ambition_platformer2d_world::rest_points::Stations;
 
 /// The set that holds [`heal_save_shrine_system`]. A system that must see this
 /// tick's rest (the heal, the revived deaths) orders after the set, not after
@@ -25,7 +25,7 @@ use ambition_platformer2d_world::rest_points::HealShrine;
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ShrineRest;
 
-/// Rest points: a body that interacts at a [`HealShrine`] heals and saves.
+/// Rest points: a body that interacts at a [`HealShrine`](ambition_platformer2d_world::rest_points::HealShrine) heals and saves.
 pub struct ShrinePlugin;
 
 impl Plugin for ShrinePlugin {
@@ -44,7 +44,7 @@ impl Plugin for ShrinePlugin {
     }
 }
 
-/// `Interact` while overlapping a [`HealShrine`] heals the body to full
+/// `Interact` while overlapping a [`HealShrine`](ambition_platformer2d_world::rest_points::HealShrine) heals the body to full
 /// (health and mana) and establishes a checkpoint. `interact_pressed` is an
 /// edge, so one press is one rest.
 ///
@@ -53,6 +53,7 @@ impl Plugin for ShrinePlugin {
 /// checkpoint is one fact a tick, written for the first body (in the driven
 /// bodies' rewind-stable order) that rests, and it is where that body stood.
 pub fn heal_save_shrine_system(
+    mut commands: Commands,
     driven: ambition_platformer2d_interaction::DrivenBodies,
     mut bodies: Query<(
         &ActorControl,
@@ -64,9 +65,7 @@ pub fn heal_save_shrine_system(
     )>,
     // The subject on the startup frame, before a seat is attached.
     primary: Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
-    shrines: Query<(Entity, &HealShrine)>,
-    // A body rests only at a shrine in its own live room.
-    live_rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    stations: Stations,
     mut checkpoints: RestCheckpoints,
     mut sfx: ambition_sfx::SfxWriter,
     // The bag a rest restocks; optional for a fixture with no items.
@@ -88,15 +87,7 @@ pub fn heal_save_shrine_system(
         if plane.is_some_and(|plane| !plane.is_playable()) {
             continue;
         }
-        let player_aabb = kin.aabb();
-        let room = live_rooms.of(subject);
-        let touching = shrines
-            .iter()
-            .filter(|(shrine, _)| live_rooms.of(*shrine) == room)
-            .any(|(_, s)| player_aabb.strict_intersects(ae::Aabb::new(s.pos, s.half_extent)));
-        if !touching {
-            continue;
-        }
+        let Some(shrine) = stations.at(subject, kin) else { continue };
         health.reset();
         if let Some(mana) = bank
             .as_deref_mut()
@@ -116,8 +107,7 @@ pub fn heal_save_shrine_system(
             if let (Some(owned), Some(items)) = (owned.as_deref_mut(), items.as_deref()) {
                 owned.restock_at_rest(items);
             }
-        }
-        if committed {
+            commands.trigger(ambition_platformer2d_interaction::Rested { subject, shrine });
             sfx.write(ambition_sfx::SfxMessage::Play {
                 id: ambition_sfx::ids::WORLD_HEALTH_COLLECT,
                 emitter: (kin.pos).into(),

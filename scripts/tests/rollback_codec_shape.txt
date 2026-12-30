@@ -5,7 +5,7 @@ crates/ambition_combat/src/extension/body_query.rs	2	2129b50cb9fa606a
 crates/ambition_combat/src/extension.rs	4	a6f9c44535332e26
 crates/ambition_combat/src/projectile_spawn/pending.rs	24	cd2b9c5f11f1776b
 crates/ambition_combat/src/rollback_registration.rs	51	a828fb506db35304
-crates/ambition_combat/src/snapshot_impls.rs	120	02b6c6602a77b4d1
+crates/ambition_combat/src/snapshot_impls.rs	125	e087df901ee9d001
 crates/ambition_cutscene/src/lib.rs	135	6ce3f948d30cb877
 crates/ambition_cutscene_playback/src/script_port.rs	1	9e2720c86e063ff7
 crates/ambition_encounter/src/snapshot_impls.rs	37	4d268275def8bd1a
@@ -19,11 +19,13 @@ crates/ambition_platformer2d_core/src/frame/environmental_profile.rs	1	8cb767108
 crates/ambition_platformer2d_core/src/frame/material.rs	4	67dcb51a1f947910
 crates/ambition_platformer2d_core/src/motion_codec/axis/state.rs	12	8983d0ef1f4b4dc6
 crates/ambition_platformer2d_core/src/motion_codec/axis.rs	17	b1b63edfba8d3ecf
-crates/ambition_platformer2d_core/src/motion_codec.rs	77	53c9b131db28504c
+crates/ambition_platformer2d_core/src/motion_codec.rs	80	244ba27105f9e6a7
+crates/ambition_platformer2d_core/src/movement/custom.rs	30	0bb3bd306574a57b
 crates/ambition_platformer2d_core/src/player_state.rs	5	90d235c47500296d
 crates/ambition_platformer2d_core/src/snapshot_impls.rs	74	db80ea4c6f2ada1d
 crates/ambition_platformer2d_interaction/src/lib.rs	1	9e2720c86e063ff7
 crates/ambition_platformer2d_runtime/src/behavior_events.rs	3	8cb661f322a86b44
+crates/ambition_platformer2d_runtime/src/hud_values.rs	1	9e2720c86e063ff7
 crates/ambition_platformer2d_runtime/src/object_behaviors.rs	4	e7154c4253450829
 crates/ambition_platformer2d_runtime/src/rollback/room_snapshot.rs	5	054f113d0e5815ad
 crates/ambition_platformer2d_runtime/src/story_script.rs	1	9e2720c86e063ff7

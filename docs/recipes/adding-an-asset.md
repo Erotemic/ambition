@@ -217,6 +217,14 @@ show the seams as health decreases. Set it to `Depletion` to remove pieces
 in order from the top. Set it to `None` to keep the intact frame until the
 last hit.
 
+If a broken prop leaves other props, add its look to `data/break_remains.ron`.
+Use the full frame for `frame` and the centre of each piece for `at`.
+Give each piece a prop look, a square size, and a clockwise angle in radians.
+Set the outward speed, upward speed, and fraction of the blow in `throw`.
+Draw only the empty shell in the fracture row. To update the packing cases,
+run `python -m ambition_sprite2d_renderer.targets.props.math_packing_luggage --remains`
+in the sprite renderer and replace the eight case rows with the result.
+
 For a sparse sprite, use the rect of its canonical idle frame from the
 Full sheet record. Run the tool with the Python environment of the sprite
 renderer. Put its output in the look's pattern. The coverage rows

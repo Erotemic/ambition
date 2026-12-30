@@ -1,6 +1,6 @@
 # The bow tie, and a machine that dyes bows
 
-**Status:** Plan. It comes from reading the source on 2026-12-29. Nothing was built or run.
+**Status**  The bow, the tie, and the free press work. Garrett offers the tie if Scout declines the bow. The press changes only the ribbon of the player who uses it. The press test takes a blue tie through a door (`c5d417ca0f`, `f3155fb255`). The flat icon and portrait still show rose. Check the time of the puff.
 **Queue:** [story spine](../queues/story-spine.md), item 17. How costumes work: [costumes](../../systems/costumes.md).
 
 Jon, 2026-12-29:
@@ -15,48 +15,17 @@ Jon, 2026-12-29:
 - The dye press is **free** (Jon, 2026-12-29).
 - One costume at a time, as now. The bow and the bow tie cannot be worn together.
 
-## Step 1. The bow tie (art; needs a machine that publishes)
+## Step 1. The bow tie
 
-In the sprite renderer, beside the bow:
-
-- `player-robot-v3-costumes.svg`: four groups `bowtie-side`, `bowtie-pure`, `bowtie-back`, `bowtie-front` with `data-costume="bow_tie"`, `data-rig-part="costume_bow_tie"` and `data-rig-bone` the torso bone of the rig.
-  Clone the drawing of `bow-side`: the same loops and knot, at 0.55 of the size (tune), level, on the collar line under the chin.
-  From the back, only the ends show at each side of the neck. `data-rig-z`: over the torso and under the head and the near arm.
-- `COSTUMES["bow_tie"] = Costume("player_robot_v3_bow_tie", "Scout (Bow Tie)")`, and an icon row `scoutbowtie` in `item_icons.py`, as `scoutbow` has.
-- The part must stay on the torso when Scout looks up. `is_head_track` (`rigged.rs`) matches `costume_bow` by its whole name, so `costume_bow_tie` is not a head part. Do not add it to that list.
-
-In the game: `data/characters/player_robot_v3_bow_tie.ron` (copy the bow's file; `era: "costume_bow_tie"`) with its line in `pack.ron`; an item `scoutbowtie` in `items.ron` after `scoutbow`, "Bow Tie",
-"The same bow, worn lower down. Garrett says it is the engineer's way." (placeholder); and `scoutbowtie` second in the `costumes` group of `inventory_grid.ron`.
+Scout had only a bow. The bow tie now follows the torso when Scout looks up.
+The renderer supplies the costume and the icon (`d1be1815`). Keep the tie off the head track.
 
 ## Step 2. The question
 
-In `creator_intro__first_questions` (`intro.yarn`). The lines are placeholders. Give both items before the question, so no answer can miss one:
-
-```
-<<give_item "scoutbow" 1>>
-<<give_item "scoutbowtie" 1>>
-Garrett: Do you want a bow?
--> Yes.
-    <<command "costume.wear" "scoutbow">>
-    Garrett: There. That suits you. It also makes a bow tie. I'll put one with your things.
--> No.
-    Garrett: A bow tie, then?
-    -> Yes.
-        <<command "costume.wear" "scoutbowtie">>
-        Garrett: Very smart. The bow is with your things, in case you change your mind.
-    -> No.
-        Garrett: All right. I'll put them both with your things, in case you change your mind.
-<<command "world.set_flag" "intro_first_questions_done" true>>
-<<jump creator_intro__invite>>
-```
-
-A player who leaves the talk early must be asked again, with no second copy of the items: check that `give_item` of a costume that is owned changes nothing. If it adds one, give them in the branches in place of the top.
-Correct the comment at the top of the node ("The bow is Scout's either way").
-
-**Test:** `the_creator_answers_each_confirm.rs`. `answer_the_first_questions` asserts two questions: after "No." to the bow it is three. Give it a third answer. Cases: bow yes; bow no and tie yes (look `player_robot_v3_bow_tie`);
-both no (no look). In each case the bag has both items. Step 6 of [the desk plan](alice-and-garrett-at-the-desk.md) changes the order of the first question in the same assertion: do them together.
-
-**Steps 1 and 2 are the small part. They do not need the rest.**
+Garrett now gives Scout both items. If Scout declines the bow, Garrett offers the tie.
+Scout can decline both. The inventory keeps both items in all three cases (`e53f42cc0d`).
+The app test `garrett_asks_who_scout_is_and_offers_the_bow` checks the three choices,
+the worn costume and both inventory counts.
 
 ## Step 3. A colour for one part
 

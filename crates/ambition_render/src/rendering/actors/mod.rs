@@ -648,6 +648,10 @@ pub fn sync_visuals(
         if let Some(prop) = prop {
             let pos = view.pos + BVec2::from_array(prop.appearance.center_offset);
             let translation = world_to_bevy(&world.0, pos, prop.depth);
+            let rotation = Quat::from_rotation_z(view.capture_roll);
+            if transform.rotation != rotation {
+                transform.rotation = rotation;
+            }
             if transform.translation != translation {
                 transform.translation = translation;
             }

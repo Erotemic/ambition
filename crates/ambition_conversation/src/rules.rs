@@ -76,6 +76,7 @@ type BreakBodies<'w, 's> = Query<
             Option<&'static ambition_platformer2d_core::SweepSample>,
         )>,
         Option<&'static BodyHealth>,
+        Option<&'static SimId>,
     ),
 >;
 
@@ -156,8 +157,8 @@ fn break_one_conversation(
         .iter()
         .map(|member| match bodies.get(*member) {
             Err(_) => Some(Why::Gone),
-            Ok((_, _, _, Some(health))) if !health.alive() => Some(Why::Gone),
-            Ok((_, Some(combat), _, _)) if combat.is_knocked() => Some(Why::Break(DialogueBreak::Struck)),
+            Ok((_, _, _, Some(health), _)) if !health.alive() => Some(Why::Gone),
+            Ok((_, Some(combat), _, _, _)) if combat.is_knocked() => Some(Why::Break(DialogueBreak::Struck)),
             Ok(_) => None,
         })
         .collect();
@@ -169,7 +170,7 @@ fn break_one_conversation(
     // that joined is linked by earshot of any member still in it.
     let footprint = |member: Entity| bodies.get(member).ok().map(|(aabb, ..)| aabb.aabb());
     let talk_box = |member: Entity| {
-        bodies.get(member).ok().map(|(aabb, _, body, _)| match body {
+        bodies.get(member).ok().map(|(aabb, _, body, _, _)| match body {
             Some((kin, step)) => ambition_interaction::talk_reach(
                 kin.aabb(),
                 step.map_or(ambition_platformer2d_core::Vec2::ZERO, |step| step.down),
@@ -201,8 +202,13 @@ fn break_one_conversation(
                 let Some(own) = footprint(members[at]) else {
                     continue;
                 };
+                let speaks = live.voice.as_ref().is_some_and(|voice|
+                    bodies.get(members[at]).is_ok_and(|member| member.4 == Some(voice)));
                 let heard = (0..members.len()).any(|other| {
-                    linked[other] && footprint(members[other]).is_some_and(|other| earshot_of(other).strict_intersects(own))
+                    linked[other] && footprint(members[other]).is_some_and(|other| {
+                        earshot_of(other).strict_intersects(own)
+                            || speaks && other.center().distance(own.center()) < crate::membership::VOICE_REACH
+                    })
                 });
                 if heard {
                     linked[at] = true;

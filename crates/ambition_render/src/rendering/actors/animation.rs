@@ -92,7 +92,8 @@ fn apply_character_frame(
     };
     let bound = clip.and_then(|request| request.bind_to(&animator.spec));
     let speech = talk.and_then(|talk| {
-        Some((animator.social_draw(anim, bound.map(|(slot, _)| slot), &talk.act)?, talk.elapsed))
+        let held = bound.is_some_and(|(_, owner)| owner.talking_face);
+        Some((animator.social_draw(anim, bound.map(|(slot, _)| slot), &talk.act, held)?, talk.elapsed))
     });
     let talk_row = match speech {
         Some((SocialDraw::Row(slot), elapsed)) if !(barking && animator.spec.maps(CharacterAnim::Bark)) => Some((slot, elapsed)),
@@ -527,6 +528,7 @@ pub fn animate_props(
             Ref<PropVisual>,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
             Option<&super::super::primitives::PropClip>,
+            Option<&super::super::set_pieces::SceneClip>,
             Option<Ref<super::super::primitives::PropTint>>,
         ),
         Without<super::super::primitives::PortalSprite>,
@@ -534,7 +536,8 @@ pub fn animate_props(
 ) {
     // ADR 0011: per-entity proper time. A prop that must tick while the world
     // is frozen gets a non-1.0 `ProperTimeScale`.
-    for (entity, mut binding, mut animator, prop, scale, clip, tint) in &mut query {
+    for (entity, mut binding, mut animator, prop, scale, clip, scene_clip, tint) in &mut query {
+        let clip = scene_clip.map(|clip| &clip.0).or_else(|| clip.map(|clip| &clip.0));
         // A picture that holds still and was drawn is not drawn again: most of
         // the hundreds of props of a wide room are such. This system's own
         // write is not a change to it.
@@ -561,7 +564,7 @@ pub fn animate_props(
             &mut animator,
             ambition_sprite_sheet::character::CharacterAnim::Idle,
             // A prop plays no moves; the row its game names, if any.
-            clip.map(|clip| &clip.0),
+            clip,
             false,
             false,
             None,

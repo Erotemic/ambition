@@ -63,7 +63,7 @@
             title: "Costume",
             description: "What Scout wears. It changes nothing but the look.",
             icon: Some("sprites/full/props/inventory_costume.png"),
-            items: ["scoutbow", "piratecostume", "ninjacostume"],
+            items: ["scoutbow", "scoutbowtie", "piratecostume", "ninjacostume"],
         ),
     },
 )

@@ -24,13 +24,15 @@ resident lives, `KinematicPath` and the train code.
   9.5 s or more, and is folded again before the timetable takes it away
   (`stands_up` on its platforms). It waits until nobody is on it. `LOCO_RIDERS` in
   `rail_line.py` changes that to `drop` or `crush`. A scene can do the same to any
-  train with `world.change_train`. Georgie Porter and Humpty Dumper
-  pull the last two trains west (`rail_line.LOCO_WEST`): the same drawing, with
+  train with `world.change_train`. Humpty Dumper
+  pulls the salt train west (`rail_line.LOCO_WEST`): the same drawing, with
   `mirrored` in its look. Tomas Thomas has nobody at the other end: at each end of
   his line he stands up, walks along the far side of the coaches, and folds at the
   other end of the train (`rail_line.turning`; the walk is the last two words of
-  `stands_up`). Those who will not get off him fall off when he must go. Miss
-  Muffler has no train now, and is only in the Hall. Wee Willie Clinker pulls
+  `stands_up`). Those who will not get off him fall off when he must go.
+  Jack Nimble has nobody at the other end either, and flies there over his train on
+  the jets in his shoes (`rail_line.FLIES`, `flies` in `platform_looks.ron`). Miss
+  Muffler and Georgie Porter have no train now, and are only in the Hall. Wee Willie Clinker pulls
   Anthony Thracite's freight west on the High Belt.
   You can talk to each one while it stands (`rail_line.voice`; the lines are in
   `dialogue/sandbox/frontier.yarn`).
@@ -224,7 +226,7 @@ resident lives, `KinematicPath` and the train code.
 19. **The trains look wrong in two ways** (Jon, 2026-12-26): smoke and light that
     stay behind, and a train that runs backwards. [The reports](../game/trains-that-feel-right.md#open-seen-in-play).
 22. **[The engine flies over its train to change ends](../game/trains-that-feel-right.md#open-the-engine-changes-ends-where-you-can-see-it-jon-2026-12-29).** (Jon, 2026-12-29.) Now he walks behind the coaches, where nobody sees him.
-23. **[The air holds the ship back](../engine/continuous-space-travel-spike.md#the-air-holds-the-ship-back-jon-2026-12-29).** (Jon, 2026-12-29.) With no warp the ship leaves the planet in under 4 s. Small.
+23. **[The air holds the ship back](../engine/continuous-space-travel-spike.md#the-air-holds-the-ship-back-jon-2026-12-29).** Done in `3613423c27`. The climb test checks each position under rollback.
 20. **[You are in a car only if you came in by its door](../game/railway-car-insides.md).** (Jon, 2026-12-26.) A drop from the
     roof falls in front of the train. The windows are real. Start with step 1, the windows.
 
@@ -263,7 +265,7 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 17. **Each dimension has its own space.** **Built 2026-12-26:** a flight from the
     Western never reaches Science. More moons round the gas giant are content, and
     which ones is Jon's choice.
-21. **[The country goes round the planet](../engine/continuous-space-travel-spike.md#the-country-goes-round-the-planet-open-jon-2026-12-29).** (Jon, 2026-12-29.) From the sky, wide pictures of the land are flat boards on a round planet. Bend them, and give the ground the shape of the rooms.
+21. [The country goes round the planet](../engine/continuous-space-travel-spike.md#the-country-goes-round-the-planet). Done in `03c08b66dd`, `855d40406e` and `c3ad9a9051`.
 18. **[From the ground to another planet with no cut](../engine/continuous-space-travel-spike.md#one-flight-across-rooms).**
     The pilot could lose the course after launch. The ship now keeps its
     destination, turns with its velocity and can follow a course through

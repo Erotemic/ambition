@@ -1086,6 +1086,9 @@ pub struct BlinkReticle {
     /// The blinking body's smaller AABB extent — ring radius + ember size
     /// scale off it.
     pub body_min_extent: f32,
+    /// From the body to the arrival, for an aim that also shows a picture of
+    /// the body there. `None` shows the ring alone.
+    pub ghost: Option<ae::Vec2>,
     /// The live room of the blinking body (`LiveRooms::of`). The ring is
     /// placed by that room's geometry and stamped with it.
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
@@ -1119,6 +1122,7 @@ pub fn rebuild_blink_preview_fact(
         &BodyKinematics,
         &ambition_platformer2d_core::BodyAbilities,
         &ambition_platformer2d_core::MotionModel,
+        Option<&ambition_combat::moveset::MovePlayback>,
     )>,
     drivers: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
 ) {
@@ -1135,7 +1139,17 @@ pub fn rebuild_blink_preview_fact(
         .into_iter()
         .filter_map(|slot| {
             let subject = ambition_characters::control::body_driving_seat(&drivers, slot)?;
-            let (kin, abilities, model) = player_q.get(subject).ok()?;
+            let (kin, abilities, model, playback) = player_q.get(subject).ok()?;
+            if let Some(aim) = playback.and_then(|playback| playback.held_aim) {
+                return Some(BlinkReticle {
+                    owner: subject,
+                    target: kin.pos + aim.arrival,
+                    precision: true,
+                    body_min_extent: kin.size().min_element(),
+                    ghost: Some(aim.arrival),
+                    room: live.of(subject),
+                });
+            }
             blink_reticle(&collision, &live, subject, kin, abilities, model)
         })
         .collect();
@@ -1175,6 +1189,7 @@ fn blink_reticle(
         target,
         precision: intent.precision,
         body_min_extent: kin.size().min_element(),
+        ghost: None,
         room: live_room,
     })
 }

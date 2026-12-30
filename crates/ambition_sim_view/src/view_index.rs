@@ -1054,7 +1054,7 @@ pub fn rebuild_nameplate_index(
             &ActorIdentity,
             &CenteredAabb,
             Option<&ambition_characters::actor::BodyHealth>,
-            Option<&BossPhase>,
+            (Option<&BossPhase>, Option<&ambition_combat::extension::status::BodyStatuses>),
             // ⭐⭐ IS THIS BODY DRIVEN — asked of the body, not of the camera.
             bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
             Option<&ambition_characters::actor::CharacterForm>,
@@ -1087,7 +1087,11 @@ pub fn rebuild_nameplate_index(
     // policy wants the second.
 
     index.begin_rebuild();
-    for (entity, feature_id, identity, aabb, health, boss_phase, driven, worn, plane, base, mode) in &actors {
+    for (entity, feature_id, identity, aabb, health, (boss_phase, statuses), driven, worn, plane, base, mode) in &actors {
+        // A name over a hidden body would give it away.
+        if statuses.is_some_and(|held| held.holds(ambition_combat::extension::status::CONCEALED)) {
+            continue;
+        }
         // A body behind the playable plane is scenery: no plate. A prize
         // that waits behind a stage door would show its name through it.
         if plane.is_some_and(|plane| !plane.is_playable()) {

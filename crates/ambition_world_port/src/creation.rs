@@ -109,7 +109,7 @@ ambition_extension_sdk::port_record! {
 pub const CREATE_OBJECTS_DOMAIN: &str = "world.create_objects";
 pub struct CreateObjectsPort;
 impl Port for CreateObjectsPort {
-    const KEY: PortKey = PortKey::new("ambition.world.create_objects", 1);
+    const KEY: PortKey = PortKey::new("ambition.world.create_objects", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = CreateObjects;
     fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {

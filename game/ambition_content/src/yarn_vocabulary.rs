@@ -705,6 +705,14 @@ fn ask_owed_to(In(resident): In<String>, world: &mut World) -> f32 {
         .map_or(0.0, |payer| ambition_platformer2d::lives::property::owed(world, &resident, payer) as f32)
 }
 
+/// Return the room where this conversation started. A detached runner has no room.
+fn conversation_room(In(()): In<()>, world: &mut World) -> String {
+    ambition_conversation::speaking_room(world)
+        .and_then(|room| ambition_platformer2d::world::rooms::live_room_definition_in(world, Some(room)))
+        .map(|room| room.spec().id.to_string())
+        .unwrap_or_default()
+}
+
 /// `wallet_balance()` — the player's coins, read from the wallet itself.
 ///
 /// A registered system, not a mirror snapshot: the catalog cannot return a
@@ -755,6 +763,8 @@ pub fn register_functions(
     runner.library_mut().add_function("quest_active_verdict", quest_active_verdict);
     let can_afford_verdict = commands.register_system(ask_can_afford_verdict);
     runner.library_mut().add_function("can_afford_verdict", can_afford_verdict);
+    let room = commands.register_system(conversation_room);
+    runner.library_mut().add_function("conversation_room", room);
     let wallet_balance = commands.register_system(ask_wallet_balance);
     runner.library_mut().add_function("wallet_balance", wallet_balance);
     let owed_to = commands.register_system(ask_owed_to);

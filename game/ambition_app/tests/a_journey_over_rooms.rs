@@ -416,18 +416,37 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     assert!(app_flag(&app, "intro_raid_ready"), "and then the night fell");
 }
 
-/// One press on the charger, after a word with Alice, brings the raid within
-/// seconds. Before that word the same press only charges Scout.
+/// The charge saves first. Only the second answer ends the day.
 #[test]
-fn one_press_on_the_charger_brings_the_morning_and_the_raid() {
+fn charging_then_turning_in_brings_the_morning_and_the_raid() {
     use crate::alices_reading_reaches_bob::{converse, flag as app_flag, the_shipped_session};
-    use crate::dev_checks::the_opening_is_played_to_the_inn::press_until;
+    use crate::dev_checks::the_opening_is_played_to_the_inn::charge;
     let mut app = the_shipped_session();
     let body = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
     crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
+    use ambition_platformer2d::{characters::actor::BodyHealth, persistence::save::AmbitionGameSave,
+        platformer::markers::PrimaryPlayerOnly};
+    let player = app.world_mut().query_filtered::<Entity, PrimaryPlayerOnly>().single(app.world()).unwrap();
+    app.world_mut().get_mut::<BodyHealth>(player).unwrap().damage(1);
+    let greeting = charge(&mut app, &[]);
+    assert!(greeting.iter().any(|line| line.contains("Say hello")), "{greeting:?}");
+    let health = app.world().get::<BodyHealth>(player).unwrap();
+    assert_eq!(health.current(), health.max());
+    assert_eq!(app.world().resource::<AmbitionGameSave>().data().checkpoint().unwrap().room_id, WORKSHOP);
+    assert!(!app_flag(&app, "intro_rest_requested"));
     converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
     assert!(app_flag(&app, "alice_met_scout") && !app_flag(&app, "intro_recharge_ready"), "one refusal, no lesson about the charger");
-    press_until(&mut app, "workshop_overnight_rest", |app| app_flag(app, "intro_rest_requested"));
+    {
+        let mut save = app.world_mut().resource_mut::<AmbitionGameSave>();
+        save.data_mut().set_flag("alice_errand_accepted", true);
+        save.data_mut().set_flag("intro_recharge_ready", true);
+    }
+    let warning = charge(&mut app, &["Not yet."]);
+    assert!(warning.iter().any(|line| line.contains("map for Bob")), "{warning:?}");
+    assert!(warning.iter().any(|line| line.contains("ends the day")), "{warning:?}");
+    assert!(!app_flag(&app, "intro_rest_requested"));
+    charge(&mut app, &["Turn in for the night."]);
+    assert!(app_flag(&app, "intro_rest_requested"));
     // Garrett hears them ("Who's there?"), and that line waits for a press.
     let the_raid_scene_plays = |app: &bevy::prelude::App| {
         app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>().iter()

@@ -1,6 +1,13 @@
 # Alice and Garrett at the desk: sit, turn, talk
 
-**Status:** Plan. Causes come from reading the source on 2026-12-29. Nothing was built or run.
+**Status:** Steps 1 to 6 are in the game. The first morning still needs a recording with the text hidden.
+
+Garrett and Alice used fixed poses. They now use the two stools. The speaker
+can join a conversation when a dialogue node changes. A line can name its
+listener. A held pose can use a separate face row (`35168fd163`). The workshop
+test checks both seats. The membership test checks the guest speaker.
+Both Alice outfits have chair rows and a place for the pole (`03f14ede78`).
+Keep the control of the body with the scene when it sets a direction.
 **Queue:** [story spine](../queues/story-spine.md), item 13.
 
 Jon, 2026-12-29:
@@ -112,9 +119,9 @@ Test: her sheet has the five rows and a seat landmark in each. No joint moves mo
 
 ## Step 6. "I'm a robot" is the first answer
 
-Jon: "The first option for 'Are you a boy or girl' needs to be 'I'm a robot'." In `creator_intro__first_questions` (`intro.yarn`), move the row `-> I'm a robot.` with its commands and its answer over `-> Boy.`
-Do it together with [the bow tie question](bow-tie-and-dye-press.md#step-2-the-question), which is in the same node.
-Tests that pick a row by its text do not change. The order asserted in `answer_the_first_questions` does. One that presses Confirm on the first row now sets `scout_is_robot`.
+`e53f42cc0d` put "I'm a robot." before "Boy." and "Girl.".
+The app test `garrett_asks_who_scout_is_and_offers_the_bow` checks the order
+and each answer's flag.
 
 ## Order and traps
 

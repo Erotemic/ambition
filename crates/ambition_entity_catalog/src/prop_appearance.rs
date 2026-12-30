@@ -36,6 +36,9 @@ pub struct PropAppearance {
     pub flip_x: bool,
     #[serde(default)]
     pub flip_y: bool,
+    /// Clockwise radians in the picture. The collision box stays upright.
+    #[serde(default)]
+    pub turn: f32,
     #[serde(default)]
     pub draw: PropDraw,
     pub order: u32,
@@ -44,6 +47,7 @@ pub struct PropAppearance {
 impl PropAppearance {
     pub fn is_valid(&self) -> bool {
         !self.look.trim().is_empty()
+            && self.turn.is_finite()
             && self.size.into_iter().all(|size| size.is_finite() && size > 0.0)
             && self.center_offset.into_iter().all(f32::is_finite)
     }

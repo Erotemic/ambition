@@ -2136,8 +2136,8 @@ Alec: Welcome aboard the MESA EXPRESS! Alec Boltwin, conductor! You are in the s
 -> What's Jack Nimble like to work with?
     Alec: He leaves on the first word of "all aboard". I have learned to say it from inside.
 -> Who pulls you back west?
-    Alec: GEORGIE PORTER! He carries every bag himself! He will not hear of a trolley!
-    Alec: He once carried a man who was only standing near a bag.
+    Alec: JACK NIMBLE! He goes over us! On his SHOES! Hold on to your hat!
+    Alec: I have lost four hats. I now wear the one that came back.
 -> ‹go›
 ===
 title: frontier_pierce_brassman
@@ -2217,14 +2217,17 @@ Muffler: There. You see? Everybody does that.
 title: frontier_jack_nimble
 ---
 <<present_speaker "npc_frontier_jack_nimble">>
-Jack: Quick, quick. I'm only standing up because the timetable says fourteen seconds.
+Jack: Quick, quick. I'm only standing up because the timetable says nineteen seconds.
 -> Have you ever been late?
     Jack: Once I was on time. I didn't care for it.
 -> What about the people you leave behind?
     Jack: They get the next one. I'm the next one. I come round very fast.
 -> Is that a candle?
     Jack: It's a chimney. It looks like a candle so I remember to jump over things.
-    Jack: I weigh ninety tons. I've jumped over one thing. It was a candle.
+    Jack: I weigh ninety tons. The first thing I jumped over was a candle.
+-> Where are you off to now?
+    Jack: The other end. Tomas walks round. I haven't got the time to walk round.
+    Jack: It's only a train. You go up, you go along, you're the front again.
 -> ‹go›
 ===
 

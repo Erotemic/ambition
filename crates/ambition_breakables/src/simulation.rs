@@ -36,6 +36,7 @@ pub fn update_ecs_breakables(
             &mut BreakableFeature,
             Option<&mut RespawnTimer>,
             Option<&mut StandTimer>,
+            Has<ambition_held_items::SettledItem>,
         ),
         With<FeatureSimEntity>,
     >,
@@ -57,7 +58,13 @@ pub fn update_ecs_breakables(
     let mut due = Vec::new();
     // Read once, and only when something that weight breaks is whole.
     let mut bodies: Option<Vec<(Entity, ambition_platformer2d_core::Aabb)>> = None;
-    for (entity, id, name, aabb, object, session, mut feature, respawn_timer, stand_timer) in &mut breakables {
+    for (entity, id, name, aabb, object, session, mut feature, respawn_timer, stand_timer, settled) in &mut breakables {
+        if feature.spin.is_some() && !feature.broken() {
+            feature.spin.as_mut().unwrap().advance(shared_dt * freeze.scale_of(entity), settled);
+        }
+        if feature.struck_for > 0.0 {
+            feature.struck_for = (feature.struck_for - shared_dt * freeze.scale_of(entity)).max(0.0);
+        }
         // Whole, and not one that weight breaks: nothing to do.
         if !feature.broken() && !StrikeCause::Stand.applies_to(&feature) && stand_timer.as_ref().is_none_or(|timer| timer.0 == 0.0) {
             continue;
@@ -127,7 +134,7 @@ pub fn update_ecs_breakables(
     due.sort();
     let mut returned = Vec::new();
     for (room, _, entity) in due {
-        let Ok((_, _, name, aabb, _, _, mut feature, _, _)) = breakables.get_mut(entity) else { continue };
+        let Ok((_, _, name, aabb, _, _, mut feature, _, _, _)) = breakables.get_mut(entity) else { continue };
         if feature.state().collision == ambition_interaction::BreakableCollision::Solid {
             let solid = Returning { entity, bounds: aabb.aabb(), room, own: feature.solid_return };
             if !place.make_way(&mut commands, &solid, rooms, &responses.gravity, &returned) {
@@ -137,6 +144,17 @@ pub fn update_ecs_breakables(
         }
         feature.breakable.state = ambition_interaction::BreakableState::Intact;
         feature.breakable.health.reset();
+        if let Some(prop) = feature.loose {
+            let body = ae::BodyKinematics {
+                pos: aabb.center,
+                canonical_size: aabb.half_size * 2.0,
+                ..Default::default()
+            };
+            commands.entity(entity).insert((prop, body, ae::SweepSample::at_rest(body, Vec2::Y)));
+        }
+        feature.struck_for = 0.0;
+        feature.impulse = Vec2::ZERO;
+        feature.spin = None;
         feature.crack_origin = None;
         feature.sever = Default::default();
         commands.entity(entity).remove::<RespawnTimer>();
@@ -228,6 +246,25 @@ mod breakable_tests {
         assert!(app.world().get::<BreakableFeature>(block).unwrap().broken());
     }
 
+    #[test]
+    fn an_unbreakable_pan_reports_a_blow_without_spending_health() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut app = app();
+        let mut pan = BreakableFeature::new(Breakable::new("pan", 1));
+        pan.unbreakable = true;
+        let id = app.world_mut().spawn(pan).id();
+        app.world_mut().run_system_once(move |mut commands: Commands, mut features: Query<&mut BreakableFeature>| {
+            let mut pan = features.get_mut(id).unwrap();
+            let origin = StrikeOrigin {
+                bounds: ae::Aabb::new(Vec2::ZERO, Vec2::splat(10.0)),
+                object: None, scope: SessionSpawnScope::new(None), notice: None,
+            };
+            let hit = strike(&mut commands, id, &mut pan, 10, StrikeCause::Hit, &origin).unwrap();
+            assert!(!hit.broke() && pan.struck_recently());
+            assert_eq!(pan.state().health.current, 1);
+        }).unwrap();
+    }
+
     /// A blade shaves a sign's board and the sign stands, spending no health
     /// and meeting later blows only where it stands; the blow that leaves a
     /// stump breaks it.
@@ -247,7 +284,7 @@ mod breakable_tests {
                 let blow = SeverBlow {
                     contact, travel: ae::Vec2::X, ink: ambition_vfx::sever::SeverInk::signpost(0.45, 0.575, 0.476, 1.0),
                 };
-                let impact = sever_or_strike(&mut commands, sign, &mut feature, 1, StrikeCause::Hit, &origin, Some(blow))
+                let impact = sever_or_strike(&mut commands, sign, &mut feature, 1, StrikeCause::Hit, &origin, Some(blow), false)
                     .expect("the blade's blow is accepted");
                 (impact.broke(), impact.sever.expect("a blade cuts a sign").stands, feature.clone())
             }).unwrap()
@@ -645,7 +682,14 @@ fn commit_impact(
 ) -> AcceptedImpact {
     let ordinal = feature.accepted_impacts;
     feature.accepted_impacts += 1;
+    feature.struck_for = ambition_characters::actor::body::RECENT_STRIKE_SECS;
     if damage.broke() {
+        if feature.loose.is_some() {
+            commands.entity(entity).remove::<(
+                ambition_held_items::LooseProp, ambition_held_items::SettledItem,
+                ae::BodyKinematics, ae::SweepSample,
+            )>();
+        }
         commit_destruction(commands, entity, &feature.breakable, notice);
     }
     AcceptedImpact { damage, cause, ordinal, sever: None }
@@ -686,7 +730,7 @@ pub fn strike(
     cause: StrikeCause,
     origin: &StrikeOrigin<'_>,
 ) -> Option<AcceptedImpact> {
-    sever_or_strike(commands, entity, feature, damage, cause, origin, None)
+    sever_or_strike(commands, entity, feature, damage, cause, origin, None, false)
 }
 
 /// A blade's cut through a severable source: where it met the source and
@@ -713,31 +757,12 @@ pub fn sever_or_strike(
     cause: StrikeCause,
     origin: &StrikeOrigin<'_>,
     blow: Option<SeverBlow>,
+    suspended: bool,
 ) -> Option<AcceptedImpact> {
     if !cause.applies_to(feature) {
         return None;
     }
-    let stage = blow.filter(|_| !feature.broken() && damage > 0).map(|blow| {
-        use ae::AabbExt;
-        let whole = origin.bounds;
-        let root = Vec2::new(whole.center().x, whole.max.y);
-        ambition_vfx::sever::next_stage(feature.sever, whole, &blow.ink, root, blow.contact, blow.travel)
-    });
-    if let Some(stage) = stage.filter(|stage| stage.stands) {
-        if feature.accepted_impacts == u64::MAX {
-            return None;
-        }
-        feature.sever = stage.after();
-        let hp = feature.breakable.health;
-        let damage = AcceptedBreakableDamage { old_hp: hp.current, new_hp: hp.current, max_hp: hp.max };
-        let mut impact = commit_impact(commands, entity, feature, damage, BreakCause::Hit, None);
-        impact.sever = Some(stage);
-        return Some(impact);
-    }
-    // The last cut breaks the source, whatever the blow's damage.
-    let damage = if stage.is_some() { damage.max(feature.breakable.health.current) } else { damage };
-    if feature.accepted_impacts == u64::MAX {
-        warn!("Breakable {:?} has no impact ordinals left.", feature.breakable.id);
+    if feature.broken() || damage <= 0 || feature.accepted_impacts == u64::MAX {
         return None;
     }
     let cause = match cause {
@@ -745,6 +770,30 @@ pub fn sever_or_strike(
         StrikeCause::Pogo => BreakCause::Pogo,
         StrikeCause::Stand => BreakCause::Stand,
     };
+    let protected = suspended || feature.unbreakable;
+    let stage = blow.filter(|_| !protected).map(|blow| {
+        use ae::AabbExt;
+        let whole = origin.bounds;
+        let root = Vec2::new(whole.center().x, whole.max.y);
+        let mut stage = ambition_vfx::sever::next_stage(feature.sever, whole, &blow.ink, root, blow.contact, blow.travel);
+        // A loose object has no fixed root. Both parts fall after the cut.
+        if feature.loose.is_some() {
+            stage.stands = false;
+        }
+        stage
+    });
+    if protected || stage.is_some_and(|stage| stage.stands) {
+        if let Some(stage) = stage {
+            feature.sever = stage.after();
+        }
+        let hp = feature.breakable.health;
+        let damage = AcceptedBreakableDamage { old_hp: hp.current, new_hp: hp.current, max_hp: hp.max };
+        let mut impact = commit_impact(commands, entity, feature, damage, cause, None);
+        impact.sever = stage;
+        return Some(impact);
+    }
+    // The last cut breaks the source, whatever the blow's damage.
+    let damage = if stage.is_some() { damage.max(feature.breakable.health.current) } else { damage };
     let reward = &feature.reward;
     let (damage, reward) = feature.breakable.apply_damage_with(damage, |before, damage| {
         match super::reward::prepare(origin, &before.id, reward, damage, cause) {

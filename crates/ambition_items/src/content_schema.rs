@@ -46,6 +46,51 @@ impl ContentKind for ItemRef {
     const NOUN: &'static str = "item";
 }
 
+use crate::{Dye, Dyes};
+
+struct DyeRef;
+impl ContentKind for DyeRef {
+    const SCHEMA: &'static str = "dye";
+    const NOUN: &'static str = "dye";
+}
+
+struct DyeSchema;
+impl ContentSchemaHandler for DyeSchema {
+    fn check(&self, facet: &FacetSource<'_>, out: &mut FacetOutcome) {
+        let dyes = match facet.parse::<Vec<Dye>>() {
+            Ok(dyes) => dyes,
+            Err(error) => return out.report(error),
+        };
+        let mut ids = std::collections::BTreeSet::new();
+        for dye in &dyes {
+            if dye.id.trim().is_empty() || dye.name.trim().is_empty() || !ids.insert(&dye.id) {
+                out.report(facet.diagnostic(DiagnosticCode::MalformedProviderBinding,
+                    format!("Dye {:?} needs a unique id and a display name.", dye.id)));
+                continue;
+            }
+            out.define(ContentId::new(facet.namespace, &SchemaId::new(DyeRef::SCHEMA), &dye.id), canonical(dye));
+        }
+        if !out.failed() {
+            out.lower(Dyes(dyes));
+        }
+    }
+}
+
+pub fn dye_schema() -> SchemaRegistration {
+    SchemaRegistration {
+        id: SchemaId::new("dyes"),
+        version: SchemaVersion(1),
+        capability: CapabilityId::new(ITEMS_CAPABILITY),
+        disposition: RuntimeDisposition::Runtime,
+        doc: "Costume colours in menu order. Each row has an id, a name and three sRGB bytes.",
+        handler: Arc::new(DyeSchema),
+    }
+}
+
+pub fn lowered_dyes(pack: &ambition_content_pack::PreparedContentPack) -> Option<&Dyes> {
+    pack.lowered::<Dyes>(&SchemaId::new("dyes"))
+}
+
 struct ItemCatalogSchema;
 
 impl ContentSchemaHandler for ItemCatalogSchema {
@@ -185,6 +230,15 @@ fn declare(facet: &FacetSource<'_>, rows: &[ItemMeta], out: &mut FacetOutcome) {
 
         // A costume is only its looks, and only a costume has them.
         let is_costume = row.category == crate::ItemCategory::Costume;
+        if let Some(dye) = &row.dye {
+            out.refer(ambition_content_pack::UnresolvedContentRef::<DyeRef>::new(dye.as_str()).pending(id.clone(), "dye"));
+        }
+        if row.dye.is_some() != !row.dyed_parts.is_empty() || (!is_costume && row.dye.is_some())
+            || row.dyed_parts.iter().any(|name| name.trim().is_empty())
+        {
+            out.report(facet.diagnostic(DiagnosticCode::MalformedProviderBinding,
+                format!("Item {item_id} needs a costume, a dye and the names of the parts to dye.")));
+        }
         let empty_look = row.looks.iter().any(|(character, look)| character.trim().is_empty() || look.trim().is_empty());
         if is_costume == row.looks.is_empty() || empty_look {
             out.report(

@@ -355,7 +355,7 @@ pub fn interact_ecs_actors_and_switches(
     // The live rooms with their specs: a door the body stands in is nearer
     // than a body to talk to, or not.
     // And the tick, which dates a talk in the talker's room.
-    (mut switch_activated, rooms, seats, tick, objects, mut committed, selection, awaited, geometry, cast): (
+    (mut switch_activated, rooms, seats, tick, objects, mut committed, selection, awaited, geometry, cast, props): (
         MessageWriter<SwitchActivated>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<&ambition_characters::control::DrivingParticipant>,
@@ -370,6 +370,8 @@ pub fn interact_ecs_actors_and_switches(
         // material, as the selection had it.
         Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
         SessionCast,
+        Query<(&ambition_platformer2d_interaction::PropTalk, &CenteredAabb,
+            Has<ambition_combat::components::RequiresFacing>)>,
     ),
     mut vfx: VfxWriter,
 ) {
@@ -435,6 +437,21 @@ pub fn interact_ecs_actors_and_switches(
         // `continue` below leaves the press unspent and goes on to the next
         // body: a body's press is selected for one operation, so nothing else
         // of this body's is to be tried.
+        #[cfg(feature = "dialogue")]
+        if selected_target(InteractOperation::Talk)
+            .filter(|_| !talk_opened)
+            .and_then(|entity| props.get(entity).ok().filter(|(_, bounds, facing)|
+                reach.touches(live_rooms.of(entity), bounds, *facing)))
+            .is_some_and(|(prop, ..)| dialogue.as_mut().is_some_and(|dispatch|
+                offer_prop(subject, prop, dispatch, &mut next_mode)))
+        {
+            acting.consume_interact(subject);
+            pose_interact(&mut anims, subject, INTERACT_ANIM_HOLD_SECS);
+            talk_opened = true;
+            continue;
+        }
+        #[cfg(not(feature = "dialogue"))]
+        let _ = &props;
         if let Some((actor_entity, aabb, disposition, identity, interaction_payload, worn, health, (out_of_play, plane, requires_facing, aggression, voice),
         )) = awaited.or_else(|| selected_target(InteractOperation::Talk)).filter(|_| !talk_opened).and_then(|entity| actors.get(entity).ok())
         {
@@ -584,6 +601,37 @@ pub fn interact_ecs_actors_and_switches(
 }
 
 // Each builds a conversation authority.
+#[cfg(feature = "dialogue")]
+fn offer_prop(
+    subject: Entity,
+    prop: &ambition_platformer2d_interaction::PropTalk,
+    dialogue: &mut DialogueDispatch,
+    next: &mut NextState<ambition_platformer2d_shared_tangle::schedule::GameMode>,
+) -> bool {
+    let owner = input_owner_of(dialogue.driving_slot(subject));
+    if !dialogue.open_prop(subject, &prop.node, &prop.name, owner) {
+        return false;
+    }
+    if dialogue.rooms.count() <= 1 && dialogue.driver.iter().all(|driver| Some(driver.0) == dialogue.driving_slot(subject)) {
+        next.set(ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue);
+    }
+    true
+}
+
+#[cfg(feature = "dialogue")]
+pub(super) fn after_rest(
+    rested: On<ambition_platformer2d_interaction::Rested>,
+    props: Query<&ambition_platformer2d_interaction::PropTalk>,
+    mut dialogue: Option<DialogueDispatch>,
+    mut next: Option<ResMut<NextState<ambition_platformer2d_shared_tangle::schedule::GameMode>>>,
+) {
+    if let (Ok(prop), Some(dispatch), Some(next)) =
+        (props.get(rested.shrine), dialogue.as_mut(), next.as_deref_mut())
+    {
+        offer_prop(rested.subject, prop, dispatch, next);
+    }
+}
+
 #[cfg(all(test, feature = "dialogue"))]
 mod tests;
 

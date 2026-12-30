@@ -295,6 +295,8 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
 
         // Cross-phase order lives on named sets. Local chains remain only where
         // same-phase deferred commands or write-after-read order require them.
+        #[cfg(feature = "dialogue")]
+        app.add_observer(interact::after_rest);
         app.init_resource::<ActorDecisionFacts>();
         app.init_resource::<ActorDecisionFrames>();
         app.init_resource::<crate::body::navigation::NavigationAdvice>();
@@ -529,6 +531,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         app.add_systems(
             sim,
             (
+                furniture::arrive.run_if(any_with_component::<furniture::ApproachSeat>),
                 furniture::advance.run_if(any_with_component::<furniture::FurnitureUse>),
                 furniture::press
                     .after(ambition_platformer2d_interaction::InteractSelectionSet)

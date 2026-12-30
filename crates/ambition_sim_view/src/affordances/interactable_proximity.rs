@@ -124,6 +124,8 @@ pub fn update_nearest_interactable(
     driven: Query<Entity, With<ambition_characters::control::DrivingParticipant>>,
     selection: Option<Res<ambition_platformer2d_interaction::InteractSelection>>,
     names: Query<&ambition_combat::components::ActorIdentity>,
+    prompts: Query<(&ambition_platformer2d_interaction::PropTalk, Option<&ambition_platformer2d_world::rest_points::AlternatePrompt>)>,
+    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
     mut out: ResMut<NearestInteractable>,
 ) {
     use ambition_platformer2d_interaction::InteractOperation;
@@ -131,6 +133,11 @@ pub fn update_nearest_interactable(
         let Some(selected) = selection.as_deref().and_then(|selection| selection.of(body)) else {
             return InteractVariant::None;
         };
+        if let Some((talk, alternate)) = selected.target.and_then(|target| prompts.get(target).ok()) {
+            let flag = |id: &str| save.as_ref().is_some_and(|save| save.data().flag(id));
+            let text = alternate.filter(|prompt| prompt.when.holds(&flag)).map_or(&talk.prompt, |prompt| &prompt.text);
+            return InteractVariant::Custom(text.clone().into());
+        }
         match selected.operation {
             InteractOperation::Talk => InteractVariant::Talk,
             InteractOperation::Activate => InteractVariant::Activate,

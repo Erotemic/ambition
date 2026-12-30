@@ -175,7 +175,8 @@ None open.
 - **A tool that finds wrong draw order.** (T378, partly) The general rules exist.
   Wrong cases are still found by looking.
 - **The Monte Carlo player who stays.** (T21, open) Not started.
-- **The packing of 17 squares.** (T31, open) Not started.
+- **The packing of 17 squares.** (T31, partly) The suitcases are drawn and stand in
+  the Gate Authority's baggage hall. Open: [the spectral wing](game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing-open-jon-2026-12-30).
 - **Math downtown, left of the Towers of Hanoi.** (T738, open) Jon wrote
   "eventually".
 

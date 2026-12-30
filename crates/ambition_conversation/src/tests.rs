@@ -769,6 +769,32 @@ fn three_talking(nodes: &[&str]) -> (App, Entity, Entity, Entity) {
     (app, initiator, npc, third)
 }
 
+#[test]
+fn the_speaker_joins_the_right_talk_and_can_change() {
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
+    use super::membership::{SelectVoice, select_voice};
+    let (mut app, initiator, talker) = talking_app();
+    app.add_message::<SelectVoice>();
+    app.add_systems(Update, select_voice.before(break_dialogue_on_hit_or_separation));
+    let near = body(&mut app, ae::Vec2::new(322.0, 100.0));
+    let far = body(&mut app, ae::Vec2::new(360.0, 100.0));
+    for (actor, id) in [(near, "near"), (far, "far")] {
+        app.world_mut().entity_mut(actor).insert((
+            SimId::placement(id), ambition_characters::actor::CharacterForm::new("guest"),
+        ));
+    }
+    let instance = app.world().resource::<ActiveConversation>().of_body(initiator).unwrap().instance.clone();
+    let speak = |app: &mut App, character: &str| {
+        app.world_mut().write_message(SelectVoice { instance: instance.clone(), character: character.into() });
+        app.update();
+        app.world().resource::<ActiveConversation>().of_instance(&instance).unwrap().voice.clone()
+    };
+    assert_eq!(speak(&mut app, "guest"), Some(SimId::placement("near")));
+    assert_eq!(members(&app), vec![initiator, talker, near]);
+    assert_eq!(speak(&mut app, "absent"), None);
+    assert_eq!(members(&app), vec![initiator, talker]);
+}
+
 fn members(app: &App) -> Vec<Entity> {
     app.world().resource::<ActiveConversation>().participants().collect()
 }

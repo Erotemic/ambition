@@ -1,6 +1,7 @@
 (
     characters: {
         "arena_onion": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Red Onion",
             nameplate: false,
             manifest: "sprites/full/arena_onion_spritesheet.ron",

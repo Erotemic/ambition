@@ -75,6 +75,7 @@ impl PropSpec {
     pub fn appearance(&self, index: u32) -> ambition_entity_catalog::prop_appearance::PropAppearance {
         ambition_entity_catalog::prop_appearance::PropAppearance {
             look: self.kind.clone(),
+            turn: self.rotation_radians,
             size: self.size.to_array(),
             center_offset: [0.0; 2],
             flip_x: self.flip_x,
@@ -402,6 +403,13 @@ pub struct PortalSpec {
 /// [`HealShrine`](crate::rest_points::HealShrine).
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ShrineSpec {
+    /// A dialogue to offer after the checkpoint commits.
+    #[serde(default)]
+    pub after_rest: Option<String>,
+    #[serde(default)]
+    pub prompt: String,
+    #[serde(default)]
+    pub alternate: Option<crate::rest_points::AlternatePrompt>,
     /// LDtk iid — stable across rebuilds for save/debug joins.
     pub id: String,
     /// LDtk display name (editor-facing / entity naming only).

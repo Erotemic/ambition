@@ -55,7 +55,7 @@ pub use intrinsics::{CharacterHands, CharacterLimb, CharacterLocomotion, Charact
 pub mod goods;
 pub use goods::CarriedGoods;
 pub mod worn;
-pub use worn::{RecharacterizeBody, StrikesAs, CharacterForm, WornSkin};
+pub use worn::{PartDye, RecharacterizeBody, StrikesAs, CharacterForm, WornSkin};
 
 use ambition_entity_catalog::placements::DamageTeam;
 

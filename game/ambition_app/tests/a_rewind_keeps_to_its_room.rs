@@ -181,6 +181,7 @@ fn a_rewind_leaves_the_loot_and_the_spent_blocks_of_the_other_room() {
 fn a_rewind_leaves_the_other_rooms_scene_at_its_line() {
     let mut rooms = Rooms::new();
     let line = CutsceneBeat::Dialogue {
+        to: None,
         speaker: "npc_alice".into(),
         text: "Wait here.".into(),
         speaker_character_id: String::new(),

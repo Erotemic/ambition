@@ -1,9 +1,9 @@
 # Things are not characters
 
-**Status:** plan, 2026-12-29. Nothing is built.
+**Status**  The inspector and talking props are in use. The kitchen migration and visual distinction are open.
 **Jon asked:** a leek, a bell pepper, udon and a message board are in the character list of the asset inspector. They "should definitely not run all the systems that characters
 run". Sort props as interactable or static, in the inspector first. "It's going to be important for style too."
-**Method:** read from source at `a0c10553c5`. Nothing was built or run. A percentage is the confidence in a statement.
+The initial survey used `a0c10553c5`.
 
 ## Why they are characters now
 
@@ -48,23 +48,10 @@ Each step is one commit. Step 1 needs no Rust and answers the confusion in the i
 
 ### 1. The inspector sorts them
 
-`tools/ambition_editor/asset_index/categories.py`:
-
-- Replace `("props", "Props")` by `("interactables", "Interactable props")` and `("scenery", "Scenery")`, and add `("vehicles", "Vehicles")` after Characters.
-- **Derive the kind; do not ask an author for it.** A prop is interactable if at least one of these is true:
-  1. a placement other than `Prop` or a scenery card names it: the `look` or `sprite` of a `Breakable`, `Chest`, `Hazard`, `Pickup` or `LockWall`, or an `Interactable` with `prop`;
-  2. its row in `prop_sheets/*.ron` has `integrated_control`, or its sheet marks a seat or a bed;
-  3. a script or a rule file gives it as the `look` of a created breakable.
-  Everything else is scenery. The index has the placements and the uses already (`usage.py`, `breakable_sounds.py`).
-- Until step 4 moves the rows, a character row with `cast: (roles: {"kind": ["thing"]})` is listed under Interactable props, and with `["vehicle"]` under Vehicles. `cast.roles` exists and takes any
-  group, so this needs no schema change. Add it to the rows of the table above.
-- **Show a prop that is both.** The same sheet can be a breakable in one room and scenery in another (`noodle_terrain_sugar_crystal_cluster` is a pogo orb in the salt mine). List it under
-  Interactable props with the line "Also scenery in: <rooms>". Step 5 needs that list.
-- The Characters page, its coverage report ("missing death") and `hall_category` in `cast.py` skip rows with `kind: thing`, so nobody is asked to draw a death for a pan. Take their stands out of
-  `hall_of_characters_area.ron` with its generator.
-- Update `docs/tools/asset-inspector.md`, and the uses of the key `props` in the page's code, `reviews.py` and `triage.py`. A saved review keys on the asset, so check that no review is lost.
-
-Tests, beside the others in `tests/test_asset_index.py`: a sheet that a breakable names is interactable; the same sheet with only a card is scenery; a sheet with both has the "also" line; `arena_leek` is not in Characters.
+The character list included objects and vehicles. `340131f4d1` separates
+26 objects and five vehicles from the cast. Only characters get a stand in
+the Hall. The inspector tests check the groups and the review IDs. The Hall
+tests check the generated rooms.
 
 ### 2. A breakable can be loose
 
@@ -114,9 +101,16 @@ An interactable thing must be seen as one before the player touches it. The defa
 - **In the art:** each prop target in the sprite renderer states `role: interactable` or `role: scenery`, and the shared draw functions take the line and the range from it. The inspector shows a prop whose stated role and
   derived kind differ. Draw new props by the rule; draw the old ones again only when somebody works on them.
 - **A prop that is both** gets the interactable art. Its scenery cards need another sheet, or a player will strike a crystal that does not answer.
-- **In the engine, at once and with no new art:** `PropSheets` gets a tint for a card or prop of the kind scenery, from the game's look settings: `scenery_tint: (0.90, 0.90, 0.93)` (**tune**; white turns it off). A sprite's
-  colour does this with no shader. Do not tint terrain, lamps or doors.
-- First make stills of three rooms, before and after: a Hobford street, the salt mine and Surprise Supplies. Jon chooses. Do not redraw a sheet before that.
+The game uses `scenery_tint: (0.90, 0.90, 0.93)` in `data/game_look.ron`
+(`09eba5c8b4`). White turns it off. Keep the tint off terrain, lamps and doors.
+Jon accepted this setting for now after the Medium 2.5D comparison of Hobford,
+the salt mine and Surprise Supplies (2026-12-30).
+
+**Open.** Players must be able to tell which objects respond before they try
+an action. The tint alone does not show this. Compare a cue that works without
+colour, such as a distinct silhouette or a small movement at the point of use.
+Check a room where similar objects have different uses. Jon has not selected
+the next treatment.
 
 ## Traps
 

@@ -49,7 +49,8 @@ fn state_breakable_views(
                 submerged: false,
                 wire_anchor: None,
                 grab_reach: None,
-                capture_roll: 0.0,
+                capture_roll: -breakable.spin.map_or_else(
+                    || breakable.appearance().map_or(0.0, |art| art.turn), |spin| spin.angle),
                 line_anchor: None,
                 limb_host: None,
                 depth_plane: Default::default(),

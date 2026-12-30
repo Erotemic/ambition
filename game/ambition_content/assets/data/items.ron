@@ -859,12 +859,25 @@
         // Garrett gives it when Scout first wakes, on or in the box
         // (`creator_intro__first_questions`).
         id: "scoutbow",
+        dye: Some("rose"),
+        dyed_parts: ["costume_bow"],
         display_name: "Bow",
         description: "A big bow. Garrett had it ready before he had finished the legs.",
         category: Costume,
         held_item_id: None,
         looks: {"player_robot_v3": "player_robot_v3_bow"},
         icon: Some("sprites/full/props/inventory_costume_bow.png"),
+    ),
+    (
+        id: "scoutbowtie",
+        dye: Some("rose"),
+        dyed_parts: ["costume_bow_tie"],
+        display_name: "Bow Tie",
+        description: "The same bow, worn lower down. Garrett says it is the engineer's way.",
+        category: Costume,
+        held_item_id: None,
+        looks: {"player_robot_v3": "player_robot_v3_bow_tie"},
+        icon: Some("sprites/full/props/inventory_costume_bow_tie.png"),
     ),
     (
         id: "piratecostume",

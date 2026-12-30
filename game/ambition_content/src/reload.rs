@@ -854,6 +854,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: crate::npc_lives::publish,
     },
     PackDerivedFamily {
+        domain: ambition_content_schemas::break_remains::SCHEMA,
+        publish: crate::break_remains::publish,
+    },
+    PackDerivedFamily {
         domain: ambition_content_schemas::area_cards::AREA_CARDS_SCHEMA,
         publish: crate::area_cards::publish,
     },
@@ -1724,6 +1728,11 @@ pub(crate) fn publish_item_catalog(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
+    if let Some(dyes) = ambition_items::content_schema::lowered_dyes(pack) {
+        world.insert_resource(dyes.clone());
+    } else {
+        world.remove_resource::<ambition_items::Dyes>();
+    }
     match ambition_items::content_schema::lowered_item_catalog(pack) {
         // A revision keeps the index of each id that survives, so the live
         // bag and every hand keep their meaning.

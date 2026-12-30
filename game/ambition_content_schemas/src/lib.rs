@@ -8,6 +8,7 @@
 //! both.
 
 pub mod area_cards;
+pub mod break_remains;
 pub mod autoplay;
 pub mod cell_fields;
 pub mod flag_chains;
@@ -32,6 +33,7 @@ pub const AMBITION_CAPABILITY: &str = "ambition";
 pub fn ambition_schemas() -> Vec<SchemaRegistration> {
     vec![
         area_cards::area_cards_schema(),
+        break_remains::schema(),
         autoplay::autoplay_schema(),
         cell_fields::cell_fields_schema(),
         rules::ambition_rules_schema(),

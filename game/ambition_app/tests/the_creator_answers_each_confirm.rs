@@ -39,17 +39,12 @@ const OFFER: [&str; 3] = ["Okay.", "Alice?", "Ignore Garrett."];
 /// practice open. The tests that start after it need not know how many lines
 /// it has.
 fn finish_the_opening(app: &mut App) {
-    finish_the_opening_with(app, "I'm a robot.", "No.");
-}
-
-fn finish_the_opening_with(app: &mut App, who: &str, bow: &str) {
     finish_the_scene(app);
-    answer_the_first_questions(app, who, bow);
+    answer_the_first_questions(app, "I'm a robot.", "No.", "No.");
 }
 
-/// Answer the two questions of the conversation that the opening scene ends
-/// in, up to the open offer of practice. Returns each text the box showed.
-fn answer_the_first_questions(app: &mut App, who: &str, bow: &str) -> Vec<String> {
+/// Answer Garrett until he offers practice. Return the text of each line.
+fn answer_the_first_questions(app: &mut App, who: &str, bow: &str, tie: &str) -> Vec<String> {
     let mut asked: Vec<Vec<String>> = Vec::new();
     let mut bodies = Vec::new();
     for _ in 0..2400 {
@@ -59,11 +54,15 @@ fn answer_the_first_questions(app: &mut App, who: &str, bow: &str) -> Vec<String
             bodies.push(view.body.clone());
         }
         if view.active && labels == OFFER {
-            assert_eq!(asked, [vec!["Boy.", "Girl.", "I'm a robot."], vec!["Yes.", "No."]], "the two questions, in order");
+            let mut expected = vec![vec!["I'm a robot.", "Boy.", "Girl."], vec!["Yes.", "No."]];
+            if bow == "No." {
+                expected.push(vec!["Yes.", "No."]);
+            }
+            assert_eq!(asked, expected);
             return bodies;
         }
         if view.active && !labels.is_empty() {
-            let answer = if asked.is_empty() { who } else { bow };
+            let answer = [who, bow, tie][asked.len()];
             asked.push(labels);
             choose(app, answer);
         } else if view.active && view.confirm_action == ambition_platformer2d::dialog::DialogConfirmAction::Advance {
@@ -145,29 +144,29 @@ fn scout(app: &mut App) -> (Option<String>, bool) {
     (app.world().get::<WornSkin>(body).map(|skin| skin.id().to_owned()), kin.facing * (at.x - kin.pos.x) > 0.0)
 }
 
-/// ⭐ Garrett's first questions follow "you're finally awake": who Scout is,
-/// then the bow. Scout faces him for them, the answer is kept, and the bow is
-/// Scout's either way: worn for a yes, in the bag for a no.
+/// Scout keeps both costumes and wears only the one they choose.
 #[test]
 fn garrett_asks_who_scout_is_and_offers_the_bow() {
     use crate::alices_reading_reaches_bob::flag;
     const FLAGS: [&str; 3] = ["scout_is_boy", "scout_is_girl", "scout_is_robot"];
-    for (who, kept, bow, look) in [
-        ("Girl.", "scout_is_girl", "Yes.", Some("player_robot_v3_bow")),
-        ("Boy.", "scout_is_boy", "No.", None),
-        ("I'm a robot.", "scout_is_robot", "Yes.", Some("player_robot_v3_bow")),
+    for (who, kept, bow, tie, look) in [
+        ("Girl.", "scout_is_girl", "Yes.", "", Some("player_robot_v3_bow")),
+        ("Boy.", "scout_is_boy", "No.", "No.", None),
+        ("I'm a robot.", "scout_is_robot", "No.", "Yes.", Some("player_robot_v3_bow_tie")),
     ] {
         let mut app = opening(60.0);
         finish_the_scene(&mut app);
         assert!(scout(&mut app).1, "Scout looks at Garrett for the questions");
-        answer_the_first_questions(&mut app, who, bow);
+        answer_the_first_questions(&mut app, who, bow, tie);
         for name in FLAGS {
             assert_eq!(flag(&app, name), name == kept, "{who}: {name}");
         }
         assert!(flag(&app, "intro_first_questions_done"));
         assert_eq!(scout(&mut app).0.as_deref(), look, "{bow}");
         let bag = app.world().resource::<ambition_platformer2d::items::OwnedItems>();
-        assert!(bag.has(ambition_platformer2d::items::test_item("scoutbow")), "the bow is Scout's either way");
+        for id in ["scoutbow", "scoutbowtie"] {
+            assert_eq!(bag.count(ambition_platformer2d::items::test_item(id)), 1, "{id}");
+        }
     }
 }
 
@@ -228,7 +227,7 @@ fn the_creators_cutscene_uses_one_press_per_shown_line() {
 fn the_creators_conversation_reveals_and_advances_the_shown_text() {
     let mut app = opening(60.0);
     finish_the_scene(&mut app);
-    let bodies = answer_the_first_questions(&mut app, "I'm a robot.", "No.");
+    let bodies = answer_the_first_questions(&mut app, "I'm a robot.", "No.", "No.");
     let invitation = "Shall we get a little practice in before Alice arrives?";
     assert!(
         bodies.iter().any(|body| !body.is_empty()
@@ -361,4 +360,41 @@ fn alice_comes_in_during_the_first_conversation() {
         assert_eq!(flag(&app, "intro_alice_waited"), waits);
         assert_eq!(flag(&app, "intro_greeting_started"), !waits);
     }
+}
+
+#[test]
+fn the_press_dyes_the_worn_tie_and_the_colour_crosses_the_door() {
+    use ambition_platformer2d::{
+        characters::{actor::PartDye, control::PlayerSlot},
+        engine_core::CenteredAabb,
+        interaction_runtime::PropTalk,
+    };
+    use crate::alices_reading_reaches_bob::{answer as choose, tap};
+    use crate::common::walk::{walk_to, Keys};
+    use crate::neighbor_prefetch_prepares_rooms::{alice, cross};
+
+    let mut app = opening(60.0);
+    finish_the_scene(&mut app);
+    answer_the_first_questions(&mut app, "I'm a robot.", "No.", "Yes.");
+    answer(&mut app, &["Ignore Garrett.", "Ignore Garrett again."]);
+    let body = alice(&mut app);
+    let rose = app.world().get::<PartDye>(body).unwrap().color;
+    let world = app.world_mut();
+    let press = world.query::<(&PropTalk, &CenteredAabb)>().iter(world)
+        .find(|(talk, _)| talk.node == "workshop_dye").unwrap().1.center;
+    walk_to(&mut Keys::new(&mut app), press).expect("reach the press");
+    tap(&mut app, KeyCode::KeyF);
+    for _ in 0..60 {
+        app.update();
+        if app.world().resource::<DialogView>().active { break; }
+    }
+    choose(&mut app, "workshop_dye", &["Bow Tie", "Blue"], &[]);
+    wait(&mut app, 50);
+    let dye = app.world().get::<PartDye>(body).unwrap().clone();
+    assert_ne!(dye.color, rose);
+    assert!(dye.color[2] > dye.color[0]);
+    cross(&mut app, body, PlayerSlot(0), "intro_woods");
+    wait(&mut app, 20);
+    let arrived = alice(&mut app);
+    assert_eq!(app.world().get::<PartDye>(arrived), Some(&dye));
 }

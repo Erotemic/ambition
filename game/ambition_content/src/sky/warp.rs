@@ -31,6 +31,7 @@ use crate::imagination_ship::SHIP;
 
 /// The effect source of warp: its term is how many times faster the ship flies.
 pub const WARP: EffectSource = EffectSource::named("ambition.warp");
+const THICK_AIR: EffectSource = EffectSource::named("ambition.thick_air");
 /// A unit of longitude covers more distance at altitude.
 const ROUND_THE_PLANET: EffectSource = EffectSource::named("ambition.round_the_planet");
 /// The effect source of the free fall between the planets.
@@ -97,6 +98,28 @@ fn limit(id: &str, at: ae::Vec2, vel: ae::Vec2) -> f32 {
 fn in_the_picture(id: &str, at: ae::Vec2, vel: ae::Vec2) -> ae::Vec2 {
     let round = Planet::with_sky(id).map_or(1.0, |planet| round_factor(planet, GROUND_Y - at.y));
     ae::Vec2::new(vel.x * round, vel.y)
+}
+
+/// The fraction of the atmosphere below the ship.
+fn altitude(id: &str, at: ae::Vec2) -> f32 {
+    if space_at(id).is_some() {
+        1.0
+    } else if Planet::with_sky(id).is_some() {
+        ((GROUND_Y - at.y - super::BOTTOM) / (super::TOP - super::BOTTOM)).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+fn air(height: f32, times: f32) -> f32 {
+    let density = 1.0 - super::smoothstep([0.0, 1.0], height);
+    let bypass = ((times - 1.0) / (FASTEST_IN_A_ROOM - 1.0)).clamp(0.0, 1.0);
+    1.0 - 0.45 * density * (1.0 - bypass)
+}
+
+pub(crate) fn buffeting(id: &str, at: ae::Vec2, velocity: ae::Vec2) -> f32 {
+    let speed = in_the_picture(id, at, velocity).length();
+    (1.0 - super::smoothstep([0.0, 0.4], altitude(id, at))) * super::smoothstep([UNDER_WAY, 500.0], speed)
 }
 
 /// How many times faster the ship flies now, from how much faster it did.
@@ -224,13 +247,14 @@ fn keep_the_down(
 fn fly_between_planets(
     time: Res<ambition_time::WorldTime>,
     rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition)>,
-    mut bodies: Query<(&InRoomInstance, &BodyKinematics, &mut BodyEffects, Option<&MountSlot>)>,
+    mut bodies: Query<(&InRoomInstance, &BodyKinematics, &mut BodyEffects, Option<&MountSlot>, Option<&CharacterForm>)>,
+    mut shakes: MessageWriter<ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest>,
 ) {
     let dt = time.sim_dt();
     if dt <= 0.0 {
         return;
     }
-    for (stamp, body, mut effects, slot) in &mut bodies {
+    for (stamp, body, mut effects, slot, form) in &mut bodies {
         let warping = effects.holds(WARP);
         let Some((_, room)) = rooms.iter().find(|(room, _)| stamp.0 == **room) else { continue };
         if space_at(room.id()).is_some() && adrift(room.id(), body.pos) {
@@ -242,16 +266,32 @@ fn fly_between_planets(
         } else if effects.holds(ROUND_THE_PLANET) {
             effects.end(ROUND_THE_PLANET);
         }
-        if !warping {
-            continue;
+        let piloted = slot.is_some_and(|slot| slot.rider.is_some());
+        let times = if warping && piloted {
+            let times = warp(room.id(), body.pos, body.vel, warp_of(&effects), dt);
+            effects.grant(WARP, &[(NumericAttribute::Flight, NumericOp::Mul(times))], HOLD);
+            times
+        } else {
+            if warping {
+                effects.end(WARP);
+            }
+            1.0
+        };
+        let ship = form.is_some_and(|form| form.id() == SHIP);
+        let factor = if ship { air(altitude(room.id(), body.pos), times) } else { 1.0 };
+        if factor < 1.0 {
+            effects.grant(THICK_AIR, &[(NumericAttribute::Flight, NumericOp::Mul(factor))], HOLD);
+        } else if effects.holds(THICK_AIR) {
+            effects.end(THICK_AIR);
         }
-        // Nobody flies it: it stops.
-        if slot.is_none_or(|slot| slot.rider.is_none()) {
-            effects.end(WARP);
-            continue;
+        if ship && piloted {
+            let amplitude_px = 0.85 * buffeting(room.id(), body.pos, body.vel);
+            if amplitude_px > 0.0 {
+                shakes.write(ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest {
+                    room: Some(stamp.0), amplitude_px,
+                });
+            }
         }
-        let times = warp(room.id(), body.pos, body.vel, warp_of(&effects), dt);
-        effects.grant(WARP, &[(NumericAttribute::Flight, NumericOp::Mul(times))], HOLD);
     }
 }
 
@@ -274,6 +314,25 @@ mod tests {
     use super::*;
 
     const DT: f32 = 1.0 / 60.0;
+
+    #[test]
+    fn the_air_thins_across_the_sky_and_warp_cuts_through_it() {
+        let sky = PLANETS[0].sky;
+        let at = |h| ae::Vec2::new(0.0, GROUND_Y - h);
+        let bottom = at(super::super::BOTTOM);
+        let top = at(super::super::TOP);
+        let speed = |id, p| 820.0 * air(altitude(id, p), 1.0);
+        assert_eq!(speed("town", bottom), speed(sky, bottom));
+        assert_eq!(speed(sky, top), speed(SPACE, top));
+        assert!((speed(sky, bottom) - 450.0).abs() < 2.0);
+        assert!((speed(sky, bottom.lerp(top, 0.5)) - 635.5).abs() < 1.0);
+        assert_eq!(speed(sky, top), 820.0);
+        for t in 0..=10 {
+            let h = t as f32 / 10.0;
+            assert_eq!(air(h, FASTEST_IN_A_ROOM), 1.0);
+            assert_eq!(air(h, FASTEST_IN_A_SKY), 1.0);
+        }
+    }
 
     /// From the edge of one planet's pull to the edge of the other's: warp is
     /// much shorter than flight, and the ship has slowed when it gets there.

@@ -196,6 +196,23 @@ pub(crate) fn press_until(app: &mut App, id: &str, done: impl Fn(&mut App) -> bo
     panic!("pressing `{id}` did not do what it should");
 }
 
+pub(crate) fn charge(app: &mut App, choices: &[&str]) -> Vec<String> {
+    use crate::alices_reading_reaches_bob::{answer, dialog_active};
+    use ambition_platformer2d::{interaction_runtime::PropTalk, world::rest_points::HealShrine};
+    let world = app.world_mut();
+    let at = world.query::<(&PropTalk, &HealShrine)>().iter(world)
+        .find(|(talk, _)| talk.node == "intro_charger").expect("the workshop dock").1.pos;
+    walk_to(&mut Keys::new(app), at).expect("reach the dock");
+    tap(app, KeyCode::KeyF);
+    for _ in 0..60 {
+        app.update();
+        if dialog_active(app) {
+            return answer(app, "intro_charger", choices, &[]);
+        }
+    }
+    panic!("the charger did not answer");
+}
+
 fn choose_terminal_row(app: &mut App, ring: &str, matches: impl Fn(&ListRow) -> bool) {
     use ambition_content::gate_network::{GateDirectoryResource, GateWordsResource};
     use ambition_platformer2d::world::rooms::{GateNetworkCatalog, GateRingPositions};
@@ -380,7 +397,8 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
     assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
     assert_eq!(flag(app, "alice_errand_accepted"), do_errand);
     assert_eq!(flag(app, "bob_map_delivered"), do_errand);
-    pull(app, "workshop_overnight_rest", "intro_rest_requested");
+    charge(app, &["Turn in for the night."]);
+    assert!(flag(app, "intro_rest_requested"));
     phases.done(app, "the first day");
 
     through_the_raid(&mut Keys::new(app)).unwrap_or_else(|why| panic!("the raid: {why}"));

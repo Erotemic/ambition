@@ -1,6 +1,6 @@
 # Blinks that go where you aim
 
-**Status:** OPEN. (Jon, 2026-12-29.) Read from source; nothing was run.
+**Status:** all steps are built and tested (2026-12-30). Jon has not felt them yet. The Director is crossed out with a red pencil and drawn again (`director_pencil_fx`). The mark is the ring of Scout's blink and a pale picture of the fighter.
 
 > At least for the two blinks, the Director's and Scout's, the controls are really wonky. We need to make those blinks much better in terms of the feel and controllability of where they go and sort of how far they go, and if they will snap to the ledge if you're a little bit off.
 

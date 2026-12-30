@@ -170,6 +170,12 @@ pub struct ItemMeta {
     /// it (a skin). A character with no entry does not show the costume.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub looks: std::collections::BTreeMap<String, String>,
+    /// The first colour of this costume.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dye: Option<String>,
+    /// The exact rig tracks that take the dye.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dyed_parts: Vec<String>,
 }
 
 /// The [`ItemMeta::stack`] of a row that does not author one.
@@ -900,5 +906,21 @@ pub struct ItemsDomain;
 impl ambition_platformer2d_core::snapshot::DomainDeclaration for ItemsDomain {
     fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
         register_rollback_state(registrar);
+    }
+}
+
+#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+pub struct Dye {
+    pub id: String,
+    pub name: String,
+    pub color: [u8; 3],
+}
+
+#[derive(bevy::prelude::Resource, Clone, Debug)]
+pub struct Dyes(pub Vec<Dye>);
+
+impl Dyes {
+    pub fn get(&self, id: &str) -> Option<&Dye> {
+        self.0.iter().find(|dye| dye.id == id)
     }
 }

@@ -16,13 +16,14 @@ fn declare() {
                 #{ tag: 4, name: "visit", kind: "u32" },
                 #{ tag: 5, name: "defending", kind: "bool" },
                 #{ tag: 6, name: "advance_left", kind: "f32" },
+                #{ tag: 7, name: "dock", kind: "u32" },
             ] },
         ],
         entries: [
             #{ key: "lesson", phase: "actor_think",
                trigger: #{ port: "story_tick", selector: "intro_wake_room" },
                writes: ["intro_training.lesson"],
-               requests: ["story_command", "play_cutscene"], limit: 4 },
+               requests: ["story_command", "play_cutscene"], limit: 5 },
         ],
     }
 }
@@ -59,10 +60,8 @@ fn visit(room, phase) {
         return 2;
     }
     if phase == 2 && sit {
-        this.command("actor.face npc_creator npc_alice");
-        this.command("actor.face npc_alice npc_creator");
-        this.command("actor.pose npc_creator sit loop");
-        this.command("actor.pose npc_alice sit loop");
+        this.command("actor.sit npc_creator garrett_seat");
+        this.command("actor.sit npc_alice alice_seat");
         return 3;
     }
     return phase;
@@ -71,9 +70,13 @@ fn visit(room, phase) {
 fn lesson() {
     let room = this.trigger;
     let state = this.state.lesson;
-    if !room.busy && "intro_charger_used" in room.flags {
-        this.scene("intro_charger");
-        return;
+    let dock = if "intro_creator_dead" in room.flags { 2 }
+        else if "alice_met_scout" in room.flags && !("intro_rest_requested" in room.flags) { 1 }
+        else { 0 };
+    if state.dock != dock {
+        let row = ["idle", "night", "ready"][dock];
+        this.command(`set_piece.play charger_dock ${row} 0`);
+        state.dock = dock;
     }
     // The raid started (`intro_raiders_coming`, set inside the arrival
     // scene) is not the arrival done (`intro_raid_arrival_seen`): a save
@@ -125,18 +128,19 @@ fn lesson() {
         this.state.lesson = state;
         return;
     }
-    if room.busy { return; }
+    // Scout can hit the bag while Garrett gives the instruction.
+    if room.busy && state.phase != 2 { return; }
     let learners = room.bodies.filter(|body| body.driven && body.alive);
     let teachers = room.bodies.filter(|body| body.form == "npc_creator" && body.alive);
     let bags = room.bodies.filter(|body| body.form == "practice_sandbag");
-    if learners.is_empty() || teachers.is_empty() || bags.is_empty() { return; }
+    if learners.is_empty() || teachers.is_empty() { return; }
     let teacher = teachers[0];
-    let bag = bags[0];
+    let burst = bags.is_empty() || !bags[0].alive;
+    let struck = !burst && bags[0].struck_recently;
     let learner = learners[0];
     let stations = room.marks.filter(|mark| mark.name == "intro_practice_station");
     if stations.is_empty() { throw "the workshop has no intro_practice_station mark"; }
     let can_speak = teacher.on_ground
-        && abs(teacher.position[0] - learner.position[0]) <= global::SPEAKING_DISTANCE
         && abs(teacher.position[0] - stations[0].position[0]) <= global::TEACHING_STATION_RADIUS;
     state.visit = 0;
     if state.phase == 0 {
@@ -155,16 +159,16 @@ fn lesson() {
             this.command("world.set_flag intro_training_movement_done true");
         }
     }
-    if state.phase == 5 && can_speak {
-        state.was_struck = bag.struck_recently;
+    if state.phase == 5 && can_speak && !burst {
+        state.was_struck = struck;
         state.phase = 2;
         this.scene("intro_training_combat");
     } else if state.phase == 2 {
-        if bag.struck_recently && !state.was_struck {
+        if burst || (struck && !state.was_struck) {
             state.phase = 3;
             state.settled = 0.0;
         }
-        state.was_struck = bag.struck_recently;
+        state.was_struck = struck;
     } else if state.phase == 3 {
         state.settled += this.dt;
         if state.settled >= global::HIT_SETTLE_SECONDS && learner.on_ground && can_speak {

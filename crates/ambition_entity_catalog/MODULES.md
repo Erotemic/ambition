@@ -22,6 +22,7 @@
 | [`smash_bolt`](src/smash_bolt.rs) | Authored payload for the steerable bolt technique. |
 | [`smash_bomb`](src/smash_bomb.rs) | Authored payload for dropping a bomb. |
 | [`smash_capture`](src/smash_capture.rs) | Platform-fighter capture vocabulary: grab, pummel, and throw. |
+| [`smash_conceal`](src/smash_conceal.rs) | Authored payload for hiding a body for a moment. |
 | [`smash_counter`](src/smash_counter.rs) | Authored payload for a counter stance. |
 | [`smash_flyline`](src/smash_flyline.rs) | Authored payload for a flyline recovery. |
 | [`smash_form`](src/smash_form.rs) | Authored payload for a special that changes its fighter's form: a fighter with two looks, each with its own kit and body (Oiler and his max-power form), swaps between them with a move, as a platform fighter's transforming character does. |
@@ -39,6 +40,7 @@
 | [`smash_seeker`](src/smash_seeker.rs) | Authored payload for the seeker: a shot that locks one foe and follows it. |
 | [`smash_sleep`](src/smash_sleep.rs) | Authored payload for a temporary action lock presented as sleep. |
 | [`smash_spring`](src/smash_spring.rs) | Authored payload for placing a temporary spring on the stage. |
+| [`smash_stand_in`](src/smash_stand_in.rs) | Authored payloads for bodies that stand in for a fighter. |
 | [`smash_teleport`](src/smash_teleport.rs) | Authored payload for teleport movement. |
 | [`smash_tether`](src/smash_tether.rs) | Authored payload for reeling a fighter toward a ledge. |
 | [`smash_time_dilation`](src/smash_time_dilation.rs) | Authored payload for temporarily slowing a body. |
@@ -47,7 +49,7 @@
 | [`verbs`](src/verbs.rs) | The verb ids of a moveset, and how an aim direction picks one of them. |
 | [`wind_and_hold`](src/wind_and_hold.rs) | The volumes that move a victim and do not launch it: a gust and a hold. |
 
-_40 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_42 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

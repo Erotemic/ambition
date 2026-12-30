@@ -1349,7 +1349,10 @@ fn a_speaker_is_drawn_for_its_posture() {
         record.rows = rows.iter().map(|row| crate::SheetRow { animation: (*row).into(), ..like.clone() }).collect();
         animator.spec = spec_from_record(&record, &SheetTuning::default());
         let slot = asked.map(|row| rows.iter().position(|name| *name == row).unwrap());
-        animator.social_draw(anim, slot, act)
+        if asked == Some("slash") {
+            assert_eq!(animator.social_draw(anim, slot, act, true), Some(FaceOf(1)));
+        }
+        animator.social_draw(anim, slot, act, false)
     };
     const IDLE: CharacterAnim = CharacterAnim::Idle;
     assert_eq!(speaks(&["idle", "talk"], None, IDLE, "talk"), Some(Row(1)));

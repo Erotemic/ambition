@@ -1,6 +1,6 @@
 # The workshop charger: charge, save, and end the first day
 
-**Status:** Plan. It comes from reading the source on 2026-12-29. Nothing was built or run.
+**Status**  The charger saves before it asks. The player can stay or end the day. The raid test uses the choice to turn in (`c714652948`, `0406264881`). Check the four lamp states and the later rest choices.
 **Queue:** [story spine](../queues/story-spine.md), item 18.
 
 Jon, 2026-12-29:

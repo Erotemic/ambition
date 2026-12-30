@@ -150,6 +150,9 @@ pub struct PerceptionPeer {
     /// The source body's `Entity` — so the viewer can excludes itself AND resolve a
     /// per-entity grudge against this exact body (grudge is keyed by `Entity`, not id).
     pub entity: bevy::prelude::Entity,
+    /// It is hard to see: only a viewer within [`CONCEALED_SIGHT`] sees it.
+    /// Another viewer remembers where it saw it last.
+    pub concealed: bool,
     /// The live room this body is in. A viewer perceives only its own room's
     /// bodies (OW1 cut 4).
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
@@ -375,7 +378,8 @@ type PeerRead = (
     (&'static ambition_characters::actor::BodyHealth,
      Option<&'static ambition_combat::CombatCapabilities>,
      Option<&'static ambition_combat::components::SceneDamageFloor>,
-     Option<&'static ambition_combat::components::DamageableVolumes>),
+     Option<&'static ambition_combat::components::DamageableVolumes>,
+     Option<&'static ambition_combat::extension::status::BodyStatuses>),
     &'static ActorFaction,
     Option<&'static ae::BodyGroundState>,
     Option<&'static ae::BodyShieldState>,
@@ -433,7 +437,7 @@ fn collect_peer_rows(
         id,
         sim_id,
         kin,
-        (health, caps, scene_floor, damageable),
+        (health, caps, scene_floor, damageable, statuses),
         faction,
         ground,
         shield,
@@ -548,6 +552,7 @@ fn collect_peer_rows(
                 ..Default::default()
             },
             entity,
+            concealed: statuses.is_some_and(|held| held.holds(ambition_combat::extension::status::CONCEALED)),
             team,
             room,
         };
@@ -880,7 +885,11 @@ pub(crate) fn peer_is_visible_to_body(
     Some(peer.entity) != body.viewer
         && !body.unseen.contains(&peer.entity)
         && (perception.knows_bodies_anywhere() || viewport.contains(peer.seen.pos))
+        && !(peer.concealed && peer.seen.pos.distance(body.seen.pos) > CONCEALED_SIGHT)
 }
+
+/// How near a hidden body must be for another body to see it.
+pub(crate) const CONCEALED_SIGHT: f32 = 60.0;
 
 /// The foes near a body that watches (`BrainProfile::watches`) and that it does
 /// not see: behind it while it has noticed nobody, or behind something solid.

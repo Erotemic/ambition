@@ -17,6 +17,7 @@ use bevy::sprite_render::ColorMaterial;
 use super::planar_mesh::PreparedPlanarMesh;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_sprite_sheet::game_assets::{EntitySprite, ParallaxTheme};
+use ambition_platformer2d_world::game_look::{Look, SceneryTint};
 use ambition_sprite_sheet::prop_sheets::{PropSheets, draw_geometry as prop_sprite_geometry};
 
 use super::label_layout::WorldLabelFamily;
@@ -61,6 +62,8 @@ pub fn present_live_room_visuals(
     asset_server: Option<Res<AssetServer>>,
     catalog: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
     prop_sheets: Option<Res<PropSheets>>,
+    scenery: Look<SceneryTint>,
+    sprites: Option<Res<ambition_sprite_sheet::SpriteContent>>,
     active_session: Option<Res<ActiveSessionScope>>,
 ) {
     let Some(session_scope) =
@@ -91,6 +94,8 @@ pub fn present_live_room_visuals(
             &|zone| rooms.rooms().way_of(definition, zone),
             assets.as_deref(),
             prop_sheets.as_deref(),
+            sprites.as_deref(),
+            scenery.of_room(room),
         );
         commands.spawn_session_scoped(
             scope,
@@ -165,6 +170,57 @@ fn give_footprint(commands: &mut Commands, visual: Entity, block: &ae::Block) {
     }
 }
 
+/// A switch can work a prop across the room. An unrelated placement can
+/// stand in front of a wall or a poster without making it usable.
+fn responsive_props(
+    room: &ambition_platformer2d_world::rooms::RoomSpec,
+    sheets: &PropSheets,
+    sprites: Option<&ambition_sprite_sheet::SpriteContent>,
+) -> Vec<bool> {
+    use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
+    use ambition_platformer2d_world::rooms::LoadingZonePresentation;
+
+    let mut active = vec![false; room.props.len()];
+    for record in &room.placements {
+        let PlacementSchema::Interactable(action) = &record.schema else { continue };
+        if let Some(name) = &action.prop {
+            for (i, prop) in room.props.iter().enumerate() {
+                if prop.name == *name { active[i] = true; }
+            }
+        } else if matches!(&action.kind, InteractionKindSpec::Custom(key) if key.starts_with("switch:")) {
+            let at = record.aabb.center();
+            if let Some(i) = room.props.iter().position(|prop|
+                prop.holds(at) && sheets.control_among([prop.kind.as_str()]).is_some())
+            {
+                active[i] = true;
+            }
+        }
+    }
+    // A door, shrine or light can share its picture with a prop. Select
+    // the fixture and leave the background behind it in shade.
+    let doors = room.loading_zones.iter().filter(|zone| zone.activation == LoadingZoneActivation::Door
+        && matches!(zone.presentation, LoadingZonePresentation::SceneArt));
+    let fixtures = doors.map(|zone| zone.aabb.center())
+        .chain(room.shrines.iter().map(|shrine| shrine.pos))
+        .chain(room.lights.iter().map(|source| source.payload.position));
+    for point in fixtures {
+        if let Some((index, _)) = room.props.iter().enumerate()
+            .filter(|(_, prop)| !sheets.is_backdrop(&prop.kind) && prop.holds(point))
+            .min_by(|(_, a), (_, b)| (a.size.x * a.size.y).total_cmp(&(b.size.x * b.size.y)))
+        {
+            active[index] = true;
+        }
+    }
+    if let Some(sprites) = sprites {
+        let mut contacts = std::collections::BTreeMap::new();
+        for (i, prop) in room.props.iter().enumerate() {
+            active[i] |= *contacts.entry(prop.kind.as_str())
+                .or_insert_with(|| sheets.has_body_contact(sprites, &prop.kind));
+        }
+    }
+    active
+}
+
 pub fn spawn_room_visuals(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,
@@ -174,6 +230,8 @@ pub fn spawn_room_visuals(
     way_of: &dyn Fn(&str) -> ZoneWay,
     assets: Option<&GameAssets>,
     prop_sheets: Option<&PropSheets>,
+    sprites: Option<&ambition_sprite_sheet::SpriteContent>,
+    scenery: SceneryTint,
 ) {
     let world = &spec.world;
     commands.spawn_session_scoped(
@@ -508,10 +566,14 @@ pub fn spawn_room_visuals(
             commands.entity(sign).insert(times);
         }
     }
+    let shaded = prop_sheets.filter(|_| scenery != SceneryTint::default())
+        .map(|sheets| (sheets, responsive_props(spec, sheets, sprites)));
     for (index, prop) in spec.props.iter().enumerate() {
-        spawn_room_prop(commands, session_scope, world, prop, index, assets, prop_sheets);
+        let tint = shaded.as_ref().is_some_and(|(sheets, active)|
+            !active[index] && sheets.takes_scenery_tint(&prop.kind)).then_some(scenery);
+        spawn_room_prop(commands, session_scope, world, prop, index, assets, prop_sheets, tint);
     }
-    super::spatial_scenery::spawn_room_scenery(commands, session_scope, spec);
+    super::spatial_scenery::spawn_room_scenery(commands, session_scope, spec, prop_sheets, scenery);
 }
 
 /// Render size and anchor for a prop's sprite, by the kind of thing it is.
@@ -673,6 +735,7 @@ pub fn spawn_room_prop(
     index: usize,
     assets: Option<&GameAssets>,
     prop_sheets: Option<&PropSheets>,
+    tint: Option<SceneryTint>,
 ) {
     let depth = prop_depth(&prop.kind, prop.draw, prop.draw_order.map_or(index, |index| index as usize), prop_sheets);
     let mut spawn = |x: f32, width: f32, tile: Option<PropTile>| {
@@ -683,6 +746,9 @@ pub fn spawn_room_prop(
         };
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
+        if let Some(SceneryTint(r, g, b)) = tint {
+            commands.entity(visual).insert(super::primitives::PropTint(Color::srgb(r, g, b)));
+        }
         if let Some(condition) = &prop.present_when {
             commands.entity(visual).insert((super::primitives::PropPresence { when: condition.clone(), x }, Visibility::Hidden));
         }
@@ -834,7 +900,7 @@ pub(super) fn spawn_feature_prop(
         name: fact.label.clone(),
         kind: appearance.look.clone(),
         pos: fact.pos + BVec2::from_array(appearance.center_offset),
-        rotation_radians: 0.0,
+        rotation_radians: appearance.turn,
         size: BVec2::from_array(appearance.size),
         flip_x: appearance.flip_x,
         flip_y: appearance.flip_y,
@@ -3436,6 +3502,25 @@ mod lock_wall_visual_tests {
 mod prop_geometry_tests {
     use super::*;
     use ambition_sprite_sheet::character::sheets::{try_load_spec_for_target, SheetTuning};
+
+    #[test]
+    fn a_remote_control_keeps_its_own_picture_bright() {
+        use ambition_entity_catalog::placements::{InteractableSpec, InteractionKindSpec, PlacementSchema};
+        use ambition_platformer2d_world::{placements::PlacementRecord, rooms::RoomSpec};
+        let mut room = RoomSpec::new("store", ae::World::new("store", BVec2::splat(500.0), BVec2::ZERO, vec![]));
+        let prop = |name: &str, x| PropSpec {
+            id: name.into(), name: name.into(), kind: "bell".into(),
+            pos: BVec2::new(x, 50.0), size: BVec2::splat(30.0),
+            rotation_radians: 0.0, flip_x: false, flip_y: false, draw: PropDraw::Decoration,
+            draw_order: None, scenery_depth: None, present_when: None,
+        };
+        room.props = vec![prop("on display", 20.0), prop("service", 180.0)];
+        let mut switch = InteractableSpec::new("Ring", InteractionKindSpec::Custom("switch:call".into()));
+        switch.prop = Some("service".into());
+        room.placements.push(PlacementRecord::new("call", PlacementSchema::Interactable(switch),
+            ae::Aabb::new(room.props[0].pos, BVec2::splat(10.0))));
+        assert_eq!(responsive_props(&room, &PropSheets::default(), None), [false, true]);
+    }
 
     /// A prop drawn upside down is the mirror of the prop drawn upright (the
     /// head of a pipe that hangs from a ceiling). The pipe-head sheet is

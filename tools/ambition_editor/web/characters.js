@@ -117,7 +117,7 @@
   }
 
   function roster() {
-    const actors = Object.values(I.identities).sort((a, b) => compare(a, b));
+    const actors = Object.values(I.identities).filter(a => !a.asset_kind || a.asset_kind === "characters").sort((a, b) => compare(a, b));
     const query = document.getElementById('q').value.trim().toLowerCase();
     const roles = new Map(actors.map(actor => [actor.key, rolesFor(actor)]));
     const packOf = actor => actor.owner?.pack || actor.provider;

@@ -37,8 +37,23 @@ pub fn install(app: &mut App) {
 /// Retire what the caller created: an object whose provenance names the
 /// caller as its parent leaves the world now, and its subscribers hear
 /// `object_retired` at the tail of the tick.
-fn retire<L: LowersIn>(world: &mut World) {
+pub(crate) fn own_creation(
+    world: &World, caller: Entity, reference: ambition_extension_sdk::ObjectRef,
+) -> Result<Entity, &'static str> {
     use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, sim_id::SimId};
+    crate::object_behaviors::target(world, caller, reference)
+            .map_err(|_| "unknown_object")
+            .and_then(|object| {
+                let creator = world.get::<SimId>(caller).ok_or("not_your_creation")?;
+                match world.get::<SpawnOrigin>(object) {
+                    Some(SpawnOrigin::Dynamic { parent, .. }) if parent == creator => Ok(object),
+                    _ => Err("not_your_creation"),
+                }
+            })
+}
+
+fn retire<L: LowersIn>(world: &mut World) {
+
     let submitted = world.resource_mut::<ExtensionOutbox>().drain::<RetireCreationPort>(&L::PHASE);
     for submitted in submitted {
         let request = submitted.value;
@@ -47,15 +62,7 @@ fn retire<L: LowersIn>(world: &mut World) {
         if !dispatch.execute { continue; }
         // The caller's session and island first: provenance does not let a
         // creator mutate a child another authority holds.
-        let found = crate::object_behaviors::target(world, submitted.scope, request.object)
-            .map_err(|_| "unknown_object")
-            .and_then(|object| {
-                let creator = world.get::<SimId>(submitted.scope).ok_or("not_your_creation")?;
-                match world.get::<SpawnOrigin>(object) {
-                    Some(SpawnOrigin::Dynamic { parent, .. }) if parent == creator => Ok(object),
-                    _ => Err("not_your_creation"),
-                }
-            });
+        let found = own_creation(world, submitted.scope, request.object);
         match found {
             Ok(object) => {
                 let subjects = ambition_platformer2d_shared_tangle::action_results::object_action_subject(world, object)

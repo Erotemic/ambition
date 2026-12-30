@@ -11706,3 +11706,31 @@ fn what_a_move_already_fired_and_its_stance_are_in_its_checksum() {
     assert_ne!(plain, bytes(|playback| playback.fired[1] = true));
     assert_ne!(plain, bytes(|playback| playback.started_grounded = !playback.started_grounded));
 }
+
+/// A stick that springs back to the middle gives weak and wrong directions on
+/// its way. They do not turn an aim that was already given, and a stick that
+/// is rolled along its rim is followed at once.
+#[test]
+fn a_stick_that_springs_back_does_not_turn_the_aim() {
+    let mut playback = MovePlayback::new(spring_back_spec(), 1.0).with_aimed_stick(Some(ae::Vec2::new(0.0, -1.0)));
+    let diagonal = ae::Vec2::new(0.7, -0.7);
+    playback.latch_aim(Some(diagonal));
+    assert_eq!(playback.aimed_stick, Some(diagonal), "a rolled stick is followed at once");
+    for weak in [ae::Vec2::new(0.5, -0.1), ae::Vec2::new(0.3, 0.2)] {
+        playback.latch_aim(Some(weak));
+        assert_eq!(playback.aimed_stick, Some(diagonal));
+    }
+    for _ in 0..20 {
+        playback.latch_aim(None);
+    }
+    assert_eq!(playback.aimed_stick, Some(diagonal), "a stick at rest takes nothing back");
+    let meant = ae::Vec2::new(-0.5, 0.0);
+    for _ in 0..crate::moveset::AIM_MEMORY_TICKS {
+        playback.latch_aim(Some(meant));
+    }
+    assert_eq!(playback.aimed_stick, Some(meant), "a small tilt that is held is an aim");
+}
+
+fn spring_back_spec() -> MoveSpec {
+    ambition_entity_catalog::authoring::hitless_special("aimed", "special_up", 0.18, 0.48)
+}

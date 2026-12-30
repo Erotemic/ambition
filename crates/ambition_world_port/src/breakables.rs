@@ -54,6 +54,17 @@ ambition_extension_sdk::port_choices! {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Loose {
+    pub mass: f32,
+    pub bounce: f32,
+    pub gravity: f32,
+    pub hung: bool,
+}
+ambition_extension_sdk::port_record! {
+    Loose { mass: f32 = 1.0, bounce: f32 = 0.0, gravity: f32 = 1.0, hung: bool = false }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct BreakableNode {
     pub key: String,
@@ -61,6 +72,8 @@ pub struct BreakableNode {
     pub at: [f32; 2],
     pub size: [f32; 2],
     pub health: i32,
+    pub loose: Option<Loose>,
+    pub unbreakable: bool,
     pub collision: BreakableCollision,
     pub trigger: BreakableTrigger,
     pub respawn_after: Option<f32>,
@@ -86,6 +99,8 @@ ambition_extension_sdk::port_record! {
         /// Full width and height, both positive.
         size: [f32; 2],
         health: i32 = 1,
+        loose: Option<Loose> = None,
+        unbreakable: bool = false,
         collision: BreakableCollision = BreakableCollision::Solid,
         trigger: BreakableTrigger = BreakableTrigger::Hit,
         /// Respawn after consumption while the room remains live. Positive seconds.
@@ -119,7 +134,7 @@ ambition_extension_sdk::port_record! {
 }
 pub struct CreateBreakablesPort;
 impl Port for CreateBreakablesPort {
-    const KEY: PortKey = PortKey::new("ambition.world.create_breakables", 5);
+    const KEY: PortKey = PortKey::new("ambition.world.create_breakables", 6);
     const ROLE: PortRole = PortRole::Request;
     type Value = CreateBreakables;
     fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {

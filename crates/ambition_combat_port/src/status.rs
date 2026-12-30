@@ -12,6 +12,11 @@
 //! player to read ([`StatusClockPort`]), and whether the body is in play
 //! ([`InPlayPort`]).
 
+/// The status of a body that is hard to see. The engine knows this one name:
+/// a body that holds it is drawn as bent light, has no name tag, and is lost
+/// to an autonomous fighter that is not beside it.
+pub const CONCEALED: &str = "ambition.concealed";
+
 use ambition_extension_sdk::wire::{self, WireError, WireReader};
 use ambition_extension_sdk::{Port, PortKey, PortRole};
 

@@ -81,7 +81,7 @@ pub use bindings::{
     unused_imports,
     reason = "DialogueRunnerEntity is exported for ad-hoc tooling and future tests"
 )]
-pub use bridge::{retire_dialogue_runner, DialogueRunnerEntity, YarnBridgePlugin};
+pub use bridge::{SpeakerSelected, retire_dialogue_runner, DialogueRunnerEntity, YarnBridgePlugin};
 
 #[cfg(test)]
 mod tests;

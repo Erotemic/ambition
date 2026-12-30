@@ -7100,7 +7100,7 @@
                                     end_s: 0.42,
                                     tag: Recovery,
                                     volumes: [],
-                                    motion_scale: 0.0,
+                                    motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
@@ -7124,6 +7124,7 @@
                                             "intangible_s": 0.12,
                                             "native_blink": true,
                                             "ledge_assist": 44.0,
+                                            "aim_assist_degrees": 12.0,
                                         }),
                                     )),
                                 ),
@@ -7143,8 +7144,9 @@
                             ),
                             start_impulse: None,
                             charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
+                            // Held, he hangs and steers a mark. A tap goes where the stick points.
+                            move_charge: Some((hold_at_s: 0.13, max_hold_s: 0.6)),
+                            charge_gesture: Special,
                             repeat: None,
                             landing_lag_s: None,
                             autocancel_after_s: None,

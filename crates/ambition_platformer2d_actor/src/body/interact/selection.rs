@@ -23,8 +23,11 @@ use bevy::prelude::*;
 /// selection, and an observer explaining it, ask.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct InteractTargets<'w, 's> {
+    stations: ambition_platformer2d_world::rest_points::Stations<'w, 's>,
     talkable: super::TalkableBodies<'w, 's>,
     admission: ambition_platformer2d_world::rooms::CrossingAdmission<'w>,
+    props: Query<'w, 's, (Entity, &'static CenteredAabb, Has<ambition_combat::components::RequiresFacing>),
+        With<ambition_platformer2d_interaction::PropTalk>>,
     switches: Query<
         'w,
         's,
@@ -108,7 +111,11 @@ impl InteractTargets<'_, '_> {
                 reach.touch_preference(rooms.of(entity), aabb, false)
                     .map(|preference| touched(InteractKind::Open, preference, entity))
             });
-        let first = interact_order(talkers.chain(switches).chain(chests)).into_iter().next()?;
+        let props = self.props.iter().filter_map(|(entity, bounds, facing)| {
+            reach.touch_preference(rooms.of(entity), bounds, facing)
+                .map(|preference| touched(InteractKind::Talk, preference, entity))
+        });
+        let first = interact_order(talkers.chain(props).chain(switches).chain(chests)).into_iter().next()?;
         let person = people.iter().find(|(entity, _)| first.kind == InteractKind::Talk && *entity == first.id.1);
         Some((first.id.1, first.kind, person.map_or(0.0, |(_, center)| reach.floor_distance(*center))))
     }
@@ -224,7 +231,10 @@ pub fn select_interactions(
                 (Some(_), Some(_)) => false,
                 _ => true,
             }).map(|choice| choice.selected);
-            seat.or(target).or_else(ride).or_else(use_door)
+            seat.or(target).or_else(ride).or_else(use_door).or_else(|| {
+                let station = targets.stations.at(body, kin)?;
+                Some(InteractSelected { operation: InteractOperation::Activate, target: Some(station) })
+            })
         }
     };
     let subject = controlled.and_then(|subject| subject.0).or_else(|| primary.single().ok());

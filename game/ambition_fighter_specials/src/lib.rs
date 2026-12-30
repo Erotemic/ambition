@@ -12,6 +12,8 @@
 //! What stays with a game is its own rules around a special: Smash's
 //! sleeper's mash, its Limit fill and the match that ends a placed object.
 
+pub mod stand_in;
+
 use ambition_platformer2d::combat::technique::{
     InstalledTechniques, NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams,
 };
@@ -135,6 +137,17 @@ pub fn specials() -> Vec<Special> {
                 NestedReferences::Characters(catalog::smash_form::change_form_character_refs),
             ),
             module: modules::form::module,
+        },
+        // Hiding: the module holds the engine's status `ambition.concealed` on
+        // the fighter, and shows her again.
+        Special {
+            key: catalog::smash_conceal::CONCEAL,
+            offer: action(
+                "ambition_demo_smash_modules::conceal",
+                TechniqueParams::Checked(catalog::smash_conceal::check_conceal_params),
+                NestedReferences::None,
+            ),
+            module: modules::conceal::module,
         },
         // Time dilation: the module keeps the clock too, as a status on the
         // slowed body (`ambition.body.status_tick`).
@@ -265,6 +278,13 @@ pub fn specials() -> Vec<Special> {
 /// skipped, so each game that authors them calls this; a key another owner
 /// declared is still a conflict, and panics.
 pub fn install(app: &mut bevy::prelude::App) {
+    let has_stand_ins = app
+        .world()
+        .get_resource::<InstalledTechniques>()
+        .is_some_and(|support| support.0.offer(catalog::smash_stand_in::STAND_IN).is_some());
+    if !has_stand_ins {
+        stand_in::install(app);
+    }
     for special in specials() {
         let installed = app
             .world()

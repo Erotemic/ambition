@@ -77,6 +77,8 @@ pub mod smash_ride;
 pub mod smash_riposte;
 pub mod smash_sleep;
 pub mod smash_spring;
+pub mod smash_conceal;
+pub mod smash_stand_in;
 pub mod smash_teleport;
 pub mod smash_tether;
 pub mod smash_time_dilation;

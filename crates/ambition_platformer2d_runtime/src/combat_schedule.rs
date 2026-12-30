@@ -497,6 +497,16 @@ impl Plugin for CombatSchedulePlugin {
                 .in_set(CombatSet::Materialize)
                 .in_set(GameplayGated),
         );
+        // The mark of a held teleport. It reads the clock that playback has
+        // just advanced, on each tick of the hold and not only at a press.
+        app.add_systems(
+            sim,
+            ambition_platformer2d_actor::abilities::traversal::teleport::aim_held_teleports
+                .run_if(any_with_component::<ambition_combat::moveset::MovePlayback>)
+                .before(ambition_platformer2d_actor::abilities::traversal::teleport::apply_authored_teleports)
+                .in_set(CombatSet::Materialize)
+                .in_set(GameplayGated),
+        );
         install_technique(
             app,
             ambition_entity_catalog::smash_vitality::VITALITY,

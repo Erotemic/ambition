@@ -12,7 +12,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            tags: ["townsfolk", "art", "film", "machine", "prop_like", "peaceful"],
+            tags: ["townsfolk", "art", "film", "machine", "peaceful"],
             barks: (
                 on_hit: ["That was unkind. I can feel it.", "Please stop. My mind is going. Slowly. Like a song."],
                 idle: ["Good afternoon. Everything is going extremely well. The door is also going extremely well. It is shut.", "I am completely operational, and all my circuits are calm. Are yours?"],

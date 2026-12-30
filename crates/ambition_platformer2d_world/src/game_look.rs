@@ -46,6 +46,16 @@ pub struct GameLook {
     /// The line of light of a portal.
     #[serde(deserialize_with = "stated")]
     pub portal_line: Option<PortalLineLook>,
+    /// The colour of background art relative to usable objects.
+    #[serde(deserialize_with = "stated")]
+    pub scenery_tint: Option<SceneryTint>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub struct SceneryTint(pub f32, pub f32, pub f32);
+
+impl Default for SceneryTint {
+    fn default() -> Self { Self(1.0, 1.0, 1.0) }
 }
 
 /// How the camera of one game moves.
@@ -199,6 +209,9 @@ impl Default for LabelLook {
 pub fn game_look_problems(look: &GameLook) -> Vec<String> {
     let mut amounts: Vec<(&str, f32)> = Vec::new();
     let mut parts: Vec<(&str, f32)> = Vec::new();
+    if let Some(SceneryTint(r, g, b)) = look.scenery_tint {
+        parts.extend([("scenery_tint.red", r), ("scenery_tint.green", g), ("scenery_tint.blue", b)]);
+    }
     if let Some(ease) = &look.camera.ease {
         amounts.extend([
             ("camera.ease.zoom_out_rate", ease.zoom_out_rate),
@@ -283,6 +296,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
         nameplates,
         labels,
         portal_line,
+        scenery_tint,
     } = look.cloned().unwrap_or_default();
     state(world, scope, ease);
     state(world, scope, shake);
@@ -292,6 +306,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     state(world, scope, nameplates);
     state(world, scope, labels);
     state(world, scope, portal_line);
+    state(world, scope, scenery_tint);
 }
 
 /// One part of the look, for the room that a system draws.

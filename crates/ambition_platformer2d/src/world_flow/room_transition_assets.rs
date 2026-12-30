@@ -254,10 +254,13 @@ impl JoinArt<'_, '_> {
         if !self.settings.as_ref().is_some_and(|s| s.gameplay.accept_local_joins) { return; }
         let Some(joiners) = &self.joiners else { return };
         let members = if initial { None } else { self.members.single().ok() };
-        for (index, id) in joiners.0.iter().enumerate() {
+        for index in 0..joiners.0.len() {
             let Ok(slot) = u8::try_from(index + 1) else { break };
-            if !members.is_some_and(|m| m.contains(ambition_characters::control::PlayerSlot(slot))) {
-                worn.push(id.clone());
+            let seat = ambition_characters::control::PlayerSlot(slot);
+            if !members.is_some_and(|m| m.contains(seat)) {
+                if let Some(id) = joiners.available_for(seat, |id| members.is_some_and(|m| m.has_home(id))) {
+                    worn.push(id.to_owned());
+                }
                 break;
             }
         }

@@ -6,6 +6,7 @@ use bevy::prelude::*;
 /// Membership belongs to the session root and survives body replacement.
 #[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
 pub struct SessionParticipants {
+    pending: std::collections::BTreeMap<u8, u8>,
     slots: std::collections::BTreeMap<u8, Option<ambition_entity_catalog::CharacterId>>,
 }
 
@@ -39,7 +40,26 @@ impl SessionParticipants {
         false
     }
 
+    pub fn request_home(&mut self, slot: PlayerSlot, index: u8) {
+        if slot != PlayerSlot::PRIMARY && self.contains(slot) {
+            self.pending.insert(slot.0, index);
+        }
+    }
+
+    pub fn pending_home(&self, slot: PlayerSlot) -> Option<u8> {
+        self.pending.get(&slot.0).copied()
+    }
+
+    pub fn finish_choice(&mut self, slot: PlayerSlot, id: Option<&str>) {
+        if self.pending.remove(&slot.0).is_some() {
+            if let (Some(home), Some(id)) = (self.slots.get_mut(&slot.0), id) {
+                *home = Some(id.into());
+            }
+        }
+    }
+
     pub fn remove(&mut self, slot: PlayerSlot) -> bool {
+        self.pending.remove(&slot.0);
         self.slots.remove(&slot.0).is_some()
     }
 }
@@ -49,6 +69,13 @@ impl SnapshotState for SessionParticipants {
         put_u32(out, self.slots.len() as u32);
         for (&slot, home) in &self.slots {
             put_u8(out, slot);
+            match self.pending.get(&slot) {
+                None => put_u8(out, 0),
+                Some(index) => {
+                    put_u8(out, 1);
+                    put_u8(out, *index);
+                }
+            }
             ambition_platformer2d_core::snapshot::put_str(out, home.as_ref().map_or("", |id| id.as_str()));
         }
     }
@@ -61,6 +88,11 @@ impl SnapshotState for SessionParticipants {
             let slot = reader.u8()?;
             if members.slots.last_key_value().is_some_and(|(&last, _)| last >= slot) {
                 return None;
+            }
+            match reader.u8()? {
+                0 => (),
+                1 if slot != PlayerSlot::PRIMARY.0 => { members.pending.insert(slot, reader.u8()?); }
+                _ => return None,
             }
             let id = reader.str()?;
             members.admit_as(PlayerSlot(slot), (!id.is_empty()).then(|| id.into()));

@@ -968,3 +968,24 @@ fn a_join_in_the_assay_room_replaces_the_resident_until_the_room_is_built_again(
     assert!(bodies_of_the_seat(&mut sim).is_empty());
     assert_eq!(residents(&mut sim), 0);
 }
+
+#[test]
+fn a_change_of_home_leaves_the_other_role_for_the_next_seat() {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    let mut sim = booted_in("central_hub_complex");
+    let body = seat_one_joins(&mut sim);
+    sim.world_mut().write_message(ambition_platformer2d::session::join::ChooseHome {
+        seat: PlayerSlot(SEAT),
+        index: 1,
+    });
+    sim.step_n(AgentAction::default(), 60);
+    assert_eq!(sim.world().get::<CharacterForm>(body).unwrap().id(), "player_dill");
+    sim.drive_seat(2, start());
+    sim.step(AgentAction::default());
+    sim.drive_seat(2, ControlFrame::default());
+    sim.step_n(AgentAction::default(), 4);
+    let world = sim.world_mut();
+    let members = world.query::<&SessionParticipants>().single(world).unwrap();
+    assert_eq!(members.home(PlayerSlot(1)), Some("player_dill"));
+    assert_eq!(members.home(PlayerSlot(2)), Some("player_jem"));
+}

@@ -85,6 +85,9 @@ fn base_kaleidoscope_test_app() -> App {
     app.init_resource::<ambition_platformer2d::platformer::host_intents::HostIntentLedger<
         ambition_platformer2d::session::leave::ParticipantLeaveRequested,
     >>();
+    app.init_resource::<ambition_platformer2d::platformer::host_intents::HostIntentLedger<
+        ambition_platformer2d::session::join::ChooseHome,
+    >>();
     // nav and the pointer-release observer PUBLISH the chosen action now,
     // and the consumer dispatches it — so a fixture needs BOTH, or a click is
     // announced to nobody. Registered in each harness because every one of
@@ -1061,6 +1064,9 @@ fn real_input_cube_app(recipe: ambition_platformer2d::input::BindingRecipe) -> A
     >>();
     app.init_resource::<ambition_platformer2d::platformer::host_intents::HostIntentLedger<
         ambition_platformer2d::session::leave::ParticipantLeaveRequested,
+    >>();
+    app.init_resource::<ambition_platformer2d::platformer::host_intents::HostIntentLedger<
+        ambition_platformer2d::session::join::ChooseHome,
     >>();
     // nav and the pointer-release observer PUBLISH the chosen action now,
     // and the consumer dispatches it — so a fixture needs BOTH, or a click is

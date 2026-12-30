@@ -160,6 +160,13 @@ pub(crate) fn dispatch_menu_action(
             play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT);
             info!("cube system action: quit to title");
         }
+        MenuPageAction::SystemAction(SystemMenuAction::ChooseHome(seat, index)) => {
+            system.choose_home.write(ambition_platformer2d::session::join::ChooseHome {
+                seat: ambition_platformer2d::characters::control::PlayerSlot(seat), index,
+            });
+            *close_menu = true;
+            play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT);
+        }
         MenuPageAction::SystemAction(SystemMenuAction::LeaveSeat(seat)) => {
             // Immediate: the seat leaves on the next simulation tick. Fold the
             // menu shut, which unpauses, so that tick runs.

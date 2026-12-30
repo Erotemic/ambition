@@ -50,6 +50,7 @@ const ALL_SYSTEM_MENU_ENTRY_IDS: &[SystemMenuEntryId] = &[
     SystemMenuEntryId::Rebind,
     SystemMenuEntryId::Layout,
     SystemMenuEntryId::LeaveSeat(1),
+    SystemMenuEntryId::ChooseHome(1, 1),
     SystemMenuEntryId::Activity("cards.rules"),
 ];
 
@@ -71,7 +72,7 @@ fn assert_all_system_menu_entry_ids_listed(id: SystemMenuEntryId) {
         | SystemMenuEntryId::ResetNewGame
         | SystemMenuEntryId::Rebind
         | SystemMenuEntryId::Layout
-        | SystemMenuEntryId::LeaveSeat(_)
+        | SystemMenuEntryId::ChooseHome(..) | SystemMenuEntryId::LeaveSeat(_)
         | SystemMenuEntryId::Activity(_) => {}
     }
 }
@@ -151,7 +152,7 @@ fn every_system_menu_entry_is_surfaced_by_the_system_model() {
             // DOCUMENTED EXCLUSION: a seat's departure is ATTACHED for the
             // seats a session has joined (`with_seat_departure`); `build`
             // knows of no seat.
-            SystemMenuEntryId::LeaveSeat(_) => assert!(
+            SystemMenuEntryId::ChooseHome(..) | SystemMenuEntryId::LeaveSeat(_) => assert!(
                 !surfaced.contains(id),
                 "a departure row is attached per seat, never built"
             ),

@@ -379,6 +379,7 @@ pub enum SystemMenuEntryId {
     /// where a composition attaches it ([`SystemMenuModel::with_seat_departure`]),
     /// because only a game with joined local seats has one to remove.
     LeaveSeat(u8),
+    ChooseHome(u8, u8),
     /// A row of the activity that the menu's player takes part in (a card
     /// table's rules), by its id. The activity supplies its words, and it
     /// appears only while a composition attaches it
@@ -406,6 +407,7 @@ impl SystemMenuEntryId {
             Self::Rebind => "Rebind Controls",
             Self::Layout => "Controller Layout",
             Self::LeaveSeat(_) => "Leave",
+            Self::ChooseHome(..) => "Character",
             Self::Activity(_) => "Activity",
             Self::Gameplay => "Gameplay",
             Self::Language => "Language",
@@ -427,6 +429,7 @@ impl SystemMenuEntryId {
             Self::Controls => "Touch overlay, burst input, and stick deadzone.",
             Self::Rebind => "Put an action on a different key or button.",
             Self::Layout => "Every action, on the control it is bound to.",
+            Self::ChooseHome(..) => "Change character at the next safe place.",
             Self::LeaveSeat(_) => "This player stops playing; the others play on.",
             Self::Activity(_) => "",
             Self::Gameplay => "Debug and quest HUD overlays.",
@@ -477,6 +480,7 @@ pub enum SystemMenuAction {
     /// stamped simulation intent and releases the seat's controller), then
     /// close the menu.
     LeaveSeat(u8),
+    ChooseHome(u8, u8),
     /// The activity's row was chosen (the app tells the activity), then close
     /// the menu.
     Activity(&'static str),
@@ -782,6 +786,21 @@ impl SystemMenuModel {
                     target: SystemMenuTarget::Action(SystemMenuAction::LeaveSeat(seat)),
                 },
             );
+        }
+        self
+    }
+
+    pub fn with_home_choices(mut self, choices: &[(u8, u8, String)]) -> Self {
+        for (seat, index, label) in choices {
+            let id = SystemMenuEntryId::ChooseHome(*seat, *index);
+            let at = self.entries.iter().position(|e| e.id == SystemMenuEntryId::LeaveSeat(*seat))
+                .unwrap_or(self.entries.len());
+            self.entries.insert(at, SystemMenuEntry {
+                id,
+                label: label.clone(),
+                description: "Change character at the next safe place.".to_owned(),
+                target: SystemMenuTarget::Action(SystemMenuAction::ChooseHome(*seat, *index)),
+            });
         }
         self
     }

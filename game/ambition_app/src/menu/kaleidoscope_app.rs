@@ -490,6 +490,9 @@ pub(crate) struct SystemMenuParams<'w, 's> {
     pub(super) activity: crate::menu::activity::MenuActivityRows<'w, 's>,
     // A seat's leave is a host intent: the simulation retires it on the
     // stamped tick.
+    pub(super) choose_home: ambition_platformer2d::platformer::host_intents::HostIntentWriter<
+        'w, 's, ambition_platformer2d::session::join::ChooseHome,
+    >,
     leave: ambition_platformer2d::platformer::host_intents::HostIntentWriter<
         'w,
         's,
@@ -1861,6 +1864,9 @@ pub(crate) fn focus_for_action(
                     SystemMenuEntryId::QuitToHome
                 }
                 MenuPageAction::SystemAction(SystemMenuAction::Quit) => SystemMenuEntryId::Quit,
+                MenuPageAction::SystemAction(SystemMenuAction::ChooseHome(seat, index)) => {
+                    SystemMenuEntryId::ChooseHome(seat, index)
+                }
                 MenuPageAction::SystemAction(SystemMenuAction::LeaveSeat(seat)) => {
                     SystemMenuEntryId::LeaveSeat(seat)
                 }

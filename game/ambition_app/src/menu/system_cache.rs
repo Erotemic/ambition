@@ -111,7 +111,7 @@ pub(crate) fn cache_system_menu(
             let model = crate::menu::model::system_menu_model_with_pending_quality(
                 &settings, &radio, &dev, quality,
             );
-            let model = model.with_seat_departure(departures.0, &departures.1);
+            let model = model.with_seat_departure(departures.0, &departures.1).with_home_choices(&departures.2);
             let model = crate::menu::activity::with_rows(model, &activity);
             #[cfg(feature = "input")]
             let model = snapshot.bindings.attach(model, menu);

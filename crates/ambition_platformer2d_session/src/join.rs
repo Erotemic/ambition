@@ -23,6 +23,11 @@ use crate::setup::{spawn_home_body, HomeBody};
 pub struct JoiningCharacters(pub Vec<String>);
 
 impl JoiningCharacters {
+    pub fn available_for(&self, seat: PlayerSlot, occupied: impl Fn(&str) -> bool) -> Option<&str> {
+        std::iter::once(self.for_seat(seat)?).chain(self.0.iter().map(String::as_str))
+            .find(|id| !occupied(id))
+    }
+
     pub fn for_seat(&self, seat: PlayerSlot) -> Option<&str> {
         self.0.get(usize::from(seat.0).checked_sub(1)?).map(String::as_str)
     }
@@ -96,8 +101,11 @@ pub fn seat_a_joining_participant(sprite_content: Res<ambition_sprite_sheet::Spr
         })
         .map(|(kin, _, ..)| kin.aabb())
         .collect();
+    let mut reserved = Vec::new();
     for seat in joining {
-        let id = roster.as_ref().and_then(|roles| roles.for_seat(seat)).unwrap_or_else(|| worn.id());
+        let id = roster.as_ref().and_then(|roles| {
+            roles.available_for(seat, |id| members.has_home(id) || reserved.contains(&id))
+        }).unwrap_or_else(|| worn.id());
         let character = StartingCharacter::new(id);
         let mut body = HomeBody {
             seat,
@@ -119,8 +127,55 @@ pub fn seat_a_joining_participant(sprite_content: Res<ambition_sprite_sheet::Spr
         };
         body.at = at;
         let body = spawn_home_body(&sprite_content, &mut commands, scope, body, ());
+        reserved.push(id);
         crate::participants::admit_with_home(&mut commands, scope, seat, Some(character.character_id));
         occupied.push(ae::Aabb::new(at, shape.body_half));
         info!(target: "ambition_platformer2d::session", "seat {} joined as {body:?}", seat.0);
+    }
+}
+
+/// A joined player selects a home character from the provider's list.
+#[derive(Message, Clone, Copy, Debug)]
+pub struct ChooseHome {
+    pub seat: PlayerSlot,
+    pub index: u8,
+}
+
+pub fn change_home_at_safety(
+    mut commands: Commands,
+    mut choices: ae::replay_messages::ReplayMessageReader<ChooseHome>,
+    roles: Option<Res<JoiningCharacters>>,
+    cast: ambition_characters::prepared::SessionCast,
+    mut roots: Query<&mut ambition_characters::control::SessionParticipants>,
+    mut bodies: Query<(
+        Entity, &ambition_characters::control::DrivingParticipant, &ae::BodyKinematics,
+        &ae::BodyGroundState, &ambition_platformer2d_shared_tangle::safe_position::PlayerSafetyState,
+        &mut ambition_characters::actor::CharacterForm, Option<&ambition_characters::actor::WornSkin>,
+    ), With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>>,
+) {
+    let (Some(roles), Ok(mut members)) = (roles, roots.single_mut()) else { return };
+    for request in choices.read() {
+        if roles.0.get(usize::from(request.index)).is_some() {
+            members.request_home(request.seat, request.index);
+        }
+    }
+    for n in 1..SlotControls::MAX_SLOTS {
+        let seat = PlayerSlot(n as u8);
+        let Some(index) = members.pending_home(seat) else { continue };
+        let Some(id) = roles.0.get(usize::from(index)).filter(|id| !members.has_home(id)) else {
+            members.finish_choice(seat, None);
+            continue;
+        };
+        let Some((entity, _, kin, ground, safe, mut form, skin)) = bodies.iter_mut().find(
+            |(_, driver, ..)| driver.0 == seat
+        ) else { continue };
+        if !ground.on_ground || kin.pos != safe.last_safe_pos || Some(form.id()) != members.home(seat) {
+            continue;
+        }
+        if ambition_combat::wear::wear_look_in_stride(
+            &mut commands, entity, &id.as_str().into(), cast.get(), &mut form, skin,
+        ).is_ok() {
+            members.finish_choice(seat, Some(id));
+        }
     }
 }

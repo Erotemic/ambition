@@ -539,6 +539,16 @@ impl Plugin for PlayerSchedulePlugin {
                 .after(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::Device)
                 .before(ambition_platformer2d_session::join::seat_a_joining_participant),
         );
+        app.add_plugins(ambition_platformer2d_shared_tangle::host_intents::HostIntentPlugin::<
+            ambition_platformer2d_session::join::ChooseHome,
+        >::default());
+        app.add_systems(
+            sim,
+            ambition_platformer2d_session::join::change_home_at_safety
+                .in_set(Platformer2dSimulationPhase::PlayerInput)
+                .after(ambition_platformer2d_session::leave::retire_leaving_participants)
+                .before(ambition_platformer2d_session::join::seat_a_joining_participant),
+        );
         // Start admits an unjoined participant before character projection.
         app.add_systems(
             sim,

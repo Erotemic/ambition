@@ -43,8 +43,8 @@ The player is held while the editor is open.
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 
 **Unsaved changes** means that an edit needs a write. **Save** sends
-the room fields and entity fields together. Moves, paint and Scene
-Composer edits start a write when you finish the operation. Wait for
+the room fields and entity fields together. Review paint, ledge and card changes before a write. Other moves start a
+write on release. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 
 If a write fails, correct the field or the cause of the error and select
@@ -115,9 +115,20 @@ python3 scripts/dev/room_tour.py --launch intro_hobford   # photographs as playe
 
 ## Check scenery after a layout edit
 
-Cards use room coordinates in `<world>.scenery.json`. Moving a floor
-or entity in LDtk or painting collision in the game leaves the saved
-cards in place. Compare the fit before and after a layout change.
+Select **Review scenery** to compare the saved room with its current recipe.
+For a paint stroke or ledge edit the panel also shows what the proposed
+layout changes. **Existing drift** compares the saved cards with a new fit
+on the original layout. **Effect of this edit** compares the two fits.
+**Changes on disk** compares the saved room with the proposal.
+
+Check the affected rooms and files. Select **Save reviewed changes**,
+**Save layout only** when available, or **Cancel**. A layout-only save
+leaves the cards in place. Use **Refresh preview** after an external edit.
+**Reload saved world** requests another load without another write.
+If a save stops between files, the editor uses the room history on reopen
+to restore the previous revision. It refuses to replace an external change.
+
+Compare the fit before and after a layout change.
 
 ```sh
 scripts/regen/scenery.sh check --room intro_high_meadow

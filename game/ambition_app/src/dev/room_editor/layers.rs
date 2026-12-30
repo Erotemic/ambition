@@ -221,6 +221,6 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             editor.mode = if painting { Mode::Select } else { Mode::Paint };
             editor.paint_start = None;
         }
-        ui.weak("Paint saves on release. Scenery fit is unchecked.");
+        ui.weak("Release to check the scenery and review the stroke.");
     });
 }

@@ -426,6 +426,9 @@ def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
         from ambition_ldtk_tools import areas
         from ambition_ldtk_tools import room_model as model
 
+        from ambition_ldtk_tools import dressing
+        if cells is None:
+            out["recovered"] = dressing.recover(room)
         world = areas.world_of(room)
         levels = areas.levels_in(model.project(world), room)
         from ambition_ldtk_tools.edit.intgrid import value_names
@@ -581,12 +584,12 @@ def dress(repo: Path, data: dict) -> dict:
     import tempfile
 
     action, room = data.get("action"), data.get("room", "")
-    if action not in {"preview", "apply", "undo", "show"}:
-        raise ValueError("action is preview, apply, undo or show")
+    if action not in {"preview", "review", "apply", "undo", "show"}:
+        raise ValueError("action is preview, review, apply, undo or show")
     if not isinstance(room, str) or not re.fullmatch(r"[A-Za-z0-9_]+", room):
         raise ValueError("a room is an identifier")
     ops = data.get("ops")
-    if action == "apply" and isinstance(ops, list) and ops and not data.get("capture"):
+    if action in {"apply", "review"} and isinstance(ops, list) and ops and not data.get("capture"):
         # Every edit, in this process, on the worlds it keeps parsed, writing
         # only what changed (`dressing.fast_apply`): a drag lands in a tenth of a
         # second, not a new process and a whole world.
@@ -596,7 +599,9 @@ def dress(repo: Path, data: dict) -> dict:
         from ambition_ldtk_tools import dressing
 
         try:
-            result = dressing.fast_apply(room, ops)
+            if action == "review":
+                return dressing.review(room, ops)
+            result = dressing.fast_apply(room, ops, base=data.get("base"))
         except SystemExit as error:
             raise ValueError(str(error)) from None
         if data.get("reload", True):

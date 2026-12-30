@@ -187,3 +187,32 @@ def test_a_zone_that_was_moved_and_resized_keeps_both_when_its_room_is_made_agai
     assert (now["px"], now["width"], now["height"]) == ([32, 16], 800, 400)
     assert room_overrides.apply_level(project, again, ops) == ([], []), "and a second time changes nothing"
     assert room_overrides.diff_room(made, again) == (ops, []), "the same edit made in LDtk is captured"
+
+
+def test_an_interrupted_save_restores_the_world_and_removes_a_new_sidecar(tmp_path, monkeypatch):
+    import os
+    import pytest
+
+    monkeypatch.setattr(dressing, "REPO", tmp_path)
+    monkeypatch.setattr(dressing, "STATE", tmp_path / "history")
+    world, cards, overrides = [tmp_path / name for name in ("map.ldtk", "map.scenery.json", "map.overrides.json")]
+    world.write_text("saved")
+    overrides.write_text("old overrides")
+    stage = dressing.Stage()
+    for path in (world, cards, overrides):
+        stage.take(path).write_text("draft")
+    replace = os.replace
+
+    def interrupt(source, target):
+        if target == overrides:
+            raise KeyboardInterrupt
+        replace(source, target)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(os, "replace", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            dressing.apply(dict(stage=stage, room="room", lines=[]))
+    assert dressing.recover("room")
+    assert world.read_text() == "saved" and not cards.exists()
+    assert overrides.read_text() == "old overrides"
+    assert not dressing.recover("room")

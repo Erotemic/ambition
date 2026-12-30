@@ -45,6 +45,7 @@ mod source;
 mod content;
 mod lighting;
 mod sound;
+mod review;
 
 
 /// Depth bands a developer hides or shows as one, far to near.
@@ -145,6 +146,7 @@ pub(crate) struct RoomEditor {
     snap_props: bool,
     filter: String,
     status: String,
+    proposal: Option<review::Proposal>,
     pending: Option<serde_json::Value>,
     failed: Option<serde_json::Value>,
     confirm_close: bool,
@@ -271,6 +273,7 @@ impl Default for RoomEditor {
             snap_props: true,
             filter: String::new(),
             status: "Click to select; drag to move.".into(),
+            proposal: None,
             pending: None,
             failed: None,
             confirm_close: false,
@@ -366,7 +369,7 @@ impl RoomEditor {
     }
 
     fn dirty(&self) -> bool {
-        self.failed.is_some() || !self.new_room_field.1.is_empty() || !self.changed_fields().is_empty()
+        self.proposal.is_some() || self.failed.is_some() || !self.new_room_field.1.is_empty() || !self.changed_fields().is_empty()
     }
 
     fn save(&mut self) {
@@ -378,7 +381,7 @@ impl RoomEditor {
         } else {
             let ops = self.changed_fields();
             if !ops.is_empty() {
-                self.submit(serde_json::json!({"action":"apply", "room":self.room, "ops":ops, "reload":false}));
+                self.propose(serde_json::json!({"action":"apply", "room":self.room, "ops":ops, "reload":false}));
             }
         }
     }
@@ -422,12 +425,12 @@ impl RoomEditor {
             self.status = "Finish the current edit first.".into();
             return;
         }
-        self.submit(serde_json::json!({"action":action, "room":self.room, "ops":ops, "reload":false}));
+        self.propose(serde_json::json!({"action":action, "room":self.room, "ops":ops, "reload":false}));
     }
 
     fn submit(&mut self, body: serde_json::Value) {
         self.pending = Some(body.clone());
-        self.status = if body["action"] == "undo" { "Undoing…".into() } else { "Saving…".into() };
+        self.status = if body["action"] == "review" { "Preparing preview…".into() } else if body["action"] == "undo" { "Undoing…".into() } else { "Saving…".into() };
         let reply = self.replies.clone();
         std::thread::spawn(move || {
             let answer = post_dress(&body).unwrap_or_else(|unreachable| run_dress_script(&body, &unreachable));
@@ -1015,7 +1018,13 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
     }
     let replies: Vec<Reply> = editor.inbox.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for reply in replies {
-        let sent = editor.pending.take();
+        let Some(sent) = editor.pending.take() else {continue};
+        if sent["room"] != editor.room {continue;}
+        if sent["action"] == "review" {
+            editor.reviewed(sent, reply);
+            editor.close_after_save = false;
+            continue;
+        }
         if reply.ok {
             // Show what was written: the world reload the developer controls' Apply Reload does.
             actions.write(DeveloperAction::ApplyLdtkReload);
@@ -1028,8 +1037,13 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             editor.status = reply.text;
         } else {
             // Keep editable text on failure. A direct operation needs its original request.
-            if editor.changed_fields().is_empty() {
-                editor.failed = sent;
+            if sent["base"].is_string() {
+                let mut request = sent;
+                request["base"] = serde_json::Value::Null;
+                request["action"] = "review".into();
+                editor.proposal = Some(review::Proposal {request,report:serde_json::Value::Null});
+            } else if editor.changed_fields().is_empty() {
+                editor.failed = Some(sent);
             }
             editor.status = format!("Save unconfirmed for {}. {}", editor.room, reply.text);
         }
@@ -1073,6 +1087,10 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                     }
                 }
                 editor.room_rows = rows;
+                if let Some(revision) = value["recovered"].as_str() {
+                    editor.status = format!("Recovered interrupted revision {revision}.");
+                    actions.write(DeveloperAction::ApplyLdtkReload);
+                }
                 match serde_json::from_value(value["objects"].take()) {
                     Ok(instances) => editor.instances = instances,
                     Err(error) => editor.status = format!("Cannot read LDtk instances. {error}"),
@@ -1214,7 +1232,7 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
     drawings.finish();
 }
 
-fn panel(day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
+fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>>, day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
     let Ok(mut context) = contexts.single_mut() else { return };
     let context = context.get_mut();
     let editor = &mut *editor;
@@ -1241,6 +1259,10 @@ fn panel(day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>,
         .vscroll(true)
         .order(egui::Order::Foreground)
         .show(context, |ui| {
+            if editor.proposal.is_some() {
+                review::panel(ui,editor,&mut actions);
+                return;
+            }
             let dirty = editor.dirty();
             let busy = editor.pending.is_some();
             let shortcut = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
@@ -1270,8 +1292,15 @@ fn panel(day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>,
                 }
             }
             ui.label(egui::RichText::new(&editor.status).strong());
+            if let Some(watch) = &reload {
+                ui.label(format!("World reload · {}", watch.last_status));
+                if ui.add_enabled(!busy && !dirty, egui::Button::new("Reload saved world")).clicked() {
+                    actions.write(DeveloperAction::ApplyLdtkReload);
+                    editor.refresh();
+                }
+            }
             if editor.pending.is_some() || editor.failed.is_some() { return; }
-            ui.weak("LDtk fields use Save. Moves, scenery and paint save immediately.");
+            ui.weak("Save fields with Ctrl+S. Review paint, ledges and card edits before saving.");
             ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Ctrl+D duplicates · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
             ui.weak(&editor.where_text);
             ui.collapsing("Playtest", |ui| {
@@ -1350,6 +1379,9 @@ fn panel(day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>,
             }
             ui.add_enabled_ui(!editor.dirty(), |ui| {
             ui.horizontal(|ui| {
+                if ui.button("Review scenery").clicked() {
+                    editor.send("apply",serde_json::json!([{"op":"refit"}]));
+                }
                 if ui.button("Undo last edit").clicked() {
                     editor.send("undo", serde_json::json!([]));
                 }
@@ -1526,6 +1558,7 @@ fn room_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 /// Post one dress request to the editor server. `Err` when it is not there.
 fn post_dress(body: &serde_json::Value) -> Result<Reply, String> {
     let (ok, json) = http("POST", "/api/dress", Some(&body.to_string()))?;
+    if ok && body["action"]=="review" { return Ok(Reply {ok,text:json}); }
     Ok(describe(ok, &json))
 }
 
@@ -1575,7 +1608,8 @@ fn run_dress_script(body: &serde_json::Value, why: &str) -> Reply {
     let room = body["room"].as_str().unwrap_or("");
     let mut command = std::process::Command::new("bash");
     command.args(["scripts/regen/dress.sh", action, "--room", room]);
-    if action == "apply" {
+    if let Some(base) = body["base"].as_str() {command.args(["--base",base]);}
+    if action == "apply" || action == "review" {
         command.args(["--ops", &body["ops"].to_string(), "--format", "json"]);
     }
     let output = match command.output() {
@@ -1586,6 +1620,7 @@ fn run_dress_script(body: &serde_json::Value, why: &str) -> Reply {
         let err = String::from_utf8_lossy(&output.stderr);
         return Reply { ok: false, text: err.lines().last().unwrap_or("dress.sh failed").to_owned() };
     }
+    if action == "review" {return Reply {ok:true,text:String::from_utf8_lossy(&output.stdout).to_string()};}
     let mut reply = describe(true, &String::from_utf8_lossy(&output.stdout));
     reply.text = format!("{} (through dress.sh: start the editor server for faster saves)", reply.text);
     reply

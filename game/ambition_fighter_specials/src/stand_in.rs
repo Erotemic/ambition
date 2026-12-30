@@ -16,6 +16,7 @@ use bevy::prelude::*;
 use engine::characters::actor::{ActorFaction, BodyHealth};
 use engine::characters::brain::{ActionRequest, ActorActionMessage, SpecialActionSpec};
 use engine::combat::{
+    components::ActorIdentity,
     hitbox::Hitbox,
     moveset::MovePlayback,
     strike::{spawn_body_strike, StrikeOrigin},
@@ -58,6 +59,27 @@ pub struct StandIn {
     pub break_holds_s: f32,
     pub breaking: bool,
     pub vfx: String,
+    /// It has its fighter's name over it.
+    pub named: bool,
+}
+
+/// The copies that have the name of their fighter, for its colour.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct NamedCopies<'w, 's> {
+    copies: Query<'w, 's, (&'static engine::combat::components::FeatureId, &'static StandIn)>,
+    fighters: Query<'w, 's, (&'static SimId, &'static engine::combat::components::FeatureId)>,
+}
+
+impl NamedCopies<'_, '_> {
+    /// Give each of them the entry of its fighter.
+    pub fn colour(&self, tints: &mut std::collections::BTreeMap<String, [f32; 3]>) {
+        for (copy, stand_in) in self.copies.iter().filter(|(_, stand_in)| stand_in.named) {
+            let fighter = self.fighters.iter().find(|(id, _)| **id == stand_in.owner);
+            if let Some(tint) = fighter.and_then(|(_, fighter)| tints.get(fighter.as_str()).copied()) {
+                tints.insert(copy.as_str().to_owned(), tint);
+            }
+        }
+    }
 }
 
 impl StandIn {
@@ -181,7 +203,11 @@ fn bear(world: &mut World, birth: Birth) {
         }
     };
     let Some(made) = made.into_iter().next() else { return };
+    let name = world.get::<ActorIdentity>(owner).map(|identity| identity.name.clone()).filter(|_| params.takes_name);
     let mut body = world.entity_mut(made.entity);
+    if let Some((mut identity, name)) = body.get_mut::<ActorIdentity>().zip(name) {
+        identity.name = name;
+    }
     body.insert(StandIn {
         owner: owner_id,
         number,
@@ -193,6 +219,7 @@ fn bear(world: &mut World, birth: Birth) {
         break_holds_s: params.break_holds_s,
         breaking: false,
         vfx: params.vfx,
+        named: params.takes_name,
     });
     if let Some(team) = team {
         body.insert(team);

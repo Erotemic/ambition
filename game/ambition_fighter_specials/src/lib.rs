@@ -12,6 +12,7 @@
 //! What stays with a game is its own rules around a special: Smash's
 //! sleeper's mash, its Limit fill and the match that ends a placed object.
 
+pub mod flight;
 pub mod stand_in;
 
 use ambition_platformer2d::combat::technique::{
@@ -278,12 +279,14 @@ pub fn specials() -> Vec<Special> {
 /// skipped, so each game that authors them calls this; a key another owner
 /// declared is still a conflict, and panics.
 pub fn install(app: &mut bevy::prelude::App) {
-    let has_stand_ins = app
-        .world()
-        .get_resource::<InstalledTechniques>()
-        .is_some_and(|support| support.0.offer(catalog::smash_stand_in::STAND_IN).is_some());
-    if !has_stand_ins {
+    let has = |app: &bevy::prelude::App, key: &str| {
+        app.world().get_resource::<InstalledTechniques>().is_some_and(|support| support.0.offer(key).is_some())
+    };
+    if !has(app, catalog::smash_stand_in::STAND_IN) {
         stand_in::install(app);
+    }
+    if !has(app, catalog::smash_flight::FLIGHT) {
+        flight::install(app);
     }
     for special in specials() {
         let installed = app

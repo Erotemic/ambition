@@ -3191,11 +3191,11 @@ fn a_fighter_from_another_game_reads_its_percent_against_this_stages_pool() {
 const SHIELD_KEY: KeyCode = KeyCode::KeyE;
 /// The special key on the same preset — deliberately a DIFFERENT physical key,
 /// which is what makes the two masquerade cases below separable at all.
-const SPECIAL_KEY: KeyCode = KeyCode::KeyG;
+pub(crate) const SPECIAL_KEY: KeyCode = KeyCode::KeyG;
 
 /// Seat a person (seat 0, on the keyboard) as `fighter` against one CPU, start
 /// the match, and hand back the person's body once the opening hold is off.
-fn a_person_fighting_as(fighter: &str) -> (App, Entity) {
+pub(crate) fn a_person_fighting_as(fighter: &str) -> (App, Entity) {
     use ambition_platformer2d::versus_match::MatchSeat;
 
     let mut app = open_the_lobby();

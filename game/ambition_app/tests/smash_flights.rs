@@ -1,0 +1,176 @@
+//! Up specials that fly a drawn way in a Smash match (`smash.flight`).
+
+use ambition_platformer2d::{
+    characters::brain::Brain,
+    combat::moveset::{ActorMoveset, MovePlayback},
+    engine_core as ae,
+};
+use bevy::prelude::*;
+
+const PCA: &str = "perfect_cellular_automaton";
+
+fn alone_on_the_stage(fighter: &str) -> (App, Entity, Entity) {
+    let roster = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [fighter, "npc_bob"]);
+    let mut app = crate::common::smash::live_round(roster);
+    crate::common::smash::stand_down_rivals(&mut app, 0);
+    let (me, rival) = (crate::common::smash::seat(&mut app, 0), crate::common::smash::seat(&mut app, 1));
+    app.world_mut().entity_mut(me).insert(Brain::stand_still());
+    for _ in 0..120 {
+        app.update();
+    }
+    (app, me, rival)
+}
+
+fn at(app: &App, body: Entity) -> Vec2 {
+    app.world().get::<ae::BodyKinematics>(body).expect("it has a body").pos
+}
+
+/// The places of `body` while its up special plays, from the press.
+fn up_special(app: &mut App, body: Entity) -> Vec<Vec2> {
+    let spec = app
+        .world()
+        .get::<ActorMoveset>(body)
+        .and_then(|moves| moves.0.move_for_verb("special_up").cloned())
+        .expect("it has an up special");
+    app.world_mut().get_mut::<ae::BodyKinematics>(body).expect("it has a body").facing = 1.0;
+    let ticks = (spec.duration_s * 60.0) as usize + 1;
+    app.world_mut().entity_mut(body).insert(MovePlayback::new(std::sync::Arc::new(spec), 1.0));
+    let from = at(app, body);
+    (0..ticks)
+        .map(|_| {
+            app.update();
+            at(app, body) - from
+        })
+        .collect()
+}
+
+#[test]
+fn the_automaton_rides_one_cell_at_a_time_up_and_ahead() {
+    let (mut app, pca, _) = alone_on_the_stage(PCA);
+    let way = up_special(&mut app, pca);
+    let top = way.iter().map(|at| -at.y).fold(0.0, f32::max);
+    assert!((205.0..250.0).contains(&top), "he rose {top}");
+    let ahead = way.iter().map(|at| at.x).fold(0.0, f32::max);
+    assert!((110.0..175.0).contains(&ahead), "he went {ahead} ahead");
+    // On every second tick he waits on his cell.
+    let waits = way.windows(2).filter(|pair| (pair[1] - pair[0]).length() < 0.5).count();
+    assert!(waits > 14, "he glided and did not step: {waits} waits");
+}
+
+/// Where Mallory ends, with the stick held one way until the crossing and
+/// another way after it.
+fn butterfly(first: f32, second: f32) -> (Vec2, Vec2) {
+    let (mut app, mallory, _) = alone_on_the_stage("npc_mallory_malice");
+    let spec = app
+        .world()
+        .get::<ActorMoveset>(mallory)
+        .and_then(|moves| moves.0.move_for_verb("special_up").cloned())
+        .expect("it has an up special");
+    app.world_mut().get_mut::<ae::BodyKinematics>(mallory).expect("she has a body").facing = 1.0;
+    app.world_mut().entity_mut(mallory).insert(MovePlayback::new(std::sync::Arc::new(spec), 1.0));
+    let from = at(&app, mallory);
+    let mut half_way = Vec2::ZERO;
+    for tick in 0..68 {
+        let stick = if tick < 30 { first } else { second };
+        if let Some(mut playback) = app.world_mut().get_mut::<MovePlayback>(mallory) {
+            playback.recent_sticks = playback.recent_sticks.map(|_| Vec2::new(stick, 0.0));
+        }
+        app.update();
+        if tick == 20 {
+            half_way = at(&app, mallory) - from;
+        }
+    }
+    (half_way, at(&app, mallory) - from)
+}
+
+#[test]
+fn mallory_flies_round_the_wing_that_the_stick_picks_and_ends_over_her_start() {
+    for (first, side) in [(0.0, 1.0), (1.0, 1.0), (-1.0, -1.0)] {
+        let (half_way, end) = butterfly(first, 0.0);
+        assert!(half_way.x * side > 40.0, "stick {first}: she is at {half_way:?} in the first wing");
+        assert!((-265.0..=-225.0).contains(&end.y), "stick {first}: she ended at {end:?}");
+        assert!(end.x.abs() < 25.0, "stick {first}: she ended at {end:?}");
+    }
+}
+
+/// The least height of each up special: what it rises with no skill.
+#[test]
+fn a_plain_press_still_reaches_the_ledge() {
+    for (fighter, least) in [("goblin", 230.0), ("npc_ninja_shadow_oni_leader", 220.0), ("npc_carl_stargan", 200.0), ("npc_emmy_noether", 200.0), ("npc_ramen_nujan", 300.0), ("special_patent_clerk", 240.0), ("npc_bob", 240.0)] {
+        let (mut app, body, _) = alone_on_the_stage(fighter);
+        let way = up_special(&mut app, body);
+        let top = way.iter().map(|at| -at.y).fold(0.0, f32::max);
+        eprintln!("[up special] {fighter} rises {top}");
+        assert!(top > least, "{fighter} rose only {top}");
+    }
+}
+
+#[test]
+fn emmy_turns_a_fall_into_height() {
+    let height = |fall: f32| {
+        let (mut app, emmy, _) = alone_on_the_stage("npc_emmy_noether");
+        let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(emmy).expect("she has a body");
+        (kin.pos.y, kin.vel.y) = (kin.pos.y - 260.0, fall);
+        let way = up_special(&mut app, emmy);
+        let low = way.iter().map(|at| at.y).fold(f32::MIN, f32::max);
+        let top = way.iter().map(|at| at.y).fold(f32::MAX, f32::min);
+        low - top
+    };
+    let (plain, fast) = (height(0.0), height(500.0));
+    assert!(fast > plain * 1.15, "a fast fall gave {fast}, a press at rest {plain}");
+}
+
+/// A person's up special, with real keys. `keys` says which are down on each
+/// tick after the press; the way from the press.
+#[cfg(feature = "input")]
+fn with_keys(fighter: &str, keys: impl Fn(usize) -> Vec<KeyCode>) -> Vec<Vec2> {
+    use leafwing_input_manager::prelude::Buttonlike;
+    let (mut app, body) = crate::smash_in_the_host::a_person_fighting_as(fighter);
+    crate::common::smash::stand_down_rivals(&mut app, 0);
+    for _ in 0..90 {
+        app.update();
+    }
+    let from = at(&app, body);
+    let mut down: Vec<KeyCode> = Vec::new();
+    (0..150)
+        .map(|tick| {
+            let next = keys(tick);
+            for key in down.iter().filter(|key| !next.contains(key)) {
+                Buttonlike::release(key, app.world_mut());
+            }
+            for key in next.iter().filter(|key| !down.contains(key)) {
+                Buttonlike::press(key, app.world_mut());
+            }
+            down = next;
+            app.update();
+            at(&app, body) - from
+        })
+        .collect()
+}
+
+#[cfg(feature = "input")]
+#[test]
+fn ramen_nujan_hops_on_with_each_press_and_not_for_ever() {
+    use crate::smash_in_the_host::SPECIAL_KEY;
+    let top = |way: Vec<Vec2>| way.iter().map(|at| -at.y).fold(0.0, f32::max);
+    let three = top(with_keys("npc_ramen_nujan", |tick| if tick < 6 { vec![KeyCode::ArrowUp, SPECIAL_KEY] } else { vec![] }));
+    // The sum of three terms of 190 px, and of eight.
+    assert!((330.0..380.0).contains(&three), "three hops gave {three}");
+    let all = top(with_keys("npc_ramen_nujan", |tick| if tick < 6 || (tick > 30 && tick % 5 < 2) { vec![KeyCode::ArrowUp, SPECIAL_KEY] } else { vec![] }));
+    assert!((470.0..560.0).contains(&all), "eight hops gave {all}");
+}
+
+#[cfg(feature = "input")]
+#[test]
+fn bob_burns_where_the_stick_points_and_his_tank_ends() {
+    use crate::smash_in_the_host::SPECIAL_KEY;
+    let way = with_keys("npc_bob", |tick| match tick {
+        0..=17 => vec![KeyCode::ArrowUp, SPECIAL_KEY],
+        18..=120 => vec![KeyCode::ArrowRight, SPECIAL_KEY],
+        _ => vec![],
+    });
+    let (top, ahead) = way[..60].iter().fold((0.0_f32, 0.0_f32), |(top, ahead), at| (top.max(-at.y), ahead.max(at.x)));
+    assert!(top > 60.0 && ahead > 120.0, "he rose {top} and went {ahead} ahead");
+    // Held on, an empty tank does not lift him.
+    assert!(way[149].y > way[45].y + 40.0, "the tank does not end: {:?} then {:?}", way[45], way[149]);
+}

@@ -1402,85 +1402,42 @@
                         ),
                         // Up special. A series that does not converge: each term is a step up. A save, not a flight.
                         (
+                            // The harmonic series: hops of 1, 1/2, 1/3 of a height, each from the step that he writes.
+                            // The first three come by themselves. After that each hop needs a press at the top of
+                            // the last one, up to the eighth. It has no end on paper; he has.
+                            // The impulse is the rise that a CPU reads; the flight takes over at once.
                             id: "divergent_series",
-                            display_name: None,
-                            clip: (
-                                clip: "special_up",
-                                fallbacks: [
-                                    "jump",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.9,
+                            display_name: Some("Divergent Series"),
+                            clip: (clip: "special_up", fallbacks: ["jump", "idle"]),
+                            duration_s: 3.0,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.18,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.18,
-                                    end_s: 0.54,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 7.5),
-                                                half_extents: (20.4, 32.6),
-                                            ),
-                                            damage: 6,
-                                            knockback: 78.0,
-                                            knockback_growth: Some(1.7),
-                                            launch_dir: Some((0.0, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.54,
-                                    end_s: 0.9,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.14, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.14, end_s: 0.42, tag: Active, volumes: [(shape: Rect(offset: (0.0, 7.5), half_extents: (22.0, 34.0)), damage: 6, depicted_by_owner: true, knockback: 78.0, knockback_growth: Some(1.7), launch_dir: Some((0.0, -1.0)), hit_sfx: Some("player.hit"))]),
                             ],
                             events: [
-                                (
-                                    at_s: 0.18,
-                                    kind: Impulse(
-                                        local: (0.0, -900.0),
-                                        mode: Set,
-                                    ),
-                                ),
+                                (at_s: 0.14, kind: Impulse(local: (0.0, -900.0), mode: Set)),
+                                (at_s: 0.14, kind: Sfx(cue: "swing.aerial")),
+                                (at_s: 0.14, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [
+                                        {"way": [(0.0, -190.0)], "seconds": 0.24, "vfx": "nujan_term_1"},
+                                        {"way": [(0.0, -95.0)], "seconds": 0.16, "vfx": "nujan_term_2"},
+                                        {"way": [(0.0, -63.3)], "seconds": 0.12, "vfx": "nujan_term_3"},
+                                        {"way": [(0.0, -47.5)], "seconds": 0.10, "vfx": "nujan_term_4", "needs_press": true},
+                                        {"way": [(0.0, -38.0)], "seconds": 0.09, "vfx": "nujan_term_5", "needs_press": true},
+                                        {"way": [(0.0, -31.7)], "seconds": 0.09, "vfx": "nujan_term_6", "needs_press": true},
+                                        {"way": [(0.0, -27.1)], "seconds": 0.09, "vfx": "nujan_term_7", "needs_press": true},
+                                        {"way": [(0.0, -23.8)], "seconds": 0.09, "vfx": "nujan_term_8", "needs_press": true},
+                                    ],
+                                    "bend_degrees": 28.0,
+                                    "vfx_at": (0.0, 44.0),
+                                    "vfx_scale": 2.0,
+                                    // The step hurts who comes up from below.
+                                    "trace": Some({"damage": 2, "knockback": 1.0, "half": 20.0, "every_s": 9.0, "stays_s": 0.5}),
+                                    "ends_move": true,
+                                })))),
                             ],
-                            gates: (
-                                stance: Either,
-                                recovery: SpendAndFreefall,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
+                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.14, 3.0))),
                             landing_lag_s: Some(0.3),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
                         ),
                         // Down special. -1/12: the sum of all you throw at him. He waits for it with his eyes shut, and what answers is the seal. A counter; the seal itself is a small blow at the end if nothing came.
                         (

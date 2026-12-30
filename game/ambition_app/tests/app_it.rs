@@ -30,6 +30,7 @@ mod the_boss_stage_has_scripted_pyro;
 mod smash_hit_properties;
 mod smash_change_form;
 mod smash_stand_ins;
+mod smash_flights;
 mod a_tackle_holds_one_of_two;
 mod the_creator_answers_each_confirm;
 mod a_move_calls_a_script;

@@ -42,6 +42,25 @@ The tool reports a missing clip. A baked frame has no separate layers.
 4. Use **Save part** to get the selected image. **Reset pose** restores the
    layer positions and visibility. These controls change only the preview.
 
+### Review the whole figure in one picture
+
+An `--out` file with the suffix `.png` is a picture for a reviewer that cannot
+click, for example an agent. Use it before you correct small details.
+
+```bash
+"$PY" scripts/dev/cast_parts.py npc_sybil --clip front:0 turnaround:4 \
+    --ref sheet.webp@128,18,235,810 sheet.webp@430,12,300,815 --out /tmp/review.png
+```
+
+- Each row is one pose: the figure, its silhouette, its layers in different
+  colours, and the figure at a small size, as in play. `walk:2` is frame 2.
+- `--ref` gives the reference figure for each pose, as `FILE@x,y,w,h`. The
+  overlay shows what is missing (red) and what is extra (blue). The command
+  also prints the widths of both figures at the same heights.
+- `--hide` removes layers, for example a garment. The body below it must be whole.
+
+Correct the largest difference in the silhouette first. Then correct the parts.
+
 The viewer uses the full published part images and the authored frames.
 It does not simulate the game camera, lighting or interpolation.
 After a correction, publish the affected targets and make a new HTML file.

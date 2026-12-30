@@ -21,7 +21,7 @@ spec.loader.exec_module(query)
     ('tune a move', 'moveset'), ('edit an LDtk room', 'ldtk'),
     ('inspect published assets', 'assets'), ('inspect ECS systems', 'ecs'),
     ('exploded view of a character', 'cast_parts'), ('clothing layers', 'cast_parts'),
-    ('inspect character parts', 'cast_parts'), ('compare characters side by side', 'cast_lineup'),
+    ('inspect character parts', 'cast_parts'), ('silhouette against the reference sheet', 'cast_parts'), ('compare characters side by side', 'cast_lineup'),
 ])
 def test_intent_routes_to_owner(intent, expected):
     matches = query.ranked(commands(ROOT), intent, ('title', 'id', 'inputs', 'outputs'), 'title', 1)

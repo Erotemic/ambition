@@ -13,7 +13,7 @@
       ],
       "docs": "docs/tools/generated-visual-tools.md",
       "inputs": "Character IDs or sprite targets, and clip names.",
-      "outputs": "Offline HTML viewer of sprite parts: isolate, hide or drag clothing layers, garments and limbs, show covered parts, pivots and joints, and play clips.",
+      "outputs": "Offline HTML viewer of sprite parts: isolate, hide or drag clothing layers, garments and limbs, show covered parts, pivots and joints, and play clips. Or a PNG review of the silhouette and proportions against a reference sheet.",
       "mutation": "Writes only the output file. Reads the published art.",
       "build": "No Cargo build. Needs the sprite renderer environment and published parts.",
       "status": "active",

@@ -13,6 +13,7 @@ runtime architecture and must not become an alternate source of live authority.
 | LDtk/world | [`ldtk-tools.md`](ldtk-tools.md) | Typed, reviewable world edits; never hand-edit `.ldtk` JSON. |
 | Generated audio | [`generated-audio-tools.md`](generated-audio-tools.md) | Source spec -> render/audit -> explicit publish/runtime artifact. |
 | Generated visuals | [`generated-visual-tools.md`](generated-visual-tools.md) | Generator target -> review -> explicit install/publish. |
+| Character parts viewer | [`generated-visual-tools.md`](generated-visual-tools.md#inspect-the-parts-of-a-character-exploded-view) | Exploded view of a published character: clothing layers, covered shapes, pivots, and clips. |
 | ECS inventory | [`ecs-inventory-tool.md`](ecs-inventory-tool.md) | Commit-matched static Bevy localization evidence. |
 | Asset Inspector | [`asset-inspector.md`](asset-inspector.md) | Browse current game content, review assets, compose scenery, and open specialist tools. |
 | ECS architecture browser | [`../../tools/ecs_architecture_browser/README.md`](../../tools/ecs_architecture_browser/README.md) | Offline HTML view of indexed systems, components, spawn sites, crates, and source evidence. |

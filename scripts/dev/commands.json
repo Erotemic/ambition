@@ -1,0 +1,40 @@
+{
+  "commands": [
+    {
+      "id": "cast_parts",
+      "title": "Inspect character parts in an exploded view",
+      "owner": "scripts/dev",
+      "command": "~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python scripts/dev/cast_parts.py npc_eve --clip idle walk --out /tmp/parts.html",
+      "help": "~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python scripts/dev/cast_parts.py --help",
+      "requires": [
+        "scripts/dev/cast_parts.py",
+        "scripts/dev/cast_parts.html",
+        "scripts/dev/cast_lineup.py"
+      ],
+      "docs": "docs/tools/generated-visual-tools.md",
+      "inputs": "Character IDs or sprite targets, and clip names.",
+      "outputs": "Offline HTML viewer of sprite parts: isolate, hide or drag clothing layers, garments and limbs, show covered parts, pivots and joints, and play clips.",
+      "mutation": "Writes only the output file. Reads the published art.",
+      "build": "No Cargo build. Needs the sprite renderer environment and published parts.",
+      "status": "active",
+      "cwd": "repository root"
+    },
+    {
+      "id": "cast_lineup",
+      "title": "Compare characters side by side in a lineup",
+      "owner": "scripts/dev",
+      "command": "~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python scripts/dev/cast_lineup.py --smash --out /tmp/lineup.png",
+      "help": "~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python scripts/dev/cast_lineup.py --help",
+      "requires": [
+        "scripts/dev/cast_lineup.py"
+      ],
+      "docs": "docs/tools/generated-visual-tools.md",
+      "inputs": "Character IDs or the Smash roster.",
+      "outputs": "PNG of characters on one floor at game size, to compare height, scale, proportions and line thickness.",
+      "mutation": "Writes only the output file. Reads the published art.",
+      "build": "No Cargo build. Needs the sprite renderer environment and published parts.",
+      "status": "active",
+      "cwd": "repository root"
+    }
+  ]
+}

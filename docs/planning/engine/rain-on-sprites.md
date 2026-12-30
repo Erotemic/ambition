@@ -2,10 +2,18 @@
 
 This is step 10 of [Rain and thunderstorms](rain-and-thunderstorms.md), on its own page.
 
-**Status:** plan, 2026-12-29. Nothing is built.
-**Jon asked:** "It would be nice if rain fell on the sprite themselves - at least in ultra. Let's keep cheap rain, but I would like nice looking rain too."
-**Method:** the code was read at `88361e34c0`. Nothing was built, and no frame was made. A number marked **tune** is a first value to look at in the frames. A percentage
-is the confidence in a statement that comes from reading. Costs are estimates.
+**Status, 2026-12-30.** `76248c60b9` adds surface rain to Ultra and
+the custom quality menu. Both renderers read the current sprite image.
+`a_roof_stops_the_rain_before_the_coat_drips_dry` checks cover and drying.
+The [CPU probe](../../../dev/ambition_dev_measurements/summaries/rain-and-door-lookups-20261230.md)
+excludes the cost of the rig and the GPU.
+
+**Open.** Measure the additional rig and GPU cost on hardware. Check a
+shared body across split views, the rig limit with a crowd, and the
+transition to a dry room. Check pixel art and the contrast of a wet
+character at close zoom. Keep ordinary rain when there is no overlay.
+The design below gives the original estimates. See
+`rendering/rain/on_bodies.rs` and its shader for the current values.
 
 ## The result
 
@@ -26,8 +34,8 @@ fall from the brim and the elbow. A body that comes in from the rain is wet for 
 | Ultra | `ShaderBudget.allow_showcase_materials` is true in Ultra only |
 | Android has no shaders for 2D materials | as `hit_flash.rs`: `#[cfg(not(target_os = "android"))]` |
 
-**S143** (95%, open): `run_from_the_eaves` makes `turn = (seconds * rate).fract()`, and `rate` has the factor `0.8 + 5.0 * wet`. While the street dries, `rate` falls, and the total time times the lower rate goes
-back. So the drops run up.
+The eaves use a fixed rate for each outlet. Wetness selects the drops that
+show. In two drying runs at 60 Hz, no drop moved up (`7132afddcb`).
 
 ## Decisions
 
@@ -116,7 +124,7 @@ A drop seems to leave the brim and go. It does not need to reach the ground: the
 
 `globals.time` wraps after one hour in Bevy. At the wrap each drop jumps one time. This is accepted.
 
-**Eaves.** Drops from the roofs of houses are the CPU drops of `run_from_the_eaves`. They need no new work, only the repair of S143.
+**Eaves.** Drops from the roofs of houses are the CPU drops of `run_from_the_eaves`.
 
 ## The systems
 

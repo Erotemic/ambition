@@ -479,6 +479,37 @@ off drifts. It keeps its last down there (`KeptDown`), and the next planet turns
 only when the stick is let go: a held stick goes one way all the way across.
 The story gives the drive at the end of [the first voyage](#the-first-voyage).
 
+### The air holds the ship back (Jon, 2026-12-29)
+
+> "I feel like the NMS system has you go too fast through the atmosphere without boost."
+
+**Status:** Plan. Read from the source on 2026-12-29. Nothing was built or run.
+
+**The cause (97%).** The ship has one speed of its own everywhere: 820 px/s (`scout_ship_of_the_imagination.ron`). The sky is only 2,300 px high (`BOTTOM` 900 to `TOP` 3,200). So with no warp it takes about 1.1 s to leave a room and 2.8 s to cross the whole sky: under 4 s from the ground to space.
+In a room of 3,000 px it crosses the town in under 4 s too.
+
+**The change.** Thick air holds the ship back, and less so the higher it flies. The model is `ROUND_THE_PLANET` in `sky/warp.rs`: one more timed effect on the body, so it rewinds and ends with the others.
+
+- New source `THICK_AIR = EffectSource::named("ambition.thick_air")`, with `NumericAttribute::Flight, NumericOp::Mul(air)`, for a body whose form is `SHIP`.
+- `air(id, at)`: in a surface room 0.55 (about 450 px/s). In a sky, from 0.55 at `BOTTOM` to 1.0 at `TOP` by `smoothstep` of the height. In space 1.0, and then the effect ends. All tune.
+- **Warp cuts through.** `air` goes to 1.0 as warp takes hold: `air + (1 - air) * clamp((times - 1) / 0.6, 0, 1)`. So warp's top speeds do not change, and the button gives a clear push in a room: from 450 to 1,300 px/s.
+- Apply it in `fly_between_planets`, after the warp term is known. That function runs for all bodies: give the effect to the ship only.
+- **Coming down:** the same rule slows the ship from space to the ground by itself. The change is spread over the height, so there is no jerk at a border. If the ship arrives with more speed than it may have, let the flight's own braking take it: do not cut the velocity.
+
+| With no warp | Now | Then |
+|---|---|---|
+| Out of a room (about 900 px) | 1.1 s | 2.0 s |
+| Through the sky | 2.8 s | 3.8 s |
+| Ground to space | 3.9 s | 5.8 s |
+
+If 5.8 s is still too fast, make `air` smaller, and do not make the sky higher: the picture of the planet depends on `TOP`.
+
+**It should feel like air:** below 40% of the sky a light shake of the picture and a wind sound that fall away with height, and short streaks only in warp. This makes the same speed feel heavier. Respect the setting for camera shake.
+
+**Check:** a course that flies by itself (`sky/course.rs`) and the test `a_flight_to_the_moon_and_back_is_one_flight` have times. The crossing between two rooms must keep the speed. Other flying bodies and mounts do not change.
+
+**Tests:** at three heights the ship's top speed is 450, about 600 and 820 px/s; in warp the tops are as before; a rewind in the sky gives the same place.
+
 ### The first voyage
 
 **The Man Who Lives on a Comet** is the first of the Society's voyages, from the

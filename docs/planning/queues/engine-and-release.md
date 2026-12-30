@@ -99,6 +99,7 @@ story that we can trust.
    measure, find what the rooms need, cut the maps. Step 5 is the large gain.
    Do not advertise any of it: Jon decides when it is usable.
 13. **[A map that is good without a mouse](../engine/map-for-keys-and-gamepad.md).** (Jon, 2026-12-29.) Fast travel takes 11 presses with keys. Step 1 makes it 2, and is small: it can go before other items.
+14. **[Notes in the game](../engine/notes-in-the-game.md).** (Jon, 2026-12-29.) Click a thing or an area, say what is wrong, and an agent can find it. Also: send it to Mara Town. Jon uses this each day, so do it early.
 
 ## Story route
 

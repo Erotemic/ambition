@@ -14,7 +14,7 @@ producer; never treat generated images or metadata as authored source.
 > [generated-music-workflow.md](../recipes/generated-music-workflow.md) and the
 > SFX bank notes.
 
-## Inspect the parts of a character
+## Inspect the parts of a character (exploded view)
 
 Use the published drawing to check the parts that other layers cover.
 Draw the complete shape of a garment or limb under the layers that can move.

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Make an offline viewer for the parts of published characters.
+"""Make an offline exploded view of the parts of published characters.
+
+Use it to examine clothing layers, covered shapes, pivots and joints.
+The guide is docs/tools/generated-visual-tools.md.
 
     python scripts/dev/cast_parts.py npc_eve npc_bob --clip idle walk --out /tmp/parts.html
 """

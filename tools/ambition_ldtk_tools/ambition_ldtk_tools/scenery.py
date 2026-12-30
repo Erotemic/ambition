@@ -1471,8 +1471,23 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: 
     room of `project`. `art` holds the `readers` of the published art;
     `scenes` holds the compositions."""
     if row.get("areas"):
-        return compose_areas(row, project, art, joins, scenes)
-    return _compose(row, project, art, _level(project, row["room"]), joins=joins, scenes=scenes)
+        result = compose_areas(row, project, art, joins, scenes)
+    else:
+        result = _compose(row, project, art, _level(project, row["room"]), joins=joins, scenes=scenes)
+    # A local move belongs to one copy after all floor and support rules.
+    offsets = row.get("card_offsets", {})
+    for entity in result[1] if offsets else ():
+        shift = offsets.get(entity["fields"]["id"])
+        if shift:
+            shift_card(entity, shift)
+    return result
+
+
+def shift_card(entity, shift):
+    dx, dy, dz = shift
+    entity["px"] = [round(value + delta, 3) for value, delta in zip(entity["px"], (dx, dy))]
+    fields = entity["fields"]
+    fields["depth"] = round(fields.get("depth", 0) + dz, 3)
 
 
 def _area(level: dict):

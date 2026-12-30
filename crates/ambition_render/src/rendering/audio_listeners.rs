@@ -1,5 +1,7 @@
 //! Project local observers into world-space audio listening positions.
 
+use ambition_platformer2d_core::AabbExt;
+pub use ambition_platformer2d_world::sound_source::SoundSource;
 use ambition_sfx::SfxListeners;
 use ambition_sim_view::{camera_snapshot::ResolvedCameraSnapshot, LocalView};
 use bevy::prelude::*;
@@ -13,7 +15,10 @@ pub fn publish_audio_listeners(
 ) {
     listeners.clear();
     for frame in views.iter().filter_map(ResolvedCameraSnapshot::frame) {
-        listeners.listen(frame.follow_world, ambition_vfx::sfx_space(Some(frame.room)));
+        listeners.listen(
+            frame.follow_world,
+            ambition_vfx::sfx_space(Some(frame.room)),
+        );
     }
 }
 
@@ -46,4 +51,63 @@ mod tests {
         app.update();
         assert!(app.world().resource::<SfxListeners>().0.is_empty());
     }
+}
+
+/// An unsaved source and a test listener in room coordinates.
+#[derive(Resource, Default)]
+pub struct SoundPreview {
+    pub room: String,
+    pub source: Option<(String, Vec2, SoundSource)>,
+    pub listener: Option<Vec2>,
+}
+
+/// Stop each loop when its last local view leaves the room.
+pub(super) fn room_sounds(
+    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    listeners: Res<SfxListeners>,
+    preview: Option<Res<SoundPreview>>,
+    loops: Option<ambition_sfx::SfxLoopWriter>,
+    mut held: Local<std::collections::BTreeSet<ambition_sfx::SfxLoopKey>>,
+) {
+    use ambition_sfx::{SfxEmitter, SfxFalloff, SfxId, SfxLoopKey, SfxShape};
+    let Some(mut loops) = loops else { return };
+    let mut next = std::collections::BTreeSet::new();
+    if let Some(rooms) = rooms {
+        for (room, definition) in rooms.live_rooms() {
+            let space = ambition_vfx::sfx_space(Some(room));
+            if !listeners.1.contains(&space) {
+                continue;
+            }
+            let spec = rooms.rooms().spec(definition);
+            let draft = preview.as_deref().filter(|p| p.room == spec.id);
+            for source in &spec.sounds {
+                let pos = source.aabb.center();
+                let (mut at, sound) = draft
+                    .and_then(|p| p.source.as_ref())
+                    .filter(|(id, _, _)| *id == source.id)
+                    .map_or((Vec2::new(pos.x, pos.y), &source.payload), |(_, at, s)| {
+                        (*at, s)
+                    });
+                if let Some(ear) = draft.and_then(|p| p.listener) {
+                    if let Some(index) = listeners.1.iter().position(|s| *s == space) {
+                        at += listeners.0[index] - ear;
+                    }
+                }
+                let key = SfxLoopKey(
+                    SfxId::new(&format!("room-sound/{}/{}", room.ordinal(), source.id)).hash(),
+                );
+                let emitter = SfxEmitter::Spatial {
+                    space,
+                    shape: SfxShape::Point(at),
+                    falloff: SfxFalloff::new(sound.full, sound.silent).with_level(sound.gain),
+                };
+                loops.hold(key, SfxId::new(&sound.cue), emitter, 0.08);
+                next.insert(key);
+            }
+        }
+    }
+    for key in held.difference(&next) {
+        loops.stop(*key, 0.12);
+    }
+    *held = next;
 }

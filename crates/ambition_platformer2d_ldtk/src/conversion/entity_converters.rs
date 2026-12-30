@@ -1376,6 +1376,26 @@ pub(super) fn convert_debug_label(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
     ))
 }
 
+/// A sustained sound uses the center of the source box.
+pub(super) fn convert_sound_source(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
+    let (entity, name, min, size) = ctx.parts();
+    let cue = field_string(entity, "cue").filter(|v| !v.trim().is_empty())
+        .ok_or_else(|| format!("SoundSource '{name}' needs a cue"))?;
+    let full = field_f32(entity, "full").unwrap_or(96.);
+    let silent = field_f32(entity, "silent").unwrap_or(640.);
+    let gain = field_f32(entity, "gain").unwrap_or(1.);
+    if !(full >= 0. && silent > full && silent.is_finite() && (0.0..=1.0).contains(&gain)) {
+        return Err(format!("SoundSource '{name}' needs 0 <= full < silent and gain in 0..1"));
+    }
+    Ok(RoomEmission {
+        sounds: vec![ambition_platformer2d_world::rooms::Authored::new(
+            entity.iid.clone(), name, ae::Aabb::new(min + size * 0.5, size * 0.5),
+            ambition_platformer2d_world::sound_source::SoundSource { cue, full, silent, gain },
+        )],
+        ..RoomEmission::default()
+    })
+}
+
 /// A lamp (`LightSource`): `radius` (0 or absent: the larger side of its box),
 /// `color` (`#rrggbb`; empty or absent: a warm lamp) and `intensity` (0 to 1, default
 /// 1). Its middle is the light's.

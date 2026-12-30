@@ -461,11 +461,12 @@ impl DaylightShading {
         spec: &RoomSpec,
         bounds: Rect,
         quality: DarknessQuality,
+        preview: Option<&super::lamps::RoomVisualPreview>,
         moving: impl Iterator<Item = Lamp>,
         carried: Vec<Lamp>,
     ) {
         let drawn = quality == DarknessQuality::LightMap;
-        let mut lamps = if drawn { room_lamps(spec) } else { Vec::new() };
+        let mut lamps = if drawn { room_lamps(spec, preview) } else { Vec::new() };
         lamps.extend(moving.filter(|_| drawn));
         lamps.extend(&carried);
         let sample = LampSample { bounds, lamps, room };
@@ -483,6 +484,7 @@ impl DaylightShading {
 /// Light each observer's room once for its gameplay outputs.
 #[allow(clippy::too_many_arguments)]
 pub fn light_the_world(
+    preview: Option<Res<super::lamps::RoomVisualPreview>>,
     mut commands: Commands,
     styles: Option<Res<DeclaredRules<DaylightStyle>>>,
     clock: Option<Res<ambition_time::DayClock>>,
@@ -568,7 +570,7 @@ pub fn light_the_world(
                 let moving = casters.iter().filter(|(entity, .., shown)| shown.get() && live.of(*entity) == Some(frame.room))
                     .map(|(_, at, cast, beam, _)| cast_lamp(at, cast, beam, linear(cast.color)));
                 shading.sample_lamps(frame.room, spec, bounds, quality,
-                    moving, carried);
+                    preview.as_deref(), moving, carried);
                 lamps = shading.lamps.clone();
             }
             let night = (1.0 - (light.x + light.y + light.z) / 3.0).clamp(0.0, 1.0);

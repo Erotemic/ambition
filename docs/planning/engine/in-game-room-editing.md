@@ -18,13 +18,14 @@ criteria. The first changes are in the game. The full extension is open.
 
 | Work | In the repository | Next action |
 | --- | --- | --- |
-| Layers and paint | `895051a2b` and `1784554ad` expose source boxes, layer values and bounds. The brush uses the selected grid. | Check a reverse stroke and erase under pan and zoom. Check Water and Collision at the same location. Keep layers with offsets read-only. |
-| Platform group | `729047afc` moves a ledge with selected props and individual card copies. The binding stores the residual offset after the fit. | Draw the authored path and loop anchors. Show explicit support links before distance suggestions. Keep linked motion read-only until the path can move with the platform. |
+| Layers and paint | `895051a2b` and `1784554ad` expose source boxes, layer values and bounds. The brush uses the selected grid. It shows the cells and stays active. A paint failed in each generated room that had another override. This is corrected. | Check erase under pan and zoom. Check Water and Collision at the same location. Keep layers with offsets read-only. |
+| Platform group | `729047afc` moves a ledge with selected props and individual card copies. The binding stores the residual offset after the fit. A shelf that is a prop over painted cells takes the cells along. | Draw the authored path and loop anchors. Show explicit support links before distance suggestions. Keep linked motion read-only until the path can move with the platform. |
 | Review and Undo | `eb2427322` stages a layout and refit together. `0ea0ad96d` checks source revisions and request IDs. | Check a lost reply, a room switch, and a failed reload. Confirm which revision the game loaded. Check an external save between preview and publication. Show unchecked cues and missing art in review. |
 | Entities | `1784554ad` and `0ea0ad96d` use source IIDs, scalar definitions, size limits and inbound links. | Check nonzero pivots, clear a nullable field, and regenerate a generated room. Add enum controls and resolve indirect gameplay links before extending clone, rename or deletion. Test a door move and both directions of a paired exit. |
 
-**First check for the next agent.** Use a separate copy of the map and
-its sidecars. Record the existing scenery drift in `intro_high_meadow`.
+**First check for the next agent.** Use a [copy of the maps](../../recipes/editing-a-room-in-the-game.md#try-the-editor-without-a-window).
+`intro_high_meadow` has no `OneWayPlatform`. Its ledges are turf props over
+painted cells. Use `fantasy_brackenford` for a ledge entity. Record the existing scenery drift in `intro_high_meadow`.
 Move a ledge, its trim and a fitted plant by 16 px. Leave a hill out of
 the selection. Check the view at two zoom levels and from both sides.
 Jump through the ledge and land on it. Repeat with solid ground. Compare

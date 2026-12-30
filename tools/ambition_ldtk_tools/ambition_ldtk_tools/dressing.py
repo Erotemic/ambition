@@ -11,7 +11,8 @@ also when the room is an area of several levels (`areas`);
 a card edit changes the room's recipe and so re-dresses every room it dresses):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
-                                                                         rests it on the first floor under it;
+                                                                         rests it on the first floor under it, and
+                                                                         "keep" only when it stands on one now;
                                                                          "size": [w, h] resizes it, a camera zone)
     (a prop or entity is named by its "iid" from `room show`, or by "kind", "name" or
     "id" when exactly one entity in the room has it: {"op": "remove_prop", "kind": "well"},
@@ -705,12 +706,17 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                     # one far from it (a span over a gap finds a ledge above).
                     from .area_authoring import snap_entity_to_surface
 
-                    try:
-                        _x, y, _kind = snap_entity_to_surface(project, room, int(px[0]), entity["width"], entity["height"],
-                                                              prefer_y=int(px[1]) + entity["height"])
-                    except SystemExit:
-                        y = None
-                    if y is not None and abs(y - int(px[1])) <= max(32, entity["height"]):
+                    def floor_at(x, top):
+                        try:
+                            return snap_entity_to_surface(project, room, int(x), entity["width"], entity["height"],
+                                                          prefer_y=int(top) + entity["height"])[1]
+                        except SystemExit:
+                            return None
+                    y = floor_at(*px)
+                    was = floor_at(*at)
+                    if op["snap_to_floor"] == "keep" and (was is None or abs(was - at[1]) > 4):
+                        pass  # A shelf or a cloud: it did not stand on a floor.
+                    elif y is not None and abs(y - int(px[1])) <= max(32, entity["height"]):
                         item["snap_to_floor"] = {"prefer_y": int(px[1]) + entity["height"]}
                     else:
                         lines.append(f"{op['iid']}: no floor under it within its height of y={int(px[1])}; left where it was put")
@@ -1351,6 +1357,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
         fit = {}
         refit = any(o["op"] == "refit" for o in ops)
         pending = any(o["op"] == "refit" and o.get("pending") for o in ops)
+        all_ops = ops
         ops = _stage_content(stage, [o for o in ops if o["op"] != "refit"], lines)
         project = held(world)
         levels = areas.levels_in(project, room)
@@ -1417,7 +1424,8 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                 raise SystemExit("A card edit needs the scenery write.")
             stage.watch(scenery.BACKDROPS)
             rooms_to_dress = []
-            lines.append("Scenery refit pending")
+            if not any(o.get("pending") == "unaffected" for o in all_ops):
+                lines.append("Scenery refit pending")
         if rooms_to_dress:
             staged_backdrops = stage.take(scenery.BACKDROPS)
             recipes = json.loads(staged_backdrops.read_text())["backdrops"]

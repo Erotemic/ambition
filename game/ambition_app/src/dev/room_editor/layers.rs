@@ -20,6 +20,8 @@ pub(super) struct Layers {
     all: Vec<Layer>,
     selected: String,
     cells: Vec<i64>,
+    /// Show the cells while another tool is in the hand.
+    show: bool,
 }
 
 impl Layers {
@@ -61,13 +63,13 @@ fn select(editor: &mut RoomEditor, iid: String) {
     editor.layers.selected = iid.clone();
     editor.layers.cells.clear();
     editor.paint_start = None;
-    if editor.mode == Mode::Paint {
-        editor.mode = Mode::Select;
-    }
     let Some(layer) = editor.layers.current() else {
         return;
     };
-    editor.paint_value = layer.values.keys().next().copied().unwrap_or_default();
+    // The brush keeps its value over a save, where the layer has that value.
+    if editor.paint_value != 0 && !layer.values.contains_key(&editor.paint_value) {
+        editor.paint_value = layer.values.keys().next().copied().unwrap_or_default();
+    }
     if layer.kind == "IntGrid" {
         editor.fetch(
             format!(
@@ -141,18 +143,103 @@ impl RoomEditor {
     }
 }
 
+/// A run of cells of one value: its rectangle in the room, and the value.
+pub(super) type Run = ([i64; 4], i64);
+
+impl Layers {
+    /// The cells of a row from `x0` to `x1`, as runs of one value.
+    fn runs(&self, layer: &Layer, y: usize, x0: usize, x1: usize) -> Vec<Run> {
+        let row = &self.cells[y * layer.size[0]..][..layer.size[0]];
+        let g = i64::from(layer.grid);
+        let mut out: Vec<Run> = Vec::new();
+        for (x, value) in row.iter().enumerate().take(x1).skip(x0).filter(|(_, value)| **value != 0) {
+            let left = x as i64 * g + i64::from(layer.origin[0]);
+            match out.last_mut() {
+                Some((rect, last)) if *last == *value && rect[0] + rect[2] == left => rect[2] += g,
+                _ => out.push(([left, y as i64 * g + i64::from(layer.origin[1]), g, g], *value)),
+            }
+        }
+        out
+    }
+
+    fn readable(&self) -> Option<&Layer> {
+        self.current().filter(|l| l.grid > 0 && l.offset == [0, 0] && !self.cells.is_empty())
+    }
+
+    /// The ground that belongs to a prop: the cells inside its box (room
+    /// pixels), when none of them goes on past its sides. A shelf of turf is a
+    /// prop over such cells; a sign that stands on the meadow has none.
+    pub(super) fn ground_of(&self, min: Vec2, max: Vec2) -> Vec<Run> {
+        let Some(l) = self.readable().filter(|l| l.layer == "Collision") else { return Vec::new() };
+        let (g, origin) = (l.grid as f32, Vec2::new(l.origin[0] as f32, l.origin[1] as f32));
+        // The cells whose middle is in the box.
+        let cell = |at: Vec2| ((at - origin) / g - Vec2::splat(0.5)).ceil().max(Vec2::ZERO);
+        let (a, b) = (cell(min), cell(max));
+        let (x0, x1) = (a.x as usize, (b.x as usize).min(l.size[0]));
+        let mut out = Vec::new();
+        for y in a.y as usize..(b.y as usize).min(l.size[1]) {
+            let at = |x: usize| self.cells[y * l.size[0] + x];
+            let inside = |x: usize| x0 < x1 && at(x) != 0;
+            if (x0 > 0 && inside(x0) && at(x0 - 1) != 0) || (x1 < l.size[0] && x1 > 0 && inside(x1 - 1) && at(x1) != 0) {
+                return Vec::new();
+            }
+            out.extend(self.runs(l, y, x0, x1));
+        }
+        out
+    }
+
+    /// The operations that take `runs` from their place to one `shift` away.
+    pub(super) fn carry(&self, runs: &[Run], shift: [i64; 2]) -> Vec<serde_json::Value> {
+        let Some(l) = self.current() else { return Vec::new() };
+        let paint = |rect: [i64; 4], value: i64| serde_json::json!({"op": "paint", "layer": l.layer, "layer_iid": l.iid, "value": value, "rect": rect});
+        let away = runs.iter().map(|(rect, _)| paint(*rect, 0));
+        let back = runs.iter().map(|([x, y, w, h], value)| paint([x + shift[0], y + shift[1], *w, *h], *value));
+        away.chain(back).collect()
+    }
+
+    pub(super) fn grid(&self) -> f32 {
+        self.current().map_or(16.0, |l| l.grid.max(1) as f32)
+    }
+}
+
+/// The cells of the layer over the room, under the panel: the game draws no
+/// picture of the ground itself.
+pub(super) fn cells(editor: &RoomEditor, context: &egui::Context) {
+    if !(editor.layers.show || editor.mode == Mode::Paint) {
+        return;
+    }
+    let (Some(l), Some(screen)) = (editor.layers.readable(), editor.screen) else { return };
+    let painter = context.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::new("room-cells")));
+    let window = context.content_rect();
+    let place = |x: i64, y: i64| {
+        let part = (Vec2::new(x as f32, y as f32) - screen.centre) / screen.size;
+        window.center() + egui::vec2(part.x * window.width(), part.y * window.height())
+    };
+    let (g, origin) = (l.grid as f32, Vec2::new(l.origin[0] as f32, l.origin[1] as f32));
+    let first = ((screen.centre - screen.size * 0.5 - origin) / g).floor().max(Vec2::ZERO);
+    let last = ((screen.centre + screen.size * 0.5 - origin) / g).ceil().max(Vec2::ZERO);
+    for y in first.y as usize..(last.y as usize).min(l.size[1]) {
+        for ([x, top, w, h], value) in editor.layers.runs(l, y, first.x as usize, (last.x as usize).min(l.size[0])) {
+            let rect = egui::Rect::from_min_max(place(x, top), place(x + w, top + h));
+            painter.rect_filled(rect, 0.0, colour(value).gamma_multiply(0.45));
+        }
+    }
+}
+
+/// Values side by side get colours far apart.
+fn colour(value: i64) -> egui::Color32 {
+    let hue = (value.rem_euclid(97) as f32 * 0.381_966 + 0.2).fract();
+    egui::ecolor::Hsva::new(hue, 0.75, 1.0, 1.0).into()
+}
+
 pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     egui::CollapsingHeader::new("Source layers and paint").show(ui, |ui| {
         let Some(p) = &editor.palette else {
             ui.weak("Waiting for the editor server. Run python3 scripts/asset_inspector.py serve");
             return;
         };
-        ui.weak(format!(
-            "{} · {} · {}",
-            editor.room,
-            p["world"].as_str().unwrap_or_default(),
-            p["revision"].as_str().unwrap_or_default()
-        ));
+        ui.weak(p["world"].as_str().unwrap_or_default())
+            .on_hover_text(format!("Revision {}", p["revision"].as_str().unwrap_or_default()));
         let mut next = None;
         ui.horizontal_wrapped(|ui| {
             for l in &editor.layers.all {
@@ -170,16 +257,17 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             }
         });
         if let Some(id) = next {
+            editor.mode = Mode::Select;
             select(editor, id);
         }
         let Some(l) = editor.layers.current() else {
             return;
         };
         ui.label(format!(
-            "{} · {} · {} × {} at {} px · offset {:?} · {}",
-            l.layer, l.kind, l.size[0], l.size[1], l.grid, l.offset, l.owner
+            "{} · {} × {} at {} px",
+            l.kind, l.size[0], l.size[1], l.grid
         ))
-        .on_hover_text(&l.iid);
+        .on_hover_text(format!("{}\nOwner: {}\nOffset {:?}", l.iid, l.owner, l.offset));
         if l.kind != "IntGrid" {
             return;
         }
@@ -210,6 +298,7 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut editor.paint_value, 0, "Erase");
             for (v, name) in &l.values {
+                ui.colored_label(colour(*v), "■");
                 ui.selectable_value(&mut editor.paint_value, *v, name);
             }
         });
@@ -221,6 +310,35 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             editor.mode = if painting { Mode::Select } else { Mode::Paint };
             editor.paint_start = None;
         }
-        ui.weak("Release to check the scenery and review the stroke.");
+        ui.weak("Each stroke saves. It asks first when it would move scenery. Esc puts the brush down.");
+        ui.checkbox(&mut editor.layers.show, "Show the cells with every tool");
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Six by three cells of 16 px: a shelf of two cells, and a floor.
+    fn layers() -> Layers {
+        let layer = serde_json::json!({"level": "r", "layer": "Collision", "kind": "IntGrid", "iid": "c", "owner": "",
+            "origin": [0, 0], "offset": [0, 0], "grid": 16, "size": [6, 3], "values": {"1": "Solid", "2": "OneWayUp"}});
+        Layers {
+            all: vec![serde_json::from_value(layer).unwrap()],
+            selected: "c".into(),
+            cells: vec![0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+            show: false,
+        }
+    }
+
+    #[test]
+    fn a_shelf_takes_its_own_ground_and_leaves_the_floor() {
+        let layers = layers();
+        let shelf = layers.ground_of(Vec2::new(16.0, -5.0), Vec2::new(48.0, 30.0));
+        assert_eq!(shelf, [([16, 0, 32, 16], 2)]);
+        assert!(layers.ground_of(Vec2::new(16.0, 20.0), Vec2::new(48.0, 48.0)).is_empty(), "the floor goes on past the box");
+        let ops = layers.carry(&shelf, [16, 16]);
+        assert_eq!((&ops[0]["value"], &ops[1]["value"]), (&0.into(), &2.into()));
+        assert_eq!(ops[1]["rect"], serde_json::json!([32, 16, 32, 16]));
+    }
 }

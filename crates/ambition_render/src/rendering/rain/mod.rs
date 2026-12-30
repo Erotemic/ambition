@@ -112,6 +112,7 @@ fn flash(t: f32, strike: &Strike, setting: FlashIntensity) -> f32 {
 #[allow(clippy::too_many_arguments)]
 pub fn read_the_skies(
     asked: Option<Res<AskedSky>>,
+    preview: Option<Res<super::lamps::RoomVisualPreview>>,
     climates: Option<Res<Climates>>,
     styles: Option<Res<DeclaredRules<DaylightStyle>>>,
     clock: Option<Res<ambition_time::DayClock>>,
@@ -125,7 +126,9 @@ pub fn read_the_skies(
     if let (Some(styles), Some(clock), Some(cycle), Some(rooms)) = (styles, clock, cycle, rooms) {
         let seconds = clock.seconds_in_all(&cycle);
         for (room, definition) in rooms.live_rooms() {
-            let metadata = &rooms.rooms().spec(definition).metadata;
+            let spec = rooms.rooms().spec(definition);
+            let metadata = &spec.metadata;
+            let asked = preview.as_ref().filter(|p| p.room == spec.id).and_then(|p| p.sky).or(asked);
             let Some(style) = styles.governing(ActiveRoom::live(metadata.mode.as_deref())) else { continue };
             let Some(theme) = ParallaxTheme::named_by_room_metadata(metadata) else { continue };
             let open = style.sunlit.iter().any(|(named, _)| *named == theme);
@@ -212,6 +215,7 @@ pub fn weather_is_drawn(skies: Res<RoomSkies>, drawn: Query<(), With<RainDrawing
 pub struct InTheRain<'w, 's> {
     geometry: LiveRoomOf<'w, 's, RoomGeometry>,
     live: LiveRooms<'w, 's>,
+    preview: Option<Res<'w, super::lamps::RoomVisualPreview>>,
     specs: Option<LiveRoomSpecs<'w, 's>>,
     props: Query<'w, 's, (Entity, &'static PropVisual, &'static CharacterAnimator, &'static Transform, &'static InheritedVisibility)>,
     rooflines: Option<Res<'w, Rooflines>>,
@@ -500,7 +504,7 @@ impl Weather {
         }
         const APART: f32 = 170.0;
         let lamps: Vec<_> = scene.specs.as_ref()
-            .and_then(|specs| Some(room_lamps(specs.rooms().spec(specs.definition_in(live)?))))
+            .and_then(|specs| Some(room_lamps(specs.rooms().spec(specs.definition_in(live)?), scene.preview.as_deref())))
             .unwrap_or_default().into_iter()
             .map(|lamp| (Vec2::new(lamp.at.x + room.size.x * 0.5, room.size.y * 0.5 - lamp.at.y), lamp))
             .collect();

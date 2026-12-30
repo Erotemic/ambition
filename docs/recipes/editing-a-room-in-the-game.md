@@ -61,6 +61,28 @@ Open **Playtest** to advance the day clock, toggle slow motion, inspect
 combat or save a trace. A clock change affects the saved game. See
 [developer controls](../systems/developer-hotkeys.md) for session limits.
 
+## Select the source objects
+
+Use **Scene** for the game view. **All LDtk entities** shows source boxes,
+including labels and things without a picture. Select a box to see its
+layer, pivot and size. A linked platform or an unsupported type is read-only.
+Change **W** or **H** on a supported object and select **Save**.
+
+- **Platforms** shows the start of each moving platform. Drag the top
+  of a new one-way ledge in either direction. The first point sets its height.
+- **Lighting** lets you place a light. Select its box to change its radius,
+  intensity and color. The ring shows its reach. The quality profile controls
+  the light map and shadows.
+- **Atmosphere** previews the darkness and ambient tint of the room.
+  Save those fields to keep them. Weather controls preview the sky in rooms
+  that use weather. They reset when you close the editor.
+- **NPCs and marks** shows residents and their named stops.
+- **Encounters** lets you place an enemy or a trigger. Select it to set
+  its fields.
+
+**Scenery sources** shows the recipe and number of rooms that use it.
+Hover over the count to see their names.
+
 ## Frame the camera
 
 Turn on **Camera** in the panel. The pointer then finds only the camera zones (blue) and the **stand-in**, a cross that is a player.

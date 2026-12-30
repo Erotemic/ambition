@@ -34,6 +34,16 @@ pub struct Lamp {
     pub color: [f32; 3],
 }
 
+/// Draft values for one room. These values change only the picture.
+#[derive(Resource, Default)]
+pub struct RoomVisualPreview {
+    pub room: String,
+    pub lamp: Option<(String, Lamp)>,
+    pub darkness: Option<u8>,
+    pub ambient: Option<Color>,
+    pub sky: Option<ambition_time::weather::Sky>,
+}
+
 /// The room ID, size, and number of blocks and surface chains.
 pub(crate) type GridKey = (String, Vec2, usize, usize);
 
@@ -42,19 +52,20 @@ pub(crate) type GridKey = (String, Vec2, usize, usize);
 pub struct RoomShadows {
     key: GridKey,
     grid: SolidGrid,
-    lamps: Vec<Vec<f32>>,
+    lamps: Vec<(Vec2, f32, Vec<f32>)>,
 }
 
 /// The lamps a room places (`LightSource`), in the room's order.
-pub(crate) fn room_lamps(spec: &RoomSpec) -> Vec<Lamp> {
+pub(crate) fn room_lamps(spec: &RoomSpec, preview: Option<&RoomVisualPreview>) -> Vec<Lamp> {
+    let draft = preview.filter(|p| p.room == spec.id).and_then(|p| p.lamp.as_ref());
     spec.lights
         .iter()
-        .map(|light| Lamp {
+        .map(|light| draft.filter(|(id, _)| *id == light.id).map_or_else(|| Lamp {
             at: ambition_platformer2d_core::config::world_to_bevy(&spec.world, light.payload.position, 0.0).truncate(),
             radius: light.payload.radius,
             intensity: light.payload.intensity,
             color: light.payload.color,
-        })
+        }, |(_, lamp)| *lamp))
         .collect()
 }
 
@@ -68,15 +79,20 @@ impl RoomShadows {
         }
         let grid = SolidGrid::of_world(world);
         // Measure stationary lights once.
-        let lamps = room_lamps(spec).iter().map(|lamp| grid.reach(lamp.at, lamp.radius.max(1.0))).collect();
+        let lamps = room_lamps(spec, None).iter().map(|lamp| {
+            (lamp.at, lamp.radius, grid.reach(lamp.at, lamp.radius.max(1.0)))
+        }).collect();
         *kept = Some(RoomShadows { key, grid, lamps });
     }
 
-    /// Get the reach of stationary lights, then measure the moving lights.
-    pub(crate) fn reaches(&self, moving: &[Lamp]) -> Vec<Vec<f32>> {
-        let mut reaches = self.lamps.clone();
-        reaches.extend(moving.iter().map(|lamp| self.grid.reach(lamp.at, lamp.radius.max(1.0))));
-        reaches
+    /// A draft or reload can move a lamp while the ground stays the same.
+    pub(crate) fn reaches(&self, lamps: &[Lamp]) -> Vec<Vec<f32>> {
+        lamps.iter().enumerate().map(|(i, lamp)| {
+            match self.lamps.get(i) {
+                Some((at, radius, reach)) if *at == lamp.at && *radius == lamp.radius => reach.clone(),
+                _ => self.grid.reach(lamp.at, lamp.radius.max(1.0)),
+            }
+        }).collect()
     }
 
     pub(crate) fn key(&self) -> &GridKey {

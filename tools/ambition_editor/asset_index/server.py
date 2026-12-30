@@ -427,11 +427,25 @@ def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
         out["zone_fields"] = [field["identifier"] for field in zone.get("fieldDefs") or []]
         out["room_fields"] = {}
         out["layers"] = []
+        if cells is None:
+            from ambition_ldtk_tools import scenery
+            bindings = json.loads(scenery.TABLE.read_text())["rooms"]
+            out["definitions"] = model.editor_definitions(project)
+            out["level_fields"] = [f["identifier"] for f in project["defs"]["levelFields"]]
+            out["objects"] = []
+            out["scenery"] = []
         out["world"] = world.name
         out["revision"] = str(world.stat().st_mtime_ns)
         for level, (x, y) in zip(levels, areas.offsets(levels)):
             name = level["identifier"]
             source = model.room(world, name)
+            if cells is None:
+                out["objects"].extend(model.editor_objects(level, source, x, y))
+                binding = next((row for row in bindings if row["room"] == name), {})
+                recipe = binding.get("recipe")
+                consumers = [row["room"] for row in bindings if recipe and row.get("recipe") == recipe]
+                out["scenery"].append(dict(level=name, recipe=recipe, rooms=consumers,
+                                            cards=len(source["layers"]["cards"]), owner=source["owner"]))
             for field, value in source["fields"].items():
                 if out["room_fields"].get(field) is None:
                     out["room_fields"][field] = value
@@ -472,7 +486,7 @@ def room_entity(repo: Path, room: str, iid: str) -> dict:
     levels = areas.levels_in(model.project(world), room)
     for level, (left, top) in zip(levels, areas.offsets(levels)):
         rooms = model.room(world, level["identifier"])
-        for item in rooms["layers"]["entities"]:
+        for item in rooms["layers"]["entities"] + rooms["layers"]["labels"]:
             if item["iid"] == iid or str(item["fields"].get("id") or "") == iid:
                 collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
                 return {**item, "px": [item["px"][0] + left, item["px"][1] + top], "room": room, "world": rooms["world"],

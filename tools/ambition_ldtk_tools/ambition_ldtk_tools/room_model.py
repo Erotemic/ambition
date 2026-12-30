@@ -172,3 +172,41 @@ def main(argv=None) -> int:
     model = room(resolve_ldtk(args.ldtk, args.level), args.level)
     print(json.dumps(model) if args.format == "json" else summary(model))
     return 0
+
+
+def editor_definitions(proj: dict) -> dict:
+    """Read the dimensions and scalar field rules from this world's definitions."""
+    from .vocabulary import _default_of, _enum_values
+
+    def fields(rows):
+        return {f["identifier"]: dict(kind=f.get("__type"), nullable=f.get("canBeNull", False),
+                                      default=_default_of(f), choices=_enum_values(proj, f),
+                                      min=f.get("min"), max=f.get("max"), doc=f.get("doc"))
+                for f in rows}
+
+    return {d["identifier"]: dict(size=[d["width"], d["height"]],
+                                  pivot=[d.get("pivotX", 0), d.get("pivotY", 0)],
+                                  resize=[d.get("resizableX", False), d.get("resizableY", False)],
+                                  min=[d.get("minWidth"), d.get("minHeight")],
+                                  max=[d.get("maxWidth"), d.get("maxHeight")],
+                                  fields=fields(d.get("fieldDefs", [])))
+            for d in proj["defs"]["entities"]}
+
+
+def editor_objects(level: dict, source: dict, left: int, top: int) -> list[dict]:
+    """Use room pixels for the pivot. Keep the source position for the writer."""
+    objects = {item["iid"]: item for group in ("entities", "labels") for item in source["layers"][group]}
+    out = []
+    for layer in level["layerInstances"]:
+        dx, dy = (layer.get(f"__pxTotalOffset{axis}", layer.get(f"pxOffset{axis}", 0)) for axis in "XY")
+        for entity in layer.get("entityInstances") or []:
+            item = objects.get(entity["iid"])
+            if item is None:
+                continue
+            x, y = item["px"]
+            out.append(dict(iid=item["iid"], kind=item["kind"], layer=item["layer"], level=level["identifier"],
+                            at=[left + dx + x, top + dy + y], size=item["size"], pivot=entity.get("__pivot", [0, 0]),
+                            offset=[dx, dy], name=item["fields"].get("name") or "", id=item["fields"].get("id") or "",
+                            path=item["fields"].get("path_id") or "", speed=item["fields"].get("speed"),
+                            sweep=item["fields"].get("sweep_dx"), points=item["fields"].get("points")))
+    return out

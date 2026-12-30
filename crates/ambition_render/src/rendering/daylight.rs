@@ -457,6 +457,7 @@ impl DaylightShading {
         spec: &RoomSpec,
         bounds: Rect,
         quality: DarknessQuality,
+        preview: Option<&super::lamps::RoomVisualPreview>,
         moving: impl Iterator<Item = Lamp>,
         carried: Vec<Lamp>,
         writes: Option<&mut ReachWrites>,
@@ -467,15 +468,14 @@ impl DaylightShading {
             RoomShadows::keep_for(&mut self.solid, spec);
         }
         let shadows = self.solid.as_ref().filter(|_| shadowed);
-        let mut lamps = if drawn { room_lamps(spec) } else { Vec::new() };
-        let room_count = lamps.len();
+        let mut lamps = if drawn { room_lamps(spec, preview) } else { Vec::new() };
         lamps.extend(moving.filter(|_| drawn));
         lamps.extend(&carried);
         let sample = LampSample { bounds, lamps, room, shadows: shadows.map(|grid| grid.key().clone()) };
         if self.last.as_ref() == Some(&sample) {
             return;
         }
-        let reaches = shadows.map(|grid| grid.reaches(&sample.lamps[room_count..]));
+        let reaches = shadows.map(|grid| grid.reaches(&sample.lamps));
         let (mut lamps, rows) = pack(&sample.lamps, reaches.as_deref(), bounds.center(), bounds.size() * LAMP_MARGIN);
         if let (Some(rows), Some(writes)) = (rows, writes) {
             writes.0.insert(self.reach.id(), rows);
@@ -490,6 +490,7 @@ impl DaylightShading {
 /// Light each observer's room once for its gameplay outputs.
 #[allow(clippy::too_many_arguments)]
 pub fn light_the_world(
+    preview: Option<Res<super::lamps::RoomVisualPreview>>,
     mut commands: Commands,
     styles: Option<Res<DeclaredRules<DaylightStyle>>>,
     clock: Option<Res<ambition_time::DayClock>>,
@@ -578,7 +579,7 @@ pub fn light_the_world(
                         Lamp { at: at.translation().truncate(), radius: cast.radius, intensity: cast.intensity, color: linear(cast.color) }
                     });
                 shading.sample_lamps(frame.room, spec, bounds, quality,
-                    moving, carried, assets.writes.as_deref_mut());
+                    preview.as_deref(), moving, carried, assets.writes.as_deref_mut());
                 lamps = shading.lamps.clone();
             }
             let night = (1.0 - (light.x + light.y + light.z) / 3.0).clamp(0.0, 1.0);

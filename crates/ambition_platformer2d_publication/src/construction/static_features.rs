@@ -71,6 +71,9 @@ fn interaction_kind_from_spec(
         ambition_platformer2d_world::rooms::InteractionKindSpec::Breakable => {
             ambition_interaction::InteractionKind::Breakable
         }
+        ambition_platformer2d_world::rooms::InteractionKindSpec::Talk { dialogue_id } => {
+            ambition_interaction::InteractionKind::Talk { dialogue_id: dialogue_id.clone() }
+        }
         ambition_platformer2d_world::rooms::InteractionKindSpec::Custom(value) => {
             ambition_interaction::InteractionKind::Custom(value.clone())
         }
@@ -207,6 +210,7 @@ pub(crate) fn counts_against_the_actor_cap(
     match kind {
         Kind::Npc { .. } => true,
         Kind::Door { .. }
+        | Kind::Talk { .. }
         | Kind::Chest
         | Kind::Pickup
         | Kind::Breakable

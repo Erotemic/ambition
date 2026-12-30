@@ -295,6 +295,8 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
 
         // Cross-phase order lives on named sets. Local chains remain only where
         // same-phase deferred commands or write-after-read order require them.
+        #[cfg(feature = "dialogue")]
+        app.add_observer(interact::after_rest);
         app.init_resource::<ActorDecisionFacts>();
         app.init_resource::<ActorDecisionFrames>();
         app.init_resource::<crate::body::navigation::NavigationAdvice>();

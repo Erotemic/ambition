@@ -1181,6 +1181,14 @@ fn construct_shrine(
     let ActorConstructionParams::Shrine { spec } = parameters else {
         unreachable!("dispatch pairs this fn with Shrine parameters")
     };
+    if let Some(node) = &spec.after_rest {
+        ctx.insert(ambition_platformer2d_interaction::PropTalk {
+            name: spec.name.clone(), node: node.clone(), prompt: spec.prompt.clone(),
+        });
+        if let Some(alternate) = &spec.alternate {
+            ctx.insert(alternate.clone());
+        }
+    }
     // The other half of the same move — see `construct_authored_ground_item`.
     ctx.insert_in_session(
         (
@@ -2633,6 +2641,7 @@ pub fn placement_requests(
                     }
                     true
                 }
+                InteractionKindSpec::Talk { .. } => true,
                 InteractionKindSpec::Custom(payload) => {
                     ambition_platformer2d_interaction::switches::SwitchActivation::parse_custom(payload).is_some()
                 }

@@ -69,10 +69,6 @@ fn visit(room, phase) {
 fn lesson() {
     let room = this.trigger;
     let state = this.state.lesson;
-    if !room.busy && "intro_charger_used" in room.flags {
-        this.scene("intro_charger");
-        return;
-    }
     // The raid started (`intro_raiders_coming`, set inside the arrival
     // scene) is not the arrival done (`intro_raid_arrival_seen`): a save
     // taken between them brings the raiders back with the room, and the

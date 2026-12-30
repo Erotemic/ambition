@@ -1489,6 +1489,7 @@ fn shrines_and_gravity_zones_are_stamped_plan_rows() {
     room.shrines
         .push(ambition_platformer2d_world::rooms::ShrineSpec {
             id: "rest_1".into(),
+            after_rest: None, prompt: String::new(), alternate: None,
             name: "Rest".into(),
             pos: ae::Vec2::new(64.0, 32.0),
             half_extent: ae::Vec2::splat(16.0),

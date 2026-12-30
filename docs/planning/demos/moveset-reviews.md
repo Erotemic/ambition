@@ -23,7 +23,7 @@ is not a claim that all these moves currently work or even exist.
 | GNU-ton | Portal recovery (up-B in current kit) | Recover through a portal pair. `gnu_ton.ron` already authors `smash.portal_pair`; verify actual travel and return to support. |
 | Alice | Portal recovery (up-B in current kit) | She can share the portal concept with GNU-ton. `alice.ron` already authors `smash.portal_pair`; improve it and make it usable. |
 | Mary-O | Close reference to Mario | Study Mario's movement, normal/aerial attacks, specials and motion in Melee and modern Smash. Retain Mary-O's identity; repair or replace her kit and art to make the reference work. Do not copy assets or source. |
-| PCA | Glider attack | Must launch a glider. Mechanism, input, trajectory, art and tuning are open. |
+| PCA | Glider attack | Must launch a glider, on neutral B (Jon, 2026-12-29). His up special is a spaceship. See [the audit](move-audit-2026-12-29.md#pca-the-spaceship). |
 | Projectile Polygon | Mewtwo-like charge ball | A variable-charge ball with useful storage and release behavior. The present execution is not a constraint; rework it freely. |
 | Officer | Pistol and patrol car | Draw the pistol on neutral-B. Ride the car on side-B. Both forms use the same controls. |
 | Oiler | Down-B transformation | Transform between caster and heavy close-range brawler. Buff is a different style, not a stronger form. Other attacks in either kit are open. |

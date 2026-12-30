@@ -1,6 +1,6 @@
 # Audit: which Smash moves are boring
 
-**Status:** the audit is done; the replacements are **proposals**. (Jon, 2026-12-29.) Read from the move files; nothing was run or watched.
+**Status:** OPEN. The audit is done, and Jon has answered on the up specials. (Jon, 2026-12-29.) Read from the move files; nothing was run or watched.
 
 > Up Bs in general in the game are all pretty boring and very samey. ... I kind of want to do an audit of how interesting / boring the moves are and see if we can think of better moves that we could do, because I think a lot of them have pretty weak, boring hitboxes and probably weak special effects.
 
@@ -39,33 +39,132 @@ Not scored: George (his kit is Rust), Mary-O, the runner and Fia (their kits bor
 **What would help most:** the [moveset inspector](../moveset-inspector.md) makes picture sheets with the boxes drawn on. An agent on a machine with the art can put the sheets of one fighter in `dev/`. They can be judged from the pictures: weak effects, boxes beside the
 drawing, dull poses. That is most of the right column. Fun is Jon's.
 
-## Up specials: a proposal for each
+## Up specials
 
-One rule: **no two fighters go up in the same way.** Height and drift must stay enough to come back; the present push is the measure.
+**Jon has read these (2026-12-29).** Build what is here. The Goblin's and Galwah's ideas are new, because he did not like the first ones: show him those two before the art is final.
 
-| Fighter | The idea |
-|---|---|
-| Ramen Nujan | **Divergent Series.** Hops of 1, 1/2, 1/3, 1/4 ... Each press in rhythm gives the next. It never ends, and each is smaller |
-| Emmy | **Conservation.** Her speed is kept and turned up. The faster she falls, the higher she goes |
-| Carl Stargan | **Slingshot.** He goes round a small planet and leaves when you let go. Where you let go is where you fly |
-| Patent Clerk | **The Elevator.** A box closes round him and rises. Whoever is in it comes too. No blow from below gets in |
-| PCA | **The Glider.** He rides one, in steps, on a diagonal. When he jumps off, it flies on and hits |
-| Mallory | **Strange Ascent.** Two loops, like a butterfly. A small push of the stick early sends her round the other loop |
-| Oiler | **The Geyser stays** for 1 s as a column of oil. Anyone in it is lifted, foes too |
-| Bob | **Steam Pack.** Hold to burn. Short bursts in any direction until the tank is empty. The steam pushes foes down |
-| Galwah | **Window Visit.** A window opens over him and he climbs out on its ledge. It stays 1 s: he can stand and strike from it |
-| Goblin | **Scramble.** He runs up whatever he touches: a wall, or a foe's face, and leaps again from it |
-| Clause | **Leaves by the Triangle.** The triangle stays 1.5 s. A foe who steps in comes out at the top, upside down |
-| Wren | **Three wing beats**, each its own press, and a glide while you hold |
-| Shadow Oni | **The Kite.** He opens a kite and hangs from it: slow, steerable, and he can drop blades |
-| Projectile Polygon | **Recoil.** She aims and fires a real shot; the kick sends her the other way |
-| Pugnacious Polygon | **The Long Uppercut.** If it lands, the foe goes up with him and he slams them down |
-| GNU-ton | Keeps his portals, but **gravity** is his: the exit pulls foes toward it for 0.5 s. Alice keeps the plain pair |
-| Pointed Polygon | Keeps the spin. It draws foes in from both sides (Jon's four cases) |
+Rules for all:
+
+- **No two fighters go up in the same way.**
+- **The plain version must reach the ledge.** Pressed with no skill, no speed and no timing, it goes at least as high as the present push. A clever use gets **more**. No clever use is needed to live. (Jon, on Emmy: "The basic unpowered version needs to be able to get you to the ledge.")
+- It catches an edge beside it while it rises, as Scout's does (`ledge_catch: Snap` with a window).
+- The CPU can use it: the recovery planner reads the height and the drift from the move.
+
+All numbers are first guesses: **tune**.
+
+### PCA: the Spaceship
+
+(Jon: "The glider is fun for PCA, but probably a spaceship is better for an up B, because he uses the glider as his regular B".)
+
+- He rides a **lightweight spaceship**, the one of the Game of Life. It is a real pattern: `lwss` is in `ambition_cells/src/pattern.rs`, and `life_spaceship` is a character with art.
+- It moves in cell steps, 12 px each 1/30 s, up and forward at 60°. The stick bends the way by 25°. It lasts 0.7 s. It hits what is before it (damage 8).
+- Jump or attack leaves it early. It flies on alone for 0.5 s and still hits.
+- **His regular B must become the glider. It is not that now:** neutral B is a freezing pulse, and side B is called `glider_launch` but is only a lunge. New neutral B: a glider of five cells leaves his hand, turns through its four shapes, and walks on a diagonal at 180 px/s for 2.5 s (damage 5).
+  It bounces one time from the floor. Hold B: it goes up in place of down. At most two at a time.
+- Side B gets the pulse: he lunges and the cells round his hand freeze who they touch. Cut the freeze from 1.2 s to 0.7 s, because it now comes with a lunge.
+
+### Mallory: Strange Ascent, the butterfly ("yes, please")
+
+- 1.0 s, two loops: she goes up round the left wing or the right wing of the butterfly, and crosses the middle once.
+- The stick in the **first** 0.1 s picks the first wing. A small tilt at the crossing picks the second. So there are four ways, and a foe cannot know which.
+- She leaves the line behind her for 0.8 s in two colours; it hurts a little (damage 2, up to 3 times), and the crossing hurts more (7).
+- With no stick: right wing, then left, and she ends straight over the start, 240 px up.
+- **The butterfly effect is her theme.** Use it in the whole kit when the neutral, side and down specials are designed.
+
+### Emmy: Conservation
+
+- **Plain:** the rise that she has now (940 px/s). It reaches the ledge from the same places as today.
+- **Powered:** her speed at the press is kept and turned up. Each 100 px/s of fall adds 7% of height, to 35% at most. Sideways speed adds drift in the same way.
+- A ring round her fills with her speed while she falls, so the player sees how much she has.
+- Never less than plain. A press at the top of a jump is a plain one.
+
+### Carl Stargan: Slingshot ("great")
+
+- A small planet appears 60 px up and before him. He circles it for at most 1.5 turns, 0.35 s each.
+- Letting go of B, or a jump, sends him along the line of flight at 900 px/s. A dotted line shows the way.
+- Never let go: he leaves straight up after one turn. That reaches the ledge.
+- The planet hits who is near (damage 4) and stays 0.5 s.
+
+### Ramen Nujan: Divergent Series
+
+- Hops of 1, 1/2, 1/3, 1/4 ... of 190 px. Each needs a press within 0.25 s after the top of the last. The fraction is written in the air at each hop, and is a step that hurts.
+- Holding B gives the first three without timing: 350 px. With presses it goes on, to 8 hops: he cannot live for ever.
+
+### Wren: wing beats ("should have like 3 or 4 jumps")
+
+- **Four air jumps**, each a wing beat, smaller each time: 100%, 85%, 70%, 55%. `air_jumps` in her body tuning gives the count; the falling height is new.
+- Up B is then one large beat with a gust: it pushes foes down and away, and she glides while B is held (fall speed 90).
+- Each beat throws feathers, and small butterflies that fly off by themselves for 1 s. They only look nice. (Jon asked for "butterfly effects" as he spoke of her. If he meant Mallory, leave them out.)
+- She is light (0.86), so she flies far when she is hit. That is the price of four jumps.
+
+### Shadow Oni: he sets himself on fire
+
+(Jon: "he just lights himself on fire and sort of does almost a dragon dash sort of thing up to the stage".)
+
+- 0.16 s: black fire with a violet edge closes round him. Then a dash of 0.32 s at 800 px/s, where the stick points; with no stick, up and forward at 70°.
+- Fia's Dragon Dash is the part to build from (`npc_fia_dragon_dash`: no gravity in the dash, a hit before him). His may point **any** way, and hits 4 times on the way (1 each) and 8 at the end.
+- He leaves a trail of flames for 0.6 s that burns lightly. The fire goes out as he falls, with smoke.
+- It must not look like Fia's: hers is pressure, his is an oni's mask of flame over his head.
+
+### Oiler: the Geyser stays, with new art
+
+(Jon: "the geyser needs new art, or at least better rendered art. I think it might be rendered too slowly, but probably new art.")
+
+**He is right on both** (read from source, 95%). The stream (`oil_geyser_stream`, `oiler_vfx.py`) is 12 pictures of 56 ms: **18 pictures a second.** It is drawn on a 128 px picture and enlarged **3.5 times**, so it is blurred. And three copies are started, 0.22 s apart, one over the other,
+each from its first picture.
+
+- New art: a column in three parts, a foot that swells, a middle that repeats, and a crown that breaks into drops. Draw it at the size of play. 30 pictures a second. The middle moves up by texture, so its height can change with him.
+- Black oil with a brass light on one side, thick, with bubbles. At the end it falls back and leaves a slick.
+- The column stays 1.0 s. Who is in it is lifted at 260 px/s, foes too. He rides the crown and can jump off.
+- One effect that follows, in place of three.
+
+### Bob: Steam Pack
+
+- A tank of 0.6 s. Hold B to burn it, in any direction, 520 px/s. Let go to fall and burn again. The steam pushes foes away from the nozzle (damage 2, no more than 4 times).
+- Held straight with no thought it reaches the ledge.
+
+### Patent Clerk: the Elevator
+
+- A box with a floor and a grille closes round him in 0.12 s and rises 260 px in 0.5 s. A blow from below stops at the floor. Who is in the box rides too, and is thrown out at the top (damage 9).
+- The doors open. He can step out to either side.
+
+### Clause: Leaves by the Triangle ("can also be buffed")
+
+- As now, and the triangle stays for 1.5 s at the start and a second one at the top. A foe who touches the lower one falls out of the upper one upside down, and cannot act for 0.3 s.
+- Rise from 800 to 860. Damage from 4 to 7. One pair at a time.
+
+### Goblin: the Scrap Rocket (new)
+
+(Jon on the first idea, running up walls and faces: "seems hard to make work".)
+
+- He straps a bent rocket to his back and lights it. It splutters for 0.15 s, then goes up for 0.6 s on a wobbling way: the wobble is always the same, so it can be learned. The stick leans it by 30°.
+- It bangs at the end (damage 9, a small ring). The bang does not hurt him. If he is hit on the way, it bangs early.
+- Easy to build: pushes on the clock of the move, and one hit at the end.
+
+### Galwah: the Tower (new)
+
+(Jon on the window: "no ... do something else for Galois".)
+
+- Galois found when an equation can be solved by a **tower** of fields, each built on the one below. He builds one and climbs it.
+- Three steps of light, one over the other, 85 px apart. Each has its number written on it: √2, √3, i. He leaps from one to the next by himself in 0.55 s. The stick at each step puts the next one 40 px to the left, straight, or right.
+- The steps stay for 1.2 s. He and foes can stand on them. They break from the bottom up, and a breaking step hurts who is on it (damage 4).
+- With no stick it goes straight up, 255 px.
+
+### The polygons
+
+- **Projectile: Recoil** ("looks good"). She aims for 0.15 s and fires a real shot; the kick sends her the other way at 780 px/s. With no stick she fires straight down.
+- **Pugnacious: the Long Uppercut** ("looks good"). If it lands, the foe goes up with him and he slams them down (damage 5 and 9). If not, it is the uppercut of now.
+- **Pointed: the spin, better** ("I do like the spin. I like the Link sort of one"). Now: five boxes of the same size, a blink of a slash for each. New: she turns three full times, both swords out, and rises **as** she turns, not in one push. In the air it draws foes in and carries them up; the last hit sends them away.
+  On the ground it does not rise: a wide low spin, damage 2 five times and 6 at the end, that can be charged for 0.6 s. One long blade trail as a flat ring, which closes in the last turn. Keep Jon's four cases ([reviews](moveset-reviews.md)).
+
+### GNU-ton and Alice
+
+- **Alice: as she is.** ("Already fine.")
+- **GNU-ton: his portals, and gravity** ("That's actually kind of cool"). The exit pulls foes toward it for 0.5 s, 150 px round, 300 px/s at most. It ends with a small push down. An apple falls out after him.
 
 ## The eight with one body
 
-Give each a rule for the whole set, not 13 new inventions:
+Jon: "otherwise these look pretty good". Give each a rule for the whole set, not 13 new inventions:
 
 | Fighter | The rule of the attacks |
 |---|---|
@@ -89,7 +188,7 @@ Give each a rule for the whole set, not 13 new inventions:
 
 1. [The blinks](blinks-that-go-where-you-aim.md), step 1: two small faults.
 2. [Eve](eve-uses-her-invisibility.md).
-3. **After Jon has read the two tables:** one fighter at a time, the whole kit: up special, the rule of the attacks, effects. First Ramen Nujan, Emmy and Carl: the three with the clearest idea. Then Mallory and PCA.
-4. The neutral, side and down specials of the 47 plain ones. **Not designed yet: this is the talk with Jon.**
+3. **One fighter at a time, the whole kit:** the up special, the rule of the attacks, the effects. In this order: PCA (with his glider), Mallory, Carl, Emmy, Ramen Nujan, Oiler (new geyser), Shadow Oni, Wren. Then the others.
+4. The neutral, side and down specials of the plain ones. **Not designed yet, except PCA's: this is the talk with Jon.**
 
 For each fighter: film it before and after with the inspector, check that the recovery still comes back from the same places, and run 20 CPU matches to see that no one move wins them all.

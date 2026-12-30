@@ -473,6 +473,11 @@ mod tests {
                             MapAction::Confirm,
                             aspect,
                         );
+                        let mut browser = browsers.get_mut(menu).unwrap();
+                        source.apply(&mut browser, Some(body), MapAction::Move(0, 1), aspect);
+                        source.apply(
+                            &mut browser, Some(body), MapAction::Confirm, aspect,
+                        );
                     },
                 )
                 .unwrap();

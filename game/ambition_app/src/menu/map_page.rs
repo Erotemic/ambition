@@ -70,6 +70,7 @@ impl MapPagePresentation {
 #[derive(SystemParam)]
 pub(crate) struct MapPageSource<'w, 's> {
     map: Option<Res<'w, MapMenuState>>,
+    pending: Option<Res<'w, ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit>>,
     ledger: Option<Res<'w, LifeLedger>>,
     occurrences: Option<Res<'w, AuthoredOccurrences>>,
     bodies: Query<'w, 's, (Entity, &'static SimId, &'static BodyKinematics)>,
@@ -97,6 +98,20 @@ impl MapPageSource<'_, '_> {
         Some(self.room.as_ref()?.spec_of(body?)?.id.as_str())
     }
 
+    fn travel_block(&self, body: Option<Entity>) -> Option<&'static str> {
+        if !cfg!(feature = "dev_tools") {
+            Some("menu.map.travel_build")
+        } else if self.pending.as_ref().is_some_and(|pending| pending.peek().is_some()) {
+            Some("menu.map.travel_pending")
+        } else if self.current(body).is_none() || self.network.is_some()
+            || self.rollback.as_ref().is_some_and(|owner| owner.has_remote_peers())
+        {
+            Some("menu.map.travel_unavailable")
+        } else {
+            None
+        }
+    }
+
     fn access<'a>(&'a self, map: &'a MapMenuState, body: Option<Entity>) -> MapAccess<'a> {
         let current_room = self.current(body);
         let developer = cfg!(feature = "dev_tools");
@@ -104,13 +119,7 @@ impl MapPageSource<'_, '_> {
             current_room,
             visited: &map.visited,
             reveal_all: developer && map.reveal_all,
-            can_travel: developer
-                && current_room.is_some()
-                && self.network.is_none()
-                && !self
-                    .rollback
-                    .as_ref()
-                    .is_some_and(|owner| owner.has_remote_peers()),
+            can_travel: self.travel_block(body).is_none(),
         }
     }
 
@@ -146,6 +155,7 @@ impl MapPageSource<'_, '_> {
         let mut view = browser
             .unwrap_or(&MapBrowser::default())
             .view(&atlas, self.access(map, body), aspect);
+        view.travel_block = self.travel_block(body);
         view.time = self.time();
         Some(view)
     }

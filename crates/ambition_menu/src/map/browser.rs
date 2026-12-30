@@ -32,6 +32,12 @@ pub struct MapAccess<'a> {
 pub struct MapEntryId(usize);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MapCardChoice {
+    Travel,
+    LookInside,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MapAction {
     Open(MapEntryId),
     Move(i8, i8),
@@ -77,6 +83,8 @@ pub struct MapBrowserView {
     pub parent_title: Option<String>,
     pub entries: Vec<MapEntryView>,
     pub room_detail: bool,
+    pub card: Option<MapCardChoice>,
+    pub travel_block: Option<&'static str>,
     pub focused_tool: Option<MapAction>,
     pub tools: Vec<MapAction>,
     pub doors: Vec<Vec2>,
@@ -289,6 +297,7 @@ fn world_title(id: &str) -> String {
 pub struct MapBrowser {
     location: Option<Location>,
     selected: Option<Location>,
+    card: Option<(Location, MapCardChoice)>,
     tool: Option<MapAction>,
     viewport: Viewport,
 }
@@ -464,6 +473,14 @@ impl MapBrowser {
         }
     }
 
+    fn card_choice(&self, level: &Level, travel: bool) -> Option<MapCardChoice> {
+        let (location, choice) = self.card.as_ref()?;
+        let selected = self.selected(level)?;
+        location.matches(&level.atlas.entries[selected.0]).then_some(
+            if travel { *choice } else { MapCardChoice::LookInside }
+        )
+    }
+
     fn selected(&self, level: &Level) -> Option<MapEntryId> {
         self.selected
             .as_ref()
@@ -610,6 +627,8 @@ impl MapBrowser {
             parent_title: (level.id != ROOT).then(|| atlas.entries[entry.parent.0].title.clone()),
             entries,
             room_detail: entry.room().is_some(),
+            card: self.card_choice(&level, access.can_travel),
+            travel_block: (!access.can_travel).then_some("menu.map.travel_unavailable"),
             focused_tool: self.tool.filter(|tool| tools.contains(tool)),
             tools,
             doors,
@@ -718,6 +737,38 @@ impl MapBrowser {
         self.tool = self.tool.filter(|tool| tools.contains(tool));
         let selected = self.selected(&level);
         let detail = atlas.entries[level.id.0].room();
+        if let Some(choice) = self.card_choice(&level, access.can_travel) {
+            let id = selected.expect("a card has a selected room");
+            match action {
+                MapAction::Up => { self.card = None; return MapOutcome::Stay; }
+                MapAction::Move(dx, dy) => {
+                    if access.can_travel {
+                        let next = if dx > 0 || dy > 0 { MapCardChoice::LookInside } else { MapCardChoice::Travel };
+                        self.card = Some((Location::of(&atlas.entries[id.0]), next));
+                    }
+                    return MapOutcome::Stay;
+                }
+                MapAction::Confirm if choice == MapCardChoice::LookInside => {
+                    self.open(atlas, id);
+                    return MapOutcome::Stay;
+                }
+                MapAction::Travel | MapAction::Confirm => {
+                    if let Some(room) = atlas.entries[id.0].room().filter(|_| access.can_travel) {
+                        self.card = None;
+                        return MapOutcome::TravelTo(room_id(room));
+                    }
+                    return MapOutcome::Stay;
+                }
+                _ => (),
+            }
+        }
+        self.card = None;
+        if let Some(id) = selected.filter(|id| action == MapAction::Confirm && self.tool.is_none() && detail.is_none() && atlas.entries[id.0].room().is_some())
+        {
+            let choice = if access.can_travel { MapCardChoice::Travel } else { MapCardChoice::LookInside };
+            self.card = Some((Location::of(&atlas.entries[id.0]), choice));
+            return MapOutcome::Stay;
+        }
         let action = match action {
             MapAction::Confirm => match self
                 .tool
@@ -1015,6 +1066,11 @@ mod tests {
         );
         apply(&mut browser, MapAction::Browse(1));
         apply(&mut browser, MapAction::Confirm);
+        assert_eq!(view(&browser).card, Some(MapCardChoice::Travel));
+        assert_eq!(apply(&mut browser, MapAction::Confirm), MapOutcome::TravelTo("crypt"));
+        apply(&mut browser, MapAction::Confirm);
+        apply(&mut browser, MapAction::Move(0, 1));
+        apply(&mut browser, MapAction::Confirm);
         assert_eq!(view(&browser).title, "crypt");
         assert_eq!(
             browser.apply(
@@ -1138,6 +1194,8 @@ mod tests {
             can_travel: false,
         };
         let view = |browser: &MapBrowser| browser.view(&atlas, access, 1.7);
+        browser.apply(&atlas, access, 1.7, MapAction::Confirm);
+        assert_eq!(view(&browser).card, Some(MapCardChoice::LookInside));
         browser.apply(&atlas, access, 1.7, MapAction::Confirm);
         for title in ["home", "Sandbox", "Dimensions"] {
             let fitted = view(&browser);

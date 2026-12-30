@@ -96,7 +96,29 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
     for mark in &marks {
         draw_symbol(&mut model, &palette, *mark, Some(chart));
     }
+    draw_card(&mut model, view);
     model
+}
+
+fn draw_card(model: &mut MapModel, view: &MapBrowserView) {
+    use ambition_platformer2d::menu::map::browser::MapCardChoice;
+    let Some(choice) = view.card else { return };
+    let Some(entry) = view.entries.iter().find(|e| e.selected) else { return };
+    let at = entry.pieces.iter().max_by(|a, b| a.area().total_cmp(&b.area()))
+        .map_or(Vec2::splat(50.), |piece| chart_point(piece.center()));
+    let x = (at.x - 17.).clamp(10., 56.);
+    let y = if at.y > 54. { at.y - 20. } else { at.y + 4. };
+    model.control(
+        MenuRect::new(x, y, 34., 8.), MenuControlKind::Action,
+        view.travel_block.map_or_else(|| line("menu.map.travel_here"), line),
+        None, choice == MapCardChoice::Travel, false,
+        view.travel_block.is_none().then_some(MenuPageAction::Map(MapAction::Travel)),
+    );
+    model.control(
+        MenuRect::new(x, y + 8., 34., 8.), MenuControlKind::Action,
+        line("menu.map.look_inside"), None, choice == MapCardChoice::LookInside, false,
+        Some(MenuPageAction::Map(MapAction::Open(entry.id))),
+    );
 }
 
 pub(crate) fn time_line(time: MapTime) -> String {

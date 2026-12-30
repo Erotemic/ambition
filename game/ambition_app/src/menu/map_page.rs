@@ -306,11 +306,13 @@ pub(crate) fn navigate(
         MapAction::StepZoom(if input.map_zoom_in { 1 } else { -1 })
     } else if input.analog != Vec2::ZERO && !input.direction_pressed && !input.select {
         let delta = input.analog * input.elapsed.clamp(0., 0.1) * 32767. * 0.85;
-        MapAction::Roam(delta.x.round() as i16, delta.y.round() as i16)
+        MapAction::Roam { x: delta.x.round() as i16, y: delta.y.round() as i16, dx, dy }
     } else if dx != 0 || dy != 0 {
         MapAction::Move(dx, dy)
     } else if input.select {
         MapAction::Confirm
+    } else if input.list_direction != 0 {
+        MapAction::RepeatList(input.list_direction)
     } else {
         return;
     };

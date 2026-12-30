@@ -85,6 +85,10 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
         model.text(75.0, 4.0, 1.9, time_line(time), MenuTextAlign::Center, colour(palette.label));
     }
 
+    if view.tools.is_empty() && !view.shortcuts.is_empty() {
+        let size = (140. / view.shortcuts.chars().count() as f32).min(2.);
+        model.text(50., 18., size, view.shortcuts.clone(), MenuTextAlign::Center, colour(palette.label));
+    }
     draw_tools(&mut model, view);
     draw_chart(&mut model, &palette);
     draw_passages(&mut model, view, &palette);

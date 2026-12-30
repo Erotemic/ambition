@@ -105,6 +105,7 @@ pub struct MenuControlFrame {
     pub map_zoom_out: bool,
     pub map_zoom_in: bool,
     pub map_places_held: bool,
+    pub list_direction: i8,
     /// Positive values mean “navigate/scroll up”, negative values mean
     /// “navigate/scroll down”. Mouse wheels and touch drags both add here.
     pub scroll_y: f32,
@@ -175,6 +176,7 @@ impl MenuControlFrame {
     /// (`start`, `inventory`, `map`) stay set; other systems own those.
     pub fn consume_nav_edges(&mut self) {
         self.direction_pressed = false;
+        self.list_direction = 0;
         self.up = false;
         self.down = false;
         self.left = false;

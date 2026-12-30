@@ -51,7 +51,8 @@ pub enum MapAction {
     Canvas,
     Home,
     StepZoom(i8),
-    Roam(i16, i16),
+    Roam { x: i16, y: i16, dx: i8, dy: i8 },
+    RepeatList(i8),
     Places,
     HoldPlaces(u16),
     Place(usize),
@@ -90,6 +91,7 @@ pub struct MapEntryView {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct MapBrowserView {
+    pub shortcuts: String,
     pub title: String,
     pub parent_title: Option<String>,
     pub entries: Vec<MapEntryView>,
@@ -356,8 +358,7 @@ impl PlaceList {
         let mut stack: Vec<_> = roots.into_iter().rev().collect();
         while let Some(id) = stack.pop() {
             let entry = &atlas.entries[id.0];
-            if entry.room().is_some() && !access.reveal_all && Some(id) != current &&
-                !entry.pieces.iter().any(|piece| piece.charted || access.visited.contains(&piece.id) || access.visited.contains(&piece.area)) {
+            if entry.room().is_some() && !known(id) {
                 continue;
             }
             rows.push((id, false));
@@ -383,6 +384,7 @@ impl PlaceList {
 /// Camera, location, and selection for one menu. A new browser centers on the owner's room.
 #[derive(Component, Default)]
 pub struct MapBrowser {
+    pub shortcuts: String,
     location: Option<Location>,
     selected: Option<Location>,
     card: Option<(Location, MapCardChoice)>,
@@ -727,6 +729,7 @@ impl MapBrowser {
             })
             .collect();
         MapBrowserView {
+            shortcuts: self.shortcuts.clone(),
             title: entry.title.clone(),
             parent_title: (level.id != ROOT).then(|| atlas.entries[entry.parent.0].title.clone()),
             entries,
@@ -839,8 +842,19 @@ impl MapBrowser {
         aspect: f32,
         action: MapAction,
     ) -> MapOutcome<'a> {
+        let list_open = self.places.is_some() || self.pile || self.card.is_some();
+        let action = match action {
+            MapAction::Roam { dx, dy, .. } if list_open => {
+                if dx == 0 && dy == 0 { return MapOutcome::Stay; }
+                MapAction::Move(dx, dy)
+            }
+            MapAction::RepeatList(dy) if self.places.is_some() && self.card.is_none() => MapAction::Move(0, dy),
+            MapAction::RepeatList(_) => return MapOutcome::Stay,
+            other => other,
+        };
         if action == MapAction::Home {
-            *self = Self { stars: std::mem::take(&mut self.stars), ..default() };
+            *self = Self { shortcuts: std::mem::take(&mut self.shortcuts),
+            stars: std::mem::take(&mut self.stars), ..default() };
             return MapOutcome::Stay;
         }
         if let MapAction::HoldPlaces(ms) = action {
@@ -905,8 +919,7 @@ impl MapBrowser {
             MapAction::StepZoom(n) => MapAction::Zoom(n),
             other => other,
         };
-        if let MapAction::Roam(x, y) = action {
-            if self.card.is_some() || self.pile { return MapOutcome::Stay; }
+        if let MapAction::Roam { x, y, .. } = action {
             self.pointer = false;
             self.reverse = None;
             let frame = self.frame(&level, aspect).rect;
@@ -1088,6 +1101,7 @@ impl MapBrowser {
     fn open(&mut self, atlas: &MapAtlas, id: MapEntryId) {
         let entry = &atlas.entries[id.0];
         *self = Self {
+            shortcuts: std::mem::take(&mut self.shortcuts),
             stars: std::mem::take(&mut self.stars),
             pointer: self.pointer,
             location: Some(Location::of(entry)),

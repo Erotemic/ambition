@@ -224,6 +224,7 @@ impl ContextualButtonHistory {
         frame: &mut MenuControlFrame, action_enabled: impl Fn(MenuButtonIntent) -> bool)
     {
         frame.direction_pressed = false;
+        frame.list_direction = 0;
         frame.up = false;
         frame.down = false;
         frame.left = false;
@@ -267,8 +268,8 @@ impl ContextualButtonHistory {
                     MenuButtonIntent::Back => { frame.back |= edge; frame.back_held = true; }
                     MenuButtonIntent::Inventory => frame.inventory |= edge,
                     MenuButtonIntent::Map => frame.map |= edge,
-                    MenuButtonIntent::Up => { frame.up |= edge; frame.direction_pressed |= edge; }
-                    MenuButtonIntent::Down => { frame.down |= edge; frame.direction_pressed |= edge; }
+                    MenuButtonIntent::Up => { frame.list_direction -= 1; frame.up |= edge; frame.direction_pressed |= edge; }
+                    MenuButtonIntent::Down => { frame.list_direction += 1; frame.down |= edge; frame.direction_pressed |= edge; }
                     MenuButtonIntent::Left => { frame.left |= edge; frame.direction_pressed |= edge; }
                     MenuButtonIntent::Right => { frame.right |= edge; frame.direction_pressed |= edge; }
                     MenuButtonIntent::PageLeft => frame.page_left |= edge,

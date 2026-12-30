@@ -1128,14 +1128,24 @@ pub fn populate_seat_menu_frames(
             button_sources.resolve(actions, map, contexts, table, histories.entry(slot).or_default(), enabled, &mut frame);
         }
         if physical {
-            // The digital edges above come from the selected context. Only the stick repeats.
+            frame.elapsed = wall_dt;
+            // Only a list repeats a held digital direction.
             let dir = analog_to_dir(frame.analog.x, -frame.analog.y, 0.5);
-            let repeated = state.step(frame.up, frame.down, frame.left, frame.right, dir,
+            let list_dir = match frame.list_direction.signum() {
+                -1 => Some(ambition_input::MenuDir::Up),
+                1 => Some(ambition_input::MenuDir::Down),
+                _ => None,
+            };
+            let repeated = state.step(frame.up, frame.down, frame.left, frame.right, list_dir.or(dir),
                 frame.select, frame.back, frame.start, wall_dt,
                 user_settings.controls.menu_repeat_initial_delay, user_settings.controls.menu_repeat_interval);
             if !(frame.start || frame.inventory || frame.map) {
-                frame.up = repeated.up;
-                frame.down = repeated.down;
+                if list_dir.is_some() {
+                    frame.list_direction = i8::from(repeated.down) - i8::from(repeated.up);
+                } else {
+                    frame.up = repeated.up;
+                    frame.down = repeated.down;
+                }
                 frame.left = repeated.left;
                 frame.right = repeated.right;
             }

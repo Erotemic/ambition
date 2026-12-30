@@ -38,11 +38,11 @@ pub fn handle_map_menu_hotkeys(
         }
         let zoom_in = keys.just_pressed(KeyCode::Equal)
             || keys.just_pressed(KeyCode::NumpadAdd)
-            || menu.right
+            || menu.map_zoom_in
             || menu.scroll_y > 0.5;
         let zoom_out = keys.just_pressed(KeyCode::Minus)
             || keys.just_pressed(KeyCode::NumpadSubtract)
-            || menu.left
+            || menu.map_zoom_out
             || menu.scroll_y < -0.5;
         let zoom_reset = keys.just_pressed(KeyCode::Digit0) || keys.just_pressed(KeyCode::Numpad0);
         // A key no preset binds: gameplay runs under the open map, and `F` is

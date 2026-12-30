@@ -223,20 +223,28 @@ current room. The map selects the room and shows it with nearby rooms.
 Zoom out to see more of the group. Fit shows the full group.
 If there is no current room on the map, the map opens at Dimensions.
 Dimensions includes the sandbox. Select a dimension or group to open it.
-Select a room to see its own map. Back returns to the parent level.
+Use the D-pad or the direction keys to select a room. Press the opposite
+direction to return to the previous room. Move the left stick for a free
+pointer. Gold marks the current room. Blue marks the selection.
+
+Press Confirm to open the room card. For rooms that overlap, first select a
+room from the list. Press Confirm again to travel. Select Look inside to
+see the room map. If travel is unavailable, the card gives the reason and
+selects Look inside. Back closes the card or returns to the parent level.
 Back at Dimensions closes the menu.
 
-The chart uses gold for the current room and a bright blue outline for the
-selected entry. Group cards open the next level. The legend shows the marks
-and unvisited rooms that are visible on the chart.
+Use the triggers or the minus and equal keys to zoom. Use Y or Home to
+return to your room. X or Tab opens Places. The list shows favourites,
+the last six other rooms, and groups of rooms. Use Up and Down to move.
+Use Right to open a group and Left to close it. Hold X or press F2 to
+change the star on the selected room. The settings keep the stars.
+Press / or select the Places title to search. Type part of a room name.
+Backspace deletes a letter. Escape leaves the search.
 
-Use the map tools to zoom, pan, or fit the level. Drag on the map to pan. Use the
-wheel or vertical touchpad scroll to zoom. Horizontal touchpad scroll pans
-the map. Directional input selects a room or group.
+Move the mouse to show the tools. Drag to pan. Use the wheel or vertical
+touchpad scroll to zoom. Horizontal touchpad scroll pans the map.
 On a touch screen, spread two fingers to zoom in or pinch them together
 to zoom out. Move both fingers together to pan.
-Press Up when there is no entry above the selection to reach the map tools.
-Previous and Next can select rooms that overlap or are outside the viewport.
 
 A game supplies room data to `ambition_platformer2d::menu::map::browser::MapAtlas`.
 The LDtk adapter supplies room bounds, world IDs, doors, and pins.
@@ -250,7 +258,7 @@ A renderer uses these fractions and the entry IDs to draw and select the
 same rooms. For pinch input, give `MapBrowser::pinch_viewport` the old and new
 midpoints in viewport fractions and the ratio of the new span to the old span.
 
-Ambition offers Fast Travel on the room detail page in development builds with
+Ambition offers Fast Travel on the room card and the room detail page in development builds with
 a local timeline. The host sends a `RoomTravelRequested` intent for the menu
 owner's body. The simulation checks the body and room, then sends the intent to
 the room transition loader. When the map names a template, the room source

@@ -167,17 +167,29 @@ fn type_place_name(
 }
 
 fn reset_inactive_maps(
+    bindings: super::bindings::MenuBindings,
     settings: Option<Res<ambition_platformer2d::persistence::settings::UserSettings>>,
     mut menus: Query<(
+        Entity,
         &InventoryUiState,
         &ActiveMenuPages<MenuPage, MenuPageAction>,
         &mut MapBrowser,
         &mut MapGesture,
     )>,
 ) {
-    for (state, pages, mut browser, mut gesture) in &mut menus {
+    for (menu, state, pages, mut browser, mut gesture) in &mut menus {
         let active = is_active(state, pages);
         if active {
+            if let Some((controls, device)) = bindings.state(menu) {
+                use ambition_platformer2d::input::InputAction::*;
+                let key = |action| controls.label_for(&action, device).unwrap_or_else(|| "–".to_owned());
+                let shortcuts = crate::app::host_pack::host_text().fill("menu.map.shortcuts", &[
+                    ("choose", &key(MenuSelect)), ("back", &key(MenuBack)),
+                    ("places", &key(MenuMapPlaces)), ("out", &key(MenuMapZoomOut)),
+                    ("in", &key(MenuMapZoomIn)), ("home", &key(MenuMapHome)),
+                ]);
+                if browser.shortcuts != shortcuts { browser.shortcuts = shortcuts; }
+            }
             if let Some(settings) = settings.as_ref().filter(|s| !gesture.was_active || s.is_changed()) {
                 browser.set_stars(&settings.map_stars);
             }

@@ -36,7 +36,7 @@ pub fn answer_door_lock_presses(
         }
         let written = rooms.of(press.body).zip(tick.as_deref()).map(|(room, tick)| RoomWrite { room, tick: tick.0 });
         let unlocked = match locks.lock(&press.zone) {
-            Some(DoorLockKind::Key { key }) => {
+            Some(DoorLockKind::Key { key, .. }) => {
                 let item = catalog.get().item_by_dialog_id(key);
                 match (item, owned.as_deref_mut(), flags.as_deref_mut()) {
                     (Some(item), Some(owned), Some(flags)) if owned.count(item) > 0 => {
@@ -77,7 +77,7 @@ mod tests {
         let mut app = App::new();
         let mut locks = DoorLockRegistry::default();
         let rows: ambition_platformer2d_world::rooms::DoorLockRows =
-            [("barrow_door".to_string(), DoorLockKind::Key { key: "barrowwardkey".into() })].into();
+            [("barrow_door".to_string(), DoorLockKind::Key { key: "barrowwardkey".into(), also: vec![] })].into();
         locks.state("game", &rows).unwrap();
         let mut owned = OwnedItems::default();
         owned.grant(&catalog, key, 1);

@@ -1,4 +1,4 @@
-// The Great Puppy Slug, the small boss of the salt mine (`intro_salt_run`). Its
+// The Great Puppy Slug, the small boss of the salt mine (`intro_salt_cavern`). Its
 // moves are in `boss_profiles.ron` and `rhai/great_puppy_slug.rhai`. It sleeps in
 // the brine cavern until someone comes near, and it is back after a rest
 // (`respawn: OnRest` on its placement).

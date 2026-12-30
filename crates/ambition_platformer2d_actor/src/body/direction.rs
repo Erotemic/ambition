@@ -2763,7 +2763,8 @@ pub fn leave_through_zones(
         }
         // A shut portal or a locked door: the body waits in its zone until
         // it opens.
-        if !routing.admission.lets_through(&leaving.zone) || journeys.get(body).is_ok_and(|journey|
+        let trip = journeys.get(body).ok().and_then(|journey| journey.unaccompanied_trip());
+        if !routing.admission.admits_trip(&leaving.zone, trip) || journeys.get(body).is_ok_and(|journey|
             journey.via.as_ref() == Some(&leaving.zone) && !routing.link_matches(&leaving.zone, &journey.room))
         {
             leaving.passage = DeparturePassage::Approach;

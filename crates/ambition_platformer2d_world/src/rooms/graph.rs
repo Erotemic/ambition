@@ -442,8 +442,8 @@ impl RoomSet {
 
     /// Prefer an open route. If every route has a closed exit, keep a route
     /// so a traveler can wait for the exit to open.
-    pub fn walking_route(&self, from: usize, to: usize, admission: &super::CrossingAdmission<'_>) -> Option<Vec<RoomHop>> {
-        self.route_where(from, to, &[], |hop| admission.lets_through(&hop.zone))
+    pub fn walking_route(&self, from: usize, to: usize, admission: &super::CrossingAdmission<'_>, trip: Option<&str>) -> Option<Vec<RoomHop>> {
+        self.route_where(from, to, &[], |hop| admission.admits_trip(&hop.zone, trip))
             .or_else(|| self.route(from, to))
     }
 

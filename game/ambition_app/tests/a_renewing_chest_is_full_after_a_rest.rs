@@ -13,8 +13,8 @@ use ambition_platformer2d::world_items::containers::{ChestFeature, Opened};
 use crate::breakable_respawn_across_rooms::cross_to;
 use crate::common::{base, fixed_60hz_room_sim};
 
-const ROOM: &str = "intro_salt_run";
-const FOREST: &str = "hobford_ga_viaduct";
+const ROOM: &str = "intro_salt_cavern";
+const MINE: &str = "intro_salt_run";
 const CHEST: &str = "the salt-cutters' strongbox";
 
 /// (opened, its ledger row, whether its renew flag is set), or `None` when
@@ -41,7 +41,7 @@ fn open_the_strongbox(sim: &mut Platformer2dSimHarness) {
         q.iter(world)
             .find(|(_, name, _)| name.0.as_str() == CHEST)
             .map(|(_, _, aabb)| (aabb.center.x, aabb.center.y))
-            .expect("the salt run authors the strongbox")
+            .expect("the cavern holds the strongbox")
     };
     sim.teleport_player(at);
     sim.step(base());
@@ -52,15 +52,19 @@ fn open_the_strongbox(sim: &mut Platformer2dSimHarness) {
 #[test]
 fn the_strongbox_is_full_again_after_a_rest() {
     let mut sim = fixed_60hz_room_sim(ROOM);
+    let mut save = sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
+    save.data_mut().set_boss("intro_salt_run_great_slug", ambition_platformer2d::persistence::save_data::PersistedEncounterState::Cleared);
+    save.data_mut().set_flag("door_lock_open.salt_run_boss_door", true);
     sim.step_n(base(), 30);
     assert_eq!(the_strongbox(&mut sim), Some((false, "None".into(), false)), "control: closed, nothing remembered");
     open_the_strongbox(&mut sim);
     assert_eq!(the_strongbox(&mut sim), Some((true, "Some(Spent)".into(), true)),
                "opened, remembered opened, and named for the next rest");
+    sim.teleport_player((492.0, 500.0));
     crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
     let (_, row, flag) = the_strongbox(&mut sim).expect("the room is still built");
     assert_eq!((row.as_str(), flag), ("None", false), "the rest took the row and the flag back");
-    assert_eq!(cross_to(&mut sim, FOREST), FOREST);
+    assert_eq!(cross_to(&mut sim, MINE), MINE);
     assert_eq!(cross_to(&mut sim, ROOM), ROOM);
     sim.step_n(base(), 2);
     assert_eq!(the_strongbox(&mut sim).map(|(opened, ..)| opened), Some(false), "built closed and full again");

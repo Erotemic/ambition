@@ -385,6 +385,7 @@ pub fn sync_visuals(
             // its tint is written here.
             Option<&mut super::primitives::PropTint>,
             Option<&super::world::FeaturePropPlacement>,
+            Option<&super::primitives::PropClip>,
             Has<super::primitives::GeneratedDamage>,
             Option<&mut OrderBlock>,
         ),
@@ -633,7 +634,7 @@ pub fn sync_visuals(
         }
     }
 
-    for (entity, visual, mut transform, mut raster, mut visibility, look_tint, prop, generated_damage, order) in &mut feature_query {
+    for (entity, visual, mut transform, mut raster, mut visibility, look_tint, prop, clip, generated_damage, order) in &mut feature_query {
         // Each write below is of a change only: a written component is marked
         // changed, and a changed `Transform` is propagated and extracted again.
         let Some(view) = feature_views.get_in(&visual.id, rooms.room_of(entity)) else {
@@ -700,6 +701,11 @@ pub fn sync_visuals(
         transform.set_if_neq(placed);
 
         // A look darkens as its breakable takes hits; its sheet is its picture.
+        if view.kind == FeatureVisualKind::Chest && look_tint.is_some() {
+            if let Some(request) = chest_lid(clip.map(|clip| &clip.0), view.chest_opened) {
+                commands.entity(entity).try_insert(super::primitives::PropClip(request));
+            }
+        }
         let uses_state_image = look_tint.is_none() && !generated_damage;
         if let Some(mut tint) = look_tint {
             let color = if generated_damage { Color::WHITE } else { breakable_look_tint(view) };
@@ -738,6 +744,21 @@ pub fn sync_visuals(
         } else {
             Visibility::Hidden
         });
+    }
+}
+
+/// A saved open chest starts at the end of the row. Only a change from
+/// closed to open plays the lid movement. A rest or a rewind closes it.
+fn chest_lid(previous: Option<&ambition_sim_view::ClipRequest>, opened: bool)
+    -> Option<ambition_sim_view::ClipRequest>
+{
+    use ambition_sim_view::{ClipRequest, ClipTime};
+    let closed = previous.is_some_and(|clip| clip.time_for_row("opening") == Some(ClipTime::Phase(0.0)));
+    match (previous, opened) {
+        (None, true) => Some(ClipRequest::only("opening").timed(ClipTime::Phase(1.0))),
+        (_, true) if closed => Some(ClipRequest::only("opening")),
+        (_, false) if !closed => Some(ClipRequest::only("opening").timed(ClipTime::Phase(0.0))),
+        _ => None,
     }
 }
 

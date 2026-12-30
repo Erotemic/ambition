@@ -14,8 +14,8 @@ use ambition_platformer2d::sprite_sheet::character::PinnedRow;
 use crate::breakable_respawn_across_rooms::cross_to;
 use crate::common::{base, fixed_60hz_room_sim};
 
-const ROOM: &str = "intro_salt_run";
-const FOREST: &str = "hobford_ga_viaduct";
+const ROOM: &str = "intro_salt_cavern";
+const ROOTS: &str = "intro_salt_roots";
 const SLUG: &str = "intro_salt_run_great_slug";
 
 struct Seen {
@@ -38,7 +38,7 @@ fn the_slug(sim: &mut Platformer2dSimHarness) -> Seen {
             alive: health.alive(),
             row: row.and_then(|row| row.rows.first().cloned()),
         })
-        .expect("the salt run authors its boss")
+        .expect("the cavern holds its boss")
 }
 
 fn cleared(sim: &Platformer2dSimHarness) -> bool {
@@ -62,9 +62,9 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
     sim.step_n(base(), 60);
     let asleep = the_slug(&mut sim);
     assert_eq!(asleep.phase, BossEncounterPhase::Dormant, "it sleeps while Scout is far");
-    assert!((asleep.feet - 400.0).abs() <= 2.0, "its foot is on the cavern's floor: {}", asleep.feet);
+    assert!((asleep.feet - 528.0).abs() <= 2.0, "its foot is on the cavern's floor: {}", asleep.feet);
 
-    sim.teleport_player((asleep.x - 300.0, 376.0));
+    sim.teleport_player((asleep.x - 240.0, 504.0));
     until_phase(&mut sim, BossEncounterPhase::Intro, 30);
     let world = sim.world_mut();
     let mut bodies = world.query::<(&BossConfig, &mut BodyKinematics)>();
@@ -85,8 +85,8 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
         west = west.min(now.x);
         east = east.max(now.x);
         rows.extend(now.row);
-        assert!((now.feet - 400.0).abs() <= 2.0, "it stays on the floor: {}", now.feet);
-        assert!(now.x > 3500.0 && now.x < 4880.0, "it stays in its cavern: {}", now.x);
+        assert!((now.feet - 528.0).abs() <= 2.0, "it stays on the floor: {}", now.feet);
+        assert!(now.x > 176.0 && now.x < 944.0, "it stays in its cavern: {}", now.x);
     }
     assert!(east - west > 240.0, "it goes left and right: {west} to {east}");
     for row in ["walk", "slam_tell", "slam", "rush_tell", "rush", "dazed"] {
@@ -99,7 +99,7 @@ fn it_falls_as_a_boss_and_is_back_after_a_rest() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 30);
     let at = the_slug(&mut sim).x;
-    sim.teleport_player((at - 300.0, 376.0));
+    sim.teleport_player((at - 240.0, 504.0));
     until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
     // Its guard comes down with its intro.
     sim.step_n(base(), 5);
@@ -121,16 +121,19 @@ fn it_falls_as_a_boss_and_is_back_after_a_rest() {
     assert!(cleared(&sim), "its defeat is in the save");
 
     // The control: a room built again does not bring it back.
-    assert_eq!(cross_to(&mut sim, FOREST), FOREST);
+    assert_eq!(cross_to(&mut sim, ROOTS), ROOTS);
     assert_eq!(cross_to(&mut sim, ROOM), ROOM);
     sim.step_n(base(), 5);
     assert!(!the_slug(&mut sim).alive, "without a rest it stays down");
 
-    // At the mouth of the mine, away from each door.
-    sim.teleport_player((224.0, 168.0));
+    // Use a rest point outside both door prompts.
+    sim.teleport_player((490.0, 503.0));
     crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
     assert!(!cleared(&sim), "the rest forgets its defeat");
-    assert_eq!(cross_to(&mut sim, FOREST), FOREST);
+    let mine = "intro_salt_run";
+    sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut().set_flag("door_lock_open.salt_run_boss_door", true);
+    assert_eq!(cross_to(&mut sim, mine), mine);
     assert_eq!(cross_to(&mut sim, ROOM), ROOM);
     sim.step_n(base(), 5);
     let back = the_slug(&mut sim);
@@ -142,12 +145,12 @@ fn a_distant_target_does_not_make_the_slug_spin_at_the_wall() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 60);
     let home = the_slug(&mut sim).x;
-    sim.teleport_player((home + 300.0, 376.0));
+    sim.teleport_player((home + 240.0, 504.0));
     until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
     let mut turns = 0;
     let mut facing = None;
     for _ in 0..300 {
-        sim.teleport_player((home + 600.0, 376.0));
+        sim.teleport_player((home + 410.0, 504.0));
         sim.step(base());
         let world = sim.world_mut();
         let mut bodies = world.query::<(&BossConfig, &BodyKinematics)>();

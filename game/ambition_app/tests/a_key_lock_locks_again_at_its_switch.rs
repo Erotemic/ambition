@@ -20,9 +20,13 @@ fn phase(sim: &Platformer2dSimHarness) -> ShutterPhase {
 }
 
 fn keys(sim: &mut Platformer2dSimHarness) -> u32 {
+    item_count(sim, KEY)
+}
+
+fn item_count(sim: &mut Platformer2dSimHarness, id: &str) -> u32 {
     let world = sim.world_mut();
     let mut state = bevy::ecs::system::SystemState::<ambition_platformer2d::items::ItemCatalogRead>::new(world);
-    let key = state.get(world).expect("the item catalog").get().item_by_dialog_id(KEY).expect("the key is a catalog item");
+    let key = state.get(world).expect("the item catalog").get().item_by_dialog_id(id).expect("the key is a catalog item");
     world.resource::<ambition_platformer2d::items::OwnedItems>().count(key)
 }
 
@@ -109,4 +113,27 @@ fn a_key_lock_locks_again_at_its_switch() {
     assert_eq!(phase(&sim), ShutterPhase::Open);
     press_the_switch(&mut sim, "door_lock_lab_reset");
     assert_eq!(phase(&sim), ShutterPhase::Shut, "the lab's switch locked the chained door");
+}
+
+#[test]
+fn the_mine_key_opens_the_chained_door_once() {
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_salt_run")).unwrap();
+    settle(&mut sim, 30);
+    let press = |sim: &mut Platformer2dSimHarness, x| {
+        sim.teleport_player((x, 374.0));
+        sim.step(base());
+        sim.step(AgentAction { interact: true, ..base() });
+        settle(sim, 55);
+    };
+    let opened = |sim: &Platformer2dSimHarness| sim.world()
+        .resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data().flag("door_lock_open.salt_run_boss_door");
+    press(&mut sim, 4056.0);
+    assert!(!opened(&sim));
+    assert_eq!(item_count(&mut sim, "saltminekey"), 0);
+    press(&mut sim, 3970.0);
+    assert_eq!(item_count(&mut sim, "saltminekey"), 1);
+    press(&mut sim, 4056.0);
+    assert!(opened(&sim));
+    assert_eq!(item_count(&mut sim, "saltminekey"), 0);
 }

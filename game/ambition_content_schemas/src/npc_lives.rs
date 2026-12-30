@@ -129,6 +129,8 @@ pub struct Expedition {
     pub rally: BTreeMap<String, String>,
     /// A stop on a road that a world fact opens (`when`: a condition line).
     pub open_road: Option<OpenRoad>,
+    /// Pass through this room on the way to the site. The return can use a shortcut.
+    pub outbound_via: Option<String>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: Option<u16>,

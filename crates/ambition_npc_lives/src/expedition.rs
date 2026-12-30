@@ -57,6 +57,8 @@ pub struct Expedition {
     pub rally: BTreeMap<String, String>,
     /// A road that is not always open. The party goes by it when it can.
     pub open_road: Option<OpenRoad>,
+    /// Pass through this room on the way to the site. The return can use a shortcut.
+    pub outbound_via: Option<String>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: u16,
@@ -172,7 +174,7 @@ impl Commitment {
 
 use ambition_platformer2d_actor::body::lead::Company;
 
-fn set_company(world: &mut World, live: &BTreeMap<SimId, Entity>, trip: &Commitment, spec: Option<&Expedition>) {
+fn set_company(world: &mut World, name: &str, live: &BTreeMap<SimId, Entity>, trip: &Commitment, spec: Option<&Expedition>) {
     let position = |key: &String| {
         let id = SimId::from_snapshot(key.clone());
         let body = *live.get(&id)?;
@@ -184,6 +186,10 @@ fn set_company(world: &mut World, live: &BTreeMap<SimId, Entity>, trip: &Commitm
     for member in &trip.party {
         let id = SimId::from_snapshot(member.occurrence.clone());
         let Some(&body) = live.get(&id) else { continue };
+        if let Some(mut journey) = world.get_mut::<Journey>(body) {
+            let alone = trip.active() && trip.companions.is_empty() && journey.commitment.as_deref() == Some(name);
+            if journey.unaccompanied != alone { journey.unaccompanied = alone; }
+        }
         let current = world.get::<Company>(body);
         let next = (|| {
             if !trip.active() || world.get::<Fighting>(body).is_some() { return None; }
@@ -206,6 +212,13 @@ fn set_company(world: &mut World, live: &BTreeMap<SimId, Entity>, trip: &Commitm
             else { world.entity_mut(body).remove::<Company>(); }
         }
     }
+}
+
+/// The same guest check for a party member whose room is asleep.
+pub fn unaccompanied(world: &World, name: &str, id: &SimId) -> bool {
+    world.get_resource::<LifeLedger>().is_some_and(|ledger|
+        ledger.expeditions.0.get(name).is_some_and(|trip| trip.active() && trip.companions.is_empty())
+            && ledger.trip_member(name, id))
 }
 
 /// Companions and distance from the front of this party at a door.
@@ -921,7 +934,19 @@ fn step(
             if world.resource::<Journeys>().records.get(id).is_some_and(|j| {
                 j.commitment.as_deref() != Some(name) || j.place == target
             }) { continue; }
-            if reached(rooms, here, target) {
+            // Keep a journey to the site once the member has passed the
+            // approach. Each member can reach that room at a different time.
+            let approach = spec.and_then(|s| s.outbound_via.as_deref())
+                .filter(|_| !meeting && room_of(rooms, target) != Some(here.room.as_str()))
+                .filter(|mark| room_of(rooms, mark) != Some(here.room.as_str()));
+            if let Some(mark) = approach {
+                if world.resource::<Journeys>().records.get(id).is_some_and(|j| j.place == mark) {
+                    continue;
+                }
+                if let Some(room) = room_of(rooms, mark) {
+                    send(world, id.clone(), here, assigned_journey(name, room, mark, &trip.brain));
+                }
+            } else if reached(rooms, here, target) {
                 if required { arrived += 1; }
             } else if let Some(room) = room_of(rooms, target).filter(|room| route_exists(rooms, &here.room, room)) {
                 send(world, id.clone(), here, assigned_journey(name, room, target, &trip.brain));
@@ -1075,7 +1100,7 @@ pub fn advance_expeditions(world: &mut World) {
     let mends = tick_now % MEND_TICKS == 0;
     for (name, mut trip, leg_minutes, site_minutes, spec) in active {
         step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes, spec.as_ref());
-        set_company(world, &live, &trip, spec.as_ref());
+        set_company(world, &name, &live, &trip, spec.as_ref());
         if trip.active() && trip.phase != Phase::Finishing && spec.as_ref().is_some_and(|spec| spec.clears_the_road) {
             let members: Vec<_> = trip.party.iter().filter_map(|m| live.get(&SimId::from_snapshot(m.occurrence.clone())).copied()).collect();
             let companions: Vec<_> = trip.companions.iter().filter_map(|id| live.get(&SimId::from_snapshot(id.clone())).copied()).collect();

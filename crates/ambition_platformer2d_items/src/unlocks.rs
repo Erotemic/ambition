@@ -81,6 +81,7 @@ mod tests {
             wears: None,
             levels: Vec::new(),
             icon: None,
+            display_prop: None,
             stack: 1,
             use_effect: None,
             starting: 0,

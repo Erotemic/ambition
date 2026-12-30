@@ -27,7 +27,12 @@ pub enum DoorLockKind {
     /// Two chains in an X with a padlock: a body holding the item `key`
     /// spends one to open it, and it stays open until a reset switch clears
     /// its flag.
-    Key { key: String },
+    Key {
+        key: String,
+        /// These trips can pass without opening the lock when they have no guests.
+        #[serde(default)]
+        also: Vec<String>,
+    },
 }
 
 /// A pack's door locks, by loading zone id.
@@ -44,7 +49,7 @@ pub fn door_lock_problems(rows: &DoorLockRows) -> Vec<String> {
             DoorLockKind::Bars { until } if until.trim().is_empty() => {
                 problems.push(format!("`{zone}.until` is empty: the bars would never rise"));
             }
-            DoorLockKind::Key { key } if key.trim().is_empty() => {
+            DoorLockKind::Key { key, .. } if key.trim().is_empty() => {
                 problems.push(format!("`{zone}.key` is empty: no item opens the lock"));
             }
             _ => {}

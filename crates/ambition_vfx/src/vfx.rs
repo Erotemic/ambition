@@ -518,6 +518,8 @@ impl Fracture {
 pub enum VfxMessage {
     /// A short accent for a defeated body.
     DefeatAccent { pos: ae::Vec2 },
+    /// Hold a picture of the find above the body that took it.
+    ShowFind { owner: Entity, pos: ae::Vec2, prop: String },
     Fracture(Fracture),
     Burst {
         pos: ae::Vec2,

@@ -474,6 +474,27 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             VfxMessage::KickFlash { pos, reach, color } => {
                 light::spawn_kick_flash(&mut commands, spawn_scope, world, pos, ae::Vec2::NEG_Y, reach, color, *bursts)
             }
+            VfxMessage::ShowFind { owner, pos, prop } => {
+                let Some(scope) = spawn_scope else { continue };
+                let Some(asset) = assets.as_deref().and_then(|assets| assets.characters.prop_asset_for_kind(&prop)) else {
+                    continue;
+                };
+                let (raster, anchor, animator) = crate::rendering::prop_sprite_bundle(
+                    ambition_platformer2d_world::rooms::PropDraw::Decoration,
+                    [false; 2], &asset, BVec2::splat(36.0),
+                );
+                commands.spawn_session_scoped(scope, (
+                    Name::new(format!("Find: {prop}")),
+                    PreparedSpriteFrame { raster, anchor }.with_plane(),
+                    Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX + 6.0)),
+                    animator,
+                    EffectVisual {
+                        pos, age: 0.0, duration: 1.0,
+                        fade: ambition_sprite_sheet::fx::FxFade::InItsFrames,
+                    },
+                    RidesBody { owner, offset: None },
+                ));
+            }
             VfxMessage::CoinPop { pos } => spawn_coin_pop(&mut commands, spawn_scope, world, pos),
             VfxMessage::Hearts { pos, count, style } => {
                 let image = images.as_deref_mut().map(|images| {

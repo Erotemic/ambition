@@ -269,7 +269,9 @@ fn dormant_steps(
                             .is_some_and(|next| next.target.id() == destination);
                         Escort { behind: n < remaining || final_hop, speed, final_hop, slot, delay }
                     });
-                    dormant_step(&specs, &routing, record, &room, at, seconds_per_tick, samples, company)
+                    let trip = record.commitment.as_deref()
+                        .filter(|name| ambition_npc_lives::expedition::unaccompanied(world, name, id));
+                    dormant_step(&specs, &routing, record, &room, at, seconds_per_tick, samples, company, trip)
                 },
                 // Carried: it goes where it is carried, and walks on after.
                 Whereabouts::Held => None,
@@ -311,7 +313,7 @@ fn begin_leg(
     let (to, hop) = if room == record.room {
         (place_feet(spec, &record.place, at).ok_or("the room has no such place")?, None)
     } else {
-        let hop = routing.next_exit(rooms, &here, &record.room, record.via.as_deref(), at, 0)
+        let hop = routing.next_exit(rooms, &here, &record.room, record.via.as_deref(), at, 0, record.commitment.as_deref())
             .ok_or("no route of rooms leads there")?;
         (zone_point(spec, &hop, at).ok_or("the route's zone is not in the room")?, Some(hop))
     };
@@ -401,6 +403,7 @@ fn dormant_step(
     // Whether this tick states where the walkers are ([`states_positions`]).
     samples: bool,
     company: Option<Escort>,
+    unaccompanied: Option<&str>,
 ) -> Option<Step> {
     let rooms = specs.rooms();
     let here = rooms.definition_by_id(room)?;
@@ -479,7 +482,7 @@ fn dormant_step(
     let Some(hop) = &leg.hop else {
         return Some(Step::Arrive { room: room.to_owned(), at: leg.to, fact: record.arrival_fact.clone() });
     };
-    if !routing.admission.lets_through(hop) {
+    if !routing.admission.admits_trip(hop, unaccompanied) {
         return Some(Step::Wait(DormantWait::Shut));
     }
     let Some(next) = routing.crossing(rooms, &here, hop) else {

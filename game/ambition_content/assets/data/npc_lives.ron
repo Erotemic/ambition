@@ -790,6 +790,7 @@
             },
         ),
         "salt_mine_check": (
+            outbound_via: Some("@salt_mine_boss_approach"),
             departure: EveryDays(3), hours: (10, 12), rendezvous: "@inn_common_arrival",
             brain: "goes_on_its_way",
             leg_minutes: Some(600), site_minutes: Some(6), prep_minutes: Some(5),

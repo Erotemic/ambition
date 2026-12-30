@@ -36,7 +36,7 @@
         "intro_gate_clearing", "hobford_gate_freight_store", "intro_hobford", "hobford_downtown",
         "intro_millstream", "hobford_east_farm",
     ]),
-    (name: "The Salt Mine", rooms: ["intro_salt_adit", "intro_salt_run"]),
+    (name: "The Salt Mine", rooms: ["intro_salt_adit", "intro_salt_run", "intro_salt_cavern", "intro_salt_roots"]),
     (name: "The Old Iron Mine", rooms: ["hobford_iron_mine"]),
     (name: "Hobford Canyon", subtitle: Some("From the falls to the clam beds"), rooms: [
         "hobford_western_falls", "hobford_narrows", "hobford_mill_race", "hobford_clam_banks",

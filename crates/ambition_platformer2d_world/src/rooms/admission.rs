@@ -48,6 +48,7 @@ impl JourneyRouting<'_> {
         via: Option<&str>,
         feet: ambition_platformer2d_core::Vec2,
         setbacks: u8,
+        trip: Option<&str>,
     ) -> Option<String> {
         let target = match via {
             Some(zone) => {
@@ -63,6 +64,9 @@ impl JourneyRouting<'_> {
             from.catalog_index()?,
             rooms.room_index_by_id(target)?,
             &self.admission,
+            // Plan the same road with a guest. Admission at the door
+            // still requires the guest to unlock it.
+            trip,
         )?;
         let first = route.first()?;
         if first.dial.is_some() || first.zone.starts_with(super::BYWAY_ZONE_PREFIX) {
@@ -118,7 +122,15 @@ impl CrossingAdmission<'_> {
     /// Whether a body may cross `zone_id` now: a portal must be on, and a
     /// lock open (or bypassed).
     pub fn lets_through(&self, zone_id: &str) -> bool {
-        self.portal_lets_through(zone_id) && !self.is_locked(zone_id)
+        self.admits_trip(zone_id, None)
+    }
+
+    /// A trip's own access does not change the lock for other travelers.
+    pub fn admits_trip(&self, zone_id: &str, unaccompanied: Option<&str>) -> bool {
+        if !self.portal_lets_through(zone_id) { return false; }
+        if !self.is_locked(zone_id) { return true; }
+        matches!((unaccompanied, self.locks.as_ref().and_then(|locks| locks.lock(zone_id))),
+            (Some(trip), Some(DoorLockKind::Key { also, .. })) if also.iter().any(|name| name == trip))
     }
 
     /// Whether `zone_id` is a gate portal.

@@ -126,6 +126,9 @@ pub struct ItemMeta {
     /// `None` shows the name.
     #[serde(default)]
     pub icon: Option<String>,
+    /// Show this prop above the body that takes the item from a chest.
+    #[serde(default)]
+    pub display_prop: Option<String>,
     /// The most of this item one store holds. `1` (the default) is a unique
     /// item: a second grant adds nothing. A number above 1 is a stack. The
     /// category does not decide this: a held bomb stacks, and a portal gun

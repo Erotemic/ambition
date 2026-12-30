@@ -1,5 +1,6 @@
 // The `mine_*` prop sheets. The fields are in `README.md` here.
 {
+    "boss_chest": (),
     "mine_seam_wall": (),
     "mine_tunnel": (),
     "mine_headframe": (),

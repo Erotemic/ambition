@@ -72,6 +72,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                 AuthoredDeparture::GuardRequest => Departure::GuardRequest,
             },
             hours: trip.hours, rendezvous: trip.rendezvous.clone(),
+            outbound_via: trip.outbound_via.clone(),
             open_road: trip.open_road.as_ref().map(|road| OpenRoad { when: road.when.clone(), stop: road.stop.clone() }),
             rally: trip.rally.clone(), brain: trip.brain.clone(), members: trip.members.clone(),
             leg_minutes: trip.leg_minutes.unwrap_or(120), site_minutes: trip.site_minutes.unwrap_or(8),

@@ -211,7 +211,7 @@ pub fn open_ecs_chests(
                 subject,
                 INTERACT_ANIM_HOLD_SECS,
             );
-            banner.show_in(rooms.of(entity), format!("opened {}", name.0.as_str()), 2.6);
+            let mut key_name = None;
             // THE CHEST DOES NOT KNOW HOW TO GRANT ANYTHING, and that is
             // the point: its reward is a `PickupKind`, and there is exactly one
             // authority that turns one of those into health, money, an ability
@@ -234,6 +234,18 @@ pub fn open_ecs_chests(
                     items.get(),
                     written,
                 );
+                if let Some((item, _)) = granted.item {
+                    let catalog = items.get();
+                    if let Some(prop) = catalog.meta(item).and_then(|meta| meta.display_prop.as_ref()) {
+                        let pos = subject_kin.pos - ambition_platformer2d_core::Vec2::Y * (subject_kin.size().y * 0.5 + 26.0);
+                        vfx.for_room(rooms.of(subject)).write(VfxMessage::ShowFind {
+                            owner: subject, pos, prop: prop.clone(),
+                        });
+                    }
+                    if catalog.category(item) == Some(ambition_items::ItemCategory::KeyItem) {
+                        key_name = catalog.display_name(item).map(str::to_owned);
+                    }
+                }
                 if let (Ok(collector), Some(reward_grants)) =
                     (sim_ids.get(subject), reward_grants.as_deref_mut())
                 {
@@ -257,6 +269,11 @@ pub fn open_ecs_chests(
                     });
                 }
             }
+            let notice = match key_name {
+                Some(key) => format!("You got the {key}"),
+                None => format!("opened {}", name.0.as_str()),
+            };
+            banner.show_in(rooms.of(entity), notice, 2.6);
             let pos = aabb.center;
             vfx.for_room(rooms.of(entity)).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ChestOpen, pos)));
             sfx.in_space(ambition_vfx::sfx_space(rooms.of(entity))).write(SfxMessage::Play {

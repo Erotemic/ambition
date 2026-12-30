@@ -51,9 +51,21 @@
         ),
         (
             id: "mine_hurt", walks_on: true, far: true, earshot: 560.0,
-            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (0.0, 6200.0), hurt: true)),
+            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (0.0, 4096.0), hurt: true)),
             speakers: ["npc_hobford_caper"],
             lines: [("npc_hobford_caper", "Hold still. No, stiller.")],
+        ),
+        (
+            id: "mine_hurt_cavern", walks_on: true, far: true, earshot: 560.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_cavern", span: (0.0, 960.0), hurt: true)),
+            speakers: ["npc_hobford_caper"],
+            lines: [("npc_hobford_caper", "Behind me. Let me see that.")],
+        ),
+        (
+            id: "mine_hurt_roots", walks_on: true, far: true, earshot: 560.0,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_roots", span: (0.0, 1184.0), hurt: true)),
+            speakers: ["npc_hobford_caper"],
+            lines: [("npc_hobford_caper", "One more stitch. There.")],
         ),
         (
             id: "mine_tally", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
@@ -94,7 +106,7 @@
         ),
         (
             id: "mine_down", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
-            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (3900.0, 5060.0), after: Some("mine_sleep"), boss: Some(("intro_salt_run_great_slug", true)))),
+            road: Some((trip: "salt_mine_check", room: "intro_salt_cavern", span: (0.0, 960.0), after: Some("mine_sleep"), boss: Some(("intro_salt_run_great_slug", true)))),
             speakers: ["npc_hobford_jean_claude", "npc_hobford_duckworth"],
             lines: [
                 ("npc_hobford_jean_claude", "Did you see that?"),
@@ -103,13 +115,13 @@
         ),
         (
             id: "mine_shelf", walks_on: true, far: true, earshot: 400.0,
-            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (4080.0, 4460.0), jump: true, boss: Some(("intro_salt_run_great_slug", true)))),
+            road: Some((trip: "salt_mine_check", room: "intro_salt_cavern", span: (176.0, 464.0), jump: true, boss: Some(("intro_salt_run_great_slug", true)))),
             speakers: ["npc_hobford_jean_claude"],
             lines: [("npc_hobford_jean_claude", "I bet I could bounce right up to the shelf.")],
         ),
         (
             id: "mine_seam", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
-            road: Some((trip: "salt_mine_check", room: "intro_salt_run", span: (5220.0, 5990.0))),
+            road: Some((trip: "salt_mine_check", room: "intro_salt_roots", span: (164.0, 934.0))),
             speakers: ["npc_hobford_cricket"],
             lines: [
                 ("npc_hobford_cricket", "There. Pink all the way through."),

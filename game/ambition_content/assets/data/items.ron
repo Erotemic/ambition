@@ -620,6 +620,14 @@
         stack: 4,
     ),
     (
+        id: "saltminekey",
+        display_name: "Salt Mine Key",
+        display_prop: Some("barrow_ward_key"),
+        description: "A big key for a big door. The tag says HE BITES. BRING LUNCH.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
         id: "barrowwardkey",
         display_name: "Bronze Ward Key",
         description: "From the offerings in the Votive Mound. It opens the bronze seal in the Tally Vault.",

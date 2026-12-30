@@ -23,6 +23,8 @@ const LANE: &str = "intro_wake_room";
 /// The raised forest: the mine lets out on its crag.
 const FOREST: &str = "hobford_ga_viaduct";
 const MINE: &str = "intro_salt_run";
+const CAVERN: &str = "intro_salt_cavern";
+const ROOTS: &str = "intro_salt_roots";
 
 fn set_hour(world: &mut World, hour: f32) {
     let mut clock = DayClock::at_hour(world.resource::<DayCycle>(), hour);
@@ -159,12 +161,14 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
         .data_mut()
         .set_boss("intro_salt_run_great_slug", ambition_platformer2d::persistence::save_data::PersistedEncounterState::Cleared);
+    sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut().set_flag("door_lock_open.salt_run_boss_door", true);
     let scout = crate::common::walk::the_player(sim.world_mut());
     crate::neighbor_prefetch_prepares_rooms::cross(
         sim.app_mut(),
         scout,
         ambition_platformer2d::characters::control::PlayerSlot(0),
-        MINE,
+        ROOTS,
     );
     // The party can go on without the last arrival. Cricket starts the survey.
     until(&mut sim, 7500, |world| trip_condition(world, "at_site"));
@@ -179,7 +183,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     let clock = *sim.world().resource::<DayClock>();
     let saved = save(&mut sim);
     drop(sim);
-    let mut sim = room_with(MINE, saved.clone());
+    let mut sim = room_with(ROOTS, saved.clone());
     let after = *sim.world().resource::<DayClock>();
     let minute = sim.world().resource::<DayCycle>().day_length_s / 1440.0;
     assert_eq!(after.day, clock.day);
@@ -203,7 +207,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     until(&mut sim, 1800, |world| {
         party.iter().all(|id| {
             !matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
-                Some(OccurrenceWhereabouts::Placed { room, .. }) if room == MINE)
+                Some(OccurrenceWhereabouts::Placed { room, .. }) if room == ROOTS)
         })
     });
     until(&mut sim, 600, reported_return);
@@ -233,7 +237,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     }
     drop(survivors);
 
-    let mut sim = room_with(MINE, saved);
+    let mut sim = room_with(ROOTS, saved);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     hurt_cricket(&mut sim, 8);
     until(&mut sim, 2400, |world| trip_condition(world, "injury"));
@@ -281,9 +285,16 @@ fn the_mine_party_fights_the_vermin_and_the_boss() {
     let mut under = [0; 5];
     let mut saw_ceiling = false;
     let mut longest = 0;
+    let mut in_cavern = false;
     for tick in 0..9000 {
-        // Scout stays at the mouth of the mine, out of each fight.
-        sim.teleport_player((224.0, 168.0));
+        // Follow the party past the last rat. Watch the slug from the gallery.
+        if !in_cavern && hurt.contains("plague_rat") {
+            crate::neighbor_prefetch_prepares_rooms::cross(
+                sim.app_mut(), scout, ambition_platformer2d::characters::control::PlayerSlot(0), CAVERN,
+            );
+            in_cavern = true;
+        }
+        sim.teleport_player(if in_cavern { (108.0, 280.0) } else { (224.0, 168.0) });
         sim.step(base());
         let world = sim.world_mut();
         let mut bodies = world.query::<(&CharacterForm, &BodyKinematics, &MotionModel, Option<&ActorPolicy>)>();
@@ -380,8 +391,12 @@ fn the_mine_opens_at_the_cliff_and_lets_out_in_the_forest() {
     use crate::common::walk::{pass_through, Pad};
     let mut sim = fixed_60hz_room_sim(LANE);
     sim.step_n(base(), 5);
+    sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut().set_flag("door_lock_open.salt_run_boss_door", true);
+    sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut().set_boss("intro_salt_run_great_slug", ambition_platformer2d::persistence::save_data::PersistedEncounterState::Cleared);
     let mut pad = Pad::new(&mut sim);
-    for room in ["intro_salt_adit", MINE, "intro_salt_adit", MINE, FOREST, LANE] {
+    for room in ["intro_salt_adit", MINE, "intro_salt_adit", MINE, CAVERN, ROOTS, FOREST, LANE] {
         pass_through(&mut pad, room).unwrap();
     }
 }
@@ -476,7 +491,7 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
             self.pad.step(press);
             if self.arrival.is_none() && self.world().get::<BodyKinematics>(self.player)
                 .is_some_and(|kin| kin.pos.distance(self.seam) < 50.0)
-                && the_players_room_id(self.world(), self.player) == MINE
+                && the_players_room_id(self.world(), self.player) == ROOTS
             {
                 self.arrival = Some(self.input.len());
             }
@@ -490,6 +505,7 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
         set_hour(scene.sim.world_mut(), 6.0);
         let mut save = scene.sim.world_mut().resource_mut::<AmbitionGameSave>();
         save.data_mut().set_flag("intro_wake_seen", true);
+        save.data_mut().set_flag("door_lock_open.salt_run_boss_door", true);
         save.data_mut().set_boss("intro_salt_run_great_slug", PersistedEncounterState::Cleared);
         if with_party {
             if std::env::var_os("AMBITION_TRIP_RECORDING").is_some() {
@@ -514,11 +530,11 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
         }
     }
 
-    let seam = Vec2::new(5656.0, 192.0);
+    let seam = Vec2::new(600.0, 192.0);
     let mut alone = start(false);
     let player = the_player(alone.world_mut());
     let mut road = Road { pad: Pad::new(&mut alone), input: vec![], player, seam, arrival: None };
-    for room in ["intro_hobford", "hobford_lower_meadow", "intro_high_meadow", "intro_woods", LANE, "intro_salt_adit", MINE] {
+    for room in ["intro_hobford", "hobford_lower_meadow", "intro_high_meadow", "intro_woods", LANE, "intro_salt_adit", MINE, CAVERN, ROOTS] {
         walk_through(&mut road, room).unwrap_or_else(|why| panic!("to {room}: {why}"));
         clear_vermin(road.world_mut());
     }
@@ -549,7 +565,7 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
             .count();
         visible += usize::from(count >= 3);
         seen_in_adit |= room == "intro_salt_adit" && count > 0;
-        if room == MINE && pos.distance(seam) < 50.0 {
+        if room == ROOTS && pos.distance(seam) < 50.0 {
             eprintln!("Solo {solo_ticks} ticks, party {} ticks, three nearby for {visible}, adit {seen_in_adit}", tick + 1);
             if let Some(path) = std::env::var_os("AMBITION_TRIP_RECORDING") {
                 let recording = world.resource_mut::<ambition_platformer2d::runtime::InputStreamRecorder>().finish().unwrap();

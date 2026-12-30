@@ -47,6 +47,8 @@
         "npc_clause",
         "npc_geppetto",
         "npc_wren",
+        // One woman in many bodies (`movesets/sybil.ron`).
+        "npc_sybil",
         // The deliberately simple SVG-rigged humanoid reference fighter: a
         // real character owned by Ambition content.
         "pointed_polygon",

@@ -1198,14 +1198,6 @@ Command Uplink: COMMAND CHANNEL OPEN. AWAITING AUTHENTICATION.
     Command Uplink: AWAITING INSTRUCTIONS TO RESTORE CONTACT.
 ===
 
-title: hall_npc_news_board
----
-News Board: BREAKING: LAB WALL COLLAPSES. OTHER WALLS REMAIN EMPLOYED.
--> That is not what happened.
-    News Board: Eyewitness disagreement received. Filing under OPINION.
--> Who writes these headlines?
-    News Board: Writer unavailable for comment. Conveniently.
-===
 
 title: hall_npc_president_portrait
 ---
@@ -8064,10 +8056,6 @@ title: hall_npc_business_vig
 Vig: So who owns this place? Like, on paper?
 -> It isn't for sale.
     Vig: Everything's for sale. Some of it just doesn't know yet.
-===
-title: hall_help_wanted_sign
----
-(HELP WANTED. The post is filled. The sign is an exhibit.)
 ===
 title: hall_npc_business_connie_sultan
 ---

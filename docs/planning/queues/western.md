@@ -226,7 +226,7 @@ resident lives, `KinematicPath` and the train code.
 19. **The trains look wrong in two ways** (Jon, 2026-12-26): smoke and light that
     stay behind, and a train that runs backwards. [The reports](../game/trains-that-feel-right.md#open-seen-in-play).
 22. **[The engine flies over its train to change ends](../game/trains-that-feel-right.md#open-the-engine-changes-ends-where-you-can-see-it-jon-2026-12-29).** (Jon, 2026-12-29.) Now he walks behind the coaches, where nobody sees him.
-23. **[The air holds the ship back](../engine/continuous-space-travel-spike.md#the-air-holds-the-ship-back-jon-2026-12-29).** (Jon, 2026-12-29.) With no warp the ship leaves the planet in under 4 s. Small.
+23. **[The air holds the ship back](../engine/continuous-space-travel-spike.md#the-air-holds-the-ship-back-jon-2026-12-29).** Done in `3613423c27`. The climb test checks each position under rollback.
 20. **[You are in a car only if you came in by its door](../game/railway-car-insides.md).** (Jon, 2026-12-26.) A drop from the
     roof falls in front of the train. The windows are real. Start with step 1, the windows.
 

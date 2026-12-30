@@ -1,6 +1,8 @@
 (
     characters: {
         "gram_reaper_basis_node": (
+            // The conductor places and dismisses each summoned body by its
+            // formation and serial number. The roster owns its lifetime.
             cast: (roles: {"kind": ["thing"]}),
             display_name: "Basis Node",
             nameplate: false,

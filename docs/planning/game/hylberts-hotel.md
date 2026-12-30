@@ -303,6 +303,53 @@ no hotel behaviour changed):
    composition on return.
 7. **Visual acceptance** of every hotel place, then the regression gates.
 
+### Packed suitcases in the spectral wing (open, Jon, 2026-12-30)
+
+Jon: put the efficient square packing (for example 17) *"into the spectral
+wing as luggage in addition to just being used in the GA"*. Read from source;
+nothing was run.
+
+**The art is done.** `math_luggage_<packing>_<open|closed>` has four packings
+(`bidwell17`, `trump11`, `gobel10`, `gobel5`; renderer
+`targets/props/math_packing_luggage.py`), and `prop_sheets/math.ron` has all
+eight rows. Only the Gate Authority's baggage hall uses them
+(`generators/authority/props.py`, `math_packing_case`). This is a map change
+only, in `generators/math_town/haunted_wing.py`.
+
+1. In `builders`, next to `loaded_cart`, add the helper. The frame is 128 by
+   104, the hinge is at x 50 and the feet are at y 100, so keep these numbers:
+
+   ```python
+   def packed_case(name, hinge, floor, packing, opened):
+       state = "open" if opened else "closed"
+       return prop(name, f"math_luggage_{packing}_{state}", hinge - 50, floor - 100, 128, 104)
+   ```
+
+2. Put six cases down. `floor` is the floor of the room. An open case covers
+   from 43 px left of the hinge to 73 px right of it; a closed one covers only
+   the right part.
+
+   | Room | Case | Hinge x | Why there |
+   |---|---|---|---|
+   | landing | `bidwell17`, open | 760 | Beside the abandoned cart, before the first enemy: the 17 is the first one that a player sees. |
+   | suites | `gobel10`, closed | 850 | It fell off the cart at 700. |
+   | suites | `trump11`, open | 1000 | Under the high balcony, clear of the grille at 1396. |
+   | chute | `gobel5`, open | 408 | On the bottom floor, right of the lift (264 to 344), under the first ledges. It is the smallest case. |
+   | treasury | `bidwell17`, closed | 290 | An unclaimed deposit, between the staff door and the chest. |
+   | treasury | `gobel10`, open | 660 | Right of the chest and the health pickup. |
+
+3. They are still props with no collision. Do not make them breakable as the
+   cart's cases are: the packing is the point, and a blow must not remove it.
+   Keep them out of the rooms with a lens puzzle's crystals (the gallery, the
+   gap, and the suites east of the grille) and out of the Reaper's arena.
+4. Do not scale or mirror a case. The squares must stay square, and Bidwell's
+   packing has the orientation of the reference drawing.
+
+**Done when** the map is generated again and a capture of each of the four
+rooms shows the case on the floor, not in a wall or behind a ledge, and the
+squares of the 17 can be counted at quality `medium`. If they are too small to
+count, tell Jon; do not stretch the prop.
+
 ## Placeholders and known shortcomings
 
 - The lobby's desk and key rack are part of its backdrop. The chair and palm

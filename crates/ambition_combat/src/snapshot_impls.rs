@@ -236,6 +236,18 @@ impl SnapshotResolve for crate::moveset::MovePlayback {
             }
             None => put_bool(out, false),
         }
+        // The recent sticks decide the next aim.
+        for stick in self.recent_sticks {
+            put_vec2(out, stick);
+        }
+        match self.held_aim {
+            Some(aim) => {
+                put_bool(out, true);
+                put_vec2(out, aim.point);
+                put_vec2(out, aim.arrival);
+            }
+            None => put_bool(out, false),
+        }
         // THE CHARGE IS STATE. Two peers whose held smash disagrees about how
         // long it has been held will land different damage and different
         // knockback from the same move, so the hold and the frozen release

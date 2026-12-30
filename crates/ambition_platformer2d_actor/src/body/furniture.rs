@@ -144,6 +144,8 @@ pub enum Holder {
     Player,
     /// The routine that seated the body. It takes [`FurnitureUse`] off.
     Routine,
+    /// A scene ends the use with a direction or a release.
+    Scene,
 }
 
 /// Why a sleeper gets up before its night is over.
@@ -382,16 +384,93 @@ fn bed_points(prop: &PlacedContacts) -> Option<FurniturePlace> {
         .then_some(FurniturePlace { floor, contact, focus: Some(focus), hands: None, turning: Turning::Fixed })
 }
 
-/// Put `body` on the furniture. With a `duration` its routine holds it.
+/// A scene reserves a stool while the actor walks to it.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub(crate) struct ApproachSeat {
+    room: LiveRoomInstance,
+    slot: String,
+    floor: ae::Vec2,
+}
+
+pub(super) fn approach(world: &mut World, body: Entity, name: &str) -> Result<Option<ApproachSeat>, String> {
+    let mut state = bevy::ecs::system::SystemState::<SeatOptions>::new(world);
+    let options = state.get(world).map_err(|_| "The room has no seat data.")?;
+    let rooms = options.rooms.as_ref().ok_or("No room is live.")?;
+    let room = rooms.spec_of(body).ok_or("The actor has no room.")?;
+    let live = rooms.live().of(body).ok_or("The room has no instance.")?;
+    let index = room.props.iter().position(|prop| prop.name == name || prop.id == name)
+        .ok_or_else(|| format!("No prop named {name} in {}.", room.id))?;
+    let (slot, place) = options.slot(room, Posture::Chair, index * COUCH_SEATS)
+        .ok_or_else(|| format!("The prop {name} has no seat."))?;
+    let (at, form) = options.bodies.get(body).map_err(|_| "The actor has no body.")?;
+    if at.driven {
+        return Err("A driven body chooses its own seat.".into());
+    }
+    if !options.landmarks.as_ref().is_some_and(|landmarks|
+        Posture::Chair.supported(landmarks, body, Posture::Chair.idle()))
+    {
+        warn!("{} has no chair pose. The body stays on its feet.", form.id());
+        return Ok(None);
+    }
+    if options.taken(live, &slot) {
+        return Err(format!("The seat {name} is taken."));
+    }
+    Ok(Some(ApproachSeat { room: live, slot, floor: place.floor }))
+}
+
+impl ApproachSeat {
+    pub(super) fn walk(&self) -> ambition_characters::control::CommandedMove {
+        ambition_characters::control::CommandedMove {
+            target: self.floor, speed: 85.0, arrive_tolerance: 3.0,
+        }
+    }
+}
+
+pub(super) fn arrive(
+    mut commands: Commands,
+    options: SeatOptions,
+) {
+    for (body, seat) in &options.approaching {
+        let finish = || {
+            let rooms = options.rooms.as_ref()?;
+            let room = rooms.spec_of(body)?;
+            let (at, _) = options.bodies.get(body).ok()?;
+            if rooms.live().of(body)? != seat.room || at.driven || !at.health.alive() || options.occupied(seat.room, &seat.slot) {
+                return None;
+            }
+            let place = seat_place(&options.contacts, &options.listed.tables, room, &seat.slot)?;
+            Some((at, place))
+        };
+        if let Some((at, place)) = finish() {
+            if !at.still() || !at.feet().is_some_and(|feet| in_reach(feet, place.floor)) {
+                continue;
+            }
+            begin(&mut commands, body, seat.room, &seat.slot, Posture::Chair, place, Holder::Scene, None, None);
+        }
+        commands.entity(body).remove::<(ApproachSeat, ambition_characters::control::CommandedMove)>();
+    }
+}
+
+pub(super) fn stand(world: &mut World, body: Entity) {
+    let mut entity = world.entity_mut(body);
+    if entity.take::<ApproachSeat>().is_some() {
+        entity.remove::<ambition_characters::control::CommandedMove>();
+    }
+    if let Some(mut chair) = entity.get_mut::<FurnitureUse>() {
+        chair.rise();
+    }
+}
+
+/// Put `body` on the furniture.
 pub fn begin(
     commands: &mut Commands, body: Entity, room: LiveRoomInstance, slot: &str,
-    posture: Posture, FurniturePlace { floor, contact, focus, hands, turning }: FurniturePlace, duration: Option<f32>,
+    posture: Posture, FurniturePlace { floor, contact, focus, hands, turning }: FurniturePlace, holder: Holder, duration: Option<f32>,
     performance_row: Option<String>,
 ) {
     let chair = FurnitureUse {
         room, slot: slot.to_owned(), posture, floor, contact, hands, turning, elapsed: 0.0,
         remaining: duration.map(|duration| duration.max(posture.start().1 + posture.end().1)),
-        holder: if duration.is_some() { Holder::Routine } else { Holder::Player },
+        holder,
         gesture: None,
         performance_row,
         woken: None,
@@ -445,7 +524,7 @@ pub fn advance(
                 *left = (*left - dt).max(0.0);
             }
         }
-        if chair.complete() && chair.holder == Holder::Player {
+        if chair.complete() && chair.holder != Holder::Routine {
             commands.entity(entity).remove::<FurnitureUse>();
         }
     }
@@ -460,6 +539,7 @@ pub struct SeatOptions<'w, 's> {
     /// is live too, and a missing session would skip it whole.
     rooms: Option<LiveRoomSpecs<'w, 's>>,
     bodies: Query<'w, 's, (FurnitureBody, &'static CharacterForm)>,
+    approaching: Query<'w, 's, (Entity, &'static ApproachSeat)>,
     chairs: Query<'w, 's, (Entity, &'static FurnitureUse)>,
     contacts: PropContacts<'w>,
     landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks<'w, 's>>,
@@ -573,6 +653,11 @@ impl SeatOptions<'_, '_> {
     }
 
     fn taken(&self, room: LiveRoomInstance, slot: &str) -> bool {
+        self.occupied(room, slot)
+            || self.approaching.iter().any(|(_, seat)| seat.room == room && seat.slot == slot)
+    }
+
+    fn occupied(&self, room: LiveRoomInstance, slot: &str) -> bool {
         self.chairs.iter().any(|(_, chair)| chair.room == room && chair.slot == slot)
             || self.listed.claimed.contains(&(room, slot.to_owned()))
     }
@@ -650,7 +735,7 @@ pub fn press(
                     let drop = options.drop_to(body, points.contact).unwrap_or(0.0);
                     points.contact.y -= (drop - SEAT_DROP).max(0.0);
                 }
-                begin(&mut commands, body, live, &slot, posture, points, None, None);
+                begin(&mut commands, body, live, &slot, posture, points, Holder::Player, None, None);
             }
             _ => continue,
         }
@@ -760,7 +845,7 @@ mod tests {
                 BodyHealth::new(ambition_characters::actor::Health::new(3)),
                 DrivingParticipant(ambition_characters::control::PlayerSlot::PRIMARY),
             )).id();
-            begin(&mut world.commands(), body, room, "chair", Posture::Chair, place(), None, None);
+            begin(&mut world.commands(), body, room, "chair", Posture::Chair, place(), Holder::Player, None, None);
             world.flush();
             body
         };

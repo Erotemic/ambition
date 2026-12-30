@@ -21,7 +21,7 @@ where
             }
             let mut hasher = ambition_platformer2d_core::snapshot::PortableHasher::new();
             for live in conversation.conversations() {
-                live.instance.hash(&mut hasher);
+                (&live.instance, &live.voice).hash(&mut hasher);
                 match live.input_owner {
                     ambition_input::InputOwner::Participant(id) => (1u8, id.slot()).hash(&mut hasher),
                     ambition_input::InputOwner::Primary => (2u8, 0u8).hash(&mut hasher),

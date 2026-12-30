@@ -99,6 +99,7 @@ pub enum InteractionKind {
     Chest,
     Pickup,
     Breakable,
+    Talk { dialogue_id: String },
     Custom(String),
 }
 

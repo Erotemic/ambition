@@ -59,10 +59,8 @@ fn visit(room, phase) {
         return 2;
     }
     if phase == 2 && sit {
-        this.command("actor.face npc_creator npc_alice");
-        this.command("actor.face npc_alice npc_creator");
-        this.command("actor.pose npc_creator sit loop");
-        this.command("actor.pose npc_alice sit loop");
+        this.command("actor.sit npc_creator garrett_seat");
+        this.command("actor.sit npc_alice alice_seat");
         return 3;
     }
     return phase;
@@ -71,10 +69,6 @@ fn visit(room, phase) {
 fn lesson() {
     let room = this.trigger;
     let state = this.state.lesson;
-    if !room.busy && "intro_charger_used" in room.flags {
-        this.scene("intro_charger");
-        return;
-    }
     // The raid started (`intro_raiders_coming`, set inside the arrival
     // scene) is not the arrival done (`intro_raid_arrival_seen`): a save
     // taken between them brings the raiders back with the room, and the

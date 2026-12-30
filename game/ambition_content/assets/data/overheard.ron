@@ -125,6 +125,7 @@
         ),
         (
             id: "workshop_crossing",
+            to: {4: "player"},
             speakers: ["npc_creator", "npc_alice"],
             requires: ["intro_greeting_started", "alice_at_the_workshop"],
             unless: ["intro_alice_waited", "alice_met_scout", "alice_left_workshop", "intro_training_active"],
@@ -140,6 +141,7 @@
         ),
         (
             id: "workshop_crossing_after_practice",
+            to: {4: "player"},
             speakers: ["npc_creator", "npc_alice"],
             requires: ["intro_alice_waited", "intro_greeting_started", "alice_at_the_workshop"],
             unless: ["alice_met_scout", "alice_left_workshop", "intro_training_active"],

@@ -9,6 +9,7 @@
 
 use std::collections::BTreeMap;
 
+pub use ambition_combat_port::status::CONCEALED;
 use ambition_combat_port::{HoldStatusPort, InPlayPort, StatusClockPort, StatusTick, StatusTickPort, TimeScalePort};
 use ambition_extension_host::{
     AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InActorThink, InHitReaction, InTechniqueExecution,

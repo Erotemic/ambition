@@ -29,8 +29,8 @@ use ambition_platformer2d_core::{self as ae, AabbExt};
 ///
 /// ⛔⛔ IT ONLY EVER LIFTS, and getting that sign right is the whole feature.
 /// `+y` is gravity-DOWN, so the ledge this catches is the one whose top face is
-/// ABOVE the arrival — the fighter fell SHORT and is hanging under the lip, which
-/// is the miss a recovery actually makes. The first version of this function had
+/// ABOVE the FEET of the arrival — the fighter fell SHORT, by a few pixels or by
+/// the whole body, which is the miss a recovery actually makes. The first version of this function had
 /// the comparison the other way round and would have snapped a fighter who
 /// CLEARED the platform back down onto it: the assist taking the stage away from
 /// you, and every "it refuses" test still passing.
@@ -40,7 +40,7 @@ use ambition_platformer2d_core::{self as ae, AabbExt};
 ///
 /// - a destination that is ALREADY supported needs no help, and moving it would
 ///   be the assist choosing a different platform than the player did;
-/// - a ledge BELOW the destination is one the fighter cleared, and pulling them
+/// - a ledge BELOW the feet is one the fighter cleared, and pulling them
 ///   down onto it would end a recovery that had already succeeded;
 /// - a placement that would EMBED the body in something is worse than the miss
 ///   it was trying to fix.
@@ -67,18 +67,7 @@ pub fn ledge_assisted_arrival(
     };
     let across = ae::Vec2::new(-down.y, down.x);
 
-    let standing = ae::Aabb::new(destination, half);
-    let overlaps_across = |b: &ae::Aabb| {
-        let (b_lo, b_hi) = span_across(*b, across);
-        let (s_lo, s_hi) = span_across(standing, across);
-        b_hi > s_lo && b_lo < s_hi
-    };
-    let already_supported = world.blocks.iter().any(|b| {
-        matches!(b.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay)
-            && ae::collision_semantics::support_face_separation(standing, b.aabb, down).abs() <= 2.0
-            && overlaps_across(&b.aabb)
-    });
-    if already_supported {
+    if stands(world, destination, half, down) {
         return destination;
     }
 
@@ -93,17 +82,21 @@ pub fn ledge_assisted_arrival(
         let (b_lo, b_hi) = span_across(block.aabb, across);
         let want = destination.dot(across).clamp(b_lo, b_hi);
         let surface = across * want + down * block.aabb.head_coord(down);
-        // ⛔ TOWARD THE ANTI-GRAVITY SIDE ONLY. A surface further along gravity
-        // than the arrival is one the fighter CLEARED, and dragging them onto it
+        // ⛔ TOWARD THE ANTI-GRAVITY SIDE ONLY, AND BY THE FEET. A surface
+        // further along gravity than the feet is one the fighter CLEARED, and dragging them onto it
         // would end a recovery that had already worked. Written against the
         // gravity axis rather than `y`: the teleport itself has always aimed in
         // the resolved frame, and this half searched the world's `+y` faces —
         // so under flipped or sideways gravity the ability aimed one way and
         // its assist looked the other.
-        if surface.dot(down) > destination.dot(down) {
+        let (middle, face) = (destination.dot(down), surface.dot(down));
+        let feet = middle + half.dot(down.abs()).abs();
+        if face > feet {
             continue;
         }
-        let distance = (surface - destination).length();
+        // A lip between the middle and the feet is as near as it can be.
+        let short = (middle - face).max(0.0);
+        let distance = ae::Vec2::new(destination.dot(across) - want, short).length();
         if distance > radius {
             continue;
         }
@@ -233,6 +226,7 @@ fn ambush_arrival(
     gap: f32,
     facing: f32,
     down: ae::Vec2,
+    in_front: bool,
 ) -> Option<Ambush> {
     let mut ordered: Vec<&FoeCandidate> = candidates.iter().filter(|c| me.may_ambush(c)).collect();
     ordered.sort_by(|a, b| match (&a.sim, &b.sim) {
@@ -270,6 +264,8 @@ fn ambush_arrival(
     } else {
         1.0
     };
+    // "In front" is the side she came from.
+    let side = if in_front { -side } else { side };
     Some(Ambush {
         arrival: frame.side * (foe_side + side * (foe.half.x + me.half.x + gap))
             + frame.down * (foe.feet_on(frame.down) - me.half.y),
@@ -291,10 +287,157 @@ fn is_teleport(message: &ActorActionMessage) -> bool {
     key.as_str() == TELEPORT
 }
 
+/// An aim this near to straight, level or a diagonal is made exact.
+const EXACT_AIM_DEGREES: f32 = 8.0;
+
+/// The direction of a tapped teleport: the aim of the window, or up.
 fn teleport_aim(aim: Option<ae::Vec2>, down: ae::Vec2) -> ae::Vec2 {
-    aim.map(|local| ae::AccelerationFrame::new(down).to_world(local).normalize_or_zero())
+    aim.map(|local| ae::AccelerationFrame::new(down).to_world(exact_aim(local)).normalize_or_zero())
         .filter(|direction| *direction != ae::Vec2::ZERO)
         .unwrap_or(-down)
+}
+
+/// `aim` on the nearest of the eight exact directions, if it is close to one.
+fn exact_aim(aim: ae::Vec2) -> ae::Vec2 {
+    use std::f32::consts::FRAC_PI_4;
+    let angle = aim.y.atan2(aim.x);
+    let exact = (angle / FRAC_PI_4).round() * FRAC_PI_4;
+    if (angle - exact).abs() > EXACT_AIM_DEGREES.to_radians() {
+        return aim;
+    }
+    // Components that are exactly 0 or equal, not the sine of a rounded angle.
+    let unit = |v: f32| if v.abs() < 0.5 { 0.0 } else { v.signum() };
+    ae::Vec2::new(unit(exact.cos()), unit(exact.sin()))
+}
+
+/// Is there something to stand on under `at`, at any depth?
+fn ground_below(world: &ae::World, at: ae::Vec2, half: ae::Vec2, down: ae::Vec2) -> bool {
+    let across = ae::Vec2::new(-down.y, down.x);
+    let (lo, hi) = span_across(ae::Aabb::new(at, half), across);
+    let feet = at.dot(down) + half.dot(down.abs()).abs();
+    world.blocks.iter().any(|block| {
+        let (b_lo, b_hi) = span_across(block.aabb, across);
+        matches!(block.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay)
+            && b_hi > lo
+            && b_lo < hi
+            && block.aabb.head_coord(down) >= feet - 2.0
+    })
+}
+
+/// The arrival of a tap: along the aim, or turned by at most
+/// `params.aim_assist_degrees` if only the turned way comes to stand.
+fn tapped_arrival(
+    world: &ae::World,
+    from: ae::Vec2,
+    half: ae::Vec2,
+    direction: ae::Vec2,
+    params: &TeleportParams,
+    down: ae::Vec2,
+) -> ae::Vec2 {
+    let arrive = |direction: ae::Vec2| {
+        let to = from + direction * params.distance;
+        let swept = ae::movement::swept_blink_arrival(world, from, half, &ae::AbilitySet::default(), to);
+        ledge_assisted_arrival(world, swept, half, params.ledge_assist, down)
+    };
+    let straight = arrive(direction);
+    if params.aim_assist_degrees <= 0.0 || ground_below(world, straight, half, down) {
+        return straight;
+    }
+    // The smallest turn first. A turn that only comes over the ground from
+    // above is not a rescue: the arrival must be ON the lip.
+    let steps = (params.aim_assist_degrees / 2.0).ceil() as i32;
+    (1..=steps)
+        .flat_map(|step| [step, -step])
+        .map(|step| (step as f32 * 2.0).clamp(-params.aim_assist_degrees, params.aim_assist_degrees))
+        .map(|degrees| arrive(ae::Vec2::from_angle(degrees.to_radians()).rotate(direction)))
+        .find(|at| stands(world, *at, half, down))
+        .unwrap_or(straight)
+}
+
+/// Do the feet of a body at `at` touch a support face?
+fn stands(world: &ae::World, at: ae::Vec2, half: ae::Vec2, down: ae::Vec2) -> bool {
+    let across = ae::Vec2::new(-down.y, down.x);
+    let body = ae::Aabb::new(at, half);
+    let (lo, hi) = span_across(body, across);
+    world.blocks.iter().any(|block| {
+        let (b_lo, b_hi) = span_across(block.aabb, across);
+        matches!(block.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay)
+            && ae::collision_semantics::support_face_separation(body, block.aabb, down).abs() <= 2.0
+            && b_hi > lo
+            && b_lo < hi
+    })
+}
+
+/// How fast the stick moves the mark of a held aim, in pixels each second.
+const HELD_AIM_SPEED: f32 = 700.0;
+
+/// The arrival of a held aim: the point of the player, with no turn. The
+/// ledge assist stays, and the mark shows it.
+fn held_arrival(
+    world: Option<&ae::World>, from: ae::Vec2, half: ae::Vec2, point: ae::Vec2, params: &TeleportParams, down: ae::Vec2,
+) -> ae::Vec2 {
+    let to = from + point;
+    world.map_or(to, |world| {
+        let swept = ae::movement::swept_blink_arrival(world, from, half, &ae::AbilitySet::default(), to);
+        ledge_assisted_arrival(world, swept, half, params.ledge_assist, down)
+    })
+}
+
+/// Hold a body in the air while its aimed teleport is held, and move the mark.
+///
+/// A move that authors a `move_charge` before its teleport waits there while
+/// the button is down. The mark starts where a tap would go, and the stick
+/// moves it inside the circle of the full distance.
+#[allow(clippy::type_complexity)]
+pub fn aim_held_teleports(
+    world_time: Res<ambition_time::WorldTime>,
+    world: ambition_platformer2d_world::collision::CollisionWorld,
+    freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    mut bodies: Query<(
+        Entity,
+        &mut ambition_combat::moveset::MovePlayback,
+        ae::BodyClusterQueryData,
+        &ae::movement::MotionModel,
+        &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame,
+        Option<&ambition_characters::control::ActorControl>,
+        Option<&ambition_characters::actor::attack_gesture::AttackGestureTuning>,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    )>,
+) {
+    let mut collision = ambition_platformer2d_world::collision::ComposedRooms::default();
+    let default_tuning = ambition_characters::actor::attack_gesture::AttackGestureTuning::default();
+    for (entity, mut playback, mut cluster, model, frame, control, tuning, room) in &mut bodies {
+        if !playback.rooted_by_charge() {
+            continue;
+        }
+        let Some(params) = pending_teleport(&playback) else { continue };
+        let down = frame.down();
+        let clusters = cluster.as_clusters_mut();
+        let (from, half) = (clusters.kinematics.pos, clusters.kinematics.half_extent());
+        let dt = world_time.sim_dt() * freeze.scale_of(entity);
+        // He hangs: no speed, and no gravity until the next look.
+        clusters.kinematics.vel = ae::Vec2::ZERO;
+        model.set_gravity_modifier(clusters.effects, 0.0, dt * 2.0);
+        if params.behind_nearest_foe {
+            // An ambush is held to choose its side, and it has no mark.
+            continue;
+        }
+        let point = match playback.held_aim {
+            None => teleport_aim(playback.aimed_stick, down) * params.distance,
+            Some(aim) => {
+                let stick = control
+                    .and_then(|control| {
+                        ambition_characters::actor::attack_gesture::aimed_stick_direction(
+                            control, tuning.unwrap_or(&default_tuning),
+                        )
+                    })
+                    .map_or(ae::Vec2::ZERO, |local| ae::AccelerationFrame::new(down).to_world(local));
+                (aim.point + stick * HELD_AIM_SPEED * dt).clamp_length_max(params.distance)
+            }
+        };
+        let arrival = held_arrival(collision.solids(&world, room), from, half, point, &params, down) - from;
+        playback.held_aim = Some(ambition_combat::moveset::HeldAim { point, arrival });
+    }
 }
 
 fn resolve_teleport_destination(
@@ -309,13 +452,13 @@ fn resolve_teleport_destination(
     world.map_or_else(
         || from + direction * distance,
         |world| {
-            let clamped = if params.native_blink {
-                ae::movement::swept_blink_arrival(
-                    world, from, half, &ae::AbilitySet::default(), from + direction * distance,
-                )
-            } else {
-                ae::movement::blink_target(world, from, direction, distance, half)
-            };
+            // An aimed way is swept with the whole body: a ray from its middle
+            // misses a corner that the body touches, and the safety net then
+            // put the fighter back at the start with the move spent.
+            if !params.behind_nearest_foe {
+                return tapped_arrival(world, from, half, direction, params, down);
+            }
+            let clamped = ae::movement::blink_target(world, from, direction, distance, half);
             ledge_assisted_arrival(world, clamped, half, params.ledge_assist, down)
         },
     )
@@ -325,6 +468,11 @@ fn resolve_teleport_destination(
 pub(crate) fn pending_directional_teleport(
     playback: &ambition_combat::moveset::MovePlayback,
 ) -> Option<TeleportParams> {
+    pending_teleport(playback).filter(|params| !params.behind_nearest_foe)
+}
+
+/// The teleport that the move still has before it.
+fn pending_teleport(playback: &ambition_combat::moveset::MovePlayback) -> Option<TeleportParams> {
     use ambition_entity_catalog::MoveEventKind;
 
     let event = playback.spec.events.iter().find_map(|event| {
@@ -336,11 +484,7 @@ pub(crate) fn pending_directional_teleport(
             _ => None,
         }
     })?;
-    let params = event.params.hydrate::<TeleportParams>().ok()?;
-    if params.behind_nearest_foe {
-        return None;
-    }
-    Some(params)
+    event.params.hydrate::<TeleportParams>().ok()
 }
 
 /// Estimate an upcoming aimed teleport with the current aim and room geometry.
@@ -352,6 +496,9 @@ pub fn forecast_directional_teleport<'a>(
     world: impl FnOnce() -> Option<std::borrow::Cow<'a, ae::World>>,
 ) -> Option<ae::Vec2> {
     let params = pending_directional_teleport(playback)?;
+    if let Some(aim) = playback.held_aim {
+        return Some(held_arrival(world().as_deref(), body.pos, body.half_extent(), aim.point, &params, down));
+    }
     Some(resolve_teleport_destination(
         world().as_deref(),
         body.pos,
@@ -487,21 +634,39 @@ pub fn apply_authored_teleports(
             // ⚠ NOBODY IN REACH, so the fighter stays put. See
             // `TeleportParams::behind_nearest_foe` — firing into empty space
             // spends the move to arrive somewhere nobody asked for.
-            let Some(ambush) =
-                ambush_arrival(me, &candidates, params.distance, params.behind_gap, facing, gravity_dir)
-            else {
-                continue;
-            };
-            let offset = ambush.arrival - from;
+            // The stick held back chooses the near side of him.
+            let in_front = params.side_by_stick && aim.is_some_and(|stick| stick.x * facing < -0.4);
+            let (arrival, turn) =
+                match ambush_arrival(me, &candidates, params.distance, params.behind_gap, facing, gravity_dir, in_front) {
+                    Some(ambush) => (ambush.arrival, ambush.facing),
+                    None if params.else_forward > 0.0 => {
+                        let side = ae::AccelerationFrame::new(gravity_dir).side;
+                        let way = if in_front { -facing } else { facing };
+                        (from + side * way.signum() * params.else_forward, way.signum())
+                    }
+                    None => continue,
+                };
+            let offset = arrival - from;
             let length = offset.length();
             if length <= f32::EPSILON {
                 continue;
             }
-            (offset / length, length, Some(ambush.facing))
+            (offset / length, length, Some(turn))
         };
-        let target = resolve_teleport_destination(
-            collision.solids(&world, room), from, half, dir, distance, &params, gravity_dir,
-        );
+        let held = playbacks.get(message.actor).ok().and_then(|playback| playback.held_aim);
+        let target = match held.filter(|_| !params.behind_nearest_foe) {
+            Some(aim) => held_arrival(collision.solids(&world, room), from, half, aim.point, &params, gravity_dir),
+            None => resolve_teleport_destination(
+                collision.solids(&world, room), from, half, dir, distance, &params, gravity_dir,
+            ),
+        };
+
+        // The mark is spent: he is there.
+        if held.is_some() {
+            if let Ok(mut playback) = playbacks.get_mut(message.actor) {
+                playback.held_aim = None;
+            }
+        }
 
         // Arrive at rest so the fall before the move cannot carry the body
         // past the selected ledge. Clear the departure contacts and attachment.

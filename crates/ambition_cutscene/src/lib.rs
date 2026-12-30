@@ -53,6 +53,9 @@ pub enum CutsceneBeat {
         /// Character ID for the name, voice, and portrait.
         #[serde(default)]
         speaker_character_id: String,
+        /// The role that hears this line, or "player".
+        #[serde(default)]
+        to: Option<String>,
     },
     /// Pan the camera to `target` (a point in the room, in the room's own
     /// pixels, as bodies are placed) over `seconds`, eased, and hold it there
@@ -148,7 +151,12 @@ pub enum CutsceneBeat {
     /// The body bound to `role` says `text` in a bubble over its head, while
     /// the scene goes on (a bark, not a line of dialogue: nobody answers it).
     /// Instant. A skip shows nothing.
-    Say { role: String, text: String },
+    Say {
+        role: String,
+        text: String,
+        #[serde(default)]
+        to: Option<String>,
+    },
     /// Play the sound cue `cue`: everywhere, or at `at` (a point in the
     /// room, in the room's own pixels). Instant. A skip plays nothing.
     Sound {
@@ -286,7 +294,7 @@ impl CutsceneRuntime {
         let standing = self.standing_fade();
         let camera = self.camera_with(|_| None);
         let shown = match beat {
-            CutsceneBeat::Dialogue { speaker, text, speaker_character_id } => CutscenePresentation {
+            CutsceneBeat::Dialogue { speaker, text, speaker_character_id, .. } => CutscenePresentation {
                 dialogue: Some((speaker.clone(), text.clone())),
                 speaker_character_id: speaker_character_id.clone(),
                 fade_alpha: standing,
@@ -455,7 +463,7 @@ impl CutsceneBeat {
             Self::SetFlag { id, on } => Some(CutsceneEvent::FlagWritten { id: id.clone(), on: *on }),
             Self::Fall { character } => Some(CutsceneEvent::CharacterFell { character: character.clone() }),
             Self::Sound { cue, at } => Some(CutsceneEvent::SoundAsked { cue: cue.clone(), at: *at }),
-            Self::Say { role, text } => Some(CutsceneEvent::Said { role: role.clone(), text: text.clone() }),
+            Self::Say { role, text, .. } => Some(CutsceneEvent::Said { role: role.clone(), text: text.clone() }),
             _ => None,
         }
     }
@@ -765,7 +773,7 @@ pub fn beat_problem(beat: &CutsceneBeat) -> Option<String> {
             .then(|| "the guarded section needs a flag and beats".to_string()),
         CutsceneBeat::Command { line } => line.trim().is_empty().then(|| "the command line is empty".to_string()),
         CutsceneBeat::Fail { reason } => reason.trim().is_empty().then(|| "the failure gives no reason".to_string()),
-        CutsceneBeat::Say { role, text } => (role.trim().is_empty() || text.trim().is_empty())
+        CutsceneBeat::Say { role, text, .. } => (role.trim().is_empty() || text.trim().is_empty())
             .then(|| "a line said needs a role and words".to_string()),
         CutsceneBeat::Sound { cue, at } => (cue.trim().is_empty() || at.is_some_and(|at| at.iter().any(|v| !v.is_finite())))
             .then(|| "the sound needs a cue and a finite point".to_string()),
@@ -1645,6 +1653,7 @@ mod tests {
                     seconds: 1.0,
                 },
                 CutsceneBeat::Dialogue {
+                    to: None,
                     speaker_character_id: String::new(),
                     speaker: "Warden".into(),
                     text: "You are an instance.".into(),
@@ -1718,6 +1727,7 @@ mod tests {
                     seconds: 0.4,
                 },
                 CutsceneBeat::Dialogue {
+                    to: None,
                     speaker_character_id: String::new(),
                     speaker: "V".into(),
                     text: "in the dark".into(),
@@ -1817,7 +1827,7 @@ mod tests {
             "last_words",
             vec![
                 CutsceneBeat::SetFlag { id: "before".into(), on: true },
-                CutsceneBeat::Dialogue { speaker_character_id: String::new(), speaker: "A".into(), text: "B".into() },
+                CutsceneBeat::Dialogue { to: None, speaker_character_id: String::new(), speaker: "A".into(), text: "B".into() },
                 CutsceneBeat::Fall { character: "npc_creator".into() },
                 CutsceneBeat::SetFlag { id: "after".into(), on: true },
             ],
@@ -1934,10 +1944,10 @@ mod tests {
         let script = CutsceneScript::new(
             "doorway",
             vec![
-                CutsceneBeat::Dialogue { speaker_character_id: String::new(), speaker: "A".into(), text: "B".into() },
+                CutsceneBeat::Dialogue { to: None, speaker_character_id: String::new(), speaker: "A".into(), text: "B".into() },
                 CutsceneBeat::Command { line: "walk".into() },
                 CutsceneBeat::WaitFor { condition: "arrived".into(), seconds_at_most: 8.0 },
-                CutsceneBeat::Dialogue { speaker_character_id: String::new(), speaker: "C".into(), text: "D".into() },
+                CutsceneBeat::Dialogue { to: None, speaker_character_id: String::new(), speaker: "C".into(), text: "D".into() },
                 CutsceneBeat::Command { line: "release".into() },
                 CutsceneBeat::WaitUntil { condition: "settled".into() },
             ],
@@ -2132,6 +2142,7 @@ mod tests {
     fn auto_advances_predicate_distinguishes_dialogue_from_others() {
         // Dialogue waits for player input.
         let dialogue = CutsceneBeat::Dialogue {
+            to: None,
             speaker_character_id: String::new(),
             speaker: "X".into(),
             text: "Y".into(),
@@ -2208,11 +2219,15 @@ mod snapshot {
                     put_u32(out, WAIT);
                     put_f32(out, *seconds);
                 }
-                Self::Dialogue { speaker, text, speaker_character_id } => {
+                Self::Dialogue { speaker, text, speaker_character_id, to } => {
                     put_u32(out, DIALOGUE);
                     put_str(out, speaker);
                     put_str(out, text);
                     put_str(out, speaker_character_id);
+                    put_bool(out, to.is_some());
+                    if let Some(to) = to {
+                        put_str(out, to);
+                    }
                 }
                 Self::CameraPan { target, seconds, zoom } => {
                     put_u32(out, CAMERA_PAN);
@@ -2303,10 +2318,14 @@ mod snapshot {
                         put_f32(out, *y);
                     }
                 }
-                Self::Say { role, text } => {
+                Self::Say { role, text, to } => {
                     put_u32(out, SAY);
                     put_str(out, role);
                     put_str(out, text);
+                    put_bool(out, to.is_some());
+                    if let Some(to) = to {
+                        put_str(out, to);
+                    }
                 }
                 Self::Branch { condition, then, otherwise } => {
                     put_u32(out, BRANCH);
@@ -2338,6 +2357,7 @@ mod snapshot {
                     speaker: reader.str()?.to_owned(),
                     text: reader.str()?.to_owned(),
                     speaker_character_id: reader.str()?.to_owned(),
+                    to: if reader.bool()? { Some(reader.str()?.to_owned()) } else { None },
                 },
                 CAMERA_PAN => Self::CameraPan {
                     target: [reader.f32()?, reader.f32()?],
@@ -2389,7 +2409,11 @@ mod snapshot {
                     cue: reader.str()?.to_owned(),
                     at: if reader.bool()? { Some([reader.f32()?, reader.f32()?]) } else { None },
                 },
-                SAY => Self::Say { role: reader.str()?.to_owned(), text: reader.str()?.to_owned() },
+                SAY => Self::Say {
+                    role: reader.str()?.to_owned(),
+                    text: reader.str()?.to_owned(),
+                    to: if reader.bool()? { Some(reader.str()?.to_owned()) } else { None },
+                },
                 BRANCH => Self::Branch {
                     condition: reader.str()?.to_owned(),
                     then: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
@@ -2900,6 +2924,7 @@ mod snapshot {
                 "talk_then_pan",
                 vec![
                     CutsceneBeat::Dialogue {
+                        to: None,
                         speaker_character_id: String::new(),
                         speaker: "Alice".into(),
                         text: "Look at that.".into(),
@@ -2936,7 +2961,7 @@ mod snapshot {
                 "look_over_there",
                 vec![
                     CutsceneBeat::CameraPan { target: [100.0, 50.0], seconds: 1.0, zoom: None },
-                    CutsceneBeat::Dialogue { speaker_character_id: "npc_creator".into(), speaker: "Creator".into(), text: "There.".into() },
+                    CutsceneBeat::Dialogue { to: None, speaker_character_id: "npc_creator".into(), speaker: "Creator".into(), text: "There.".into() },
                     CutsceneBeat::CameraPan { target: [300.0, 50.0], seconds: 0.0, zoom: None },
                     CutsceneBeat::CameraRelease { seconds: 1.0 },
                 ],
@@ -2971,6 +2996,7 @@ mod snapshot {
                 vec![
                     CutsceneBeat::Wait { seconds: 0.5 },
                     CutsceneBeat::Dialogue {
+                        to: None,
                         speaker_character_id: "npc_creator".into(),
                         speaker: "Creator".into(),
                         text: "Wait.".into(),

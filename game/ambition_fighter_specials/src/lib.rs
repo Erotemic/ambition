@@ -136,6 +136,17 @@ pub fn specials() -> Vec<Special> {
             ),
             module: modules::form::module,
         },
+        // Hiding: the module holds the engine's status `ambition.concealed` on
+        // the fighter, and shows her again.
+        Special {
+            key: catalog::smash_conceal::CONCEAL,
+            offer: action(
+                "ambition_demo_smash_modules::conceal",
+                TechniqueParams::Checked(catalog::smash_conceal::check_conceal_params),
+                NestedReferences::None,
+            ),
+            module: modules::conceal::module,
+        },
         // Time dilation: the module keeps the clock too, as a status on the
         // slowed body (`ambition.body.status_tick`).
         Special {

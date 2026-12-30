@@ -353,7 +353,7 @@ pub(super) fn conduct_room_talks(
     let Told { scenes: told, characters, placed, .. } = &*told;
 
     // The people of each room who have something to say, and the players who hear.
-    let mut in_rooms: BTreeMap<LiveRoomInstance, (Vec<Person>, Vec<ae::Vec2>)> = BTreeMap::new();
+    let mut in_rooms: BTreeMap<LiveRoomInstance, (Vec<Person>, Vec<(Entity, &SimId, ae::Vec2)>)> = BTreeMap::new();
     let mut still = BTreeSet::new();
     for (body, form, kin, id, (health, combat, disposition), (stance, posed), driven, holds) in &bodies {
         if !driven && !characters.contains(form.id()) && !placed.contains(id) {
@@ -366,7 +366,7 @@ pub(super) fn conduct_room_talks(
         if driven {
             if !taken {
                 if kin.vel.length_squared() < 1.0 { still.insert((room, listeners.len())); }
-                listeners.push(kin.pos);
+                listeners.push((body, id, kin.pos));
             }
             continue;
         }
@@ -410,7 +410,7 @@ pub(super) fn conduct_room_talks(
                     let ledger = ledger.as_deref()?;
                     let trip = ledger.trip(&road.trip);
                     if road.wait_s > 0.0 {
-                        let waits = trip.is_some() && listeners.iter().enumerate().any(|(i, pos)|
+                        let waits = trip.is_some() && listeners.iter().enumerate().any(|(i, (_, _, pos))|
                             still.contains(&(room, i)) && (road.span.0..=road.span.1).contains(&pos.x));
                         if !talks.paused(at, index, waits, ticks(road.wait_s)) { return None; }
                     }
@@ -418,7 +418,7 @@ pub(super) fn conduct_room_talks(
                     if returning != road.returning
                         || road.after.as_ref().is_some_and(|id| talks.heard.get(id).is_none_or(|tick| *tick < start))
                         || (road.hurt && !people.iter().any(|p| p.hurt && ledger.trip_member(&road.trip, &p.id)))
-                        || !listeners.iter().any(|at| (road.span.0..=road.span.1).contains(&at.x))
+                        || !listeners.iter().any(|(_, _, at)| (road.span.0..=road.span.1).contains(&at.x))
                         || road.boss.as_ref().is_some_and(|(id, cleared)| save.as_ref().is_some_and(|s| s.data().boss_is_cleared(id)) != *cleared)
                     { return None; }
                 }
@@ -432,7 +432,7 @@ pub(super) fn conduct_room_talks(
         let find = |id: &SimId| people.iter().position(|person| person.id == *id);
         // One listener hears the whole cast.
         let heard_by_one = |cast: &[usize], reach: f32| {
-            listeners.iter().any(|me| cast.iter().all(|at| people[*at].pos.distance(*me) <= reach))
+            listeners.iter().any(|(_, _, me)| cast.iter().all(|at| people[*at].pos.distance(*me) <= reach))
         };
 
         if let Some(mut talk) = talks.playing.get(&room).cloned() {
@@ -460,7 +460,7 @@ pub(super) fn conduct_room_talks(
                 casts[index].as_ref().is_some_and(|cast| {
                     heard_by_one(cast, scenes.0[index].earshot)
                         && (scenes.0[index].walks_on || !cast.iter().any(on_the_way))
-                        && (!gallery || cast.iter().any(|at| listeners.iter().any(|me| stands_in_front(*me, people[*at].pos))))
+                        && (!gallery || cast.iter().any(|at| listeners.iter().any(|(_, _, me)| stands_in_front(*me, people[*at].pos))))
                 })
             });
             if let Some((index, cast)) = next.and_then(|index| Some((index, casts[index].as_ref()?))) {
@@ -518,11 +518,26 @@ pub(super) fn conduct_room_talks(
                 // The others of the group listen too, when they stand by the talk.
                 let by_the_talk = |me: &usize| cast.contains(me)
                     || cast.iter().any(|member| people[*member].pos.distance(people[*me].pos) <= GROUP_REACH);
-                let listeners: BTreeSet<usize> = looks.keys().copied().chain(cast.iter().copied()).filter(by_the_talk).collect();
-                for me in listeners {
+                let group: BTreeSet<usize> = looks.keys().copied().chain(cast.iter().copied()).filter(by_the_talk).collect();
+                for me in group {
                     let noticed = now >= talk.began + notices_after(&people[me].id, period);
                     if let Some(at) = looks_at(me, speaker, before, next, noticed) {
                         looks.insert(me, at);
+                    }
+                }
+                if let Some(target) = scene.to.get(&talk.line) {
+                    let from = &people[speaker];
+                    if target == "player" {
+                        if let Some((body, _, pos)) = listeners.iter().min_by(|a,b|
+                            a.2.distance(from.pos).total_cmp(&b.2.distance(from.pos)).then(a.1.cmp(&b.1)))
+                        {
+                            looks.remove(&speaker);
+                            claims.claim(from.body, *body, *pos, AttentionSource::Overheard);
+                        }
+                    } else if let Some(other) = scene.speakers.iter().position(|name| name == target)
+                        .and_then(|place| find(&talk.cast[place]))
+                    {
+                        looks.insert(speaker, other);
                     }
                 }
             }

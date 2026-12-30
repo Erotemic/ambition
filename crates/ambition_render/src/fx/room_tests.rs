@@ -109,6 +109,7 @@ fn the_blink_ring_is_drawn_in_its_body_s_own_live_room() {
             target: AT,
             precision: false,
             body_min_extent: 0.0,
+            ghost: None,
             room,
         }],
     };
@@ -155,6 +156,7 @@ fn each_blinking_body_gets_its_own_ring() {
         target: AT,
         precision: false,
         body_min_extent: 0.0,
+            ghost: None,
         room: Some(room),
     };
     app.insert_resource(ambition_sim_view::BlinkPreviewFact {

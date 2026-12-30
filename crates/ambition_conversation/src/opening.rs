@@ -109,6 +109,27 @@ impl DialogueDispatch<'_, '_> {
         else {
             return false;
         };
+        self.open(initiator, Some(talker), entry_node, speaker_name, input_owner, context);
+        true
+    }
+
+    /// A prop has a display name and a dialogue node. Only the initiator has a body.
+    pub fn open_prop(
+        &mut self, initiator: Entity, node: &str, name: &str, input_owner: InputOwner,
+    ) -> bool {
+        if self.conversation.of_body(initiator).is_some() || !self.nodes.contains(node) {
+            return false;
+        }
+        let Some(speaker) = self.speaker_id(initiator, None, None) else { return false };
+        self.open(initiator, None, node.to_owned(), name, input_owner,
+            ambition_dialog::DialogueContext::between(speaker, ""));
+        true
+    }
+
+    fn open(
+        &mut self, initiator: Entity, talker: Option<Entity>, entry_node: String,
+        speaker_name: &str, input_owner: InputOwner, context: ambition_dialog::DialogueContext,
+    ) {
         self.conversation.open(LiveConversation {
             // WHICH conversation this is: when it opened, which node, which two
             // bodies, and what Yarn is entered with — every ingredient read off
@@ -125,17 +146,17 @@ impl DialogueDispatch<'_, '_> {
                 self.tick.as_ref().map_or(0, |tick| tick.0),
                 entry_node,
                 self.sim_ids.get(initiator).ok().cloned(),
-                self.sim_ids.get(talker).ok().cloned(),
+                talker.and_then(|body| self.sim_ids.get(body).ok()).cloned(),
                 &context,
             ),
             initiator: Some(initiator),
-            talker: Some(talker),
+            talker,
+            voice: None,
             joined: Vec::new(),
             staged: false,
             input_owner,
             speaker_name: speaker_name.to_owned(),
         });
-        true
     }
 
     /// The conversation just opened by `initiator` was opened by a scene or a

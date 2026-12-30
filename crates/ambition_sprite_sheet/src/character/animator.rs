@@ -555,7 +555,7 @@ impl CharacterAnimator {
     /// How this body speaks with the gesture `act` in what it was asked to draw:
     /// its pose `anim`, or the clip in `slot`. `None`: a death, a clip that a move
     /// or a scene owns, or the sit of a dog keeps the picture.
-    pub fn social_draw(&self, anim: CharacterAnim, slot: Option<usize>, act: &str) -> Option<SocialDraw> {
+    pub fn social_draw(&self, anim: CharacterAnim, slot: Option<usize>, act: &str, held_pose: bool) -> Option<SocialDraw> {
         if anim == CharacterAnim::Death || self.spec.record.sits_on_ground {
             return None;
         }
@@ -563,6 +563,9 @@ impl CharacterAnimator {
             Some(slot) => self.spec.row_name(slot)?,
             None => anim.row_name(),
         };
+        if held_pose {
+            return Some(social::face_row(&self.spec, act));
+        }
         if row == "item_idle" {
             // Its free hand speaks, or its face does: the row with two free hands
             // would drop the item.

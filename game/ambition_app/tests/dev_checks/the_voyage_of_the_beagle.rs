@@ -222,7 +222,19 @@ fn voyage(booty: bool) {
     }
 
     go(&mut app, TAVERN);
-    converse(&mut app, "npc_tavern_television", &["Watch The Voyage of the Beagle."]);
+    let world = app.world_mut();
+    let at = world.query::<(&ambition_platformer2d::interaction_runtime::PropTalk, &ambition_platformer2d::engine_core::CenteredAabb)>()
+        .iter(world).find(|(prop, _)| prop.node == "voyage_film").expect("the television").1.center;
+    let viewer = primary_body(&mut app);
+    put_body_at(&mut app, viewer, at);
+    for _ in 0..15 {
+        app.update();
+    }
+    tap(&mut app, KeyCode::KeyF);
+    for _ in 0..30 {
+        app.update();
+    }
+    crate::alices_reading_reaches_bob::answer(&mut app, "voyage_film", &["Watch The Voyage of the Beagle."], &[]);
     let shown = watch(&mut app, "beagle_film");
     says(&shown, "the winter of the big egg!");
     says(&shown, if booty { "Then it takes the box." } else { "does not open it" });

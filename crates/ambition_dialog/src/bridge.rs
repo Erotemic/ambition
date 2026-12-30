@@ -196,10 +196,15 @@ fn attach_slot_runners(
     }
 }
 
+/// The running script selected a character for its next line.
+#[derive(Event)]
+pub struct SpeakerSelected(pub String);
+
 /// `<<present_speaker "character_id">>` — select the stable character id used
 /// for portrait presentation. An empty id returns to the conversation endpoint.
-fn cmd_present_speaker(In(character_id): In<String>, speaking: Res<SpeakingRunner>, mut dialogs: RunnerDialogs) {
+fn cmd_present_speaker(In(character_id): In<String>, mut commands: Commands, speaking: Res<SpeakingRunner>, mut dialogs: RunnerDialogs) {
     if let Some(mut state) = dialogs.speaking(&speaking) {
+        commands.trigger(SpeakerSelected(character_id.clone()));
         state.set_presented_speaker_character_id(character_id);
     }
 }

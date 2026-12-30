@@ -8,9 +8,9 @@ use ambition_characters::actor::BodyCombat;
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
 pub use ambition_platformer2d_actor::body::furniture::FurnitureUse;
 pub(crate) use ambition_platformer2d_actor::body::furniture::{
-    FurnitureBody, FurniturePlace, ListedSeats, Posture, bed_place, begin, seat_place,
+    FurnitureBody, FurniturePlace, Holder, ListedSeats, Posture, bed_place, begin, seat_place,
 };
-use ambition_platformer2d_actor::body::furniture::{Holder, SeatOptions, Woken};
+use ambition_platformer2d_actor::body::furniture::{SeatOptions, Woken};
 use ambition_platformer2d_actor::body::prop_contacts::{PropContacts, in_reach};
 use ambition_platformer2d_interaction::{
     AwaitedTalks, InteractOperation, InteractSelected, InteractSelection, SeatChoice, SeatOffer, SeatOffers,

@@ -44,6 +44,7 @@ keep their cursors. A milestone is a declared fact that they share.
 17. **[The bow tie, and a machine that dyes bows](../game/bow-tie-and-dye-press.md).** (Jon, 2026-12-29.) Garrett offers a bow tie after a no to the bow, and Scout gets both. Steps 1 and 2 are small. The dye press comes after.
 18. **[The workshop charger](../game/workshop-charger.md).** (Jon, 2026-12-29.) One press ends the first day with no question. It must charge and save, then ask, and be a normal station after the raid.
 19. **[Room to hit the practice bag](../game/workshop-practice-floor.md).** (Jon, 2026-12-29.) The bag stands in a pit between two blocks. Clear the floor. Small; one map change with items 17 and 18.
+20. **[Packed suitcases in the spectral wing](../game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing-open-jon-2026-12-30).** (Jon, 2026-12-30.) Small, and a map change only: the art is done. Six cases in four rooms.
 
 ## Acceptance
 

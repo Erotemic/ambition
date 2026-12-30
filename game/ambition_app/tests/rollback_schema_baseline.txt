@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v623
+ggrs-rollback-schema-v624
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -35,6 +35,7 @@ actor.brain_binding	component-canonical	BrainBinding	bevy_ggrs canonical codec s
 actor.centered_aabb	component-canonical	CenteredAabb	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.charges_projectiles	component-clone	ChargesProjectiles	bevy_ggrs clone snapshot; not in the session checksum
 actor.clock_dilation	component-canonical	ClockDilation	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.company	component-clone	Company	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.conditions	resource-clone-custom-checksum	OccurrenceConditions	bevy_ggrs clone snapshot + each persistent character's health pool and damage meter while it is less than whole
 actor.config	component-clone	ActorConfig	bevy_ggrs clone snapshot; not in the session checksum
 actor.control	component-canonical	ActorControl	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -258,6 +259,7 @@ derived.custody_projected_by_owner	derived	CustodyProjectedByOwner	required by t
 derived.custody_restored_on_load	derived	CustodyRestoredOnLoad	required by `ItemCustody`: present exactly where it is, and inserted again with it
 derived.cutscene_line_refusals	derived	CutsceneLineRefusals	the cutscene library's lines checked against the catalogs when the library changes; read by no tick
 derived.cutscene_wait_answer	derived	CutsceneWaitAnswer	the waiting beat's condition, asked again each tick before the playback ticks
+derived.elbow_room	derived	ElbowRoom	rebuilt in the Observe phase from where the peaceful bodies are and how they go, before the advisor reads it
 derived.encounter_progress	derived	EncounterProgress	recomputed from lifecycle and participant health every tick
 derived.encounter_switch_index	derived	EncounterSwitchIndex	rebuilt from SwitchFeature and the save's switch map each frame
 derived.feature_ecs_world_overlay	derived	FeatureEcsWorldOverlay	collision contributions rebuilt from ECS feature state every tick

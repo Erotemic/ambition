@@ -285,7 +285,7 @@ fn say(world: &mut World, speaker: Option<Entity>, text: &str) {
     let room = live_room_of(world.get(speaker), world.get(speaker));
     world.write_message(VfxInRoom {
         room,
-        vfx: VfxMessage::SpeechBubble { speaker: Some(speaker), pos, text: text.to_owned() },
+        vfx: VfxMessage::SpeechBubble { mood: None, speaker: Some(speaker), pos, text: text.to_owned() },
     });
 }
 

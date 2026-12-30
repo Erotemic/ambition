@@ -4867,3 +4867,15 @@ impl EntityCatalogDoc {
 
 #[cfg(test)]
 mod tests;
+
+/// How a short spoken line appears above a body.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BarkMood {
+    #[default]
+    Plain,
+    Shout,
+    Whisper,
+    Machine,
+    Thought,
+}

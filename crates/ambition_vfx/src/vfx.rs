@@ -663,6 +663,7 @@ pub enum VfxMessage {
     /// offset from where that body is drawn, and replaces the line that body
     /// said before. With `None` it stays at `pos`.
     SpeechBubble {
+        mood: Option<ambition_entity_catalog::BarkMood>,
         speaker: Option<Entity>,
         pos: ae::Vec2,
         text: String,

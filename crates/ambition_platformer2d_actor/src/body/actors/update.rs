@@ -3044,6 +3044,7 @@ pub fn tick_npc_idle_barks(
         };
         let anchor = kin.pos + ae::Vec2::new(0.0, -kin.size().y * 0.72 - 16.0);
         vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble {
+            mood: None,
             speaker: Some(entity),
             pos: anchor,
             text: line.to_string(),

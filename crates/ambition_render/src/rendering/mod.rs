@@ -181,6 +181,7 @@ pub use ignition_projection::{DesiredIgnition, IgnitionProjection};
 mod item_visuals;
 mod recent_asset;
 pub mod label_layout;
+pub(crate) mod speech_bubbles;
 pub mod knockout;
 mod star_fall;
 pub mod launch_trail;

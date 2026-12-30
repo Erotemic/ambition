@@ -147,3 +147,29 @@ mod tests {
         assert!(app.world().resource::<TalkingBodies>().pose(body).is_none());
     }
 }
+
+/// Read the current disposition when a body starts a line. An attack can
+/// change the disposition of a peaceful speaker.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct BarkSpeakers<'w, 's> {
+    bodies: Query<'w, 's, (
+        Option<&'static ambition_characters::actor::CharacterForm>,
+        Option<&'static ambition_combat::components::ActorDisposition>,
+    )>,
+    cast: Option<Res<'w, ambition_characters::actor::character_catalog::CharacterCatalog>>,
+}
+
+impl BarkSpeakers<'_, '_> {
+    pub fn mood(&self, body: Entity, text: &str) -> ambition_entity_catalog::BarkMood {
+        use ambition_entity_catalog::BarkMood;
+        let Ok((form, disposition)) = self.bodies.get(body) else { return BarkMood::Plain };
+        if let Some(mood) = form.and_then(|form| self.cast.as_ref()?.get(form.id())?.barks.mood) {
+            return mood;
+        }
+        if disposition.is_some_and(|d| d.is_hostile()) && text.trim_end().ends_with('!') {
+            BarkMood::Shout
+        } else {
+            BarkMood::Plain
+        }
+    }
+}

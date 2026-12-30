@@ -490,6 +490,9 @@ pub enum BarkSituation {
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CharacterBarks {
+    /// The default for a line with no mood of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mood: Option<ambition_entity_catalog::BarkMood>,
     /// Lines when struck in combat. Rotates with strike count.
     #[serde(default)]
     pub on_hit: Vec<String>,

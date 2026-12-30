@@ -162,6 +162,7 @@ impl Default for NameplateLook {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LabelLook {
+    pub bark_look: BarkLook,
     pub spacing: LabelSpacing,
     /// The empty space between two labels, in world pixels.
     pub padding_px: f32,
@@ -190,9 +191,35 @@ pub enum LabelSpacing {
     AsAuthored,
 }
 
+/// HUD sizes are in logical pixels.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BarkLook {
+    pub paper: [f32; 3],
+    pub ink: [f32; 3],
+    pub font_px: f32,
+    pub min_width: f32,
+    pub max_width: f32,
+    pub edge_px: f32,
+    pub corner_px: f32,
+    pub reduced_motion: bool,
+}
+
+impl Default for BarkLook {
+    fn default() -> Self {
+        Self {
+            paper: [251.0/255.0, 246.0/255.0, 234.0/255.0],
+            ink: [36.0/255.0, 31.0/255.0, 43.0/255.0],
+            font_px: 17.0, min_width: 90.0, max_width: 260.0, edge_px: 2.0, corner_px: 10.0,
+            reduced_motion: false,
+        }
+    }
+}
+
 impl Default for LabelLook {
     fn default() -> Self {
         Self {
+            bark_look: BarkLook::default(),
             spacing: LabelSpacing::Apart,
             padding_px: 3.0,
             max_displacement_px: 96.0,
@@ -255,7 +282,13 @@ pub fn game_look_problems(look: &GameLook) -> Vec<String> {
         parts.extend(names.outline_color.map(|part| ("nameplates.outline_color", part)));
     }
     if let Some(labels) = &look.labels {
+        let bark = &labels.bark_look;
+        for &channel in bark.ink.iter().chain(&bark.paper) {
+            parts.push(("labels.bark_look colour", channel));
+        }
         amounts.extend([
+            ("labels.bark_look.edge_px", labels.bark_look.edge_px),
+            ("labels.bark_look.corner_px", labels.bark_look.corner_px),
             ("labels.padding_px", labels.padding_px),
             ("labels.max_displacement_px", labels.max_displacement_px),
             ("labels.opacity_ease_secs", labels.opacity_ease_secs),
@@ -272,6 +305,14 @@ pub fn game_look_problems(look: &GameLook) -> Vec<String> {
         .filter(|(_, value)| !(value.is_finite() && *value >= 0.0))
         .map(|(field, value)| format!("`{field}` is {value}; it is finite and not negative"))
         .collect();
+    if let Some(labels) = &look.labels {
+        let bark = &labels.bark_look;
+        if !(bark.font_px > 0.0 && bark.font_px.is_finite() && bark.min_width > 0.0
+            && bark.max_width >= bark.min_width && bark.max_width.is_finite()) {
+            problems.push("labels.bark_look needs a positive font and ordered positive widths".into());
+        }
+    }
+
     problems.extend(
         parts
             .into_iter()

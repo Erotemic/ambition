@@ -185,6 +185,7 @@ fn lower_speech_bubbles<L: LowersIn>(
             (pos.x - body.pos.x).abs() <= body.size().x * 0.5 && (0.0..OVER_HEAD).contains(&over)
         });
         vfx.for_room(rooms.of(submitted.scope)).write(VfxMessage::SpeechBubble {
+            mood: None,
             speaker: speaker.then_some(submitted.scope), pos, text: bubble.text,
         });
     }

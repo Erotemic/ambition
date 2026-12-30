@@ -45,18 +45,9 @@ pub enum WorldLabelFamily {
     /// A plate naming an actor. It tracks a moving body, so it yields to
     /// everything static; a nudge looks like its normal motion.
     Actor,
-    /// A line somebody just said: a speech bubble.
-    ///
-    /// Last, so it yields to the actor plate. A plate stays on a body, and
-    /// displacing it makes it hop once per taunt, on an element the eye uses to
-    /// track who is who. A bubble already rises (`SPEECH_BUBBLE_BASE_RISE`)
-    /// and fades over its ~2.2 s life, so a nudge is not visible.
+    /// Move the short line first. The plate must stay with its actor.
     Speech,
 }
-
-/// How far over the top of the picture a line can start and still be brought
-/// down into it: about the height of a boss's head over its body box.
-const SPEECH_OVER_TOP: f32 = 140.0;
 
 impl WorldLabelFamily {
     /// The scale of a label of this family in a view that shows `zoom` times
@@ -333,8 +324,15 @@ pub(crate) fn resolve_label_layout(
         }
 
         let half = label.size * 0.5;
+        // Leave space for the other three calls at the same point.
+        let travel = if label.family == WorldLabelFamily::Speech {
+            settings.max_displacement_px.max(3.0 * (label.size.y + settings.padding_px))
+        } else {
+            settings.max_displacement_px
+        };
         let below = label.bounds.is_some_and(|bounds| {
-            anchor.y + half.y + settings.max_displacement_px > bounds.max.y
+            anchor.y + half.y + travel > bounds.max.y
+                && (label.family != WorldLabelFamily::Speech || anchor.y > bounds.center().y)
         });
         let direction = if below { -1.0 } else { 1.0 };
         let mut candidate = LabelBox {
@@ -355,7 +353,7 @@ pub(crate) fn resolve_label_layout(
                 break;
             };
             let y = direction * (edge + half.y + settings.padding_px);
-            if (y - anchor.y).abs() > settings.max_displacement_px
+            if (y - anchor.y).abs() > travel
                 || label.bounds.is_some_and(|bounds| y - half.y < bounds.min.y || y + half.y > bounds.max.y)
             {
                 break;
@@ -523,6 +521,7 @@ pub fn apply_world_label_fonts(
 /// share one set.
 #[allow(clippy::type_complexity)]
 pub fn layout_world_labels(
+    mut speech: super::speech_bubbles::Bubbles,
     // Each view lays out its labels in the live room it frames, by that
     // room's geometry (view half, cut V2l).
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
@@ -556,9 +555,11 @@ pub fn layout_world_labels(
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
 ) {
+    speech.begin();
     // No views: nobody to lay out text for. A composed host spawns the view
     // at plugin build time, so this means no observation seam.
     if views.is_empty() {
+        speech.finish();
         return;
     }
 
@@ -586,7 +587,11 @@ pub fn layout_world_labels(
             continue;
         };
         let settings = look.of_room(room);
+        let focus_bevy = ae::config::world_to_bevy(&world.0, view_state.target_world, 0.0).truncate();
+        let mut placements = Vec::new();
+        let lines = speech.reserve(view_entity, room, focus_bevy, &world.0, resolved.and_then(|r| r.frame()), &settings.bark_look, &mut placements);
         if settings.spacing == LabelSpacing::AsAuthored {
+            speech.draw(lines, &placements);
             for (mut label, text, font, layout, mut transform, mut visibility, mut text_color, style, key, stamp) in &mut labels {
                 if on_hand.drawn_for(key.copied()) != Some(view_entity) || is_elsewhere(stamp, room) {
                     continue;
@@ -613,8 +618,7 @@ pub fn layout_world_labels(
             frame.snapshot.requested_view.y / ambition_sim_view::camera_snapshot::CameraSnapshot2d::default().requested_view.y
         });
         let subjects = controlled_body_boxes(controlled_bodies.as_deref(), room, &world.0);
-        let focus_bevy =
-            ae::config::world_to_bevy(&world.0, view_state.target_world, 0.0).truncate();
+
         // What the view shows. A rolled view's picture is not upright in the
         // world, so nothing is held inside it.
         let picture = resolved
@@ -631,13 +635,11 @@ pub fn layout_world_labels(
         // The lowest view gets the labels of a live room that no view frames.
         // They have no place in this room: not drawn, and not in the way. Nor
         // has one more than a picture past the edge: it is placed and at its
-        // full opacity again before it can be seen. A spoken line stays, for
-        // it is held inside the picture.
+        // full opacity again before it can be seen.
         let reach = picture.filter(|_| !sees_afar).map(|picture| Rect::from_center_size(picture.center(), picture.size() * 3.0));
         let is_away = |label: &WorldLabel, stamp: Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>| {
             is_elsewhere(stamp, room)
-                || (label.family != WorldLabelFamily::Speech
-                    && reach.is_some_and(|reach| !reach.contains(label.anchor.truncate())))
+                || reach.is_some_and(|reach| !reach.contains(label.anchor.truncate()))
         };
         for (mut label, .., mut visibility, _, _, key, stamp) in &mut labels {
             if on_hand.drawn_for(key.copied()) == Some(view_entity) && is_away(&label, stamp) {
@@ -648,38 +650,15 @@ pub fn layout_world_labels(
             }
         }
 
-        let mut placements: Vec<LabelPlacement> = Vec::new();
+
         for (label, text, font, layout, _, _, _, _, key, stamp) in &labels {
             if on_hand.drawn_for(key.copied()) != Some(view_entity) || is_away(label, stamp) {
                 continue;
             }
-            let mut anchor = label.anchor.truncate();
+            let anchor = label.anchor.truncate();
             let scale = label.family.reading_scale(zoom);
             let font_px = label_font_px(font);
             let size = label_size(layout.map(|layout| layout.size), text.as_str(), font_px, &settings) * scale;
-            if label.family == WorldLabelFamily::Speech {
-                // A label is centred on its anchor. A line that wraps grows up
-                // from there, and not down over the face of who says it.
-                let one_line = font_px * settings.fallback_line_ratio * scale;
-                let said_at = anchor;
-                anchor.y += ((size.y - one_line) * 0.5).max(0.0);
-                // Someone at the edge of the picture is still read whole. A tall
-                // speaker under the top of it has their line over the top.
-                let heard = |picture: &Rect| Rect { max: picture.max + Vec2::Y * SPEECH_OVER_TOP, ..*picture }.contains(said_at);
-                let picture = picture.filter(heard);
-                let free = anchor;
-                anchor = bounded_anchor(anchor, size, picture);
-                // Pushed down on the speaker: aside by as much as it is down,
-                // so a speaker that bobs at the top does not make it hop. Half
-                // a line down is on a crown already.
-                let down = ((free.y - anchor.y) / (one_line * 0.5)).clamp(0.0, 1.0);
-                let down = if label.beside { 1.0 } else { down };
-                if down > 0.0 && label.aside != 0.0 {
-                    let step = label.aside + label.aside.signum() * (size.x * 0.5 + settings.padding_px);
-                    anchor.x = free.x + step * down;
-                    anchor = bounded_anchor(anchor, size, picture);
-                }
-            }
             placements.push(LabelPlacement {
                 owner_id: label.owner_id.clone(),
                 family: label.family,
@@ -698,6 +677,7 @@ pub fn layout_world_labels(
         }
 
         resolve_label_layout(&mut placements, &subjects, &settings);
+        speech.draw(lines, &placements);
 
         // Owner ids are unique only within a view: the same sign in two views
         // is two entities with one id. So rebuild this map per view.
@@ -716,6 +696,7 @@ pub fn layout_world_labels(
             &mut labels,
         );
     }
+    speech.finish();
 }
 
 /// Whether a label is of another live room than `room`. One with no stamp is of
@@ -1594,14 +1575,11 @@ mod tests {
             let wide = frame.snapshot.visible_view.x;
             world.entity_mut(view).insert(ResolvedCameraSnapshot(Some(frame)));
             let far = spawn_label(&mut world, "far", ANCHOR_A + Vec3::X * wide * 3.0, view);
-            let said = spawn_label(&mut world, "said", ANCHOR_A + Vec3::X * wide * 3.0, view);
-            world.get_mut::<WorldLabel>(said).unwrap().family = WorldLabelFamily::Speech;
             let mut hidden = |label| {
                 world.run_system_once(layout_world_labels).unwrap();
                 world.get::<Visibility>(label) == Some(&Visibility::Hidden)
             };
             assert!(hidden(far));
-            assert!(!hidden(said));
             world.get_mut::<WorldLabel>(far).unwrap().anchor = ANCHOR_A;
             world.run_system_once(layout_world_labels).unwrap();
             assert_ne!(world.get::<Visibility>(far), Some(&Visibility::Hidden));

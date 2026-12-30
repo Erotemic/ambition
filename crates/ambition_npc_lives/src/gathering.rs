@@ -363,6 +363,7 @@ pub(crate) fn advance(
                 effects.write_in(
                     Some(*room),
                     VfxMessage::SpeechBubble {
+                        mood: None,
                         speaker: Some(speaker.body),
                         pos: speaker.speech_at,
                         text: text.clone(),

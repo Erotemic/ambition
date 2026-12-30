@@ -460,6 +460,7 @@ pub(crate) fn apply_actor_hit(
             });
             if let Some(line) = line {
                 writers.vfx.write_in(room, VfxMessage::SpeechBubble {
+                    mood: None,
                     speaker: Some(actor_entity),
                     pos: crate::body::movement::bark_anchor(em.kin),
                     text: line.to_string(),

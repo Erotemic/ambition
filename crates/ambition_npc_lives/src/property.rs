@@ -67,6 +67,7 @@ fn say(owner: Entity, form: &CharacterForm, at: &BodyKinematics, room: LiveRoomI
     vfx.write(ambition_vfx::vfx::VfxInRoom {
         room: Some(room),
         vfx: ambition_vfx::vfx::VfxMessage::SpeechBubble {
+            mood: None,
             speaker: Some(owner),
             pos: at.pos - Vec2::new(0.0, at.size().y * 0.5 + 20.0),
             text: line.to_owned(),

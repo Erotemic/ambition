@@ -8,7 +8,7 @@ use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 use ambition_vfx::vfx::FractureVisual;
 use ambition_platformer2d_shared_tangle::lifecycle::RoomWrite;
-use bevy::text::TextBounds;
+use ambition_entity_catalog::BarkMood;
 use std::f32::consts::TAU;
 
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_FX};
@@ -128,21 +128,16 @@ pub struct FireworkBurstSpec {
     scale: f32,
 }
 
-/// One floating line of speech. This struct is only the line's clock.
+/// The clock and speaker belong to the line. Each view places its own copy.
 #[derive(Component)]
 pub struct SpeechBubbleVisual {
     pos: ae::Vec2,
-    speaker: Option<Entity>,
-    age: f32,
+    pub(crate) speaker: Option<Entity>,
+    pub(crate) mood: Option<BarkMood>,
+    pub(crate) words: String,
+    pub(crate) age: f32,
     duration: f32,
 }
-
-const SPEECH_BUBBLE_DURATION: f32 = 2.2;
-const SPEECH_BUBBLE_BASE_RISE: f32 = 14.0;
-/// The alpha a bubble's text and its shadow are drawn at when the line is at
-/// full strength. The placement pass multiplies the line's fade into these.
-const SPEECH_BUBBLE_TEXT_ALPHA: f32 = 0.95;
-const SPEECH_BUBBLE_OUTLINE_ALPHA: f32 = 0.88;
 
 /// One ember of the live blink-destination indicator: a small rotating ring
 /// at the predicted landing while blink is held, one ring for each blinking
@@ -328,8 +323,6 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     rooms: LiveRooms,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    // Speech bubbles use typographic quotes, so they need a real face.
-    // `None` falls back to Bevy's ASCII-only subset.
     ui_fonts: Option<Res<crate::ui_fonts::UiFonts>>,
     // Each heart style is drawn once on first use. Without an image store
     // (a headless test) the particles retain their fallback colour.
@@ -348,11 +341,6 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     mut defeat_accents: Local<std::collections::BTreeMap<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, i32, i32), f64>>,
 ) {
     let session_scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
-    let bubble_font = ui_fonts
-        .as_deref()
-        .map(|fonts| fonts.text_font(18.0, crate::ui_fonts::UiFontWeight::Regular))
-        .unwrap_or_default();
-    let bubble_quotes = ui_fonts.as_deref().is_some_and(crate::ui_fonts::UiFonts::has_dialog_font);
     let fault_font = ui_fonts
         .as_deref()
         .map(|fonts| fonts.text_font(8.0, crate::ui_fonts::UiFontWeight::Monospace))
@@ -570,8 +558,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             }
             // Drawn across the screen by the HUD (`hud::show_view_captions`).
             VfxMessage::Caption { .. } => {}
-            VfxMessage::SpeechBubble { speaker, pos, text } => {
-                spawn_speech_bubble(&mut commands, spawn_scope, world, speaker, pos, &text, &bubble_font, bubble_quotes);
+            VfxMessage::SpeechBubble { speaker, pos, text, mood } => {
+                spawn_speech_bubble(&mut commands, spawn_scope, world, speaker, pos, text, mood);
             }
             // Drawn by `rendering::actors::animation::start_bark_poses`.
             VfxMessage::BarkGesture { .. } => {}
@@ -789,57 +777,17 @@ fn draw_effect_clip(
     .id()
 }
 
-impl SpeechBubbleVisual {
-    fn new(speaker: Option<Entity>, pos: ae::Vec2, duration: f32) -> Self {
-        Self {
-            pos,
-            speaker,
-            age: 0.0,
-            duration,
-        }
-    }
+fn reading_time(text: &str) -> f32 {
+    (1.2 + 0.055 * text.chars().count() as f32).clamp(1.8, 5.0)
 }
 
-fn speech_bubble_progress(age: f32, duration: f32) -> f32 {
-    if duration <= 0.0 {
-        return 1.0;
-    }
-    (age / duration).clamp(0.0, 1.0)
-}
-
-/// The slow float every line does while it fades, at most 14. Applied to the
-/// anchor; the placement pass adds any further lift the frame needs.
-fn speech_bubble_rise(age: f32, duration: f32) -> f32 {
-    SPEECH_BUBBLE_BASE_RISE * speech_bubble_progress(age, duration)
-}
-
-fn speech_bubble_alpha(age: f32, duration: f32) -> f32 {
-    let t = speech_bubble_progress(age, duration);
-    let alpha = if t < 0.75 {
-        1.0
-    } else {
-        1.0 - (t - 0.75) / 0.25
-    };
-    alpha.clamp(0.0, 1.0)
-}
-
-/// Publish where the line wants to be and how visible it wants to be.
-///
-/// It writes neither `Transform` nor `TextColor`. The placement pass is the
-/// only writer of both for every [`WorldLabel`]. With two writers, a pass that
-/// reads back its own last transform accumulates its correction and drifts.
 fn publish_speech_bubble_label(
     world: &ae::World,
     bubble: &SpeechBubbleVisual,
     label: &mut crate::rendering::label_layout::WorldLabel,
 ) {
-    let rise = speech_bubble_rise(bubble.age, bubble.duration);
-    label.anchor = world_to_bevy(
-        world,
-        bubble.pos + ae::Vec2::new(0.0, -rise),
-        WORLD_Z_FX + 8.0,
-    );
-    label.owner_opacity = speech_bubble_alpha(bubble.age, bubble.duration);
+    label.anchor = world_to_bevy(world, bubble.pos, WORLD_Z_FX + 8.0);
+    label.owner_opacity = ((bubble.duration - bubble.age) / 0.25).clamp(0.0, 1.0);
 }
 
 pub fn update_speech_bubbles(
@@ -1168,76 +1116,24 @@ pub fn update_impacts(
     }
 }
 
-/// How wide a bark may be, in world units.
-const SPEECH_BUBBLE_MAX_WIDTH: f32 = 120.0;
-
-pub fn spawn_speech_bubble(
+fn spawn_speech_bubble(
     commands: &mut Commands,
     session_scope: Option<SessionSpawnScope>,
     world: &ae::World,
     speaker: Option<Entity>,
-    // The speaker's head, in world space. The placement pass decides where
-    // the line is drawn, on its next pass.
     pos: ae::Vec2,
-    text: &str,
-    // The bubble's font. Passed in, not patched a frame later like
-    // `label_layout` does, because a bubble lives about a second and one
-    // frame in the wrong font is noticeable.
-    font: &TextFont,
-    // Whether `font` is the dialogue face. Bevy's fallback,
-    // `FiraMono-subset.ttf`, has no typographic quotes and draws them as
-    // boxes, so without the face the line takes ASCII ones, as the menu's
-    // selector does (`UiFonts::selected_marker`).
-    typographic_quotes: bool,
+    words: String,
+    mood: Option<BarkMood>,
 ) {
-    let bubble_text = if typographic_quotes {
-        format!("\u{201c}{text}\u{201d}")
-    } else {
-        format!("\"{text}\"")
+    use crate::rendering::label_layout::{WorldLabel, WorldLabelFamily};
+    let Some(session_scope) = session_scope else { return };
+    let visual = SpeechBubbleVisual {
+        speaker, pos, duration: reading_time(&words), words, mood, age: 0.0,
     };
-    let Some(session_scope) = session_scope else {
-        return;
-    };
-    use crate::rendering::label_layout::{WorldLabel, WorldLabelFamily, WorldLabelStyle};
-
-    let visual = SpeechBubbleVisual::new(speaker, pos, SPEECH_BUBBLE_DURATION);
-    let text_color = Color::srgba(1.0, 1.0, 1.0, SPEECH_BUBBLE_TEXT_ALPHA);
-    let outline_color = Color::srgba(0.0, 0.0, 0.0, SPEECH_BUBBLE_OUTLINE_ALPHA);
-    let mut bubble = commands.spawn_session_scoped(
-        session_scope,
-        (
-            Text2d::new(bubble_text),
-            TextFont {
-                font_size: FontSize::Px(18.0),
-                ..font.clone()
-            },
-            // Width only. `TextBounds` truncates characters outside the bounds
-            // after wrapping, so a height bound would cut off a long bark.
-            TextBounds {
-                width: Some(SPEECH_BUBBLE_MAX_WIDTH),
-                height: None,
-            },
-            // Wrapped lines centre under each other, so the bubble stays a block
-            // over its speaker.
-            TextLayout::justify(Justify::Center),
-            TextColor(text_color),
-            Name::new(format!("Speech bubble: {text}")),
-        ),
-    );
-    // Two speakers can say the same words from the same spot; only the
-    // entity is unique.
-    let owner_id = format!("speech:{}", bubble.id().index());
-    let mut label = WorldLabel::new(owner_id, WorldLabelFamily::Speech, Vec3::ZERO)
-        .with_style(WorldLabelStyle::outlined(text_color, outline_color, 1.25));
+    let mut bubble = commands.spawn_session_scoped(session_scope, ());
+    let mut label = WorldLabel::new(format!("speech:{}", bubble.id().index()), WorldLabelFamily::Speech, Vec3::ZERO);
     publish_speech_bubble_label(world, &visual, &mut label);
-    bubble.insert((
-        Transform::from_translation(label.anchor),
-        Visibility::Visible,
-        // A line is there to be read: a portal's window does not repeat it.
-        crate::platformer_presentation::main_view_layer(),
-        label,
-        visual,
-    ));
+    bubble.insert((label, visual));
     if let Some(owner) = speaker {
         bubble.insert(RidesBody { owner, offset: None });
     }
@@ -2019,6 +1915,7 @@ mod tests {
             self.app
                 .world_mut()
                 .write_message(ambition_vfx::VfxInRoom { room: None, vfx: ambition_vfx::VfxMessage::SpeechBubble {
+                    mood: None,
                     speaker: None,
                     pos,
                     text: text.into(),
@@ -2043,8 +1940,7 @@ mod tests {
         }
 
         /// `app.update()` does not advance sim time, so advance the clock
-        /// explicitly. Ageing orders the lines and moves each anchor as it
-        /// floats.
+        /// explicitly.
         fn tick(&mut self, secs: f32) {
             self.app
                 .world_mut()
@@ -2053,7 +1949,7 @@ mod tests {
             self.app.update();
         }
 
-        fn drawn(&mut self) -> Vec<(String, LabelBox)> {
+        fn plates(&mut self) -> Vec<(String, LabelBox)> {
             let settings = self.settings.clone();
             self.app
                 .world_mut()
@@ -2077,13 +1973,55 @@ mod tests {
                 .collect()
         }
 
-        /// The drawn speech lines only: each opens with a quote, typographic
-        /// or (without the dialogue face) ASCII.
         fn drawn_lines(&mut self) -> Vec<(String, LabelBox)> {
-            self.drawn()
-                .into_iter()
-                .filter(|(text, _)| text.starts_with(['\u{201c}', '"']))
-                .collect()
+            self.app.world_mut().query::<(&Text, &ChildOf)>()
+                .iter(self.app.world()).filter_map(|(text, parent)| {
+                    let card = self.app.world().get::<crate::rendering::speech_bubbles::Card>(parent.parent())?;
+                    Some((text.0.clone(), card.occupied))
+                }).collect()
+        }
+
+        fn drawn(&mut self) -> Vec<(String, LabelBox)> {
+            let mut drawn = self.plates();
+            drawn.extend(self.drawn_lines());
+            drawn
+        }
+    }
+
+    #[test]
+    fn the_reading_time_depends_on_the_line() {
+        assert_eq!(super::reading_time(&"a".repeat(60)), 4.5);
+    }
+
+    #[test]
+    fn the_same_call_fits_both_halves_of_a_small_display() {
+        use ambition_sim_view::{LocalView, LocalViewId, CameraViewState, ViewPlacement};
+        let mut frame = SpeechFrame::new();
+        let world = frame.app.world_mut();
+        let mut window = Window::default();
+        window.resolution.set(640.0, 360.0);
+        world.spawn((window, bevy::window::PrimaryWindow));
+        let first = world.query_filtered::<Entity, With<LocalView>>().single(world).unwrap();
+        world.entity_mut(first).insert(ViewPlacement {
+            min: ae::Vec2::ZERO, max: ae::Vec2::new(0.5, 1.0),
+        });
+        world.spawn((LocalView, LocalViewId(1), CameraViewState::default(), ViewPlacement {
+            min: ae::Vec2::new(0.5, 0.0), max: ae::Vec2::new(1.0, 1.0),
+        }));
+        frame.say(ae::Vec2::new(1.0, 1.0), "Watch the high ledge!");
+        frame.tick(1.0 / 60.0);
+        let world = frame.app.world_mut();
+        let mut left = world.query::<(&Node, &crate::rendering::speech_bubbles::Card)>()
+            .iter(world).map(|(node, card)| {
+                let (Val::Px(x), Val::Px(y)) = (node.left, node.top) else {panic!()};
+                let size = card.occupied.half * 2.0;
+                assert!(y >= 12.0 && y + size.y <= 350.0);
+                (x, size.x)
+            }).collect::<Vec<_>>();
+        left.sort_by(|a,b| a.0.total_cmp(&b.0));
+        assert_eq!(left.len(), 2);
+        for ((x, width), edge) in left.into_iter().zip([0.0, 320.0]) {
+            assert!(x >= edge + 12.0 && x + width <= edge + 310.0);
         }
     }
 
@@ -2200,12 +2138,12 @@ mod tests {
         );
         assert_no_overlap(&lines);
 
-        // A fifth speaker: whatever fits is drawn, and nothing drawn overlaps.
+        // Only the nearest four speakers can have a bubble.
         frame.say(ae::Vec2::new(210.0, 200.0), "Five of us?");
         frame.tick(1.0 / 60.0);
         let lines = frame.drawn_lines();
         assert!(
-            lines.len() >= 4,
+            lines.len() == 4,
             "the fifth speaker cost more than one line: {lines:?}"
         );
         assert_no_overlap(&lines);
@@ -2232,7 +2170,7 @@ mod tests {
     /// The plate stays and the line moves.
     ///
     /// A plate is on a body the eye tracks, so displacing it would make it hop
-    /// once per taunt; a bubble already rises and is gone in two seconds.
+    /// once per taunt. Move the short line instead.
     /// `WorldLabelFamily`'s declaration order encodes this, and this test checks
     /// it.
     #[test]

@@ -1138,7 +1138,7 @@ pub(crate) fn live_lives(
     }
     // What was said: a speech bubble over the speaker, in its room.
     for (room, speaker, at, line) in facts.said {
-        vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble { speaker: Some(speaker), pos: at, text: line });
+        vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble { mood: None, speaker: Some(speaker), pos: at, text: line });
     }
 }
 

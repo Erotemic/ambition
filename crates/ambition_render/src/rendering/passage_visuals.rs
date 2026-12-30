@@ -51,23 +51,26 @@ pub fn open_door_props(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     props: Query<(Entity, &PropVisual, Option<&PropClip>, Has<OpenedByPassage>)>,
 ) {
-    let doors: Vec<_> = passages.iter().flat_map(|passages| &passages.doors).filter(|(.., open)| *open > 0.0).collect();
+    let mut openings = Vec::new();
+    for (room, id, amount) in passages.iter().flat_map(|passages| &passages.doors) {
+        if *amount <= 0.0 {
+            continue;
+        }
+        let Some(definition) = room.and_then(|room| specs.definition_in(room)) else { continue };
+        let spec = definition.spec();
+        let Some(zone) = spec.loading_zones.iter().find(|zone| zone.id == *id && !zone.shows_marker()) else { continue };
+        let center = ambition_platformer2d_core::AabbExt::center(zone.aabb);
+        for prop in spec.props.iter().filter(|prop| prop.holds(center)) {
+            openings.push((*room, prop.id.as_str(), *amount));
+        }
+    }
     for (entity, prop, clip, opened) in &props {
-        if clip.is_some() && !opened {
+        if (clip.is_some() || openings.is_empty()) && !opened {
             continue;
         }
         let room = rooms.of(entity);
-        let open = doors
-            .iter()
-            .filter(|(at, ..)| *at == room)
-            .filter(|(at, zone, _)| {
-                let spec = specs.live_rooms().find(|(live, _)| Some(*live) == *at).map(|(_, definition)| specs.rooms().spec(definition));
-                spec.is_some_and(|spec| {
-                    let zone = spec.loading_zones.iter().find(|candidate| candidate.id == *zone);
-                    let placed = spec.props.iter().find(|candidate| candidate.id == prop.id);
-                    zone.zip(placed).is_some_and(|(zone, placed)| !zone.shows_marker() && placed.holds(ambition_platformer2d_core::AabbExt::center(zone.aabb)))
-                })
-            })
+        let open = openings.iter()
+            .filter(|(at, id, _)| *at == room && *id == prop.id)
             .map(|(.., open)| *open)
             .reduce(f32::max);
         match open {

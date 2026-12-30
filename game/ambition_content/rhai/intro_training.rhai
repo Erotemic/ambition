@@ -16,13 +16,14 @@ fn declare() {
                 #{ tag: 4, name: "visit", kind: "u32" },
                 #{ tag: 5, name: "defending", kind: "bool" },
                 #{ tag: 6, name: "advance_left", kind: "f32" },
+                #{ tag: 7, name: "dock", kind: "u32" },
             ] },
         ],
         entries: [
             #{ key: "lesson", phase: "actor_think",
                trigger: #{ port: "story_tick", selector: "intro_wake_room" },
                writes: ["intro_training.lesson"],
-               requests: ["story_command", "play_cutscene"], limit: 4 },
+               requests: ["story_command", "play_cutscene"], limit: 5 },
         ],
     }
 }
@@ -69,6 +70,14 @@ fn visit(room, phase) {
 fn lesson() {
     let room = this.trigger;
     let state = this.state.lesson;
+    let dock = if "intro_creator_dead" in room.flags { 2 }
+        else if "alice_met_scout" in room.flags && !("intro_rest_requested" in room.flags) { 1 }
+        else { 0 };
+    if state.dock != dock {
+        let row = ["idle", "night", "ready"][dock];
+        this.command(`set_piece.play charger_dock ${row} 0`);
+        state.dock = dock;
+    }
     // The raid started (`intro_raiders_coming`, set inside the arrival
     // scene) is not the arrival done (`intro_raid_arrival_seen`): a save
     // taken between them brings the raiders back with the room, and the

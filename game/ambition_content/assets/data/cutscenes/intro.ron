@@ -178,8 +178,15 @@
         // The night passes under black. The raid comes at first light.
         starts_in: ["intro_wake_room"],
         starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night"),
-        roles: [("alice", Character("npc_alice")), ("dennis", Character("npc_creator"))],
+        roles: [("alice", Character("npc_alice")), ("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3"))],
         beats: [
+            Command(line: "actor.walk_players_to charger_cradle 250"),
+            WaitFor(condition: "actor.near @scout charger_cradle 12", seconds_at_most: 4.6),
+            Branch(condition: "actor.near @scout charger_cradle 12", then: [
+                Command(line: "actor.pose @scout sleep scene"),
+                Command(line: "set_piece.play charger_dock charge 1.08"),
+                Wait(seconds: 1.08),
+            ]),
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
             Command(line: "world.advance_clock morning"),
             Banner(text: "NEXT MORNING", seconds: 2.0),
@@ -677,6 +684,7 @@
         beats: [
             Say(role: "garrett", to: Some("player"),
                 text: "Good landing. Step up to the sandbag, face it and press Attack."),
+            Wait(seconds: 2.0),
         ],
     ),
     (

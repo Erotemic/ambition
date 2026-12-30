@@ -58,6 +58,7 @@ pub struct SetPiece {
     translation: Motion<2>,
     repeat: [f32; 2],
     rotation: Motion<1>,
+    clip: Option<(String, f32, f32)>,
     /// Seconds between a blink's turns on and off. Zero: no blink.
     pub blink_period: f32,
     /// Seconds of blinking left. Negative: blink until it is stopped.
@@ -127,8 +128,13 @@ impl SetPiece {
         self.blink_clock = 0.0;
     }
 
+    /// The current row and the fraction of its time that has passed.
+    pub fn clip(&self) -> Option<(&str, f32)> {
+        self.clip.as_ref().map(|(name, elapsed, duration)| (name.as_str(), if *duration == 0.0 { 0.0 } else { elapsed / duration }))
+    }
+
     fn changing(&self) -> bool {
-        self.translation.moving() || self.rotation.moving() || self.blinking()
+        self.translation.moving() || self.rotation.moving() || self.blinking() || self.clip.as_ref().is_some_and(|(_, _, duration)| *duration > 0.0)
     }
 
     /// Advance the clocks by `dt`. False when nothing moves or blinks.
@@ -136,6 +142,12 @@ impl SetPiece {
         let changing = self.changing();
         self.translation.advance(dt);
         self.rotation.advance(dt);
+        if let Some((_, elapsed, duration)) = self.clip.as_mut().filter(|(_, _, duration)| *duration > 0.0) {
+            *elapsed += dt;
+            if *elapsed >= *duration {
+                self.clip = None;
+            }
+        }
         if self.blinking() {
             self.blink_clock += dt;
             if self.blink_left > 0.0 {
@@ -153,6 +165,11 @@ impl SetPiece {
             .chain([self.blink_period, self.blink_left, self.blink_clock])
         {
             bytes.extend_from_slice(&value.to_bits().to_le_bytes());
+        }
+        if let Some((name, elapsed, duration)) = &self.clip {
+            ambition_platformer2d_core::snapshot::put_str(&mut bytes, name);
+            bytes.extend_from_slice(&elapsed.to_bits().to_le_bytes());
+            bytes.extend_from_slice(&duration.to_bits().to_le_bytes());
         }
         bytes.push(u8::from(self.hidden));
         ambition_platformer2d_core::snapshot::checksum_bytes(&bytes)
@@ -258,6 +275,14 @@ const SHOWN: ParamSpec = ParamSpec { name: "shown", kind: ParamKind::Truth, summ
 /// Publish the `set_piece` commands.
 pub fn publish_set_piece_commands(app: &mut bevy_app::App) {
     use ambition_authored_logic::PublishCommand as _;
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("set_piece", "play"),
+            summary: "Play a row on the prop. A duration of zero holds the first frame.",
+            params: &[NAME, ParamSpec { name: "row", kind: ParamKind::Name, summary: "the animation row" }, SECONDS],
+        },
+        play,
+    );
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("set_piece", "slide"),
@@ -368,6 +393,16 @@ fn scroll(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> 
         return CommandOutcome::refused("a scroll needs a pitch above zero");
     }
     with_piece(world, context, name, |piece| piece.scroll(axis, distance, pitch, seconds))
+}
+
+fn play(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
+    let (Some(name), Some(row), Some(seconds)) = (args[0].as_name(), args[1].as_name(), number(&args[2])) else {
+        return CommandOutcome::refused("Supply a name, an animation row and its duration.");
+    };
+    if seconds < 0.0 || row.is_empty() {
+        return CommandOutcome::refused("The row needs a name and a duration of zero or more.");
+    }
+    with_piece(world, context, name, |piece| piece.clip = Some((row.to_owned(), 0.0, seconds)))
 }
 
 fn blink(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {

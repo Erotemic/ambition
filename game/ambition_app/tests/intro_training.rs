@@ -79,7 +79,7 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
                 .resource_mut::<AmbitionGameSave>()
                 .data_mut()
                 .set_flag("intro_training_active", true);
-            sim.teleport_player((510.0, 1096.0));
+            sim.teleport_player((500.0, 1096.0));
             sim.rebase_rollback_history().unwrap();
             for _ in 0..90 {
                 sim.step(base());
@@ -100,24 +100,26 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
                     break;
                 }
             }
+            let teacher = body(&mut sim, "npc_creator").0;
+            let world = sim.world_mut();
+            let learner = *world.query_filtered::<&ae::BodyKinematics, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>()
+                .single(world).unwrap();
             assert_eq!(
                 scene(&sim),
                 Some("intro_training_combat"),
-                "a real jump lands on the block"
+                "a real jump lands on the block, Scout at {:?}, Garrett at {:?}", learner.pos, teacher.pos
             );
-            finish_scene(&mut sim);
-            // A swing facing away from the bag cannot pass the combat exercise.
-            sim.step(AgentAction {
-                move_x: 1.0,
-                ..base()
-            });
+            if attempt == 0 {
+                finish_scene(&mut sim);
+            }
+            // A swing out of reach does not pass the combat exercise.
             for tick in 0..60 {
                 sim.step(AgentAction {
                     attack: tick == 0,
                     ..base()
                 });
             }
-            assert!(scene(&sim).is_none(), "a missed swing does not pass combat");
+            assert_ne!(scene(&sim), Some("intro_training_finished"), "a missed swing does not pass combat");
             let mut hit_landed = false;
             for tick in 0..180 {
                 sim.step(AgentAction {

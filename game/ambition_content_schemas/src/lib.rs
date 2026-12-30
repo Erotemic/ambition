@@ -16,6 +16,8 @@ pub mod gate_network;
 pub mod inventory_grid;
 pub mod npc_lives;
 pub mod rules;
+pub mod slice;
+pub mod slice_worlds;
 pub mod start_profiles;
 pub mod text;
 pub mod vanity_gifts;

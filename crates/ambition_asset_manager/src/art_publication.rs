@@ -8,6 +8,8 @@ pub const SCHEMA: &str = "ambition.art_publication.v1";
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Member {
+    #[serde(default)]
+    pub unit: String,
     pub path: String,
     pub sha256: String,
     pub role: String,

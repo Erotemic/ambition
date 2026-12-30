@@ -1,0 +1,12 @@
+(
+    schema: "ambition.slice.v1",
+    title: "Ambition: Hylbert's Hotel",
+    entry_room: "math_hotel_square",
+    rooms: ["math_hotel_*", "math_shifting_*"],
+    generated: ["hotel/*", "shifting_wing/*"],
+    starting_items: Some([("swordstance", 1)]),
+    // The Gram Reaper makes these bodies during the fight.
+    also: (characters: ["gram_reaper_basis_node", "gram_reaper_basis_anchor", "gram_reaper_basis_anchor_free", "gram_reaper_basis_anchor_rise"]),
+    closed_says: "The rest of the Math dimension is in the full game.",
+    end_card: Some((exit: Some("math_hotel_spectral_treasury_return"), text: "Thank you for staying at Hylbert's Hotel.")),
+)

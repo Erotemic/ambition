@@ -1,0 +1,15 @@
+(
+    schema: "ambition.slice.v1",
+    title: "Ambition: The Adventures of Roo Badely",
+    entry_room: "pirate_port_docks",
+    worlds: ["pirates_and_ninjas.ldtk", "voyage.ldtk"],
+    starting_items: Some([("swordstance", 1)]),
+    also: (
+        // The gate and the seal use several sheets at the same place.
+        sheets: ["triangle_gate", "morinu_great_seal"],
+        // These quests start from the quest book when the session starts.
+        quests: ["pirate_treasure", "pirate_port_lost_manifest", "tad_break_in", "ninja_village_rank_exam", "beagle_voyage"],
+    ),
+    closed_says: "That way is in the full game.",
+    end_card: Some((quest: Some("beagle_voyage"), text: "Roo will be back.")),
+)

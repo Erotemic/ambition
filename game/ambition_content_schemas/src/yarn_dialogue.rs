@@ -138,3 +138,34 @@ mod tests {
         assert_eq!(problems, ["the file has no node (no `title:` line)"]);
     }
 }
+
+/// Every EXECUTABLE region of a `.yarn` file, as `(1-based line, body)`.
+///
+/// The one Rust definition of what the interpreter evaluates, so a guard over
+/// authored dialogue checks the same text the game runs. A `.yarn` file is
+/// mostly spoken lines; only `<<…>>` is evaluated. A character may say
+/// anything, including the exact spelling of a call.
+///
+/// For example, `kernel.yarn` has the Kernel Guide explain a call in prose:
+/// `boss_cleared("mockingbird") returned TRUE.` A scanner that reads whole
+/// files over-reports authored demand, and a misspelling in dialogue could fail
+/// CI over text nothing evaluates. Find regions first, then calls. A consumer
+/// that filters prose by recognising it has the rule backwards.
+///
+/// Regions do not span lines, so a stray `<<` in prose cannot swallow the lines
+/// beneath it, and every hit carries a line an author can be pointed at.
+pub fn executable_regions(text: &str) -> Vec<(usize, &str)> {
+    let mut regions = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let mut rest = line;
+        while let Some(open) = rest.find("<<") {
+            let after = &rest[open + 2..];
+            let Some(close) = after.find(">>") else {
+                break;
+            };
+            regions.push((i + 1, after[..close].trim()));
+            rest = &after[close + 2..];
+        }
+    }
+    regions
+}

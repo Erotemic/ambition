@@ -57,7 +57,7 @@ Order to build: **side B**, then neutral B, then down B.
 
 ### Side B: Divergence, two of her
 
-**Built** (2026-12-30): the first leg of `smash.flight` has two ways, and `twin` sends the other body. The low way is the plain one. In Heart of Gold the other one does full damage and stays 0.5 s. Open: the lines that curl off, and that the other one repeats her next blow.
+**Built** (2026-12-30): the first leg of `smash.flight` has two ways, and `twin` sends the other body. The low way is the plain one. In Heart of Gold the other one does full damage and stays 0.5 s. Her lines curl off at its end (`mallory_lines_fx`). Open: that the other one repeats her next blow.
 
 - 0.00 to 0.20 s: she leans into the dash, and her outline doubles by a few pixels.
 - **0.20 s: she splits.** One goes **low**, straight ahead. One goes **high**, over a foe's head. Both go 210 px in 0.25 s and end 110 px apart in height. Both look the same, both kick (8).
@@ -73,7 +73,7 @@ Order to build: **side B**, then neutral B, then down B.
 
 ### Neutral B: Sensitive Dependence, two seeds
 
-**Built** (2026-12-30): `smash.diverging_seeds`, with the hold. Open: the line that shows the two ways.
+**Built** (2026-12-30): `smash.diverging_seeds`, with the hold and the line that shows the two ways.
 
 This is P1 and P2 together. The art is ready: `mallory_attractor_seed`, the `gather`, `release` and `split` rows, five sizes for each form.
 

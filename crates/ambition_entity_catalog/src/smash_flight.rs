@@ -49,6 +49,13 @@ pub struct FlightTwin {
     /// How long it stays after its way.
     pub lingers_s: f32,
     pub vfx: String,
+    /// The size of `vfx`.
+    #[serde(default = "one")]
+    pub vfx_scale: f32,
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 /// How long a leg waits for its press.
@@ -186,11 +193,14 @@ pub struct ThrustParams {
     /// How fast the way can turn, in degrees per second. `0.0` turns at once.
     #[serde(default)]
     pub turn_deg_per_s: f32,
+    /// With the head against the underside of a floor, it goes out round an edge that is this near, in pixels.
+    #[serde(default)]
+    pub rounds_edge: f32,
 }
 
 pub fn check_thrust_params(params: &crate::ParamValue) -> Result<(), String> {
     let thrust: ThrustParams = params.hydrate().map_err(|error| error.to_string())?;
-    if !(thrust.fuel_s > 0.0 && thrust.speed > 0.0 && thrust.every_s > 0.0 && thrust.half > 0.0 && thrust.least_s <= thrust.fuel_s && thrust.rises >= 0.0 && thrust.turn_deg_per_s >= 0.0) {
+    if !(thrust.fuel_s > 0.0 && thrust.speed > 0.0 && thrust.every_s > 0.0 && thrust.half > 0.0 && thrust.least_s <= thrust.fuel_s && thrust.rises >= 0.0 && thrust.rounds_edge >= 0.0 && thrust.turn_deg_per_s >= 0.0) {
         return Err("a tank needs fuel, a speed, a time between puffs and a size above zero, and holds its least burn".into());
     }
     Ok(())

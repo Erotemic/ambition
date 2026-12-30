@@ -115,7 +115,7 @@ All numbers are first guesses: **tune**.
 > Zorlack lighting himself on fire should like actually have him be surrounded by flames in like a Dragon Ball Z sort of way. And it should be red fire, not necessarily black fire. Maybe a little bit of black fire. [...] it has like no control over it and doesn't really get up to the edge if he's under it.
 
 - 0.16 s: he burns. The fire is red with a black edge and a hot middle, and it closes under his feet. It is the look `oni_fire`, of the one [fire system](../../recipes/preview-ignition.md), and no sheet of its own.
-- What is on fire can fly (the lore of Pirates versus Ninjas). He flies at 480 px/s for 0.62 s, or to 0.86 s while B is held. The stick turns him in a curve (540° per second), and he rises with any stick but down.
+- What is on fire can fly (the lore of Pirates versus Ninjas). He flies at 510 px/s for 0.72 s, or to 0.95 s while B is held. The stick turns him in a curve (540° per second), and he rises with any stick but down. With his head against the underside of the stage he goes out round the edge, if it is within 120 px.
 - He carries a foe who touches him: seven light hits, then one that sends the foe up. He can catch the ledge for the whole flight.
 
 ### Oiler: the Geyser stays, with new art

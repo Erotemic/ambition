@@ -299,8 +299,8 @@ const LEAST_STAND_S: f64 = 1.2;
 /// How long a platform is at its stop before it stands up. Those who get off
 /// have time to, and a body that a scene puts on it is on it by then.
 const SETTLED_S: f64 = 1.5;
-/// How long it is folded before it leaves.
-const FOLDED_BEFORE_S: f64 = 0.5;
+/// How long it is folded before it leaves: long enough to whistle.
+const FOLDED_BEFORE_S: f64 = 1.2;
 /// How long before it must stand up to walk away it stops waiting for riders.
 const LAST_CALL_S: f64 = 0.5;
 
@@ -1016,6 +1016,15 @@ impl MovingPlatformState {
     pub fn walks(&self) -> Option<&str> {
         let walk = self.stands_up.as_ref()?.walk.as_ref()?;
         (self.last_delta != ae::Vec2::ZERO && self.has_stood_up()).then_some(walk.row.as_str())
+    }
+
+    /// How far it is on the leg that it walks, from 0 to 1, when it is drawn at `x`.
+    pub fn walked(&self, x: f32) -> Option<f32> {
+        self.walks()?;
+        let MovingPlatformMotion::Path { path, phase } = &self.motion else { return None };
+        let (points, leg) = (path.points(), path.leg(*phase, false));
+        let (from, to) = (points[leg % points.len()].x, points[(leg + 1) % points.len()].x);
+        ((to - from).abs() > 1.0).then(|| ((x - from) / (to - from)).clamp(0.0, 1.0))
     }
 
     /// The way that it faces, over 0 for east: the way it goes, or the way it

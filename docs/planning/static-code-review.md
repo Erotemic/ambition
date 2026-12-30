@@ -15,7 +15,6 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 
 | ID | Severity | Finding | Confidence |
 | --- | --- | --- | --- |
-| S122 | low | The Siding line's locomotive does not whistle when it leaves Halfway Siding | 93% |
 | S123 | low | While a door is open, each prop of the room is looked up by name on each frame | 95% that it does; the cost was not measured |
 | S124 | medium | A walking pickup falls through one-way platforms, and walks on bricks that are gone | 90% |
 | S125 | medium, touch | A slow finger drag does not scroll a menu | 93% |
@@ -27,21 +26,6 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
 | S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
 | S143 | medium | Water off the eaves runs up, not down, while the street dries (seen by Jon in play) | 95% |
-
-### S122. The Siding line's locomotive does not whistle when it leaves Halfway Siding
-
-**Where:** `run_the_engines` and `give_off` (`crates/ambition_render/src/rendering/engines.rs`), `FOLDED_BEFORE_S`
-(`crates/ambition_platformer2d_world/src/platforms/mod.rs`).
-
-An engine that stands up is no footing, and `run_the_engines` skips it, so it has no beat in `last`. It is folded again
-`FOLDED_BEFORE_S` (0.5 s) before it leaves. The whistle is due `WHISTLE_SECONDS` (2.4 s) before. On the first tick after the
-fold there is no beat before, so `give_off` gives nothing, and `leaves` is already true. From then on `before.leaves` is true too, so the whistle
-never comes. The stop of 8 s is too short to stand up at, so it whistles there. When a rider keeps the engine folded, it whistles at
-Halfway Siding too.
-
-**Test:** drive `run_the_engines` over the last 4 s of the stop with `stands_up` set, and count the whistles. One is expected.
-**Fix:** for an engine that has another form, put a beat with `leaves: false` in `now` and give off nothing. The whistle then
-comes on the tick after the fold. If 0.5 s is too short for it, make `FOLDED_BEFORE_S` longer than the whistle.
 
 ### S123. While a door is open, each prop of the room is looked up by name on each frame
 

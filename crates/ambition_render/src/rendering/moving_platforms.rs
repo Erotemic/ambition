@@ -46,11 +46,11 @@ fn look_layer(look: &PlatformLook, front: bool) -> Option<(&str, f32)> {
 /// room drawn as one picture (a hall, a shaft) is scenery, and a platform
 /// under it was hidden (2026-10-30: the Eureka tether's car vanished in its
 /// station's hall).
-const BACK_LAYER_Z: f32 = super::world::SCENERY_Z_FRONT + 0.01;
+pub(super) const BACK_LAYER_Z: f32 = super::world::SCENERY_Z_FRONT + 0.01;
 /// Where a platform on a second track ([`PlatformLook::behind`]) is drawn, with
 /// its wheels, and one that walks past its train: behind the station that the track goes behind, and over the far
 /// country.
-const SECOND_TRACK_Z: f32 = super::world::SCENERY_Z_BACK - 0.01;
+pub(super) const SECOND_TRACK_Z: f32 = super::world::SCENERY_Z_BACK - 0.01;
 
 fn back_layer_z(look: &PlatformLook) -> f32 {
     if look.behind { SECOND_TRACK_Z } else { BACK_LAYER_Z }
@@ -151,7 +151,7 @@ fn sheet_geometry(look: &PlatformLook, platform: &MovingPlatformState) -> (Vec2,
 }
 
 /// World px for each pixel of the frame of `look` on `platform`.
-fn sheet_scale(look: &PlatformLook, platform: &MovingPlatformState) -> f32 {
+pub(super) fn sheet_scale(look: &PlatformLook, platform: &MovingPlatformState) -> f32 {
     platform.size.x / (look.span_px[1] - look.span_px[0]).max(1.0)
 }
 
@@ -162,7 +162,12 @@ pub(super) fn sheet_place(look: &PlatformLook, platform: &MovingPlatformState, a
     if is_mirrored(look, platform) {
         off.x = -off.x;
     }
-    sheet_point(platform, at) + off * sheet_scale(look, platform)
+    sheet_point(platform, at) + off * sheet_scale(look, platform) - ae::Vec2::Y * flight_lift(look, platform, at.x)
+}
+
+/// How far up a platform that flies to the other end of its train is drawn.
+fn flight_lift(look: &PlatformLook, platform: &MovingPlatformState, x: f32) -> f32 {
+    look.flies.zip(platform.walked(x)).map_or(0.0, |(flies, gone)| flies.lift(gone, sheet_scale(look, platform)))
 }
 
 /// Where a wheel or a rod is drawn while its platform is drawn at `at`. It
@@ -630,6 +635,7 @@ pub(super) fn sync_moving_platform_visuals(
                 if walk.is_some() {
                     // It goes along the far side of its train and the station.
                     transform.translation.z = SECOND_TRACK_Z;
+                    transform.translation.y += flight_lift(look, platform, drawn_at[slot][visual.index].x);
                 }
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
                 let rolled = |rolls: f32| {

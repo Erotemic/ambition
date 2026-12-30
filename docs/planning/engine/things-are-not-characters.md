@@ -1,9 +1,9 @@
 # Things are not characters
 
-**Status:** Step 1 is complete. Start at step 2.
+**Status**  The inspector and talking props are in use. The kitchen migration and visual distinction are open.
 **Jon asked:** a leek, a bell pepper, udon and a message board are in the character list of the asset inspector. They "should definitely not run all the systems that characters
 run". Sort props as interactable or static, in the inspector first. "It's going to be important for style too."
-**Method:** read from source at `a0c10553c5`. Nothing was built or run. A percentage is the confidence in a statement.
+The initial survey used `a0c10553c5`.
 
 ## Why they are characters now
 
@@ -101,9 +101,16 @@ An interactable thing must be seen as one before the player touches it. The defa
 - **In the art:** each prop target in the sprite renderer states `role: interactable` or `role: scenery`, and the shared draw functions take the line and the range from it. The inspector shows a prop whose stated role and
   derived kind differ. Draw new props by the rule; draw the old ones again only when somebody works on them.
 - **A prop that is both** gets the interactable art. Its scenery cards need another sheet, or a player will strike a crystal that does not answer.
-- **In the engine, at once and with no new art:** `PropSheets` gets a tint for a card or prop of the kind scenery, from the game's look settings: `scenery_tint: (0.90, 0.90, 0.93)` (**tune**; white turns it off). A sprite's
-  colour does this with no shader. Do not tint terrain, lamps or doors.
-- First make stills of three rooms, before and after: a Hobford street, the salt mine and Surprise Supplies. Jon chooses. Do not redraw a sheet before that.
+The game uses `scenery_tint: (0.90, 0.90, 0.93)` in `data/game_look.ron`
+(`09eba5c8b4`). White turns it off. Keep the tint off terrain, lamps and doors.
+Jon accepted this setting for now after the Medium 2.5D comparison of Hobford,
+the salt mine and Surprise Supplies (2026-12-30).
+
+**Open.** Players must be able to tell which objects respond before they try
+an action. The tint alone does not show this. Compare a cue that works without
+colour, such as a distinct silhouette or a small movement at the point of use.
+Check a room where similar objects have different uses. Jon has not selected
+the next treatment.
 
 ## Traps
 

@@ -31,6 +31,7 @@
     // schema. This grows as families migrate.
     requires: [],
     sources: [
+        (path: "data/game_look.ron", schema: "game_look", version: 1),
         (path: "data/actor_creation_rules.ron", schema: "actor_creation_rules", version: 1),
         (path: "data/breakable_creation_rules.ron", schema: "breakable_creation_rules", version: 1),
         (path: "data/fracture_materials.ron", schema: "fracture_materials", version: 1),

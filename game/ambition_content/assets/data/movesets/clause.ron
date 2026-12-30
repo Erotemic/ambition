@@ -135,15 +135,19 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1667, tag: Startup, motion_scale: 0.2),
                                 (start_s: 0.1667, end_s: 0.24, tag: Active, motion_scale: 0.4, volumes: [
-                                    (shape: Rect(offset: (0.0, -37.6), half_extents: (27.6, 25.1)), damage: 4, knockback: 100.0, knockback_growth: Some(1.4), launch_dir: Some((0.1, -1.0)), depicted_by_owner: true),
+                                    (shape: Rect(offset: (0.0, -37.6), half_extents: (27.6, 25.1)), damage: 7, knockback: 100.0, knockback_growth: Some(1.4), launch_dir: Some((0.1, -1.0)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.24, end_s: 0.58, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [
                                 (at_s: 0.05, kind: Vfx(effect: "clause_triangle", at: (0.0, -12.5), scale: 2.13, sfx: None)),
                                 (at_s: 0.0667, kind: Dissolve(way: Apart, seconds: 0.11)),
+                                // The door stays, and another opens where he arrives. A foe who touches this one falls out of that one.
+                                (at_s: 0.12, kind: Effect((key: "smash.two_doors", params: ({
+                                    "rises_s": 0.4, "seconds": 1.5, "half": (16.0, 24.0), "holds_s": 0.3, "damage": 3, "vfx": "clause_door", "vfx_scale": 1.6,
+                                })))),
                                 (at_s: 0.1667, kind: Vfx(effect: "clause_petals", at: (0.0, 7.5), scale: 1.50, sfx: Some("player.blink"))),
-                                (at_s: 0.1667, kind: Impulse(local: (110.0, -800.0), mode: Set)),
+                                (at_s: 0.1667, kind: Impulse(local: (110.0, -860.0), mode: Set)),
                                 (at_s: 0.1833, kind: Dissolve(way: Together, seconds: 0.13)),
                             ],
                             gates: (recovery: SpendAndFreefall),

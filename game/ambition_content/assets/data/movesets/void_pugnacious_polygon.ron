@@ -38,7 +38,7 @@
                         "void_pugnacious_polygon_air_up": [2],
                         "void_pugnacious_polygon_air_down": [2],
                         "void_pugnacious_polygon_haymaker": [3],
-                        "void_pugnacious_polygon_uppercut": [2],
+                        "void_pugnacious_polygon_uppercut": [1, 1, 1, 2],
                         // The slam, then its answer to a strike.
                         "void_pugnacious_polygon_ground_slam": [2, 1],
                         "void_pugnacious_polygon_body_drop": [2],

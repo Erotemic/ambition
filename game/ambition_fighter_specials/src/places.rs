@@ -1,0 +1,270 @@
+//! Two places that a move leaves behind it.
+//!
+//! `smash.gravity_well`: GNU-ton comes out of his portal and foes near it are
+//! pulled to the place for half a second, and an apple falls out after him.
+//!
+//! `smash.two_doors`: Clause leaves by the triangle. It stays where he was, and
+//! a second one opens where he arrives. A foe who touches the first falls out
+//! of the second.
+//!
+//! Each is a component on its fighter and rollback state. A new use takes the
+//! place of the last one.
+
+use ambition_platformer2d as engine;
+use bevy::prelude::*;
+use engine::characters::actor::{ActorFaction, BodyCombat, BodyHealth};
+use engine::characters::brain::{ActionRequest, ActorActionMessage, SpecialActionSpec};
+use engine::combat::{
+    hitbox::Hitbox,
+    strike::{spawn_body_strike, DepictedByOwner, StrikeOrigin},
+    targeting::MatchTeam,
+    technique::{NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams},
+};
+use engine::engine_core::{
+    self as ae,
+    replay_messages::ReplayMessageReader,
+    snapshot::{DomainDeclaration, RollbackRegistrar, SessionRegistrar},
+    AabbExt,
+};
+use engine::entity_catalog::{smash_places as catalog, HitStatus, HitStatusKind};
+use engine::platformer::{lifecycle::InRoomInstance, sim_id::SimId};
+use engine::projectiles::{ProjectileSpawnRequest, ProjectileStart, ProjectileWriter};
+use engine::vfx::{fx::FxId, vfx::VfxMessage, FxPose};
+
+const OWNER: &str = "ambition_fighter_specials";
+/// How long the strike of a door lives.
+const STRIKE_S: f32 = 0.05;
+
+#[derive(Component, Clone, Debug)]
+pub struct GravityWell {
+    params: std::sync::Arc<catalog::GravityWellParams>,
+    at: ae::Vec2,
+    age_s: f32,
+    dropped: bool,
+}
+
+#[derive(Component, Clone, Debug)]
+pub struct TwoDoors {
+    params: std::sync::Arc<catalog::TwoDoorsParams>,
+    pub first: ae::Vec2,
+    pub second: Option<ae::Vec2>,
+    age_s: f32,
+    /// Who has gone through.
+    been: Vec<SimId>,
+}
+
+fn mix(values: impl IntoIterator<Item = u32>) -> u64 {
+    values.into_iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, value| (hash ^ u64::from(value)).wrapping_mul(0x0000_0100_0000_01b3))
+}
+
+pub struct PlacesDomain;
+
+impl DomainDeclaration for PlacesDomain {
+    fn rollback_rows<R: RollbackRegistrar>(registrar: &mut R) {
+        registrar.rollback_component_clone_checksum::<GravityWell>(
+            OWNER,
+            "specials.gravity_well",
+            "a place that pulls foes: where it is, its age and the shot that falls out of it",
+            |well| mix([well.at.x.to_bits(), well.at.y.to_bits(), well.age_s.to_bits(), u32::from(well.dropped)]),
+        );
+        registrar.rollback_component_clone_checksum::<TwoDoors>(
+            OWNER,
+            "specials.two_doors",
+            "two doors: where each is, their age and who has gone through",
+            |doors| {
+                let second = doors.second.unwrap_or(ae::Vec2::ZERO);
+                mix([doors.first.x.to_bits(), doors.first.y.to_bits(), second.x.to_bits(), second.y.to_bits(), doors.age_s.to_bits(), doors.been.len() as u32])
+            },
+        );
+    }
+
+    fn session<S: SessionRegistrar>(_: &mut S) {}
+}
+
+pub(crate) fn install(app: &mut App) {
+    use engine::platformer::schedule::{CombatSet, GameplayGated, SimScheduleExt};
+    engine::engine::declare_domain_rows::<PlacesDomain>(app);
+    engine::platformer::lifecycle::declare_session::<PlacesDomain>(app);
+    let offer = |params| TechniqueOffer {
+        owner: "ambition_fighter_specials::places",
+        params: TechniqueParams::Checked(params),
+        references: NestedReferences::None,
+        delivery: TechniqueDelivery::Action,
+    };
+    engine::runtime::install_techniques(
+        app,
+        &[
+            (catalog::GRAVITY_WELL, offer(catalog::check_gravity_well_params)),
+            (catalog::TWO_DOORS, offer(catalog::check_two_doors_params)),
+        ],
+        open.in_set(CombatSet::Materialize).in_set(GameplayGated),
+    );
+    let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        (pull.run_if(any_with_component::<GravityWell>), carry.run_if(any_with_component::<TwoDoors>))
+            .chain()
+            .after(open)
+            .in_set(CombatSet::Materialize)
+            .in_set(GameplayGated),
+    );
+}
+
+fn show(vfx: &mut engine::vfx::vfx::VfxWriter, room: Option<&InRoomInstance>, pos: ae::Vec2, name: &str, scale: f32) {
+    if !name.is_empty() {
+        vfx.for_room(room.map(|room| room.0)).write(VfxMessage::Effect { pos, fx: FxId::new(name), scale, pose: FxPose::UPRIGHT });
+    }
+}
+
+fn open(
+    mut commands: Commands,
+    mut actions: ReplayMessageReader<ActorActionMessage>,
+    bodies: Query<(&ae::BodyKinematics, Option<&InRoomInstance>)>,
+    mut vfx: engine::vfx::vfx::VfxWriter,
+) {
+    for message in actions.read() {
+        let ActionRequest::Special { spec: SpecialActionSpec::Special(key), params } = &message.request else { continue };
+        let Ok((kin, room)) = bodies.get(message.actor) else { continue };
+        match key.as_str() {
+            catalog::GRAVITY_WELL => {
+                let Ok(params) = params.hydrate::<catalog::GravityWellParams>() else { continue };
+                show(&mut vfx, room, kin.pos, &params.vfx, params.vfx_scale);
+                commands.entity(message.actor).insert(GravityWell { params: std::sync::Arc::new(params), at: kin.pos, age_s: 0.0, dropped: false });
+            }
+            catalog::TWO_DOORS => {
+                let Ok(params) = params.hydrate::<catalog::TwoDoorsParams>() else { continue };
+                show(&mut vfx, room, kin.pos, &params.vfx, params.vfx_scale);
+                commands.entity(message.actor).insert(TwoDoors { params: std::sync::Arc::new(params), first: kin.pos, second: None, age_s: 0.0, been: Vec::new() });
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Is `team` a foe of `mine`? With no teams everybody is.
+fn is_foe(mine: Option<&MatchTeam>, team: Option<&MatchTeam>) -> bool {
+    mine.is_none() || mine != team
+}
+
+fn pull(
+    mut commands: Commands,
+    time: Res<engine::time::WorldTime>,
+    mut wells: Query<(Entity, &mut GravityWell, Option<&MatchTeam>)>,
+    mut bodies: Query<(Entity, &mut ae::BodyKinematics, &BodyHealth, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
+    mut shots: ProjectileWriter,
+) {
+    let dt = time.sim_dt();
+    if dt <= 0.0 {
+        return;
+    }
+    for (owner, mut well, team) in &mut wells {
+        let params = well.params.clone();
+        well.age_s += dt;
+        let ends = well.age_s >= params.seconds;
+        for (entity, mut kin, health, combat, their_team) in &mut bodies {
+            let gap = well.at - kin.pos;
+            let far = gap.length();
+            if entity == owner || !health.alive() || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) || far > params.radius {
+                continue;
+            }
+            if ends {
+                kin.vel.y += params.end_push;
+            } else if far > 6.0 {
+                let way = gap / far;
+                let now = kin.vel.dot(way);
+                kin.vel += way * (params.speed - now).clamp(0.0, params.accel * dt);
+            }
+        }
+        if let Some(shot) = params.drops.as_ref().filter(|shot| !well.dropped && well.age_s >= shot.after_s) {
+            well.dropped = true;
+            shots.write(ProjectileSpawnRequest::open(
+                owner,
+                engine::projectiles::ProjectileSpawn {
+                    reply: None,
+                    properties: Default::default(),
+                    guard: Default::default(),
+                    origin: well.at,
+                    dir: ae::Vec2::Y,
+                    speed: 40.0,
+                    damage: shot.damage,
+                    max_lifetime: 1.6,
+                    half_extent: ae::Vec2::splat(shot.half),
+                    gravity: shot.gravity,
+                    visual_id: shot.visual.clone(),
+                    bounces: 0,
+                    bounce_on_world_contact: false,
+                    boomerang_return_s: None,
+                    splash_half_extent: 0.0,
+                },
+                ProjectileStart::StepNextTick,
+            ));
+        }
+        if ends {
+            commands.entity(owner).try_remove::<GravityWell>();
+        }
+    }
+}
+
+#[allow(clippy::type_complexity)]
+fn carry(
+    mut commands: Commands,
+    time: Res<engine::time::WorldTime>,
+    mut doors: Query<(Entity, &mut TwoDoors, Option<&MatchTeam>, Option<&InRoomInstance>)>,
+    mut bodies: Query<(Entity, &SimId, ae::BodyClusterQueryData, &mut ae::movement::MotionModel, &BodyHealth, Option<&MatchTeam>), With<ActorFaction>>,
+    mut vfx: engine::vfx::vfx::VfxWriter,
+) {
+    let dt = time.sim_dt();
+    if dt <= 0.0 {
+        return;
+    }
+    for (owner, mut doors, team, room) in &mut doors {
+        let params = doors.params.clone();
+        doors.age_s += dt;
+        let Ok(me) = bodies.get(owner).map(|(_, _, body, ..)| body.kinematics.pos) else { continue };
+        let Some(second) = doors.second else {
+            if doors.age_s >= params.rises_s {
+                doors.second = Some(me);
+                show(&mut vfx, room, me, &params.vfx, params.vfx_scale);
+            }
+            continue;
+        };
+        if doors.age_s >= params.rises_s + params.seconds {
+            commands.entity(owner).try_remove::<TwoDoors>();
+            continue;
+        }
+        let door = ae::Aabb::new(doors.first, ae::Vec2::from(params.half));
+        for (entity, id, mut body, mut model, health, their_team) in &mut bodies {
+            let touches = ae::Aabb::new(body.kinematics.pos, body.kinematics.half_extent()).strict_intersects(door);
+            if entity == owner || !touches || !health.alive() || !is_foe(team, their_team) || doors.been.contains(id) {
+                continue;
+            }
+            doors.been.push(id.clone());
+            let mut clusters = body.as_clusters_mut();
+            ae::movement::transit_body(&mut model, &mut clusters, second, ae::movement::TransitVelocity::Zero);
+            // The strike is the door's, and it is where the foe comes out.
+            let strike = spawn_body_strike(
+                &mut commands, owner, StrikeOrigin::Independent, second - me, 1.0, ae::Vec2::from(params.half), params.damage, 0.3, STRIKE_S, None,
+            );
+            commands.entity(strike).insert(DepictedByOwner);
+            let seconds = params.holds_s;
+            if seconds > 0.0 {
+                commands.entity(strike).entry::<Hitbox>().and_modify(move |mut hitbox| {
+                    hitbox.status = Some(HitStatus { kind: HitStatusKind::Paralyze, duration_s: seconds });
+                });
+            }
+        }
+        doors.been.sort_unstable();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_systems_take_their_parameters() {
+        bevy::ecs::system::assert_is_system(open);
+        bevy::ecs::system::assert_is_system(pull);
+        bevy::ecs::system::assert_is_system(carry);
+    }
+}

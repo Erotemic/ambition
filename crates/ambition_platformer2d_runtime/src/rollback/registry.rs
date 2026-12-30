@@ -582,7 +582,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 623 -> 624: A move's playback remembers the stick of its last six ticks
 // (`recent_sticks`) and the point of a held aim (`held_aim`).
 // 624 -> 625: The costume checksum includes each participant’s dyes by item.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 625;
+// 625 -> 626: The body tuning holds `air_jump_falloff`.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 626;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

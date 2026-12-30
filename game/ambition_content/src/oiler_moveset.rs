@@ -15,7 +15,7 @@ const GEYSER_AT_S: f32 = 0.22;
 /// When the geyser lets go. `the_geyser_is_a_save_and_not_a_flight` checks the
 /// arithmetic.
 #[cfg(test)]
-const GEYSER_ENDS_S: f32 = 1.20;
+const GEYSER_ENDS_S: f32 = 1.3;
 
 /// The rise the geyser commands, engine units per second against gravity.
 /// Applied with `ImpulseMode::Set`, so a falling Oiler gets the same climb as a
@@ -424,10 +424,12 @@ mod tests {
     }
 
     /// Jon's note on the geyser: "so the column reads as continuous rather than
-    /// as one puff". The ground swells first (the tell), the column is re-struck
-    /// across the climb, the crest breaks last and inside the move.
+    /// as one puff". The ground swells first (the tell), then one column rises
+    /// with him from the burst (the first leg of his flight draws it), and the
+    /// crest breaks last and inside the move.
     #[test]
     fn the_geyser_stages_its_three_rows_in_order() {
+        use ambition_platformer2d::entity_catalog::smash_flight::{FlightParams, FLIGHT};
         let up_b = find(&oiler(), "oil_geyser");
         let at = |row: &str| -> Vec<f32> {
             up_b.events
@@ -438,15 +440,22 @@ mod tests {
                 })
                 .collect()
         };
-        let emerge = at("oil_geyser_emerge");
-        let stream = at("oil_geyser_stream");
-        let impact = at("oil_geyser_impact");
-        assert_eq!(emerge.len(), 1, "one swell, before anything else");
-        assert!(stream.len() >= 3, "a column struck fewer times reads as one puff: {stream:?}");
-        assert_eq!(impact.len(), 1);
+        let (emerge, impact) = (at("oil_geyser_emerge"), at("oil_geyser_impact"));
+        let (starts, flight) = up_b
+            .events
+            .iter()
+            .find_map(|e| match &e.kind {
+                MoveEventKind::Effect(effect) if effect.key == FLIGHT => {
+                    Some((e.at_s, effect.params.hydrate::<FlightParams>().expect("the flight reads")))
+                }
+                _ => None,
+            })
+            .expect("he rides the column");
+        assert_eq!((emerge.len(), impact.len()), (1, 1));
         assert!(emerge[0] < GEYSER_AT_S, "the swell is the tell: it arrives before the burst");
-        assert!(stream.iter().all(|t| *t >= GEYSER_AT_S));
-        assert!(impact[0] > *stream.last().unwrap(), "the crest breaks last");
+        assert_eq!(starts, GEYSER_AT_S);
+        assert_eq!(flight.legs[0].vfx, "oiler_geyser_column", "one column, from the first step of his way");
+        assert!(impact[0] >= starts + flight.seconds() - 1e-3, "the crest breaks last");
         assert!(impact[0] < up_b.duration_s, "and inside the move, or nothing plays it");
     }
 

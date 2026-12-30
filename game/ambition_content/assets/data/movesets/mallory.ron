@@ -372,32 +372,47 @@
                     },
                     moves: [
                         (
+                            // Two seeds fly as one, and part. The tilt of the stick at the release turns their start
+                            // by three degrees at most, and that decides where they end.
                             id: "npc_mallory_malice_special_neutral",
                             display_name: Some("Sensitive Dependence"),
                             clip: (clip: "special_neutral"),
-                            duration_s: 0.866667,
+                            duration_s: 0.72,
                             windows: [
-                                (start_s: 0.0, end_s: 0.316667, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.316667, end_s: 0.4, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (42.6, -8.2), half_extents: (31.3, 30.7)), damage: 12, knockback: 142.0, knockback_growth: Some(2.45), launch_dir: Some((1.0, -0.28)), vfx: Some("slash_poke"))]),
-                                (start_s: 0.4, end_s: 0.866667, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.3, tag: Startup, motion_scale: 0.28),
+                                (start_s: 0.3, end_s: 0.72, tag: Recovery, motion_scale: 0.48),
                             ],
-                            events: [(at_s: 0.283333, kind: Sfx(cue: "swing.heavy")), (at_s: 0.316667, kind: Vfx(effect: "mallory_malice_burst", at: (42.6, -11.3), scale: 1.07, sfx: Some("swing.heavy"), follows: false))],
+                            events: [
+                                (at_s: 0.27, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.3, kind: Vfx(effect: "mallory_malice_burst", at: (34.0, -8.0), scale: 0.7, sfx: Some("swing.heavy"), follows: false)),
+                                (at_s: 0.3, kind: Effect((key: "smash.diverging_seeds", params: ({
+                                    "speed": 420.0, "lifetime_s": 1.1, "parts_s": 0.25, "growth": 5.0, "spread_deg": 1.5, "tilt_deg": 3.0, "turn_rate_deg": 400.0,
+                                    "trail_vfx": "chaos_seed", "trail_every_s": 0.033, "damage": 4, "radius": 13.0, "knockback": 1.2, "offset": (34.0, -8.0), "hit_s": 0.06,
+                                })))),
+                            ],
                             gates: (while_held: Refused),
-                            charge_mult: 1.38,
-                            move_charge: Some((hold_at_s: 0.266667, max_hold_s: 0.8)),
-                            charge_gesture: Special,
                         ),
                         (
+                            // Two of her: one goes low and one over a foe's head, and both kick. The stick at the
+                            // split says which is she: up is the high one. The other breaks into lines.
                             id: "npc_mallory_malice_special_side",
                             display_name: Some("Divergence"),
                             clip: (clip: "special_side"),
-                            duration_s: 0.716667,
+                            duration_s: 0.75,
                             windows: [
-                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.2, end_s: 0.316667, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (40.1, 0.0), half_extents: (28.8, 18.8)), damage: 10, knockback: 134.0, knockback_growth: Some(2.25), launch_dir: Some((1.0, -0.3)), vfx: Some("slash_arc"))]),
-                                (start_s: 0.316667, end_s: 0.716667, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.2, end_s: 0.45, tag: Active, volumes: [(shape: Rect(offset: (22.0, 0.0), half_extents: (28.0, 26.0)), damage: 8, knockback: 134.0, knockback_growth: Some(2.25), launch_dir: Some((1.0, -0.4)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.45, end_s: 0.75, tag: Recovery, motion_scale: 0.4),
                             ],
-                            events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy")), (at_s: 0.2, kind: Impulse(local: (210.0, 0.0), mode: Add)), (at_s: 0.2, kind: Vfx(effect: "mallory_malice_lunge", at: (22.6, 0.0), scale: 1.20, sfx: Some("swing.heavy"), follows: true))],
+                            events: [
+                                (at_s: 0.166667, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.2, kind: Vfx(effect: "mallory_malice_lunge", at: (22.6, 0.0), scale: 1.20, sfx: Some("swing.heavy"), follows: true)),
+                                (at_s: 0.2, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [{"way": [(210.0, 0.0)], "up_way": [(70.0, -64.0), (148.0, -92.0), (210.0, -90.0)], "seconds": 0.25}],
+                                    "keeps": 0.12,
+                                    "twin": Some({"character": "npc_mallory_malice_other", "part": 0.4, "lingers_s": 0.12, "vfx": "mallory_malice_burst"}),
+                                })))),
+                            ],
                             gates: (while_held: Refused, stops_at_ledge: true),
                         ),
                         (
@@ -434,16 +449,23 @@
                             gates: (while_held: Refused, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.1, 1.3))),
                         ),
                         (
+                            // It sets one butterfly. Whoever strikes it makes two of it. The next use bursts all.
                             id: "npc_mallory_malice_special_down",
                             display_name: Some("Bifurcation"),
                             clip: (clip: "special_down"),
-                            duration_s: 0.95,
+                            duration_s: 0.62,
                             windows: [
-                                (start_s: 0.0, end_s: 0.333333, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.333333, end_s: 0.433333, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (36.4, 7.5), half_extents: (30.1, 23.8)), damage: 11, knockback: 130.0, knockback_growth: Some(2.3), launch_dir: Some((1.0, -0.36)), vfx: Some("slash_arc")), (shape: Rect(offset: (-36.4, 7.5), half_extents: (30.1, 23.8)), damage: 11, knockback: 130.0, knockback_growth: Some(2.3), launch_dir: Some((1.0, -0.36)), vfx: Some("slash_arc"))]),
-                                (start_s: 0.433333, end_s: 0.95, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.22, tag: Startup, motion_scale: 0.28),
+                                (start_s: 0.22, end_s: 0.62, tag: Recovery, motion_scale: 0.48),
                             ],
-                            events: [(at_s: 0.3, kind: Sfx(cue: "swing.heavy")), (at_s: 0.333333, kind: Vfx(effect: "mallory_malice_wave", at: (0.0, 11.3), scale: 1.63, sfx: Some("swing.heavy"), follows: false))],
+                            events: [
+                                (at_s: 0.2, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.22, kind: Vfx(effect: "mallory_malice_burst", at: (40.0, -10.0), scale: 0.6, sfx: Some("swing.heavy"), follows: false)),
+                                (at_s: 0.22, kind: Effect((key: "smash.butterflies", params: ({
+                                    "seconds": 8.0, "offset": (40.0, -10.0), "half": 15.0, "touch_damage": 2, "apart": 70.0, "most": 8,
+                                    "damage": 4, "knockback": 1.0, "radius": 34.0, "most_bursts": 3, "vfx": "chaos_fly", "trail_vfx": "chaos_seed_first",
+                                })))),
+                            ],
                             gates: (while_held: Refused),
                         ),
                         (
@@ -522,32 +544,47 @@
                     },
                     moves: [
                         (
+                            // Two seeds fly as one, and part. The tilt of the stick at the release turns their start
+                            // by three degrees at most, and that decides where they end.
                             id: "npc_mallory_heart_of_gold_special_neutral",
                             display_name: Some("Sensitive Dependence"),
                             clip: (clip: "special_neutral"),
-                            duration_s: 0.866667,
+                            duration_s: 0.72,
                             windows: [
-                                (start_s: 0.0, end_s: 0.316667, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.316667, end_s: 0.4, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (42.6, -8.2), half_extents: (31.3, 30.7)), damage: 16, knockback: 142.0, knockback_growth: Some(2.45), launch_dir: Some((1.0, -0.28)), vfx: Some("slash_poke"))]),
-                                (start_s: 0.4, end_s: 0.866667, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.3, tag: Startup, motion_scale: 0.28),
+                                (start_s: 0.3, end_s: 0.72, tag: Recovery, motion_scale: 0.48),
                             ],
-                            events: [(at_s: 0.283333, kind: Sfx(cue: "swing.heavy")), (at_s: 0.316667, kind: Vfx(effect: "mallory_heart_burst", at: (42.6, -11.3), scale: 1.07, sfx: Some("swing.heavy"), follows: false))],
+                            events: [
+                                (at_s: 0.27, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.3, kind: Vfx(effect: "mallory_heart_burst", at: (34.0, -8.0), scale: 0.7, sfx: Some("swing.heavy"), follows: false)),
+                                (at_s: 0.3, kind: Effect((key: "smash.diverging_seeds", params: ({
+                                    "speed": 420.0, "lifetime_s": 1.1, "parts_s": 0.25, "growth": 5.0, "spread_deg": 1.5, "tilt_deg": 3.0, "turn_rate_deg": 400.0,
+                                    "trail_vfx": "heart_seed", "trail_every_s": 0.033, "damage": 5, "radius": 13.0, "knockback": 1.2, "offset": (34.0, -8.0), "hit_s": 0.06,
+                                })))),
+                            ],
                             gates: (while_held: Refused),
-                            charge_mult: 1.38,
-                            move_charge: Some((hold_at_s: 0.266667, max_hold_s: 0.8)),
-                            charge_gesture: Special,
                         ),
                         (
+                            // Two of her: one goes low and one over a foe's head, and both kick. The stick at the
+                            // split says which is she: up is the high one. The other breaks into lines.
                             id: "npc_mallory_heart_of_gold_special_side",
                             display_name: Some("Divergence"),
                             clip: (clip: "special_side"),
-                            duration_s: 0.716667,
+                            duration_s: 0.75,
                             windows: [
-                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.2, end_s: 0.316667, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (40.1, 0.0), half_extents: (28.8, 18.8)), damage: 13, knockback: 134.0, knockback_growth: Some(2.25), launch_dir: Some((1.0, -0.3)), vfx: Some("slash_arc"))]),
-                                (start_s: 0.316667, end_s: 0.716667, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.2, end_s: 0.45, tag: Active, volumes: [(shape: Rect(offset: (22.0, 0.0), half_extents: (28.0, 26.0)), damage: 9, knockback: 134.0, knockback_growth: Some(2.25), launch_dir: Some((1.0, -0.4)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.45, end_s: 0.75, tag: Recovery, motion_scale: 0.4),
                             ],
-                            events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy")), (at_s: 0.2, kind: Impulse(local: (210.0, 0.0), mode: Add)), (at_s: 0.2, kind: Vfx(effect: "mallory_heart_lunge", at: (22.6, 0.0), scale: 1.20, sfx: Some("swing.heavy"), follows: true))],
+                            events: [
+                                (at_s: 0.166667, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.2, kind: Vfx(effect: "mallory_heart_lunge", at: (22.6, 0.0), scale: 1.20, sfx: Some("swing.heavy"), follows: true)),
+                                (at_s: 0.2, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [{"way": [(210.0, 0.0)], "up_way": [(70.0, -64.0), (148.0, -92.0), (210.0, -90.0)], "seconds": 0.25}],
+                                    "keeps": 0.12,
+                                    "twin": Some({"character": "npc_mallory_heart_of_gold_other", "part": 0.4, "lingers_s": 0.12, "vfx": "mallory_heart_burst"}),
+                                })))),
+                            ],
                             gates: (while_held: Refused, stops_at_ledge: true),
                         ),
                         (
@@ -584,16 +621,23 @@
                             gates: (while_held: Refused, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.1, 1.3))),
                         ),
                         (
+                            // It sets one butterfly. Whoever strikes it makes two of it. The next use bursts all.
                             id: "npc_mallory_heart_of_gold_special_down",
                             display_name: Some("Bifurcation"),
                             clip: (clip: "special_down"),
-                            duration_s: 0.95,
+                            duration_s: 0.62,
                             windows: [
-                                (start_s: 0.0, end_s: 0.333333, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.333333, end_s: 0.433333, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (36.4, 7.5), half_extents: (30.1, 23.8)), damage: 14, knockback: 130.0, knockback_growth: Some(2.3), launch_dir: Some((1.0, -0.36)), vfx: Some("slash_arc")), (shape: Rect(offset: (-36.4, 7.5), half_extents: (30.1, 23.8)), damage: 14, knockback: 130.0, knockback_growth: Some(2.3), launch_dir: Some((1.0, -0.36)), vfx: Some("slash_arc"))]),
-                                (start_s: 0.433333, end_s: 0.95, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.22, tag: Startup, motion_scale: 0.28),
+                                (start_s: 0.22, end_s: 0.62, tag: Recovery, motion_scale: 0.48),
                             ],
-                            events: [(at_s: 0.3, kind: Sfx(cue: "swing.heavy")), (at_s: 0.333333, kind: Vfx(effect: "mallory_heart_wave", at: (0.0, 11.3), scale: 1.63, sfx: Some("swing.heavy"), follows: false))],
+                            events: [
+                                (at_s: 0.2, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.22, kind: Vfx(effect: "mallory_heart_burst", at: (40.0, -10.0), scale: 0.6, sfx: Some("swing.heavy"), follows: false)),
+                                (at_s: 0.22, kind: Effect((key: "smash.butterflies", params: ({
+                                    "seconds": 8.0, "offset": (40.0, -10.0), "half": 15.0, "touch_damage": 2, "apart": 70.0, "most": 8,
+                                    "damage": 4, "knockback": 1.1, "radius": 34.0, "most_bursts": 3, "vfx": "heart_fly", "trail_vfx": "heart_seed_first",
+                                })))),
+                            ],
                             gates: (while_held: Refused),
                         ),
                         (

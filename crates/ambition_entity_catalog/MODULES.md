@@ -21,6 +21,7 @@
 | [`prop_appearance`](src/prop_appearance.rs) | Appearance data shared by scenery and feature placements. |
 | [`smash_bolt`](src/smash_bolt.rs) | Authored payload for the steerable bolt technique. |
 | [`smash_bomb`](src/smash_bomb.rs) | Authored payload for dropping a bomb. |
+| [`smash_butterflies`](src/smash_butterflies.rs) | Authored payload of the butterfly that multiplies: `smash.butterflies`. |
 | [`smash_capture`](src/smash_capture.rs) | Platform-fighter capture vocabulary: grab, pummel, and throw. |
 | [`smash_conceal`](src/smash_conceal.rs) | Authored payload for hiding a body for a moment. |
 | [`smash_counter`](src/smash_counter.rs) | Authored payload for a counter stance. |
@@ -33,11 +34,14 @@
 | [`smash_limit`](src/smash_limit.rs) | Authored Limit-meter fill policy and the technique that fills the meter directly. |
 | [`smash_mark`](src/smash_mark.rs) | Authored payload for a delayed mark applied by a damaging hit. |
 | [`smash_mine`](src/smash_mine.rs) | Authored payload for a remotely triggered mine. |
+| [`smash_places`](src/smash_places.rs) | Authored payloads of two places that a move leaves behind: a point that pulls foes (`smash.gravity_well`) and two doors (`smash.two_doors`). |
 | [`smash_portal`](src/smash_portal.rs) | Authored payload for placing a linked portal pair as a recovery. |
+| [`smash_radical`](src/smash_radical.rs) | Authored payload of Radical Ascent: `smash.radical_ascent`. |
 | [`smash_recoil`](src/smash_recoil.rs) | Authored payload for recoil: a strike that costs the body that struck. |
 | [`smash_repertoire`](src/smash_repertoire.rs) | Standard Smash action grammar and repertoire bookkeeping. |
 | [`smash_ride`](src/smash_ride.rs) | Authored payload for summoning and riding a mount. |
 | [`smash_riposte`](src/smash_riposte.rs) | Authored payload for a body-anchored follow-up strike. |
+| [`smash_seeds`](src/smash_seeds.rs) | Authored payload of two shots that part from each other: `smash.diverging_seeds`. |
 | [`smash_seeker`](src/smash_seeker.rs) | Authored payload for the seeker: a shot that locks one foe and follows it. |
 | [`smash_sleep`](src/smash_sleep.rs) | Authored payload for a temporary action lock presented as sleep. |
 | [`smash_spring`](src/smash_spring.rs) | Authored payload for placing a temporary spring on the stage. |
@@ -50,7 +54,7 @@
 | [`verbs`](src/verbs.rs) | The verb ids of a moveset, and how an aim direction picks one of them. |
 | [`wind_and_hold`](src/wind_and_hold.rs) | The volumes that move a victim and do not launch it: a gust and a hold. |
 
-_43 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_47 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

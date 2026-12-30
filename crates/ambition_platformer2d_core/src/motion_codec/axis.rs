@@ -263,6 +263,7 @@ axis_fields!(crate::AxisLocomotion {
     max_fall_speed,
     jump_speed,
     double_jump_speed,
+    air_jump_falloff,
     wall_jump_x,
     wall_slide_speed,
     wall_climb_speed,

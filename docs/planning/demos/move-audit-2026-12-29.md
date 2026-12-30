@@ -101,6 +101,8 @@ All numbers are first guesses: **tune**.
 
 ### Wren: wing beats ("should have like 3 or 4 jumps")
 
+**Built** (2026-12-30): `air_jump_falloff` in the movement tuning, four air jumps and the gust of the up special. Open: a feather or a butterfly for each beat.
+
 - **Four air jumps**, each a wing beat, smaller each time: 100%, 85%, 70%, 55%. `air_jumps` in her body tuning gives the count; the falling height is new.
 - Up B is then one large beat with a gust: it pushes foes down and away, and she glides while B is held (fall speed 90).
 - Each beat throws feathers, and small butterflies that fly off by themselves for 1 s. They only look nice. **Hers are real butterflies** (Jon, 2026-12-29): living ones, with soft wings, each a little different.
@@ -118,6 +120,8 @@ All numbers are first guesses: **tune**.
 - It must not look like Fia's: hers is pressure, his is an oni's mask of flame over his head.
 
 ### Oiler: the Geyser stays, with new art
+
+**Built** (2026-12-30): one column with its own art, `oiler_geyser_fx`.
 
 (Jon: "the geyser needs new art, or at least better rendered art. I think it might be rendered too slowly, but probably new art.")
 
@@ -145,6 +149,8 @@ each from its first picture.
 
 ### Clause: Leaves by the Triangle ("can also be buffed")
 
+**Built** (2026-12-30): `smash.two_doors`. Open: the foe comes out upside down.
+
 - As now, and the triangle stays for 1.5 s at the start and a second one at the top. A foe who touches the lower one falls out of the upper one upside down, and cannot act for 0.3 s.
 - Rise from 800 to 860. Damage from 4 to 7. One pair at a time.
 
@@ -159,6 +165,8 @@ each from its first picture.
 - Easy to build: pushes on the clock of the move, and one hit at the end.
 
 ### Galwah: Radical Ascent
+
+**Built** (2026-12-30): `smash.radical_ascent`. The steps are one-way ground for everybody.
 
 **Approved in this form** (Jon, 2026-12-29, from a GPT review that he passed on). The first version had steps √2, √3 and i. That is a true tower, but no step needs the one below, so their order means nothing. In this one it does. "The mathematics determines what the player can do."
 
@@ -203,15 +211,15 @@ So **the last choice picks the side, and the first two pick how far.**
 
 ### The polygons
 
-- **Projectile: Recoil** ("looks good"). She aims for 0.15 s and fires a real shot; the kick sends her the other way at 780 px/s. With no stick she fires straight down.
-- **Pugnacious: the Long Uppercut** ("looks good"). If it lands, the foe goes up with him and he slams them down (damage 5 and 9). If not, it is the uppercut of now.
+- **Projectile: Recoil** ("looks good"). She aims for 0.15 s and fires a real shot; the kick sends her the other way at 780 px/s. With no stick she fires straight down. **Built** (2026-12-30).
+- **Pugnacious: the Long Uppercut** ("looks good"). If it lands, the foe goes up with him and he slams them down (damage 5 and 9). If not, it is the uppercut of now. **Built** (2026-12-30).
 - **Pointed: the spin, better** ("I do like the spin. I like the Link sort of one"). Now: five boxes of the same size, a blink of a slash for each. New: she turns three full times, both swords out, and rises **as** she turns, not in one push. In the air it draws foes in and carries them up; the last hit sends them away.
-  On the ground it does not rise: a wide low spin, damage 2 five times and 6 at the end, that can be charged for 0.6 s. One long blade trail as a flat ring, which closes in the last turn. Keep Jon's four cases ([reviews](moveset-reviews.md)).
+  On the ground it does not rise: a wide low spin, damage 2 five times and 6 at the end, that can be charged for 0.6 s. One long blade trail as a flat ring, which closes in the last turn. Keep Jon's four cases ([reviews](moveset-reviews.md)). **Built** (2026-12-30): she turns and rises together. Open: the held spin on the ground.
 
 ### GNU-ton and Alice
 
 - **Alice: as she is.** ("Already fine.")
-- **GNU-ton: his portals, and gravity** ("That's actually kind of cool"). The exit pulls foes toward it for 0.5 s, 150 px round, 300 px/s at most. It ends with a small push down. An apple falls out after him.
+- **GNU-ton: his portals, and gravity** ("That's actually kind of cool"). The exit pulls foes toward it for 0.5 s, 150 px round, 300 px/s at most. It ends with a small push down. An apple falls out after him. **Built** (2026-12-30): `smash.gravity_well`.
 
 ## The eight with one body
 

@@ -6,10 +6,13 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`butterflies`](src/butterflies.rs) | Bifurcation: a chaos butterfly that becomes two when it is struck. |
 | [`flight`](src/flight.rs) | A flight along a drawn way: `smash.flight`. |
+| [`places`](src/places.rs) | Two places that a move leaves behind it. |
+| [`radical`](src/radical.rs) | Radical Ascent: Galwah climbs three roots, and each is a real step. |
 | [`stand_in`](src/stand_in.rs) | Bodies that stand in for a fighter: Eve's image and Sybil's others. |
 
-_2 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_5 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

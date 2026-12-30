@@ -29,6 +29,23 @@ pub struct FlightLeg {
     /// A press in the last part of the leg before it counts too.
     #[serde(default)]
     pub needs_press: bool,
+    /// The way instead if the stick points up at the start of the flight. Read on the first leg.
+    /// In the air it is taken one time before the body lands.
+    #[serde(default)]
+    pub up_way: Vec<(f32, f32)>,
+}
+
+/// Another body of the same look, on the way that the fighter did not take.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlightTwin {
+    /// Its catalog row.
+    pub character: String,
+    /// The part of the move's damage that its blow does.
+    pub part: f32,
+    /// How long it stays after its way.
+    pub lingers_s: f32,
+    pub vfx: String,
 }
 
 /// How long a leg waits for its press.
@@ -107,6 +124,8 @@ pub struct FlightParams {
     /// The end of the flight is the end of the move.
     #[serde(default)]
     pub ends_move: bool,
+    #[serde(default)]
+    pub twin: Option<FlightTwin>,
 }
 
 /// Authored parameters of a rise that keeps the speed of the body.
@@ -223,10 +242,18 @@ pub fn check_flight_params(params: &crate::ParamValue) -> Result<(), String> {
     if flight.post.as_ref().is_some_and(|post| !(post.half > 0.0 && post.stays_s > 0.0 && post.vfx_scale > 0.0)) {
         return Err("a post needs a size and a time above zero".into());
     }
+    if flight.twin.is_some() && flight.legs[0].up_way.is_empty() {
+        return Err("a twin flies the other of two ways, and the first leg has one".into());
+    }
     if flight.left_behind.is_some() && !flight.can_leave {
         return Err("`left_behind` never starts: the flight cannot be left".into());
     }
     Ok(())
+}
+
+/// The body that a flight makes.
+pub fn flight_character_refs(effect: &EffectRef) -> Vec<String> {
+    effect.params.hydrate::<FlightParams>().ok().and_then(|flight| flight.twin).map(|twin| twin.character).into_iter().collect()
 }
 
 /// The effect that a flight carries.
@@ -249,11 +276,11 @@ mod tests {
 
     #[test]
     fn a_way_goes_through_its_points() {
-        let leg = FlightLeg { way: vec![(40.0, -60.0), (0.0, -120.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false };
+        let leg = FlightLeg { way: vec![(40.0, -60.0), (0.0, -120.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new() };
         assert_eq!(leg.at(0.0), (0.0, 0.0));
         assert_eq!(leg.at(0.5), (40.0, -60.0));
         assert_eq!(leg.at(1.0), (0.0, -120.0));
-        let straight = FlightLeg { way: vec![(50.0, -100.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false };
+        let straight = FlightLeg { way: vec![(50.0, -100.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new() };
         assert_eq!(straight.at(0.25), (12.5, -25.0));
     }
 }

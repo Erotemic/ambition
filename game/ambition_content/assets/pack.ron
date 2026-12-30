@@ -766,6 +766,8 @@
         (path: "data/characters/npc_mallory.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_mallory_heart_of_gold.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_mallory_malice.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_mallory_malice_other.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_mallory_heart_of_gold_other.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_mami_marzakhani.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_manifest_clerk.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_mantis_lancer.ron", schema: "character_catalog", version: 2),

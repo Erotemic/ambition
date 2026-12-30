@@ -1522,6 +1522,11 @@
                                     }),
                                 ))),
                                 (at_s: 0.52, kind: Sfx(cue: "player.double_jump")),
+                                // He is out of the exit: it pulls who is near, and an apple falls out after him.
+                                (at_s: 0.56, kind: Effect((key: "smash.gravity_well", params: ({
+                                    "seconds": 0.5, "radius": 150.0, "speed": 300.0, "accel": 2400.0, "end_push": 160.0, "vfx": "gravity_well", "vfx_scale": 5.0,
+                                    "drops": Some({"visual": "apple", "after_s": 0.25, "damage": 4, "half": 9.0, "gravity": 1500.0}),
+                                })))),
                             ],
                             gates: (
                                 recovery: SpendAndFreefall,

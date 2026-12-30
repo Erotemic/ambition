@@ -311,19 +311,31 @@
                     ),
                     // Window Visit: one foot pushes off a wall that is not there, and a hand goes up for the sill.
                     (
-                        id: "galwah_window_visit",
-                        display_name: Some("Window Visit"),
-                        clip: (clip: "special_up"),
-                        duration_s: 0.7,
-                        windows: [
-                                (start_s: 0.0, end_s: 0.14, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.14, end_s: 0.364, tag: Active, motion_scale: 0.2, volumes: [(shape: Rect(offset: (15.289, -26.647), half_extents: (10.222, 14.066)), damage: 3, knockback: 106.0, knockback_growth: Some(1.9), launch_dir: Some((0.1, -1.0)))]),
-                                (start_s: 0.364, end_s: 0.7, tag: Recovery, motion_scale: 0.5),
-                        ],
-                        events: [(at_s: 0.107, kind: Sfx(cue: "swing.light")), (at_s: 0.126, kind: Impulse(local: (75.0, -800.0), mode: Set))],
-                        gates: (while_held: Refused, recovery: SpendAndFreefall),
-                        landing_lag_s: Some(0.2),
-                    ),
+                            // Each step is a root of the one before it, and the stick picks its sign: toward where it
+                            // pointed at the press is plus. With no stick: plus, minus, plus, and he ends nearly over
+                            // his start. The steps are ground for anybody and do no harm; the last kick does.
+                            // The impulse is the rise that a CPU reads; the climb takes over at once.
+                            id: "galwah_window_visit",
+                            display_name: Some("Radical Ascent"),
+                            clip: (clip: "special_up"),
+                            duration_s: 0.9,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.14, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.5, end_s: 0.72, tag: Active, volumes: [(shape: Rect(offset: (15.3, -16.0), half_extents: (20.0, 26.0)), damage: 3, knockback: 106.0, knockback_growth: Some(1.9), launch_dir: Some((0.1, -1.0)), depicted_by_owner: true)]),
+                                (start_s: 0.72, end_s: 0.9, tag: Recovery, motion_scale: 0.8),
+                            ],
+                            events: [
+                                (at_s: 0.107, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.14, kind: Impulse(local: (40.0, -800.0), mode: Set)),
+                                (at_s: 0.14, kind: Effect((key: "smash.radical_ascent", params: ({
+                                    "unit": 60.0, "rise": 85.0, "vault_s": 0.18, "stays_s": 1.2, "step_width": 56.0, "vfx": "galwah_root", "vfx_scale": 2.857,
+                                })))),
+                                (at_s: 0.32, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.5, kind: Sfx(cue: "swing.light")),
+                            ],
+                            gates: (while_held: Refused, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.14, 0.9))),
+                            landing_lag_s: Some(0.2),
+                        ),
                     // Quintic: a counter in five beats. Each finger answers harder than the one before, and the fifth hits like a smash. Nothing answers a wrong guess.
                     (
                         id: "galwah_quintic",

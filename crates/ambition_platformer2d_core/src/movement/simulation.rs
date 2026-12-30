@@ -353,17 +353,16 @@ pub fn handle_jump_buffer_clusters(
         state.buffer_jump = 0.0;
         events.operations.push(MovementOp::Footstool);
     } else if abilities.abilities.double_jump && !flying && jump_state.air_jumps_available > 0 {
-        super::integration::set_jump_velocity(
-            &mut kinematics.vel,
-            frame.down(),
-            tuning.locomotion.double_jump_speed,
-        );
+        let spent = tuning.locomotion.air_jumps.saturating_sub(jump_state.air_jumps_available);
+        let speed = tuning.locomotion.double_jump_speed
+            * (1.0 - tuning.locomotion.air_jump_falloff * f32::from(spent)).max(0.0);
+        super::integration::set_jump_velocity(&mut kinematics.vel, frame.down(), speed);
         // ⭐⭐ THE ONLY PLACE THAT EVER GRANTS OWNED RISE. `set_jump_velocity`
         // SETS the rise component, so what the jump put in is exactly this
         // number; from here `integrate` can only shrink it. A double-jump
         // cancel may take back at most this much, which is what stops it from
         // eating an opponent's launch.
-        state.air_jump_rise_owned = tuning.locomotion.double_jump_speed;
+        state.air_jump_rise_owned = speed;
         // Air jumps are independent ability impulses. Do not accidentally
         // inherit a ground jump's weak-gravity phase.
         match tuning.locomotion.jump_law {

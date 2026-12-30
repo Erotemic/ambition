@@ -619,6 +619,8 @@
             CameraTrack(roles: ["dennis"], seconds: 0.35),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Who's there? Scout, away from the door."),
+            // Scout comes from the charger to the desk behind Garrett.
+            Command(line: "actor.walk_players_to intro_writing_station 250"),
             Command(line: "actor.walk_to @dennis intro_bench_station runs_where_sent"),
             Command(line: "actor.face @dennis right"),
             CameraPan(target: (1180.0, 1046.0), seconds: 0.48),

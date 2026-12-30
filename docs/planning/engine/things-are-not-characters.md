@@ -1,17 +1,9 @@
 # Things are not characters
 
-**Status**  The inspector and talking props are in use. The kitchen migration and visual distinction are open.
+**Status**  The inspector, talking props and Kitchen Arena use the new groups. The visual cue needs more work.
 **Jon asked:** a leek, a bell pepper, udon and a message board are in the character list of the asset inspector. They "should definitely not run all the systems that characters
 run". Sort props as interactable or static, in the inspector first. "It's going to be important for style too."
 The initial survey used `a0c10553c5`.
-
-## Why they are characters now
-
-A script can make two kinds of thing: an actor (`create_actors`) or a breakable (`create_breakables`). Only an actor can be thrown, so the food of the
-Kitchen Arena is an actor (95%). A board that talks is an actor because dialogue hangs on `InteractionKindSpec::Npc` (85%).
-
-The cost: each leek is built by `EnemyActorBundle`. It gets a disposition, a faction, a target, a kit, an aggression record and a motion model. To hide what it is, its row says
-"stand still", "peaceful", no nameplate, aggro 0. The Hall of Characters also gives it a stand.
 
 ## The four kinds
 
@@ -53,36 +45,20 @@ The character list included objects and vehicles. `340131f4d1` separates
 the Hall. The inspector tests check the groups and the review IDs. The Hall
 tests check the generated rooms.
 
-### 2. A breakable can be loose
+### 2–4. Loose objects, scripts and the Kitchen Arena
 
-`BreakableNode` (`crates/ambition_world_port/src/breakables.rs`) gets `loose: Option<Loose>`:
+The Kitchen used a full actor for each ingredient. Loose objects now share
+item motion and report each blow, including a blow on an unbreakable pan
+(`935efb70f1`, `an_unbreakable_pan_reports_a_blow_without_spending_health`).
+The room script reads `props` and uses `object_push`. Keep the push on the
+same tick as the actor push.
 
-```rust
-pub struct Loose { pub mass: f32, pub bounce: f32, pub gravity: f32 }   // gravity 1.0 is the room's
-```
-
-- With it, the object has `BodyKinematics` and a `SweepSample`, moves by the motion of `GroundItem` (`ambition_held_items/src/motion.rs`: gravity, sweep, rest on the floor), and adds no block to the
-  collision world. Move that motion to a shared place and give it to both. Do not write a second one.
-- `health: 0` is not valid now. Add `unbreakable: bool`: a blow is counted and does no damage. The dough, the pans, the bell and the bellows use it in place of 9,999 health.
-- The motion and the last blow are rollback state. Register them with the breakable's rows.
-
-### 3. Scripts can push it and see it
-
-- A request `object_push {object, velocity}`: the same result as `actor.push`, for the caller's own creation.
-- A room script reads `props`, a list beside `bodies`: `key`, `object`, `position`, `size`, `alive`, `on_ground`, `struck_recently`. These are the fields that `kitchen_arena.rhai` reads from a food now.
-- A push must act on the tick on which `actor.push` acts, or the arcs of the arena change.
-
-Tests: a loose breakable falls, rests, is cut by one blow, and gives the same path after a rewind; a struck pan sets `struck_recently` and keeps its health; a loose prop never stops a body.
-
-### 4. Move the rows
-
-One commit for each group, in this order:
-
-1. **Food and kitchen things.** In `kitchen_arena.rhai`, `create` asks for `create_breakables` with the food's sheet as `look`, `body_of` reads `props`, and `actor.push` becomes `object_push`. The halves use
-   `fracture: "sever"`. Before the change, record one full contest with fixed inputs; after it, the scores must be the same. `dev_checks/the_kitchen_arena.rs` covers the rounds.
-   A food is `allegiance: "enemy"` now so that a blow finds it, and it is probably a target for a companion's brain also. As a prop it is not. Look at each round for a cook who was meant to be drawn to food.
-2. **Things that talk.** Add `InteractionKindSpec::Talk { dialogue_id }`, with `prop` set to the board. It opens the dialogue with the display name as its speaker and no body: nobody turns, and no talking row plays.
-   The rules of [people who talk](people-who-talk-look-at-each-other.md) apply to the player only. The spoken lines (`barks`) of the board go to its dialogue.
+1. **Kitchen.** `17df08e790` moved 15 rows to prop sheets. It kept the
+   recoil, the pause on a hit and the last blow. The same 6,916 inputs
+   gave the same four scores and verdict at tick 6,915 on both paths.
+   The contest ended 36.9 to 19.0. See `dev_checks/the_kitchen_arena.rs`.
+2. **Talking props.** `c714652948` lets a board open a dialogue without
+   a body. Only the listener turns. See [conversation facing](people-who-talk-look-at-each-other.md).
 3. **The crystals and the basis nodes.** Only if the boss script gets simpler. Otherwise keep the `thing` role and write the reason in the row.
 
 Delete each character row, its `pack.ron` line and its stand. A save does not matter (Jon, 2026-12-28).

@@ -325,10 +325,12 @@ Jon likes the fight, and it "is kind of open-ended". Read from source; no frame 
 2. A blow between moves now shows `hurt` (`193c3c7c48`). Check the row in combat.
 3. A rush now ends with one impact at a wall or in the open (`193c3c7c48`).
    `it_wakes_with_a_howl_and_crawls_to_and_fro` checks the recovery.
-4. **It shakes itself like a wet dog.** Now nothing answers a crowd at its back: slam and rush go forward, and the globs go to one target. New move `slug_shake`: if two bodies are behind its middle and within 130 px, or one stands on it, it takes
-   the place of the next slam, from the second phase on. Warning 0.8 s: it plants its feet and its skin ripples. Strike 0.6 s: drops fly to both sides, reach 110 px, damage 1, a short push away. One crouch under it is not safe; a jump or a step
-   back is. Rows `shake_tell` and `shake`. The party's brains must step out of a marked box, as for the slam.
-5. **The globs are for everyone.** With company, send one glob to the player and the others to the two nearest companions, each with its mark. Alone, all three stay as now.
+4. The slug could not repel a group behind it. From phase two, it can
+   replace a slam with a shake. Companions can leave the marked area
+   (`68a6b6e01b`, `two_bodies_behind_the_slug_change_its_second_phase_slam`,
+   `a_defender_leaves`).
+5. The globs now mark the player and up to two companions. Keep the spread
+   when the player is alone (`68a6b6e01b`).
 6. **The party speaks in it,** without a stop: one line when it wakes, one at each new phase, one when it is dazed ("Now! While it's dizzy!"), one at the end. At most one line in 6 s. These are placeholders for Jon.
 7. **The place.** The two pogo crystals and the high ledge are not used by the fight. When the slam lands within 90 px of a crystal, the crystal breaks and the next one grows after 8 s, so the slug takes away a way up. Do this only if step 4 is good.
 

@@ -42,7 +42,7 @@ With the limit at 1.7 cycles, a body 80 px high at 210 px/s needs a run that cov
 
 - For each character in the story, print walk, run and sprint travel as a part of the body's height, with its top speed. One time, in the scratch directory. It is not a check that stays.
 - Where the run is below 1.4 of the height, make the stride longer in the rig: a flight phase (both feet off the ground) of 0.2 of the cycle, and not only wider legs. Start with the five of the mine party, Garrett, Alice, Bob, Fia and Oiler.
-- Goblins: `GAITS` in `_goblin_moves.py` gives the walk 50 frame units and the run 68, almost the same step. Make the run 100 (support 0.36, half stride 18).
+- Light goblins ran with a short step. `9d3442be81` gives the run 100 frame units and keeps the walk at 50. See `test_goblin_locomotion.py`.
 - A character with a walk and no run needs a run row if it ever goes over 1.15 times its walk limit. The townsfolk of the generator have one.
 
 ## Step 4. Walk at a walk

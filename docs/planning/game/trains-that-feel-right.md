@@ -90,36 +90,14 @@ leaves. In that ride each car was drawn at its place, and the light was with the
 engine. If one of the two is seen again, write down the line, the station and the way
 the train went.
 
-## Open: the engine changes ends where you can see it (Jon, 2026-12-29)
+## The engine changes ends
 
-> "When I said the train should switch to the other side, they should transform and use a walking animation in their robot form, or they should use jet shoes to fly over to the other side."
-
-**Status:** Read from the source on 2026-12-29. Nothing was built or run.
-
-**What happens now.** It is built since 2026-12-28 (`09ae61f310`), for Tomas Thomas on the Siding line only: he stands up, goes along the train in the row `robot_walk`, and folds at the other end. But it cannot be seen:
-
-- While he walks he is drawn at `SECOND_TRACK_Z`, on the far side of the coaches and the station (`moving_platforms.rs`). The coaches have closed sides. So he goes behind them for 5 s and comes out at the other end (90%).
-- He goes at the speed of the line, 420 px/s. It is a train's speed and not a walk (95%).
-- **Check first:** the row `robot_walk` is in the published `frontier_loco_tomas` sheet of the build that Jon plays. With no such row he would slide in one pose.
-
-**The change: jet shoes.** He flies over the train, in front of everybody.
-
-1. **Art,** `frontier_line_locomotives.py`, three rows: `jet_up` (10 frames, 60 ms: he bends his knees, plates open under his boots, two flames, he lifts), `jet_fly` (12, 50 ms, loop: he leans 25 degrees forward, one arm in front, his coat of plates shakes, steam from the chimney),
-   and `jet_land` (10, 60 ms: feet first, the flames blow dust, he drops the last 20 px and his knees take it). Flames and steam are the game's effects. In the art are only the plates.
-2. **The way.** `FormWalk` gets `over: Option<f32>`, how high he goes over his standing place. With it, the leg is an arch: up for the first 20%, level, down for the last 20%, smooth at both ends. Only the picture rises. The timetable, the path and `is_footing` do not change.
-   Use a height that clears the highest roof and a person who stands on it by 60 px. Riders on the roofs see him pass over their heads.
-3. **Order of drawing:** in front of the coaches, not `SECOND_TRACK_Z`.
-4. **The words.** `stands_up` in `rail_line.turning` gets the rows and the height after `robot_walk <points>`: `over 260 jet_up jet_fly jet_land`. A locomotive with no `over` walks as now.
-5. **Sound:** a whistle before he lifts, a roar while he flies, a thump and a hiss at the landing. He says one line now and then ("Mind your hats!", a placeholder).
-6. **The light and the smoke** go with him and light again when he is folded. See the note above on the smoke that stays behind.
-
-**The walk stays** for a place where he can be seen the whole way: an open yard, or a train with no coaches. There he goes in **front** of the train at a walk (about 160 px/s). A line whose stop is too short for that flies. `turning` picks: walk if `rest` allows it at that speed and the line says `on_foot`, else jets.
-
-The other two lines have an engine at each end, two people each, so nobody has to change ends. Leave them so.
-
-**Tests:** on a whole turn at both ends of the Siding line he is never behind a coach, he is at his place and folded 0.5 s before he leaves, and a rider on a roof is not touched. The picture is the same after a rewind.
-
-**Done when** a player on the platform sees him get up, fly over the coaches and fold at the other end, with no moment where he is hidden.
+The Siding engine went behind the coaches. `9f94abcb00` puts him in
+front and uses jet shoes to clear the roofs. The platform look gives
+the height and the poses. Keep the timetable and the path of the train.
+The engine cannot carry a rider during the change. See
+`the_siding_engine_clears_the_roofs_and_folds_before_both_departures`.
+Keep both engines on a line that has one at each end.
 
 ## Not in this plan
 

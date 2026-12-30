@@ -113,7 +113,8 @@ Test: her sheet has the five rows and a seat landmark in each. No joint moves mo
 ## Step 6. "I'm a robot" is the first answer
 
 Jon: "The first option for 'Are you a boy or girl' needs to be 'I'm a robot'." In `creator_intro__first_questions` (`intro.yarn`), move the row `-> I'm a robot.` with its commands and its answer over `-> Boy.`
-Tests that pick a row by its text do not change. One that presses Confirm on the first row now sets `scout_is_robot`.
+Do it together with [the bow tie question](bow-tie-and-dye-press.md#step-2-the-question), which is in the same node.
+Tests that pick a row by its text do not change. The order asserted in `answer_the_first_questions` does. One that presses Confirm on the first row now sets `scout_is_robot`.
 
 ## Order and traps
 

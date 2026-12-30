@@ -1,6 +1,9 @@
 # The salt mine trip: company that costs no time
 
-**Status:** The trip is in the game. The route and combat checks passed. Open, in this order: [the mine is the first dungeon](#open-the-mine-is-the-first-dungeon-jon-2026-12-29), [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29), [salt elementals](#open-salt-elementals-before-the-slug-jon-2026-12-29) [the slug calms down](#open-the-slug-calms-down-jon-2026-12-29) and [the slug's fight](#open-polish-the-slugs-fight-jon-2026-12-29).
+**Status, 2026-12-30.** The three rooms, key, gate, carrots, calm
+return and wage are in the game. Use the [dungeon receipts](#open-the-mine-is-the-first-dungeon-jon-2026-12-29)
+and the [handoff](../non-smash-handoff.md) for the remaining checks.
+The original single-room coordinates below are obsolete.
 See [character journeys](../../systems/character-journeys.md) for the current rules.
 
 Jon played the trip on 2026-12-28 and wants it polished, "because this is going to be like the basis for a lot of gameplay if we do this right".

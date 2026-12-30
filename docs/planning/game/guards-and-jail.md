@@ -1,10 +1,11 @@
 # Guards and jail
 
-**Status:** plan, 2026-12-29. Nothing is built.
-**Jon asked:** "We need a guard and jail system. 'Stop You Violated the law'." It is a joke and it is a real system.
-**Builds on:** [Property and witnesses](property-and-witnesses.md).
-**Method:** the code was read at `88361e34c0`, and the maps at pin `ae5bae408c`. Nothing was built or run. A percentage is
-the confidence in a statement that comes from reading. A number marked **tune** is a first value.
+**Status, 2026-12-30.** The Authority is in the game (`61b5b53540`).
+The guard addresses the body that caused the offence. The checks are in
+`the_authority_keeps_the_law`. See the [handoff](../non-smash-handoff.md)
+for the regional laws and open checks. The design below describes the
+original map and the intended behavior. For the current rooms, read
+`game/ambition_content/assets/data/npc_lives.ron`.
 
 ## The result in the game
 

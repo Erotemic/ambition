@@ -1,5 +1,7 @@
 # `docs/planning` — live planning control plane
 
+See the [December 30 non-Smash handoff](non-smash-handoff.md) for the last checks and open work.
+
 This directory contains current work and open proposals, not binding decisions or repository history. Git history is the
 archive. Before you treat a locally absent commit as lost evidence, read
 [repository history and reconstruction](repository-history.md).

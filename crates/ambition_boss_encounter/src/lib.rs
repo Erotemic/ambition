@@ -276,6 +276,8 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         app.add_systems(
             sim,
             crate::clusters::withdraw_contact_outside_the_fight
+                // Apply the phase default before a move can withdraw contact.
+                .before(ambition_extension_host::ExtensionSet::Phase(ambition_extension_sdk::phases::BOSS_CONDUCT))
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::AfterIntegrate)
                 .before(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::ContactDamage)
                 .in_set(boss_capability),

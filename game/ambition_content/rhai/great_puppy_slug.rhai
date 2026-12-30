@@ -45,7 +45,7 @@ fn declare() {
                 #{ tag: 11, name: "ticket", kind: "u32" },
                 #{ tag: 12, name: "sniff", kind: "f32" },
                 #{ tag: 13, name: "chew", kind: "f32" },
-                #{ tag: 14, name: "eating", kind: "bool" },
+                #{ tag: 14, name: "meal", kind: "i32" },
                 #{ tag: 15, name: "tired", kind: "i32" },
                 #{ tag: 16, name: "stun", kind: "f32" },
                 #{ tag: 17, name: "fallen", kind: "u32" },
@@ -202,13 +202,19 @@ fn feed(boss, x, feet, busy) {
                 continue;
             }
             let dx = piece.position[0] - x;
-            if piece.on_ground {
+            // Zero means no meal. Once the slug takes a carrot, a blow
+            // that lifts it off the floor must not restart the meal.
+            if slug.meal == n + 1 {
+                nearest = piece;
+                which = n;
+                distance = abs(dx);
+            } else if piece.on_ground && slug.meal == 0 {
                 if abs(dx) < distance {
                     nearest = piece;
                     distance = abs(dx);
                     which = n;
                 }
-            } else {
+            } else if !piece.on_ground {
                 falling = falling | bit;
                 let tip = piece.position[1] + piece.size[1] * 0.5;
                 if (slug.fallen & bit) == 0 && abs(dx - slug.side * global::HEAD) <= 42.0
@@ -223,7 +229,7 @@ fn feed(boss, x, feet, busy) {
     let pose = ();
     let speed = 0.0;
     if !boss.awake || boss.invulnerable || boss.between_phases {
-        slug.eating = false;
+        slug.meal = 0;
         slug.stun = 0.0;
     } else {
         if hit { slug.stun = max(slug.stun, 0.8); }
@@ -235,9 +241,9 @@ fn feed(boss, x, feet, busy) {
         if slug.stun > 0.0 {
             slug.stun = max(0.0, slug.stun - this.dt);
             pose = row("dazed", slug.stun, true);
-        } else if nearest != () && (slug.eating || !busy) {
-            if !slug.eating {
-                slug.eating = true;
+        } else if nearest != () && (slug.meal != 0 || !busy) {
+            if slug.meal == 0 {
+                slug.meal = which + 1;
                 slug.sniff = 0.4;
                 slug.chew = 0.0;
                 this.requests.push(sound("npc.dog.woof", boss.position));
@@ -246,8 +252,7 @@ fn feed(boss, x, feet, busy) {
             if slug.sniff > 0.0 {
                 pose = row("cry", 0.4 - slug.sniff, false);
                 slug.sniff = max(0.0, slug.sniff - this.dt);
-            } else if distance > global::HEAD + 10.0 {
-                slug.chew = 0.0;
+            } else if slug.chew == 0.0 && distance > global::HEAD + 10.0 {
                 speed = slug.side * 160.0;
                 slug.crawl_s += this.dt * 1.7;
                 pose = row("walk", slug.crawl_s, true);
@@ -265,13 +270,12 @@ fn feed(boss, x, feet, busy) {
                     slug.regrow[which] = 4.0;
                     take = boss.health - after;
                     if after == 0 { this.requests.push(sound("enemy.ai_slop.gurgle", boss.position)); }
-                    slug.eating = false;
+                    slug.meal = 0;
                 }
             }
-        } else { slug.eating = false; }
+        } else { slug.meal = 0; }
     }
     this.requests.push(request("boss_vitals", #{ floor: if take > 0 { after } else { floor }, take: take }));
-    this.requests.push(request("contact_threat", #{ withdrawn: pose != () || take > 0 }));
     this.state.self = slug;
     #{ pose: pose, speed: speed }
 }
@@ -338,6 +342,7 @@ fn perform() {
 
     let warning = beat.stage == "warning";
     let strike = beat.stage == "strike";
+    let crawling = false;
     let meal = ();
     slug.hurt_s = max(0.0, slug.hurt_s - this.dt);
     let hit = boss.struck_recently && !slug.struck;
@@ -468,7 +473,13 @@ fn perform() {
         if hit && slug.hurt_s <= 0.0 { slug.hurt_s = 0.6; }
         drawn = if slug.hurt_s > 0.32 { row("hurt", 0.6 - slug.hurt_s, false) }
                 else { row(if holds { "idle" } else { "walk" }, slug.crawl_s, true) };
+        crawling = !holds;
         vx = if holds { 0.0 } else { slug.side * pace };
+    }
+
+    // Only a crawl can bump a body. Each attack has its own strike box.
+    if !boss.driven {
+        this.requests.push(request("contact_threat", #{ withdrawn: !crawling }));
     }
 
     if drawn != () { this.requests.push(drawn); }

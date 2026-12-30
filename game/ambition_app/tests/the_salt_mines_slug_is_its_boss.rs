@@ -8,6 +8,7 @@
 use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, BossEncounterPhase};
 use ambition_platformer2d::characters::actor::BodyHealth;
+use ambition_platformer2d::combat::actor_tuning::ContactThreatWithdrawn;
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::sprite_sheet::character::PinnedRow;
 
@@ -23,19 +24,21 @@ struct Seen {
     x: f32,
     feet: f32,
     alive: bool,
+    harmless_touch: bool,
     row: Option<String>,
 }
 
 fn the_slug(sim: &mut Platformer2dSimHarness) -> Seen {
     let world = sim.world_mut();
-    let mut q = world.query::<(&BossConfig, &BossEncounter, &BodyKinematics, &BodyHealth, Option<&PinnedRow>)>();
+    let mut q = world.query::<(&BossConfig, &BossEncounter, &BodyKinematics, &BodyHealth, &ContactThreatWithdrawn, Option<&PinnedRow>)>();
     q.iter(world)
         .find(|(config, ..)| config.id == SLUG)
-        .map(|(_, boss, kin, health, row)| Seen {
+        .map(|(_, boss, kin, health, contact, row)| Seen {
             phase: boss.encounter.as_ref().map_or(BossEncounterPhase::Dormant, |state| state.phase),
             x: kin.pos.x,
             feet: kin.aabb().max.y,
             alive: health.alive(),
+            harmless_touch: contact.0,
             row: row.and_then(|row| row.rows.first().cloned()),
         })
         .expect("the cavern holds its boss")
@@ -73,6 +76,7 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
     sim.step_n(base(), 30);
     assert!((the_slug(&mut sim).feet - asleep.feet).abs() <= 2.0);
     assert_eq!(the_slug(&mut sim).row.as_deref(), Some("cry"), "it howls in its intro");
+    assert!(the_slug(&mut sim).harmless_touch);
     until_phase(&mut sim, BossEncounterPhase::Phase1, 240);
 
     // Out of its reach, and near enough to be its target.
@@ -84,6 +88,11 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
         let now = the_slug(&mut sim);
         west = west.min(now.x);
         east = east.max(now.x);
+        match now.row.as_deref() {
+            Some("walk") => assert!(!now.harmless_touch),
+            Some("dazed" | "rush_tell" | "rush") => assert!(now.harmless_touch),
+            _ => {}
+        }
         rows.extend(now.row);
         assert!((now.feet - 528.0).abs() <= 2.0, "it stays on the floor: {}", now.feet);
         assert!(now.x > 176.0 && now.x < 944.0, "it stays in its cavern: {}", now.x);

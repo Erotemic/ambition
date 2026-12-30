@@ -4,6 +4,9 @@ Use [the web build recipe](../../recipes/web-build.md#small-ambition-demos)
 to build, serve or inspect a selection. The two demos use the Ambition host.
 They have separate output directories. Neither demo is advertised or deployed.
 
+See [web demo readiness](web-demo-readiness.md) for the reported Hotel
+problems, proposed fixes and checks for both demos.
+
 ## What each demo contains
 
 - [Hylbert's Hotel](../../../game/ambition_content/slices/hylberts_hotel.ron)

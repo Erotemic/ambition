@@ -82,7 +82,7 @@ OPTIONS:
                         TICK on, as a blow that lands lights it
     --card-view         draw the orthographic 3D card view (RV2) beside the
                         2D view, in the lower right of the same window
-    --renderer KIND     plane (default), orthographic, perspective, oblique, or inset
+    --renderer KIND     perspective (default), orthographic, plane, oblique, or inset
     --renderer-at KIND@TICK
                         change the gameplay renderer at a sim tick. Repeat for more.
     --quality-at PROFILE@TICK

@@ -29,7 +29,7 @@ def arguments(parser: argparse.ArgumentParser, *, name: str, cases: Sequence, ti
     parser.add_argument("--out", default=str(REPO / "target" / name))
     parser.add_argument("--jobs", type=int, default=jobs, help="cases run at once; each runs two renders or more")
     parser.add_argument("--build", action="store_true", help="build capture_scene first")
-    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
+    parser.add_argument("--renderer", default="perspective", choices=("perspective", "orthographic", "side-on", "plane"),
                         help="the gameplay view the films are drawn in")
 
 

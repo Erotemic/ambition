@@ -126,6 +126,12 @@ pub fn compose_ambition_visible_game(
     // plugin builds, which is the deadline every composition input has.
     compose_inputs(app);
 
+    // The window, browser and capture tool use the same gameplay renderer.
+    #[cfg(feature = "card_view")]
+    if app.get_sub_app(bevy::render::RenderApp).is_some() {
+        app.add_plugins(ambition_platformer2d::render::rendering::card_view::CardViewPlugin);
+    }
+
     // The LDtk runtime that paints Ambition's world is Ambition's provider's
     // to install, where the host has a render app to paint into.
     app.add_plugins((AmbitionGameSimulationPlugin, AmbitionGamePresentationPlugin));

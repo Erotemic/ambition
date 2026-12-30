@@ -19,7 +19,7 @@ use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityPr
 use ambition_platformer2d::platformer::camera_layers::{FrontHudCamera, MainCamera};
 use ambition_platformer2d::platformer::schedule::SimScheduleExt;
 use ambition_platformer2d::render::rendering::card_view::{
-    CardViewCamera, CardViewMode, CardViewPlugin, CardViewSettings,
+    CardViewCamera, CardViewMode, CardViewSettings,
 };
 use ambition_platformer2d::render::rendering::{
     apply_view_frames_to_2d_cameras, present_view_frames, sync_parallax_layers,
@@ -541,30 +541,26 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         app.add_systems(Last, pace_the_clock_by_the_shots);
     }
     eprintln!("capture_scene: gameplay renderer {:?}", config.renderer);
-    if config.renderer.mode != CardViewMode::Plane || config.measure_from.is_some() || !config.renderer_at.is_empty() {
-        app.insert_resource(config.renderer);
-        app.add_plugins(CardViewPlugin);
-        if let Some(degrees) = config.card_orbit {
-            // As a middle drag would leave every view: through the same
-            // admission, so the film shows what a player can reach.
-            // Every camera a middle drag can orbit (the game's views, a
-            // minigame's table), from its own base.
-            let orbit_every_view = move |mut commands: Commands,
-                cameras: Query<&ambition_platformer2d::render::rendering::card_view::orbit::CardOrbitCamera>,
-                orbits: Query<(), With<ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit>>| {
-                use ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit;
-                for aim in &cameras {
-                    if orbits.contains(aim.holder) {
-                        continue;
-                    }
-                    let orbit = CardViewOrbit::default().dragged(
-                        Vec2::new(degrees.x.to_radians(), degrees.y.to_radians()), aim.base, aim.roll);
-                    eprintln!("capture_scene: card orbit {orbit:?}");
-                    commands.entity(aim.holder).try_insert(orbit);
+    if let Some(degrees) = config.card_orbit {
+        // As a middle drag would leave every view: through the same
+        // admission, so the film shows what a player can reach.
+        // Every camera a middle drag can orbit (the game's views, a
+        // minigame's table), from its own base.
+        let orbit_every_view = move |mut commands: Commands,
+            cameras: Query<&ambition_platformer2d::render::rendering::card_view::orbit::CardOrbitCamera>,
+            orbits: Query<(), With<ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit>>| {
+            use ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit;
+            for aim in &cameras {
+                if orbits.contains(aim.holder) {
+                    continue;
                 }
-            };
-            app.add_systems(Update, orbit_every_view);
-        }
+                let orbit = CardViewOrbit::default().dragged(
+                    Vec2::new(degrees.x.to_radians(), degrees.y.to_radians()), aim.base, aim.roll);
+                eprintln!("capture_scene: card orbit {orbit:?}");
+                commands.entity(aim.holder).try_insert(orbit);
+            }
+        };
+        app.add_systems(Update, orbit_every_view);
     }
     if !config.renderer_at.is_empty() || !config.quality_at.is_empty() {
         app.add_systems(
@@ -658,6 +654,7 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
         // what `--direct` and every `--start-room` alias mean).
         config.route.is_some(),
         |app| {
+            app.insert_resource(config.renderer);
             if std::env::var("AMBITION_CAPTURE_AUDIO_DEVICE").as_deref() == Ok("1") {
                 app.insert_resource(ambition_platformer2d::audio::AudioOutputMode::Device);
             }
@@ -2111,7 +2108,7 @@ impl SceneCaptureConfig {
         let mut boss_hp: Option<f32> = None;
         let mut boss_blows: Vec<(u64, i32)> = Vec::new();
         let mut player_flash_from: Option<u64> = None;
-        let mut renderer = CardViewSettings::for_game(CardViewMode::Plane);
+        let mut renderer = CardViewSettings::default();
         let mut card_orbit = None;
         let mut look_depth: Option<[f32; 2]> = None;
         let mut camera_zoom = None;
@@ -2496,7 +2493,7 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--card-view" => {
-                    renderer.mode = CardViewMode::Inset;
+                    renderer = CardViewSettings::for_game(CardViewMode::Inset);
                     1
                 }
                 "--card-orbit" => {

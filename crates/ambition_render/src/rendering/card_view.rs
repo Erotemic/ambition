@@ -187,8 +187,8 @@ const PLATFORM_PART_DEPTH: f32 = 0.05;
 const CAMERA_DISTANCE: f32 = 2000.0;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CardProjection {
-    #[default]
     Orthographic,
+    #[default]
     Perspective,
 }
 
@@ -214,9 +214,9 @@ pub struct CardViewSettings {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CardViewMode {
-    #[default]
     Inset,
     Plane,
+    #[default]
     SideOn,
     Gameplay,
 }
@@ -308,14 +308,7 @@ impl CardViewSettings {
 
 impl Default for CardViewSettings {
     fn default() -> Self {
-        Self {
-            mode: CardViewMode::Inset,
-            yaw_radians: 35f32.to_radians(),
-            pitch_radians: 12f32.to_radians(),
-            viewport_fraction: 0.42,
-            zoom: 2.5,
-            ..Self::gameplay()
-        }
+        Self { projection: CardProjection::Perspective, ..Self::for_game(CardViewMode::SideOn) }
     }
 }
 
@@ -541,7 +534,7 @@ fn cluster_lights_on_the_cpu(settings: Option<ResMut<bevy::light::cluster::Globa
 
 /// What makes and keeps the cards. One condition stands before all of it.
 #[derive(SystemSet, Debug, Clone, Eq, PartialEq, Hash)]
-struct CardOutputs;
+pub struct CardOutputs;
 
 impl Plugin for CardViewPlugin {
     fn build(&self, app: &mut App) {

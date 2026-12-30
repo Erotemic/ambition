@@ -16,7 +16,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_render::rendering::control_legend::ControlLegend;
-use ambition_render::rendering::{PreparedSpriteFrame, RoomVisual, ViewCameraSet, WorldSpriteRaster};
+use ambition_render::rendering::{PreparedSpriteFrame, RoomVisual, ViewCameraSet, WorldSprite, WorldSpriteRaster, WorldText};
 use ambition_sim_view::camera_snapshot::{ResolvedCameraFrame, ResolvedCameraSnapshot};
 use ambition_sim_view::ResolvedViewSubject;
 
@@ -91,6 +91,7 @@ fn hang_the_signs(
         let has = |wanted: Sign| hung.iter().any(|(stamp, sign)| stamp.0 == room && *sign == wanted);
         let text = |words: String, size: f32| {
             (
+                WorldText,
                 Text2d::new(words),
                 TextFont { font_size: bevy::text::FontSize::Px(size), ..default() },
                 TextColor(Color::NONE),
@@ -126,6 +127,7 @@ fn hang_the_signs(
             commands.spawn_session_scoped(
                 scope,
                 (
+                    WorldSprite,
                     PreparedSpriteFrame::centered(Sprite::from_color(Color::NONE, Vec2::ONE)).with_plane(),
                     Transform::from_xyz(0.0, 0.0, STREAK_Z),
                     RoomVisual,
@@ -242,7 +244,10 @@ fn pose_the_signs(
                     let away = (world_to_bevy(world, planet.at(), SIGN_Z) - middle).truncate();
                     let way = away.normalize_or(Vec2::Y).extend(0.0);
                     let shown = smoothstep([0.0, view.y * 0.15], away.length() - planet.radius() - view.y * super::sky::MARK_ARROW);
-                    ((turn.inverse() * way).truncate() * TEXT_VIEW * (super::sky::MARK_ARROW - 0.045), shown)
+                    // Leave space for the full label when the arrow points sideways.
+                    let direction = (turn.inverse() * way).truncate();
+                    let gap = direction.abs().dot(NAME_ROOM * 0.5) + 20.0;
+                    (direction * (TEXT_VIEW * super::sky::MARK_ARROW - gap), shown)
                 };
                 let others = planets_in(PLANETS[*index].space).map(Planet::index).filter(|other| other < index).map(name).filter(|(_, shown)| *shown > 0.0).map(|(at, _)| at);
                 let (at, shown) = name(*index);

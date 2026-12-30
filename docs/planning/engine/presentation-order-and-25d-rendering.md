@@ -12,7 +12,7 @@ states how the renderers work now.
 ## Perspective-first rollout (selected 2026-12-11)
 
 The maintainer selected side-on perspective as the artistic target and the
-desktop default.
+default for games and captures. Select plane explicitly for 2D.
 
 - Plane and orthographic stay supported, and stay near the head-on perspective
   composition where that is practical. Do not limit the perspective picture to
@@ -44,8 +44,8 @@ On a physical desktop GPU, a Steam Deck and an Android device, compare plane,
 orthographic and perspective. Use matched rooms with the same framing, quality
 and pose. Include an active portal and a split view. Record CPU and GPU time,
 frame pacing, draws, passes, image bytes, sample reuse, and what a mode change
-releases. Then decide the default of each device. Android, iOS and Steam Deck
-use plane until then. One APK with `card_view` can select all three modes.
+releases. Use 2.5D perspective by default on all devices. Retain the
+plane and orthographic options for explicit selection.
 
 - The [Android baseline](../../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
   has one run for each room and mode, and no GPU attribution. Side-on drew fewer

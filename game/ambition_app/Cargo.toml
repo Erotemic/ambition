@@ -115,6 +115,7 @@ web_platform = [
 ]
 
 visible_web_base = [
+    "card_view",
     "ambition_platformer2d/visible_web_base",
     "render",
     "ambition_content/portal",
@@ -180,6 +181,7 @@ static_content = [
 ]
 android = [
     "visible",
+    "card_view",
     "android_platform",
     "mobile_touch",
     "rl_sim",

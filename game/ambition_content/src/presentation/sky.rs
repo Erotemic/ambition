@@ -19,9 +19,10 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_render::rendering::spatial_scenery::{SceneryPlanePiece, SpatialSceneryCard};
+use ambition_render::rendering::spatial_scenery::{SpatialSceneryCard, plane_z};
+use ambition_render::rendering::planar_mesh::PreparedPlanarMesh;
 use ambition_render::rendering::{
-    ParallaxPresentationSet, PreparedSpriteFrame, PropVisual, RoomVisual, ViewCameraSet, WorldSpriteRaster,
+    ParallaxPresentationSet, PreparedSpriteFrame, PropVisual, RoomVisual, ViewCameraSet, WorldSprite, WorldSpriteRaster,
 };
 use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
 
@@ -307,8 +308,7 @@ fn hang_the_sky(
                 scope,
                 (
                     Name::new("Sky: ground"),
-                    Mesh2d(meshes.add(banded(&ground))),
-                    MeshMaterial2d(materials.add(ColorMaterial::default())),
+                    PreparedPlanarMesh { mesh: meshes.add(banded(&ground)), material: materials.add(ColorMaterial::default()) },
                     Transform::from_xyz(0.0, 0.0, GROUND_Z),
                     NoFrustumCulling,
                     RoomVisual,
@@ -319,8 +319,7 @@ fn hang_the_sky(
                 scope,
                 (
                     Name::new("Sky: air"),
-                    Mesh2d(meshes.add(banded(&look.air))),
-                    MeshMaterial2d(materials.add(clear_material())),
+                    PreparedPlanarMesh { mesh: meshes.add(banded(&look.air)), material: materials.add(clear_material()) },
                     Transform::from_xyz(0.0, 0.0, AIR_Z),
                     NoFrustumCulling,
                     RoomVisual,
@@ -336,8 +335,7 @@ fn hang_the_sky(
                     scope,
                     (
                         Name::new("Sky: the comet's tail"),
-                        Mesh2d(meshes.add(tail(comet.radius() * 0.9, long, far))),
-                        MeshMaterial2d(materials.add(ColorMaterial { color: Color::WHITE, ..clear_material() })),
+                        PreparedPlanarMesh { mesh: meshes.add(tail(comet.radius() * 0.9, long, far)), material: materials.add(ColorMaterial { color: Color::WHITE, ..clear_material() }) },
                         Transform::from_translation(world_to_bevy(
                             &rooms.rooms().spec(definition).world,
                             comet.at(),
@@ -360,6 +358,7 @@ fn hang_the_sky(
                     scope,
                     (
                         Name::new("Sky: the gas giant"),
+                        WorldSprite,
                         PreparedSpriteFrame::centered(picture).with_plane(),
                         Transform::from_translation(world_to_bevy(
                             &rooms.rooms().spec(definition).world,
@@ -382,8 +381,7 @@ fn hang_the_sky(
                 scope,
                 (
                     Name::new(format!("Sky: mark {part:?}")),
-                    Mesh2d(meshes.add(mesh)),
-                    MeshMaterial2d(materials.add(clear_material())),
+                    PreparedPlanarMesh { mesh: meshes.add(mesh), material: materials.add(clear_material()) },
                     Transform::from_xyz(0.0, 0.0, MARK_Z),
                     NoFrustumCulling,
                     RoomVisual,
@@ -401,6 +399,7 @@ fn hang_the_sky(
                 scope,
                 (
                     Name::new(format!("Sky: {part:?}")),
+                    WorldSprite,
                     PreparedSpriteFrame::centered(sprite).with_plane(),
                     Transform::default(),
                     RoomVisual,
@@ -445,11 +444,14 @@ fn take_the_things(
     mut commands: Commands,
     rooms: LiveRoomSpecs,
     mut things: Query<
-        (Entity, &Sprite, Option<&Anchor>, &Transform, &mut Visibility, Has<DrawnBent>, Option<&ChildOf>),
-        Or<(With<PropVisual>, With<SceneryPlanePiece>)>,
+        (
+            Entity, &InRoomInstance, &Transform, &mut Visibility, Has<DrawnBent>,
+            Option<&SpatialSceneryCard>, Option<&PreparedSpriteFrame>, Option<&Sprite>, Option<&Anchor>,
+        ),
+        Or<(With<PropVisual>, With<SpatialSceneryCard>)>,
     >,
-    cards: Query<&SpatialSceneryCard>,
-    stamps: Query<&InRoomInstance>,
+    assets: Res<ambition_sprite_sheet::game_assets::GameAssets>,
+    layouts: Res<Assets<TextureAtlasLayout>>,
     images: Res<Assets<Image>>,
     session: Option<Res<ActiveSessionScope>>,
 ) {
@@ -459,53 +461,54 @@ fn take_the_things(
     for (room, definition) in rooms.live_rooms() {
         let spec = rooms.rooms().spec(definition);
         let Some((planets, in_space)) = drawn_in(&spec.id) else { continue };
-        for (entity, sprite, anchor, transform, mut visibility, taken, parent) in &mut things {
-            let card = parent.map(ChildOf::parent).filter(|parent| cards.contains(*parent));
-            if stamps.get(card.unwrap_or(entity)).ok().is_none_or(|stamp| stamp.0 != room) {
+        for (entity, stamp, transform, mut visibility, taken, card, frame, sprite, anchor) in &mut things {
+            if stamp.0 != room {
                 continue;
             }
-            // A thing with no art of its own is a flat box: not seen from here.
-            if taken || sprite.image == Handle::default() {
+            if taken {
                 visibility.set_if_neq(Visibility::Hidden);
                 continue;
             }
-            if !images.contains(&sprite.image) {
-                continue;
-            }
-            // A piece of a card is placed in the card's own units.
-            let (at, z) = match card.and_then(|card| cards.get(card).ok()) {
-                Some(card) => {
-                    let centre = card.render_point(0.5, 0.5);
-                    let z = ambition_render::rendering::spatial_scenery::plane_z(centre.z);
-                    (centre.truncate() + transform.translation.truncate(), z)
-                }
-                None => (transform.translation.truncate(), transform.translation.z),
-            };
-            // From the plane back to the room: x right, height above the ground.
-            // In space each planet's things are on its own chart.
+            // Each planet has its own chart. Space objects stay on chart zero.
+            let at = card.map_or(transform.translation, |card| card.render_point(0.5, 0.5));
             let x = at.x + spec.world.size.x * 0.5;
             let chart = if in_space { (x / CHART_WIDTH).floor().max(0.0) } else { 0.0 };
             let planet = if in_space { (chart as usize).checked_sub(1) } else { planets.first().copied() };
             // A thing of space itself is drawn where it is.
             let Some(planet) = planet.filter(|planet| planets.contains(planet)) else { continue };
-            let stands = Standing {
-                planet,
-                x: x - chart * CHART_WIDTH,
-                up: at.y - (spec.world.size.y * 0.5 - GROUND_Y),
-                turned: transform.rotation,
-            };
-            commands.spawn_session_scoped(
-                scope.in_room(Some(room)),
-                (
-                    Name::new("Sky: a thing of the country"),
-                    sprite.clone(),
-                    anchor.copied().unwrap_or_default(),
-                    Transform::from_translation(at.extend(z)).with_scale(transform.scale),
-                    RoomVisual,
-                    stands,
-                ),
-            );
             visibility.set_if_neq(Visibility::Hidden);
+            let mut stand = |at: Vec3, frame: PreparedSpriteFrame| {
+                let stands = Standing {
+                    planet,
+                    x: at.x + spec.world.size.x * 0.5 - chart * CHART_WIDTH,
+                    up: at.y - (spec.world.size.y * 0.5 - GROUND_Y),
+                    turned: transform.rotation,
+                };
+                commands.spawn_session_scoped(
+                    scope.in_room(Some(room)),
+                    (
+                        Name::new("Sky: a thing of the country"),
+                        WorldSprite,
+                        frame.with_plane(),
+                        Transform::from_translation(at).with_scale(transform.scale),
+                        RoomVisual,
+                        stands,
+                    ),
+                );
+            };
+            if let Some(card) = card {
+                let Some(pieces) = card.snapshot(&assets, &layouts, &images) else { continue };
+                for (mut center, sprite) in pieces {
+                    center.z = plane_z(center.z);
+                    stand(center, PreparedSpriteFrame::centered(sprite));
+                }
+            } else {
+                let Some((sprite, anchor)) = PreparedSpriteFrame::select(frame, sprite, anchor, false) else { continue };
+                if sprite.image == Handle::default() || !images.contains(&sprite.image) {
+                    continue;
+                }
+                stand(at, PreparedSpriteFrame { raster: sprite.clone(), anchor: anchor.copied().unwrap_or_default() });
+            }
             commands.entity(entity).insert(DrawnBent);
         }
     }
@@ -522,7 +525,7 @@ fn followed<'a>(
 fn bend_the_ground(
     rooms: LiveRoomSpecs,
     views: Query<&ResolvedCameraSnapshot>,
-    mut parts: Query<(&InRoomInstance, &Mesh2d, &mut Bent)>,
+    mut parts: Query<(&InRoomInstance, &PreparedPlanarMesh<ColorMaterial>, &mut Bent)>,
     mut things: Query<(&InRoomInstance, &Standing, &mut Transform)>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
@@ -545,7 +548,7 @@ fn bend_the_ground(
         if part.drawn == Some(bend) {
             continue;
         }
-        let Some(mut mesh) = meshes.get_mut(&mesh.0) else { continue };
+        let Some(mut mesh) = meshes.get_mut(&mesh.mesh) else { continue };
         let columns = even(-planet.ring * 0.5, planet.ring * 0.5, RING_PIECES);
         let places: Vec<[f32; 3]> = part
             .rows
@@ -574,9 +577,9 @@ fn pose_the_sky(
     views: Query<&ResolvedCameraSnapshot>,
     mut fields: Query<
         (&SkyPart, &InRoomInstance, &mut Transform, WorldSpriteRaster),
-        Without<MeshMaterial2d<ColorMaterial>>,
+        Without<PreparedPlanarMesh<ColorMaterial>>,
     >,
-    mut meshes: Query<(&SkyPart, &InRoomInstance, &mut Transform, &MeshMaterial2d<ColorMaterial>)>,
+    mut meshes: Query<(&SkyPart, &InRoomInstance, &mut Transform, &PreparedPlanarMesh<ColorMaterial>)>,
     mut materials: ResMut<Assets<ColorMaterial>>,
 ) {
     // How high the body is, all the way up in space, and how far the stars
@@ -658,8 +661,8 @@ fn pose_the_sky(
             }
             _ => continue,
         };
-        if materials.get(&material.0).is_some_and(|material| material.color != color) {
-            if let Some(mut material) = materials.get_mut(&material.0) {
+        if materials.get(&material.material).is_some_and(|material| material.color != color) {
+            if let Some(mut material) = materials.get_mut(&material.material) {
                 material.color = color;
             }
         }

@@ -7,8 +7,12 @@ and never writes them, so the choice cannot change combat, collision, control,
 portals or rollback. Headless hosts install neither.
 
 Select a renderer with `--renderer plane`, `orthographic` or `perspective`, or
-in the Renderer panel of F3. The desktop game starts in perspective. Hosts
-without card views use the plane renderer.
+in the Renderer panel of F3. The game, `capture_scene` and film checks start in
+side-on 2.5D perspective. Select `--renderer plane` for 2D. Check the
+renderer in the log when you compare pictures. A build without the
+`card_view` feature can only draw the plane. The plane can omit effects
+that need 3D geometry or depth. Keep controls and navigation usable in
+both views.
 
 ## Four facts that are not the same
 

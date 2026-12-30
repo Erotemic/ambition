@@ -315,7 +315,7 @@ pub use primitives::{
     PlayerVisual, PortalSprite, PropClip, PropTint, PropVisual, QuestPanelText, RoomScopedEntity, RoomVisual,
     SpatialSceneryDepth, WorldSprite,
 };
-pub(crate) use primitives::WorldText;
+pub use primitives::WorldText;
 // Game-supplied art map for walk-into world items: the renderer owns the
 // seam, and each game fills it with its own pickup images.
 pub use item_visuals::{sync_ground_item_visuals, GroundItemVisual, HeldItemAppearance, WorldItemArt};

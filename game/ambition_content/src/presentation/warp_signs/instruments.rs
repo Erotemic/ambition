@@ -8,14 +8,14 @@ use ambition_render::rendering::{
 use ambition_sprite_sheet::character::CharacterAnimator;
 
 pub(super) fn install(app: &mut App) {
-    app.add_systems(
-        Update,
-        point_ship
-            .after(BodySpritesPlaced)
-            .after(CharacterAnimation)
-            .in_set(SpriteVisualSync)
-            .run_if(bevy_system_sleep::any::<With<EnclosesRider>>()),
-    );
+    let point = point_ship
+        .after(BodySpritesPlaced)
+        .after(CharacterAnimation)
+        .in_set(SpriteVisualSync)
+        .run_if(bevy_system_sleep::any::<With<EnclosesRider>>());
+    #[cfg(feature = "card_view")]
+    let point = point.before(ambition_render::rendering::card_view::CardOutputs);
+    app.add_systems(Update, point);
 }
 
 /// The nose follows travel. A turn changes only the picture of the ship.
@@ -36,7 +36,8 @@ fn point_ship(
         &InRoomInstance,
         &CharacterAnimator,
         &mut Transform,
-        WorldSpriteRaster,
+        Option<&PreparedSpriteFrame>,
+        Option<&Sprite>,
     )>,
 ) {
     for (id, stamp, body, slot) in &ships {
@@ -58,7 +59,7 @@ fn point_ship(
             .map_or(1.0, |frame| {
                 (frame.snapshot.visible_view.y / 2600.0).max(1.0)
             });
-        for (visual, room, anim, mut transform, mut raster) in &mut visuals {
+        for (visual, room, anim, mut transform, prepared, plane) in &mut visuals {
             if visual.id != id.0
                 || room.0 != stamp.0
                 || anim.spec.target() != crate::imagination_ship::SHIP
@@ -69,10 +70,10 @@ fn point_ship(
             if vel.length() < 45.0 {
                 continue;
             }
-            raster.edit(|sprite| {
+            if let Some((sprite, _)) = PreparedSpriteFrame::select(prepared, plane, None, false) {
                 let nose = if sprite.flip_x { Vec2::NEG_X } else { Vec2::X };
                 transform.rotation = Quat::from_rotation_z(nose.angle_to(vel));
-            });
+            }
         }
     }
 }
@@ -142,6 +143,7 @@ pub(super) fn hang(commands: &mut Commands, scope: SessionSpawnScope, space: &st
         commands.spawn_session_scoped(
             scope,
             (
+                WorldSprite,
                 PreparedSpriteFrame::centered(Sprite::from_color(Color::NONE, Vec2::ONE))
                     .with_plane(),
                 Transform::default(),

@@ -231,7 +231,7 @@ pub fn run_visible() {
     let shell_hosted = !cli_direct_entry();
     let mut app = build_visible_app_with(VisibleRenderMode::Windowed, shell_hosted, |_app| {
         #[cfg(feature = "card_view")]
-        install_card_view(_app, renderer.as_deref());
+        configure_card_view(_app, renderer.as_deref());
     });
     // The production windowed host opens on the "Powered by Ambition" card, then
     // hands off to the launcher. Direct entry and the headless ownership tests
@@ -244,23 +244,17 @@ pub fn run_visible() {
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "card_view"))]
-fn install_card_view(app: &mut App, renderer: Option<&str>) {
-    use ambition_platformer2d::render::rendering::card_view::{CardViewPlugin, CardViewSettings};
-    let default = if cfg!(any(target_os = "android", target_os = "ios"))
-        || std::env::var("SteamDeck").as_deref() == Ok("1")
-    {
-        "plane"
-    } else {
-        "perspective"
+fn configure_card_view(app: &mut App, renderer: Option<&str>) {
+    use ambition_platformer2d::render::rendering::card_view::CardViewSettings;
+    let settings = match renderer {
+        None => CardViewSettings::default(),
+        Some(name) => CardViewSettings::renderer(name).unwrap_or_else(|| {
+            eprintln!("ambition_app: unknown renderer '{name}'. Use plane, orthographic, or perspective.");
+            std::process::exit(2);
+        }),
     };
-    let renderer = renderer.unwrap_or(default);
-    let Some(settings) = CardViewSettings::renderer(renderer) else {
-        eprintln!("ambition_app: unknown renderer '{renderer}'. Use plane, orthographic, or perspective.");
-        std::process::exit(2);
-    };
-    eprintln!("[renderer] gameplay={renderer}");
+    eprintln!("[renderer] gameplay={}", renderer.unwrap_or("perspective"));
     app.insert_resource(settings);
-    app.add_plugins(CardViewPlugin);
     app.add_systems(PreUpdate, card_view_shortcuts.after(bevy::input::InputSystems));
 }
 

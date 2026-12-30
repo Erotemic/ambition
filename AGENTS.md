@@ -248,6 +248,12 @@ Use the narrowest command that actually covers the change. Full matrix:
 
 ### Visual diagnostics
 
+Use 2.5D perspective for gameplay and visual checks by default. Keep plane
+(2D) available by explicit selection. Check the renderer in the log. Give
+the renderer and quality profile with each capture. A plane capture cannot
+verify the default picture. Check a change to a visible feature in the
+default renderer before handoff.
+
 Use `AMBITION_QUALITY_PROFILE=medium` for visual diagnostics unless the
 maintainer requests a different preset. Check the active preset in the log
 and name it with the images. Use the same preset for each image in a

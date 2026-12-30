@@ -33,6 +33,25 @@ pub struct SpatialSceneryCard {
 }
 
 impl SpatialSceneryCard {
+    /// Get the visible parts of the first frame for a static copy of the card.
+    /// Each position is the centre of the trimmed part in render space.
+    pub fn snapshot(
+        &self,
+        assets: &ambition_sprite_sheet::game_assets::GameAssets,
+        layouts: &Assets<TextureAtlasLayout>,
+        images: &Assets<Image>,
+    ) -> Option<Vec<(Vec3, Sprite)>> {
+        let asset = assets.characters.prop_asset_for_kind(&self.spec.kind)?;
+        let pieces = drawn_pieces(&self.spec, asset, layouts, images, 0.0, &WHOLE_FRAME)?;
+        let size = Vec2::new(self.spec.size.x, self.spec.size.y);
+        let color = card_color(&self.spec);
+        Some(pieces.iter().map(|piece| {
+            let center = piece.on_card.center();
+            let at = self.render_point(center.x, center.y);
+            (at, piece.sprite(piece.on_card.size() * size, color))
+        }).collect())
+    }
+
     /// A point of the card in render space (y up, z toward the camera) at
     /// normalized card point `(u, v)`, v down.
     pub fn render_point(&self, u: f32, v: f32) -> Vec3 {
@@ -272,6 +291,19 @@ pub(super) struct DrawnPiece {
     pub page_size: Vec2,
 }
 
+impl DrawnPiece {
+    fn sprite(&self, extent: Vec2, color: Color) -> Sprite {
+        Sprite {
+            image: self.image.clone(),
+            rect: Some(self.texels),
+            custom_size: Some(extent),
+            flip_x: self.flip_x,
+            color,
+            ..default()
+        }
+    }
+}
+
 /// The frame of the idle row a card shows at presentation time `elapsed`.
 fn shown_frame(card: &SceneryCardSpec, spec: &ambition_sprite_sheet::character::CharacterSheetSpec, slot: usize, elapsed: f32) -> usize {
     let count = spec.frame_count_at(slot).max(1);
@@ -454,14 +486,7 @@ pub(super) fn realize_plane_scenery(
             if look.is_some() {
                 local.scale = extent.extend(1.0);
             }
-            let sprite = Sprite {
-                image: piece.image.clone(),
-                rect: Some(piece.texels),
-                custom_size: Some(extent),
-                flip_x: piece.flip_x,
-                color,
-                ..default()
-            };
+            let sprite = piece.sprite(extent, color);
             if let Some(child) = pieces.get(index).copied() {
                 if let Ok((old, hazed, mut transform, mut shown)) = drawn_now.get_mut(child) {
                     let same_kind = match (&look, old, hazed) {

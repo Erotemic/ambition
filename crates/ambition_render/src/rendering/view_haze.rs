@@ -180,6 +180,7 @@ pub fn hang_the_haze(
             };
             commands.spawn((
                 HazeSheet(nth),
+                super::WorldSprite,
                 PresentedForView(view),
                 lighting_layers(),
                 PreparedSpriteFrame::centered(sprite).with_plane(),

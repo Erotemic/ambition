@@ -106,8 +106,13 @@ fn facing_windows_have_distinct_child_images_and_draw_from_the_leaf_up() {
         2
     );
 
+    // The card view uses its own camera for the rest of the frame.
+    for (entity, ..) in &children {
+        app.world_mut().get_mut::<Camera>(*entity).unwrap().is_active = false;
+    }
     app.update();
     for (entity, expected, _) in &children {
+        assert!(app.world().get::<Camera>(*entity).unwrap().is_active);
         let RenderTarget::Image(target) = app.world().get::<RenderTarget>(*entity).unwrap() else {
             panic!("retained image")
         };

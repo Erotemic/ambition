@@ -351,6 +351,10 @@ pub(crate) fn sync(
                 let layer = PrivateCameraLayer::PortalBackdrop.at(slot);
                 let (mesh, material, window, camera) = match held {
                     Some((camera, rig, _)) => {
+                        // The card view disables the source camera for one frame.
+                        commands.entity(camera).entry::<Camera>().and_modify(|mut source| {
+                            source.is_active = true;
+                        });
                         if let Some(mut mesh) = assets.meshes.get_mut(&rig.mesh) {
                             apply_mesh(&mut mesh, &render);
                         }

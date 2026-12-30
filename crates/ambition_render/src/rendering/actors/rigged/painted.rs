@@ -101,7 +101,7 @@ pub fn draw_painted_slots(
     meshes: Option<ResMut<Assets<Mesh>>>,
     materials: Option<ResMut<Assets<PaintedPartMaterial>>>,
     mut quads: Local<HashMap<MeshKey, (Handle<Mesh>, Aabb)>>,
-    mut painted: Local<HashMap<MaterialKey, Handle<PaintedPartMaterial>>>,
+    mut painted: Local<HashMap<MaterialKey, AssetId<PaintedPartMaterial>>>,
     slots: Query<(Entity, &PaintedSlot, Has<MeshMaterial2d<PaintedPartMaterial>>), Changed<PaintedSlot>>,
 ) {
     let (Some(images), Some(mut meshes), Some(mut materials)) = (images, meshes, materials) else { return };
@@ -140,14 +140,52 @@ pub fn draw_painted_slots(
         for (bit, value) in bits.iter_mut().zip(values) {
             *bit = value.to_bits();
         }
-        // A fade makes a material for each step of its opacity. Start again
-        // before they are many; what is on a slot keeps its own handle.
-        if painted.len() > 2048 {
-            painted.clear();
-        }
-        let material = painted.entry((draw.page.id(), draw.mask.id(), bits)).or_insert_with(|| {
-            materials.add(PaintedPartMaterial { part, neutral: draw.page.clone(), mask: draw.mask.clone() })
-        }).clone();
+        // Only a slot keeps the material and its two image pages alive.
+        let key = (draw.page.id(), draw.mask.id(), bits);
+        let material = painted.get(&key).and_then(|id| materials.get_strong_handle(*id)).unwrap_or_else(|| {
+            let handle = materials.add(PaintedPartMaterial { part, neutral: draw.page.clone(), mask: draw.mask.clone() });
+            if painted.len() >= 2048 {
+                painted.clear();
+            }
+            painted.insert(key, handle.id());
+            handle
+        });
         commands.entity(slot).try_insert((Mesh2d(mesh), MeshMaterial2d(material), bounds));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn paint_releases_the_pages_when_the_last_slot_leaves() {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()))
+        .init_asset::<Image>()
+        .init_asset::<Mesh>()
+        .init_asset::<PaintedPartMaterial>()
+        .add_systems(Update, draw_painted_slots);
+    let mut images = app.world_mut().resource_mut::<Assets<Image>>();
+    let page = images.add(Image::default());
+    let mask = images.add(Image::default());
+    let ids = [page.id(), mask.id()];
+    let rect = Rect::from_corners(Vec2::ZERO, Vec2::ONE);
+    let draw = PaintedSlot(Some(PaintedDraw {
+        page, mask, rect, mask_rect: rect, size: Vec2::ONE,
+        paint: [Vec3::ONE; 3], anchor: Vec2::ZERO, color: LinearRgba::WHITE,
+    }));
+    let first = app.world_mut().spawn(draw.clone()).id();
+    let last = app.world_mut().spawn(draw).id();
+    app.update();
+    assert_eq!(app.world().resource::<Assets<PaintedPartMaterial>>().len(), 1);
+    app.world_mut().despawn(first);
+    app.update();
+    for id in ids {
+        assert!(app.world().resource::<Assets<Image>>().contains(id));
+    }
+    app.world_mut().despawn(last);
+    for _ in 0..4 {
+        app.update();
+    }
+    for id in ids {
+        assert!(!app.world().resource::<Assets<Image>>().contains(id));
     }
 }

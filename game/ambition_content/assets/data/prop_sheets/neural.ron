@@ -1,6 +1,6 @@
 // The `neural_*` prop sheets. The fields are in `README.md` here.
 {
-    // The Neural dimension's scenery (`targets/props/neural_props.py`): each
+    // The Mind's scenery (`targets/props/neural_props.py`): each
     // piece is drawn in its room's coordinates, over the room's walk lines.
     "neural_signpost": (),
     "neural_callosum_caps": (),

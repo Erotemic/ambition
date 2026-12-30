@@ -484,7 +484,7 @@ pub fn cmd_music(
 /// `<<spawn_fireworks>>` — spawn a short test sequence of reusable explosion
 /// VFX/SFX near the player. Authored from the Kernel Guide dialog so designers
 /// can verify the explosion pipeline without entering a boss room.
-pub fn cmd_spawn_fireworks(
+pub(crate) fn cmd_spawn_fireworks(
     mut fireworks: MessageWriter<ambition_vfx::vfx::FireworksRequest>,
     // Around the player who talks.
     player_q: Query<(Entity, &ambition_platformer2d_core::BodyKinematics)>,

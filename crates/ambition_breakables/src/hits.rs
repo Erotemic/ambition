@@ -261,6 +261,9 @@ pub fn apply_breakable_hits(
                 SeverBlow { contact, travel, ink: writers.responses.sever_ink(&feature, event_room) }
             });
             let suspended = writers.loose.get(entity).is_ok_and(|(prop, _)| prop.hung);
+            if suspended && !driven && feature.loose.is_some_and(|prop| prop.manual_release) {
+                continue;
+            }
             let outcome = crate::sever_or_strike(
                 &mut writers.commands,
                 entity,
@@ -506,7 +509,7 @@ mod tests {
     fn a_hanging_root_drops_then_takes_the_next_push() {
         let mut app = app();
         let loose = ambition_held_items::LooseProp {
-            hung: true, launch: None, mass: 1.0,
+            hung: true, manual_release: true, launch: None, mass: 1.0,
             response: ambition_held_items::ItemBody {
                 gravity_scale: 1.0, bounce: 0.2, slide: 0.0, rest_speed: 60.0,
             },
@@ -530,6 +533,11 @@ mod tests {
             }),
             ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
         };
+        app.world_mut().write_message(strike.clone());
+        app.update();
+        assert!(app.world().get::<ambition_held_items::LooseProp>(recipient).unwrap().hung);
+        let attacker = app.world_mut().spawn(PlayerEntity).id();
+        let strike = HitEvent { attacker: Some(attacker), ..strike };
         for pushed in [false, true] {
             app.world_mut().write_message(strike.clone());
             app.update();

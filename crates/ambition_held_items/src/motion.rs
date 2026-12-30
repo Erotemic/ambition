@@ -497,7 +497,7 @@ mod tests {
             pos: Vec2::new(80.0, 120.0), canonical_size: Vec2::splat(20.0), ..Default::default()
         };
         let prop = crate::LooseProp {
-            mass: 1.0, hung: false, launch: None, response: ItemBody { gravity_scale: 1.0, bounce: 0.0, slide: 0.0, rest_speed: 60.0 },
+            mass: 1.0, hung: false, manual_release: false, launch: None, response: ItemBody { gravity_scale: 1.0, bounce: 0.0, slide: 0.0, rest_speed: 60.0 },
         };
         let id = app.world_mut().spawn((
             prop, body, ae::SweepSample::at_rest(body, Vec2::Y), InRoomInstance(LiveRoomInstance::ACTIVATION),

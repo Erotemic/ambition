@@ -126,7 +126,7 @@ fn hang(n) {
         objects: [#{ key: root_key(n), look: "salt_carrot_tip",
             at: [[360.0, 480.0, 660.0][n], 355.0], size: [30.0, 90.0],
             collision: "none", unbreakable: true,
-            loose: #{ mass: 1.0, bounce: 0.28, gravity: 1.0, hung: true } }],
+            loose: #{ mass: 1.0, bounce: 0.28, gravity: 1.0, hung: true, manual_release: true } }],
     }));
     this.state.self = slug;
 }

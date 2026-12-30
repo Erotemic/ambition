@@ -163,7 +163,7 @@ pub fn spawn_breakable_into(
     feature.unbreakable = authored.payload.unbreakable;
     if let Some(loose) = authored.payload.loose {
         let prop = ambition_held_items::LooseProp {
-            mass: loose.mass, hung: loose.hung, launch: None,
+            mass: loose.mass, hung: loose.hung, manual_release: loose.manual_release, launch: None,
             response: ambition_held_items::ItemBody {
                 gravity_scale: loose.gravity, bounce: loose.bounce, slide: 0.0, rest_speed: 60.0,
             },

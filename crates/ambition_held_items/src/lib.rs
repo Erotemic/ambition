@@ -541,6 +541,7 @@ pub struct ItemBody {
 pub struct LooseProp {
     /// A suspended object waits for the first blow.
     pub hung: bool,
+    pub manual_release: bool,
     /// A push sets the speed for the next step, as a launch does for an actor.
     pub launch: Option<Vec2>,
     pub mass: f32,

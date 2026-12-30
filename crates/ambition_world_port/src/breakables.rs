@@ -60,9 +60,10 @@ pub struct Loose {
     pub bounce: f32,
     pub gravity: f32,
     pub hung: bool,
+    pub manual_release: bool,
 }
 ambition_extension_sdk::port_record! {
-    Loose { mass: f32 = 1.0, bounce: f32 = 0.0, gravity: f32 = 1.0, hung: bool = false }
+    Loose { mass: f32 = 1.0, bounce: f32 = 0.0, gravity: f32 = 1.0, hung: bool = false, manual_release: bool = false }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -134,7 +135,7 @@ ambition_extension_sdk::port_record! {
 }
 pub struct CreateBreakablesPort;
 impl Port for CreateBreakablesPort {
-    const KEY: PortKey = PortKey::new("ambition.world.create_breakables", 6);
+    const KEY: PortKey = PortKey::new("ambition.world.create_breakables", 7);
     const ROLE: PortRole = PortRole::Request;
     type Value = CreateBreakables;
     fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {

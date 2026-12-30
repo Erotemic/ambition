@@ -420,6 +420,9 @@ pub struct LooseSpec {
     pub gravity: f32,
     #[serde(default)]
     pub hung: bool,
+    /// Only a blow from a directly controlled body can release this object.
+    #[serde(default)]
+    pub manual_release: bool,
 }
 
 /// Authored breakable health, collision, trigger, and respawn behavior.

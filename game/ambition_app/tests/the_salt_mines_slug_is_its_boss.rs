@@ -5,7 +5,7 @@
 
 #![cfg(feature = "rl_sim")]
 
-use ambition_app::Platformer2dSimHarness;
+use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, BossEncounterPhase};
 use ambition_platformer2d::characters::actor::BodyHealth;
 use ambition_platformer2d::engine_core::BodyKinematics;
@@ -97,12 +97,26 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
 #[test]
 fn it_eats_three_roots_yields_and_is_back_after_a_rest() {
     let mut sim = fixed_60hz_room_sim(ROOM);
+    feed_the_slug(&mut sim);
+    check_rest(&mut sim);
+}
+
+#[test]
+fn a_rewind_over_a_meal_gives_one_meal_and_one_yield() {
+    let options = crate::common::sandbox_options()
+        .with_timestep(ambition_app::rl_sim::TimestepMode::fixed_60hz())
+        .with_required_start_room(ROOM)
+        .with_sync_test_rollback_settings(4, 10);
+    let mut sim = Platformer2dSimHarness::new_with_options(options).unwrap();
+    feed_the_slug(&mut sim);
+}
+
+fn feed_the_slug(sim: &mut Platformer2dSimHarness) {
     sim.step_n(base(), 30);
-    let at = the_slug(&mut sim).x;
+    let at = the_slug(sim).x;
     sim.teleport_player((at - 240.0, 504.0));
-    until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
+    until_phase(sim, BossEncounterPhase::Phase1, 300);
     use ambition_platformer2d::held_items::LooseProp;
-    use ambition_platformer2d::combat::components::{ActorDisposition, ActorInteraction};
     // Drop all three at once. The slug must finish each meal and its
     // phase change before it can take the next one.
     let world = sim.world_mut();
@@ -114,51 +128,65 @@ fn it_eats_three_roots_yields_and_is_back_after_a_rest() {
         count += 1;
     }
     assert_eq!(count, 3);
+    // Watch from the gallery. Do not move a body during a replay.
+    sim.teleport_player((108.0, 280.0));
     sim.rebase_rollback_history().unwrap();
     let mut phases = vec![];
     for _ in 0..1800 {
-        sim.teleport_player((at, 100.0));
-        sim.step(base());
-        let phase = the_slug(&mut sim).phase;
+        sim.try_step(base()).unwrap();
+        let phase = the_slug(sim).phase;
         if phases.last() != Some(&phase) { phases.push(phase); }
         if phase == BossEncounterPhase::Death { break; }
     }
     assert_eq!(phases.last(), Some(&BossEncounterPhase::Death), "after three meals: {phases:?}");
     assert!(phases.contains(&BossEncounterPhase::Enrage), "the last meal follows the last phase: {phases:?}");
-    let calm = |sim: &mut Platformer2dSimHarness| {
-        let world = sim.world_mut();
-        world.query::<(&BossConfig, &ActorDisposition, &BodyHealth, &ActorInteraction)>()
-            .iter(world).any(|(config, disposition, health, _)| {
-                config.id == SLUG && *disposition == ActorDisposition::Peaceful && health.alive()
-            })
-    };
     for _ in 0..600 {
-        if cleared(&sim) && calm(&mut sim) {
+        if cleared(sim) && calm(sim) {
             break;
         }
         sim.step(base());
     }
-    assert!(cleared(&sim), "its defeat is in the save");
+    assert!(cleared(sim), "its defeat is in the save");
 
-    assert!(calm(&mut sim), "it lives and accepts a conversation");
+    assert!(calm(sim), "it lives and accepts a conversation");
+    sim.step_n(base(), 20);
+    let world = sim.world_mut();
+    assert_eq!(world.query::<&BossConfig>().iter(world).filter(|cfg| cfg.id == SLUG).count(), 1);
+    assert_eq!(world.query::<&LooseProp>().iter(world).count(), 0);
+}
+
+fn calm(sim: &mut Platformer2dSimHarness) -> bool {
+    use ambition_platformer2d::combat::components::{ActorDisposition, ActorInteraction};
+    let world = sim.world_mut();
+    world.query::<(&BossConfig, &ActorDisposition, &BodyHealth, &ActorInteraction)>()
+        .iter(world).any(|(config, disposition, health, _)| {
+            config.id == SLUG && *disposition == ActorDisposition::Peaceful && health.alive()
+        })
+}
+
+fn check_rest(sim: &mut Platformer2dSimHarness) {
     // A return before a rest must keep the slug at peace.
-    assert_eq!(cross_to(&mut sim, ROOTS), ROOTS);
-    assert_eq!(cross_to(&mut sim, ROOM), ROOM);
+    assert_eq!(cross_to(sim, ROOTS), ROOTS);
+    assert_eq!(cross_to(sim, ROOM), ROOM);
     sim.step_n(base(), 120);
-    assert_eq!(the_slug(&mut sim).row.as_deref(), Some("rest"));
-    assert!(calm(&mut sim), "the room must build a calm slug");
+    assert_eq!(the_slug(sim).row.as_deref(), Some("rest"));
+    assert!(calm(sim), "the room must build a calm slug");
 
     // Use a rest point outside both door prompts.
     sim.teleport_player((490.0, 503.0));
-    crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
-    assert!(!cleared(&sim), "the rest forgets its defeat");
+    type Save = ambition_platformer2d::persistence::save::AmbitionGameSave;
+    let wage = "until_rest.salt_mine_wage";
+    sim.world_mut().resource_mut::<Save>().data_mut().set_flag(wage, true);
+    crate::death_restores_the_checkpoint::commit_a_checkpoint(sim);
+    assert!(!sim.world().resource::<Save>().data().flag(wage));
+    assert!(!cleared(sim), "the rest forgets its defeat");
     let mine = "intro_salt_run";
     sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
         .data_mut().set_flag("door_lock_open.salt_run_boss_door", true);
-    assert_eq!(cross_to(&mut sim, mine), mine);
-    assert_eq!(cross_to(&mut sim, ROOM), ROOM);
+    assert_eq!(cross_to(sim, mine), mine);
+    assert_eq!(cross_to(sim, ROOM), ROOM);
     sim.step_n(base(), 5);
-    let back = the_slug(&mut sim);
+    let back = the_slug(sim);
     assert!(back.alive && back.phase == BossEncounterPhase::Dormant, "it is back, asleep: {:?}", back.phase);
 }
 

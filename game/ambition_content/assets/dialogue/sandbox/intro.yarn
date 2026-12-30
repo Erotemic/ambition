@@ -1529,6 +1529,7 @@ title: valley_innkeeper__business
 <<present_speaker "npc_valley_innkeeper">>
 Mrs. Tallow: Busy! Agnes is helping me again this week. I don't know what I'd do without her.
 -> Where are the adventurers? <<if condition("expedition.active", "salt_mine_check")>>
+    Mrs. Tallow: The town pays them each time they make the mine safe. Most of it comes back here for supper.
     <<if condition("expedition.preparing", "salt_mine_check")>>
         Mrs. Tallow: Packing up for the salt mine. Caper's just had my last clean tea towel for bandages.
     <<elseif condition("expedition.returning", "salt_mine_check")>>
@@ -2051,7 +2052,13 @@ title: salt_walk_duckworth
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
     Duckworth: Keep the brine on your right till you see the steps. I'll cover Caper.
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
-    Duckworth: I'll watch the steps. Cricket needs both hands free.
+    <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator") and boss_cleared_verdict("intro_salt_run_great_slug") == "satisfied" and verdict("world.flag_set", "until_rest.salt_mine_wage") == "not_satisfied">>
+        Duckworth: Five coins. Your share for making the mine safe. Mind the salt on them.
+        <<command "wallet.pay" "@initiator" 5>>
+        <<command "world.set_flag" "until_rest.salt_mine_wage" true>>
+    <<else>>
+        Duckworth: I'll watch the steps. Cricket needs both hands free.
+    <<endif>>
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Duckworth: Back to the Drover's Rest. Take the hatch under the oak if you're still down in the mine.
 <<endif>>

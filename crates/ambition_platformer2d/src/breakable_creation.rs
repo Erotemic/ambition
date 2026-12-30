@@ -90,7 +90,7 @@ pub(crate) fn runtime_breakable(object: &BreakableNode,
     spec.health_max = object.health;
     spec.unbreakable = object.unbreakable;
     spec.loose = object.loose.map(|loose| native::LooseSpec {
-        mass: loose.mass, bounce: loose.bounce, gravity: loose.gravity, hung: loose.hung,
+        mass: loose.mass, bounce: loose.bounce, gravity: loose.gravity, hung: loose.hung, manual_release: loose.manual_release,
     });
     spec.collision = match object.collision {
         BreakableCollision::None => native::BreakableCollisionSpec::None,

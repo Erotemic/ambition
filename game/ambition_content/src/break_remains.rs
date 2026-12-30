@@ -52,7 +52,7 @@ fn unpack(name: &str, at: Vec2, art: &PropAppearance, pack: &Packing, down: Vec2
             turn: art.turn + piece.turn * mirror.x * mirror.y,
             flip_x: art.flip_x, flip_y: art.flip_y, draw: PropDraw::Structure, order: index as u32,
         });
-        spec.loose = Some(LooseSpec { mass: 0.2, bounce: 0.25, gravity: 1.0, hung: false });
+        spec.loose = Some(LooseSpec { mass: 0.2, bounce: 0.25, gravity: 1.0, hung: false, manual_release: false });
         Child {
             row: RuntimeBreakable { key: key.clone(), label: key,
                 aabb: ae::Aabb::new(pos, size * 0.5), spec, initialization: () },

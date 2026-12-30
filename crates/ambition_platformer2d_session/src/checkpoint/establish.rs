@@ -135,7 +135,8 @@ fn renew(
     // A rest also consumes requests for occupied rooms. Do not reset
     // those rooms a second time after the next fight.
     let requests: Vec<_> = data.flags().iter().filter(|f|
-        f.id.strip_prefix(RENEW_ROOM_PREFIX).is_some_and(|id| only.is_none_or(|r| r.id == id))
+        f.on && ((only.is_none() && f.id.starts_with("until_rest."))
+            || f.id.strip_prefix(RENEW_ROOM_PREFIX).is_some_and(|id| only.is_none_or(|r| r.id == id)))
     ).map(|f| f.id.clone()).collect();
     for key in requests {
         data.set_flag(key, false);

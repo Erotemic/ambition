@@ -765,11 +765,9 @@ pub fn boss_phase_transition_feedback(
         };
         let phase = change.to;
         if phase == P::Death {
-            // THE KILL IS A BEAT. Every boss: the world holds still for a
-            // moment on the killing blow (the impact freeze, an absolute
-            // tick, so a replayed frame holds the same), the camera pulls in,
-            // the hardest shake, the defeat cue and its chord, and the body
-            // bursts. What the boss does in its death row is its own.
+            if config.seed.encounter.quiet_finish {
+                continue;
+            }
             if let (Some(tick), Some(hold)) = (tick.as_deref(), hold.as_deref_mut()) {
                 let until = tick.0 + BOSS_DEFEAT_FREEZE_TICKS;
                 hold.until_tick = Some(hold.until_tick.map_or(until, |held| held.max(until)));

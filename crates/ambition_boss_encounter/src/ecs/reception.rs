@@ -18,7 +18,7 @@ use crate::{ActiveSessionBosses, BossClusterRef, BossEncounterPhase};
 ///   do damage anymore").
 /// - Its [`Invulnerability::ENCOUNTER`] reason: held between beats (the intro,
 ///   a transition, the tell before one, an escort).
-/// - Its [`HealthFloor`]: the conductor's (`ambition.boss.health_floor`).
+/// - Its [`HealthFloor`]: the conductor's (`ambition.boss.vitals`).
 /// - Whether it [`TurnsBlows`]: a puzzle boss whose only kill is its trap
 ///   turns them visibly; a guarded hull turns them unmarked.
 /// - Its [`PlaytestShotFloor`] while god mode's phase-skipping shots are on

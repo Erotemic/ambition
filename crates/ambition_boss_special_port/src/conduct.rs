@@ -376,37 +376,38 @@ impl Port for BossIntangiblePort {
     }
 }
 
-/// The request port marker for the least health a boss's hits can leave it.
-///
-/// * **Value** — [`BossHealthFloor`]: `floor` is the health no hit takes it
-///   below (`0`: none, a lethal hit kills). A conductor that stages a finish
-///   (a last stand, a finishing cutscene) holds its boss at `1`, plays it,
-///   and drops the floor for the blow that ends it. Holds until changed.
-/// * **Owner** — `ambition_boss_encounter::extension`
-///   (`BossEncounter::health_floor`).
-/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
-///   is refused.
-/// * **Time** — `boss_conduct`, this tick: before combat reads it.
-pub struct BossHealthFloorPort;
+/// A conductor can protect health from blows and spend it on a phase change.
+/// The take respects the new floor. Zero health starts the usual defeat.
+pub struct BossVitalsPort;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BossHealthFloor {
+pub struct BossVitals {
     pub floor: i32,
+    pub take: i32,
 }
 
-impl Port for BossHealthFloorPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.health_floor", 1);
+ambition_extension_sdk::port_record! {
+    BossVitals {
+        floor: i32,
+        take: i32 = 0,
+    }
+}
+
+impl Port for BossVitalsPort {
+    const KEY: PortKey = PortKey::new("ambition.boss.vitals", 1);
     const ROLE: PortRole = PortRole::Request;
-    type Value = BossHealthFloor;
+    type Value = BossVitals;
 
-    fn encode(v: &BossHealthFloor, out: &mut Vec<u8>) {
+    fn encode(v: &BossVitals, out: &mut Vec<u8>) {
         wire::put_i32(out, v.floor);
+        wire::put_i32(out, v.take);
     }
 
-    fn decode(r: &mut WireReader<'_>) -> Result<BossHealthFloor, WireError> {
-        Ok(BossHealthFloor { floor: r.i32()? })
+    fn decode(r: &mut WireReader<'_>) -> Result<BossVitals, WireError> {
+        Ok(BossVitals { floor: r.i32()?, take: r.i32()? })
     }
 }
+ambition_extension_sdk::script_port!(BossVitalsPort);
 
 /// The request port marker for a boss's size.
 ///

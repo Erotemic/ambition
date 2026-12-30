@@ -46,6 +46,9 @@ pub fn install(app: &mut App) {
 /// Install the held damage box, the riding hitbox and the body hold in
 /// `boss_conduct`.
 pub fn install_for_boss_conduct(app: &mut App) {
+    app.install_extension_submitted_request::<ambition_combat_port::ContactThreatPort, _>(
+        BOSS_CONDUCT, "ambition_combat", contact::lower_contact_threats::<InBossConduct>,
+    );
     app.init_resource::<ProjectedArtStrikes>();
     app.install_extension_submitted_request::<HeldRayPort, _>(BOSS_CONDUCT, "ambition_combat", || {});
     app.install_extension_request::<HeldDamageBoxPort, _>(

@@ -29,7 +29,7 @@ pub fn install_for_body_contact(app: &mut App) {
     );
     app.install_extension_submitted_request::<ContactBouncePort, _>(BODY_CONTACT, "ambition_combat", lower_contact_bounces);
     app.install_extension_submitted_request::<ContactCuePort, _>(BODY_CONTACT, "ambition_combat", lower_contact_cues);
-    app.install_extension_submitted_request::<ContactThreatPort, _>(BODY_CONTACT, "ambition_combat", lower_contact_threats);
+    app.install_extension_submitted_request::<ContactThreatPort, _>(BODY_CONTACT, "ambition_combat", lower_contact_threats::<ambition_extension_host::InBodyContact>);
     app.install_extension_submitted_request::<ControlHoldPort, _>(BODY_CONTACT, "ambition_combat", lower_control_holds);
     app.install_extension_submitted_request::<PosePinPort, _>(BODY_CONTACT, "ambition_combat", lower_pose_pins);
     app.install_extension_lowering_maintenance(BODY_CONTACT, withdraw_unbound_attachment_claims);
@@ -122,12 +122,12 @@ pub fn lower_contact_cues(
 
 /// The body's touch hurts nobody, or hurts again. The shared contact damage
 /// of this tick reads it.
-pub fn lower_contact_threats(
+pub fn lower_contact_threats<L: ambition_extension_host::LowersIn>(
     mut commands: Commands,
     mut outbox: ResMut<ExtensionOutbox>,
     mut bodies: Query<Option<&mut crate::actor_tuning::ContactThreatWithdrawn>>,
 ) {
-    for submitted in outbox.drain::<ContactThreatPort>(&BODY_CONTACT) {
+    for submitted in outbox.drain::<ContactThreatPort>(&L::PHASE) {
         let withdrawn = submitted.value.withdrawn;
         match bodies.get_mut(submitted.scope) {
             Ok(Some(mut threat)) => threat.0 = withdrawn,

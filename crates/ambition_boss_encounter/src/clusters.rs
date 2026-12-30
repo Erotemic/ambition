@@ -130,7 +130,7 @@ pub struct BossEncounter {
     /// projectile hits clang off it and take no HP. Holds until the conductor
     /// changes it.
     pub guarded: bool,
-    /// The least health a hit can leave it (`ambition.boss.health_floor`): a
+    /// The least health a hit can leave it (`ambition.boss.vitals`): a
     /// conductor staging a finish holds it at `1`. `0`: none. Holds until
     /// its conductor changes it.
     pub health_floor: i32,

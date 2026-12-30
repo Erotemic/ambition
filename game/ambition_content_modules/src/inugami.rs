@@ -57,7 +57,7 @@
 //! the world by [`Head`].
 
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossGuard, BossGuardPort, BossHealthFloor, BossHealthFloorPort, BossIntangible, BossIntangiblePort, BossScale, BossScalePort,
+    BossConduct, BossConductPort, BossGuard, BossGuardPort, BossVitals, BossVitalsPort, BossIntangible, BossIntangiblePort, BossScale, BossScalePort,
     BossStage, BossStagePort, BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose, Predecessor, SummonSide, Wear,
     WearPort, Wearer,
 };
@@ -598,7 +598,7 @@ pub fn module() -> ModuleDescriptor {
                 EffectPort::KEY,
                 BodySoundPort::KEY,
                 BossGuardPort::KEY,
-                BossHealthFloorPort::KEY,
+                BossVitalsPort::KEY,
                 BossIntangiblePort::KEY,
                 BossScalePort::KEY,
                 BossStagePort::KEY,
@@ -1611,7 +1611,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if c.ally_called && !c.warded && !c.exposed {
         // From her first spell no blow takes its last strength: that is its
         // finish's to take.
-        inv.submit::<BossHealthFloorPort>(BossHealthFloor { floor: 1 })?;
+        inv.submit::<BossVitalsPort>(BossVitals { floor: 1, take: 0 })?;
         if c.finish.is_none() && inu.health <= 1 {
             c.finish = Some(0.0);
             c.live = None;
@@ -1669,7 +1669,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.sealed = Some(0.0);
             seal_ring(inv, SEAL_WRAP.0, pos, half)?;
             inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
-            inv.submit::<BossHealthFloorPort>(BossHealthFloor { floor: 0 })?;
+            inv.submit::<BossVitalsPort>(BossVitals { floor: 0, take: 0 })?;
             inv.submit::<WearPort>(Wear { who: Wearer::Boss, gear: SEALED.into(), on: true })?;
             play(inv, SFX_WARD_BREAK, pos)?;
             play(inv, SFX_GUTTER, pos)?;

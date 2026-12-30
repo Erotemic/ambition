@@ -42,7 +42,9 @@ boss or a set piece.
 | `Ride`, `Saddle` | `ride` | The two ends of one relation |
 | `SpawnerBody`, `ItemState`, `ToucherCredits` | fields of `module_entity_tick` | The entity's own facts |
 | `SpawnModuleItem`, `EndOwnedEntity` | `spawn_module_entity { item }`, `end_module_entity { handle }` | One optional field each |
-| `BossHealthFloor`, `BossIntangible`, `BossScale` (and `boss_guard`) | `body_state` | Four switches that hold until changed |
+| `BossHealthFloor`, `BossIntangible`, `BossScale` (and `boss_guard`) | `boss_vitals` | request | `floor` limits damage. `take` spends health down to that floor without a hit. The encounter records defeat at zero. | BC | | in use |
+| `room_props` | observation | Created props in the same room instance, in object order. Read `hung` and `on_ground` to tell a suspended prop from one in flight or at rest. | BC | | in use |
+| `body_state` | Four switches that hold until changed |
 | `BossWalk`, `MountWalk` | `walk_to { who }` | The same code for two bodies |
 | `FoeLaunch`, `MountLaunch` (and `launch_toucher`) | `launch { who }` | The same |
 | `HoldCourse` (and `boss_drive`) | `drive` | Hold a velocity through the body's own controls |

@@ -224,6 +224,7 @@ fn legacy_spec() -> BossEncounterSpec {
         extra_phase_triggers: Vec::new(),
         wake_radius: None,
         slow_motion_finish: false,
+        quiet_finish: false,
         name_card: Default::default(),
         successors_wake: Default::default(),
         scale: 1.0,

@@ -19,6 +19,12 @@ use bevy::prelude::*;
 use ambition_world_port::*;
 
 pub fn install(app: &mut App) {
+    #[cfg(feature = "ambition_breakables")]
+    app.install_extension_observation::<RoomPropsPort>(
+        ambition_extension_sdk::phases::BOSS_CONDUCT,
+        "ambition_platformer2d_runtime",
+        props_in_room,
+    );
     app.install_extension_trigger::<StoryTickPort, _>(
         ACTOR_THINK,
         "ambition_platformer2d_runtime",
@@ -62,6 +68,44 @@ pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d
     registrar.rollback_component_canonical::<StoryBegun>("ambition_platformer2d_runtime", "script.story_begun");
 }
 
+#[cfg(feature = "ambition_breakables")]
+fn prop_view(
+    prop: &ambition_breakables::BreakableFeature,
+    bounds: &ae::CenteredAabb,
+    loose: Option<&ambition_held_items::LooseProp>,
+    settled: bool,
+    object: ambition_extension_sdk::ObjectRef,
+) -> Option<StoryProp> {
+    Some(StoryProp {
+        key: prop.creation_key.clone()?,
+        object,
+        position: bounds.center.to_array(),
+        size: (bounds.half_size * 2.0).to_array(),
+        alive: !prop.broken(),
+        hung: loose.is_some_and(|body| body.hung),
+        on_ground: settled,
+        struck_recently: prop.struck_recently(),
+    })
+}
+
+#[cfg(feature = "ambition_breakables")]
+fn props_in_room(world: &World, scope: Entity) -> Option<Vec<StoryProp>> {
+    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, object_reference};
+    let room = world.get::<InRoomInstance>(scope)?;
+    let mut visible = Vec::new();
+    if let Some(mut props) = world.try_query::<(
+        Entity, &InRoomInstance, &ambition_breakables::BreakableFeature,
+        &ae::CenteredAabb, Option<&ambition_held_items::LooseProp>, Has<ambition_held_items::SettledItem>,
+    )>() {
+        visible.extend(props.iter(world).filter_map(|(entity, at, prop, bounds, loose, settled)| {
+            if at != room || prop.creation_key.is_none() { return None; }
+            prop_view(prop, bounds, loose, settled, object_reference(world, entity)?)
+        }));
+    }
+    visible.sort_by_key(|prop| prop.object);
+    Some(visible)
+}
+
 /// The selector is a room definition id. Each live instance gets its own
 /// invocation: every running tick for `story_tick`, the first for
 /// `story_began`.
@@ -78,7 +122,7 @@ fn queue_story<P: Port<Value = StoryTick>>(
     #[cfg(feature = "ambition_breakables")]
     objects: ambition_platformer2d_shared_tangle::lifecycle::LiveObjects,
     #[cfg(feature = "ambition_breakables")]
-    props: Query<(Entity, &ambition_breakables::BreakableFeature, &ae::CenteredAabb, Has<ambition_held_items::SettledItem>)>,
+    props: Query<(Entity, &ambition_breakables::BreakableFeature, &ae::CenteredAabb, Option<&ambition_held_items::LooseProp>, Has<ambition_held_items::SettledItem>)>,
     bodies: Query<(
         Entity,
         &SimId,
@@ -149,18 +193,9 @@ fn queue_story<P: Port<Value = StoryTick>>(
         let visible = Vec::new();
         #[cfg(feature = "ambition_breakables")]
         let visible = {
-            let mut visible: Vec<_> = props.iter().filter_map(|(entity, prop, bounds, settled)| {
-                let key = prop.creation_key.as_ref()?;
+            let mut visible: Vec<_> = props.iter().filter_map(|(entity, prop, bounds, loose, settled)| {
                 if rooms.of(entity) != Some(*room) { return None; }
-                Some(StoryProp {
-                    key: key.clone(),
-                    object: objects.reference(entity)?,
-                    position: bounds.center.to_array(),
-                    size: (bounds.half_size * 2.0).to_array(),
-                    alive: !prop.broken(),
-                    on_ground: settled,
-                    struck_recently: prop.struck_recently(),
-                })
+                prop_view(prop, bounds, loose, settled, objects.reference(entity)?)
             }).collect();
             visible.sort_by_key(|prop| prop.object);
             visible

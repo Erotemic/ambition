@@ -77,6 +77,9 @@ pub struct BossEncounterSpec {
     /// death hands the fight to another (Wolfenstein to the Inugami) does not.
     #[serde(default)]
     pub slow_motion_finish: bool,
+    /// Leave the last sound and picture to the conductor when the boss yields.
+    #[serde(default)]
+    pub quiet_finish: bool,
     /// When its name card shows. Every boss gets one: the encounter's own
     /// beat by default, or its conductor's.
     #[serde(default)]

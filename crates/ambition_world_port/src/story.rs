@@ -7,6 +7,9 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 /// definition. Its scope is the room root. No invocation runs while its
 /// room clock is held. The trigger contains simulation facts only.
 pub struct StoryTickPort;
+
+/// Created props in the room of the observing body.
+pub struct RoomPropsPort;
 /// One `actor_think` invocation when a live instance of the selected room
 /// definition first runs: its setup, once per visit. A room entered again is
 /// a new instance and begins again; a rewind across the first tick runs it
@@ -39,6 +42,7 @@ pub struct StoryTick {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StoryProp {
+    pub hung: bool,
     pub key: String,
     pub object: ambition_extension_sdk::ObjectRef,
     pub position: [f32; 2],
@@ -50,6 +54,7 @@ pub struct StoryProp {
 
 ambition_extension_sdk::port_record! {
     StoryProp {
+        hung: bool,
         key: String,
         object: ambition_extension_sdk::ObjectRef,
         position: [f32; 2],
@@ -184,8 +189,8 @@ macro_rules! story_port {
     };
 }
 story_port!(ObjectPushPort, "ambition.world.object_push", Request, ObjectPush, 1);
-story_port!(StoryTickPort, "ambition.story.tick", Trigger, StoryTick, 2);
-story_port!(StoryBeganPort, "ambition.story.began", Trigger, StoryTick, 2);
+story_port!(StoryTickPort, "ambition.story.tick", Trigger, StoryTick, 3);
+story_port!(StoryBeganPort, "ambition.story.began", Trigger, StoryTick, 3);
 story_port!(
     StoryCommandPort,
     "ambition.story.command",
@@ -208,3 +213,5 @@ story_port!(
             value, "story.play_cutscene", value.reply.as_ref()?))
     }
 );
+
+story_port!(RoomPropsPort, "ambition.world.room_props", Observation, Vec<StoryProp>, 1);

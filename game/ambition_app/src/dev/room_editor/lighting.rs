@@ -65,6 +65,31 @@ pub(super) fn atmosphere(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                 ui.add(egui::Slider::new(value, 0.0..=1.0).text(name));
             }
         }
+        ui.add(egui::Slider::new(&mut editor.motes, 0.0..=1.0).text("Theme particles · preview"));
+        if let Some(rows) = editor
+            .palette
+            .as_ref()
+            .and_then(|p| p["scenery"].as_array())
+        {
+            let mut scales = rows
+                .iter()
+                .filter(|r| r["recipe"].is_string())
+                .filter_map(|r| r["haze"].as_f64());
+            if let Some(original) = scales.next() {
+                let mixed = scales.any(|v| v != original);
+                let mut scale = editor.haze.unwrap_or(original as f32);
+                if mixed {
+                    ui.weak("Levels use different haze scales. This edit sets all bound levels.");
+                }
+                if ui
+                    .add(egui::Slider::new(&mut scale, 0.0..=4.0).text("Scenery haze ×"))
+                    .changed()
+                {
+                    editor.haze = (mixed || scale != original as f32).then_some(scale);
+                }
+                ui.weak("Save to review the new haze on cards with distance fog.");
+            }
+        }
         egui::Grid::new("atmosphere").num_columns(2).show(ui, |ui| {
             for (name, _, text) in &mut editor.room_rows {
                 match name.as_str() {
@@ -159,6 +184,7 @@ pub(super) fn preview(
     preview.room.clone_from(&editor.room);
     preview.lamp = lamp(&editor);
     preview.sky = editor.sky;
+    preview.mote_opacity = (editor.motes != 1.).then_some(editor.motes);
     preview.darkness = changed(&editor.room_rows, "darkness").and_then(|s| s.parse().ok());
     preview.ambient = changed(&editor.room_rows, "ambient")
         .and_then(|s| Srgba::hex(s).ok())

@@ -42,6 +42,7 @@ pub struct RoomVisualPreview {
     pub darkness: Option<u8>,
     pub ambient: Option<Color>,
     pub sky: Option<ambition_time::weather::Sky>,
+    pub mote_opacity: Option<f32>,
 }
 
 /// The room ID, size, and number of blocks and surface chains.

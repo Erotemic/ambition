@@ -46,6 +46,7 @@ mod content;
 mod lighting;
 mod sound;
 mod review;
+mod playtest;
 
 
 /// Depth bands a developer hides or shows as one, far to near.
@@ -166,6 +167,8 @@ pub(crate) struct RoomEditor {
     card_depth: f32,
     cue: String,
     listen: bool,
+    motes: f32,
+    haze: Option<f32>,
     sky: Option<ambition_platformer2d::time::weather::Sky>,
     content: Option<content::Document>,
     content_key: String,
@@ -250,6 +253,7 @@ enum AddKind {
 
 /// The selected entity's own fields, as text a developer edits.
 struct FieldsView {
+    inbound: Vec<String>,
     key: (Kind, String),
     iid: String,
     kind: String,
@@ -292,6 +296,7 @@ impl Default for RoomEditor {
             cue: String::new(),
             listen: false,
             sky: None,
+            motes: 1., haze: None,
             content: None,
             content_key: String::new(),
             content_serial: 0,
@@ -365,6 +370,7 @@ impl RoomEditor {
         if let Some((id, size)) = &self.resize {
             ops.push(serde_json::json!({"op":"move_prop", "iid":id, "size":size}));
         }
+        if let Some(haze)=self.haze {ops.push(serde_json::json!({"op":"backdrop","haze_scale":haze}));}
         ops.extend(self.content.as_ref().and_then(content::Document::op));
         ops.extend(self.camera.ops());
         ops
@@ -395,6 +401,7 @@ impl RoomEditor {
         self.fetched_rx = Mutex::new(rx);
         self.content = None;
         self.group = default();
+        self.haze = None;
         self.instances.clear();
         self.resize = None;
         self.layers.clear();
@@ -430,7 +437,13 @@ impl RoomEditor {
         self.propose(serde_json::json!({"action":action, "room":self.room, "ops":ops, "reload":false}));
     }
 
-    fn submit(&mut self, body: serde_json::Value) {
+    fn submit(&mut self, mut body: serde_json::Value) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        body["request"] = NEXT.fetch_add(1, Ordering::Relaxed).into();
+        if body["action"] != "review" && body["base"].is_null() && body["source"].is_null() {
+            if let Some(p) = &self.palette { body["source"] = p["revision"].clone(); }
+        }
         self.pending = Some(body.clone());
         self.status = if body["action"] == "review" { "Preparing preview…".into() } else if body["action"] == "undo" { "Undoing…".into() } else { "Saving…".into() };
         let reply = self.replies.clone();
@@ -443,6 +456,8 @@ impl RoomEditor {
 
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<RoomEditor>()
+        .init_resource::<playtest::Playtest>()
+        .add_systems(Last,playtest::update.run_if(playtest::active))
         .init_resource::<ambition_platformer2d::render::rendering::lamps::RoomVisualPreview>()
         .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
         .add_systems(Last, (open_at_start, report_open_and_close).chain())
@@ -477,6 +492,7 @@ fn report_open_and_close(mut editor: ResMut<RoomEditor>, tools: Option<ResMut<De
         tools.camera_look_at = None;
         editor.listen = false;
         editor.sky = None;
+        editor.motes = 1.; editor.haze = None;
     }
     if open != *was {
         eprintln!("[room-editor] {}", if open { "open (Shift+F11 closes)" } else { "closed" });
@@ -523,6 +539,7 @@ fn survey(
         editor.camera.on = on;
         editor.listen = false;
         editor.sky = None;
+        editor.motes = 1.; editor.haze = None;
         editor.room = spec.id.clone();
     }
     let pictures = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&pictures);
@@ -974,7 +991,7 @@ fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
 /// (but its own id).
 fn duplicate(editor: &mut RoomEditor) {
     let Some(object) = editor.selected.clone().and_then(|key| editor.find(&key).cloned()) else { return };
-    if object.kind == Kind::Source && !editor.can_copy(&object.id) { return; }
+    if !matches!(object.kind,Kind::Card|Kind::Prop) && !editor.can_copy(&object.id) { return; }
     let top_left = editor.room_point(Vec2::new(object.rect.min.x, object.rect.max.y));
     let size = object.rect.size() / object.scale.max(1e-3);
     let op = if object.kind == Kind::Card {
@@ -1002,11 +1019,18 @@ fn duplicate(editor: &mut RoomEditor) {
 /// Take the object out. A card is hidden in this room only (its row's
 /// `exclude_ids`): its recipe dresses other rooms, which keep it.
 /// [`remove_from_recipe`] is the edit that reaches them.
+fn removable(editor:&RoomEditor,kind:Kind,id:&str)->bool{
+    kind==Kind::Card || (matches!(kind,Kind::Prop|Kind::Source)
+        && (kind!=Kind::Source || editor.can_copy(id))
+        && editor.fields.as_ref().is_some_and(|v|v.key.1==id && v.inbound.is_empty()))
+}
+
 fn remove(editor: &mut RoomEditor, kind: Kind, id: &str) {
+    if !removable(editor,kind,id){editor.status="Read the references before removal. Use LDtk for linked objects.".into();return;}
     if kind == Kind::Source && !editor.can_copy(id) { return; }
     let op = match kind {
         Kind::Card => editor.card_op("hide_card", id, serde_json::json!({})),
-        _ => serde_json::json!({"op": "remove_prop", "iid": id}),
+        _ => serde_json::json!({"op": "remove_prop", "iid": id,"check_links":true}),
     };
     editor.selected = None;
     editor.send("apply", serde_json::json!([op]));
@@ -1148,6 +1172,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                     }
                 }
                 editor.fields = Some(FieldsView {
+                    inbound: serde_json::from_value(value["inbound"].clone()).unwrap_or_default(),
                     key,
                     iid: value["iid"].as_str().unwrap_or_default().to_owned(),
                     kind: value["kind"].as_str().unwrap_or_default().to_owned(),
@@ -1264,7 +1289,7 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
     drawings.finish();
 }
 
-fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>>, day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
+fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platformer2d::rollback::RollbackSessionOwnership>>, reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>>, day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
     let Ok(mut context) = contexts.single_mut() else { return };
     let context = context.get_mut();
     let editor = &mut *editor;
@@ -1337,6 +1362,8 @@ fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotRelo
             ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Ctrl+D duplicates · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
             ui.weak(&editor.where_text);
             ui.collapsing("Playtest", |ui| {
+                if !playtest::local(owner.as_deref()) { ui.label("Use a single local session for playtest controls."); return; }
+                play.panel(ui);
                 if let Some((time, phase)) = day.now() {
                     ui.label(format!("Day {} · {:02}:{:02} · {phase:?}", time.day, time.hour, time.minute));
                     ui.weak("Time changes persist in the game save.");
@@ -1386,7 +1413,7 @@ fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotRelo
                                 editor.send("apply", serde_json::json!([op]));
                             }
                         }
-                        let editable = object.kind != Kind::Source || editor.can_copy(&object.id);
+                        let editable = matches!(object.kind,Kind::Prop|Kind::Card) || editor.can_copy(&object.id);
                         if ui.add_enabled(editable, egui::Button::new("Duplicate")).clicked() {
                             duplicate(editor);
                         }
@@ -1395,7 +1422,7 @@ fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotRelo
                         } else {
                             ("Remove", "Take it out of the room (Delete)")
                         };
-                        if ui.add_enabled(editable, egui::Button::new(label)).on_hover_text(tip).clicked() {
+                        if ui.add_enabled(removable(editor,object.kind,&object.id), egui::Button::new(label)).on_hover_text(tip).clicked() {
                             remove(editor, object.kind, &object.id);
                         }
                         if object.kind == Kind::Card
@@ -1480,6 +1507,7 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
         }
         return;
     };
+    for link in &view.inbound { ui.label(format!("Referenced by {link}")); }
     egui::CollapsingHeader::new(format!("{} fields ({})", view.kind, view.iid)).default_open(true).show(ui, |ui| {
         egui::Grid::new("room_editor_fields").num_columns(2).striped(true).show(ui, |ui| {
             for (name, _, text) in view.rows.iter_mut() {
@@ -1594,6 +1622,9 @@ fn room_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 /// Post one dress request to the editor server. `Err` when it is not there.
 fn post_dress(body: &serde_json::Value) -> Result<Reply, String> {
     let (ok, json) = http("POST", "/api/dress", Some(&body.to_string()))?;
+    if ok && serde_json::from_str::<serde_json::Value>(&json).ok().is_none_or(|v|v["request"]!=body["request"]) {
+        return Ok(Reply{ok:false,text:"Request ID mismatch. Check the saved source.".into()});
+    }
     if ok && body["action"]=="review" { return Ok(Reply {ok,text:json}); }
     Ok(describe(ok, &json))
 }
@@ -1635,7 +1666,7 @@ fn describe(ok: bool, json: &str) -> Reply {
     }
     let edits: Vec<&str> = value["edits"].as_array().map(|e| e.iter().filter_map(|l| l.as_str()).collect()).unwrap_or_default();
     let seconds = value["seconds"].as_f64().map(|s| format!(" in {s:.2} s")).unwrap_or_default();
-    Reply { ok, text: format!("Saved{seconds}: {}", edits.join("; ")) }
+    Reply { ok, text: format!("Saved {}{seconds}: {}", value["revision"].as_str().unwrap_or_default(), edits.join("; ")) }
 }
 
 /// Without the editor server: the same operation through `scripts/regen/dress.sh`.
@@ -1644,6 +1675,7 @@ fn run_dress_script(body: &serde_json::Value, why: &str) -> Reply {
     let room = body["room"].as_str().unwrap_or("");
     let mut command = std::process::Command::new("bash");
     command.args(["scripts/regen/dress.sh", action, "--room", room]);
+    if let Some(source) = body["source"].as_str() {command.args(["--source",source]);}
     if let Some(base) = body["base"].as_str() {command.args(["--base",base]);}
     if action == "apply" || action == "review" {
         command.args(["--ops", &body["ops"].to_string(), "--format", "json"]);

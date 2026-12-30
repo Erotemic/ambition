@@ -394,15 +394,20 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
             staged_table = stage.take(scenery.TABLE)
             doc = json.loads(staged_table.read_text())
             target = next(r for r in doc["rooms"] if r["room"] == room)
-            backdrop = target.setdefault("backdrop", {})
+            if "haze_scale" in op:
+                scale = float(op["haze_scale"])
+                if not 0 <= scale <= 4:
+                    raise SystemExit("Use a haze scale from 0 to 4")
+                target["haze_scale"] = scale
+            backdrop = target.get("backdrop", {})
             for key in ("sky_depth", "sky_center_y", "base"):
                 if key in op:
-                    backdrop[key] = op[key]
+                    target.setdefault("backdrop", backdrop)[key] = op[key]
             staged_table.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
             row = target
             rows_by_room = {r["room"]: r for r in doc["rooms"]}
-            rooms_to_dress = [rows_by_room[r["room"]] for r in rooms_to_dress] or [target]
-            lines.append(f"backdrop row {room}: " + ", ".join(f"{k}={op[k]}" for k in ("sky_depth", "sky_center_y", "base") if k in op))
+            rooms_to_dress = [rows_by_room[r["room"]] for r in rooms_to_dress] if card_ops else [target]
+            lines.append(f"backdrop row {room}: " + ", ".join(f"{k}={op[k]}" for k in ("sky_depth", "sky_center_y", "base", "haze_scale") if k in op))
         elif op["op"] == "annotate":
             staged = stage.take(ANNOTATIONS)
             doc = json.loads(staged.read_text())
@@ -490,6 +495,30 @@ def prepare(room: str, ops: list[dict]) -> dict:
     """Keep a private candidate for the CLI pictures and optional publication."""
     with LOCK:
         return _plan(room, ops, pictures=True)
+
+
+def editor_revision(room, stage=None):
+    """Identify the room sources that supplied a selection and the head of Undo."""
+    from . import generated_record, room_overrides
+    inputs = Stage()
+    world = areas.world_of(room).resolve()
+    for path in (world, scenery_file.path_for(world), room_overrides.path_for(world),
+                 generated_record.record_path(world), scenery.TABLE, scenery.BACKDROPS,
+                 _history(room) / "current"):
+        inputs.watch(path)
+    levels = {lv["identifier"] for lv in areas.levels_in(room_model.project(world), room)}
+    rows = _table()[1]
+    for row in rows:
+        if row["room"] in levels:
+            _scene_inputs(inputs, row, rows)
+    if stage is not None:
+        stage.inputs.update(inputs.inputs)
+    return inputs.revision()
+
+
+def _check_source(room, source, stage=None):
+    if source and source != editor_revision(room, stage):
+        raise SystemExit("Room sources changed. Reload the saved world and select again.")
 
 
 def review(room, ops):
@@ -649,6 +678,7 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             if entity.get("type") == "SoundSource":
                 _sound_source(project, entity.get("fields", {}))
                 entity.setdefault("size", [SOUND_SOURCE["width"], SOUND_SOURCE["height"]])
+            room_model.validate_instance(project, entity["type"], entity.get("fields", {}), entity.get("size"))
             if "size" not in entity:
                 entity["size"] = _usual_size(project, entity)
             # `foot`: where its feet go (the middle of its bottom edge), for an
@@ -668,7 +698,8 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                 px = op.get("px") or [at[0] + int(op.get("dx", 0)), at[1] + int(op.get("dy", 0))]
                 item = {"target": {"iid": op["iid"]}, "px": [int(px[0]), int(px[1])]}
                 if op.get("size"):
-                    item["size"] = [max(1, int(v)) for v in op["size"]]
+                    room_model.validate_instance(project, entity["__identifier"], {}, op["size"], entity)
+                    item["size"] = [int(v) for v in op["size"]]
                 if op.get("snap_to_floor"):
                     # Rest it on the floor under where it was put, never on
                     # one far from it (a span over a gap finds a ledge above).
@@ -703,11 +734,17 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                             overrides = room_overrides.note(overrides, {"op": "move", "iid": door["iid"], "kind": "LoadingZone",
                                                                         "from": was, "to": list(door["px"])})
             elif kind == "set_prop":
+                room_model.validate_instance(project, entity["__identifier"], op["fields"])
                 if entity["__identifier"] == "SoundSource":
                     previous = {f["__identifier"]: f.get("__value") for f in entity["fieldInstances"]}
                     _sound_source(project, {**previous, **op["fields"]})
                 edit = {"op": "set", **base, "at": at, "fields": dict(op["fields"])}
             else:
+                if op.get("check_links"):
+                    key = next((f.get("__value") for f in entity["fieldInstances"] if f["__identifier"] == "id"), None)
+                    links = room_model.inbound(world, entity["iid"], key, stage)
+                    if links:
+                        raise SystemExit("Resolve these references first: " + ", ".join(links))
                 edit = {"op": "remove", **base, "at": at}
         if kind != "move_prop":
             changed, orphans = room_overrides.apply_level(project, level, [edit])
@@ -1091,11 +1128,12 @@ def apply(report: dict) -> str:
     return revision
 
 
-def undo(room: str, force: bool = False) -> str:
+def undo(room: str, force: bool = False, *, source=None) -> str:
     history = _history(room)
     if recovered := recover(room):
         return recovered
     with LOCK, edit_lock(history):
+        _check_source(room, source)
         current = _current(history)
         if not current:
             raise SystemExit(f"{room} has no dressing revision to undo")
@@ -1118,6 +1156,7 @@ def show(room: str) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="dress", description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["preview", "review", "apply", "undo", "show"])
+    parser.add_argument("--source", help="The revision from the room palette")
     parser.add_argument("--base", help="The input revision from review")
     parser.add_argument("--room", required=True)
     parser.add_argument("--ops", help="a JSON file's path, or the JSON itself: one operation or a list")
@@ -1127,7 +1166,7 @@ def main(argv=None) -> int:
                         help="after apply, photograph the room in the real game (capture_scene) as game.png")
     args = parser.parse_args(argv)
     if args.action == "undo":
-        print(f"{args.room}: undid revision {undo(args.room)}")
+        print(f"{args.room}: undid revision {undo(args.room, source=args.source)}")
         return 0
     if args.action == "show":
         print(json.dumps(show(args.room), indent=1))
@@ -1138,12 +1177,12 @@ def main(argv=None) -> int:
     if args.action == "review":
         print(json.dumps(review(args.room, ops)))
         return 0
-    if args.action == "apply" and not args.capture and (args.base or
+    if args.action == "apply" and not args.capture and (args.source or args.base or
         any(op["op"] == "edit_content" for op in ops)
         or len(areas.levels_in(room_model.project(areas.world_of(args.room)), args.room)) > 1
     ):
         # The script and the server publish through the same writer.
-        print(json.dumps(fast_apply(args.room, ops, base=args.base), indent=1))
+        print(json.dumps(fast_apply(args.room, ops, base=args.base, source=args.source), indent=1))
         return 0
     args.room, ops = areas.one_level(args.room, ops, _table()[1])
     report = prepare(args.room, ops)
@@ -1247,11 +1286,11 @@ def _working(world: Path) -> tuple[dict, str]:
     return held[1], held[2]
 
 
-def fast_apply(room: str, ops: list[dict], *, base=None) -> dict:
+def fast_apply(room: str, ops: list[dict], *, base=None, source=None) -> dict:
     """Publish the same candidate that the editor can inspect."""
     with LOCK:
         t0 = time.time()
-        report = _plan(room, ops)
+        report = _plan(room, ops, source=source)
         stage = report["stage"]
         try:
             if base and base != stage.revision():
@@ -1268,7 +1307,7 @@ def fast_apply(room: str, ops: list[dict], *, base=None) -> dict:
                 "files": report["files"], "seconds": round(time.time() - t0, 3)}
 
 
-def _plan(room, ops, *, pictures=False, review=False):
+def _plan(room, ops, *, pictures=False, review=False, source=None):
     """Prepare a private copy of each affected level. Readers keep the saved version."""
     recover(room)
     world = _WORLD_OF.get(room)
@@ -1277,6 +1316,7 @@ def _plan(room, ops, *, pictures=False, review=False):
     ops = load_ops(ops) if not isinstance(ops, list) else ops
     stage = Stage()
     from . import generated_record, room_overrides
+    _check_source(room, source, stage)
     stage.watch(scenery.TABLE)
     definition_counts = {}
     private = set()

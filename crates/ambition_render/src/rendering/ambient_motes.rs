@@ -170,6 +170,8 @@ pub fn present_room_motes(
 /// it. A mote with no sight (no view places it) is hidden.
 #[allow(clippy::type_complexity)]
 pub fn drift_room_motes(
+    preview: Option<Res<super::lamps::RoomVisualPreview>>,
+    rooms: Option<LiveRoomSpecs>,
     time: Res<Time>,
     sights: Res<ViewSights>,
     mut motes: Query<(
@@ -181,6 +183,12 @@ pub fn drift_room_motes(
         &mut Visibility,
     )>,
 ) {
+    let draft = preview.as_deref().and_then(|p| {
+        let alpha = p.mote_opacity?;
+        let rooms = rooms.as_ref()?;
+        let (id, _) = rooms.live_rooms().find(|(_, def)| rooms.rooms().spec(*def).id == p.room)?;
+        Some((id, alpha))
+    });
     let t = time.elapsed_secs();
     for (mote, key, stamp, mut transform, mut raster, mut visibility) in &mut motes {
         let Some(sight) = sights.sight_for(key, stamp) else {
@@ -189,7 +197,8 @@ pub fn drift_room_motes(
         };
         let (at, alpha) = mote_at(mote, t, sight.center, sight.size);
         transform.translation = at.extend(mote.z);
-        let alpha = (mote.style.alpha * alpha * ALPHA_STEPS).round() / ALPHA_STEPS;
+        let gain = draft.filter(|(room, _)| stamp.is_some_and(|s| s.0 == *room)).map_or(1., |(_, gain)| gain);
+        let alpha = (gain * mote.style.alpha * alpha * ALPHA_STEPS).round() / ALPHA_STEPS;
         let color = Color::srgba(1.0, 1.0, 1.0, alpha);
         if raster.raster.color != color {
             raster.raster.color = color;

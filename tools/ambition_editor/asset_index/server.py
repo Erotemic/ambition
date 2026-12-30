@@ -445,7 +445,7 @@ def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
             out["objects"] = []
             out["scenery"] = []
         out["world"] = world.name
-        out["revision"] = str(world.stat().st_mtime_ns)
+        out["revision"] = dressing.editor_revision(room)
         for level, (x, y) in zip(levels, areas.offsets(levels)):
             name = level["identifier"]
             source = model.room(world, name)
@@ -454,7 +454,7 @@ def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
                 binding = next((row for row in bindings if row["room"] == name), {})
                 recipe = binding.get("recipe")
                 consumers = [row["room"] for row in bindings if recipe and row.get("recipe") == recipe]
-                out["scenery"].append(dict(level=name, recipe=recipe, rooms=consumers,
+                out["scenery"].append(dict(level=name, recipe=recipe, rooms=consumers, haze=binding.get("haze_scale", 1.),
                                             cards=len(source["layers"]["cards"]), owner=source["owner"]))
             for field, value in source["fields"].items():
                 if out["room_fields"].get(field) is None:
@@ -500,6 +500,7 @@ def room_entity(repo: Path, room: str, iid: str) -> dict:
             if item["iid"] == iid or str(item["fields"].get("id") or "") == iid:
                 collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
                 return {**item, "px": [item["px"][0] + left, item["px"][1] + top], "room": room, "world": rooms["world"],
+                        "inbound": model.inbound(world, item["iid"], item["fields"].get("id")),
                         "cell_values": (collision or {}).get("values", {})}
     raise ValueError(f"{room} has no entity {iid!r}")
 
@@ -600,8 +601,9 @@ def dress(repo: Path, data: dict) -> dict:
 
         try:
             if action == "review":
-                return dressing.review(room, ops)
-            result = dressing.fast_apply(room, ops, base=data.get("base"))
+                return dict(dressing.review(room, ops), request=data.get("request"))
+            result = dressing.fast_apply(room, ops, base=data.get("base"), source=data.get("source"))
+            result["request"] = data.get("request")
         except SystemExit as error:
             raise ValueError(str(error)) from None
         if data.get("reload", True):
@@ -614,12 +616,12 @@ def dress(repo: Path, data: dict) -> dict:
         from ambition_ldtk_tools import dressing
 
         try:
-            revision = dressing.undo(room)
+            revision = dressing.undo(room, source=data.get("source"))
         except SystemExit as error:
             raise ValueError(str(error)) from None
         if data.get("reload", True):
             _ask_the_game_to_reload(repo, f"undo-{revision}")
-        return {"message": f"{room}: undid revision {revision}"}
+        return {"message": f"{room}: undid revision {revision}", "request": data.get("request")}
     command = ["bash", str(repo / "scripts" / "regen" / "dress.sh"), action, "--room", room]
     with tempfile.TemporaryDirectory(prefix="dress-") as scratch:
         if action in {"preview", "apply"}:

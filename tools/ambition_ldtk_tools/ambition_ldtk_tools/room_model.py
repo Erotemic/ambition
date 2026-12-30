@@ -210,3 +210,88 @@ def editor_objects(level: dict, source: dict, left: int, top: int) -> list[dict]
                             path=item["fields"].get("path_id") or "", speed=item["fields"].get("speed"),
                             sweep=item["fields"].get("sweep_dx"), points=item["fields"].get("points")))
     return out
+
+
+def validate_instance(project, kind, fields, size=None, original=None):
+    """Check changed scalar fields and dimensions against the selected world."""
+    import math
+    import re
+    from .vocabulary import _enum_values
+
+    definition = next((d for d in project["defs"]["entities"] if d["identifier"] == kind), None)
+    if definition is None:
+        raise SystemExit(f"Unknown entity {kind}")
+    if size is not None:
+        if len(size) != 2:
+            raise SystemExit(f"{kind} needs a width and height")
+        for i, (dim, axis) in enumerate([("width", "X"), ("height", "Y")]):
+            previous = (original or definition)[dim]
+            v = size[i]
+            if type(v) not in (float, int) or not math.isfinite(v) or v != int(v) or v <= 0:
+                raise SystemExit(f"{kind} needs a positive integer {dim}")
+            if v == previous:
+                continue
+            if not definition.get("resizable" + axis):
+                raise SystemExit(f"{kind} has a fixed {dim}")
+            lo, hi = (definition.get(k + dim.title()) for k in ("min", "max"))
+            if (lo is not None and v < lo) or (hi is not None and v > hi):
+                raise SystemExit(f"{kind} {dim} outside its limits ({lo}, {hi})")
+    defs = {f["identifier"]: f for f in definition.get("fieldDefs", [])}
+    for key, value in fields.items():
+        if key not in defs:
+            raise SystemExit(f"Unknown field {kind}.{key}")
+        f = defs[key]
+        ty = f.get("__type")
+        if value is None:
+            valid = f.get("canBeNull", False)
+        elif ty in ("Int", "Float"):
+            valid = type(value) in (float, int) and math.isfinite(value)
+            valid = valid and (ty != "Int" or type(value) is int)
+            valid = valid and (f.get("min") is None or value >= f["min"])
+            valid = valid and (f.get("max") is None or value <= f["max"])
+        elif ty == "Bool":
+            valid = type(value) is bool
+        elif ty == "String":
+            valid = isinstance(value, str)
+        elif ty == "Color":
+            valid = isinstance(value, str) and re.fullmatch(r"#[\da-fA-F]{6}", value)
+        elif ty and not ty.startswith("Array") and (choices := _enum_values(project, f)) is not None:
+            valid = value in choices
+        else:
+            continue
+        if not valid:
+            raise SystemExit(f"Invalid {ty} for {kind}.{key}: {value!r}")
+
+
+def inbound(world, iid, gameplay_id=None, stage=None):
+    """Find direct LDtk references and exact gameplay keys before removal."""
+    from .ldtk.locate import world_files
+
+    keys = {key for key in (iid, gameplay_id) if key}
+
+    def refers(value):
+        if isinstance(value, dict):
+            return value.get("entityIid") in keys
+        if isinstance(value, list):
+            return any(map(refers, value))
+        return isinstance(value, str) and value in keys
+
+    hits = []
+    for path in sorted({world.resolve(), *(p.resolve() for p in world_files())}):
+        if stage is not None:
+            stage.watch(path)
+        if path != world.resolve():
+            raw = path.read_bytes()
+            if not any(json.dumps(k, ensure_ascii=False).encode() in raw for k in keys):
+                continue
+        for level in project(path)["levels"]:
+            owners = [level]
+            for layer in level.get("layerInstances") or []:
+                owners.extend(layer.get("entityInstances") or [])
+            for owner in owners:
+                if path == world.resolve() and owner.get("iid") == iid:
+                    continue
+                for field in owner.get("fieldInstances") or []:
+                    if refers(field.get("__value")):
+                        hits.append(f"{path.name} · {level['identifier']} · {owner['iid']} · {field['__identifier']}")
+    return hits

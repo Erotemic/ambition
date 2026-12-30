@@ -1,6 +1,6 @@
 //! Show the effects of a room edit before the writer replaces any source.
 use super::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub(super) struct Proposal {
     pub request: Value,
@@ -13,7 +13,7 @@ impl RoomEditor {
             return;
         };
         let layout = ops.iter().any(|op| match op["op"].as_str() {
-            Some("paint" | "refit") => true,
+            Some("paint" | "refit" | "backdrop") => true,
             Some("move_prop" | "remove_prop") => self.objects.iter().any(|o| {
                 op["iid"] == o.id && matches!(o.art.as_str(), "OneWayPlatform" | "MovingPlatform")
             }),
@@ -64,9 +64,11 @@ pub(super) fn panel(
         let ops = proposal.request["ops"].as_array().unwrap();
         let pending = ops.len() > 1
             && ops.iter().any(|o| o["op"] == "refit")
-            && !ops
-                .iter()
-                .any(|o| o["op"].as_str().is_some_and(|name| name.ends_with("_card")));
+            && !ops.iter().any(|o| {
+                o["op"]
+                    .as_str()
+                    .is_some_and(|name| name.ends_with("_card") || name == "backdrop")
+            });
         for key in ["edits", "files"] {
             if let Some(items) = report[key].as_array() {
                 for item in items.iter().filter_map(Value::as_str) {

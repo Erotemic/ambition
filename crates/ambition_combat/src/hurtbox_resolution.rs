@@ -57,8 +57,10 @@ struct GaitCycle {
     guessed: bool,
 }
 
-/// The stride of a walk whose art states none, as a part of the height of the body.
+/// The stride of a walk and of a run whose art states none, as a part of the height of
+/// the body.
 const USUAL_STRIDE: f32 = 0.6;
+const USUAL_RUN_STRIDE: f32 = 1.0;
 /// The slowest that such a row goes, as a part of its own clock.
 const USUAL_SLOWEST: f32 = 0.4;
 /// The most cycles in a second that legs go, for a body [`CADENCE_HEIGHT`] px high. A
@@ -69,6 +71,9 @@ const SPRINT_CADENCE: f32 = 2.8;
 const CADENCE_HEIGHT: f32 = 80.0;
 /// A walk that needs this many times its cadence is a run, if there is a run to draw.
 const HURRIES: f32 = 1.15;
+/// No body runs at less than this speed (its own heights in a second, at
+/// [`CADENCE_HEIGHT`]): one with a very short stride would else run at all times.
+const RUNS_FROM: f32 = 1.25;
 
 /// How fast the legs of a body `height` px high can go (cycles per second). Short legs
 /// swing faster, as a short pendulum does.
@@ -78,7 +83,13 @@ fn cadence(gait: Gait, height: f32) -> f32 {
         Gait::Sprinting => SPRINT_CADENCE,
         _ => WALK_CADENCE,
     };
-    most * (CADENCE_HEIGHT / height.max(1.0)).sqrt().clamp(0.5, 2.0)
+    most * quickness(height)
+}
+
+/// How much quicker the legs of a body `height` px high are than those of one
+/// [`CADENCE_HEIGHT`] px high.
+fn quickness(height: f32) -> f32 {
+    (CADENCE_HEIGHT / height.max(1.0)).sqrt().clamp(0.5, 2.0)
 }
 
 impl GaitCycles {
@@ -87,7 +98,15 @@ impl GaitCycles {
         let body_height = body_height.unwrap_or(0.0);
         let cycle = |name| {
             let clip = table.clip(name)?;
-            let usual = (name == "walk" && body_height > 0.0).then_some(USUAL_STRIDE * body_height);
+            // A run with no stated travel must still be a run: without a cycle of its
+            // own, the body would be drawn in its walk.
+            let usual = match name {
+                "walk" => Some(USUAL_STRIDE),
+                "run" => Some(USUAL_RUN_STRIDE),
+                _ => None,
+            }
+            .filter(|_| body_height > 0.0)
+            .map(|stride| stride * body_height);
             let distance_px = clip.gait_cycle_px.or(usual)?;
             (clip.looping && distance_px > 0.0 && clip.frame_duration_s > 0.0 && !clip.frames.is_empty())
                 .then(|| GaitCycle {
@@ -111,7 +130,10 @@ impl GaitCycles {
             };
             // One who runs goes on until a walk is enough.
             let from = if was as u8 >= fast as u8 { 1.0 } else { HURRIES };
-            if speed > cadence(slow, self.body_height * scale) * legs.distance_px * scale * from {
+            let height = self.body_height * scale;
+            let keeps_up = cadence(slow, height) * legs.distance_px * scale;
+            let least = if slow == Gait::Walking { RUNS_FROM * height * quickness(height) } else { 0.0 };
+            if speed > keeps_up.max(least) * from {
                 gait = fast;
             }
         }
@@ -534,6 +556,13 @@ pub fn resolve_body_hurtboxes(
     }
 }
 
+/// How far a body went the way it looks, in canonical body units, from its travel along
+/// `side`. A mirrored portal turns the body over and keeps its `facing`, so the way it
+/// looks comes from its material too: else its legs run backward.
+fn travel_forward(travel: f32, kin: &ambition_platformer2d_core::BodyKinematics, side: ambition_platformer2d_core::Vec2) -> f32 {
+    travel * kin.material.project_facing(kin.facing.signum(), side) / kin.material.scale()
+}
+
 /// Advance the body's pose clocks by the action time released this step.
 ///
 /// Hitstun outranks airborne outranks idle. The gait is written for a body on
@@ -601,13 +630,13 @@ pub fn advance_body_pose_clocks(
         let pixels_to_world = clock.gait_cycles.has_travel().then(|| {
             crate::body_landmarks::drawn_world_per_pixel(posed, render_size, clock.gait_cycles.frame_height)
         }).flatten();
+        let side = frame.map_or_else(
+            || ambition_platformer2d_core::AccelerationFrame::new(ambition_platformer2d_core::DEFAULT_GRAVITY_DIR),
+            |frame| frame.basis(),
+        )
+        .side;
         let gait = match (ground.is_some_and(|g| g.on_ground), kinematics, facts) {
             (true, Some(kinematics), Some(facts)) => {
-                let side = frame.map_or_else(
-                    || ambition_platformer2d_core::AccelerationFrame::new(ambition_platformer2d_core::DEFAULT_GRAVITY_DIR),
-                    |frame| frame.basis(),
-                )
-                .side;
                 let speed = model
                     .and_then(|model| model.ground_speed(kinematics.vel))
                     .unwrap_or_else(|| kinematics.vel.dot(side).abs())
@@ -622,9 +651,7 @@ pub fn advance_body_pose_clocks(
         let travel = events
             .filter(|events| events.chart_changes.is_empty() && events.blinks.is_empty() && events.reset.is_none())
             .zip(kinematics)
-            .map_or(0.0, |(events, kin)| {
-                events.ground_travel * kin.facing.signum() / kin.material.scale()
-            });
+            .map_or(0.0, |(events, kin)| travel_forward(events.ground_travel, kin, side));
         clock.advance_gait(gait, travel, pixels_to_world, dt);
     }
 }

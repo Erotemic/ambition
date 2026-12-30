@@ -93,6 +93,8 @@ story that we can trust.
    - **Lane D:** [clips by name](../engine/defaults-and-overrides.md#3-clips-by-name), then the rest of its page.
    - **Lane A:** [the public entry point](../engine/public-entry-point.md#steps), steps 8 to 11, then the
      [movement kernel](../engine/own-movement-kernel.md). Step 3 (save) is on hold.
+12. **[Small demos for the web](../engine/small-demos.md).** (Jon, 2026-12-29.) A build with only Hylbert's Hotel, then one with Roo Badely. Steps 1 to 3 first:
+   measure, find what the rooms need, cut the maps. Step 5 is the large gain.
 
    Lane B is with [agent 4](tables-and-bands.md#items).
    Do not advertise any of it: Jon decides when it is usable.

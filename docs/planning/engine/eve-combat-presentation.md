@@ -16,7 +16,8 @@ Eve is light, evasive and observant. Her blows are quick and exact, not large en
 attacks like those of Mallory or Fia. Concealment bends light. It gives no shield, no
 teleport, no more reach and no second form. Keep her purple clothes, brown curls, blue eyes
 and gold trim. The accents are ivory, soft gold, rose, lavender and pale cyan. They look
-iridescent, not like fire. There is no large permanent aura.
+iridescent, not like fire. There is no large permanent aura. (The [new kit](../demos/eve-uses-her-invisibility.md) gives her a short
+teleport and a decoy. Its rules win over this page.)
 
 | Moves | Accent |
 | --- | --- |
@@ -80,8 +81,8 @@ The camouflage mask must be the body and the clothes, not the empty area of a st
 Provide a body-only mask or part selection if it is necessary, and draw the glints in their own
 slot. If the runtime shimmer replaces the local band, turn the local band off.
 
-**Open question for Jon after native play:** must an attack or a hit reveal her, or does
-concealment need a meter or a cooldown? Until then there is none: no meter, no added damage, no
-invulnerability, no blind AI and no automatic reveal.
+**Answered by Jon, 2026-12-29:** a concealment that only changes the look "does nothing in a smash
+game". It becomes part of her moves, and a strike or a hit reveals her. The rules are in
+[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).
 
 R1 is first. Refraction is not necessary for this work.

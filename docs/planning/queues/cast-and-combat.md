@@ -119,6 +119,7 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 17. **[Guards and jail](../game/guards-and-jail.md).** (Jon, 2026-12-29: "Stop You Violated the law".)
 18. **Two small faults of the picture:** [Scout's costume leaves the head, and sign text fades near you](../playtest-2026-12-29.md#1-the-costume-turns-with-the-head). (Jon, 2026-12-29.) Do them first.
 19. **[Things are not characters](../engine/things-are-not-characters.md).** (Jon, 2026-12-29.) A leek and a news board are in the character list. Step 1 sorts the inspector and needs no Rust.
+20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 and 2 first: hide as part of a move, and the side special.
 
 Items 12 and 13 were seen again on 2026-12-29.
 

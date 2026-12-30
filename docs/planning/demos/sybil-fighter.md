@@ -1,6 +1,6 @@
 # Sybil as a Smash fighter
 
-**Status:** OPEN, a **proposal** that waits for Jon. (Jon, 2026-12-29: "we also are going to have to design a moveset for Sybil. She's going to get added to Smash.") Read from source; nothing was run. The art of step 1 can start now.
+**Status:** OPEN and **approved** ("Yes for Sybil", Jon, 2026-12-29). (Jon, 2026-12-29: "we also are going to have to design a moveset for Sybil. She's going to get added to Smash.") Read from source; nothing was run.
 
 ## Who she is, as a fighter
 

@@ -1,6 +1,6 @@
 # Alice and Garrett at the desk: sit, turn, talk
 
-**Status:** Plan. Causes come from reading the source on 2026-12-29. Nothing was built or run.
+**Status:** In progress. Step 6 is complete.
 **Queue:** [story spine](../queues/story-spine.md), item 13.
 
 Jon, 2026-12-29:
@@ -112,9 +112,9 @@ Test: her sheet has the five rows and a seat landmark in each. No joint moves mo
 
 ## Step 6. "I'm a robot" is the first answer
 
-Jon: "The first option for 'Are you a boy or girl' needs to be 'I'm a robot'." In `creator_intro__first_questions` (`intro.yarn`), move the row `-> I'm a robot.` with its commands and its answer over `-> Boy.`
-Do it together with [the bow tie question](bow-tie-and-dye-press.md#step-2-the-question), which is in the same node.
-Tests that pick a row by its text do not change. The order asserted in `answer_the_first_questions` does. One that presses Confirm on the first row now sets `scout_is_robot`.
+`e53f42cc0d` put "I'm a robot." before "Boy." and "Girl.".
+The app test `garrett_asks_who_scout_is_and_offers_the_bow` checks the order
+and each answer's flag.
 
 ## Order and traps
 

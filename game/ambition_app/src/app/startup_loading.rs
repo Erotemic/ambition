@@ -435,6 +435,10 @@ fn drive_direct_startup_loading(sprite_content: bevy::prelude::Res<ambition_plat
     }
 
     if state.manifest.is_none() {
+        // The first session can still be in the preparation queue.
+        if assets.room_sets.is_empty() {
+            return;
+        }
         match build_startup_manifest(&sprite_content, &mut assets) {
             Ok(manifest) => state.manifest = Some(manifest),
             Err(message) => {

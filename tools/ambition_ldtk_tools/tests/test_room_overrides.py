@@ -89,6 +89,9 @@ def test_a_lost_target_is_an_orphan_and_cells_paint_once():
     assert orphans == [ops[0]]
     assert sum(layer["intGridCsv"]) == 2 and lines
     assert room_overrides.apply_level(project, level, ops)[0] == []
+    # A wider stroke takes the place of the first, beside an edit of another kind.
+    wider = {**ops[1], "rect": [0, 48, 48, 16]}
+    assert room_overrides.note(ops, wider) == [ops[0], wider]
 
 
 def test_a_room_field_override_sets_once_and_folds():

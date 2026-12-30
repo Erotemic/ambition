@@ -131,6 +131,80 @@ decision: propose it to the story repository, do not settle it here.
 and a villager's dialogue refers to the table afterwards, as Elias's does for
 poker.
 
+## Open: a way out that a player can see (Jon, 2026-12-29)
+
+> "There seems to be no way to exit 'war' in the tavern. That needs to be easy on gamepad and on mouse / keyboard
+> and on touchscreen."
+
+**Status:** Not built. The cause comes from reading the source (static, 90%). Nothing was run.
+
+### The cause
+
+A way out exists, but the table does not show it. Commit `800acc0b02` moved it into the pause menu: Escape or Start,
+then the row "Leave table". It also took away the table's Leave button and its keys.
+
+- The table shows only a small button "Menu" at the top right (`crates/bevy_cards/src/ui.rs`, `WayOut::HostMenu`).
+  The word does not say that the way out is there. No key or pad button is named on it, because `Control::Menu` has
+  no binding, and `name_the_controls` names only controls that have one.
+- `bindings_beside` (`game/ambition_cards/src/controls.rs`) removes each binding for `Control::Leave`. So L and Select
+  do nothing at a card table, but they do leave a band (`game/ambition_rhythm/src/tavern.rs`, `LEAVE`).
+- Beside "Menu" are a speed button and "Skip >>". For War and rummy in the world they do nothing:
+  `press_at_the_table` (`game/ambition_cards/src/in_world.rs`) drops both unless the game is poker. So a player who
+  tries the buttons learns that they do not work.
+- War is long, so the player seldom reaches the end panel, which does have a "Leave the table" button.
+
+The simulation is correct: `war.rs` stands a player up on `ActivityPress::LEAVE`, and the house plays the pile.
+Do not change it.
+
+### The result
+
+The same way out at War, rummy and poker, in the world and at the launcher's table:
+
+| Device | To leave |
+|---|---|
+| Mouse, touch | The button **Leave**, always at the top right |
+| Keyboard | L. Or Escape, then Enter: the pause menu opens with "Leave table" selected |
+| Pad | Select. At War and rummy, East (B) also. At poker, East folds, so it does not leave |
+
+- The button shows the key or the pad button of the device that the player holds. On touch it shows only the word.
+- **Two presses while a game is in progress.** The first press changes the label to "Leave? Press again" for 3 s. At
+  poker, with chips in the hand, it is "Fold and leave? Press again". The second press leaves. When the game is over,
+  one press leaves.
+- "Menu" stays beside it, for the rules and the settings.
+
+### Steps
+
+1. **Draw both buttons.** In `ui.rs`, `WayOut::HostMenu` draws `Control::Menu` and then `Control::Leave` ("Leave"), with
+   Leave at the outer edge. Leave is at least 48 px high and 96 px wide on every scale, for a finger. The row already
+   stays in the safe area (`fit_to_safe_area`).
+2. **Bring the keys back.** In `bindings_beside`, remove the condition on `Control::Leave`, so L and Select work. The menus
+   still win: a key that a menu uses is removed as before. Give the function the open game (`TableGame`), and add a
+   binding of East to `Leave` when the game is not `Holdem`. Correct the comment there, and the last assertion of
+   `the_menus_keep_their_buttons`.
+3. **Ask once.** Put a component `LeaveAsked { until: f32 }` on the viewer (presentation only, real time, not rollback
+   state). Where `ui.rs` turns `Control::Leave` into `TableCommand::Leave`, the first press sets it and the second sends
+   the command. Any other control of that viewer clears it. The pause menu's row does not ask: it already takes two
+   presses.
+4. **Hide what does nothing.** Add `paced: bool` to the session's spec, default `true`. `war_spec` and `rummy_spec` in
+   `in_world.rs` set it to `false`, and `ui.rs` then does not draw Speed and Skip.
+5. **Escape, then Enter.** When a player at a table opens the pause menu, "Leave table" is the selected row. Check first
+   where the row is now: `with_activity_rows` puts it in the System page, and I did not check which page the menu opens on.
+   With activity rows, open on that page. This applies to the cube, the grid and the shell's pause menu.
+6. **Correct the page** [card tables](../../systems/card-tables.md): the table of controls and the part on the pause menu.
+
+Steps 1 and 2 are sufficient to leave War on each device. Do them first, in one commit.
+
+### Tests
+
+- In `controls.rs`: L and Select are bound to `Leave` for each game. East is bound to it for War and rummy, and only to
+  `Fold` for poker.
+- In `bevy_cards`: one `Leave` press sends no command, a second one within 3 s sends one, and a second one after 3 s
+  sends none. With the session over, one press sends it.
+- In `game/ambition_app/tests/tables_in_the_world.rs`, extend `each_player_at_a_war_table_has_a_table_and_turns_its_own_card`:
+  one of two players leaves with the button, the other still plays, and the first can walk.
+
+**Done when** a player at War in the inn can leave with the button, L, Select and B, and the button names the right one.
+
 ## Open questions
 
 - **Which Hobford resident hosts War.** Candidates come from the resident

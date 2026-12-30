@@ -40,6 +40,7 @@ use bevy::window::PrimaryWindow;
 use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext};
 
 mod camera;
+mod layers;
 
 
 /// Depth bands a developer hides or shows as one, far to near.
@@ -156,6 +157,7 @@ pub(crate) struct RoomEditor {
     add_filter: String,
     /// A new card's depth: negative is behind the play plane.
     card_depth: f32,
+    layers: layers::Layers,
     paint_value: i64,
     paint_start: Option<Vec2>,
     /// A right drag in progress: where the cursor was, and the room point
@@ -199,6 +201,7 @@ struct Reply {
 enum Fetched {
     /// The kinds, characters and cell values a room can be given.
     Palette(String, serde_json::Value),
+    Cells(String, serde_json::Value),
     /// One entity's fields, for the selection named.
     Entity(u64, (Kind, String), serde_json::Value),
     Failed(String),
@@ -210,7 +213,7 @@ enum Mode {
     Select,
     /// Put a new prop, character or card where the pointer is.
     Place { add: AddKind, what: String },
-    /// Drag a rectangle of collision cells.
+    /// Drag a rectangle on the selected grid.
     Paint,
 }
 
@@ -264,6 +267,7 @@ impl Default for RoomEditor {
             mark_name: String::new(),
             add_filter: String::new(),
             card_depth: -60.0,
+            layers: Default::default(),
             paint_value: 1,
             paint_start: None,
             pan: None,
@@ -294,11 +298,6 @@ impl RoomEditor {
             };
             let _ = reply.send(answer);
         });
-    }
-
-    /// The collision layer's cell size.
-    fn grid(&self) -> f32 {
-        self.palette.as_ref().and_then(|p| p["grid"].as_f64()).unwrap_or(16.0) as f32
     }
 
     /// The room point (pixels, y down, from the room's top-left) of a render point.
@@ -358,6 +357,9 @@ impl RoomEditor {
         let (tx, rx) = channel();
         self.fetched_tx = tx;
         self.fetched_rx = Mutex::new(rx);
+        self.layers.clear();
+        self.paint_start = None;
+        self.mode = Mode::Select;
         self.palette = None;
         self.fields = None;
         self.fields_asked = None;
@@ -741,9 +743,7 @@ fn point(
             }
             if mouse.just_released(MouseButton::Left) {
                 if let (Some(start), Some(end)) = (editor.paint_start.take(), editor.pointer) {
-                    let [x, y, w, h] = paint_rect(editor.room_point(start), editor.room_point(end), editor.grid());
-                    let value = editor.paint_value;
-                    editor.send("apply", serde_json::json!([{"op": "paint", "layer": "Collision", "value": value, "rect": [x, y, w, h]}]));
+                    editor.paint(start, end);
                 }
             }
             return;
@@ -997,14 +997,23 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
     let fetched: Vec<Fetched> = editor.fetched_rx.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for answer in fetched {
         match answer {
-            Fetched::Palette(room, value) if room == editor.room => {
+            Fetched::Palette(room, mut value) if room == editor.room => {
                 let mut rows: Vec<(String, serde_json::Value, String)> = value["room_fields"]
                     .as_object()
                     .map(|fields| fields.iter().map(|(name, value)| (name.clone(), value.clone(), field_text(value))).collect())
                     .unwrap_or_default();
                 rows.sort_by(|a, b| a.0.cmp(&b.0));
                 editor.room_rows = rows;
+                layers::load(&mut editor, &mut value);
                 editor.palette = Some(value);
+            }
+            Fetched::Cells(iid, value) => {
+                if let Some(palette) = &editor.palette {
+                    let revision = palette["revision"].clone();
+                    if let Err(error) = editor.layers.receive(iid, value, &revision) {
+                        editor.status = error;
+                    }
+                }
             }
             Fetched::Palette(..) => {}
             Fetched::Entity(revision, key, value) if editor.selection_revision == revision && editor.selected.as_ref() == Some(&key) => {
@@ -1064,8 +1073,9 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
             return;
         }
         // The cells a paint drag covers, and where a new thing would go.
-        if let (Mode::Paint, Some(start), Some(end)) = (&editor.mode, editor.paint_start, editor.pointer) {
-            let [x, y, w, h] = paint_rect(editor.room_point(start), editor.room_point(end), editor.grid());
+        let stroke = editor.paint_start.zip(editor.pointer).filter(|_| editor.mode == Mode::Paint)
+            .and_then(|(start, end)| editor.stroke(start, end));
+        if let Some([x, y, w, h]) = stroke {
             let half = editor.room_size * 0.5;
             let min = Vec2::new(x as f32 - half.x, half.y - (y + h) as f32);
             let colour = if editor.paint_value == 0 { Color::srgb(1.0, 0.4, 0.4) } else { Color::srgb(0.4, 0.8, 1.0) };
@@ -1101,7 +1111,7 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
     drawings.finish();
 }
 
-fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
+fn panel(day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
     let Ok(mut context) = contexts.single_mut() else { return };
     let context = context.get_mut();
     let editor = &mut *editor;
@@ -1160,6 +1170,25 @@ fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<Developer
             ui.weak("LDtk fields use Save. Moves, scenery and paint save immediately.");
             ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Ctrl+D duplicates · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
             ui.weak(&editor.where_text);
+            ui.collapsing("Playtest", |ui| {
+                if let Some((time, phase)) = day.now() {
+                    ui.label(format!("Day {} · {:02}:{:02} · {phase:?}", time.day, time.hour, time.minute));
+                    ui.weak("Time changes persist in the game save.");
+                    ui.horizontal(|ui| {
+                        if ui.button("Advance one hour").clicked() { actions.write(DeveloperAction::AdvanceHour); }
+                        if ui.button("Next phase").clicked() { actions.write(DeveloperAction::AdvanceDayPhase); }
+                    });
+                }
+                ui.horizontal_wrapped(|ui| {
+                    for (label, action) in [
+                        ("Toggle slow motion", DeveloperAction::ToggleSlowMotion),
+                        ("Toggle combat view", DeveloperAction::ToggleCombatDebug),
+                        ("Save trace", DeveloperAction::DumpGameplayTrace),
+                    ] {
+                        if ui.button(label).clicked() { actions.write(action); }
+                    }
+                });
+            });
             ui.separator();
             if ui.checkbox(&mut editor.camera.on, "Camera").on_hover_text("Edit the zones that frame this room").changed() {
                 editor.selected = None;
@@ -1220,7 +1249,7 @@ fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<Developer
                 ui.checkbox(&mut editor.snap_props, "Props rest on the floor");
             });
             add_section(ui, editor);
-            paint_section(ui, editor);
+            layers::panel(ui, editor);
             });
             room_section(ui, editor);
             ui.separator();
@@ -1365,28 +1394,6 @@ fn room_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 }
 
 /// Paint collision cells: choose a value, then drag a rectangle in the room.
-fn paint_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
-    egui::CollapsingHeader::new("Paint collision").default_open(false).show(ui, |ui| {
-        let values: Vec<(i64, String)> = editor
-            .palette
-            .as_ref()
-            .and_then(|p| p["cell_values"].as_object())
-            .map(|all| all.iter().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str().unwrap_or(k).to_owned()))).collect())
-            .unwrap_or_default();
-        ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut editor.paint_value, 0, "Erase");
-            for (value, name) in &values {
-                ui.selectable_value(&mut editor.paint_value, *value, name.as_str());
-            }
-        });
-        let painting = editor.mode == Mode::Paint;
-        if ui.selectable_label(painting, "Drag a rectangle in the room to paint it").clicked() {
-            editor.mode = if painting { Mode::Select } else { Mode::Paint };
-            editor.paint_start = None;
-        }
-    });
-}
-
 /// Post one dress request to the editor server. `Err` when it is not there.
 fn post_dress(body: &serde_json::Value) -> Result<Reply, String> {
     let (ok, json) = http("POST", "/api/dress", Some(&body.to_string()))?;

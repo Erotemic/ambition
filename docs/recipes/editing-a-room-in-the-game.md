@@ -37,7 +37,7 @@ The player is held while the editor is open.
 | Remove | Delete, or the panel's Remove. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
 | Add | "Add a prop, character, card or mark": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. A mark is a named place on the floor that a resident's routine sends them to (`"@name"` in `npc_lives.ron`). |
-| Paint collision | "Paint collision": pick a value (Erase for none), drag a rectangle. |
+| Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. Press Escape to cancel before release. |
 | Duplicate | Ctrl+D or Duplicate: a copy a little to the right. |
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
@@ -52,6 +52,14 @@ If a write fails, correct the field or the cause of the error and select
 edit that is already in the source. If you close with a draft, select
 **Cancel** to continue work on that draft.
 Without the editor server the game runs `scripts/regen/dress.sh` (slower).
+
+The brush stops at the edge of the selected grid. Layers with an offset
+are read-only. Use the editor server to read layer definitions and cells.
+The panel shows the value under the pointer. Check scenery after a stroke.
+
+Open **Playtest** to advance the day clock, toggle slow motion, inspect
+combat or save a trace. A clock change affects the saved game. See
+[developer controls](../systems/developer-hotkeys.md) for session limits.
 
 ## Frame the camera
 

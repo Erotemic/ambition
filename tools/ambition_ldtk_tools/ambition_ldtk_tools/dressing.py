@@ -533,7 +533,18 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
         if kind == "set_room_field":
             edit = {"op": "field", "name": op["name"], "value": op["value"]}
         elif kind == "paint":
-            edit = {"op": "cells", "layer": op.get("layer", "Collision"), "value": int(op["value"]), "rect": [int(v) for v in op["rect"]]}
+            from .edit.intgrid import find_intgrid_layer, value_names
+            layer_id = op.get("layer", "Collision")
+            layer = find_intgrid_layer(level, layer_id)
+            values = value_names(project, layer_id)
+            value = op["value"]
+            if type(value) is not int or not values or (value != 0 and value not in values):
+                raise SystemExit(f"{room}: invalid {layer_id} value {value!r}. Defined values: {values}, 0 erases")
+            if any(layer.get(f"__pxTotalOffset{axis}", layer.get(f"pxOffset{axis}", 0)) for axis in "XY"):
+                raise SystemExit(f"{room}: {layer_id} has an offset. Edit it in LDtk.")
+            if op.get("layer_iid", layer.get("iid")) != layer.get("iid"):
+                raise SystemExit(f"{room}: select {layer_id} again. Its layer IID changed.")
+            edit = {"op": "cells", "layer": layer_id, "value": value, "rect": [int(v) for v in op["rect"]]}
         elif kind == "add_prop":
             entity = dict(op["entity"])
             entity.setdefault("size", _usual_size(project, entity))

@@ -133,7 +133,7 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
             if path == "/api/dress-palette":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
-                    return self.reply(200, dress_palette(repo, query.get("room", "")))
+                    return self.reply(200, dress_palette(repo, query.get("room", ""), query.get("cells")))
                 except (ValueError, OSError, KeyError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
             if path == "/api/room-entity":
@@ -390,11 +390,8 @@ def _warm_dressing(repo: Path, room: str) -> None:
 _PALETTE: dict = {}
 
 
-def dress_palette(repo: Path, room: str = "") -> dict:
-    """What a room editor can add: the prop and card kinds (the prop sheets'
-    keys) and the characters (the catalog's ids and names), read again when
-    either file changes; with `room`, also the cell values its collision
-    layer can paint."""
+def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
+    """Read the source layers. Send cells only for the requested layer instance."""
     import re
 
     from .tables import catalog_text, files, prop_sheets_text
@@ -424,19 +421,36 @@ def dress_palette(repo: Path, room: str = "") -> dict:
 
         world = areas.world_of(room)
         levels = areas.levels_in(model.project(world), room)
-        # The levels of a room share their definitions, so the first tells the cells.
-        rooms = model.room(world, levels[0]["identifier"])
-        zone = next((d for d in model.project(world)["defs"]["entities"] if d["identifier"] == "CameraZone"), {})
+        from ambition_ldtk_tools.edit.intgrid import value_names
+        project = model.project(world)
+        zone = next((d for d in project["defs"]["entities"] if d["identifier"] == "CameraZone"), {})
         out["zone_fields"] = [field["identifier"] for field in zone.get("fieldDefs") or []]
-        collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
-        out["cell_values"] = (collision or {}).get("values", {})
-        out["grid"] = (collision or {}).get("grid", 16)
-        # What the room has: the first level that states a field.
         out["room_fields"] = {}
-        for level in levels:
-            for name, value in model.room(world, level["identifier"])["fields"].items():
-                if out["room_fields"].get(name) is None:
-                    out["room_fields"][name] = value
+        out["layers"] = []
+        out["world"] = world.name
+        out["revision"] = str(world.stat().st_mtime_ns)
+        for level, (x, y) in zip(levels, areas.offsets(levels)):
+            name = level["identifier"]
+            source = model.room(world, name)
+            for field, value in source["fields"].items():
+                if out["room_fields"].get(field) is None:
+                    out["room_fields"][field] = value
+            grids = {g["layer"]: g for g in source["layers"]["collision"]}
+            for layer in level["layerInstances"]:
+                key = layer["__identifier"]
+                iid = layer["iid"]
+                if cells is not None:
+                    if iid == cells and key in grids:
+                        return {"csv": grids[key]["csv"], "revision": out["revision"]}
+                    continue
+                dx, dy = (layer.get(f"__pxTotalOffset{axis}", layer.get(f"pxOffset{axis}", 0)) for axis in "XY")
+                out["layers"].append(dict(level=name, layer=key, iid=iid, kind=layer["__type"],
+                    owner=source["owner"]["generator"] or source["owner"]["status"],
+                    origin=[x + dx, y + dy], offset=[dx, dy], grid=layer["__gridSize"],
+                    size=[layer["__cWid"], layer["__cHei"]],
+                    values=value_names(project, key) if key in grids else {}))
+        if cells is not None:
+            raise ValueError(f"{room} has no IntGrid with IID {cells}")
     return out
 
 

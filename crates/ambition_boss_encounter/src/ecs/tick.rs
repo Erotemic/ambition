@@ -224,6 +224,7 @@ fn project_boss_attack_state(
     attack_state: &mut BossAttackState,
 ) {
     use ambition_characters::brain::BossAttackProfile;
+    attack_state.warnings.clear();
     let Some(playback) = playback else {
         attack_state.clear();
         return;

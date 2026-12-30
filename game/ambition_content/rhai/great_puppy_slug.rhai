@@ -33,7 +33,7 @@ fn declare() {
             beats::schema("great_puppy_slug.beat"),
             #{ key: "great_puppy_slug.self", fields: [
                 #{ tag: 1, name: "side", kind: "f32", initial: 1.0 },
-                #{ tag: 2, name: "goal", kind: "vec2" },
+                #{ tag: 2, name: "goals", kind: #{ seq: 3, of: "f32" } },
                 #{ tag: 3, name: "floor", kind: "f32" },
                 #{ tag: 4, name: "cry_s", kind: "f32" },
                 #{ tag: 5, name: "pinned", kind: "bool" },
@@ -54,12 +54,13 @@ fn declare() {
                 #{ tag: 20, name: "rush_stopped", kind: "bool" },
                 #{ tag: 21, name: "hurt_s", kind: "f32" },
                 #{ tag: 22, name: "struck", kind: "bool" },
+                #{ tag: 23, name: "shake", kind: "bool" },
             ] },
         ],
         entries: [#{
             key: "perform", phase: "boss_conduct",
             trigger: #{ port: "boss_conduct", selector: "great_puppy_slug" },
-            reads: ["room_props"],
+            reads: ["room_props", "boss_roster"],
             writes: ["great_puppy_slug.beat", "great_puppy_slug.self"],
             requests: ["attack_mark", "held_damage_box", "drawn_row", "conducted_pose",
                        "projectile", "sound", "camera_shake", "effect", "contact_threat",
@@ -90,15 +91,44 @@ fn room_ahead(boss, side) {
     if side < 0.0 { boss.reach[0] } else { boss.reach[1] }
 }
 
-// Glob `n` lands `GLOB_SPREAD` from the next, about where the target stood.
-fn goal_of(slug, n) { slug.goal[0] + (n.to_float() - 1.0) * global::GLOB_SPREAD }
+// Keep the three marks where the warning put them.
+fn aim(at, challengers) {
+    let goals = [at - global::GLOB_SPREAD, at, at + global::GLOB_SPREAD];
+    if challengers.len() < 2 { return goals; }
+    let next = 0;
+    let found = false;
+    for body in challengers {
+        if body.controlled && !found {
+            goals[1] = body.position[0];
+            found = true;
+        } else if next < 3 {
+            goals[next] = body.position[0];
+            next += 2;
+        }
+    }
+    goals
+}
+
+fn crowded(boss, side, roster) {
+    if boss.driven || (roster.phase != "phase2" && roster.phase != "enrage") { return false; }
+    let behind = 0;
+    for body in roster.challengers {
+        let dx = (body.position[0] - boss.position[0]) * side;
+        let below = body.position[1] + body.size[1] * 0.5 - boss.position[1];
+        if abs(dx) <= boss.size[0] * 0.5 && abs(below + boss.size[1] * 0.5) <= 12.0 { return true; }
+        if dx < 0.0 && dx >= -130.0 && abs(below) <= boss.size[1] * 0.5 + 12.0 {
+            behind += 1;
+        }
+    }
+    behind >= 2
+}
 
 fn spit(boss, slug) {
     let mouth = [boss.position[0] + slug.side * (global::HEAD + 16.0), slug.floor - 84.0];
     let requests = [sound("enemy.slime.attack", mouth), splat(mouth, 0.7)];
     for n in 0..global::GLOBS {
         let t = global::GLOB_FLIGHT_S;
-        let x = goal_of(slug, n);
+        let x = slug.goals[n];
         let vx = (x - mouth[0]) / t;
         let vy = (slug.floor - 10.0 - mouth[1]) / t - 0.5 * global::GLOB_GRAVITY * t;
         requests.push(request("projectile", #{
@@ -295,8 +325,13 @@ fn perform() {
         slug.side = if boss.target_body != () && !boss.driven && boss.target_body.position[0] < x { -1.0 }
                     else if boss.target_body != () && !boss.driven { 1.0 } else { boss.facing };
         slug.floor = feet;
-        slug.goal = if boss.target_body == () || boss.driven { [x + slug.side * 200.0, feet] }
-                    else { boss.target_body.position };
+        let roster = this.observe.boss_roster;
+        slug.shake = beat.key == "slug_slam" && crowded(boss, slug.side, roster);
+        if beat.key == "slug_spit" {
+            let at = if boss.target_body == () || boss.driven { x + slug.side * 200.0 }
+                     else { boss.target_body.position[0] };
+            slug.goals = aim(at, if boss.driven { [] } else { roster.challengers });
+        }
         slug.trail_s = 0.0;
         slug.rush_stopped = false;
     }
@@ -332,7 +367,24 @@ fn perform() {
         vx = meal.speed;
     } else if boss.alive && !cries && (warning || strike) {
         vx = 0.0;
-        switch beat.key {
+        let action = if slug.shake { "slug_shake" } else { beat.key };
+        switch action {
+            "slug_shake" => {
+                let region = #{ center: [x, slug.floor - 26.0], half: [110.0, 26.0] };
+                if warning {
+                    drawn = row("shake_tell", 0.8 * frame.progress, false);
+                    this.requests.push(beats::show_box(0, region, frame.progress, false, global::SLIME));
+                } else {
+                    drawn = row("shake", beat.age, false);
+                    this.requests.push(beats::show_box(0, region, 1.0, true, global::SLIME));
+                    this.requests.push(beats::strike_box(0, region, beat.generation, 1, 0.3));
+                    if frame.entered || (beat.age >= 0.30 && beat.age - this.dt < 0.30) {
+                        for side in [-1.0, 1.0] {
+                            this.requests.push(splat([x + side * 84.0, slug.floor - 38.0], 0.9));
+                        }
+                    }
+                }
+            }
             "slug_slam" => {
                 let region = slam_box(x, slug.floor, slug.side);
                 if warning {
@@ -385,7 +437,7 @@ fn perform() {
                 if warning {
                     drawn = row("spit_tell", 0.66 * frame.progress, false);
                     for n in 0..global::GLOBS {
-                        let spot = #{ center: [goal_of(slug, n), slug.floor - 18.0], half: [30.0, 18.0] };
+                        let spot = #{ center: [slug.goals[n], slug.floor - 18.0], half: [30.0, 18.0] };
                         this.requests.push(beats::show_box(n + 1, spot, frame.progress * 0.6, false, global::SLIME));
                     }
                 } else {

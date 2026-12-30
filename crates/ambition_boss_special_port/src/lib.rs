@@ -268,6 +268,15 @@ pub struct BossRosterPort;
 pub struct BossRoster {
     pub phase: String,
     pub summons: Vec<BossSummonView>,
+    /// Live opponents in this room, in order of distance from the boss.
+    pub challengers: Vec<Challenger>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Challenger {
+    pub position: [f32; 2],
+    pub size: [f32; 2],
+    pub controlled: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -289,13 +298,21 @@ ambition_extension_sdk::port_record! {
     }
 }
 ambition_extension_sdk::port_record! {
+    Challenger {
+        position: [f32; 2],
+        size: [f32; 2],
+        controlled: bool,
+    }
+}
+ambition_extension_sdk::port_record! {
     BossRoster {
         phase: String,
+        challengers: Vec<Challenger>,
         summons: Vec<BossSummonView>,
     }
 }
 impl Port for BossRosterPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.roster", 1);
+    const KEY: PortKey = PortKey::new("ambition.boss.roster", 2);
     const ROLE: PortRole = PortRole::Observation;
     type Value = BossRoster;
     fn encode(v: &BossRoster, out: &mut Vec<u8>) {
@@ -668,7 +685,9 @@ mod roster_script_tests {
             BossPerformPort::encode(&plays, &mut bytes);
             assert_eq!(BossPerformPort::decode(&mut WireReader::new(&bytes)).unwrap(), plays);
         }
-        let roster = BossRoster { phase: "phase2".into(), summons: vec![BossSummonView {
+        let roster = BossRoster { phase: "phase2".into(),
+            challengers: vec![Challenger { position: [32.0, 18.0], size: [14.0, 20.0], controlled: true }],
+            summons: vec![BossSummonView {
             label: summon.label.clone(), serial: summon.serial.clone(), position: summon.position,
             health: 0, alive: false,
         }] };

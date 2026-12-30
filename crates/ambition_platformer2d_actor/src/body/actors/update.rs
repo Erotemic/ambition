@@ -339,7 +339,10 @@ pub fn tick_actor_brains(
     // Cross-body liveness/crowding was observed in the preceding phase. The
     // decision loop reads the resulting values and does not rescan the actor
     // population itself.
-    decision_facts: Res<ActorDecisionFacts>,
+    (decision_facts, attacks): (
+        Res<ActorDecisionFacts>,
+        Query<&ambition_characters::brain::BossAttackState>,
+    ),
     // The routes each navigating body can know this tick, observed in the
     // preceding phase (`navigation::advise_navigation`).
     navigation: Res<crate::body::navigation::NavigationAdvice>,
@@ -1006,6 +1009,16 @@ pub fn tick_actor_brains(
                             &mut bf,
                         )
                     });
+                    if let Some(attack) = target.entity.and_then(|id| attacks.get(id).ok()) {
+                        if snapshot.actor_on_ground && snapshot.target_alive {
+                            let side = ae::AccelerationFrame::new(snapshot.control_down).side;
+                            if let Some(axis) = leave_warning(&attack.warnings, body.kin.pos, body.kin.size() * 0.5, side, target_pos) {
+                                bf = ambition_characters::actor::control::ActorControlFrame::neutral();
+                                bf.locomotion = ae::LocalAxes::new(axis, 0.0);
+                                bf.facing = if axis == 0.0 { snapshot.actor_facing } else { -axis };
+                            }
+                        }
+                    }
                     if let Some(beat) = brain_ref.beat().filter(|beat| Some(*beat) != beat_before) {
                         decisions.beats.push((this_actor_entity, beat));
                     }
@@ -1026,6 +1039,53 @@ pub fn tick_actor_brains(
             }
         }
     }
+}
+
+/// Leave the nearest edge of the whole marked area. Allow for the body
+/// width and one more step so it does not walk back into the warning.
+fn leave_warning(
+    warnings: &[(ae::Vec2, ae::Vec2)], pos: ae::Vec2, half: ae::Vec2, side: ae::Vec2, foe: ae::Vec2,
+) -> Option<f32> {
+    let down = ae::Vec2::new(-side.y, side.x);
+    let intervals = warnings.iter().filter_map(|&(center, extent)| {
+        let delta = center - pos;
+        let span = extent + half;
+        if delta.dot(down).abs() > span.dot(down.abs()) { return None; }
+        let x = delta.dot(side);
+        let radius = span.dot(side.abs()) + 4.0;
+        Some((x - radius, x + radius))
+    });
+    let mut left = 0.0_f32;
+    let mut right = 0.0_f32;
+    // Adjacent marks can overlap. Do not escape one into the next.
+    loop {
+        let previous = (left, right);
+        for (a, b) in intervals.clone() {
+            if b >= left && a <= right {
+                left = left.min(a);
+                right = right.max(b);
+            }
+        }
+        if previous == (left, right) { break; }
+    }
+    if left == right {
+        return intervals.clone().any(|(a, b)| b >= -8.0 && a <= 8.0).then_some(0.0);
+    }
+    let go_right = right < -left || (right == -left && (foe - pos).dot(side) < 0.0);
+    Some(if go_right { 1.0 } else { -1.0 })
+}
+
+#[test]
+fn a_defender_leaves_overlapping_warnings_by_the_open_side() {
+    let mark = |x| (ae::Vec2::new(x, 0.0), ae::Vec2::splat(24.0));
+    let dodge = |marks: &[(ae::Vec2, ae::Vec2)]| {
+        leave_warning(marks, ae::Vec2::ZERO, ae::Vec2::splat(8.0), ae::Vec2::X, ae::Vec2::X)
+    };
+    assert_eq!(dodge(&[mark(-6.0)]), Some(1.0));
+    assert_eq!(dodge(&[mark(50.0), mark(-6.0)]), Some(-1.0));
+    assert_eq!(dodge(&[mark(-6.0), mark(50.0)]), Some(-1.0));
+    assert_eq!(dodge(&[mark(40.0)]), Some(0.0));
+    assert_eq!(dodge(&[mark(60.0)]), None);
 }
 
 /// PUBLISH — commit this tick's autonomous decisions to body control.

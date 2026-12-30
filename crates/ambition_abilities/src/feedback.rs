@@ -281,6 +281,7 @@ fn lower_attack_marks<L: LowersIn>(
     mut marks: ResMut<AttackMarks>,
     time: Res<WorldTime>,
     rooms: LiveRooms,
+    mut attacks: Query<&mut ambition_characters::brain::BossAttackState>,
 ) {
     use ambition_vfx::vfx::{AttackMark, AttackMarkKey, MarkShape};
 
@@ -309,6 +310,13 @@ fn lower_attack_marks<L: LowersIn>(
             bevy::log::warn_once!("an attack mark has no shape `{}`", mark.shape);
             continue;
         };
+        if !mark.active && matches!(shape, MarkShape::Ground) && mark.angle == 0.0 {
+            if let Ok(mut attack) = attacks.get_mut(submitted.scope) {
+                if attack.telegraph_profile.is_some() {
+                    attack.warnings.push((center, half));
+                }
+            }
+        }
         marks.0.push(AttackMark {
             key: AttackMarkKey { owner: submitted.scope, entry: submitted.entry, slot: mark.slot },
             room,

@@ -257,6 +257,11 @@ impl SnapshotState for crate::brain::boss_pattern::BossAttackState {
         put_opt_profile(out, &self.active_profile);
         put_f32(out, self.active_remaining);
         put_f32(out, self.active_elapsed);
+        put_u32(out, self.warnings.len() as u32);
+        for &(center, half) in &self.warnings {
+            put_vec2(out, center);
+            put_vec2(out, half);
+        }
     }
     fn decode(r: &mut Reader<'_>) -> Option<Self> {
         use crate::brain::boss_pattern::BossAttackState;
@@ -270,6 +275,7 @@ impl SnapshotState for crate::brain::boss_pattern::BossAttackState {
             active_profile: read_opt_profile(r)?,
             active_remaining: r.f32()?,
             active_elapsed: r.f32()?,
+            warnings: (0..r.u32()?).map(|_| Some((r.vec2()?, r.vec2()?))).collect::<Option<Vec<_>>>()?,
         })
     }
 }

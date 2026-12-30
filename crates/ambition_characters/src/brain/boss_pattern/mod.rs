@@ -1160,6 +1160,8 @@ impl BossPatternContext {
 /// state directly.
 #[derive(Component, Clone, Debug, Default)]
 pub struct BossAttackState {
+    /// The center and half size of each ground warning for the next decision.
+    pub warnings: Vec<(ae::Vec2, ae::Vec2)>,
     /// `Some(profile)` while the live move is in its telegraph/windup window;
     /// `None` outside that window.
     pub telegraph_profile: Option<BossAttackProfile>,
@@ -1221,6 +1223,7 @@ impl BossAttackState {
     /// Clear every field — used when a boss enters a non-attacking
     /// phase (Dormant / Stagger / Death).
     pub fn clear(&mut self) {
+        self.warnings.clear();
         self.telegraph_profile = None;
         self.telegraph_remaining = 0.0;
         self.telegraph_elapsed = 0.0;

@@ -204,7 +204,22 @@ pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_p
     let encounter = world.get::<BossEncounter>(scope)?;
     let owner = world.get::<SimId>(scope)?;
     let room = world.get::<InRoomInstance>(scope);
+    let center = world.get::<ae::BodyKinematics>(scope)?.pos;
+    let mut challengers = Vec::new();
     let mut summons: Vec<BossSummonView> = world.iter_entities().filter_map(|body| {
+        if body.get::<InRoomInstance>() != room || body.id() == scope { return None; }
+        let controlled = body.contains::<ambition_platformer2d_shared_tangle::markers::PlayerEntity>();
+        if controlled || body.get::<ActorTarget>().and_then(|target| target.entity) == Some(scope)
+            || body.get::<ambition_combat::components::ActorAggression>().and_then(|a| a.target) == Some(scope)
+        {
+            if let (Some(id), Some(kin), Some(hp)) = (body.get::<SimId>(), body.get::<ae::BodyKinematics>(), body.get::<BodyHealth>()) {
+                if hp.alive() {
+                    challengers.push((kin.pos.distance_squared(center), id.clone(), ambition_boss_special_port::Challenger {
+                        position: kin.pos.to_array(), size: kin.size().to_array(), controlled,
+                    }));
+                }
+            }
+        }
         if !called_by((owner, room), (body.get::<SpawnOrigin>()?, body.get::<InRoomInstance>()))
             || body.get::<EncounterMob>()?.encounter_id != config.behavior.id
         { return None; }
@@ -217,7 +232,11 @@ pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_p
         })
     }).collect();
     summons.sort_by(|a, b| (&a.label, &a.serial).cmp(&(&b.label, &b.serial)));
-    Some(BossRoster { phase: encounter.encounter_phase().label().into(), summons })
+    challengers.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    Some(BossRoster {
+        phase: encounter.encounter_phase().label().into(), summons,
+        challengers: challengers.into_iter().map(|(_, _, body)| body).collect(),
+    })
 }
 
 fn summon_identity(id: &str, boss_id: &str) -> Option<(String, Vec<u32>)> {

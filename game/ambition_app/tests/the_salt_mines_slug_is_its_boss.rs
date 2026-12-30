@@ -231,3 +231,52 @@ fn one_jump_and_an_up_strike_cut_a_carrot() {
     let mut tips = world.query::<&LooseProp>();
     assert_eq!(tips.iter(world).filter(|tip| tip.hung).count(), 2);
 }
+
+#[test]
+fn two_bodies_behind_the_slug_change_its_second_phase_slam() {
+    use ambition_platformer2d::combat::components::ActorTarget;
+    use ambition_platformer2d::platformer::{lifecycle::InRoomInstance, sim_id::SimId};
+    use ambition_platformer2d::held_items::LooseProp;
+    let mut sim = fixed_60hz_room_sim(ROOM);
+    sim.step_n(base(), 30);
+    let x = the_slug(&mut sim).x;
+    sim.teleport_player((x - 240.0, 504.0));
+    until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
+    let world = sim.world_mut();
+    let (boss, kin, health, room) = world.query::<(bevy::prelude::Entity, &BodyKinematics, &BodyHealth, &InRoomInstance, &BossConfig)>()
+        .iter(world).find(|(.., cfg)| cfg.id == SLUG)
+        .map(|(id, kin, hp, room, _)| (id, kin.clone(), *hp, *room)).unwrap();
+    let pair = ["left", "right"].map(|id| {
+        world.spawn((SimId::placement(id), room, kin.clone(), health,
+            ActorTarget { entity: Some(boss), pos: kin.pos })).id()
+    });
+    let mut fed = false;
+    let mut first = false;
+    let mut warned = false;
+    for _ in 0..2100 {
+        let seen = the_slug(&mut sim);
+        sim.teleport_player((seen.x - 140.0, 100.0));
+        let world = sim.world_mut();
+        for (i, id) in pair.iter().enumerate() {
+            world.get_mut::<BodyKinematics>(*id).unwrap().pos.x = seen.x + 60.0 + i as f32 * 40.0;
+        }
+        match seen.row.as_deref() {
+            Some("slam_tell") if seen.phase == BossEncounterPhase::Phase1 => first = true,
+            Some("slam") if first && !fed => {
+                world.query::<&mut LooseProp>().iter_mut(world).find(|tip| tip.hung).unwrap().hung = false;
+                fed = true;
+            }
+            Some("shake_tell") => {
+                assert_eq!(seen.phase, BossEncounterPhase::Phase2);
+                warned = true;
+            }
+            Some("shake") => {
+                assert!(first && warned);
+                return;
+            }
+            _ => {}
+        }
+        sim.step(base());
+    }
+    panic!("no shake after the first slam and meal, first={first} fed={fed} warned={warned}");
+}

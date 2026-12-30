@@ -1172,7 +1172,9 @@ mod tests {
         WorldManifest {
             entry_room: "central_hub_complex".to_string(),
             ron_rooms: Vec::new(),
-            object_templates: Default::default(),
+            object_templates: ambition_platformer2d_world::object_templates::ObjectTemplates::from_ron(
+                &std::fs::read_to_string(worlds_dir.join("../data/object_templates.ron")).expect("sandbox object source"),
+            ).expect("sandbox object templates"),
             worlds: vec![
                 source("world.sandbox_ldtk", "sandbox.ldtk", true),
                 source("world.intro_ldtk", "intro.ldtk", false),
@@ -1830,7 +1832,7 @@ mod tests {
         let manifest = test_fixture_manifest();
         let project =
             LdtkProject::load_default_for_dev(&manifest).expect("sandbox LDtk should load");
-        let room_set = project
+        let room_set = project.with_objects(&manifest.object_templates)
             .to_room_set(&manifest, &LdtkVocabulary::engine())
             .expect("sandbox composes");
         let sanic = room_set

@@ -167,3 +167,15 @@ These controls edit the Ambition pack. Check the source path above the
 fields. **Save** writes the content and any pending room fields in one
 room revision. **Undo last edit** restores the files. Enable reload with
 F12 to take content changes. A save alone does not confirm a reload.
+
+## Move objects with a ledge
+
+Select **Platforms** and click a one-way ledge. Open **Move with the
+ledge**. Check the props and cards to include. Distance sorts the list.
+It does not attach an object. Drag the ledge or use Shift and an arrow
+key for 16 pixels. The blue-green boxes show the group.
+
+Review the fit before you save. For a selected card, the room stores
+only the offset that remains after the fit. A drag of a repeated card
+changes that copy in that room. Other rooms can use the same recipe.
+Undo once to restore the group.

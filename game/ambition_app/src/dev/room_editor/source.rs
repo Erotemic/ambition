@@ -277,3 +277,73 @@ pub(super) fn info(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
     });
     e.resize = (size != original).then(|| (id.to_owned(), size));
 }
+
+#[derive(Default)]
+pub(super) struct Group {
+    platform: String,
+    members: Vec<(Kind, String)>,
+    search: String,
+}
+
+impl Group {
+    pub(super) fn members<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a (Kind, String)> {
+        self.members.iter().filter(move |_| self.platform == id)
+    }
+}
+
+pub(super) fn group_panel(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
+    if e.focus != Focus::Platforms {
+        return;
+    }
+    let Some(primary) = e
+        .find(&(Kind::Source, id.to_string()))
+        .filter(|o| o.art == "OneWayPlatform")
+    else {
+        return;
+    };
+    let reference = primary.rect;
+    if e.group.platform != id {
+        e.group = Group {
+            platform: id.to_string(),
+            ..default()
+        };
+    }
+    let group = &mut e.group;
+    ui.collapsing(
+        format!("Move with the ledge ({})", group.members.len()),
+        |ui| {
+            ui.weak("Select each prop or card to include. Nearby objects appear first.");
+            ui.add(egui::TextEdit::singleline(&mut group.search).hint_text("Find a prop or card"));
+            let needle = group.search.to_lowercase();
+            let mut items: Vec<_> = e
+                .objects
+                .iter()
+                .filter(|o| {
+                    matches!(o.kind, Kind::Prop | Kind::Card)
+                        && o.label.to_lowercase().contains(&needle)
+                })
+                .collect();
+            items.sort_by_key(|o| o.rect.center().distance(reference.center()) as i64);
+            egui::ScrollArea::vertical()
+                .id_salt("carry")
+                .max_height(165.)
+                .show(ui, |ui| {
+                    for item in items {
+                        let key = (item.kind, item.id.clone());
+                        let mut checked = group.members.contains(&key);
+                        let row = ui.checkbox(&mut checked, &item.label);
+                        if row.hovered() {
+                            e.listed = Some(key.clone());
+                        }
+                        if row.changed() {
+                            if checked {
+                                group.members.push(key);
+                            } else {
+                                group.members.retain(|i| i != &key);
+                            }
+                        }
+                    }
+                });
+        },
+    );
+}

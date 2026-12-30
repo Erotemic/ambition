@@ -170,6 +170,7 @@ pub(crate) struct RoomEditor {
     content: Option<content::Document>,
     content_key: String,
     content_serial: u64,
+    group: source::Group,
     focus: source::Focus,
     instances: Vec<source::Instance>,
     resize: Option<(String, [i64; 2])>,
@@ -294,6 +295,7 @@ impl Default for RoomEditor {
             content: None,
             content_key: String::new(),
             content_serial: 0,
+            group: Default::default(),
             focus: Default::default(),
             instances: Vec::new(),
             resize: None,
@@ -392,6 +394,7 @@ impl RoomEditor {
         self.fetched_tx = tx;
         self.fetched_rx = Mutex::new(rx);
         self.content = None;
+        self.group = default();
         self.instances.clear();
         self.resize = None;
         self.layers.clear();
@@ -407,12 +410,11 @@ impl RoomEditor {
         self.failed = None;
     }
 
-    // Geometry and card operations already save when the gesture ends.
     /// An edit of a card, by its id in the recipe and its middle in the room:
     /// the levels of one room can each have a card of that id.
     fn card_op(&self, op: &str, id: &str, mut edit: serde_json::Value) -> serde_json::Value {
         edit["op"] = op.into();
-        edit["id"] = recipe_id(id).into();
+        edit["id"] = if op=="move_local_card" { id.split("@#").next().unwrap_or(id) } else { recipe_id(id) }.into();
         if let Some(object) = self.objects.iter().find(|object| object.kind == Kind::Card && object.id == id) {
             let at = self.room_point(object.rect.center());
             edit["at"] = serde_json::json!([at.x.round(), at.y.round()]);
@@ -526,7 +528,7 @@ fn survey(
     let pictures = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&pictures);
     editor.objects.clear();
     editor.room_size = Vec2::new(spec.world.size.x, spec.world.size.y);
-    if editor.focus != source::Focus::Scene && !editor.camera.on {
+    if !matches!(editor.focus, source::Focus::Scene | source::Focus::Platforms) && !editor.camera.on {
         editor.sources();
         return;
     }
@@ -582,6 +584,10 @@ fn survey(
             art: prop.kind.clone(),
             depth: 0.0,
         });
+    }
+    if editor.focus == source::Focus::Platforms && !editor.camera.on {
+        editor.sources();
+        return;
     }
     for (index, door) in spec.loading_zones.iter().enumerate() {
         let name = if door.name.is_empty() { door.id.clone() } else { door.name.clone() };
@@ -836,9 +842,11 @@ fn point(
         }
     }
     if editor.drag.as_ref().is_some_and(|_| !mouse.pressed(MouseButton::Left)) {
-        let drag = editor.drag.take().expect("checked above");
+        let mut drag = editor.drag.take().expect("checked above");
         if drag.moved {
             let room = drag.offset / drag.scale.max(1e-3);
+            drag.offset = Vec2::ZERO;
+            preview_move(&drag, &mut cards, &mut transforms, &editor.objects);
             send_move(editor, &drag.id, drag.kind, room.x, -room.y);
         }
     }
@@ -875,7 +883,7 @@ fn point(
     if kind == Kind::Card {
         for (key, dz) in [(KeyCode::PageUp, 50.0), (KeyCode::PageDown, -50.0)] {
             if keys.just_pressed(key) {
-                let op = editor.card_op("move_card", &id, serde_json::json!({"dz": dz}));
+                let op = editor.card_op("move_local_card", &id, serde_json::json!({"dz": dz}));
                 editor.send("apply", serde_json::json!([op]));
                 return;
             }
@@ -937,7 +945,7 @@ fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
     let round = |v: f32| (v * 10.0).round() / 10.0;
     let edge = kind == Kind::Door && editor.objects.iter().any(|object| object.id == id && object.art == EDGE_EXIT);
     let op = match kind {
-        Kind::Card => editor.card_op("move_card", id, serde_json::json!({"dx": round(dx), "dy": round(dy)})),
+        Kind::Card => editor.card_op("move_local_card", id, serde_json::json!({"dx": round(dx), "dy": round(dy)})),
         Kind::Door if edge => serde_json::json!({"op": "move_exit", "id": id, "dx": dx.round(), "dy": dy.round()}),
         _ => {
             let mut op = serde_json::json!({"op": "move_prop", "iid": id, "dx": dx.round(), "dy": dy.round()});
@@ -947,7 +955,18 @@ fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
             op
         }
     };
-    editor.send("apply", serde_json::json!([op]));
+    let mut ops = vec![op];
+    if kind == Kind::Source && editor.focus == source::Focus::Platforms {
+        for (member, key) in editor.group.members(id) {
+            let shift = serde_json::json!({"dx":dx.round(),"dy":dy.round()});
+            ops.push(if *member == Kind::Card {
+                editor.card_op("move_local_card",key,shift)
+            } else {
+                serde_json::json!({"op":"move_prop","iid":key,"dx":dx.round(),"dy":dy.round()})
+            });
+        }
+    }
+    editor.send("apply", serde_json::Value::Array(ops));
 }
 
 /// A copy of the selection, a little to its right: a card of the same art
@@ -1226,6 +1245,19 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
             if let Some(drag) = editor.drag.as_ref().filter(|d| d.moved && d.kind != Kind::Card && (d.kind, d.id.clone()) == key(object)) {
                 rect = Rect::from_center_size(rect.center() + drag.offset, rect.size());
             }
+            let shift = editor.proposal.as_ref().map(|p| &p.request).or(editor.pending.as_ref())
+                .and_then(|p| p["ops"].as_array()).and_then(|ops| ops.first())
+                .filter(|op| op["iid"] == object.id || (object.kind == Kind::Card && op["id"] == object.id))
+                .map(|op| Vec2::new(op["dx"].as_f64().unwrap_or_default() as f32,-(op["dy"].as_f64().unwrap_or_default() as f32)))
+                .unwrap_or_default();
+            rect = Rect::from_center_size(rect.center()+shift*object.scale,rect.size());
+            if object.kind == Kind::Source && editor.focus == source::Focus::Platforms {
+                for child in editor.group.members(&object.id).filter_map(|k|editor.find(k)) {
+                    let delta = editor.drag.as_ref().filter(|d| d.moved && d.id==object.id)
+                        .map_or(shift,|d|d.offset.round())*child.scale;
+                    outline(g,Rect::from_center_size(child.rect.center()+delta,child.rect.size()),Color::srgb(0.12,0.92,0.82));
+                }
+            }
             outline(g, rect.inflate(2.0), Color::srgb(1.0, 0.3, 0.45));
         }
     });
@@ -1263,6 +1295,7 @@ fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotRelo
                 review::panel(ui,editor,&mut actions);
                 return;
             }
+            editor.listed = None;
             let dirty = editor.dirty();
             let busy = editor.pending.is_some();
             let shortcut = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
@@ -1335,18 +1368,21 @@ fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotRelo
             match editor.selected.clone().and_then(|key| editor.find(&key).cloned()) {
                 Some(object) => {
                     ui.label(egui::RichText::new(&object.label).strong());
-                    if object.kind == Kind::Source { source::info(ui, editor, &object.id); }
+                    if object.kind == Kind::Source {
+                        source::info(ui, editor, &object.id);
+                        ui.add_enabled_ui(!dirty,|ui|source::group_panel(ui,editor,&object.id));
+                    }
                     if object.kind == Kind::Card {
-                        ui.weak("A card belongs to its room's Scene Composer recipe: an edit re-dresses every room the recipe dresses, and moves the cards attached to it.");
+                        ui.weak("Move this copy locally. Removing it from the recipe affects every room that uses the recipe.");
                     }
                     ui.add_enabled_ui(!dirty, |ui| ui.horizontal(|ui| {
                         if object.kind == Kind::Card {
                             if ui.button("Nearer").clicked() {
-                                let op = editor.card_op("move_card", &object.id, serde_json::json!({"dz": 50}));
+                                let op = editor.card_op("move_local_card", &object.id, serde_json::json!({"dz": 50}));
                                 editor.send("apply", serde_json::json!([op]));
                             }
                             if ui.button("Deeper").clicked() {
-                                let op = editor.card_op("move_card", &object.id, serde_json::json!({"dz": -50}));
+                                let op = editor.card_op("move_local_card", &object.id, serde_json::json!({"dz": -50}));
                                 editor.send("apply", serde_json::json!([op]));
                             }
                         }
@@ -1427,7 +1463,7 @@ fn panel(reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotRelo
                     }
                 }
             });
-            editor.listed = listed;
+            if listed.is_some() {editor.listed = listed;}
             if chosen.is_some() && !editor.dirty() && editor.pending.is_none() {
                 editor.selected = chosen;
             }
@@ -1683,8 +1719,8 @@ mod tests {
         let mut editor = RoomEditor { room_size: Vec2::new(1000.0, 200.0), objects: vec![far, card(Vec::new(), false)], ..Default::default() };
         name_each_card(&mut editor.objects);
         assert_eq!(editor.objects.iter().map(|object| object.id.as_str()).collect::<Vec<_>>(), ["tree-1@2@#2", "tree-1@2"]);
-        let op = editor.card_op("move_card", "tree-1@2@#2", serde_json::json!({"dz": 50}));
-        assert_eq!(op, serde_json::json!({"op": "move_card", "id": "tree-1", "dz": 50, "at": [950.0, 50.0]}));
+        let op = editor.card_op("move_local_card", "tree-1@2@#2", serde_json::json!({"dz": 50}));
+        assert_eq!(op, serde_json::json!({"op": "move_local_card", "id": "tree-1", "dz": 50, "at": [950.0, 50.0]}));
     }
 
     #[test]

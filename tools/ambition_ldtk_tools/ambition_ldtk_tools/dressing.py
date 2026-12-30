@@ -26,6 +26,7 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "refit"}                  (resolve the scenery of the edited levels)
     {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
     {"op": "set_room", "fields": {"music_track": "doves_of_the_commons", "darkness": 25}}  (the room's own fields)
+    {"op": "move_local_card", "id": "cloud-0@1", "dx": 40, "dy": 0}  (one copy in this room)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
     {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe;
@@ -233,12 +234,43 @@ def _art() -> dict:
     return _ART
 
 
-def redress(row: dict, project: dict, scenes: Path, recipes: dict) -> str:
+def _move_copies(row, level, entities, moves, stage):
+    """Account for the displacement from the fit before adding a manual offset."""
+    old = {c["fields"]["id"]: c for c in _cards(level).values()}
+    resolved = {e["fields"]["id"]: e for e in entities}
+    path = stage.take(scenery.TABLE)
+    doc = json.loads(path.read_text())
+    target = next(r for r in doc["rooms"] if r["room"] == row["room"])
+    offsets = target.setdefault("card_offsets", {})
+    for key, move in moves.items():
+        if key not in old or key not in resolved:
+            raise SystemExit(f"{row['room']}: card {key!r} is missing from the saved or fitted room. Review the fit first.")
+        saved, now = old[key], resolved[key]
+        box = saved["fields"].get("box")
+        xy = [float(v) for v in box.split(",")[:2]] if box else saved["px"]
+        before = [*xy, saved["fields"].get("depth", 0)]
+        fitted = [*now["px"], now["fields"].get("depth", 0)]
+        shift = [round(a + float(move.get(axis, 0)) - b, 3) for a, b, axis in zip(before, fitted, ("dx", "dy", "dz"))]
+        scenery.shift_card(now, shift)
+        total = [round(a + b, 3) for a, b in zip(offsets.get(key, [0, 0, 0]), shift)]
+        if any(total):
+            offsets[key] = total
+        else:
+            offsets.pop(key, None)
+    if not offsets:
+        target.pop("card_offsets")
+    if target.get("card_offsets") != row.get("card_offsets"):
+        path.write_text(json.dumps(doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def redress(row: dict, project: dict, scenes: Path, recipes: dict, *, moves=None, stage=None) -> str:
     """`scenery apply` for one room, on an already loaded project, with the
     recipe read from `scenes`; updates `recipes` (the backdrop file's rows)."""
     level = _level(project, row["room"])
     room_size = (level["pxWid"], level["pxHei"])
     row, entities, _left_out = scenery.compose(row, project, _art(), scenes=scenes)
+    if moves:
+        _move_copies(row, level, entities, moves, stage)
     note = scenery.apply(row, entities, project)
     recipe = scenery.backdrop_recipe(row, entities, room_size)
     recipes.pop(scenery.backdrop_name(row), None)
@@ -1285,6 +1317,7 @@ def _plan(room, ops, *, pictures=False, review=False):
         before_level = levels[0]
         before_props, before_cards = _all(_props, levels), _all(_cards, levels)
         _table_doc, rows = _table()
+        local_moves = {}
         to_dress: list[str] = []
         pairs: list[tuple[str, dict]] = []
         layouts: list[tuple[str, list[dict]]] = []
@@ -1292,6 +1325,14 @@ def _plan(room, ops, *, pictures=False, review=False):
         for name, level_ops in areas.by_level(room, levels, ops, rows).items():
             level = _level(project, name)
             row = next((r for r in rows if r["room"] == name), None)
+            moves = {op["id"]: op for op in level_ops if op["op"] == "move_local_card"}
+            if moves:
+                if row is None:
+                    raise SystemExit(f"{name}: no scenery recipe. Edit cards in the room generator.")
+                local_moves[name] = moves
+                to_dress.append(name)
+                touched_cards.update(moves)
+                lines.append(f"{name}: move local copies {', '.join(moves)}")
             card_ops = [op for op in level_ops if op["op"] in CARD_OPS]
             dressed, scenes = _stage_recipe_ops(name, row, rows, level_ops, card_ops, stage, lines, touched_cards)
             to_dress += [r["room"] for r in dressed if r["room"] not in to_dress]
@@ -1318,7 +1359,7 @@ def _plan(room, ops, *, pictures=False, review=False):
                 if path.parent == scenery.SCENES.resolve() and path != scenery.TABLE.resolve():
                     shutil.copy2(stage.now(path), scenes / path.name)
         if pending:
-            if any(o["op"] in CARD_OPS | ROW_OPS for o in ops):
+            if local_moves or any(o["op"] in CARD_OPS | ROW_OPS for o in ops):
                 raise SystemExit("A card edit needs the scenery write.")
             stage.watch(scenery.BACKDROPS)
             rooms_to_dress = []
@@ -1361,7 +1402,7 @@ def _plan(room, ops, *, pictures=False, review=False):
                 other = world if name in {l["identifier"] for l in levels} else default_worlds_dir() / r["world"]
                 worlds.setdefault(other.resolve(), []).append(name)
                 target = held(other)
-                lines.append(redress(r, target, scenes, recipes))
+                lines.append(redress(r, target, scenes, recipes, moves=local_moves.get(name), stage=stage))
                 if review:
                     old, before = fit[name]
                     after = _fit_state(_level(target, name), recipes, r)

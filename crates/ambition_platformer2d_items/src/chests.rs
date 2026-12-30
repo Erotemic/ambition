@@ -154,6 +154,7 @@ pub fn open_ecs_chests(
         {
             commands.entity(entity).insert(Opened);
             opened_this_pass.push(entity);
+            crate::taken::record(&mut commands, crate::taken::Source::Chest, entity, subject, aabb.center);
             // ⭐ AN AUTHORED CHEST IS REMEMBERED OPENED (Q63). Its row is
             // `Spent`, so each later build of its room builds it opened and its
             // reward is not granted again; the participants in its room own the

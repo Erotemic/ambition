@@ -65,6 +65,17 @@ pub struct BrokenCommitted {
     pub by: Option<Entity>,
 }
 
+/// A body took a pickup or the contents of a chest. Record the place
+/// before the item or the body can leave this room.
+#[derive(Message, Clone, Debug, PartialEq)]
+pub struct TakenCommitted {
+    pub object: ambition_extension_sdk::ObjectRef,
+    pub room: LiveRoomInstance,
+    pub thing: String,
+    pub at: ambition_platformer2d_core::Vec2,
+    pub by: Option<Entity>,
+}
+
 /// A pickup was taken on this tick, by the body that collected it. Captured
 /// at the take, so a method subscribed to it hears it after the pickup is gone.
 #[derive(Message, Clone, Debug, PartialEq, Eq)]

@@ -435,6 +435,7 @@ pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d
     registrar.rollback_component_canonical::<RetirementsHeard>("ambition_platformer2d_runtime", "script.retirements_heard");
     registrar.clear_message_on_rollback::<DefeatCommitted>("ambition_platformer2d_runtime", "message.defeat_committed");
     registrar.clear_message_on_rollback::<BrokenCommitted>("ambition_platformer2d_runtime", "message.broken_committed");
+    registrar.clear_message_on_rollback::<TakenCommitted>("ambition_platformer2d_runtime", "message.taken_committed");
     registrar.clear_message_on_rollback::<CollectedCommitted>("ambition_platformer2d_runtime", "message.collected_committed");
     registrar.declare_rollback_derived_resource::<EventRoutes>("ambition_platformer2d_runtime", "derived.native_event_routes",
         "Subscription insertion and removal update the source index, including canonical snapshot restoration.");
@@ -458,7 +459,9 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(schedule, publish_defeats.in_set(Platformer2dSimulationPhase::GameplayEffects)
         .after(ambition_platformer2d_actor::body::apply_feature_hit_events));
     app.add_message::<BrokenCommitted>();
+    app.add_message::<TakenCommitted>();
     clear_message_at_session_activation::<BrokenCommitted>(app);
+    clear_message_at_session_activation::<TakenCommitted>(app);
     install_native_source::<ObjectBrokenPort>(app, "ambition_breakables", "broken");
     app.add_message::<CollectedCommitted>();
     clear_message_at_session_activation::<CollectedCommitted>(app);

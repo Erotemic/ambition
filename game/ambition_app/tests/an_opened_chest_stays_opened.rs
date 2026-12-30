@@ -61,7 +61,27 @@ fn open_the_chest(sim: &mut Platformer2dSimHarness) {
     let start = sim.observation().player_pos;
     sim.teleport_player(at);
     sim.step(base());
+    use ambition_platformer2d::{
+        characters::control::{DrivingParticipant, PlayerSlot},
+        combat::components::FeatureId,
+        platformer::lifecycle::{InRoomInstance, TakenCommitted, CollectedCommitted},
+    };
+    use bevy::prelude::{Entity, Messages};
+    let world = sim.world_mut();
+    let opener = world.query::<(Entity, &DrivingParticipant)>().iter(world)
+        .find(|(_, seat)| seat.0 == PlayerSlot::PRIMARY).unwrap().0;
+    let (id, room) = world.query::<(&ChestFeature, &FeatureName, &FeatureId, &InRoomInstance)>()
+        .iter(world).find(|(_, name, ..)| name.0.as_str() == CHEST)
+        .map(|(_, _, id, room)| (id.as_str().to_owned(), room.0)).unwrap();
+    let mut taken = world.resource::<Messages<TakenCommitted>>().get_cursor_current();
+    let mut collected = world.resource::<Messages<CollectedCommitted>>().get_cursor_current();
     sim.step(AgentAction { interact: true, ..base() });
+    let facts: Vec<_> = taken.read(sim.world().resource()).collect();
+    assert_eq!(facts.len(), 1);
+    let fact = facts[0];
+    assert_eq!((fact.thing.as_str(), fact.room, fact.by), (id.as_str(), room, Some(opener)));
+    assert_eq!((fact.at.x, fact.at.y), at);
+    assert_eq!(collected.read(sim.world().resource()).count(), 0, "a chest must not start a pickup script");
     sim.step_n(base(), 2);
     assert_eq!(chest_opened(sim), Some(true), "precondition: the press opened the chest");
     sim.teleport_player((start.0, start.1));

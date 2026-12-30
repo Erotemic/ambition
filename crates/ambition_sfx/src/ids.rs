@@ -200,6 +200,9 @@ sfx_ids! {
     WORLD_CRATE_BREAK => "world.crate.break",
     WORLD_ROCK_BREAK => "world.rock.break",
     WORLD_ROCK_HIT => "world.rock.hit",
+    /// A thing meets glass and does not break it: a fighter on the front of the
+    /// screen.
+    WORLD_GLASS_HIT => "world.glass.hit",
     // Reusable generated explosion SFX. These IDs are authored under
     // tools/ambition_sfx_renderer/sounds/active/vfx.explosion.*.sfx.yaml and
     // packed into the runtime SFX bank; there is no committed OGG/WAV asset.

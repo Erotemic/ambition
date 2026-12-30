@@ -1,5 +1,6 @@
-//! The star of a knockout off the top: the fighter tumbles away into the
-//! background and winks out.
+//! The end of a fighter that was knocked out off the top. It is a star: the
+//! fighter tumbles away into the background and winks out. Now and then it
+//! goes the other way, and hits the glass in front of the camera.
 //!
 //! Over the top there is sky to fall into, so the fighter is seen once more,
 //! small and far. The column of light of the other knockouts
@@ -46,6 +47,28 @@ const TUMBLE: f32 = 13.0;
 /// Behind the stage, in front of the backdrop.
 const STAR_Z: f32 = ambition_platformer2d_core::config::WORLD_Z_BLOCK - 1.0;
 
+/// One in this many knockouts over the top hits the glass.
+const GLASS_ONE_IN: u32 = 4;
+/// When the body meets the glass and when it lets go of it, as parts of the
+/// fall's time.
+const GLASS_HIT: f32 = 0.24;
+const GLASS_LET_GO: f32 = 0.56;
+/// Where it hits, from the middle of the frame, as parts of the frame's size:
+/// high, and to the side it left by, off the fight.
+const GLASS_AT: WorldVec2 = WorldVec2::new(0.25, -0.12);
+const GLASS_FAR_SCALE: f32 = 0.35;
+/// The body's scale on the glass, for each world unit of the frame's height:
+/// the glass is in front of the camera, so the zoom does not change it.
+const GLASS_SCALE: f32 = 0.0095;
+/// How it leans on the glass, in radians.
+const GLASS_LEAN: f32 = 0.38;
+/// In front of the fight and its effects.
+const GLASS_Z: f32 = ambition_platformer2d_core::config::WORLD_Z_FX + 5.0;
+/// The cracks of light that the hit throws out, as a part of the frame's
+/// height.
+const CRACK_LENGTH: f32 = 0.46;
+const CRACK_SECONDS: f32 = 0.30;
+
 /// The wink: a star of four long points and four short ones. Its size across,
 /// in world units.
 const WINK_LENGTH: f32 = 130.0;
@@ -62,8 +85,24 @@ pub struct StarFall {
     /// Where the body left play, in world space.
     from: WorldVec2,
     room: Option<LiveRoomInstance>,
-    /// One piece of each fall makes the wink.
+    /// One piece of each fall makes the wink, or the cracks.
     leads: bool,
+    ending: Ending,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ending {
+    Star,
+    Glass,
+}
+
+/// Which end a knockout has. It comes from the flight itself, so a tick that
+/// is played again ends the same way.
+fn ending_of(launch: WorldVec2, pos: WorldVec2) -> Ending {
+    let mix = [launch.x, launch.y, pos.x, pos.y]
+        .iter()
+        .fold(0x811c_9dc5_u32, |mix, part| (mix ^ part.to_bits()).wrapping_mul(0x0100_0193).rotate_left(13));
+    if (mix >> 7) % GLASS_ONE_IN == 0 { Ending::Glass } else { Ending::Star }
 }
 
 /// Whether a body at `pos` left play over the top: it is past the top margin
@@ -119,6 +158,7 @@ pub(super) fn start_star_falls(
         let Ok(root) = transforms.compute_global_transform(drawn) else { continue };
         let whole = PreparedSpriteFrame::select(prepared, sprite, anchor, placeholder);
         let rigged = presented.and_then(|by| owners.get(by.owner()).ok());
+        let ending = ending_of(knockout.launch, knockout.pos);
         let middle = Transform::from_translation(root.translation()).compute_affine().inverse();
         for (index, (raster, anchor, pose)) in picture_of(root, whole, rigged).into_iter().enumerate() {
             let piece = Transform::from_matrix(Mat4::from(middle * pose.compute_affine()));
@@ -129,14 +169,15 @@ pub(super) fn start_star_falls(
                     PreparedSpriteFrame { raster, anchor },
                     // Placed by `fall_away` on its first frame.
                     Transform::from_scale(Vec3::ZERO),
-                    StarFall { age: 0.0, piece, from: knockout.pos, room: knockout.room, leads: index == 0 },
+                    StarFall { age: 0.0, piece, from: knockout.pos, room: knockout.room, leads: index == 0, ending },
                 ),
             );
         }
     }
 }
 
-/// Carry each fall on, and wink at the end of it.
+/// Carry each fall on: a star winks at the end of it, and a body that hits
+/// the glass cracks it on the way.
 pub(super) fn fall_away(
     time: Res<Time>,
     mut commands: Commands,
@@ -152,6 +193,7 @@ pub(super) fn fall_away(
     mut sfx: SfxWriter,
 ) {
     for (entity, mut fall, mut transform) in &mut pieces {
+        let before = fall.age / FALL_SECONDS;
         fall.age += time.delta_secs();
         let t = (fall.age / FALL_SECONDS).min(1.0);
         let world: Option<&RoomWorld> = fall.room.and_then(|room| worlds.in_room(room)).map(|geometry| &geometry.0);
@@ -160,6 +202,24 @@ pub(super) fn fall_away(
             commands.entity(entity).despawn();
             continue;
         };
+        if fall.ending == Ending::Glass {
+            let pose = on_the_glass(fall.from, world.size.x * 0.5, frame.center_world, frame.visible_view, t);
+            if fall.leads && before < GLASS_HIT && t >= GLASS_HIT {
+                crack(&mut vfx, &mut sfx, fall.room, pose.place, CRACK_LENGTH * frame.visible_view.y);
+            }
+            if t >= 1.0 {
+                commands.entity(entity).despawn();
+                continue;
+            }
+            let whole = Transform {
+                translation: ambition_platformer2d_core::config::world_to_bevy(world, pose.place, GLASS_Z),
+                rotation: Quat::from_rotation_z(pose.turn),
+                scale: pose.scale.extend(1.0),
+            };
+            *transform = whole * fall.piece;
+            transform.translation.z = GLASS_Z + fall.piece.translation.z.clamp(-0.5, 0.5) * 0.1;
+            continue;
+        }
         let place = place_in_frame(fall.from, world.size.x * 0.5, frame.center_world, frame.visible_view, t);
         if t >= 1.0 {
             if fall.leads {
@@ -207,6 +267,59 @@ fn place_in_frame(from: WorldVec2, middle_x: f32, centre: WorldVec2, visible: Wo
         from.x.clamp(centre.x - half, centre.x + half) + aside,
         centre.y + visible.y * (FALL_FROM + (FALL_TO - FALL_FROM) * down),
     )
+}
+
+/// How a body that hits the glass is drawn.
+struct GlassPose {
+    place: WorldVec2,
+    scale: Vec2,
+    turn: f32,
+}
+
+/// The body `t` of the way through its time: it comes at the camera, holds
+/// flat on the glass, then slides out of the bottom of the frame.
+fn on_the_glass(from: WorldVec2, middle_x: f32, centre: WorldVec2, visible: WorldVec2, t: f32) -> GlassPose {
+    let side = if from.x < middle_x { -1.0 } else { 1.0 };
+    let on_glass = GLASS_SCALE * visible.y;
+    let hit = centre + WorldVec2::new(GLASS_AT.x * side, GLASS_AT.y) * visible;
+    if t < GLASS_HIT {
+        // It grows as a thing at a steady speed does: most of it at the end.
+        let near = (t / GLASS_HIT).powi(2);
+        let start = centre + WorldVec2::new(GLASS_AT.x * side * 0.5, FALL_FROM) * visible;
+        return GlassPose {
+            place: start.lerp(hit, near),
+            scale: Vec2::splat(GLASS_FAR_SCALE + (on_glass - GLASS_FAR_SCALE) * near),
+            turn: side * (GLASS_LEAN + std::f32::consts::TAU * (1.0 - near)),
+        };
+    }
+    // Flat at the hit, and round again as it holds.
+    let held = ((t - GLASS_HIT) / (GLASS_LET_GO - GLASS_HIT)).min(1.0);
+    let flat = 0.22 * (1.0 - held).powi(2);
+    let slide = ((t - GLASS_LET_GO) / (1.0 - GLASS_LET_GO)).max(0.0);
+    GlassPose {
+        // A slow creep, then away: far enough that the feet leave the frame.
+        place: hit + WorldVec2::new(0.0, visible.y * (0.03 * held + 1.05 * slide * slide)),
+        scale: Vec2::new(1.0 + flat, 1.0 - flat) * on_glass,
+        turn: side * GLASS_LEAN,
+    }
+}
+
+/// The light and the sound of a body on the glass at `place`.
+fn crack(vfx: &mut VfxWriter, sfx: &mut SfxWriter, room: Option<LiveRoomInstance>, place: WorldVec2, length: f32) {
+    let mut vfx = vfx.for_room(room);
+    // Uneven in angle and in length: a crack and not a star.
+    for (angle, reach) in [(0.2, 1.0), (0.9, 0.6), (1.5, 0.85), (2.3, 0.7), (2.9, 1.0), (3.7, 0.65), (4.4, 0.95), (5.0, 0.55), (5.7, 0.9)] {
+        vfx.write(VfxMessage::Beam {
+            pos: place,
+            toward: WorldVec2::from_angle(angle),
+            length: length * reach,
+            width: length * 0.035,
+            color: WINK_COLOR,
+            seconds: CRACK_SECONDS,
+        });
+    }
+    sfx.in_space(vfx.sfx_space())
+        .write(SfxMessage::Play { id: ambition_sfx::ids::WORLD_GLASS_HIT, emitter: place.into() });
 }
 
 #[cfg(test)]

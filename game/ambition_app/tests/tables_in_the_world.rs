@@ -358,13 +358,20 @@ fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
     tap(&mut app, pads[1], GamepadButton::South);
     updates(&mut app, 10);
     assert_eq!(battles(&app), 1);
-    app.world_mut().write_message(ambition_platformer2d::game_shell::PauseRowChosen {
-        player: ambition_platformer2d::input::ParticipantId(1),
-        row: "cards.leave",
-    });
+    tap(&mut app, pads[1], GamepadButton::East);
+    assert_eq!(drawn(&mut app), 2, "the first press asks only");
+    tap(&mut app, pads[1], GamepadButton::East);
     updates(&mut app, 10);
     assert_eq!(drawn(&mut app), 1, "one player got up");
     assert!(app.world().get::<AtActivity>(bodies[0]).is_some());
+    assert!(app.world().get::<AtActivity>(bodies[1]).is_none());
+    tap(&mut app, pads[0], GamepadButton::South);
+    updates(&mut app, 10);
+    assert_eq!(battles(&app), 2, "the house plays the other pile");
+    let before = x(&app, bodies[1]);
+    pad_left_stick_x(&mut app, pads[1], 1.0);
+    updates(&mut app, 40);
+    assert!((x(&app, bodies[1]) - before).abs() > 20.0, "the player who left can walk");
 }
 
 /// What two peers do at a table, and what Alice's peer holds after.

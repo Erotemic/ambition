@@ -193,6 +193,8 @@ pub struct CardSessionSpec {
     /// ([`CardSession::follow`]). The host reads the [`TableCommand`]s, and
     /// closes the table.
     pub followed: bool,
+    /// The player can change the speed and skip an animation.
+    pub paced: bool,
     pub game: TableGame,
     pub way_out: WayOut,
     /// The rules of the game, for a viewer who asks ([`crate::RulesView`]).
@@ -216,6 +218,7 @@ impl CardSessionSpec {
             speed: 1.0,
             auto_deal: true,
             followed: false,
+            paced: true,
             game: TableGame::Holdem,
             way_out: WayOut::default(),
             rules: Vec::new(),

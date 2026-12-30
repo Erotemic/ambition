@@ -357,9 +357,8 @@ impl PauseMenuContext<'_, '_> {
         let index = rows.iter().position(|row| *row == PauseEntry::Audio(ShellAudioControl::Mute))
             .expect("audio rows in the pause menu");
         rows.splice(index..index, self.pages.0.iter().map(|page| PauseEntry::Page(page.id)));
-        // At the top, under Resume.
-        let index = rows.iter().position(|row| *row == PauseEntry::Resume).map_or(0, |resume| resume + 1);
-        rows.splice(index..index, self.activity(menu).into_iter().map(|row| PauseEntry::Activity(row.id)));
+        // The first activity row has focus when the menu opens.
+        rows.splice(0..0, self.activity(menu).into_iter().map(|row| PauseEntry::Activity(row.id)));
         rows
     }
 }

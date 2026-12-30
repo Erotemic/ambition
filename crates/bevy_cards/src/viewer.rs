@@ -27,6 +27,7 @@ use crate::scene::TableCamera;
 /// [`crate::TableCameraOrder`], [`ViewArea`] and, from a host that names
 /// the controls, [`crate::ControlPrompts`].
 #[derive(Component, Clone, Debug)]
+#[require(crate::ui::LeaveAsked)]
 pub struct TableViewer {
     /// The seat the table is drawn from; `None`: a spectator.
     pub seat: Option<Seat>,

@@ -332,3 +332,25 @@ fn a_game_of_piles_plays_on_the_table() {
     ]);
     assert!(laid(&mut app).is_empty(), "no card stays on the table");
 }
+
+#[test]
+fn leaving_a_live_table_needs_a_second_press() {
+    use crate::ui::{BetSize, Control, LeaveAsked};
+    let mut ask = LeaveAsked::default();
+    let mut bet = BetSize::default();
+    let mut spec = spec(0);
+    spec.followed = true;
+    let mut view = TableView::default();
+    view.hero = Some(1);
+    let mut press = |control, view: &TableView, now| ask.press(control, view, &mut bet, &spec, 1.0, now);
+    assert!(press(Control::Leave, &view, 0.0).is_none());
+    assert!(press(Control::Leave, &view, 3.1).is_none());
+    assert!(matches!(press(Control::Leave, &view, 4.0), Some(TableCommand::Leave { seat: 1 })));
+    assert!(press(Control::Leave, &view, 5.0).is_none());
+    press(Control::Menu, &view, 5.1);
+    assert!(press(Control::Leave, &view, 5.2).is_none());
+    view.session_over = Some(bevy_poker_core::SessionOutcome {
+        end: bevy_poker_core::SessionEnd::HandLimit, hands_played: 1, stacks: vec![], eliminated: vec![],
+    });
+    assert!(matches!(press(Control::Leave, &view, 10.0), Some(TableCommand::Leave { seat: 1 })));
+}

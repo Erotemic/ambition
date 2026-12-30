@@ -299,11 +299,12 @@ pub(crate) fn build_controls(
 ) {
     let (Some(skin), Some(session)) = (skin, session) else { return };
     for (viewer, seen_by, layout) in &viewers {
-        build_view_controls(&mut commands, &skin, &session.spec.game, session.spec.way_out, viewer, seen_by, layout);
+        build_view_controls(&mut commands, &skin, &session.spec, viewer, seen_by, layout);
     }
 }
 
-fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGame, way_out: WayOut, viewer: Entity, seen_by: &TableViewer, layout: &crate::layout::TableLayout) {
+fn build_view_controls(commands: &mut Commands, skin: &TableSkin, spec: &crate::CardSessionSpec, viewer: Entity, seen_by: &TableViewer, layout: &crate::layout::TableLayout) {
+    let game = &spec.game;
     let camera = seen_by.camera;
     let mine = InView(viewer);
     // The bar is on the hero's side of the table, beyond its cards.
@@ -469,9 +470,11 @@ fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGa
             ..default()
         },
     )).with_children(|row| {
-        row.spawn(small(Control::Speed, "1×"));
-        row.spawn(small(Control::Skip, "Skip >>"));
-        if way_out == WayOut::HostMenu {
+        if spec.paced {
+            row.spawn(small(Control::Speed, "1×"));
+            row.spawn(small(Control::Skip, "Skip >>"));
+        }
+        if spec.way_out == WayOut::HostMenu {
             row.spawn(small(Control::Menu, "Menu"));
         }
         row.spawn((
@@ -564,7 +567,8 @@ fn hands_played(n: u32) -> String {
 /// Show each viewer's bar at its turn, with the right words on it.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn update_controls(
-    mut viewers: Query<(Entity, &TableView, &mut BetSize), With<TableViewer>>,
+    mut viewers: Query<(Entity, &TableView, &mut BetSize, &LeaveAsked), With<TableViewer>>,
+    time: Res<Time<Real>>,
     session: Option<Res<CardSession>>,
     clock: Res<crate::motion::PresentationClock>,
     director: Res<crate::director::Director>,
@@ -579,7 +583,7 @@ pub(crate) fn update_controls(
 ) {
     let (Some(session), Some(skin)) = (session, skin) else { return };
     let p = &skin.palette;
-    for (viewer, view, mut bet) in &mut viewers {
+    for (viewer, view, mut bet, leave) in &mut viewers {
         let turn = view.hero_turn;
         // The hero's character, if its sheet has a face set: is it on?
         let face = puppets.iter().find(|pp| Some(pp.seat) == view.hero).and_then(|pp| {
@@ -647,6 +651,17 @@ pub(crate) fn update_controls(
                     Some(HandAsk::GoOn(words)) => words.clone(),
                     _ => continue,
                 },
+                ControlText::Label(Control::Leave) => {
+                    let playing = view.hero.and_then(|seat| view.seats.get(seat))
+                        .is_some_and(|seat| seat.in_hand && !seat.folded);
+                    if time.elapsed_secs_f64() >= leave.until || view.session_over.is_some() {
+                        "Leave"
+                    } else if session.spec.game == TableGame::Holdem && playing && view.pot_total() > 0 {
+                        "Fold and leave? Press again"
+                    } else {
+                        "Leave? Press again"
+                    }.to_owned()
+                }
                 ControlText::Label(Control::Speed) => format!("{}×", clock.speed.round() as u32),
                 ControlText::Label(Control::Face) => if face == Some(true) { "Show face" } else { "Poker face" }.to_owned(),
                 ControlText::Amount => amount_text(bet.to),
@@ -688,8 +703,7 @@ pub(crate) fn update_controls(
                 (Control::Raise, Some(l)) => l.raise.is_some(),
                 (Control::Fold, Some(l)) => !l.can_check,
                 (Control::Face, _) => face.is_some() && view.session_over.is_none(),
-                // The host paces its own games.
-                (Control::Speed | Control::Skip, _) => !view.piles && view.hands.is_none(),
+                (Control::Speed | Control::Skip, _) => session.spec.paced,
                 (Control::LayDown, _) => matches!(view.hand_ask(), Some(HandAsk::Throw { lay_down, .. }) if lay_down.get(bet.mark) == Some(&true)),
                 (Control::DrawCard | Control::TakeThrown | Control::ThrowCard | Control::GoOn, _) => control.applies(view),
                 _ => true,
@@ -713,7 +727,8 @@ pub(crate) fn update_controls(
 /// Clicks and taps on the controls, for the viewer each belongs to.
 pub(crate) fn press_controls(
     pressed: Query<(&Control, &Interaction, &InView), Changed<Interaction>>,
-    mut viewers: Query<(&TableView, &mut BetSize, &mut RulesView)>,
+    mut viewers: Query<(&TableView, &mut BetSize, &mut RulesView, &mut LeaveAsked)>,
+    time: Res<Time<Real>>,
     session: Option<Res<CardSession>>,
     mut orders: MessageWriter<TableCommand>,
     mut used: MessageWriter<crate::ControlUsed>,
@@ -721,7 +736,7 @@ pub(crate) fn press_controls(
 ) {
     let Some(session) = session else { return };
     for (control, interaction, in_view) in &pressed {
-        let Ok((view, mut bet, mut rules)) = viewers.get_mut(in_view.0) else { continue };
+        let Ok((view, mut bet, mut rules, mut leave)) = viewers.get_mut(in_view.0) else { continue };
         if *interaction != Interaction::Pressed || !control.applies(view) {
             continue;
         }
@@ -733,73 +748,95 @@ pub(crate) fn press_controls(
             continue;
         }
         used.write(crate::ControlUsed(*control));
-        if let Some(order) = control_order(*control, view, &mut bet, session.spec.stakes.big_blind, clock.speed) {
+        if let Some(order) = leave.press(*control, view, &mut bet, &session.spec, clock.speed, time.elapsed_secs_f64()) {
             orders.write(order);
         }
     }
 }
 
-/// What a control asks of the table, for the seat `view` is drawn from.
-/// Shared by clicks, keys and pads.
-pub fn control_order(control: Control, view: &TableView, bet: &mut BetSize, big_blind: Chips, speed: f32) -> Option<TableCommand> {
-    let turn = view.hero_turn;
-    let act = |l: LegalActions, action: PlayerAction| TableCommand::Act { seat: l.seat, action };
-    match control {
-        Control::Fold => turn.map(|l| act(l, PlayerAction::Fold)),
-        Control::CheckCall => turn.map(|l| act(l, if l.can_check { PlayerAction::Check } else { PlayerAction::Call })),
-        Control::Raise => turn.and_then(|l| l.clamp_raise(bet.to).map(|raise| act(l, raise))),
-        Control::AllIn => turn.filter(|l| l.allows(PlayerAction::AllIn)).map(|l| act(l, PlayerAction::AllIn)),
-        Control::Less => {
-            if let Some(l) = turn {
-                bet.nudge(&l, big_blind, -1);
-            }
-            None
+/// Each viewer confirms independently, even when two players share a table.
+#[derive(Component, Default)]
+pub(crate) struct LeaveAsked {
+    until: f64,
+}
+
+impl LeaveAsked {
+    pub(crate) fn press(&mut self, control: Control, view: &TableView, bet: &mut BetSize,
+        spec: &crate::CardSessionSpec, speed: f32, now: f64) -> Option<TableCommand> {
+        let armed = now < std::mem::take(&mut self.until);
+        if !spec.paced && matches!(control, Control::Speed | Control::Skip) {
+            return None;
         }
-        Control::More => {
-            if let Some(l) = turn {
-                bet.nudge(&l, big_blind, 1);
-            }
-            None
-        }
-        Control::Preset(preset) => {
-            if let Some(l) = turn {
-                bet.preset(&l, preset);
-            }
-            None
-        }
-        Control::Speed => Some(TableCommand::SetSpeed(match speed.round() as u32 {
-            1 => 2.0,
-            2 => 4.0,
-            _ => 1.0,
-        })),
-        Control::TurnUp => view.hero.map(|seat| TableCommand::TurnUp { seat }),
-        Control::DrawCard | Control::TakeThrown | Control::ThrowCard | Control::LayDown | Control::GoOn => {
-            let play = match control {
-                Control::DrawCard => HandPlay::Draw,
-                Control::TakeThrown => HandPlay::TakeThrown,
-                Control::GoOn => HandPlay::GoOn,
-                _ => {
-                    let Some(HandAsk::Throw { may, lay_down }) = view.hand_ask() else { return None };
-                    let lay = control == Control::LayDown;
-                    let allowed = if lay { lay_down } else { may };
-                    let card = view.hero_card(bet.mark).filter(|_| allowed.get(bet.mark) == Some(&true))?;
-                    HandPlay::Throw { card, lay_down: lay }
+        let big_blind = spec.stakes.big_blind;
+        let turn = view.hero_turn;
+        let act = |l: LegalActions, action: PlayerAction| TableCommand::Act { seat: l.seat, action };
+        match control {
+            Control::Fold => turn.map(|l| act(l, PlayerAction::Fold)),
+            Control::CheckCall => turn.map(|l| act(l, if l.can_check { PlayerAction::Check } else { PlayerAction::Call })),
+            Control::Raise => turn.and_then(|l| l.clamp_raise(bet.to).map(|raise| act(l, raise))),
+            Control::AllIn => turn.filter(|l| l.allows(PlayerAction::AllIn)).map(|l| act(l, PlayerAction::AllIn)),
+            Control::Less => {
+                if let Some(l) = turn {
+                    bet.nudge(&l, big_blind, -1);
                 }
-            };
-            view.hero.map(|seat| TableCommand::Hand { seat, play })
-        }
-        Control::MarkLeft | Control::MarkRight => {
-            if let Some(HandAsk::Throw { may, .. }) = view.hand_ask() {
-                let step = if control == Control::MarkLeft { may.len() - 1 } else { 1 };
-                bet.mark = (bet.mark + step) % may.len();
+                None
             }
-            None
+            Control::More => {
+                if let Some(l) = turn {
+                    bet.nudge(&l, big_blind, 1);
+                }
+                None
+            }
+            Control::Preset(preset) => {
+                if let Some(l) = turn {
+                    bet.preset(&l, preset);
+                }
+                None
+            }
+            Control::Speed => Some(TableCommand::SetSpeed(match speed.round() as u32 {
+                1 => 2.0,
+                2 => 4.0,
+                _ => 1.0,
+            })),
+            Control::TurnUp => view.hero.map(|seat| TableCommand::TurnUp { seat }),
+            Control::DrawCard | Control::TakeThrown | Control::ThrowCard | Control::LayDown | Control::GoOn => {
+                let play = match control {
+                    Control::DrawCard => HandPlay::Draw,
+                    Control::TakeThrown => HandPlay::TakeThrown,
+                    Control::GoOn => HandPlay::GoOn,
+                    _ => {
+                        let Some(HandAsk::Throw { may, lay_down }) = view.hand_ask() else { return None };
+                        let lay = control == Control::LayDown;
+                        let allowed = if lay { lay_down } else { may };
+                        let card = view.hero_card(bet.mark).filter(|_| allowed.get(bet.mark) == Some(&true))?;
+                        HandPlay::Throw { card, lay_down: lay }
+                    }
+                };
+                view.hero.map(|seat| TableCommand::Hand { seat, play })
+            }
+            Control::MarkLeft | Control::MarkRight => {
+                if let Some(HandAsk::Throw { may, .. }) = view.hand_ask() {
+                    let step = if control == Control::MarkLeft { may.len() - 1 } else { 1 };
+                    bet.mark = (bet.mark + step) % may.len();
+                }
+                None
+            }
+            Control::Skip => Some(TableCommand::Skip),
+            Control::Leave => {
+                let seat = view.hero?;
+                if view.session_over.is_some() && !spec.followed {
+                    return Some(TableCommand::Close);
+                }
+                if view.session_over.is_none() && !armed {
+                    self.until = now + 3.0;
+                    return None;
+                }
+                Some(TableCommand::Leave { seat })
+            },
+            Control::Close => Some(TableCommand::Close),
+            Control::Face => view.hero.map(|seat| TableCommand::ToggleFace { seat }),
+            Control::Menu => view.hero.map(|seat| TableCommand::Menu { seat }),
+            Control::Peek | Control::PageBack | Control::PageOn | Control::CloseRules => None,
         }
-        Control::Skip => Some(TableCommand::Skip),
-        Control::Leave => view.hero.map(|seat| TableCommand::Leave { seat }),
-        Control::Close => Some(TableCommand::Close),
-        Control::Face => view.hero.map(|seat| TableCommand::ToggleFace { seat }),
-        Control::Menu => view.hero.map(|seat| TableCommand::Menu { seat }),
-        Control::Peek | Control::PageBack | Control::PageOn | Control::CloseRules => None,
     }
 }

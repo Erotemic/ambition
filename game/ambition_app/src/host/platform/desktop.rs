@@ -20,7 +20,7 @@ pub struct DesktopPlatformPlugin;
 
 impl Plugin for DesktopPlatformPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, (fit_initial_window_to_monitor, hide_the_resting_cursor));
+        app.add_systems(Update, hide_the_resting_cursor).add_observer(fit_initial_window_to_monitor);
         app.add_systems(PostUpdate, log_window_size);
         // An unfocused window runs at 60 frames a second at most. A run that
         // plays itself is measured with the player in another window, so it
@@ -56,15 +56,18 @@ fn hide_the_resting_cursor(
     }
 }
 
-/// Fit the initial window to its display, then leave user resizes alone.
+/// Fit the initial window to its display, then leave user resizes alone. The
+/// link to the monitor does not stay (`WindowOutlivesMonitorPlugin`), so this
+/// reads it as it comes.
 fn fit_initial_window_to_monitor(
+    link: On<Insert, OnMonitor>,
     monitors: Query<&Monitor>,
     mut windows: Query<(&mut Window, &OnMonitor), With<PrimaryWindow>>,
     environment: Option<Res<PresentationEnvironment>>,
     mut fitted: Local<bool>,
 ) {
     if *fitted { return; }
-    let Ok((mut window, on_monitor)) = windows.single_mut() else { return; };
+    let Ok((mut window, on_monitor)) = windows.get_mut(link.entity) else { return; };
     let Ok(monitor) = monitors.get(on_monitor.0) else { return; };
     if window.mode == WindowMode::Windowed {
         let gaming_mode = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|desktop| {
@@ -106,7 +109,7 @@ mod tests {
     #[test]
     fn the_initial_window_fits_the_monitor_and_later_resizes_remain_available() {
         let mut app = App::new();
-        app.add_systems(Update, fit_initial_window_to_monitor);
+        app.add_observer(fit_initial_window_to_monitor);
         let entity = app.world_mut().spawn((Window {
             resolution: bevy::window::WindowResolution::new(1600, 900)
                 .with_scale_factor_override(1.0),

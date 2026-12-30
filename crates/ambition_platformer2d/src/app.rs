@@ -2164,12 +2164,34 @@ pub fn default_plugins() -> bevy::app::PluginGroupBuilder {
     plugins
 }
 
+/// The window stays open when its monitor goes away.
+///
+/// Bevy links a window to its monitor with a relationship that despawns the
+/// window with the monitor (`HasWindows`, `linked_spawn`). A desktop takes all
+/// monitors away for a moment when a locked screen comes back, so the window
+/// was despawned and `exit_on_all_closed` ended the game. This takes each link
+/// off again. Read the monitor from an observer of `Insert<OnMonitor>`.
+#[cfg(feature = "ambition_render")]
+pub struct WindowOutlivesMonitorPlugin;
+
+#[cfg(feature = "ambition_render")]
+impl Plugin for WindowOutlivesMonitorPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_observer(|link: On<Insert, bevy::window::OnMonitor>, mut commands: Commands| {
+            commands.entity(link.entity).remove::<bevy::window::OnMonitor>();
+        });
+    }
+}
+
 #[cfg(feature = "ambition_render")]
 pub fn install_windowed_foundation(app: &mut App, title: &str, display: Display) {
     use bevy::window::{ExitCondition, Window, WindowPlugin};
 
     ambition_asset_manager::library_source::register_sources(app, "assets");
     let window = matches!(display, Display::Window);
+    if window {
+        app.add_plugins(WindowOutlivesMonitorPlugin);
+    }
     let plugins = default_plugins()
         .set(bevy::asset::AssetPlugin {
             file_path: "assets".to_owned(),
@@ -2275,6 +2297,38 @@ fn windowless_plugins(plugins: bevy::app::PluginGroupBuilder) -> bevy::app::Plug
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A desktop takes its monitors away when a locked screen comes back.
+    #[cfg(feature = "ambition_render")]
+    #[test]
+    fn the_window_stays_when_its_monitor_goes_away() {
+        use bevy::window::{Monitor, OnMonitor, Window};
+
+        let window_left = |keep: bool| {
+            let mut app = App::new();
+            if keep {
+                app.add_plugins(WindowOutlivesMonitorPlugin);
+            }
+            let monitor = app.world_mut().spawn(Monitor {
+                name: None,
+                physical_width: 1920,
+                physical_height: 1080,
+                physical_position: IVec2::ZERO,
+                refresh_rate_millihertz: None,
+                scale_factor: 1.0,
+                video_modes: vec![],
+            }).id();
+            let window = app.world_mut().spawn(Window::default()).id();
+            app.world_mut().entity_mut(window).insert(OnMonitor(monitor));
+            app.update();
+            app.world_mut().despawn(monitor);
+            app.update();
+            app.world().get::<Window>(window).is_some()
+        };
+        assert!(!window_left(false), "Bevy keeps the window now: the plugin has no more work");
+        assert!(window_left(true));
+    }
+
 
     /// Well-formed: declares its own experience and every required route.
     struct FirstGame;

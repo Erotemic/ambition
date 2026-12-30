@@ -1064,6 +1064,7 @@ pub(super) fn build_visible_app_for_project(
             // something else. See `host::render_recovery` for what each error
             // category means and why `Ignore` appears nowhere.
             crate::host::render_recovery::install_render_recovery(&mut app);
+            app.add_plugins(ambition_platformer2d::app::WindowOutlivesMonitorPlugin);
             app.add_plugins(plugins.set(WindowPlugin {
                 primary_window: Some(Window {
                     title: "Ambition - Tangent Space Sandbox (Bevy)".into(),

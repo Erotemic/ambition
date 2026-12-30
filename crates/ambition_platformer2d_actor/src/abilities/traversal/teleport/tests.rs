@@ -252,6 +252,7 @@ fn an_authored_teleport_records_one_scripted_remap() {
                 intangible_s: 0.0,
                 depart_vfx: "blink".to_string(),
                 arrive_vfx: "blink".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -652,6 +653,7 @@ fn teleport_in(
                 intangible_s: 0.0,
                 depart_vfx: "four_point_glint".to_string(),
                 arrive_vfx: "four_point_glint".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -784,6 +786,7 @@ fn a_teleport_stops_under_a_ceiling_of_its_own_live_room() {
                 intangible_s: 0.0,
                 depart_vfx: "blink".to_string(),
                 arrive_vfx: "blink".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -891,6 +894,7 @@ fn ambush_through_the_system(me: ae::Vec2, foe: ae::Vec2, gravity_dir: ae::Vec2)
                 intangible_s: 0.0,
                 depart_vfx: "four_point_glint".to_string(),
                 arrive_vfx: "four_point_glint".to_string(),
+                vfx_scale: 0.0,
             })
             .expect("teleport params serialize"),
         },
@@ -941,6 +945,7 @@ fn recovery() -> TeleportParams {
         intangible_s: 0.0,
         depart_vfx: String::new(),
         arrive_vfx: String::new(),
+        vfx_scale: 0.0,
     }
 }
 

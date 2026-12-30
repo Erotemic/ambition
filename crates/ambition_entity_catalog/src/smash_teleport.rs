@@ -45,6 +45,9 @@ pub struct TeleportParams {
     /// The effect drawn where the fighter arrived.
     #[serde(default)]
     pub arrive_vfx: String,
+    /// How large the two effects are drawn. `0.0` is their usual size.
+    #[serde(default)]
+    pub vfx_scale: f32,
 }
 
 /// Author a teleport event, and optional intangibility. The recovery planner reads the distance from

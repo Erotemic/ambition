@@ -241,10 +241,11 @@
                                     kind: Effect((
                                         key: "smash.teleport",
                                         params: ({
-                                            "arrive_vfx": "starburst",
+                                            "arrive_vfx": "director_redraw",
+                                            "vfx_scale": 1.8,
                                             "behind_gap": 0.0,
                                             "behind_nearest_foe": false,
-                                            "depart_vfx": "four_point_glint",
+                                            "depart_vfx": "director_strike_out",
                                             "distance": 250.0,
                                             "intangible_s": 0.12,
                                             "ledge_assist": 44.0,

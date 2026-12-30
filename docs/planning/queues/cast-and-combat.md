@@ -97,11 +97,11 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 16. **[Feet that fit the ground](../engine/feet-that-fit-the-ground.md).** (Jon, 2026-12-29.) The engine ties the walk to the distance. Measure each sheet's stride when it is published, and lower the limits. Do step 1 before item 13.
 17. **[Guards and jail](../game/guards-and-jail.md).** (Jon, 2026-12-29: "Stop You Violated the law".)
 19. **[Things are not characters](../engine/things-are-not-characters.md).** (Jon, 2026-12-29.) A leek and a news board are in the character list. Step 1 sorts the inspector and needs no Rust.
-20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 to 3 and the up special are built. Next is the image (step 4), then neutral B.
-21. **[Blinks that go where you aim](../demos/blinks-that-go-where-you-aim.md).** (Jon, 2026-12-29.) The Director and Scout. Steps 1 to 5 are built; Jon must feel them. Open: the Director's look (step 6).
+20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 to 5 are built. Next is the CPU's use (step 6), then the art (step 7).
+21. **[Blinks that go where you aim](../demos/blinks-that-go-where-you-aim.md).** (Jon, 2026-12-29.) The Director and Scout. Built; Jon must feel them.
 22. **[The move audit](../demos/move-audit-2026-12-29.md).** (Jon, 2026-12-29.) Eight fighters share their attacks, and 17 up specials are one push. Jon has answered: build the up specials, one fighter at a time, PCA first. [Mallory's three specials](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29) are approved too, side B first. Do not design the other plain specials yet.
-23. **[Sybil joins Smash](../demos/sybil-fighter.md).** (Jon, 2026-12-29.) Approved. She can be played (steps 1 and 2). Next is step 3, the associates that strike. Build the copy (step 4) as one part with Eve's image, item 20.
-24. **[The Director's pose in the intro card](../playtest-2026-12-29.md#the-directors-pose-in-the-intro-card).** (Jon, 2026-12-29.) Small. He must stand at ease, not ready to fight.
+23. **[Sybil joins Smash](../demos/sybil-fighter.md).** (Jon, 2026-12-29.) Approved. She can be played, and three of her specials use real copies. Next is step 3, the associates that strike, then *Going Up* (step 6) and the CPU (step 8).
+24. **[The Director's pose in the intro card](../playtest-2026-12-29.md#the-directors-pose-in-the-intro-card).** (Jon, 2026-12-29.) Built: he stands at ease. Open: the lobby and the green room (step 4).
 25. **[The two bandits must not be mirrored](../engine/art-with-a-right-side.md).** (Jon, 2026-12-29.) Their letters and the one arm flip. The engine already draws a sheet with two sides.
 
 Items 12 and 13 were seen again on 2026-12-29.

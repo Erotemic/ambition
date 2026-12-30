@@ -722,6 +722,7 @@ session.room_departure	component-clone	Departure	bevy_ggrs clone snapshot; value
 session.room_entries	component-clone-custom-checksum	RoomEntries	bevy_ggrs clone snapshot + the room ids live at the last look and the rooms entered on this tick
 session.room_preparation	component-clone-custom-checksum	CapturedRoomPreparation	bevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs
 smash.hold_state	component-canonical	SmashHoldState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+specials.stand_in	component-clone-custom-checksum	StandIn	bevy_ggrs clone snapshot + a body that stands in for a fighter: whose it is, its time, its walk and the attack it will repeat
 tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 tables.band_songs	component-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
 tables.poker_games	component-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals

@@ -40,7 +40,8 @@ pub fn wait_for_live_round(app: &mut App) {
             return;
         }
     }
-    panic!("the opening ceremony never released the cast, so nothing after this is about a live round");
+    let refused = app.world().get_resource::<ambition_platformer2d::versus_match::MatchPreparationProblems>();
+    panic!("the opening ceremony never released the cast, so nothing after this is about a live round; the match says {refused:?}");
 }
 
 /// A live round of `roster` in the shipped composition.

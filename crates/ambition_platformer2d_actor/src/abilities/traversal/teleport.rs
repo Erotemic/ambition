@@ -721,16 +721,17 @@ pub fn apply_authored_teleports(
             );
             continue;
         }
+        let vfx_scale = if params.vfx_scale > 0.0 { params.vfx_scale } else { 1.0 };
         vfx.write(ambition_vfx::vfx::VfxMessage::Effect {
             pos: from,
             fx: ambition_vfx::fx::FxId::new(&params.depart_vfx),
-            scale: 1.0,
+            scale: vfx_scale,
             pose: ambition_vfx::FxPose::UPRIGHT,
         });
         vfx.write(ambition_vfx::vfx::VfxMessage::Effect {
             pos: target,
             fx: ambition_vfx::fx::FxId::new(&params.arrive_vfx),
-            scale: 1.0,
+            scale: vfx_scale,
             pose: ambition_vfx::FxPose::UPRIGHT,
         });
         sfx.in_space(vfx.sfx_space()).write_for(

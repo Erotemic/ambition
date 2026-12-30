@@ -57,7 +57,14 @@ The brush stops at the edge of the selected grid. Layers with an offset
 are read-only. Use the editor server to read layer definitions and cells.
 The panel shows the value under the pointer. Check scenery after a stroke.
 
-Open **Playtest** to advance the day clock, toggle slow motion, inspect
+Open **Playtest** in one local room. Select **Set checkpoint**, close
+the panel and play. Open the panel again and select **Retry tick**.
+Enable the snapshot option to keep up to 12 points at intervals of
+30 simulation ticks. **Rewind** takes the latest point. A change of room
+or an incompatible reload clears the points. These controls restore the
+simulation and clock. They cannot reverse a disk save or an external effect.
+
+Use the same panel to advance the day clock, toggle slow motion, inspect
 combat or save a trace. A clock change affects the saved game. See
 [developer controls](../systems/developer-hotkeys.md) for session limits.
 
@@ -72,10 +79,12 @@ Change **W** or **H** on a supported object and select **Save**.
   of a new one-way ledge in either direction. The first point sets its height.
 - **Lighting** lets you place a light. Select its box to change its radius,
   intensity and color. The ring shows its reach. The quality profile controls
-  the light map and shadows.
+  the light map.
 - **Atmosphere** previews the darkness and ambient tint of the room.
   Save those fields to keep them. Weather controls preview the sky in rooms
-  that use weather. They reset when you close the editor.
+  that use weather. Weather and particle opacity reset on exit.
+  **Scenery haze** changes the scale of distance fog in a bound room.
+  Select **Save** to review the refit before you write the changes.
 - **Soundscape** lets you select a loop or enter its bank ID. Select
   **Place a sound source**, then click in the room. The first placement
   adds the SoundSource definition to the world if necessary. Select the

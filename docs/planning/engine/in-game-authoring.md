@@ -27,6 +27,53 @@ source separate.
 | Dialogue | Select a speaker. Edit the lines, choices and branch destinations. Show the conditions for each choice. | Preview a branch with the game's text layout. Keep test choices out of the saved story. |
 | Playtest | Set a temporary checkpoint, restore it, rewind, advance time or slow the simulation. Capture the input and trace for a failure. | Repeat an action from the same state. Invalidate checkpoints after an incompatible reload. Keep local time controls out of shared sessions. |
 
+## Implementation and next checks
+
+Use the [room work order](in-game-room-editing.md#resume-the-shiftf11-work)
+for the shared writer and the [recipe](../../recipes/editing-a-room-in-the-game.md)
+for startup. The table above describes the target. Use this list to
+continue the implementation.
+
+- **Lighting and atmosphere** (`1784554ad`, `0ea0ad96d`). Use
+  `room_editor/lighting.rs` and `RoomVisualPreview`. Lamp values, tint
+  and darkness have a live preview. The room binding stores the haze
+  scale. Weather and particle opacity are temporary. Check day, night,
+  rain, room changes, reload and exit. Keep the renderer's beam support.
+  It has no per-lamp shadow switch. Check radius adjustment in the view
+  and distinguish the theme defaults from the room values.
+- **NPC routines** (`d25ab3792`). The panel edits named places, integer
+  hours and shared schedule windows. Lines show local destinations.
+  Add missing-stop diagnostics and compare the planned route with the
+  resident's path at a shift change. Start with `npc_hobford_bard_mara`.
+- **Encounters** (`d25ab3792`). The panel places markers and edits
+  wave positions and delays. Use `goblin_encounter` to add group and
+  trigger condition controls. Check the trigger ID fallback. Repeat a
+  wave after a retry and check actors, rewards and room records.
+- **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
+  loops. Check gain and range with two sources, the pointer listener
+  and the normal listener. Verify silence after a room change. Check
+  the first placement in native LDtk. The writer adds the definition.
+- **Dialogue** (`d25ab3792`). Edit Yarn text, choices and jumps. Follow
+  a target from `creator_intro`. Conditions and commands are read-only.
+  Add a branch preview with the game layout and no story writes.
+  For all three content tools, use `room_editor/content.rs` and
+  `tools/ambition_editor/asset_index/room_content.py`. The source
+  resolver currently uses the Ambition pack and sandbox Yarn files.
+- **Playtest** (`0ea0ad96d`). Use `room_editor/playtest.rs`. A temporary
+  checkpoint and 12 optional snapshots use the simulation rows. The
+  fixed-step test moves the player and restores position and tick twice.
+  Check a local rollback session, a recreated opponent, a content reload,
+  a room change and a shared session. Check that a trace has the input
+  needed for replay. Disk saves and external effects stay outside Undo.
+
+Run `cargo test -p ambition_app --lib room_editor::playtest` for the
+checkpoint. Use the LDtk tool tests in the room plan. Native LDtk and
+a graphical session were unavailable during implementation. Run the
+visual checks with the medium profile and confirm the profile in the log.
+The workspace policy check reported unrelated findings in the content
+watcher, entity catalog, furniture and trains on the development branch.
+Check the current tree before acting on those findings.
+
 ## Extensions for later
 
 - **Connections.** Show the destination room beside the current room. Drag

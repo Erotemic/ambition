@@ -9,6 +9,46 @@ The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second
 room format, a Rust world writer or a model benchmark.
 
+## Resume the Shift+F11 work
+
+Start with the [controls and startup procedure](../../recipes/editing-a-room-in-the-game.md).
+Read [the other seven tools](in-game-authoring.md#implementation-and-next-checks)
+before extending the panel. The numbered tasks below give the acceptance
+criteria. The first changes are in the game. The full extension is open.
+
+| Work | In the repository | Next action |
+| --- | --- | --- |
+| Layers and paint | `895051a2b` and `1784554ad` expose source boxes, layer values and bounds. The brush uses the selected grid. | Check a reverse stroke and erase under pan and zoom. Check Water and Collision at the same location. Keep layers with offsets read-only. |
+| Platform group | `729047afc` moves a ledge with selected props and individual card copies. The binding stores the residual offset after the fit. | Draw the authored path and loop anchors. Show explicit support links before distance suggestions. Keep linked motion read-only until the path can move with the platform. |
+| Review and Undo | `eb2427322` stages a layout and refit together. `0ea0ad96d` checks source revisions and request IDs. | Check a lost reply, a room switch, and a failed reload. Confirm which revision the game loaded. Check an external save between preview and publication. Show unchecked cues and missing art in review. |
+| Entities | `1784554ad` and `0ea0ad96d` use source IIDs, scalar definitions, size limits and inbound links. | Check nonzero pivots, clear a nullable field, and regenerate a generated room. Add enum controls and resolve indirect gameplay links before extending clone, rename or deletion. Test a door move and both directions of a paired exit. |
+
+**First check for the next agent.** Use a separate copy of the map and
+its sidecars. Record the existing scenery drift in `intro_high_meadow`.
+Move a ledge, its trim and a fitted plant by 16 px. Leave a hill out of
+the selection. Check the view at two zoom levels and from both sides.
+Jump through the ledge and land on it. Repeat with solid ground. Compare
+the map with a semantic diff. Undo once, reopen and regenerate. Check
+that a fresh fit has no extra changes. Check the same batch from the CLI.
+The earlier file checks moved only `range-0@1` in a five-room recipe and
+restored the original bytes. They did not check the full group in play.
+
+**Code locations.** Start at `game/ambition_app/src/dev/room_editor.rs`
+and its `source`, `layers` and `review` modules. Follow `/api/dress` in
+`tools/ambition_editor/asset_index/server.py` to `dressing._plan`,
+`areas.by_level` and `room_overrides.apply_level`. Keep the Mara Town
+transfer in this writer. Use a private level copy before a change.
+The editor checks direct entity references and exact gameplay keys.
+A string in a script can still refer to an object. Do not assume a
+complete reference graph. Check the cost of scanning worlds on selection.
+
+**Tile decision for task 7.** Defer a manual art brush until a room
+needs one. The workshop and lane have no manual Tiles layer.
+`ambition_platformer2d_ldtk/src/paint.rs` resolves both `gridTiles` and
+`autoLayerTiles` into room paint. The renderer draws the layers in
+`ambition_render/src/rendering/painted_tiles.rs`. Edit the input grid
+for derived tiles. A manual art brush still needs the round trip below.
+
 ## Save and unsaved changes
 
 **Delivered in `1fbef78ea6`.** Shift+F11 shows Saved, Unsaved changes

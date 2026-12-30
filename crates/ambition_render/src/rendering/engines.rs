@@ -21,7 +21,7 @@ use ambition_vfx::vfx::{VfxMessage, VfxWriter};
 use ambition_vfx::{sfx_space, CueAt, ParticleCue};
 use bevy::prelude::*;
 
-use super::moving_platforms::{sheet_place, PlatformLooks};
+use super::moving_platforms::{sheet_place, sheet_scale, PlatformLooks};
 
 /// The ticks between two puffs of an engine that waits with its steam up.
 const IDLE_PUFF_TICKS: u64 = 36;
@@ -35,8 +35,13 @@ const BRAKE_SPEED: f32 = 250.0;
 /// The speed at which the chimney throws its puffs highest.
 const FULL_SPEED: f32 = 420.0;
 const TICKS_PER_SECOND: f32 = 60.0;
+/// How far the rail is under the middle of a cab's roof, which is the platform.
+const FEET_DOWN: f32 = 264.0;
 /// A train is heard from further off than a footstep.
 const HEARD: (f32, f32) = (260.0, 2600.0);
+
+/// The ticks between two grains of the jets, which is half of one: each comes in as the last one goes.
+const JET_TICKS: u64 = 24;
 
 /// What an engine did on the last tick, so that each beat is one sound.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,6 +49,32 @@ pub struct EngineBeat {
     beat: i64,
     speed: f32,
     leaves: bool,
+    doing: Doing,
+}
+
+/// What an engine does with its body.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Doing {
+    #[default]
+    Rolls,
+    Rises,
+    Stands,
+    Walks,
+    Flies,
+    Folds,
+}
+
+impl Doing {
+    /// What `platform` does now. A change of form after it stood is its fold.
+    fn of(platform: &MovingPlatformState, flies: bool, before: Option<Doing>) -> Self {
+        match platform.form() {
+            None => Self::Rolls,
+            Some(_) if platform.walks().is_some() => if flies { Self::Flies } else { Self::Walks },
+            Some(form) if form.left <= 0.0 => Self::Stands,
+            Some(_) if matches!(before, Some(Self::Stands | Self::Walks | Self::Flies | Self::Folds)) => Self::Folds,
+            Some(_) => Self::Rises,
+        }
+    }
 }
 
 /// What an engine gives off this tick.
@@ -54,6 +85,10 @@ struct GivenOff {
     beat: bool,
     whistle: bool,
     brake: bool,
+    stands: bool,
+    folds: bool,
+    step: bool,
+    jets: bool,
 }
 
 /// Whether `engine` is the one that works: it is at the front of the way that
@@ -71,6 +106,15 @@ fn faces_right(engine: &PlatformEngine, platform: &MovingPlatformState) -> bool 
 
 fn give_off(before: Option<EngineBeat>, now: EngineBeat, tick: u64) -> GivenOff {
     let Some(before) = before else { return GivenOff::default() };
+    if now.doing != Doing::Rolls {
+        return GivenOff {
+            stands: now.doing == Doing::Rises && before.doing != Doing::Rises,
+            folds: now.doing == Doing::Folds && before.doing != Doing::Folds,
+            step: now.doing == Doing::Walks && now.beat != before.beat,
+            jets: now.doing == Doing::Flies && (before.doing != Doing::Flies || tick % JET_TICKS == 0),
+            ..GivenOff::default()
+        };
+    }
     let beat = now.speed > 1.0 && now.beat != before.beat;
     GivenOff {
         puff: beat
@@ -80,6 +124,7 @@ fn give_off(before: Option<EngineBeat>, now: EngineBeat, tick: u64) -> GivenOff 
         beat: beat && !(now.speed < before.speed - 0.5),
         whistle: now.leaves && !before.leaves,
         brake: now.speed < BRAKE_SPEED && before.speed >= BRAKE_SPEED && now.speed > 1.0,
+        ..GivenOff::default()
     }
 }
 
@@ -102,23 +147,40 @@ pub fn run_the_engines(
     for (room, set) in &rooms {
         for platform in &set.0 {
             let Some(look) = platform.visual.as_ref().and_then(|kind| looks.0.get(kind)) else { continue };
-            let Some(engine) = look.engine.as_ref().filter(|engine| platform.is_footing() && leads(engine, platform)) else { continue };
-            let state = EngineBeat {
-                beat: (platform.pos.x / engine.beat_px).floor() as i64,
-                speed: platform.last_delta().x.abs() * TICKS_PER_SECOND,
-                leaves: platform.leaves_in(WHISTLE_SECONDS),
-            };
+            // An engine on its feet has no steam up, but it is heard.
+            let Some(engine) = look.engine.as_ref().filter(|engine| !platform.is_footing() || leads(engine, platform)) else { continue };
             let key = (*room, platform.id.clone());
-            let given = give_off(last.1.get(&key).copied(), state, tick.0);
+            let before = last.1.get(&key).copied();
+            let doing = Doing::of(platform, look.flies.is_some(), before.map(|before| before.doing));
+            let beat_px = match doing {
+                // Two steps in each round of its walk.
+                Doing::Walks => look.walks_px.map_or(engine.beat_px, |round| round * 0.5 * sheet_scale(look, platform)),
+                _ => engine.beat_px,
+            };
+            let state = EngineBeat {
+                beat: (platform.pos.x / beat_px).floor() as i64,
+                speed: platform.last_delta().x.abs() * TICKS_PER_SECOND,
+                // One that has just folded must whistle before it goes, so it is not said to leave while it stands.
+                leaves: doing == Doing::Rolls && platform.leaves_in(WHISTLE_SECONDS),
+                doing,
+            };
+            let given = give_off(before, state, tick.0);
             now.insert(key, state);
             let chimney = sheet_place(look, platform, platform.pos, engine.chimney_px);
+            // Between its soles, for one on its feet.
+            let feet = platform.pos + ae::Vec2::new(0.0, FEET_DOWN - look.flies.zip(platform.walked(platform.pos.x))
+                .map_or(0.0, |(flies, gone)| flies.lift(gone, sheet_scale(look, platform)) + flies.hover_px * sheet_scale(look, platform)));
             if let Some(strength) = given.puff {
                 vfx.for_room(Some(*room)).write(VfxMessage::Cue(CueAt::new(ParticleCue::ChimneyPuff, chimney).strength(strength)));
             }
             let Some(sfx) = sfx.as_mut() else { continue };
-            for (heard, id) in [(given.beat, &engine.beat), (given.whistle, &engine.whistle), (given.brake, &engine.brake)] {
+            for (heard, id, at) in [
+                (given.beat, &engine.beat, chimney), (given.whistle, &engine.whistle, chimney), (given.brake, &engine.brake, chimney),
+                (given.stands, &engine.stands, chimney), (given.folds, &engine.folds, chimney),
+                (given.step, &engine.step, feet), (given.jets, &engine.jets, feet),
+            ] {
                 if heard && !id.is_empty() {
-                    sfx.write(SfxMessage::Play { id: SfxId::new(id), emitter: emitter(chimney, *room) });
+                    sfx.write(SfxMessage::Play { id: SfxId::new(id), emitter: emitter(at, *room) });
                 }
             }
         }
@@ -185,4 +247,32 @@ pub fn light_the_line(
 /// Run condition of [`run_the_engines`] and [`light_the_line`]: a game has a look with an engine.
 pub fn engines_are_authored(looks: Option<Res<PlatformLooks>>) -> bool {
     looks.is_some_and(|looks| looks.0.values().any(|look| look.engine.is_some()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(doing: Doing, beat: i64, leaves: bool) -> EngineBeat {
+        EngineBeat { beat, speed: 0.0, leaves, doing }
+    }
+
+    #[test]
+    fn a_change_of_form_is_one_sound_and_a_fold_is_followed_by_a_whistle() {
+        let line = [
+            (Doing::Rolls, 0, false), (Doing::Rises, 0, false), (Doing::Rises, 0, false), (Doing::Stands, 0, false),
+            (Doing::Walks, 0, false), (Doing::Walks, 1, false), (Doing::Walks, 1, false), (Doing::Stands, 1, false),
+            (Doing::Folds, 1, false), (Doing::Folds, 1, false), (Doing::Rolls, 1, true), (Doing::Rolls, 1, true),
+        ];
+        let (mut before, mut heard) = (None, Vec::new());
+        for (doing, beat, leaves) in line {
+            let now = at(doing, beat, leaves);
+            let given = give_off(before, now, 1);
+            for (yes, name) in [(given.stands, "stands"), (given.step, "step"), (given.folds, "folds"), (given.whistle, "whistle")] {
+                if yes { heard.push(name); }
+            }
+            before = Some(now);
+        }
+        assert_eq!(heard, ["stands", "step", "folds", "whistle"]);
+    }
 }

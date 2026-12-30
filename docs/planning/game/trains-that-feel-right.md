@@ -58,6 +58,10 @@ platform:
   `headlight_px` is the lens of the headlight: at night the engine in front lights
   the line ahead of it.
 
+An engine on its feet is heard also (`stands`, `folds`, `step`, `jets` of `engine`): the change of form, each step of
+its walk, and the jets of one that flies. The change follows the reference that Jon gave, and its blows are at the
+times when the feet, the arms and the hat land (`scripts/author_train_form_cues.py` in the SFX renderer).
+
 The Number 9 is parked, so its wheels and those of its engine are part of its
 picture.
 

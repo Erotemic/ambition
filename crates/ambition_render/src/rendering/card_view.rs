@@ -181,8 +181,10 @@ const BAND_ORDER_SCALE: f32 = 0.1;
 const SCENERY_FRONT_PAINT: f32 = -4.0 * FLASH_STEP;
 /// Paint the near rail behind the terrain and free bodies.
 const NEAR_PANEL_GAP: f32 = 1.0;
-/// The depth available to a platform layer's parts.
-const PLATFORM_PART_DEPTH: f32 = 0.05;
+/// The depth available to a platform layer's parts. It is less than the way from a
+/// platform on the far side of a train to the train: the wheels in the legs of a
+/// locomotive that walked past the coaches were drawn over them.
+const PLATFORM_PART_DEPTH: f32 = 0.008;
 /// How far the camera stands from what it looks at.
 const CAMERA_DISTANCE: f32 = 2000.0;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -2011,6 +2013,14 @@ mod tests {
         let material = &world.get::<MeshMaterial3d<FlatCardMaterial>>(card).unwrap().0;
         let material = world.resource::<Assets<FlatCardMaterial>>().get(material).unwrap();
         card_color(material, world.get(card).unwrap()).to_srgba().to_u8_array()
+    }
+
+    /// All of a locomotive that walks past its train is behind the train.
+    #[test]
+    fn the_parts_of_a_platform_on_the_far_track_stay_behind_the_train() {
+        use crate::rendering::moving_platforms::{BACK_LAYER_Z, SECOND_TRACK_Z};
+        let between = scenery_paint_depth(BACK_LAYER_Z, CARD_BODY_STEP) - scenery_paint_depth(SECOND_TRACK_Z, CARD_BODY_STEP);
+        assert!(PLATFORM_PART_DEPTH < between, "{PLATFORM_PART_DEPTH} of {between}");
     }
 
     #[test]

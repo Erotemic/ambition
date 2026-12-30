@@ -574,6 +574,9 @@ pub struct PlatformLook {
     /// the distance of one round, so its feet do not slide.
     #[serde(default)]
     pub walks_px: Option<f32>,
+    /// The row that it walks in is a flight, over its train and not behind it.
+    #[serde(default)]
+    pub flies: Option<PlatformFlight>,
     /// It is drawn as in a mirror: a locomotive at the west end of its train is
     /// the same drawing as one at the east end. The places in this look are
     /// those of the drawing, before the mirror.
@@ -665,6 +668,39 @@ pub struct PlatformEngine {
     pub whistle: String,
     #[serde(default)]
     pub brake: String,
+    /// The sounds of its other form (`MovingPlatformState::form`): it stands up,
+    /// it folds, one step of its walk, and one grain of the jets of its flight,
+    /// which is played over the last one.
+    #[serde(default)]
+    pub stands: String,
+    #[serde(default)]
+    pub folds: String,
+    #[serde(default)]
+    pub step: String,
+    #[serde(default)]
+    pub jets: String,
+}
+
+/// A platform that goes to the other end of its train through the air.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlatformFlight {
+    /// How far the row has its feet over the ground, in the pixels of the look's
+    /// frame: the room for its flames.
+    pub hover_px: f32,
+    /// How high its feet go over the rail, in world px.
+    pub rise: f32,
+}
+
+impl PlatformFlight {
+    /// How far up its picture is drawn (world px) when it is `gone` (0 to 1) of
+    /// its way, `scale` world px for each pixel of the frame. It takes off from the ground and lands on it.
+    pub fn lift(&self, gone: f32, scale: f32) -> f32 {
+        // It goes slowly at each end of its way, so it must go up at once there.
+        let climb = |t: f32| { let left = 1.0 - t.clamp(0.0, 1.0); 1.0 - left * left * left };
+        let up = climb(gone / 0.24) * climb((1.0 - gone) / 0.24);
+        up * self.rise - self.hover_px * scale
+    }
 }
 
 /// A platform's thing that shakes while it travels near one speed: a wagon
@@ -812,6 +848,15 @@ mod tests {
 #[cfg(test)]
 mod registration_tests {
     use super::*;
+
+    #[test]
+    fn a_flight_begins_and_ends_on_the_ground_and_is_level_between() {
+        let flight = PlatformFlight { hover_px: 64.0, rise: 330.0 };
+        // `lift` is of the picture, whose soles are `hover_px` over the ground.
+        let soles = |gone| flight.lift(gone, 1.25) + 64.0 * 1.25;
+        assert_eq!((soles(0.0), soles(1.0)), (0.0, 0.0));
+        assert!((soles(0.5) - 330.0).abs() < 0.01 && soles(0.03) > 80.0);
+    }
 
 #[test]
 #[should_panic(expected = "has two sheets registered")]

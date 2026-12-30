@@ -60,6 +60,7 @@ def test_a_character_version_tracks_art_bytes_not_unrelated_content(catalog):
     original = reviews.character_subjects(catalog)["game:person"]
     catalog["inventory"]["profile"]["fingerprint"] = "unrelated gameplay edit"
     catalog["inventory"]["identities"]["game:person"]["display"] = "New label"
+    catalog["inventory"]["identities"]["game:person"]["asset_kind"] = "interactables"
     assert reviews.character_subjects(catalog)["game:person"]["version_id"] == original["version_id"]
     catalog["products"]["sprites/full/body.ron"] = {"sha256": "now published"}
     assert reviews.character_subjects(catalog)["game:person"]["version_id"] != original["version_id"]

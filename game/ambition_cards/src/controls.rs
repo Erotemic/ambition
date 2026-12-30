@@ -29,7 +29,7 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy_cards::ui::Control;
 use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_UNDER_HUD_CAMERA_ORDER};
-use bevy_cards::{ControlPrompts, TableBindings, TableInputSource, CardSession, Press, Prompt, TableCameraOrder, TableDisplayInsets, TableViewer};
+use bevy_cards::{TableGame, ControlPrompts, TableBindings, TableInputSource, CardSession, Press, Prompt, TableCameraOrder, TableDisplayInsets, TableViewer};
 
 use crate::in_world::WatchedTable;
 use crate::tables::PLAYER_SEAT;
@@ -88,11 +88,17 @@ fn as_control(press: Press) -> PhysicalControl {
     }
 }
 
-/// The table's bindings without the controls that `menus` use. A player gets
-/// up from the pause menu ([`crate::pause`]), and no key does it.
-fn bindings_beside(menus: &[PhysicalControl]) -> TableBindings {
+/// The menus have priority. East folds only at a poker table.
+fn bindings_beside(menus: &[PhysicalControl], game: &TableGame) -> TableBindings {
     let mut bindings = TableBindings::default();
-    bindings.0.retain(|binding| !menus.contains(&as_control(binding.press)) && binding.controls != [Control::Leave]);
+    bindings.0.retain(|binding| !menus.contains(&as_control(binding.press)));
+    if !matches!(game, TableGame::Holdem) {
+        for binding in &mut bindings.0 {
+            if binding.press == Press::Button(GamepadButton::East) {
+                binding.controls = vec![Control::Leave];
+            }
+        }
+    }
     bindings
 }
 
@@ -111,10 +117,10 @@ pub(crate) fn route_the_seats(
     mut bindings: ResMut<TableBindings>,
     mut owned_before: Local<[bool; 8]>,
 ) {
-    if session.is_none() {
+    let Some(session) = session else {
         *owned_before = default();
         return;
-    }
+    };
     let mut menus: Vec<PhysicalControl> = Vec::new();
     for (index, (viewer, mut source, mut order)) in viewers.iter_mut().sort_by::<&TableViewer>(|a, b| a.seat.cmp(&b.seat)).enumerate() {
         let Some(player) = player_of(viewer, &watched) else { continue };
@@ -149,7 +155,7 @@ pub(crate) fn route_the_seats(
             menus.extend(MENU_ACTIONS.iter().flat_map(|action| seat.controls(action).iter().cloned()));
         }
     }
-    bindings.set_if_neq(bindings_beside(&menus));
+    bindings.set_if_neq(bindings_beside(&menus, &session.spec.game));
 }
 
 /// Each control's first key (or pad button, on a pad) as `device` names it,
@@ -248,7 +254,7 @@ mod tests {
     #[test]
     fn the_menus_keep_their_buttons() {
         use bevy::input::gamepad::GamepadButton;
-        let beside = bindings_beside(&[PhysicalControl::Key(KeyCode::KeyF), PhysicalControl::Button(GamepadButton::East)]);
+        let beside = bindings_beside(&[PhysicalControl::Key(KeyCode::KeyF), PhysicalControl::Button(GamepadButton::East)], &TableGame::Holdem);
         assert!(beside.first(Control::Fold, false).is_none());
         assert!(beside.first(Control::Fold, true).is_none());
         assert!(beside.first(Control::CheckCall, true).is_some());
@@ -257,7 +263,14 @@ mod tests {
         let menus = [KeyCode::Escape, KeyCode::KeyI, KeyCode::KeyM].map(PhysicalControl::Key).into_iter()
             .chain([GamepadButton::Start, GamepadButton::LeftThumb, GamepadButton::RightThumb].map(PhysicalControl::Button))
             .collect::<Vec<_>>();
-        assert_eq!(bindings_beside(&menus), bindings_beside(&[]));
-        assert!([false, true].iter().all(|pad| bindings_beside(&[]).first(Control::Leave, *pad).is_none()));
+        for game in [TableGame::Holdem, TableGame::Hands, TableGame::Piles { turn_up: "Turn".into() }] {
+            let bindings = bindings_beside(&menus, &game);
+            assert_eq!(bindings, bindings_beside(&[], &game));
+            let at = |press| bindings.0.iter().find(|b| b.press == press).unwrap().controls.as_slice();
+            assert_eq!(at(Press::Key(KeyCode::KeyL)), [Control::Leave]);
+            assert_eq!(at(Press::Button(GamepadButton::Select)), [Control::Leave]);
+            let east = if game == TableGame::Holdem { Control::Fold } else { Control::Leave };
+            assert_eq!(at(Press::Button(GamepadButton::East)), [east]);
+        }
     }
 }

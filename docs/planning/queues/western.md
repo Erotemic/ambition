@@ -225,6 +225,8 @@ resident lives, `KinematicPath` and the train code.
     [the frame cost of the belt](../engine/belt-frame-cost.md).
 19. **The trains look wrong in two ways** (Jon, 2026-12-26): smoke and light that
     stay behind, and a train that runs backwards. [The reports](../game/trains-that-feel-right.md#open-seen-in-play).
+22. **[The engine flies over its train to change ends](../game/trains-that-feel-right.md#open-the-engine-changes-ends-where-you-can-see-it-jon-2026-12-29).** (Jon, 2026-12-29.) Now he walks behind the coaches, where nobody sees him.
+23. **[The air holds the ship back](../engine/continuous-space-travel-spike.md#the-air-holds-the-ship-back-jon-2026-12-29).** (Jon, 2026-12-29.) With no warp the ship leaves the planet in under 4 s. Small.
 20. **[You are in a car only if you came in by its door](../game/railway-car-insides.md).** (Jon, 2026-12-26.) A drop from the
     roof falls in front of the train. The windows are real. Start with step 1, the windows.
 
@@ -263,7 +265,7 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 17. **Each dimension has its own space.** **Built 2026-12-26:** a flight from the
     Western never reaches Science. More moons round the gas giant are content, and
     which ones is Jon's choice.
-21. **[The country goes round the planet](../engine/continuous-space-travel-spike.md#the-country-goes-round-the-planet-open-jon-2026-12-29).** (Jon, 2026-12-29.) From the sky, wide pictures of the land are flat boards on a round planet. Bend them, and give the ground the shape of the rooms.
+21. [The country goes round the planet](../engine/continuous-space-travel-spike.md#the-country-goes-round-the-planet). Done in `03c08b66dd`, `855d40406e` and `c3ad9a9051`.
 18. **[From the ground to another planet with no cut](../engine/continuous-space-travel-spike.md#one-flight-across-rooms).**
     The pilot could lose the course after launch. The ship now keeps its
     destination, turns with its velocity and can follow a course through

@@ -8,6 +8,8 @@
 //! The simulation stays as it is: this reads the view's body and decides
 //! nothing.
 
+mod strip;
+
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::mesh::{Indices, PrimitiveTopology};
@@ -168,7 +170,8 @@ pub(super) const MARK_ARROW: f32 = 0.35;
 /// Over the cast.
 const MARK_Z: f32 = 60.0;
 /// How many pieces the ring's ground and air are cut into.
-const RING_PIECES: usize = 240;
+const AIR_PIECES: usize = 240;
+use crate::sky::profile::{GROUND_PIECES, Profiles};
 
 /// Between the ground, a sky and space the last picture is held, and no
 /// cover comes over it: they are parts of one open place.
@@ -208,11 +211,12 @@ pub fn install(app: &mut App) {
 
 /// A mesh of the whole ring that is drawn bent, and cut anew at the far side
 /// of the body. `rows` are heights above the ground; the mesh has
-/// `(RING_PIECES + 1) * rows.len()` corners, row by row.
+/// Each row has one more corner than the number of pieces.
 #[derive(Component, Clone, Debug)]
 struct Bent {
     planet: usize,
     rows: Vec<f32>,
+    pieces: usize,
     drawn: Option<Bend>,
 }
 
@@ -262,10 +266,10 @@ fn sheet(columns: usize, rows: usize) -> Mesh {
 }
 
 /// The ring's own bands, coloured row by row.
-fn banded(bands: &[(f32, [f32; 4])]) -> Mesh {
+fn banded(pieces: usize, bands: &[(f32, [f32; 4])]) -> Mesh {
     let colors: Vec<[f32; 4]> =
-        bands.iter().flat_map(|(_, color)| std::iter::repeat_n(*color, RING_PIECES + 1)).collect();
-    sheet(RING_PIECES + 1, bands.len()).with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
+        bands.iter().flat_map(|(_, color)| std::iter::repeat_n(*color, pieces + 1)).collect();
+    sheet(pieces + 1, bands.len()).with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
 }
 
 /// The planets that the room `address` draws, and whether it is space.
@@ -299,8 +303,9 @@ fn hang_the_sky(
             let look = &LOOKS[planet];
             let radius = PLANETS[planet].radius();
             let ground = look.ground.map(|(share, color)| (-share * radius, color));
-            let ring = |bands: &[(f32, [f32; 4])]| Bent {
+            let ring = |pieces, bands: &[(f32, [f32; 4])]| Bent {
                 planet,
+                pieces,
                 rows: bands.iter().map(|(at, _)| *at).collect(),
                 drawn: None,
             };
@@ -308,23 +313,23 @@ fn hang_the_sky(
                 scope,
                 (
                     Name::new("Sky: ground"),
-                    PreparedPlanarMesh { mesh: meshes.add(banded(&ground)), material: materials.add(ColorMaterial::default()) },
+                    PreparedPlanarMesh { mesh: meshes.add(banded(GROUND_PIECES, &ground)), material: materials.add(ColorMaterial::default()) },
                     Transform::from_xyz(0.0, 0.0, GROUND_Z),
                     NoFrustumCulling,
                     RoomVisual,
-                    ring(&ground),
+                    ring(GROUND_PIECES, &ground),
                 ),
             );
             commands.spawn_session_scoped(
                 scope,
                 (
                     Name::new("Sky: air"),
-                    PreparedPlanarMesh { mesh: meshes.add(banded(&look.air)), material: materials.add(clear_material()) },
+                    PreparedPlanarMesh { mesh: meshes.add(banded(AIR_PIECES, &look.air)), material: materials.add(clear_material()) },
                     Transform::from_xyz(0.0, 0.0, AIR_Z),
                     NoFrustumCulling,
                     RoomVisual,
                     SkyPart::Air,
-                    ring(&look.air),
+                    ring(AIR_PIECES, &look.air),
                 ),
             );
         }
@@ -452,6 +457,9 @@ fn take_the_things(
     >,
     assets: Res<ambition_sprite_sheet::game_assets::GameAssets>,
     layouts: Res<Assets<TextureAtlasLayout>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    mut inks: Local<strip::Inks>,
     images: Res<Assets<Image>>,
     session: Option<Res<ActiveSessionScope>>,
 ) {
@@ -484,17 +492,23 @@ fn take_the_things(
                     up: at.y - (spec.world.size.y * 0.5 - GROUND_Y),
                     turned: transform.rotation,
                 };
-                commands.spawn_session_scoped(
+                let mut copy = commands.spawn_session_scoped(
                     scope.in_room(Some(room)),
-                    (
-                        Name::new("Sky: a thing of the country"),
-                        WorldSprite,
-                        frame.with_plane(),
-                        Transform::from_translation(at).with_scale(transform.scale),
-                        RoomVisual,
-                        stands,
-                    ),
+                    (Name::new("Sky: a thing of the country"), RoomVisual),
                 );
+                let origin = Transform::from_translation(at);
+                if let Some((strip, mesh)) = strip::Strip::new(&frame, transform, PLANETS[planet].radius(), &layouts, &images) {
+                    let material = inks.material(&frame.raster, &mut materials);
+                    copy.insert((
+                        PreparedPlanarMesh { mesh: meshes.add(mesh), material },
+                        NoFrustumCulling,
+                        origin,
+                        strip,
+                        Standing { turned: Quat::IDENTITY, ..stands },
+                    ));
+                } else {
+                    copy.insert((WorldSprite, frame.with_plane(), origin.with_scale(transform.scale), stands));
+                }
             };
             if let Some(card) = card {
                 let Some(pieces) = card.snapshot(&assets, &layouts, &images) else { continue };
@@ -525,8 +539,12 @@ fn followed<'a>(
 fn bend_the_ground(
     rooms: LiveRoomSpecs,
     views: Query<&ResolvedCameraSnapshot>,
+    mut profiles: Local<Profiles>,
     mut parts: Query<(&InRoomInstance, &PreparedPlanarMesh<ColorMaterial>, &mut Bent)>,
-    mut things: Query<(&InRoomInstance, &Standing, &mut Transform)>,
+    mut things: Query<(
+        &InRoomInstance, &Standing, &mut Transform,
+        Option<(&mut strip::Strip, &PreparedPlanarMesh<ColorMaterial>)>,
+    )>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     // How a planet's ground bends in a room, and where the top of the curve is
@@ -543,27 +561,40 @@ fn bend_the_ground(
         let ground = world_to_bevy(world, ambition_platformer2d_core::Vec2::new(at.x, GROUND_Y), 0.0);
         Some((planet, Bend::at(planet, at.x, GROUND_Y - at.y), ground.truncate()))
     };
+    let changed = profiles.refresh(rooms.rooms().rooms());
     for (stamp, mesh, mut part) in &mut parts {
         let Some((planet, bend, ground)) = under(stamp, part.planet) else { continue };
-        if part.drawn == Some(bend) {
+        if !changed && part.drawn == Some(bend) {
             continue;
         }
         let Some(mut mesh) = meshes.get_mut(&mesh.mesh) else { continue };
-        let columns = even(-planet.ring * 0.5, planet.ring * 0.5, RING_PIECES);
-        let places: Vec<[f32; 3]> = part
-            .rows
-            .iter()
-            .flat_map(|row| columns.iter().map(move |column| bend.place(column + bend.anchor, *row)))
-            .map(|[right, above]| [ground.x + right, ground.y + above, 0.0])
-            .collect();
+        let columns = even(-planet.ring * 0.5, planet.ring * 0.5, part.pieces);
+        let mut places = vec![[0.0; 3]; columns.len() * part.rows.len()];
+        for (i, column) in columns.iter().enumerate() {
+            let x = bend.anchor + column;
+            let height = if part.pieces == GROUND_PIECES { profiles.at(part.planet, x) } else { 0.0 };
+            let mut above_row = f32::INFINITY;
+            for (j, row) in part.rows.iter().enumerate() {
+                let offset = match j { 0 => height, 1 => height * 0.5, _ => 0.0 };
+                // Keep the bands in order in a deep valley on a small planet.
+                let up = if part.pieces == AIR_PIECES { *row } else { (row + offset).min(above_row - 0.5) };
+                let [right, above] = bend.place(x, up);
+                places[j * columns.len() + i] = [ground.x + right, ground.y + above, 0.0];
+                above_row = up;
+            }
+        }
         mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, places);
         part.drawn = Some(bend);
     }
-    // A thing is small beside the planet: it stands straight on its place.
-    for (stamp, stands, mut transform) in &mut things {
+    for (stamp, stands, mut transform, strip) in &mut things {
         let Some((planet, bend, ground)) = under(stamp, stands.planet) else { continue };
+        let up = stands.up + profiles.at(stands.planet, stands.x);
+        if let Some((mut strip, mesh)) = strip {
+            if changed { strip.invalidate(); }
+            strip.bend(bend.curvature, up, &mesh.mesh, &mut meshes);
+        }
         let x = stands.x + nearest_turn(planet.ring, stands.x, bend.anchor);
-        let [right, above] = bend.place(x, stands.up);
+        let [right, above] = bend.place(x, up);
         let mut placed = *transform;
         placed.translation = (ground + Vec2::new(right, above)).extend(transform.translation.z);
         placed.rotation = Quat::from_rotation_z(-bend.tilt(x)) * stands.turned;

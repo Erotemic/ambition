@@ -1,6 +1,7 @@
 (
     characters: {
         "arena_daikon": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Daikon",
             nameplate: false,
             manifest: "sprites/full/arena_daikon_spritesheet.ron",

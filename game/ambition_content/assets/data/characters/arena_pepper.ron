@@ -1,6 +1,7 @@
 (
     characters: {
         "arena_pepper": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Bell Pepper",
             nameplate: false,
             manifest: "sprites/full/arena_pepper_spritesheet.ron",

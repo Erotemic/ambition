@@ -1,6 +1,7 @@
 (
     characters: {
         "npc_math_car": (
+            cast: (roles: {"kind": ["vehicle"]}),
             display_name: "The Car",
             manifest: "sprites/full/math_show_car_spritesheet.ron",
             tier: MainHall,

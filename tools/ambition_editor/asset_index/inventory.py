@@ -174,6 +174,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
                     if uid in units:
                         units[uid]["game_use"] = "referenced"
                         units[uid]["dependents"].append({"world": world["id"], "room": level.get("identifier"), "field": "parallax_theme", "source": str(path)})
+    from .cast import asset_kind
     identities = {}
     for row in prepared.get("characters", []):
         cid = f"{row['provider']}:{row['id']}"
@@ -225,6 +226,9 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
                         "resolution": resolution, "valid": bool(resolved and resolved["valid"] and published["pages"] and all(p["exists"] for p in published["pages"])),
                         "source_available": move["chain"][0] in source["available"] if "available" in source else None,
                         "profile_selected": move["chain"][0] in source["selected"] if "selected" in source else None})
+        identity["asset_kind"] = asset_kind(catalog)
+        if identity["asset_kind"] == "interactables":
+            identity["coverage"] = []
         identities[cid] = identity
     for uid, unit in units.items():
         unit["dependents"] = list({json.dumps(value, sort_keys=True): value for value in unit["dependents"]}.values())
@@ -312,6 +316,10 @@ def with_authored_rows(prepared: dict, roster, repo: Path) -> dict:
     (another provider's, or every row when the export is unavailable). They are
     labeled `authored`: declared in a catalog, not a prepared definition."""
     have = {f"{row['provider']}:{row['id']}" for row in prepared.get("characters", [])}
+    for row in prepared.get("characters", []):
+        source = roster.characters.get(f"{row['provider']}:{row['id']}")
+        if source and source.get("cast"):
+            row["catalog"] = dict(row["catalog"], cast=source.get("cast"))
     added = [{"id": c.id, "provider": c.pack.namespace, "catalog": dict(c.row), "required_actions": [], "moves": [],
               "sheet_target": Path(c.get("manifest") or "").name.removesuffix("_spritesheet.ron") or None,
               "capabilities_complete": False, "evidence": "authored"}

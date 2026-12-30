@@ -10,7 +10,7 @@
 use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
 use ambition_content::bosses::inugami::{conductor_record, INUGAMI_ID};
 use ambition_content::bosses::wolfenstein::WOLFENSTEIN_ID;
-use ambition_platformer2d::boss_encounter::BossConfig;
+use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
 use ambition_platformer2d::characters::actor::BodyHealth;
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use ambition_platformer2d::world::rooms::{DoorLockPhases, DoorLockRegistry};
@@ -72,6 +72,18 @@ fn the_bars_open_when_the_inugami_is_dead_even_without_morinu() {
         lets_through(&sim)
     });
     assert!(opened.is_some() && flag(&sim), "open after {opened:?} ticks");
+
+    let save = sim.world().resource::<AmbitionGameSave>().data().clone();
+    let options = crate::common::fixed_60hz_room_options(ROOM).with_save(save);
+    let mut again = Platformer2dSimHarness::new_with_options(options).unwrap();
+    let mut bosses = again.world_mut().query::<(&BossConfig, &BodyHealth, &BossEncounter)>();
+    for _ in 0..360 {
+        steps(&mut again, 1);
+        let (_, health, encounter) = bosses.iter(again.world())
+            .find(|(config, ..)| config.behavior.id == WOLFENSTEIN_ID).expect("the body in the restored room");
+        assert!(!health.alive());
+        assert_eq!(encounter.stage, Default::default(), "the death scene started on a return visit");
+    }
 }
 
 /// The game is left in the two seconds after the death, and the save loaded.

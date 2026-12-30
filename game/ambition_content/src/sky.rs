@@ -308,6 +308,9 @@ pub fn nearest_turn(ring: f32, x: f32, anchor: f32) -> f32 {
     ((anchor - x) / ring).round() * ring
 }
 
+#[cfg(feature = "render")]
+pub(crate) mod profile;
+
 /// An outdoor room of the country, where the map puts it.
 struct Plot<'a> {
     spec: &'a RoomSpec,
@@ -340,6 +343,24 @@ impl Plot<'_> {
                 .iter()
                 .any(|zone| !zone.id.starts_with(UP_ZONE) && zone.aabb.strict_intersects(opening));
         (self.spans(piece) && !closed).then_some(opening)
+    }
+
+    /// Follow connected solids up from the bottom. A gap separates a platform from the ground.
+    fn ground_at(&self, x: f32) -> Option<f32> {
+        let mut column: Vec<_> = self.spec.world.blocks.iter()
+            .filter(|block| matches!(block.kind, ae::BlockKind::Solid))
+            .map(|block| block.aabb)
+            .filter(|area| area.left() <= x && x < area.right())
+            .collect();
+        column.sort_unstable_by(|a, b| b.bottom().total_cmp(&a.bottom()));
+        let mut y = self.spec.world.size.y;
+        for area in column {
+            if area.bottom() < y {
+                break;
+            }
+            y = y.min(area.top());
+        }
+        (y < self.spec.world.size.y).then_some(y)
     }
 
     /// The level that most of the room's ground is at.
@@ -666,14 +687,27 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
     const PART: f32 = 4096.0;
     const CARDS: usize = 18;
     const PROPS: usize = 12;
-    /// Keep the first `most` of the things in each part of a room.
-    fn thin<T>(things: &mut Vec<T>, most: usize, at: impl Fn(&T) -> f32) {
+    /// Reserve one place for each depth in a part, then fill the part in size order.
+    fn thin<T>(things: &mut Vec<T>, most: usize, at: impl Fn(&T) -> (f32, u32)) {
+        let mut depths = std::collections::BTreeSet::new();
         let mut kept = std::collections::BTreeMap::<i32, usize>::new();
-        things.retain(|thing| {
-            let count = kept.entry((at(thing) / PART).floor() as i32).or_default();
-            *count += 1;
-            *count <= most
-        });
+        let mut selected = vec![false; things.len()];
+        for first_only in [true, false] {
+            for (thing, selected) in things.iter().zip(&mut selected) {
+                let (x, depth) = at(thing);
+                let part = (x / PART).floor() as i32;
+                if *selected || (first_only && !depths.insert((part, depth))) {
+                    continue;
+                }
+                let count = kept.entry(part).or_default();
+                if *count < most {
+                    *count += 1;
+                    *selected = true;
+                }
+            }
+        }
+        let mut selected = selected.into_iter();
+        things.retain(|_| selected.next().unwrap());
     }
     let scale = ring.scale();
     let pieces = ring.pieces();
@@ -688,6 +722,7 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
                 .is_some_and(|piece| std::ptr::eq(piece.rooms[0].0, plot))
         };
         let place = |floor: f32, centre: f32, foot: f32, size: ae::Vec2, near: f32| {
+            let floor = plot.ground_at(centre).unwrap_or(floor);
             let size = size * near / scale;
             ae::Vec2::new(chart + ring.across(plot.left as f32 + centre) - size.x * 0.5, GROUND_Y - (floor - foot) * near / scale - size.y)
         };
@@ -701,7 +736,7 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
             .filter(|(near, card)| card.size.y * near >= LEAST)
             .collect();
         cards_here.sort_by(|a, b| area(b.0, b.1.size).total_cmp(&area(a.0, a.1.size)));
-        thin(&mut cards_here, CARDS, |(_, card)| card.min.x + card.size.x * 0.5);
+        thin(&mut cards_here, CARDS, |(_, card)| (card.min.x + card.size.x * 0.5, card.depth.to_bits()));
         let mut props_here: Vec<&PropSpec> = plot
             .spec
             .props
@@ -710,7 +745,7 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
             .filter(|prop| prop.size.y >= LEAST && seen(prop.pos.x) && !prop.kind.contains("gate_"))
             .collect();
         props_here.sort_by(|a, b| area(1.0, b.size).total_cmp(&area(1.0, a.size)));
-        thin(&mut props_here, PROPS, |prop| prop.pos.x);
+        thin(&mut props_here, PROPS, |prop| (prop.pos.x, 0));
         // Where the room's ground is out of its own picture, the lowest thing
         // stands on the planet.
         let feet = cards_here.iter().map(|(_, card)| card.min.y + card.size.y);

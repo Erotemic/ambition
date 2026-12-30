@@ -3,6 +3,7 @@
         // The set on the counter of The Drowned Compass: scenery that a
         // player can use, as the news board is. It is not haunted.
         "npc_tavern_television": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "The Compass's Television",
             manifest: "sprites/full/household_crt_tv_front_spritesheet.ron",
             tier: Basement,

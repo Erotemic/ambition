@@ -92,10 +92,15 @@ title: creator_intro__first_questions
 // The first thing he asks, after "you're finally awake". What Scout says of
 // themself is one of three flags (`scout_is_boy`, `scout_is_girl`,
 // `scout_is_robot`), and only for a small change of a line: other people say
-// "they". The bow is Scout's either way, on or in the Costume box.
+// "they". Scout keeps both costumes. The answers select which one to wear.
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
 Garrett: Are you a boy or a girl?
+-> I'm a robot.
+    <<command "world.set_flag" "scout_is_boy" false>>
+    <<command "world.set_flag" "scout_is_girl" false>>
+    <<command "world.set_flag" "scout_is_robot" true>>
+    Garrett: Well, yes. I suppose I walked into that one.
 -> Boy.
     <<command "world.set_flag" "scout_is_boy" true>>
     <<command "world.set_flag" "scout_is_girl" false>>
@@ -106,21 +111,20 @@ Garrett: Are you a boy or a girl?
     <<command "world.set_flag" "scout_is_girl" true>>
     <<command "world.set_flag" "scout_is_robot" false>>
     Garrett: A girl. Good to know.
--> I'm a robot.
-    <<command "world.set_flag" "scout_is_boy" false>>
-    <<command "world.set_flag" "scout_is_girl" false>>
-    <<command "world.set_flag" "scout_is_robot" true>>
-    Garrett: Well, yes. I suppose I walked into that one.
+<<give_item "scoutbow" 1>>
+<<give_item "scoutbowtie" 1>>
 Garrett: Do you want a bow?
 -> Yes.
-    <<give_item "scoutbow" 1>>
     <<command "costume.wear" "scoutbow">>
-    <<command "world.set_flag" "intro_first_questions_done" true>>
-    Garrett: There. That suits you.
+    Garrett: There. That suits you. I made a bow tie, too. It's in your things.
 -> No.
-    <<give_item "scoutbow" 1>>
-    <<command "world.set_flag" "intro_first_questions_done" true>>
-    Garrett: All right. I'll put it with your things, in case you change your mind.
+    Garrett: How about a bow tie?
+    -> Yes.
+        <<command "costume.wear" "scoutbowtie">>
+        Garrett: Very smart. I'll put the bow away in case you change your mind.
+    -> No.
+        Garrett: All right. I'll put them both with your things.
+<<command "world.set_flag" "intro_first_questions_done" true>>
 <<jump creator_intro__invite>>
 ===
 

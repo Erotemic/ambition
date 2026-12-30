@@ -449,7 +449,7 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the monster.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "wolfenstein.conductor", 7);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "wolfenstein.conductor", 8);
     /// The room, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
@@ -523,6 +523,8 @@ record! {
     47 keep_off: f32,
     /// He has turned round: seconds into coming round (`turn`).
     48 turning: Option<f32>,
+    /// Only a body that lived in this room can start the death scene.
+    49 lived: bool,
 }
 
 type Part = crate::conduct_kit::Part<Move>;
@@ -865,15 +867,25 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── Dead: the coils overload into him and the charge goes out of him;
     // he falls, drawn by the engine, and the room goes dark ──
     if !wolf.alive {
-        let t = c.dead_for.map_or(0.0, |t| t + dt);
+        let start = if c.lived { 0.0 } else { UNSEW_AT + UNSEW_S };
+        let t = c.dead_for.map_or(start, |t| t + dt);
+        let pos = Vec2::new(at.x, stand_y);
+        inv.submit::<ConductedPosePort>(ConductedPose {
+            pose: Some(Pose { position: pos.into(), velocity: ((pos - at) / dt).into() }),
+            side: Some(side),
+        })?;
         // Then his head tears off and rises (the Inugami's conductor takes
         // it from `HEAD_OFF_AT`); his body lies on without it.
+        if t >= UNSEW_AT + UNSEW_S {
+            inv.submit::<DrawnRowPort>(DrawnRow::body("headless", t, true))?;
+            inv.submit::<BossStagePort>(BossStage::default())?;
+            c.dead_for = Some(t);
+            return c.store(inv);
+        }
         inv.submit::<DrawnRowPort>(if t < UNSEW_AT {
             DrawnRow::body_as_engine()
-        } else if t < UNSEW_AT + UNSEW_S {
-            DrawnRow::body("unsewn", t - UNSEW_AT, false)
         } else {
-            DrawnRow::body("headless", t, true)
+            DrawnRow::body("unsewn", t - UNSEW_AT, false)
         })?;
         let was = t - dt;
         let crossed = |at: f32| t >= at && was < at;
@@ -936,14 +948,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             cue(inv, cues::ELECTRIC_ARC, Vec2::new(at.x + side * b.len(30.0), hall.floor - b.len(20.0)), 0.18)?;
         }
         c.dead_for = Some(t);
-        let pos = Vec2::new(at.x, stand_y);
-        inv.submit::<ConductedPosePort>(ConductedPose {
-            pose: Some(Pose { position: pos.into(), velocity: ((pos - at) / dt).into() }),
-            side: Some(side),
-        })?;
         return c.store(inv);
     }
 
+    c.lived = true;
     // ── Asleep on his slab, then his intro ──
     // It ends when its time is up, or when his pattern starts a move.
     if !c.woke {
@@ -2022,6 +2030,47 @@ pub fn death_stage_at(t: f32) -> BossStage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_death_in_this_room_plays_the_scene() {
+        use ambition_extension_sdk::{HostParts, InvocationClock, Payload, Tables};
+        let module = module();
+        let mut wolf = BossConduct {
+            position: [600.0, 500.0], velocity: [0.0; 2], facing: 1.0, side: 1.0,
+            alive: false, telegraph: None, active: None, target: None,
+            hall: Some(ambition_boss_special_port::RoomHall { floor: 800.0, left: 0.0, right: 1600.0 }),
+            driven: false, enraged: false, holding: false, minions: 0, between_phases: false,
+            room: Some([1600.0, 900.0]), health: 0, invulnerable: false, target_body: None,
+            size: [140.0, 300.0], awake: false, predecessor: None, reach: None,
+            points: vec![], route: vec![], practice: false,
+        };
+        for lived in [false, true] {
+            let mut state = [(Conductor::KEY, Conductor::default().to_record())];
+            let (mut bolt, mut dark, mut unsewn) = (false, false, false);
+            for tick in 0..=600 {
+                wolf.alive = lived && tick == 0;
+                wolf.health = i32::from(wolf.alive);
+                let mut requests = Vec::new();
+                conduct(&mut Invocation::from_host(HostParts {
+                    entry: &module.entries[0], clock: InvocationClock::Simulation { tick, dt: 1.0 / 60.0 },
+                    occurrence: None, trigger_port: &BossConductPort::KEY, trigger: Payload::Native(&wolf),
+                    observations: &[], tables: Tables::Host(&|_, _| None), state: &mut state, requests: &mut requests,
+                })).unwrap();
+                if wolf.alive { continue; }
+                let row = requests.iter().find_map(|r| r.value.downcast_ref::<DrawnRow>()).unwrap();
+                let stage = requests.iter().find_map(|r| r.value.downcast_ref::<BossStage>()).unwrap();
+                if !lived || tick == 600 {
+                    assert_eq!(row.names, ["headless"]);
+                    assert_eq!(*stage, BossStage::default());
+                    assert!(requests.iter().all(|r| [DrawnRowPort::KEY, BossStagePort::KEY, ConductedPosePort::KEY].contains(&r.port)));
+                }
+                bolt |= requests.iter().any(|r| r.port == LightningPort::KEY);
+                dark |= stage.lit < 0.5;
+                unsewn |= row.names == ["unsewn"];
+            }
+            assert_eq!((bolt, dark, unsewn), (lived, lived, lived));
+        }
+    }
 
     /// No leap of his crosses the floor faster than 900 px/s, from any
     /// distance he can go.

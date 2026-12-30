@@ -43,8 +43,9 @@ with the 2.5D view; another build offers no instrument.
 10. **[Rain on the sprites](../engine/rain-on-sprites.md).** (Jon, 2026-12-29.) Only at the highest quality. The cheap rain stays.
 11. **[One card for each dimension](../game/map-of-dimensions.md).** (Jon, 2026-12-29.) The moon and the comet go into Frontier, and History is a special place.
 12. **[Neural goes into Automaton](../game/automaton-dimension.md#neural-moves-in-open-jon-2026-12-29).** (Jon, 2026-12-29.) Five rooms move into `automaton.ldtk`, and the Weights join the Works. Do it before item 11.
-13. **[A way out of War that a player can see](../game/poker-stakes-and-hobford-war.md#open-a-way-out-that-a-player-can-see-jon-2026-12-29).**
-    (Jon, 2026-12-29.) Small, do it first. A Leave button, L, Select and B, at every card table.
+13. **Built.** [Leave a table](../game/poker-stakes-and-hobford-war.md#leave-a-table)
+    (`9b62f1f715`, `f4c76a35ee`).
+14. **[How an overheard line and a bark look](../engine/lines-over-the-world.md).** (Jon, 2026-12-29.) The overheard line looks like a conversation, and a bark looks soft.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

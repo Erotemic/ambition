@@ -693,8 +693,10 @@
     ),
     (
         id: "intro_training_combat",
+        roles: [("garrett", Character("npc_creator"))],
+        holds: Cast,
         beats: [
-            Dialogue(speaker_character_id: "npc_creator",
+            Say(role: "garrett",
                 text: "Good landing. Step up to the sandbag, face it and press Attack."),
         ],
     ),

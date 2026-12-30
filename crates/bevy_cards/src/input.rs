@@ -20,7 +20,7 @@ use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
 
 use crate::session::{TableCommand, CardSession};
-use crate::ui::{control_order, BetSize, Control, Preset};
+use crate::ui::{LeaveAsked, BetSize, Control, Preset};
 use crate::view::TableView;
 
 /// What the plugin's reader reads for a viewer's seat, and whether it reads
@@ -185,7 +185,7 @@ pub(crate) struct ReaderMemory {
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn read_input(
-    mut viewers: Query<(&TableInputSource, &mut ReaderMemory, &TableView, &mut BetSize, &crate::rules::RulesView, Has<crate::peek::HoldToPeek>)>,
+    mut viewers: Query<(&TableInputSource, &mut ReaderMemory, &TableView, &mut BetSize, &crate::rules::RulesView, Has<crate::peek::HoldToPeek>, &mut LeaveAsked)>,
     bindings: Res<TableBindings>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Option<Res<ButtonInput<MouseButton>>>,
@@ -202,16 +202,17 @@ pub(crate) fn read_input(
     // With the middle button held, the wheel zooms the table in depth (an
     // orbit), not the bet.
     let orbiting = mouse.is_some_and(|mouse| mouse.pressed(MouseButton::Middle));
-    for (source, mut memory, view, mut bet, rules, peeks) in &mut viewers {
+    for (source, mut memory, view, mut bet, rules, peeks, mut leave) in &mut viewers {
         let was_open = std::mem::replace(&mut memory.rules_open, rules.is_open());
         let reading = source.reading && !rules.is_open() && !was_open;
-        read_viewer(peeks, reading, source, &mut memory, view, &mut bet, &bindings, &keys, &pads, if orbiting { &[] } else { &scrolls }, &session, &clock, &time, &mut orders, &mut used);
+        read_viewer(&mut leave, peeks, reading, source, &mut memory, view, &mut bet, &bindings, &keys, &pads, if orbiting { &[] } else { &scrolls }, &session, &clock, &time, &mut orders, &mut used);
     }
 }
 
 /// One viewer's devices, for its seat.
 #[allow(clippy::too_many_arguments)]
 fn read_viewer(
+    leave: &mut LeaveAsked,
     peeks: bool,
     reading: bool,
     source: &TableInputSource,
@@ -232,11 +233,11 @@ fn read_viewer(
     // that closed a menu) is not a press.
     let before = std::mem::replace(&mut memory.down_before, keys.get_pressed().copied().collect());
     if !reading {
+        *leave = default();
         memory.held = 0.0;
         memory.hold_armed = false;
         return;
     }
-    let bb = session.spec.stakes.big_blind;
     let mut controls: Vec<Control> = Vec::new();
     // A key counts when it goes down: seen as `just_pressed`, as held now and
     // not before, or as let go without ever being seen held. Input written
@@ -289,7 +290,7 @@ fn read_viewer(
     }
     for control in controls {
         used.write(crate::ControlUsed(control));
-        if let Some(order) = control_order(control, view, bet, bb, clock.speed) {
+        if let Some(order) = leave.press(control, view, bet, &session.spec, clock.speed, time.elapsed_secs_f64()) {
             orders.write(order);
         }
     }

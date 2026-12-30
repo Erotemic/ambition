@@ -1,6 +1,6 @@
 # Things are not characters
 
-**Status:** plan, 2026-12-29. Nothing is built.
+**Status:** Step 1 is complete. Start at step 2.
 **Jon asked:** a leek, a bell pepper, udon and a message board are in the character list of the asset inspector. They "should definitely not run all the systems that characters
 run". Sort props as interactable or static, in the inspector first. "It's going to be important for style too."
 **Method:** read from source at `a0c10553c5`. Nothing was built or run. A percentage is the confidence in a statement.
@@ -48,23 +48,10 @@ Each step is one commit. Step 1 needs no Rust and answers the confusion in the i
 
 ### 1. The inspector sorts them
 
-`tools/ambition_editor/asset_index/categories.py`:
-
-- Replace `("props", "Props")` by `("interactables", "Interactable props")` and `("scenery", "Scenery")`, and add `("vehicles", "Vehicles")` after Characters.
-- **Derive the kind; do not ask an author for it.** A prop is interactable if at least one of these is true:
-  1. a placement other than `Prop` or a scenery card names it: the `look` or `sprite` of a `Breakable`, `Chest`, `Hazard`, `Pickup` or `LockWall`, or an `Interactable` with `prop`;
-  2. its row in `prop_sheets/*.ron` has `integrated_control`, or its sheet marks a seat or a bed;
-  3. a script or a rule file gives it as the `look` of a created breakable.
-  Everything else is scenery. The index has the placements and the uses already (`usage.py`, `breakable_sounds.py`).
-- Until step 4 moves the rows, a character row with `cast: (roles: {"kind": ["thing"]})` is listed under Interactable props, and with `["vehicle"]` under Vehicles. `cast.roles` exists and takes any
-  group, so this needs no schema change. Add it to the rows of the table above.
-- **Show a prop that is both.** The same sheet can be a breakable in one room and scenery in another (`noodle_terrain_sugar_crystal_cluster` is a pogo orb in the salt mine). List it under
-  Interactable props with the line "Also scenery in: <rooms>". Step 5 needs that list.
-- The Characters page, its coverage report ("missing death") and `hall_category` in `cast.py` skip rows with `kind: thing`, so nobody is asked to draw a death for a pan. Take their stands out of
-  `hall_of_characters_area.ron` with its generator.
-- Update `docs/tools/asset-inspector.md`, and the uses of the key `props` in the page's code, `reviews.py` and `triage.py`. A saved review keys on the asset, so check that no review is lost.
-
-Tests, beside the others in `tests/test_asset_index.py`: a sheet that a breakable names is interactable; the same sheet with only a card is scenery; a sheet with both has the "also" line; `arena_leek` is not in Characters.
+The character list included objects and vehicles. `340131f4d1` separates
+26 objects and five vehicles from the cast. Only characters get a stand in
+the Hall. The inspector tests check the groups and the review IDs. The Hall
+tests check the generated rooms.
 
 ### 2. A breakable can be loose
 

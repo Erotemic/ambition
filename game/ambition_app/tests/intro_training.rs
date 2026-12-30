@@ -79,7 +79,7 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
                 .resource_mut::<AmbitionGameSave>()
                 .data_mut()
                 .set_flag("intro_training_active", true);
-            sim.teleport_player((660.0, 1096.0));
+            sim.teleport_player((510.0, 1096.0));
             sim.rebase_rollback_history().unwrap();
             for _ in 0..90 {
                 sim.step(base());
@@ -121,8 +121,8 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
             let mut hit_landed = false;
             for tick in 0..180 {
                 sim.step(AgentAction {
-                    move_x: if tick < 17 { -1.0 } else { 0.0 },
-                    attack: tick >= 17 && tick % 20 == 0,
+                    move_x: if tick < 25 { 1.0 } else { 0.0 },
+                    attack: tick >= 25 && tick % 20 == 0,
                     ..base()
                 });
                 let world = sim.world_mut();
@@ -359,5 +359,11 @@ fn the_practice_bag_dies_to_a_smash_and_plays_a_brutality_death() {
         matches!(row.as_deref(), Some("death_brutality" | "death_brutality_shred")),
         "the smash plays a brutality row, not the plain death: {row:?} ({beat:?})"
     );
+    for _ in 0..140 {
+        sim.step(base());
+    }
+    let (returned, health) = body(&mut sim, "practice_sandbag");
+    assert!(health.alive(), "the bag returns without a room change");
+    assert!((returned.pos.x - bag.pos.x).abs() < 1.0);
     sim.rollback_health().unwrap();
 }

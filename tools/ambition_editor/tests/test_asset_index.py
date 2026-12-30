@@ -706,3 +706,28 @@ def test_prepared_names_follow_exact_sheets_without_a_generator():
     assert identities["First"]["preview"]["asset"] == asset["id"]
     assert other["display"] == "Other look"
     assert other["identities"] == []
+
+
+def test_a_pogo_orb_can_also_be_scenery(tmp_path):
+    chair = tmp_path / "chair_actor.ron"
+    chair.write_text('("contact:seat": (x: 0.5, y: 0.4))')
+    from asset_index import categories
+
+    assets = {
+        "chair": {"family": "prop", "actor": sheets.read_actor(chair)},
+        "crystal": {"family": "prop", "placements": [
+            {"field": "SceneryCard.kind", "level": "ridge"},
+            {"field": "Prop.kind", "level": "cave"},
+            {"field": "BreakablePogoOrb.look", "level": "mine"}]},
+        "tree": {"family": "prop", "placements": [{"field": "SceneryCard.kind", "level": "ridge"}]},
+        "taxi": {"family": "character", "identities": ["car"]},
+        "leek": {"family": "character", "identities": ["vegetable"]},
+    }
+    identities = {"car": {"asset_kind": "vehicles"}, "vegetable": {"asset_kind": "interactables"}}
+    categories.categorize({"assets": assets, "inventory": {"identities": identities}})
+    assert assets["chair"]["category"] == "interactables"
+    assert assets["crystal"]["category"] == "interactables"
+    assert assets["crystal"]["also_scenery"] == ["cave", "ridge"]
+    assert assets["tree"]["category"] == "scenery"
+    assert assets["taxi"]["category"] == "vehicles"
+    assert assets["leek"]["category"] == "interactables"

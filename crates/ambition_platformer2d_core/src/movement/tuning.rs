@@ -2372,6 +2372,8 @@ impl TraversalAbilityTuning {
         self.footstool.press_speed = crate::frame::scale_quantity(self.footstool.press_speed, scale)?;
         self.footstool.band = crate::frame::scale_quantity(self.footstool.band, scale)?;
         self.floor_recovery = self.floor_recovery.scaled(scale)?;
+        self.ledge.vault_boost = crate::frame::scale_quantity(self.ledge.vault_boost, scale)?;
+        self.ledge.vault_speed_cap = crate::frame::scale_quantity(self.ledge.vault_speed_cap, scale)?;
         self.ledge_momentum.x_cap = crate::frame::scale_quantity(self.ledge_momentum.x_cap, scale)?;
         self.ledge_momentum.y_cap = crate::frame::scale_quantity(self.ledge_momentum.y_cap, scale)?;
 

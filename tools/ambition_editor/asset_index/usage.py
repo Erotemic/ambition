@@ -68,16 +68,24 @@ def content_uses(repo: Path, index: Index) -> tuple[list[dict[str, Any]], dict[s
     needs: catalog id -> asset, prop kind -> asset, boss key -> asset."""
     uses: list[dict[str, Any]] = []
     tables: dict[str, dict[str, str]] = {"character": {}, "prop": {}, "boss": {}}
-    for path in _tracked(repo, "game/*/assets/*.ron"):
+    looks = []
+    for path in _tracked(repo, "game/*/assets/*.ron", "game/*/rhai/*.rhai"):
         rel = path.relative_to(repo).as_posix()
         name = path.name
         row = None
         try:
-            lines = path.read_text(encoding="utf8").splitlines()
+            text = path.read_text(encoding="utf8")
+            creates = "create_breakable" in text or "CreateBreakable" in text or name == "breakable_creation_rules.ron"
+            if path.suffix == ".rhai" and not creates:
+                continue
+            lines = text.splitlines()
         except (OSError, UnicodeDecodeError):
             continue
         for number, line in enumerate(lines, 1):
             stripped = line.split("//", 1)[0]
+            if creates:
+                for look in re.findall(r'\blook:\s*(?:Some\()?"([^"]+)"', stripped):
+                    looks.append((rel, number, look))
             m = _ROW.match(stripped)
             if m:
                 row = m.group(1)
@@ -96,6 +104,10 @@ def content_uses(repo: Path, index: Index) -> tuple[list[dict[str, Any]], dict[s
                 if aid:
                     found.append((aid, f"prop kind {m.group(1)}"))
                     tables["prop"][m.group(1)] = aid
+            if row and "integrated_control:" in stripped and "integrated_control: None" not in stripped:
+                if aid := tables["prop"].get(row):
+                    uses.append({"asset": aid, "path": rel, "line": number, "row": row,
+                                 "ref": "integrated control", "kind": "interaction"})
             for aid, ref in found:
                 uses.append({"asset": aid, "path": rel, "line": number, "row": row, "ref": ref, "kind": "content"})
                 if (name == "character_catalog.ron" or path.parent.name == "characters") and row:
@@ -104,6 +116,10 @@ def content_uses(repo: Path, index: Index) -> tuple[list[dict[str, Any]], dict[s
                     key = re.match(r'\s*"([^"]+)"\s*:', stripped)
                     if key:
                         tables["boss"][key.group(1)] = aid
+    for rel, number, look in looks:
+        if aid := tables["prop"].get(look) or index.sheet(look):
+            uses.append({"asset": aid, "path": rel, "line": number, "row": look,
+                         "ref": "breakable look", "kind": "interaction"})
     return uses, tables
 
 
@@ -121,11 +137,17 @@ def ldtk_uses(repo: Path, index: Index, tables: dict[str, dict[str, str]]) -> tu
     for path in _tracked(repo / "game" / "ambition_map_assets", "*.ldtk"):
         try:
             world = json.loads(path.read_text())
+            sidecar = path.with_suffix(".scenery.json")
+            cards = json.loads(sidecar.read_text()).get("rooms", {}) if sidecar.is_file() else {}
         except (OSError, ValueError):
             continue
         wname = path.relative_to(repo).as_posix()
         for level in world.get("levels", []):
             lname = level.get("identifier", "?")
+            for card in cards.get(lname, []):
+                key = card.get("fields", {}).get("kind")
+                if aid := tables["prop"].get(key) or index.sheet(key):
+                    counts[(aid, wname, lname, "SceneryCard.kind")] += 1
             for f in level.get("fieldInstances", []):
                 if f.get("__identifier") == "parallax_theme" and f.get("__value"):
                     theme = str(f["__value"]).lower()
@@ -135,12 +157,14 @@ def ldtk_uses(repo: Path, index: Index, tables: dict[str, dict[str, str]]) -> tu
             for layer in level.get("layerInstances") or []:
                 for entity in layer.get("entityInstances", []):
                     kind = entity.get("__identifier")
+                    if kind == "Prop" and _field(entity, "breakable") is True:
+                        kind = "Breakable"
                     refs: list[tuple[str, str, dict[str, str] | None]] = []
                     for fname in ("character_id",):
                         value = _field(entity, fname)
                         if value:
                             refs.append((f"{kind}.{fname}", str(value), tables["character"]))
-                    for fname in ("kind", "sprite", "look", "visual"):
+                    for fname in ("kind", "sprite", "look", "visual", "prop"):
                         value = _field(entity, fname)
                         if isinstance(value, str) and value:
                             refs.append((f"{kind}.{fname}", value, tables["prop"]))

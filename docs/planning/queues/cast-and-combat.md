@@ -17,13 +17,9 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 
 1. **Settle the [open review findings](../static-code-review.md),** S123 to S143. S143 (drips that run up) is small and Jon saw it. Start with S133 (the room editor's crash) and S130 (the lost yardmaster).
    Confirm each one with its test first.
-2. **Only a feathered animal sheds feathers.** (Jon, 2026-12-26.) The feathers are not a game effect. The art tool paints them into
-   the `hurt` and `death` rows. `BirdFx` (`targets/characters/_bird_fx.py` in the sprite renderer) was made for birds, and four dinosaurs with
-   no feathers use it: `triceratops`, `pachycephalosaurus`, `dilophosaurus` and `compsognathus`. Read from source; 99%.
-   - Pass `feathers=()` in the `BirdFx(...)` call (triceratops) and the `ratite_fx(...)` calls (the other three). In `BirdFx._front`, draw `fx.feathers` and `fx.drift` only when
-     `feather_names` is not empty. Without that check an empty list divides by zero.
-   - Keep `fx.hit` and `fx.dust`: the blow still shows. Do not change the birds. The raptor has feathers but no burst; leave it.
-   - Test: `hurt` and `death` of the four draw no feather glyph, and the chicken still does. Publish the four sheets.
+2. **Built.** Four scaled dinosaurs shed feathers on a hit. The renderer now omits the feathers
+   and keeps dust and hit effects (`a93a3276`). All four sheets and their quality tiers were
+   published after `2e3840be`. See `test_scaled_dinosaurs_have_no_feathers.py`.
 3. **A dead person lies still.** (Jon, 2026-12-26: "their head bobbing up and down".) The game plays `death_idle` in a loop after the death row
    (`crates/ambition_sprite_sheet/src/character/animator.rs`). For each generated person that row turns the head by 2 degrees and back every
    0.8 s: `chargen/motion.py`, `_seq("death_idle", 4, 200, True, ...)` in the sprite renderer. Read from source; 95%.
@@ -71,28 +67,11 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
    walls to hang on. The lever at the end goes: the door has bars, and Morinu opens it when he is dead.
 10. **[Show Wolfenstein's head in the chase](../game/wolfenstein-fight-and-aura.md#f8-his-face-is-off-the-picture-in-the-chase-open).** (Jon, 2026-12-26.)
    His face stays outside the picture, and only the blue spirits are in it. Do it before item 9: both write the throne room.
-11. **A harmless body can be killed again. Small: do it first.** (Jon, 2026-12-26: "I can't seem to kill" a Dune Strandbeest.) Since `0bc079e270`
-   (2026-12-25) nothing the player does can hurt it. Read from source; 97%.
-   - A peaceful body is a `CombatStanding::Bystander`: a hit gives a flash and a bark, and no damage. Three hits made it hostile, and then it took damage. That
-     commit rightly stopped a body with no attack from getting a fighter's policy, so it never turns hostile, and so it never takes damage.
-   - It is so for each character with no attack, no harmful touch and no `provoked_profile`: the three strandbeests, the hens, sheep, cows, rabbits, camels, the house dogs and more
-     (about 160 rows, about 60 of them placed outside the Halls).
-   - Do not undo the commit. Give `CombatStanding::of` (`ambition_combat/src/components/actors.rs`) the body's `ActorAggression::provoked()`, and add a standing
-     `Harmed` for a peaceful body that is past its strike threshold: `takes_damage` is true, `is_combatant` is false. The strikes are counted already, before
-     the exit for a body with no policy (`body/aggression.rs`). It stays peaceful, keeps its brain and does not chase. A `Passive` body stays unhurt.
-   - Callers: `body/damage/actor_hit.rs` (the damage gate) and `body/actors/update.rs`. Correct the comment on `Bystander`.
-   - Test: three hits, then `max_health` more, kill a `strandbeest_dune`; it never turns hostile; it stays dead by its respawn policy; two hits do no damage. Do the
-     same with a player on its back: he gets off and is not hurt.
-12. **Wolfenstein dies again each time you enter his room. Small.** (Jon, 2026-12-27.) Read from source; 95%. A room built after his defeat
-   builds him dead, and the encounter keeps that corpse silent. His own conductor does not: in `conduct`
-   (`game/ambition_content_modules/src/wolfenstein.rs`) the branch `!wolf.alive` starts `dead_for` at 0. So the bolts, the howl, the fall, the dark
-   (5.8 s) and the tearing of the head all play again.
-   - The Inugami has the fix: its field `lived` (`inugami.rs`). Add the same field to his record and set it on each tick that he is alive.
-   - Built dead (`!lived`, `dead_for` is `None`): start at `UNSEW_AT + UNSEW_S`. Draw the `headless` row, submit `lit: 1.0` with no flash, and play no sound,
-     burst, bolt or shake. The first tick must skip the "killing blow" block and each `crossed(...)`.
-   - Test, with the module's others: a conductor that is built dead submits no effect in 10 s and draws `headless` from its first tick; one that dies
-     in the room still plays the full death. Then enter the throne room twice in `dev_checks::wolfenstein_fight`: with both dead, and with the man
-     dead and the head alive (it must still open in its hunt).
+11. **Built.** A peaceful body can take damage after repeated hits without a new combat policy
+    (`539a153771`). `a_harmless_body_can_be_killed` checks the animal and its rider. Passive bodies stay safe.
+12. **Built.** Wolfenstein played his death on each return. His conductor now starts a body that was
+    already dead on the headless row with the lights on (`a090d30377`). The guard is
+    `only_a_death_in_this_room_plays_the_scene`.
 13. **The robot dogs: their turn and their pace.** (Jon, 2026-12-27.) Bolt, Fetch and Trek, and their `_booties` sheets. All are drawn by
    `targets/characters/robot_dogs.py` in the sprite renderer. Read from source.
    - **Pace (90%).** The sheets publish no `gait_cycle_px`, so the game plays `walk` at a fixed 1.35 s a cycle at any speed. One cycle covers
@@ -123,6 +102,7 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 22. **[The move audit](../demos/move-audit-2026-12-29.md).** (Jon, 2026-12-29.) Eight fighters share their attacks, and 17 up specials are one push. Jon has answered: build the up specials, one fighter at a time, PCA first. [Mallory's three specials](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29) are approved too, side B first. Do not design the other plain specials yet.
 23. **[Sybil joins Smash](../demos/sybil-fighter.md).** (Jon, 2026-12-29.) Approved. Step 1 is her fight pictures. Build the copy (step 4) as one part with Eve's image, item 20.
 24. **[The Director's pose in the intro card](../playtest-2026-12-29.md#the-directors-pose-in-the-intro-card).** (Jon, 2026-12-29.) Small. He must stand at ease, not ready to fight.
+25. **[The two bandits must not be mirrored](../engine/art-with-a-right-side.md).** (Jon, 2026-12-29.) Their letters and the one arm flip. The engine already draws a sheet with two sides.
 
 Items 12 and 13 were seen again on 2026-12-29.
 

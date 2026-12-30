@@ -19,7 +19,9 @@ from collections import Counter
 #: (key, label) in the order the page shows them.
 CATEGORIES = (
     ("characters", "Characters"),
-    ("props", "Props"),
+    ("vehicles", "Vehicles"),
+    ("interactables", "Interactable props"),
+    ("scenery", "Scenery"),
     ("items", "Held items"),
     ("effects", "Effects"),
     ("backgrounds", "Backgrounds"),
@@ -58,13 +60,33 @@ def categorize(catalog: dict) -> dict:
     products = catalog.get("products", {})
     themes = _theme_rooms(catalog)
     counts: dict[str, Counter] = {key: Counter() for key, _ in CATEGORIES}
+    identities = (catalog.get("inventory") or {}).get("identities", {})
     for asset in catalog.get("assets", {}).values():
         paths = asset.get("products") or []
         # The directory identifies a reduced copy even without an indexed tier.
         tiers = {"copy" if path.startswith(TIER_COPIES)
                  else products.get(path, {}).get("tier", "full") for path in paths}
         asset["tier_copy"] = bool(tiers) and "full" not in tiers
-        asset["category"] = _category(asset, units, paths)
+        category = _category(asset, units, paths)
+        kinds = {identities.get(key, {}).get("asset_kind") for key in asset.get("identities", [])}
+        if "interactables" in kinds:
+            category = "interactables"
+        elif "vehicles" in kinds:
+            category = "vehicles"
+        asset.pop("also_scenery", None)
+        if category in ("props", "interactables", "entities") or (category == "characters" and not kinds):
+            placed = asset.get("placements") or []
+            static = {p["level"] for p in placed if p.get("field", "").startswith(("Prop.", "SceneryCard."))}
+            active = any(p.get("field", "").startswith(("Breakable.", "BreakablePlatform.", "BreakablePogoOrb.", "Chest.", "Hazard.", "Pickup.", "LockWall.", "Interactable.")) for p in placed)
+            active |= any(u.get("kind") == "interaction" for u in asset.get("uses") or [])
+            active |= bool((asset.get("actor") or {}).get("rest_point"))
+            if active or category == "interactables":
+                category = "interactables"
+                if static:
+                    asset["also_scenery"] = sorted(static)
+            elif category == "props":
+                category = "scenery"
+        asset["category"] = category
         if asset["category"] == ELSEWHERE:
             continue
         if asset["category"] == "backgrounds":

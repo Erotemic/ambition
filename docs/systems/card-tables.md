@@ -68,6 +68,7 @@ The showcase plays the same every time:
 | Bet size | Arrows, wheel; 1, 2, 3 for min, ½ pot, pot | D-pad; bumpers for ½ pot, pot | − and + buttons, presets |
 | Skip the presentation | S, Enter (not your turn) | South (not your turn) | Skip |
 | Speed (1×, 2×, 4×) | Tab | Left trigger | 1× button |
+| Leave the table | L | Select, or East (B) in War and rummy | Leave button |
 | The pause menu, with the rules and the way out | Escape | Start | Menu button |
 | Poker face on or off | V | Right trigger | Poker face button |
 
@@ -79,12 +80,16 @@ touch screen (`game/ambition_cards/src/controls.rs`). The table's
 press always agree. `capture_scene --device playstation` photographs a pad's
 prompts.
 
-The pause menu of a player at a table has two more rows
-(`game/ambition_cards/src/pause.rs`): **Rules** and **Leave table**. The rows
-are the activity's own (`ambition_game_shell::PauseRows`): the shell's pause
-menu and Ambition's both show them, to the players at the table only, and send
-back the one that is chosen (`PauseRowChosen`). The table draws over the
-on-screen menu button, so it has a Menu button of its own.
+The **Leave** button is at the top right. During a game, press it twice
+within three seconds. The same rule applies to the keyboard and gamepad.
+Another action cancels the request. When the game ends, press once.
+In poker, East folds. Only poker has the speed and skip controls in Ambition.
+
+Escape, Start or **Menu** opens the pause menu with **Leave table** selected.
+Press Enter or South to leave immediately. **Rules** is the next row.
+Only players at the table see these rows. Both menus read the rows from
+`PauseRows` and send the selection with `PauseRowChosen`
+(`game/ambition_cards/src/pause.rs`).
 
 Rules closes the menu and opens the rules over that player's view
 (`bevy_cards::RulesView`). Left and right turn the pages. Escape, Enter, East or

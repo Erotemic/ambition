@@ -109,6 +109,7 @@ def character_subjects(catalog: dict) -> dict:
         identity = {"manifest": actor["catalog"].get("manifest"), "products": products,
                     "bundle_ids": {unit["id"]: unit["bundle"] for unit in units if unit.get("bundle")}}
         result[key] = dict(identity, kind="character", id=key, title=actor["display"], version_id=_digest(identity),
+                           category=actor.get("asset_kind", "characters"),
                            lineages=sorted({name for unit in units for name in unit["lineages"]}),
                            bundles=[{"id": unit["id"], "source": unit["generator"].get("source"), "repair": unit["repair"]} for unit in units])
     return result

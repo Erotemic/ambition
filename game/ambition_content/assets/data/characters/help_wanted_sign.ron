@@ -2,6 +2,7 @@
     characters: {
         // The sign of the vacancy at Surprise Supplies. The room puts it out while the post is open.
         "help_wanted_sign": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Help Wanted",
             manifest: "sprites/full/help_wanted_sign_spritesheet.ron",
             tier: MainHall,

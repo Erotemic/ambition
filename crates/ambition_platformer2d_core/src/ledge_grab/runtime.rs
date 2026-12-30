@@ -564,12 +564,14 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
             // Carry HORIZONTAL momentum into exit; drop the Y so the
             // player doesn't relaunch off the platform they just stood
             // on. (Ledge-jump path keeps Y because that's a hop.)
-            let boost = ledge_boost_for_state_in_frame(state, frame, &tuning);
-            clusters.kinematics.vel = boost - frame.down() * boost.dot(frame.down());
-            if state.getup_kind == LedgeGetupKind::Vault {
-                clusters.kinematics.vel = vault_exit_velocity(state, input, frame, &tuning);
-            }
-            clusters.ground.on_ground = true;
+            let vault = state.getup_kind == LedgeGetupKind::Vault;
+            clusters.kinematics.vel = if vault {
+                vault_exit_velocity(state, input, frame, &tuning)
+            } else {
+                let boost = ledge_boost_for_state_in_frame(state, frame, &tuning);
+                boost - frame.down() * boost.dot(frame.down())
+            };
+            clusters.ground.on_ground = !(vault && clusters.flight.fly_enabled && clusters.abilities.abilities.fly);
             axis_state.wall_hold = crate::WallHold::None;
             clusters.wall.on_wall = false;
             axis_state.ledge_grab = None;
@@ -729,10 +731,7 @@ fn vault_exit_velocity(state: LedgeGrabState, input: InputState, frame: crate::M
     if input.local_axis().x * into <= tuning.abilities.ledge.grab_intent_deadzone {
         return Vec2::ZERO;
     }
-    let run = tuning.locomotion.max_run_speed;
-    let momentum = tuning.abilities.ledge_momentum;
-    let came_with = (state.momentum_at_grab.dot(frame.side()) * into * momentum.x_gain).min(momentum.x_cap);
-    frame.side() * into * run.max(came_with)
+    frame.side() * into * state.vault_speed(tuning)
 }
 
 /// Classify whether the grab geometry also satisfies the original,
@@ -931,7 +930,7 @@ pub fn ledge_boost_for_state_in_frame(
     }
     let elapsed_at_initiation = (state.elapsed - state.climb_elapsed).max(0.0);
     ledge_boost_in_frame(
-        state.momentum_at_grab,
+        frame.to_world(state.momentum_at_grab),
         state.contact,
         elapsed_at_initiation,
         frame,
@@ -1192,7 +1191,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     clusters.wall.on_wall = !vault;
     clusters.wall.wall_normal_x = contact.wall_normal_x;
     axis_state.ledge_grab = Some(LedgeGrabState {
-        momentum_at_grab,
+        momentum_at_grab: frame.to_local(momentum_at_grab),
         offset,
         climbing: vault,
         getup_kind: if vault { LedgeGetupKind::Vault } else { LedgeGetupKind::Climb },

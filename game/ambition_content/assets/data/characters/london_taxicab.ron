@@ -4,6 +4,7 @@
         // special calls it. Its solid is the wheels and the panels; the cabin and
         // the canopy stand above that.
         "london_taxicab": (
+            cast: (roles: {"kind": ["vehicle"]}),
             display_name: "London Taxicab",
             nameplate: false,
             manifest: "sprites/full/london_taxicab_spritesheet.ron",

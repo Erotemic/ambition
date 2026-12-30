@@ -169,6 +169,7 @@ pub(crate) fn war_table(game: &WarGame, watched: &[Seat], catalog: &CharacterCat
         seat_of_a_character(&holder.character, catalog, kind, *count as u32)
     });
     let mut spec = CardSessionSpec::piles(seats.collect(), "Turn a card", 1);
+    spec.paced = false;
     spec.rules = crate::rules::war(game);
     spec
 }
@@ -221,6 +222,7 @@ pub(crate) fn rummy_table(game: &RummyGame, watched: &[Seat], catalog: &Characte
         seat_of_a_character(&chair.character, catalog, kind, 0)
     });
     let mut spec = CardSessionSpec::hands(seats.collect(), 1);
+    spec.paced = false;
     spec.viewers.truncate(1);
     spec.rules = crate::rules::rummy(&game.rummy);
     spec

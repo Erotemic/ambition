@@ -428,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--json", action="store_true")
     n.add_argument("--out", type=Path)
     tri = sub.add_parser("triage", help="rank published sprite sheets by mechanical checks for likely redos")
-    tri.add_argument("--category", action="append", help="renderer category to measure (default props); repeat for more")
+    tri.add_argument("--category", action="append", help="inspector category to measure (default interactables and scenery); repeat for more")
     tri.add_argument("--target", action="append", help="measure only this target; repeat for more")
     tri.add_argument("--jobs", type=int, default=8)
     tri.add_argument("--out", type=Path, help="default: <repo>/.agent/sprite_triage")

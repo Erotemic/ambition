@@ -1,6 +1,7 @@
 (
     characters: {
         "arena_cabbage": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Cabbage",
             nameplate: false,
             manifest: "sprites/full/arena_cabbage_spritesheet.ron",

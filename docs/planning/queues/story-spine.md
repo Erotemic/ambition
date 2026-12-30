@@ -43,6 +43,7 @@ keep their cursors. A milestone is a declared fact that they share.
 16. **[Badely's ship flies](../game/badelys-ship-flies.md).** (Jon, 2026-12-29.) From the sea to the clouds to the stars, and both ships of a raid in one room with a plank. Step 1 first.
 17. **[The bow tie, and a machine that dyes bows](../game/bow-tie-and-dye-press.md).** (Jon, 2026-12-29.) Garrett offers a bow tie after a no to the bow, and Scout gets both. Steps 1 and 2 are small. The dye press comes after.
 18. **[The workshop charger](../game/workshop-charger.md).** (Jon, 2026-12-29.) One press ends the first day with no question. It must charge and save, then ask, and be a normal station after the raid.
+19. **[Room to hit the practice bag](../game/workshop-practice-floor.md).** (Jon, 2026-12-29.) The bag stands in a pit between two blocks. Clear the floor. Small; one map change with items 17 and 18.
 
 ## Acceptance
 

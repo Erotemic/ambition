@@ -1,6 +1,7 @@
 (
     characters: {
         "gram_reaper_basis_anchor": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Anchored Basis",
             nameplate: false,
             manifest: "sprites/full/gram_reaper_basis_anchor_spritesheet.ron",

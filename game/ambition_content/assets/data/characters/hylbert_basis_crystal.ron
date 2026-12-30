@@ -1,6 +1,7 @@
 (
     characters: {
         "hylbert_basis_crystal": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Loose Crystal",
             nameplate: false,
             manifest: "sprites/full/gram_reaper_basis_node_spritesheet.ron",

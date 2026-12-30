@@ -32,10 +32,10 @@ pub(crate) fn publish_the_rows(session: Option<Res<CardSession>>, watched: Res<W
             TableGame::Piles { .. } | TableGame::Hands => "Get up from the table.",
         };
         for player in viewers.iter().filter_map(|viewer| player_of(viewer, &watched)) {
+            now.push((player, row(LEAVE, "Leave table", leaving)));
             if !session.spec.rules.is_empty() {
                 now.push((player, row(RULES, "Rules", "How this game is played.")));
             }
-            now.push((player, row(LEAVE, "Leave table", leaving)));
         }
     }
     rows.publish(ACTIVITY, now);

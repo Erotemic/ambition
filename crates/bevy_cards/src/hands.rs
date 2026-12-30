@@ -340,7 +340,7 @@ pub(crate) fn press_the_cards(
     touches: Option<Res<Touches>>,
     cameras: Query<(&Camera, &GlobalTransform)>,
     buttons: Query<&Interaction>,
-    mut viewers: Query<(&TableViewer, &TableView, &TableLayout, &crate::rules::RulesView, &crate::input::TableInputSource, &mut BetSize)>,
+    mut viewers: Query<(&TableViewer, &TableView, &TableLayout, &crate::rules::RulesView, &crate::input::TableInputSource, &mut BetSize, &mut crate::ui::LeaveAsked)>,
     mut orders: MessageWriter<TableCommand>,
 ) {
     let clicked = mouse.is_some_and(|mouse| mouse.just_pressed(MouseButton::Left));
@@ -350,7 +350,7 @@ pub(crate) fn press_the_cards(
     if buttons.iter().any(|interaction| *interaction != Interaction::None) {
         return;
     }
-    for (viewer, view, layout, rules, source, mut bet) in &mut viewers {
+    for (viewer, view, layout, rules, source, mut bet, mut leave) in &mut viewers {
         let (Some(seat), Some(table)) = (viewer.seat, &view.hands) else { continue };
         if !source.reading || rules.is_open() {
             continue;
@@ -379,6 +379,7 @@ pub(crate) fn press_the_cards(
                 match touched {
                     Some((index, Some(card))) if index == bet.mark && may[index] => Some(HandPlay::Throw { card, lay_down: false }),
                     Some((index, _)) => {
+                        *leave = default();
                         bet.mark = index;
                         None
                     }
@@ -388,6 +389,7 @@ pub(crate) fn press_the_cards(
             _ => None,
         };
         if let Some(play) = play {
+            *leave = default();
             orders.write(TableCommand::Hand { seat, play });
         }
     }

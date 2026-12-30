@@ -1,6 +1,7 @@
 (
     characters: {
         "arena_pan_3": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Right Pan of Oil",
             nameplate: false,
             manifest: "sprites/full/arena_pan_3_spritesheet.ron",

@@ -2,6 +2,7 @@
     characters: {
         // Scout's ship (`imaginationship` in `items.ron`, `src/imagination_ship.rs`).
         "scout_ship_of_the_imagination": (
+            cast: (roles: {"kind": ["vehicle"]}),
             display_name: "Ship of the Imagination",
             nameplate: false,
             manifest: "sprites/full/scout_ship_of_the_imagination_spritesheet.ron",

@@ -78,7 +78,7 @@
 
   // ---- gallery -----------------------------------------------------------------------
   const PAGE = 240;
-  // A category tab (`#cat/props`) is this gallery over one category, without tier copies.
+  // A category tab (`#cat/interactables`) is this gallery over one category, without tier copies.
   const CATS = C.categories || {};
   const referenceHref = (folder = null) => "#cat/reference" + (folder === null ? "" : "/" + enc(folder));
   const inFolder = (folder, path) => !folder || path === folder || path?.startsWith(folder + "/");
@@ -927,6 +927,7 @@
     const uses = a.uses || [], places = a.placements || [];
     if (!uses.length && !places.length) return `<section class="box"><h2>Used by</h2><p class="empty">No content row, LDtk placement or Rust literal names this asset. A Rust constant built at run time would not show here.</p></section>`;
     let html = `<section class="box"><h2>Used by</h2>`;
+    if (a.also_scenery?.length) html += `<p>Also scenery in: ${a.also_scenery.map(esc).join(", ")}</p>`;
     if (places.length) {
       const total = places.reduce((s, p) => s + p.count, 0);
       html += `<p>${fmt(total)} placement${total > 1 ? "s" : ""} in ${new Set(places.map((p) => p.world)).size} world(s)</p><div class="tablebox"><table><tr><th>world</th><th>level</th><th>field</th><th class="num">n</th></tr>${places.map((p) =>

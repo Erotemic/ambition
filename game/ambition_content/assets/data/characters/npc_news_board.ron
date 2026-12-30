@@ -1,6 +1,7 @@
 (
     characters: {
         "npc_news_board": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "News Board",
             // The Drain Market board (look A of 2026-10-23): planks on two
             // drain pipes under a tin roof, a PA horn for its voice.

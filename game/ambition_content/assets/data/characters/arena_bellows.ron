@@ -1,6 +1,7 @@
 (
     characters: {
         "arena_bellows": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Bellows",
             nameplate: false,
             manifest: "sprites/full/arena_bellows_spritesheet.ron",

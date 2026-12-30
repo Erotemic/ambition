@@ -1,6 +1,7 @@
 (
     characters: {
         "gram_reaper_basis_node": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Basis Node",
             nameplate: false,
             manifest: "sprites/full/gram_reaper_basis_node_spritesheet.ron",

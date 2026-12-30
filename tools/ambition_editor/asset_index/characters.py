@@ -483,7 +483,7 @@ def page_facts(d: Discovery) -> dict:
 def summary(d: Discovery) -> dict:
     roster = d.roster
     uses, _ = d.uses()
-    chars = [d.character(c) for c in roster.characters.values()]
+    chars = [d.character(c) for c in roster.characters.values() if cast.asset_kind(c) != "interactables"]
     designs = d.designs()
     buckets = Counter(bucket_of(x) for x in designs.values() if bucket_of(x))
     return {
@@ -582,7 +582,7 @@ def select(d: Discovery, where: str, published: bool | None = None) -> list[dict
                  "hint": (x["hint"] or {}).get("character_id"), "evidence": x["evidence"]} for x in rows]
     if where == "drafts":
         return [dict(row, type="draft") for row in d.drafts()]
-    chars = [d.character(c) for c in d.roster.characters.values()]
+    chars = [d.character(c) for c in d.roster.characters.values() if cast.asset_kind(c) != "interactables"]
     if where == "unplaced":
         return [_brief(c) for c in chars if not c["uses"]]
     if where == "missing-hall":

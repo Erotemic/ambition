@@ -66,7 +66,7 @@ class SidecarCache:
     parsing the large sheet YAML is most of a rebuild otherwise. A reader's
     result must be plain JSON data. With no `path`, nothing is kept."""
 
-    VERSION = 6  # 6: world rooms count their scenery cards
+    VERSION = 7
 
     def __init__(self, path: Path | None) -> None:
         self.path = path
@@ -172,6 +172,7 @@ def read_actor(path: Path) -> dict[str, Any]:
     """The identity fields of an `_actor.ron`."""
     text = path.read_text()
     out: dict[str, Any] = {
+        "rest_point": bool(re.search(r'"contact:(?:seat|bed|pillow)"\s*:', text)),
         "character_id": _ron_field(text, "character_id"),
         "art_label": _ron_field(text, "art_label") or _ron_field(text, "display_name"),
         "renderer_target": _ron_field(text, "renderer_target"),

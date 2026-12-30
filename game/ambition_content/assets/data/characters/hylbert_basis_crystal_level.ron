@@ -1,6 +1,7 @@
 (
     characters: {
         "hylbert_basis_crystal_level": (
+            cast: (roles: {"kind": ["thing"]}),
             display_name: "Level Crystal",
             nameplate: false,
             manifest: "sprites/full/gram_reaper_basis_anchor_spritesheet.ron",

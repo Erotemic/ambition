@@ -7,7 +7,7 @@
         // and about 290 long, so a jump clears it.
         "npc_new_car": (
             display_name: "A NEW CAR!",
-            cast: (importance: Secondary, roles: {"encounter": ["boss"]}),
+            cast: (importance: Secondary, roles: {"kind": ["vehicle"], "encounter": ["boss"]}),
             manifest: "sprites/full/math_show_car_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,

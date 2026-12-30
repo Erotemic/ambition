@@ -7,6 +7,7 @@
     name: "Great Puppy Slug",
     max_hp: 22,
     slow_motion_finish: true,
+    quiet_finish: true,
     phase1_to_transition_hp: 0.55,
     phase2_to_enrage_hp: 0.25,
     // Its howl (`cry`), under its name card.

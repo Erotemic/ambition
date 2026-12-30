@@ -42,15 +42,29 @@ fn declare() {
                 #{ tag: 8, name: "home", kind: "f32" },
                 #{ tag: 9, name: "crawl_s", kind: "f32" },
                 #{ tag: 10, name: "turn_s", kind: "f32" },
+                #{ tag: 11, name: "ticket", kind: "u32" },
+                #{ tag: 12, name: "sniff", kind: "f32" },
+                #{ tag: 13, name: "chew", kind: "f32" },
+                #{ tag: 14, name: "eating", kind: "bool" },
+                #{ tag: 15, name: "tired", kind: "i32" },
+                #{ tag: 16, name: "stun", kind: "f32" },
+                #{ tag: 17, name: "fallen", kind: "u32" },
+                #{ tag: 18, name: "calm", kind: "f32" },
+                #{ tag: 19, name: "regrow", kind: #{ seq: 3, of: "f32" } },
             ] },
         ],
         entries: [#{
             key: "perform", phase: "boss_conduct",
             trigger: #{ port: "boss_conduct", selector: "great_puppy_slug" },
+            reads: ["room_props"],
             writes: ["great_puppy_slug.beat", "great_puppy_slug.self"],
             requests: ["attack_mark", "held_damage_box", "drawn_row", "conducted_pose",
-                       "projectile", "sound", "camera_shake", "effect"],
+                       "projectile", "sound", "camera_shake", "effect", "contact_threat",
+                       "boss_vitals", "boss_yield", "create_breakables", "retire_creation"],
             limit: 24,
+        }, #{
+            key: "roots_made", phase: "actor_think",
+            trigger: #{ port: "action_result", selector: "roots_made" },
         }],
     }
 }
@@ -95,6 +109,138 @@ fn spit(boss, slug) {
         }));
     }
     requests
+}
+
+// Each root has one loose end. The other part stays in the roof.
+fn roots_made() {
+    if this.trigger.stage == "rejected" { throw this.trigger.message; }
+}
+
+fn root_key(n) { `salt_carrot_${n}` }
+
+fn hang(n) {
+    let slug = this.state.self;
+    slug.ticket += 1;
+    this.requests.push(request("create_breakables", #{
+        reply: #{ request: slug.ticket, selector: "ambition::great_puppy_slug/roots_made" },
+        objects: [#{ key: root_key(n), look: "salt_carrot_tip",
+            at: [[360.0, 480.0, 660.0][n], 355.0], size: [30.0, 90.0],
+            collision: "none", unbreakable: true,
+            loose: #{ mass: 1.0, bounce: 0.28, gravity: 1.0, hung: true } }],
+    }));
+    this.state.self = slug;
+}
+
+// A meal is complete when the last bite goes down. A blow cannot take
+// the last point of a phase.
+fn feed(boss, x, feet, busy) {
+    let slug = this.state.self;
+    let floor = if boss.health > 12 { 13 } else if boss.health > 5 { 6 } else { 1 };
+    let after = floor - 1;
+    let take = 0;
+    let nearest = ();
+    let hanging = ();
+    let distance = 9999.0;
+    let which = 0;
+    let hit = false;
+    let fresh = slug.ticket == 0;
+    if fresh { slug.regrow = [0.0, 0.0, 0.0]; }
+    let falling = 0;
+    for n in 0..3 {
+        let key = root_key(n);
+        let bit = 1 << n;
+        if fresh {
+            this.state.self = slug;
+            this.hang(n);
+            slug = this.state.self;
+        } else if boss.practice && slug.regrow[n] > 0.0 {
+            slug.regrow[n] = max(0.0, slug.regrow[n] - this.dt);
+            if slug.regrow[n] <= 0.0 {
+                this.state.self = slug;
+                this.hang(n);
+                slug = this.state.self;
+            }
+        }
+        for piece in this.observe.room_props {
+            if piece.key != key || !piece.alive { continue; }
+            if piece.hung {
+                let offset = piece.position[0] - x;
+                if hanging == () || abs(offset) < abs(hanging) { hanging = offset; }
+                continue;
+            }
+            let dx = piece.position[0] - x;
+            if piece.on_ground {
+                if abs(dx) < distance {
+                    nearest = piece;
+                    distance = abs(dx);
+                    which = n;
+                }
+            } else {
+                falling = falling | bit;
+                let tip = piece.position[1] + piece.size[1] * 0.5;
+                if (slug.fallen & bit) == 0 && abs(dx - slug.side * global::HEAD) <= 42.0
+                && tip >= feet - boss.size[1] && tip < feet {
+                    hit = true;
+                    slug.fallen = slug.fallen | bit;
+                }
+            }
+        }
+    }
+    slug.fallen = slug.fallen & falling;
+    let pose = ();
+    let speed = 0.0;
+    if !boss.awake || boss.invulnerable || boss.between_phases {
+        slug.eating = false;
+        slug.stun = 0.0;
+    } else {
+        if hit { slug.stun = max(slug.stun, 0.8); }
+        if boss.health == floor && slug.tired != floor {
+            slug.tired = floor;
+            if hanging != () { slug.side = if hanging < 0.0 { -1.0 } else { 1.0 }; }
+            slug.stun = 3.0;
+        }
+        if slug.stun > 0.0 {
+            slug.stun = max(0.0, slug.stun - this.dt);
+            pose = row("dazed", slug.stun, true);
+        } else if nearest != () && (slug.eating || !busy) {
+            if !slug.eating {
+                slug.eating = true;
+                slug.sniff = 0.4;
+                slug.chew = 0.0;
+                this.requests.push(sound("npc.dog.woof", boss.position));
+            }
+            if slug.chew == 0.0 { slug.side = if nearest.position[0] >= x { 1.0 } else { -1.0 }; }
+            if slug.sniff > 0.0 {
+                pose = row("cry", 0.4 - slug.sniff, false);
+                slug.sniff = max(0.0, slug.sniff - this.dt);
+            } else if distance > global::HEAD + 10.0 {
+                slug.chew = 0.0;
+                speed = slug.side * 160.0;
+                slug.crawl_s += this.dt * 1.7;
+                pose = row("walk", slug.crawl_s, true);
+            } else {
+                let before = slug.chew;
+                slug.chew += this.dt;
+                pose = row("spit", slug.chew % 0.4, false);
+                if before == 0.0 || floor(before / 0.4) != floor(slug.chew / 0.4) {
+                    let mouth = [x + slug.side * 108.0, feet - 22.0];
+                    this.requests.push(sound("kitchen.chop", mouth));
+                    this.requests.push(request("effect", #{ at: mouth, fx: "sand_burst", scale: 0.32 }));
+                }
+                if slug.chew >= 1.6 {
+                    this.requests.push(request("retire_creation", #{ object: nearest.object }));
+                    slug.regrow[which] = 4.0;
+                    take = boss.health - after;
+                    if after == 0 { this.requests.push(sound("enemy.ai_slop.gurgle", boss.position)); }
+                    slug.eating = false;
+                }
+            }
+        } else { slug.eating = false; }
+    }
+    this.requests.push(request("boss_vitals", #{ floor: if take > 0 { after } else { floor }, take: take }));
+    this.requests.push(request("contact_threat", #{ withdrawn: pose != () || take > 0 }));
+    this.state.self = slug;
+    #{ pose: pose, speed: speed }
 }
 
 fn perform() {
@@ -147,7 +293,31 @@ fn perform() {
 
     let warning = beat.stage == "warning";
     let strike = beat.stage == "strike";
-    if !cries && (warning || strike) {
+    let meal = ();
+    if !boss.alive {
+        slug.calm += this.dt;
+        vx = 0.0;
+        if slug.calm < 0.8 {
+            drawn = row("dazed", slug.calm, false);
+        } else if slug.calm < 1.52 {
+            drawn = row("lie_down", slug.calm - 0.8, false);
+        } else {
+            drawn = row("rest", slug.calm - 1.52, true);
+            if !boss.practice {
+                this.requests.push(request("boss_yield", #{
+                    character: "great_puppy_slug", dialogue: "great_puppy_slug_calm",
+                }));
+            }
+        }
+    } else if !boss.driven {
+        this.state.self = slug;
+        meal = this.feed(boss, x, feet, warning || strike);
+        slug = this.state.self;
+    }
+    if meal != () && meal.pose != () {
+        drawn = meal.pose;
+        vx = meal.speed;
+    } else if boss.alive && !cries && (warning || strike) {
         vx = 0.0;
         switch beat.key {
             "slug_slam" => {

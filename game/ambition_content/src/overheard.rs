@@ -69,6 +69,19 @@ fn stated<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(field: D) -> Re
     T::deserialize(field).map(Some)
 }
 
+/// A short call during a fight. The speaker can keep fighting.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BattleCall {
+    boss: String,
+    #[serde(default)]
+    delay_s: f32,
+    #[serde(default)]
+    health: Option<(i32, i32)>,
+    #[serde(default)]
+    min_hung: usize,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Road {
@@ -83,6 +96,8 @@ struct Road {
     after: Option<String>,
     #[serde(default)]
     wait_s: f32,
+    #[serde(default)]
+    battle: Option<BattleCall>,
     #[serde(default)]
     hurt: bool,
     /// The first speaker jumps once at the start of the line.

@@ -1,6 +1,6 @@
 //! The Great Puppy Slug is the boss of the salt mine (story: the salt mine's
 //! minor boss). It sleeps until Scout comes near, howls under its name card,
-//! crawls to and fro in its cavern, falls as a boss does, and is back after a
+//! crawls to and fro in its cavern, lies down for a pat, and is back after a
 //! rest (`BossSpawnSpec::respawn: OnRest`), as the strongbox behind it is.
 
 #![cfg(feature = "rl_sim")]
@@ -95,36 +95,58 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
 }
 
 #[test]
-fn it_falls_as_a_boss_and_is_back_after_a_rest() {
+fn it_eats_three_roots_yields_and_is_back_after_a_rest() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 30);
     let at = the_slug(&mut sim).x;
     sim.teleport_player((at - 240.0, 504.0));
     until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
-    // Its guard comes down with its intro.
-    sim.step_n(base(), 5);
-    {
-        let world = sim.world_mut();
-        let mut q = world.query::<(&BossConfig, &mut BodyHealth)>();
-        let (_, mut health) = q.iter_mut(world).find(|(config, _)| config.id == SLUG).unwrap();
-        let all = health.current();
-        health.damage(all);
+    use ambition_platformer2d::held_items::LooseProp;
+    use ambition_platformer2d::combat::components::{ActorDisposition, ActorInteraction};
+    // Drop all three at once. The slug must finish each meal and its
+    // phase change before it can take the next one.
+    let world = sim.world_mut();
+    let mut tips = world.query::<&mut LooseProp>();
+    let mut count = 0;
+    for mut tip in tips.iter_mut(world) {
+        assert!(tip.hung);
+        tip.hung = false;
+        count += 1;
     }
-    sim.rebase_rollback_history().expect("the blow is in the fixture baseline");
-    until_phase(&mut sim, BossEncounterPhase::Death, 30);
+    assert_eq!(count, 3);
+    sim.rebase_rollback_history().unwrap();
+    let mut phases = vec![];
+    for _ in 0..1800 {
+        sim.teleport_player((at, 100.0));
+        sim.step(base());
+        let phase = the_slug(&mut sim).phase;
+        if phases.last() != Some(&phase) { phases.push(phase); }
+        if phase == BossEncounterPhase::Death { break; }
+    }
+    assert_eq!(phases.last(), Some(&BossEncounterPhase::Death), "after three meals: {phases:?}");
+    assert!(phases.contains(&BossEncounterPhase::Enrage), "the last meal follows the last phase: {phases:?}");
+    let calm = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world.query::<(&BossConfig, &ActorDisposition, &BodyHealth, &ActorInteraction)>()
+            .iter(world).any(|(config, disposition, health, _)| {
+                config.id == SLUG && *disposition == ActorDisposition::Peaceful && health.alive()
+            })
+    };
     for _ in 0..600 {
-        if cleared(&sim) {
+        if cleared(&sim) && calm(&mut sim) {
             break;
         }
         sim.step(base());
     }
     assert!(cleared(&sim), "its defeat is in the save");
 
-    // The control: a room built again does not bring it back.
+    assert!(calm(&mut sim), "it lives and accepts a conversation");
+    // A return before a rest must keep the slug at peace.
     assert_eq!(cross_to(&mut sim, ROOTS), ROOTS);
     assert_eq!(cross_to(&mut sim, ROOM), ROOM);
-    sim.step_n(base(), 5);
-    assert!(!the_slug(&mut sim).alive, "without a rest it stays down");
+    sim.step_n(base(), 120);
+    assert_eq!(the_slug(&mut sim).row.as_deref(), Some("rest"));
+    assert!(calm(&mut sim), "the room must build a calm slug");
 
     // Use a rest point outside both door prompts.
     sim.teleport_player((490.0, 503.0));
@@ -158,4 +180,26 @@ fn a_distant_target_does_not_make_the_slug_spin_at_the_wall() {
         if facing.replace(slug.facing).is_some_and(|last| last != slug.facing) { turns += 1; }
     }
     assert!(turns <= 1, "the slug turned {turns} times");
+}
+
+#[test]
+fn one_jump_and_an_up_strike_cut_a_carrot() {
+    use ambition_platformer2d::held_items::LooseProp;
+
+    let mut sim = fixed_60hz_room_sim(ROOM);
+    crate::common::walk::the_base_kit(&mut crate::common::walk::Pad::new(&mut sim));
+    sim.step_n(base(), 30);
+    sim.teleport_player((660.0, 503.0));
+    until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
+    for tick in 0..55 {
+        let mut action = base();
+        action.jump = tick == 0;
+        action.jump_held = tick < 24;
+        action.move_y = -1.0;
+        action.attack = tick == 8;
+        sim.step(action);
+    }
+    let world = sim.world_mut();
+    let mut tips = world.query::<&LooseProp>();
+    assert_eq!(tips.iter(world).filter(|tip| tip.hung).count(), 2);
 }

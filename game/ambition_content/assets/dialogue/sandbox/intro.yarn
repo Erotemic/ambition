@@ -1727,6 +1727,18 @@ Mutton: There are wild ones farther up the fell. Leave the ones by the hut alone
 -> ‹go›
 ===
 
+title: great_puppy_slug_calm
+---
+<<present_speaker "great_puppy_slug">>
+Great Puppy Slug: *blorb*
+-> Pet it.
+    <<pet>>
+    Great Puppy Slug: SCHLORP. *the whole floor wags*
+-> Good fight.
+    Great Puppy Slug: Blorrrb. *it would like another, after a nap*
+-> ‹go›
+===
+
 title: hobford_dog
 ---
 The dog sniffs you for a long time. Then it wags.

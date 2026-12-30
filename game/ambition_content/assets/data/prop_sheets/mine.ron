@@ -1,6 +1,10 @@
 // The `mine_*` prop sheets. The fields are in `README.md` here.
 {
     "boss_chest": (),
+    "boss_door_frame": (),
+    "salt_carrot_root": (),
+    "salt_carrot_tip": (),
+    "salt_chalk_lunch": (),
     "mine_seam_wall": (),
     "mine_tunnel": (),
     "mine_headframe": (),

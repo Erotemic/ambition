@@ -238,6 +238,12 @@ pub fn open_ecs_chests(
                     let catalog = items.get();
                     if let Some(prop) = catalog.meta(item).and_then(|meta| meta.display_prop.as_ref()) {
                         let pos = subject_kin.pos - ambition_platformer2d_core::Vec2::Y * (subject_kin.size().y * 0.5 + 26.0);
+                        if catalog.category(item) == Some(ambition_items::ItemCategory::KeyItem) {
+                            sfx.in_space(ambition_vfx::sfx_space(rooms.of(subject))).write(SfxMessage::Play {
+                                id: ambition_sfx::ids::WORLD_KEY_PICKUP,
+                                emitter: pos.into(),
+                            });
+                        }
                         vfx.for_room(rooms.of(subject)).write(VfxMessage::ShowFind {
                             owner: subject, pos, prop: prop.clone(),
                         });

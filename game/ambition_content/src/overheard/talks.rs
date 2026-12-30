@@ -329,7 +329,11 @@ pub(super) fn conduct_room_talks(
     (rooms, replay): (Option<LiveRoomSpecs>, Option<Res<RoomReplay>>),
     conversation: Option<Res<ActiveConversation>>,
     ledger: Option<Res<ambition_platformer2d::lives::life::LifeLedger>>,
-    fighting: Query<(), With<ambition_platformer2d_actor::body::direction::Fighting>>,
+    (fighting, bosses, loose): (
+        Query<(), With<ambition_platformer2d_actor::body::direction::Fighting>>,
+        Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_boss_encounter::BossEncounter, &ambition_platformer2d::characters::actor::BodyHealth)>,
+        Query<(Entity, &ambition_held_items::LooseProp)>,
+    ),
     bodies: Query<TalkBody>,
     walkers: Query<Walker>,
     mut talks: ResMut<RoomTalks>,
@@ -409,6 +413,20 @@ pub(super) fn conduct_room_talks(
                     if spec?.id != road.room { return None; }
                     let ledger = ledger.as_deref()?;
                     let trip = ledger.trip(&road.trip);
+                    if let Some(call) = &road.battle {
+                        use ambition_boss_encounter::BossEncounterPhase::{Death, Dormant};
+                        let ready = trip.is_some() && bosses.iter().any(|(entity, config, boss, health)| {
+                            config.id == call.boss && rooms.live().of(entity) == Some(room)
+                                && !matches!(boss.encounter_phase(), Dormant | Death)
+                                && health.alive()
+                                && call.health.is_none_or(|(low, high)| (low..=high).contains(&health.current()))
+                        }) && (call.min_hung == 0 || loose.iter()
+                            .filter(|(entity, prop)| prop.hung && rooms.live().of(*entity) == Some(room))
+                            .take(call.min_hung).count() == call.min_hung);
+                        if call.delay_s > 0.0 {
+                            if !talks.paused(at, index, ready, ticks(call.delay_s)) { return None; }
+                        } else if !ready { return None; }
+                    }
                     if road.wait_s > 0.0 {
                         let waits = trip.is_some() && listeners.iter().enumerate().any(|(i, (_, _, pos))|
                             still.contains(&(room, i)) && (road.span.0..=road.span.1).contains(&pos.x));
@@ -427,7 +445,8 @@ pub(super) fn conduct_room_talks(
                     let first = people.get(*cast.first()?)?;
                     if !(road.span.0..=road.span.1).contains(&first.pos.x) { return None; }
                 }
-                (!scene.walks_on || !cast.iter().any(|at| fighting.contains(people[*at].body))).then_some(cast)
+                (!scene.walks_on || scene.road.as_ref().is_some_and(|road| road.battle.is_some())
+                    || !cast.iter().any(|at| fighting.contains(people[*at].body))).then_some(cast)
             }).collect();
         let find = |id: &SimId| people.iter().position(|person| person.id == *id);
         // One listener hears the whole cast.
@@ -439,7 +458,8 @@ pub(super) fn conduct_room_talks(
             let scene = &scenes.0[talk.scene];
             let cast: Option<Vec<usize>> = talk.cast.iter().map(|id| find(id).filter(|at| people[*at].free)).collect();
             let goes_on = told[talk.scene] && cast.is_some_and(|cast| heard_by_one(&cast, scene.earshot * 1.5)
-                && (!scene.walks_on || !cast.iter().any(|at| fighting.contains(people[*at].body))));
+                && (!scene.walks_on || scene.road.as_ref().is_some_and(|road| road.battle.is_some())
+                    || !cast.iter().any(|at| fighting.contains(people[*at].body))));
             let last = talk.line + 1 >= scene.lines.len();
             if goes_on && now >= talk.ends && !last {
                 talk.line += 1;

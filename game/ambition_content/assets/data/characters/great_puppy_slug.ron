@@ -6,6 +6,7 @@
         // slug is not on it: at this size that pass blurs the ink.
         "great_puppy_slug": (
             hall_dialogue_id: Some("hall_npc_puppy_slug"),
+            petting: Some((sound: Some("npc.dog.woof"), contact_offset: (0.0, 0.0))),
             display_name: "Great Puppy Slug",
             manifest: "sprites/full/great_puppy_slug_spritesheet.ron",
             tier: Basement,

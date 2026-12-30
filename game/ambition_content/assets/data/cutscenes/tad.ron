@@ -55,7 +55,7 @@
             Dialogue(speaker_character_id: "npc_pirate_admiral", text: "Up the drain. Zorlack! Oh, this IS a good burglary."),
             Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "That machine is going to stamp on my school. Get out of my way."),
             Dialogue(speaker_character_id: "npc_pirate_admiral", text: "After it burns my ships. Look at the wiring. Both safety circuits run through the hangar shutters."),
-            Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "Scout, help me pin the foot release up here. Or pull the ignition fuse with him. Either will open the shutters."),
+            Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "{player}, help me pin the foot release up here. Or pull the ignition fuse with him. Either will open the shutters."),
         ],
         seen_flag: Some("tad_break_in_seen"),
     ),
@@ -152,7 +152,7 @@
             Dialogue(speaker_character_id: "npc_pirate_tad_small", text: "Fine! Let the pirates sing! Let the ninjas come through the roof!"),
             Branch(condition: "world.flag_set tad_entered_hangar", then: [
                 Branch(condition: "world.flag_set tad_alarm", then: [
-                    Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "One bell. That's one too many, Scout. We work on landings tomorrow."),
+                    Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "One bell. That's one too many, {player}. We work on landings tomorrow."),
                 ], otherwise: [
                     Dialogue(speaker_character_id: "npc_ninja_shadow_oni_leader", text: "Right over the watch without a sound. I want you to show the class that jump tomorrow."),
                 ]),

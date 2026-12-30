@@ -334,7 +334,7 @@ pub(crate) fn show_overheard_line(
     history: Option<ResMut<ambition_dialog::RecentDialogue>>,
     voice_catalog: Option<Res<ambition_sfx::voice::DialogueVoiceCatalog>>,
     sound: Option<ambition_sfx::SfxWriter>,
-    (mut view, mut talking): (ResMut<OverheardView>, ResMut<TalkingBodies>),
+    (mut view, mut talking, names): (ResMut<OverheardView>, ResMut<TalkingBodies>, ambition_characters::control::PlayerNames),
     (views, primary): (
         Query<(&LocalViewId, &ResolvedViewSubject), With<LocalView>>,
         Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
@@ -366,6 +366,8 @@ pub(crate) fn show_overheard_line(
             return None;
         }
         let (speaker, words) = &scene.lines[talk.line];
+        let addressed = names.address(talk.listener, words);
+        let words = addressed.as_ref();
         let place = scene.speakers.iter().position(|name| name == speaker)?;
         let (body, form, kin, _) = member(&talk.cast[place])?;
         let policy = settings.of(me).copied().unwrap_or_default();

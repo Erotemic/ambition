@@ -50,7 +50,7 @@
                 Sound(cue: "player.attack.charge"),
                 Dialogue(
                     speaker_character_id: "npc_alice",
-                    text: "Scout? The signal is weak, but I can hear you.",
+                    text: "{player}? The signal is weak, but I can hear you.",
                 ),
             ]),
         ],
@@ -123,7 +123,7 @@
                 condition: "world.flag_set coverage.here",
                 then: [
                     Sound(cue: "player.attack.charge"),
-                    Dialogue(speaker_character_id: "npc_alice", text: "Scout? I hear you. Where are you?"),
+                    Dialogue(speaker_character_id: "npc_alice", text: "{player}? I hear you. Where are you?"),
                 ],
                 otherwise: [
                     Sound(cue: "ui.error"),

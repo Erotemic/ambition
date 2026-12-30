@@ -146,7 +146,11 @@ Jean: It's open! Use the little one, love, the big one sticks.
 <<portrait_clip "tender">>
 Jean: Oh.
 <<portrait_clip "tender_speaking">>
-Jean: You're Scout. Alice said you'd be small.
+<<if player_is("player_dill")>>
+    Jean: You're {player()}. I think Alice meant the other one was small.
+<<else>>
+    Jean: You're {player()}. Alice said you'd be small.
+<<endif>>
 -> Garrett built me.
     <<command "actor.pose" "@talker" "talk_sad" "loop">>
     <<portrait_clip "sad_speaking">>

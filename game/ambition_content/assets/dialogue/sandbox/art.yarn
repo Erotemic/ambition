@@ -609,7 +609,7 @@ title: art_museum_pairs
 ---
 Geppetto: Alice above, Bob below. Start with the little wooden knees on the left.
 Geppetto: By the time you get to the other end, Bob has learned to walk and Alice has learned to run.
-Geppetto: Were you listening to me, Scout? Or were you looking at the woman in the white labcoat?
+Geppetto: Were you listening to me, {player()}? Or were you looking at the woman in the white labcoat?
 -> What white labcoat?
     Geppetto: Oh. She's changed again.
 -> Take me to The First Morning.

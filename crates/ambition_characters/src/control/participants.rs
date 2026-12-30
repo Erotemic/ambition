@@ -23,6 +23,10 @@ impl SessionParticipants {
         self.slots.get(&slot.0)?.as_ref().map(|id| id.as_str())
     }
 
+    pub fn has_home(&self, id: &str) -> bool {
+        self.slots.values().flatten().any(|home| home.as_str() == id)
+    }
+
     pub fn admit(&mut self, slot: PlayerSlot) -> bool {
         self.admit_as(slot, None)
     }
@@ -62,6 +66,39 @@ impl SnapshotState for SessionParticipants {
             members.admit_as(PlayerSlot(slot), (!id.is_empty()).then(|| id.into()));
         }
         Some(members)
+    }
+}
+
+/// Expand a name only for presentation. The seat, not the text, owns the choice.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct PlayerNames<'w, 's> {
+    seats: Query<'w, 's, &'static SessionParticipants>,
+    cast: crate::session_cast::SessionCast<'w>,
+}
+
+impl PlayerNames<'_, '_> {
+    pub fn home(&self, seat: PlayerSlot) -> Option<&str> {
+        let seats = self.seats.single().ok()?;
+        seats.home(seat).or_else(|| seats.home(PlayerSlot::PRIMARY))
+    }
+
+    pub fn name(&self, seat: PlayerSlot) -> &str {
+        self.home(seat).and_then(|id| self.name_of(id)).unwrap_or_default()
+    }
+
+    pub fn name_of(&self, id: &str) -> Option<&str> {
+        let cast = self.cast.get()?;
+        let form = cast.get(id)?;
+        let owner = form.form_of.as_deref().and_then(|key| cast.get(key)).unwrap_or(form);
+        Some(owner.display_name.as_str())
+    }
+
+    pub fn address<'a>(&self, seat: PlayerSlot, text: &'a str) -> std::borrow::Cow<'a, str> {
+        if text.contains("{player}") {
+            std::borrow::Cow::Owned(text.replace("{player}", self.name(seat)))
+        } else {
+            std::borrow::Cow::Borrowed(text)
+        }
     }
 }
 

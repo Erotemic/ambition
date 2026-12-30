@@ -182,7 +182,7 @@ The imp strikes a spark between its claws and blows it out.
 title: hall_greater_imp
 ---
 <<present_speaker "greater_imp">>
-The greater imp folds its wings and watches Scout's hands.
+The greater imp folds its wings and watches {player()}'s hands.
 ===
 
 title: hall_forest_spearman
@@ -194,7 +194,7 @@ Forest Spearman: It's a spear. If I need a walking stick, I'll cut another branc
 title: hall_manticore
 ---
 <<present_speaker "manticore">>
-The manticore curls its tail and keeps one eye on Scout.
+The manticore curls its tail and keeps one eye on {player()}.
 ===
 
 title: hall_treant

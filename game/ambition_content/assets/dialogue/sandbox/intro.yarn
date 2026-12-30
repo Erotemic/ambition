@@ -2,6 +2,11 @@ title: creator_intro
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
+<<if player_is("player_jem")>>
+    Garrett: Jem! Did you bring the brown ones?
+<<elseif player_is("player_dill")>>
+    Garrett: Dill. I got the jars. All of them.
+<<endif>>
 <<if not condition("world.flag_set", "intro_colour_seen") and condition("story.now", "act0.day")>>
     <<if (condition("costume.worn", "scoutbow") and not condition_pair("costume.dyed", "scoutbow", "rose")) or (condition("costume.worn", "scoutbowtie") and not condition_pair("costume.dyed", "scoutbowtie", "rose"))>>
         Garrett: That's a good colour on you.
@@ -9,7 +14,7 @@ title: creator_intro
     <<endif>>
 <<endif>>
 <<if verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
-    Garrett: Scout. Over here. Give me a minute, I have to sit down.
+    Garrett: {player()}. Over here. Give me a minute, I have to sit down.
     -> ‹go›
 <<elseif verdict("encounter.cleared", "intro_workshop_raid") == "unanswerable">>
     <<stop>>
@@ -266,7 +271,7 @@ title: creator_intro__evening
     Garrett: Still up? I'll just finish this chapter.
 <<elseif verdict("world.flag_set", "dennis_page_read") == "not_satisfied">>
     Garrett is writing in his notebook.
-    Garrett: Oh, hello, Scout. Just a moment.
+    Garrett: Oh, hello, {player()}. Just a moment.
     Garrett: There.
 <<else>>
     <<stop>>
@@ -325,7 +330,7 @@ Garrett: The charger is on the left, past the sandbag. This ends the day. Anythi
 -> I'll stay up a bit longer.
     Garrett: All right. Use the controls when you're ready.
 -> Rest until morning.
-    Garrett: Goodnight, Scout.
+    Garrett: Goodnight, {player()}.
     <<command "world.set_flag" "intro_rest_requested" true>>
 <<checkpoint>>
 ===
@@ -443,18 +448,18 @@ title: alice_workshop
         <<if verdict("world.flag_set", "intro_training_active") == "satisfied">>
             <<command "world.set_flag" "intro_training_active" false>>
             <<present_speaker "npc_creator">>
-            Garrett: Coming! Scout, we can pick this up again in a minute.
+            Garrett: Coming! {player()}, we can pick this up again in a minute.
         <<endif>>
         <<stop>>
     <<endif>>
     <<if verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
         <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
             <<present_speaker "npc_creator">>
-            Garrett: Scout, this is Alice.
+            Garrett: {player()}, this is Alice.
             <<present_speaker "npc_alice">>
-            Alice: Hello, Scout. Garrett's told me all about you.
+            Alice: Hello, {player()}. Garrett's told me all about you.
         <<else>>
-            Alice: You must be Scout. I'm Alice. I make maps with my friend Bob.
+            Alice: You must be {player()}. I'm Alice. I make maps with my friend Bob.
         <<endif>>
         Alice: See that line on your display? That's the way I came, through the woods. The map's yours.
         <<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
@@ -472,7 +477,7 @@ title: alice_workshop
         <<checkpoint>>
     <<endif>>
     <<if verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
-        Alice: Oh, you found him. Thank you, Scout. I was beginning to think I'd have to walk back down there myself.
+        Alice: Oh, you found him. Thank you, {player()}. I was beginning to think I'd have to walk back down there myself.
         <<jump alice_workshop__charge>>
     <<elseif verdict("world.flag_set", "intro_recharge_ready") == "satisfied">>
         <<jump alice_workshop__charge>>
@@ -535,7 +540,7 @@ title: alice_workshop__charge
 <<if verdict("world.flag_set", "intro_recharge_ready") == "not_satisfied">>
     <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
         <<present_speaker "npc_creator">>
-        Garrett: Before I forget, Scout. The charger is at the far left, past the sandbag.
+        Garrett: Before I forget, {player()}. The charger is at the far left, past the sandbag.
         Garrett: Plug in when you're done for the day. It'll see you through to morning.
     <<else>>
         <<present_speaker "npc_alice">>
@@ -611,7 +616,7 @@ title: bob_survey_meeting
     <<if verdict("world.flag_set", "survey_joined") == "satisfied">>
         Bob: Here, have a look at this bend in the river.
     <<else>>
-        Bob: Hello. You're Scout, aren't you? Garrett said you might be out this way.
+        Bob: Hello. You're {player()}, aren't you? Garrett said you might be out this way.
         <<command "world.set_flag" "survey_joined" true>>
     <<endif>>
     <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
@@ -674,9 +679,9 @@ title: bob_crypt
 <<if verdict("world.flag_set", "survey_joined") == "not_satisfied" and verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
     Bob: Is someone there? I'm Bob, the surveyor. In here, behind the bars!
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied" and verdict("world.flag_set", "bob_measured_the_vault") == "satisfied">>
-    Bob: Scout! I finished the vault. I've had time to measure this cell six times since.
+    Bob: {player()}! I finished the vault. I've had time to measure this cell six times since.
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied" and verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
-    Bob: Scout! I've still got Alice's map. The King let me keep it.
+    Bob: {player()}! I've still got Alice's map. The King let me keep it.
 <<endif>>
 <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
@@ -788,7 +793,7 @@ title: alice_plough
 <<if verdict("world.flag_set", "intro_reunited") == "satisfied">>
     <<jump alice_clearing>>
 <<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "knows.npc_alice.dennis") == "not_satisfied">>
-    Alice: Scout? What happened?
+    Alice: {player()}? What happened?
     -> Garrett is dead.
         <<jump alice_plough__told>>
     -> ‹say nothing›
@@ -844,13 +849,13 @@ title: alice_clearing
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
     <<if verdict("world.flag_set", "intro_bear_runs_seen") == "satisfied">>
-        Alice: Try «Halfway Siding», Scout. It's the only address the dial can still reach.
+        Alice: Try «Halfway Siding», {player()}. It's the only address the dial can still reach.
     <<else>>
         Alice: Stay clear of its paws!
     <<endif>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
-    Alice: We'll meet you by the gate office, Scout.
+    Alice: We'll meet you by the gate office, {player()}.
     -> ‹go›
 <<elseif verdict("world.flag_set", "intro_cartographers_informed") == "satisfied">>
     Alice: We can take you as far as HQ.
@@ -863,7 +868,7 @@ title: alice_clearing
     <<if verdict("world.flag_set", "bob_avoided_capture") == "satisfied">>
         Alice: Bob's back. For once he's got every last measurement he wanted.
     <<else>>
-        Alice: You got him out. Thank you, Scout.
+        Alice: You got him out. Thank you, {player()}.
     <<endif>>
     <<jump alice_clearing__home>>
 <<elseif verdict("world.flag_set", "knows.npc_bob.dennis") == "satisfied">>
@@ -874,7 +879,7 @@ title: alice_clearing
     <<if verdict("world.flag_set", "bob_avoided_capture") == "satisfied">>
         Alice: Bob's back. For once he's got every last measurement he wanted.
     <<else>>
-        Alice: You got him out. Thank you, Scout.
+        Alice: You got him out. Thank you, {player()}.
     <<endif>>
     -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump cartographers_hear_together>>
@@ -910,7 +915,7 @@ title: alice_clearing__home
 <<elseif verdict("world.flag_set", "alice_at_the_gate") == "satisfied" and verdict("world.flag_set", "bob_at_the_gate") == "satisfied">>
     Alice: Ready to leave the valley with us?
     -> I'll come.
-        Alice: Here, Scout. These five marks take us to «The Concourse». Stay close to us as we go through.
+        Alice: Here, {player()}. These five marks take us to «The Concourse». Stay close to us as we go through.
         <<command "world.set_flag" "intro_departure_deferred" false>>
         <<command "world.set_flag" "intro_departure_begun" true>>
         <<checkpoint>>
@@ -1131,7 +1136,7 @@ title: hobford_caper
 ---
 <<present_speaker "npc_hobford_caper">>
 <<if condition("expedition.loss", "salt_mine_check")>>
-    Caper: I keep laying out five cups. Sorry, Scout. Give me a minute.
+    Caper: I keep laying out five cups. Sorry, {player()}. Give me a minute.
     <<stop>>
 <<endif>>
 <<if condition_pair("resident.distrusts", "npc_hobford_caper", "@initiator")>>
@@ -1603,11 +1608,11 @@ title: valley_gatekeeper
 <<elseif verdict("world.flag_set", "valley_gatekeeper_met") == "not_satisfied">>
     <<command "world.set_flag" "valley_gatekeeper_met" true>>
     Gatekeeper: Name, origin, purpose.
-    -> Scout. I came from the workshop on the hill.
-        Gatekeeper: Scout. Local arrival. That will do.
+    -> {player()}. I came from the workshop on the hill.
+        Gatekeeper: {player()}. Local arrival. That will do.
     <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
         -> I'm on Bob's survey pass.
-            Gatekeeper: Scout. Bob put you on the list. You can cross the precinct.
+            Gatekeeper: {player()}. Bob put you on the list. You can cross the precinct.
             Gatekeeper: The west road goes through the forest to the lane outside Garrett's workshop.
     <<endif>>
     <<if verdict("world.flag_set", "intro_case_in_transit") == "satisfied">>

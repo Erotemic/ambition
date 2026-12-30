@@ -44,6 +44,7 @@ const NOTICES_S: (f32, f32) = (0.15, 0.4);
 /// A scene that a room plays.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoomTalk {
+    pub listener: ambition_characters::control::PlayerSlot,
     /// Its place in [`OverheardScenes`].
     pub scene: usize,
     pub line: usize,
@@ -335,7 +336,7 @@ pub(super) fn conduct_room_talks(
         Query<(Entity, &ambition_held_items::LooseProp)>,
     ),
     bodies: Query<TalkBody>,
-    walkers: Query<Walker>,
+    (walkers, drivers): (Query<Walker>, Query<&DrivingParticipant>),
     mut talks: ResMut<RoomTalks>,
     mut claims: ResMut<AttentionClaims>,
     mut voices: Query<&mut VoiceHeld>,
@@ -453,6 +454,13 @@ pub(super) fn conduct_room_talks(
                     || !cast.iter().any(|at| fighting.contains(people[*at].body))).then_some(cast)
             }).collect();
         let find = |id: &SimId| people.iter().position(|person| person.id == *id);
+        let addressed = |scene: &OverheardScene, line: usize, cast: &[SimId]| {
+            let speaker = scene.speakers.iter().position(|name| name == &scene.lines[line].0)?;
+            let origin = people[find(cast.get(speaker)?)?].pos;
+            listeners.iter().filter_map(|(body, _, pos)| {
+                Some((pos.distance(origin), drivers.get(*body).ok()?.0))
+            }).min_by(|a,b| a.0.total_cmp(&b.0).then(a.1.0.cmp(&b.1.0))).map(|(_, slot)| slot)
+        };
         // One listener hears the whole cast.
         let heard_by_one = |cast: &[usize], reach: f32| {
             listeners.iter().any(|(_, _, me)| cast.iter().all(|at| people[*at].pos.distance(*me) <= reach))
@@ -467,6 +475,7 @@ pub(super) fn conduct_room_talks(
             let last = talk.line + 1 >= scene.lines.len();
             if goes_on && now >= talk.ends && !last {
                 talk.line += 1;
+                talk.listener = addressed(scene, talk.line, &talk.cast).unwrap_or(ambition_characters::control::PlayerSlot::PRIMARY);
                 talk.began = now;
                 talk.ends = now + line_ticks(scene, talk.line, period);
                 talks.play(at, Some(talk));
@@ -499,9 +508,11 @@ pub(super) fn conduct_room_talks(
             });
             if let Some((index, cast)) = next.and_then(|index| Some((index, casts[index].as_ref()?))) {
                 let scene = &scenes.0[index];
+                let ids: Vec<_> = cast.iter().map(|at| people[*at].id.clone()).collect();
                 talks.play(at, Some(RoomTalk {
+                    listener: addressed(scene, 0, &ids).unwrap_or(ambition_characters::control::PlayerSlot::PRIMARY),
                     scene: index, line: 0, began: now, ends: now + line_ticks(scene, 0, period),
-                    cast: cast.iter().map(|at| people[*at].id.clone()).collect(),
+                    cast: ids,
                 }));
                 for (speaker, member) in scene.speakers.iter().zip(cast) {
                     if people[*member].posture == Posture::Lying && scene.posture(speaker) != Some(Posture::Lying)
@@ -696,7 +707,7 @@ mod tests {
     fn a_rewound_room_takes_back_its_lines() {
         let mut world = World::new();
         let (a, b) = (LiveRoomInstance::from_ordinal(1), LiveRoomInstance::from_ordinal(2));
-        let talk = |line| RoomTalk { scene: 0, line, began: 0, ends: 10, cast: Vec::new() };
+        let talk = |line| RoomTalk { listener: ambition_characters::control::PlayerSlot::PRIMARY, scene: 0, line, began: 0, ends: 10, cast: Vec::new() };
         let mut talks = RoomTalks::default();
         talks.play(RoomWrite { room: a, tick: 5 }, Some(talk(0)));
         talks.play(RoomWrite { room: b, tick: 6 }, Some(talk(3)));

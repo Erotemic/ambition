@@ -47,7 +47,7 @@
             Command(line: "actor.pose @dennis injured loop"),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.45),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Scout? Can you hear me?"),
+                text: "{player}? Can you hear me?"),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Oh. I think I need to sit down."),
             Dialogue(speaker_character_id: "npc_creator",
@@ -378,7 +378,7 @@
             Dialogue(speaker_character_id: "npc_bob", text: "That was the dial."),
         ])),
         beats: [
-            Say(role: "alice", text: "Scout, look out!"),
+            Say(role: "alice", text: "{player}, look out!"),
         ],
         seen_flag: Some("intro_bear_on_the_dial_seen"),
     ),
@@ -441,7 +441,7 @@
                 text: "Wait. These keys still move. That’s the freight run to «Halfway Siding»."),
             Dialogue(speaker_character_id: "npc_alice",
                 text: "Halfway Siding? We can get to HQ from there."),
-            Dialogue(speaker_character_id: "npc_alice", text: "Would you try dialing it, Scout?"),
+            Dialogue(speaker_character_id: "npc_alice", text: "Would you try dialing it, {player}?"),
         ],
         seen_flag: Some("intro_bear_runs_seen"),
     ),
@@ -542,7 +542,7 @@
                 // full hand) leaves the scene to go on without the throw.
                 Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
                     Dialogue(speaker_character_id: "npc_creator",
-                        text: "Leave Scout alone!"),
+                        text: "Leave {player} alone!"),
                     // A civilian can register a hit without taking a wound.
                     // Keep Garrett in the fight until the charge strikes.
                     Command(line: "actor.fight @dennis @brute"),
@@ -618,7 +618,7 @@
             SetFlag(id: "intro_training_active", on: false),
             CameraTrack(roles: ["dennis"], seconds: 0.35),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Who's there? Scout, away from the door."),
+                text: "Who's there? {player}, away from the door."),
             // Scout comes from the charger to the desk behind Garrett.
             Command(line: "actor.walk_players_to intro_writing_station 250"),
             Command(line: "actor.walk_to @dennis intro_bench_station runs_where_sent"),
@@ -657,7 +657,7 @@
             Dialogue(speaker_character_id: "npc_lab_raider",
                 text: "Pin them down. The boss wants that case."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Scout, with me. Keep them away from the bench!"),
+                text: "{player}, with me. Keep them away from the bench!"),
             CameraRelease(seconds: 0.25),
             Command(line: "actor.release npc_lab_raider"),
             Command(line: "actor.release @dennis"),
@@ -693,7 +693,7 @@
         id: "intro_training_finished",
         beats: [
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Nice hit, Scout. Keep practising if you like."),
+                text: "Nice hit, {player}. Keep practising if you like."),
             SetFlag(id: "intro_training_complete", on: true),
             SetFlag(id: "intro_training_active", on: false),
         ],

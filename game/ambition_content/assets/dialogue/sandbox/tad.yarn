@@ -4,7 +4,7 @@ title: tad_briefing
     Zorlack: Blue Scarf has the front. I'll take the upper walk. You want the vent above the goggles.
     <<stop>>
 <<endif>>
-Zorlack: Down, Scout. See the chalk line on the cliff?
+Zorlack: Down, {player()}. See the chalk line on the cliff?
 Zorlack: That's the height of the school roof. The doctor was out here this morning measuring how high his machine has to lift its foot.
 Zorlack: We go in tonight. I need a third shadow.
 -> Count me in.
@@ -25,7 +25,7 @@ title: tad_scout
     Blue Scarf: The bench, the spare horns, then the shelves. You can get to the shaft without going under the watch.
 <<else>>
     Blue Scarf: I'm going in through the keyhole.
-    Blue Scarf: With a pick, Scout. I'm very good, but I'm not that good.
+    Blue Scarf: With a pick, {player()}. I'm very good, but I'm not that good.
 <<endif>>
 ===
 
@@ -77,7 +77,7 @@ title: tad_cover
 ---
 <<if verdict("world.flag_set", "tad_fight_over") == "satisfied">>
     Zorlack: Tomorrow morning, when they sit down for lessons, nobody at the school will know how close that was.
-    Zorlack: Good work, Scout.
+    Zorlack: Good work, {player()}.
 <<else>>
     Zorlack: Watch his thumb. He has to press the button for every attack.
 <<endif>>

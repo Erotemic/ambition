@@ -59,7 +59,7 @@ title: mine_jem
 <<command "actor.release" "@talker">>
 <<if verdict("world.flag_set", "jem_met_scout") == "satisfied">>
     <<portrait_clip "speaking">>
-    Jem: Hello, Scout. I have moved the brown ones.
+    Jem: Hello, {player()}. I have moved the brown ones.
 <<else>>
     <<command "world.set_flag" "jem_met_scout" true>>
     <<portrait_clip "speaking">>

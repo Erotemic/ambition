@@ -195,7 +195,7 @@
                 ("npc_alice", "Wet. Your bridge is still missing."),
                 ("npc_creator", "I put a plank across the stream."),
                 ("npc_alice", "I found it. Half a mile downstream."),
-                ("npc_creator", "Scout! Come meet Alice."),
+                ("npc_creator", "{player}! Come meet Alice."),
             ],
         ),
         (
@@ -211,7 +211,7 @@
                 ("npc_alice", "Wet. Your bridge is still missing."),
                 ("npc_creator", "I put a plank across the stream."),
                 ("npc_alice", "I found it. Half a mile downstream."),
-                ("npc_creator", "Scout! Come meet Alice."),
+                ("npc_creator", "{player}! Come meet Alice."),
             ],
         ),
         (

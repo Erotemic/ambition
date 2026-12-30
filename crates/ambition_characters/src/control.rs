@@ -791,4 +791,4 @@ pub mod brain_binding;
 mod gesture_tests;
 
 mod participants;
-pub use participants::SessionParticipants;
+pub use participants::{PlayerNames, SessionParticipants};

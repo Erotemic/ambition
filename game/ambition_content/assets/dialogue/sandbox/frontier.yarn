@@ -357,7 +357,7 @@ title: frontier_station_alice
     <<stop>>
 <<endif>>
 <<present_speaker "npc_alice">>
-Alice: Just a minute, Scout. I don't feel very well.
+Alice: Just a minute, {player()}. I don't feel very well.
 -> ‹go›
 ===
 
@@ -388,7 +388,7 @@ title: frontier_inn_alice
 <<if verdict("world.flag_set", "frontier_inn_alice_met") == "satisfied">>
     Alice: A little better, thanks. We're not quite ready to go yet.
 <<elseif verdict("world.flag_set", "frontier_inn_alice_met") == "not_satisfied">>
-    Alice: There you are, Scout. We'll need about an hour before we can face another gate.
+    Alice: There you are, {player()}. We'll need about an hour before we can face another gate.
     <<command "world.set_flag" "frontier_inn_alice_met" true>>
     // The arrival is kept: a death after it comes back here.
     <<checkpoint>>
@@ -399,7 +399,7 @@ title: frontier_inn_alice
 -> Where can I find the mechanic?
     Alice: Across the trestle, on Sprocket Row.
 -> I'll wait with you.
-    Alice: Thank you, Scout.
+    Alice: Thank you, {player()}.
 -> ‹go›
 ===
 title: frontier_trestle_bob
@@ -723,7 +723,7 @@ title: home_invitation
 ---
 <<command "world.set_flag" "west_dinner_asked" true>>
 <<present_speaker "npc_oiler">>
-Oiler: We're having dinner. You coming, Scout?
+Oiler: We're having dinner. You coming, {player()}?
 -> Nutritional intake is not required.
     Oiler: Didn't ask if you were eating.
     <<command "world.set_flag" "west_dinner_agreed" true>>
@@ -772,7 +772,7 @@ Galwah: I'm hoping they wake up angry.
     <<present_speaker "npc_galwah">>
     Galwah: Everybody who needs a train and doesn't own one.
 <<present_speaker "npc_fia">>
-Fia: Scout. The cot at the end is yours.
+Fia: {player()}. The cot at the end is yours.
 Fia: I built it the day I found you. I didn't mention it, because I wasn't sure you'd wake up.
 -> I don't need to sleep.
     Fia: Oiler doesn't need nine kettles.
@@ -1122,7 +1122,7 @@ Galwah: Stay here a bit. Would you?
     Dr. Barker: White, with a green cross. It says URGENT on all six sides. I wrote that myself.
 <<command "world.set_flag" "west_errand_began" true>>
 <<present_speaker "npc_oiler">>
-Oiler: Along the promenade, not the street. Go on, Scout.
+Oiler: Along the promenade, not the street. Go on, {player()}.
 ===
 title: errand_waiting
 ---
@@ -1179,7 +1179,7 @@ Dr. Barker: Give it here. Good. Hold the lamp for me. Higher.
 <<if verdict("world.flag_set", "west_errand_took") == "satisfied">>
     Dr. Barker: You were quick. Nobody could have been any quicker. It was the nine days.
 <<else>>
-    Dr. Barker: It wasn't the two hours, Scout. Don't ever think it was. It was the nine days.
+    Dr. Barker: It wasn't the two hours, {player()}. Don't ever think it was. It was the nine days.
 <<endif>>
 <<present_speaker "npc_galwah">>
 Galwah: Did they read it?
@@ -1245,7 +1245,7 @@ Fia: It's gone quiet. It kept taking things, and I kept turning them round so it
 -> The rock's empty.
     Fia: It's in here. All of it. I only wanted a little.
 Fia: He was right. There isn't a jar. He had most of a proof, and I told him I'd ask about the rest.
-Fia: Scout. Would you get my dad?
+Fia: {player()}. Would you get my dad?
 <<command "world.set_flag" "west_fia_asked_for_her_dad" true>>
 ===
 title: oiler_told
@@ -1284,7 +1284,7 @@ Oiler: It's breakfast. There. That's all working, then.
 Fia: I don't want to move, Dad. What if it's only stopping still because I am?
 <<present_speaker "npc_oiler">>
 Oiler: Then we'll sit. I've got nowhere to be.
-Oiler: Scout. There's one person I'd ask about this. Emmy Ethereal, in Math Town. She was a friend of Fia's mother, and she's a friend of mine. Try the café.
+Oiler: {player()}. There's one person I'd ask about this. Emmy Ethereal, in Math Town. She was a friend of Fia's mother, and she's a friend of mine. Try the café.
 <<command "world.set_flag" "gate.known.TANGENT" true>>
 Oiler: This is a carrier's letter. One out, two back. A man at the railway owed me for a pump. The word to dial is TANGENT.
 -> How long have we got?
@@ -1441,7 +1441,7 @@ Oiler: It wants doing at night, with nobody hurt. Can you see to the lamps?
 title: operation_waits
 ---
 <<present_speaker "npc_oiler">>
-Oiler: Go on, Scout. The dial's yours. SIDING.
+Oiler: Go on, {player()}. The dial's yours. SIDING.
 ===
 title: operation_dial
 ---
@@ -1451,7 +1451,7 @@ Oiler: That's it on. Four bolts. I'd allowed an hour.
 Fia: It was his idea to have a spare at all. No, it wasn't, it was yours. It was his idea to say thank you.
 <<present_speaker "npc_oiler">>
 Oiler: There's one more at Halfway Siding. While the two of them are talking to each other, nobody else can get a word in at either. So we go now.
-Oiler: You do it, Scout. It ought to be somebody who's got a reason to use it. The word's SIDING.
+Oiler: You do it, {player()}. It ought to be somebody who's got a reason to use it. The word's SIDING.
 <<command "world.set_flag" "west_gate_ready" true>>
 ===
 title: siding_waits
@@ -1853,7 +1853,7 @@ title: capital_oiler
     Oiler: He used to sweep up. I never asked him to. I've been leaving it.
     <<stop>>
 <<elseif verdict("world.flag_set", "west_galwah_shot") == "satisfied">>
-    Oiler: Go on, Scout. We're here.
+    Oiler: Go on, {player()}. We're here.
     <<stop>>
 <<endif>>
 <<if verdict("world.flag_set", "west_dinner_asked") == "satisfied" && verdict("world.flag_set", "west_dinner_agreed") == "not_satisfied">>
@@ -1975,7 +1975,7 @@ Galwah: I think I pay for the bread.
 Fia: Then yes. I'd like that.
 <<present_speaker "npc_oiler">>
 Oiler: I'll be out on the line till morning. The Contrary Mary has a wagon that hums, and nobody can tell me which end.
-Oiler: It only does it when she's moving. I could use somebody who can jump, Scout.
+Oiler: It only does it when she's moving. I could use somebody who can jump, {player()}.
 -> I'd better stay off it.
     <<present_speaker "npc_fia">>
     Fia: You'd better. I made that knee myself. I haven't heard it take a stair yet.
@@ -2053,7 +2053,7 @@ Loan Shark: There's no house here. Only us fish.
 title: whistle_date__deal
 ---
 <<present_speaker "npc_fia">>
-Fia: Four hands, and then I want my coffee. Scout, do you play?
+Fia: Four hands, and then I want my coffee. {player()}, do you play?
 -> Deal me in.
     <<present_speaker "card_shark">>
     Card Shark: Pull up a chair. A thousand in chips each, and it's all friendly.
@@ -2092,7 +2092,7 @@ Fia: You didn't shoot the piano. There's a sign about it.
 -> I can find my own way home.
     Fia: I know. I heard you go up those steps. The pin's fine.
 <<present_speaker "npc_fia">>
-Fia: Go on, Scout. We'll be back late. Leave the lamp.
+Fia: Go on, {player()}. We'll be back late. Leave the lamp.
 <<command "world.set_flag" "west_date_over" true>>
 ===
 title: whistle_card_shark

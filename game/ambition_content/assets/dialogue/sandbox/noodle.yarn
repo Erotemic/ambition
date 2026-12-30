@@ -34,7 +34,7 @@ title: noodle_dill
 <<if verdict("world.flag_set", "dill_met_scout") == "satisfied">>
     <<command "actor.pose" "@talker" "talk_happy" "loop">>
     <<portrait_clip "glad">>
-    Dill: Scout! Sours are up, sweets are down, and somebody bought six.
+    Dill: {player()}! Sours are up, sweets are down, and somebody bought six.
 <<else>>
     <<command "world.set_flag" "dill_met_scout" true>>
     <<portrait_clip "speaking">>

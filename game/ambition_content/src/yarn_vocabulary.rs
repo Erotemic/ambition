@@ -697,6 +697,23 @@ fn ask_can_sell(In((id, price)): In<(String, f32)>, world: &mut World) -> bool {
     shop_offer_answer(world, ambition_items::shop::ShopSide::Sell, &id, price)
 }
 
+fn ask_player(
+    In(()): In<()>,
+    names: ambition_characters::control::PlayerNames,
+    conversation: ambition_conversation::RunnerConversation,
+) -> String {
+    names.name(talking_seat(&conversation).unwrap_or(ambition_characters::control::PlayerSlot::PRIMARY)).to_owned()
+}
+
+fn ask_player_is(
+    In(id): In<String>,
+    names: ambition_characters::control::PlayerNames,
+    conversation: ambition_conversation::RunnerConversation,
+) -> bool {
+    let seat = talking_seat(&conversation).unwrap_or(ambition_characters::control::PlayerSlot::PRIMARY);
+    names.home(seat) == Some(id.as_str())
+}
+
 /// Coins that the body in this conversation owes the resident
 /// (`resident.settle`).
 fn ask_owed_to(In(resident): In<String>, world: &mut World) -> f32 {
@@ -767,6 +784,10 @@ pub fn register_functions(
     runner.library_mut().add_function("conversation_room", room);
     let wallet_balance = commands.register_system(ask_wallet_balance);
     runner.library_mut().add_function("wallet_balance", wallet_balance);
+    let player = commands.register_system(ask_player);
+    runner.library_mut().add_function("player", player);
+    let player_is = commands.register_system(ask_player_is);
+    runner.library_mut().add_function("player_is", player_is);
     let owed_to = commands.register_system(ask_owed_to);
     runner.library_mut().add_function("owed_to", owed_to);
     // A merchant's offer: the item and the price together, asked of the deal's

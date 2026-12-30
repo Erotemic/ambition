@@ -411,6 +411,7 @@ pub fn a_cutscene_hold_is_owed(
 /// [`ScenePresentation`]: ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation
 /// [`PlayingCutscene::answering_seat`]: ambition_cutscene::PlayingCutscene::answering_seat
 pub fn publish_scene_presentation(
+    names: ambition_characters::control::PlayerNames,
     active: Res<ActiveCutscene>,
     roots: Query<&LiveRoomInstance, With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>>,
     drivers: Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
@@ -439,7 +440,7 @@ pub fn publish_scene_presentation(
                 script_id: playing.script_id().to_owned(),
                 speaker: speaker.to_owned(),
                 speaker_character_id: playing.presentation.speaker_character_id.clone(),
-                text: text.to_owned(),
+                text: names.address(seat, text).into_owned(),
                 elapsed: playing.runtime.elapsed,
                 answering_seat: seat.0,
             })
@@ -659,9 +660,10 @@ pub fn tick_active_cutscene(
     // A `WaitFor` beat's answer for this tick. And the room replaying
     // alone, whose cutscene alone plays. (A `Command` beat is asked between
     // ticks, `attempt::try_cutscene_attempts`.)
-    (wait, replay): (
+    (wait, replay, players): (
         Res<CutsceneWaitAnswer>,
         Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+        ambition_characters::control::PlayerNames,
     ),
     // A `Say` beat's bubble.
     mut vfx: Option<ambition_vfx::vfx::VfxWriter>,
@@ -836,6 +838,7 @@ pub fn tick_active_cutscene(
                     }
                 }
                 CutsceneEvent::Said { role, text } => {
+                    let text = if text.contains("{player}") { players.address(slot, &text).into_owned() } else { text };
                     let bound = cutscene.roles.iter().find(|(name, _)| *name == role).map(|(_, id)| id.clone());
                     let speaker = bound.and_then(|id| {
                         positions.iter().find(|(entity, sim, _)| {

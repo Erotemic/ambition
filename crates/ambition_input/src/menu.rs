@@ -98,6 +98,13 @@ pub struct MenuControlFrame {
     /// Right shoulder (R1 / RB) or its keyboard equivalent: turn one page
     /// right. Just-pressed edge.
     pub page_right: bool,
+    pub map_star: bool,
+    pub map_search: bool,
+    pub map_places: bool,
+    pub map_home: bool,
+    pub map_zoom_out: bool,
+    pub map_zoom_in: bool,
+    pub map_places_held: bool,
     /// Positive values mean “navigate/scroll up”, negative values mean
     /// “navigate/scroll down”. Mouse wheels and touch drags both add here.
     pub scroll_y: f32,
@@ -172,6 +179,12 @@ impl MenuControlFrame {
         self.select = false;
         self.back = false;
         self.page_left = false;
+        self.map_zoom_in = false;
+        self.map_zoom_out = false;
+        self.map_home = false;
+        self.map_places = false;
+        self.map_search = false;
+        self.map_star = false;
         self.page_right = false;
     }
 

@@ -49,6 +49,8 @@ pub enum MapAction {
     Fit,
     Travel,
     Canvas,
+    Home,
+    StepZoom(i8),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -733,12 +735,24 @@ impl MapBrowser {
         aspect: f32,
         action: MapAction,
     ) -> MapOutcome<'a> {
+        if action == MapAction::Home {
+            *self = Self::default();
+            return MapOutcome::Stay;
+        }
         let level = self.level(atlas, access);
-        if matches!(action, MapAction::Move(..) | MapAction::Confirm) {
+        if matches!(action, MapAction::Move(..) | MapAction::Confirm | MapAction::StepZoom(_)) {
             self.pointer = false;
         }
         let selected = self.selected(&level);
         let detail = atlas.entries[level.id.0].room();
+        let action = match action {
+            MapAction::StepZoom(n) if n > 0 && self.card.is_some() => {
+                selected.map(MapAction::Open).unwrap_or(MapAction::Zoom(n))
+            }
+            MapAction::StepZoom(n) if n < 0 && level.id != ROOT && self.frame(&level, aspect).zoom <= 1. => MapAction::Up,
+            MapAction::StepZoom(n) => MapAction::Zoom(n),
+            other => other,
+        };
         if let Some(choice) = self.card_choice(&level, access.can_travel) {
             let id = selected.expect("a card has a selected room");
             match action {

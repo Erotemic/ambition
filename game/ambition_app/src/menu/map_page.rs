@@ -292,6 +292,10 @@ pub(crate) fn navigate(
     let dy = i8::from(input.down) - i8::from(input.up);
     let action = if input.back {
         MapAction::Up
+    } else if input.map_home {
+        MapAction::Home
+    } else if input.map_zoom_in || input.map_zoom_out {
+        MapAction::StepZoom(if input.map_zoom_in { 1 } else { -1 })
     } else if dx != 0 || dy != 0 {
         MapAction::Move(dx, dy)
     } else if input.select {

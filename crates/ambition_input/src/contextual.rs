@@ -74,6 +74,12 @@ pub enum MenuButtonIntent {
     Left,
     Right,
     PageLeft,
+    MapZoomIn,
+    MapZoomOut,
+    MapHome,
+    MapPlaces,
+    MapSearch,
+    MapStar,
     PageRight,
 }
 
@@ -90,6 +96,12 @@ impl MenuButtonIntent {
             Self::Left => A::MenuNavigateLeft,
             Self::Right => A::MenuNavigateRight,
             Self::PageLeft => A::MenuPageLeft,
+            Self::MapZoomIn => A::MenuMapZoomIn,
+            Self::MapZoomOut => A::MenuMapZoomOut,
+            Self::MapHome => A::MenuMapHome,
+            Self::MapPlaces => A::MenuMapPlaces,
+            Self::MapSearch => A::MenuMapSearch,
+            Self::MapStar => A::MenuMapStar,
             Self::PageRight => A::MenuPageRight,
         }
     }
@@ -106,6 +118,12 @@ impl MenuButtonIntent {
             A::MenuNavigateLeft => Self::Left,
             A::MenuNavigateRight => Self::Right,
             A::MenuPageLeft => Self::PageLeft,
+            A::MenuMapZoomIn => Self::MapZoomIn,
+            A::MenuMapZoomOut => Self::MapZoomOut,
+            A::MenuMapHome => Self::MapHome,
+            A::MenuMapPlaces => Self::MapPlaces,
+            A::MenuMapSearch => Self::MapSearch,
+            A::MenuMapStar => Self::MapStar,
             A::MenuPageRight => Self::PageRight,
             _ => return None,
         })
@@ -210,6 +228,13 @@ impl ContextualButtonHistory {
         frame.left = false;
         frame.right = false;
         frame.page_left = false;
+        frame.map_zoom_in = false;
+        frame.map_zoom_out = false;
+        frame.map_home = false;
+        frame.map_places = false;
+        frame.map_places_held = false;
+        frame.map_search = false;
+        frame.map_star = false;
         frame.page_right = false;
         frame.start = false;
         frame.select = false;
@@ -246,6 +271,12 @@ impl ContextualButtonHistory {
                     MenuButtonIntent::Left => frame.left |= edge,
                     MenuButtonIntent::Right => frame.right |= edge,
                     MenuButtonIntent::PageLeft => frame.page_left |= edge,
+                    MenuButtonIntent::MapZoomIn => frame.map_zoom_in |= edge,
+                    MenuButtonIntent::MapZoomOut => frame.map_zoom_out |= edge,
+                    MenuButtonIntent::MapHome => frame.map_home |= edge,
+                    MenuButtonIntent::MapPlaces => { frame.map_places |= edge; frame.map_places_held = true; }
+                    MenuButtonIntent::MapSearch => frame.map_search |= edge,
+                    MenuButtonIntent::MapStar => frame.map_star |= edge,
                     MenuButtonIntent::PageRight => frame.page_right |= edge,
                 }
             }

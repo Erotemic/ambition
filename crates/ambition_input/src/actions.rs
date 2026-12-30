@@ -91,6 +91,12 @@ pub enum InputAction {
     MenuPageLeft,
     /// Paged-menu page turn right. Bound to the right bumper (R1 / RB =
     /// `GamepadButton::RightTrigger`) and `E`.
+    MenuMapZoomIn,
+    MenuMapZoomOut,
+    MenuMapHome,
+    MenuMapPlaces,
+    MenuMapSearch,
+    MenuMapStar,
     MenuPageRight,
     MenuStick,
     /// Analog right-stick aim. The aim deadzone applies here, before blink
@@ -164,6 +170,12 @@ impl InputAction {
             | Self::MenuSelect
             | Self::MenuBack
             | Self::MenuPageLeft
+            | Self::MenuMapZoomIn
+            | Self::MenuMapZoomOut
+            | Self::MenuMapHome
+            | Self::MenuMapPlaces
+            | Self::MenuMapSearch
+            | Self::MenuMapStar
             | Self::MenuPageRight
             | Self::MenuStick => true,
             Self::Verb(_)

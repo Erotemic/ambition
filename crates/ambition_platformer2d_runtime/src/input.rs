@@ -1038,6 +1038,13 @@ pub fn decode_menu_frame(
     // Paged-menu page-turn bumpers (Fix 2): just-pressed edge so one bumper tap
     // turns exactly one page, independent of the arrow/d-pad item cursor.
     next.page_left = actions.just_pressed(&InputAction::MenuPageLeft);
+    next.map_zoom_in = actions.just_pressed(&InputAction::MenuMapZoomIn);
+    next.map_zoom_out = actions.just_pressed(&InputAction::MenuMapZoomOut);
+    next.map_home = actions.just_pressed(&InputAction::MenuMapHome);
+    next.map_places = actions.just_pressed(&InputAction::MenuMapPlaces);
+    next.map_search = actions.just_pressed(&InputAction::MenuMapSearch);
+    next.map_star = actions.just_pressed(&InputAction::MenuMapStar);
+    next.map_places_held = actions.pressed(&InputAction::MenuMapPlaces);
     next.page_right = actions.just_pressed(&InputAction::MenuPageRight);
     // THE STICK'S HELD DEFLECTION — see `MenuControlFrame::analog`. Everything
     // above is an EDGE, which is what a list wants and what a free cursor

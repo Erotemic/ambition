@@ -1800,6 +1800,10 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
+    doors = sub.add_parser("doors", help="show the artwork behind each door trigger")
+    doors.add_argument("--world", required=True, help="world name without .ldtk")
+    doors.add_argument("--room", action="append", help="limit to this room (repeat for more)")
+    doors.add_argument("--out", default=".agent/scenery_doors", help="directory for the pictures")
     for name in ("list", "plan", "check", "audit", "ledges", "edges", "seams", "apply", "view", "shapes"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
@@ -1818,6 +1822,9 @@ def main(argv=None) -> int:
         if name == "plan":
             sp.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.action == "doors":
+        from . import scenery_view
+        return scenery_view.doors(WORLDS / f"{args.world}.ldtk", args.room, REPO / args.out, Crowns()._assets)
     if args.action == "shapes":
         from ambition_ldtk_tools import scenery_shapes
 

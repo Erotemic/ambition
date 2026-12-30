@@ -221,6 +221,55 @@ def render(cards: list[dict], level: dict | None, at: tuple[float, float], view_
     return picture
 
 
+def doors(world: Path, rooms, out: Path, assets) -> int:
+    """Show the wall alone and with props. The game supplies the door skin."""
+    from PIL import Image, ImageDraw
+    from .ldtk.io import load_project
+    from .ldtk.scenery_file import read as read_cards
+
+    levels = {level["identifier"]: level for level in load_project(world)["levels"]}
+    missing = set(rooms or []) - levels.keys()
+    if missing:
+        raise SystemExit(f"No room {sorted(missing)} in {world.name}")
+    saved = read_cards(world)
+    read = frames(assets)
+    count = 0
+    out.mkdir(parents=True, exist_ok=True)
+    for room in rooms or levels:
+        level = levels[room]
+        cards = saved.get(room, [])
+        for layer in level.get("layerInstances") or []:
+            for zone in layer.get("entityInstances") or []:
+                if zone["__identifier"] != "LoadingZone":
+                    continue
+                fields = {f["__identifier"]: f.get("__value") for f in zone["fieldInstances"]}
+                if fields.get("activation") != "Door":
+                    continue
+                x, y = zone["px"]
+                w, h = zone["width"], zone["height"]
+                centre = x + w / 2, y + h / 2
+                height = max(2 * h, w * 1.5, 160)
+                scale = 288 / height
+                sheet = Image.new("RGB", (1024, 324), "#191725")
+                draw = ImageDraw.Draw(sheet)
+                for offset, title, layers in [(0, "Wall", cards), (512, "Wall and props", cards + _props(level))]:
+                    image = render(layers, None, centre, height, read, pixels=scale)
+                    sheet.paste(image, (offset, 36))
+                    draw.text((offset + 8, 4), title, fill="white")
+                # Mark the trigger. The door skin can have a different width.
+                dx, dy = w * scale / 2, h * scale / 2
+                draw.rectangle((768-dx, 180-dy, 768+dx, 180+dy), outline="yellow", width=2)
+                mode = fields.get("presentation") or "Default"
+                label = f"{room} / {fields.get('id')}   {mode}   {fields.get('door_skin') or ''}"
+                draw.text((8, 19), label, fill="#ffdc88")
+                path = out / f"{world.stem}-{room}-{zone['iid']}.png"
+                sheet.save(path)
+                print(f"{label} -> {path}")
+                count += 1
+    print(f"{count} door views")
+    return 0
+
+
 def main(room: str, world: Path, level: dict | None, at, view_height: float, out: Path, assets) -> Path:
     from ambition_ldtk_tools.ldtk.scenery_file import read as read_cards
 

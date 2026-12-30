@@ -158,6 +158,8 @@ enum Goal {
 #[derive(SystemParam)]
 pub struct GateTravel<'w, 's> {
     catalog: Res<'w, GateNetworkCatalog>,
+    items: ambition_items::ItemCatalogRead<'w>,
+    owned: Option<Res<'w, ambition_items::OwnedItems>>,
     state: Res<'w, GateNetworkState>,
     positions: Res<'w, GateRingPositions>,
     phases: Res<'w, GatePortalPhases>,
@@ -168,7 +170,7 @@ pub struct GateTravel<'w, 's> {
 }
 
 impl GateTravel<'_, '_> {
-    fn route(&self, rooms: &RoomSet, from: usize, to: usize) -> Option<Vec<RoomHop>> {
+    fn route(&self, rooms: &RoomSet, from: usize, to: usize, caller: Option<&str>) -> Option<Vec<RoomHop>> {
         let data = self.save.data();
         let switch_on = |id: &str| data.switch(id);
         let flag = |id: &str| data.flag(id);
@@ -177,6 +179,8 @@ impl GateTravel<'_, '_> {
         self.catalog.route(rooms, &self.state, from, to, &GateFacts {
             switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance,
             fits: &crate::gate_inscription::address_fits,
+            caller,
+            has_item: &|id| self.items.get().item_by_id(id).is_some_and(|item| self.owned.as_ref().is_some_and(|bag| bag.has(item))),
             authority_waived: false,
         })
     }
@@ -201,7 +205,7 @@ fn play_ambition(
     items: ambition_items::ItemCatalogRead,
     autopilot: Option<Res<Autopilot>>,
     rooms: Option<LiveRoomSpecs>,
-    players: Query<(Entity, &ae::BodyKinematics, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>, &ambition_characters::control::DrivingParticipant, &ambition_platformer2d_shared_tangle::sim_id::SimId, &ae::BodyFlightState), With<PrimaryPlayer>>,
+    players: Query<(Entity, &ae::BodyKinematics, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>, &ambition_characters::control::DrivingParticipant, &ambition_platformer2d_shared_tangle::sim_id::SimId, &ae::BodyFlightState, Option<&ambition_characters::actor::CharacterForm>), With<PrimaryPlayer>>,
     cutscene: Option<Res<ambition_cutscene::ActiveCutscene>>,
     mut gates: GateTravel,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
@@ -215,7 +219,7 @@ fn play_ambition(
         Option<&ambition_boss_encounter::BossEncounter>,
         &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
 ) {
-    let Ok((entity, kin, in_room, driver, subject, flight)) = players.single() else {
+    let Ok((entity, kin, in_room, driver, subject, flight, form)) = players.single() else {
         *order = AutopilotOrder::Idle;
         return;
     };
@@ -366,7 +370,7 @@ fn play_ambition(
         }
     }
     if it.goal.is_none() {
-        it.goal = Some(goal_in(rooms, room, &stops[it.stop], it.arrival, &gates));
+        it.goal = Some(goal_in(rooms, room, &stops[it.stop], it.arrival, &gates, form.map(|f| f.id())));
         eprintln!("[autoplay] room={} stop={} goal={:?}", room.id, stops[it.stop].room, it.goal);
     }
     let way = stops[it.stop].way;
@@ -433,7 +437,7 @@ impl Itinerary {
 
 /// What the body goes to in `room` on its way to `stop`, having come in at
 /// `arrival`.
-fn goal_in(rooms: &RoomSet, room: &RoomSpec, stop: &Stop, arrival: ae::Vec2, gates: &GateTravel) -> Goal {
+fn goal_in(rooms: &RoomSet, room: &RoomSpec, stop: &Stop, arrival: ae::Vec2, gates: &GateTravel, caller: Option<&str>) -> Goal {
     if room.id == stop.room && stop.way == Way::Sweep {
         return Goal::Sweep;
     }
@@ -443,7 +447,7 @@ fn goal_in(rooms: &RoomSet, room: &RoomSpec, stop: &Stop, arrival: ae::Vec2, gat
     let first_hop = rooms
         .room_index_by_id(&room.id)
         .zip(rooms.room_index_by_id(&stop.room))
-        .and_then(|(from, to)| gates.route(rooms, from, to))
+        .and_then(|(from, to)| gates.route(rooms, from, to, caller))
         .and_then(|hops| hops.into_iter().next());
     match first_hop {
         Some(hop) => Goal::Leave(hop),

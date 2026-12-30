@@ -214,6 +214,8 @@ fn ring_seven_answers_by_its_power_and_its_facility() {
         zone_exists: &|_: &str, _: &str| true,
         distance: &|_: &str, _: &str| None,
         fits: &ambition_content::gate_inscription::address_fits,
+        caller: None,
+        has_item: &|_| false,
         authority_waived: false,
     };
     let tangent = spell(&sim, "TANGENT");

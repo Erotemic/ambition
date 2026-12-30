@@ -33,15 +33,20 @@ pub fn run_gate_network(
     mut state: ResMut<GateNetworkState>,
     switches: Option<Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>>,
     mut intents: ReplayMessageReader<GateTerminalIntent>,
-    (save, mut learned): (
+    (save, mut learned, items, owned): (
         Res<ambition_persistence::save::AmbitionGameSave>,
         bevy::prelude::MessageWriter<GateAddressLearned>,
+        ambition_items::ItemCatalogRead,
+        Option<Res<ambition_items::OwnedItems>>,
     ),
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     world_time: Res<ambition_time::WorldTime>,
     positions: Option<Res<GateRingPositions>>,
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    out_of_play: Query<(), With<ambition_combat::death_rules::OutOfPlay>>,
+    (out_of_play, forms): (
+        Query<(), With<ambition_combat::death_rules::OutOfPlay>>,
+        Query<&ambition_characters::actor::CharacterForm>,
+    ),
     passages: Query<&super::passage::ZonePassage, Without<ambition_combat::death_rules::OutOfPlay>>,
     powers: Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     pending: Option<Res<crate::lifecycle_commit::PendingLifecycleCommit>>,
@@ -89,6 +94,8 @@ pub fn run_gate_network(
         zone_exists: &zone_exists,
         distance: &distance,
         fits: &fits,
+        caller: None,
+        has_item: &|id| items.get().item_by_id(id).is_some_and(|item| owned.as_ref().is_some_and(|bag| bag.has(item))),
         authority_waived,
     };
     if !state.links.is_empty() {
@@ -113,6 +120,10 @@ pub fn run_gate_network(
                 // place is a redial, and to the same place changes nothing.
                 let leads_to = state.route_from(&intent.ring).map(|route| route.far.to_string());
                 state.close_link(&intent.ring);
+                let caller = bodies.entity_of(&intent.subject)
+                    .and_then(|body| forms.get(body).ok())
+                    .map(|form| form.id());
+                let facts = GateFacts { caller, ..facts };
                 match resolve_dial(&catalog, &state, &intent.ring, address, &facts) {
                     Ok(far) => {
                         let far_zone = far.zone.clone();

@@ -208,9 +208,28 @@ pub struct GateAuthority {
     /// controller that closed the gate). Dials out are not affected.
     #[serde(default)]
     pub refuse_calls_while: Option<String>,
+    /// The caller must present this pass at either end of a new link.
+    #[serde(default)]
+    pub pass: Option<GatePass>,
     /// What the terminal says when the controller refuses.
     #[serde(default)]
     pub reason: String,
+}
+
+/// The named character must hold this item to open a link.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GatePass {
+    pub holder: String,
+    pub item: String,
+}
+
+impl GateAuthority {
+    fn accepts_pass(&self, facts: &GateFacts<'_>) -> bool {
+        facts.authority_waived || self.pass.as_ref().is_none_or(|pass| {
+            facts.caller == Some(pass.holder.as_str()) && (facts.has_item)(&pass.item)
+        })
+    }
 }
 
 /// The ring is busy from the first flag until the second flag.
@@ -296,6 +315,10 @@ impl DialRefusal {
 
 /// What the dial decision reads of the world, beyond the catalog.
 pub struct GateFacts<'a> {
+    /// Only a controller with a personal pass checks the caller.
+    pub caller: Option<&'a str>,
+    /// Whether the inventory contains the specified item.
+    pub has_item: &'a dyn Fn(&str) -> bool,
     /// Whether a save switch is on.
     pub switch_on: &'a dyn Fn(&str) -> bool,
     /// Whether a save flag is set.
@@ -430,7 +453,7 @@ fn outbound_status(from: &GateRing, far: &GateRing, facts: &GateFacts<'_>) -> Re
 /// only portals; a portal reaches only its own world, and only within its
 /// reach (an unplaced ring is out of reach: nothing measures it).
 ///
-/// What the player knows is not read, and no faction refuses a dial.
+/// Passes apply to the dial. An open link carries any traveller.
 pub fn resolve_dial<'a>(
     catalog: &'a GateNetworkCatalog,
     state: &GateNetworkState,
@@ -451,6 +474,9 @@ pub fn resolve_dial<'a>(
         return Err(DialRefusal::Offline("this terminal has no ring".to_string()));
     };
     ring_status(from, facts)?;
+    if !from.authority.accepts_pass(facts) {
+        return Err(DialRefusal::Unauthorized(from.authority.reason.clone()));
+    }
     if let Some(credential) = from.authority.dial_needs.as_deref().filter(|_| !facts.authority_waived) {
         if !(facts.flag)(credential) {
             return Err(DialRefusal::Unauthorized(from.authority.reason.clone()));
@@ -484,6 +510,9 @@ pub fn resolve_dial<'a>(
     }
     if state.engaged_elsewhere(&far.zone, source) {
         return Err(DialRefusal::Busy("the far ring is in another link".to_string()));
+    }
+    if !far.authority.accepts_pass(facts) {
+        return Err(DialRefusal::CallRefused(far.authority.reason.clone()));
     }
     if let Some(closed) = far.authority.refuse_calls_while.as_deref().filter(|_| !facts.authority_waived) {
         if (facts.flag)(closed) {
@@ -940,7 +969,7 @@ mod tests {
         let refresh = |state: &mut GateNetworkState, flags: &[&str]| {
             state.refresh_status(&catalog, &GateFacts {
                 switch_on: &|_| false, flag: &|id| flags.contains(&id),
-                zone_exists: &|_, _| true, distance: &|_, _| Some(0.0), fits: &|_| true, authority_waived: false,
+                zone_exists: &|_, _| true, distance: &|_, _| Some(0.0), fits: &|_| true, caller: None, has_item: &|_| false, authority_waived: false,
             });
         };
         state.open_link(&catalog, "station", "trail").unwrap();
@@ -1016,7 +1045,7 @@ mod tests {
         let facts = GateFacts {
             switch_on: &|_| false, flag: &|_| false,
             zone_exists: &|room, zone| rooms.has_zone(room, zone), distance: &|_, _| None, fits: &|_| true,
-            authority_waived: false,
+            caller: None, has_item: &|_| false, authority_waived: false,
         };
         assert!(rooms.route(0, 3).is_none());
         let path = catalog.route(&rooms, &state, 0, 3, &facts).expect("door, gate, door");
@@ -1038,6 +1067,7 @@ mod tests {
         let mut catalog = catalog();
         let (math, hub) = (at(&catalog, "math"), at(&catalog, "hub"));
         catalog.rings[0].authority = GateAuthority {
+            pass: None,
             dial_needs: Some("credential".into()),
             refuse_calls_while: Some("sovereign".into()),
             reason: "the controller refuses".into(),
@@ -1064,7 +1094,7 @@ mod tests {
         let flag = |id: &str| on.contains(&id);
         let zone_exists = |_: &str, _: &str| true;
         let distance = |_: &str, _: &str| Some(0.0);
-        let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16, authority_waived: false };
+        let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16, caller: None, has_item: &|_| false, authority_waived: false };
         resolve_dial(catalog, state, from, address, &facts).map(|ring| ring.zone.as_str())
     }
 
@@ -1099,7 +1129,7 @@ mod tests {
                 let (a, b) = (placed(a)?, if b == "deep_arch" { Some(far_at) } else { placed(b) }?);
                 Some(((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt())
             };
-            let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16, authority_waived: false };
+            let facts = GateFacts { switch_on: &switch_on, flag: &flag, zone_exists: &zone_exists, distance: &distance, fits: &|address: &[GateSymbol]| address.len() <= 16, caller: None, has_item: &|_| false, authority_waived: false };
             resolve_dial(&catalog, &state, from, &at(&catalog, to), &facts).map(|ring| ring.zone.clone())
         };
         // 5000 away, and it reaches 5000: in reach.
@@ -1149,10 +1179,25 @@ mod tests {
         assert_eq!(kind(dial(&catalog, &state, "hub", &at(&catalog, "trail"), &[])), "busy", "a sending ring is engaged too");
     }
 
-    /// No faction refuses a dial: every working ring answers every ring, the
-    /// military one too.
     #[test]
-    fn no_ring_refuses_a_dial_by_who_dials() {
+    fn a_personal_pass_checks_the_caller_at_both_ends() {
+        let mut catalog = catalog();
+        let (math, hub) = (at(&catalog, "math"), at(&catalog, "hub"));
+        catalog.rings[0].authority.pass = Some(GatePass { holder: "guest".into(), item: "ticket".into() });
+        let state = GateNetworkState::default();
+        for (caller, issued, allowed) in [(None, true, false), (Some("other"), true, false),
+                                          (Some("guest"), false, false), (Some("guest"), true, true)] {
+            let facts = GateFacts {
+                caller, has_item: &|key| issued && key == "ticket", flag: &|_| false, switch_on: &|_| false, zone_exists: &|_, _| true,
+                distance: &|_, _| None, fits: &|_| true, authority_waived: false,
+            };
+            assert_eq!(resolve_dial(&catalog, &state, "hub", &math, &facts).is_ok(), allowed);
+            assert_eq!(resolve_dial(&catalog, &state, "math", &hub, &facts).is_ok(), allowed);
+        }
+    }
+
+    #[test]
+    fn rings_accept_all_callers_by_default() {
         let catalog = catalog();
         let state = GateNetworkState::default();
         assert_eq!(dial(&catalog, &state, "hub", &at(&catalog, "fort"), &[]), Ok("fort"));

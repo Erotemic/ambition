@@ -248,6 +248,18 @@ fn pulling_mals_memory_opens_the_pod_bay_door() {
 }
 
 #[test]
+#[ignore = "dev check: issue the museum pass at the desk"]
+fn geppetto_issues_the_museum_pass() {
+    use crate::alices_reading_reaches_bob::converse;
+    use ambition_platformer2d::items::{OwnedItems, test_item};
+    let mut app = a_session_in("museum_first_gallery");
+    let pass = test_item("museumpass");
+    assert_eq!(app.world_mut().resource_mut::<OwnedItems>().take(pass, 1), 1);
+    converse(&mut app, "npc_geppetto", &["Why is the last gallery closed?", "May I have it?"]);
+    assert!(app.world().resource::<OwnedItems>().has(pass));
+}
+
+#[test]
 #[ignore = "dev check: walk the museum tour"]
 fn geppetto_leads_both_wings_and_returns_to_the_register() {
     use crate::alices_reading_reaches_bob::{flag, npc, talk_and_choose};

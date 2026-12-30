@@ -1,5 +1,7 @@
 // The `museum_*` prop sheets. The fields are in `README.md` here.
 {
+    "steel_gate_ring": (frame_sample_inset: 2),
+    "steel_gate_portal": (frame_sample_inset: 2),
     "museum_vestibule": (backdrop: true),
     "museum_inlay": (backdrop: true, repeat_width: Some(192.0)),
     "museum_light_table": (backdrop: true),
@@ -24,6 +26,7 @@
     "museum_tailors": (),
     "museum_satchels": (),
     "museum_ivory": (),
+    "museum_courier": (),
     "museum_stride": (),
     "museum_wake_cart": (),
     "museum_wake_creator": (),

@@ -847,4 +847,12 @@
         // Dev mode: in the starting bag until the story places it.
         starting: 1,
     ),
+    (
+        id: "museumpass",
+        display_name: "Museum Pass",
+        description: "For Scout alone. Opens the two old gates in Geppetto's restricted gallery. Dial STALE or GILT.",
+        category: KeyItem,
+        held_item_id: None,
+        starting: 1,
+    ),
 ]

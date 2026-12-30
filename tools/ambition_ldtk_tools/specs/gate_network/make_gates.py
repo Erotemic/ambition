@@ -415,10 +415,9 @@ edits:
 
 
 #: Terminals for the receive-only rings, east of each ring on its floor:
-#: (world, level, label, terminal id, dialer x, floor, ring shape). The
-#: rookery's ring is the Jungle's round one.
+#: (world, level, label, terminal id, dialer x, floor, ring shape).
 RECEIVER_TERMINALS = [
-    (DINOSAUR, "primeval_rookery", "Rookery Survey Gate", "rookery_gate_terminal", 380, 480, "round"),
+    (DINOSAUR, "primeval_rookery", "Rookery Survey Gate", "rookery_gate_terminal", 380, 480, "triangle"),
     (SCIENCE, "gnu_ton_works_approach", "Trail Survey Gate", "trail_survey_gate_terminal", 972, 352, "triangle"),
 ]
 

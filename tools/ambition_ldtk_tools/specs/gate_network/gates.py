@@ -23,13 +23,11 @@ from __future__ import annotations
 import json
 
 RING = 288
-#: A ring's shape: its ring and portal prop kinds. The triangle is the gate
-#: network's main look; the round ring is the Jungle's (Jon, 2026-10-31:
-#: "Let's make the triangle the main variant though. Put the circle as the
-#: gate for the jungle dimension.").
+#: The steel and bronze rings use the same round dial.
 RING_SHAPES = {
     "triangle": ("triangle_gate_ring", "triangle_gate_portal"),
     "round": ("gate_ring", "gate_portal"),
+    "steel": ("steel_gate_ring", "steel_gate_portal"),
     # Travel portals at a door's size (WORLD-LAYERS JL-2, MG-2): the
     # Jungle's mossy stone, Magical's starlit stone.
     "jungle_arch": ("jungle_arch_ring", "jungle_arch_portal"),
@@ -42,6 +40,7 @@ RING_SHAPES = {
 SHAPE_BOXES = {
     "triangle": ((288, 288), (72, 0, 144, 288)),
     "round": ((288, 288), (72, 0, 144, 288)),
+    "steel": ((288, 288), (72, 0, 144, 288)),
     "jungle_arch": ((144, 174), (42, 28, 48, 146)),
     "starlit_arch": ((132, 174), (42, 28, 48, 146)),
 }
@@ -51,6 +50,7 @@ SHAPE_BOXES = {
 DIALER_KINDS = {
     "triangle": "gate_dialer_triangle",
     "round": "gate_dialer",
+    "steel": "gate_dialer",
     # An arch's keystone carries the network's Δ.
     "jungle_arch": "gate_dialer_triangle",
     "starlit_arch": "gate_dialer_triangle",

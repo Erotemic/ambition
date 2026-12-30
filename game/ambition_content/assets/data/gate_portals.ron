@@ -132,6 +132,16 @@
         portal_sprite_name: "Heart Arch Portal",
         ring_sprite_name: "Heart Arch Ring",
     ),
+    "museum_bronze_gate_zone": (
+        command: Dialed,
+        portal_sprite_name: "Museum Bronze Gate Portal",
+        ring_sprite_name: "Museum Bronze Gate Ring",
+    ),
+    "museum_old_gate_zone": (
+        command: Dialed,
+        portal_sprite_name: "Museum Old Gate Portal",
+        ring_sprite_name: "Museum Old Gate Ring",
+    ),
     // The Art dimension's Painter's Plaza (EASEL).
     "art_plaza_gate": (
         command: Dialed,

@@ -1,0 +1,13 @@
+(
+    characters: {
+        "npc_bob_05_scarf": (
+            display_name: "Bob (Long Scarf)",
+            manifest: "sprites/full/bob_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_bob"),
+            generation: Some((lineage: "bob", era: "scarf")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

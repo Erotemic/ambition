@@ -76,7 +76,7 @@ pub(crate) fn centre_of<F: bevy::prelude::Component>(sim: &mut Platformer2dSimHa
 /// the garden are a loop, and so are the plaza, the caverns and the garden.
 #[test]
 pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
-    const WAYS: [(&str, &str); 25] = [
+    const WAYS: [(&str, &str); 26] = [
         ("art_painters_plaza", "art_sketchbook_cliffs"),
         ("art_painters_plaza", "art_sculpture_garden"),
         ("art_sketchbook_cliffs", "art_sculpture_garden"),
@@ -99,6 +99,7 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
         ("museum_first_gallery", "museum_storeroom"),
         ("museum_storeroom", "museum_steps"),
         ("museum_steps", "museum_matinee"),
+        ("museum_orrery", "museum_recovery"),
         ("museum_matinee", "museum_orrery"),
         ("museum_first_gallery", "museum_early_works"),
         ("museum_early_works", "museum_alice_and_bob"),
@@ -109,6 +110,10 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
     let project = LdtkProject::load_default_for_dev(&manifest).expect("the world loads");
     let rooms = project.to_room_set(&manifest, &ambition_app::composed_ldtk_vocabulary()).expect("the world composes");
     let index = |id: &str| rooms.room_index_by_id(id).unwrap_or_else(|| panic!("the world has no room `{id}`"));
+    let restricted = index("museum_old_gates");
+    let lounge = index("museum_recovery");
+    assert!(rooms.route(restricted, lounge).is_some());
+    assert!(rooms.route(lounge, restricted).is_none());
     for (a, b) in WAYS {
         let (from, to) = (index(a), index(b));
         assert!(rooms.neighboring_room_indices_of(from).contains(&to), "`{a}` has no way to `{b}`");

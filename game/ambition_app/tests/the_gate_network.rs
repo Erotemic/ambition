@@ -660,3 +660,29 @@ pub(crate) fn a_dial_and_a_crossing_hold_under_rollback() {
     assert!(standing_in(&mut sim, MATH_RING));
 }
 
+
+
+#[test]
+fn museum_pass_controls_both_directions_at_each_ring() {
+    use ambition_platformer2d::items::{OwnedItems, test_item};
+    let mut outside = room(HUB);
+    let mut inside = room("museum_old_gates");
+    for sim in [&mut outside, &mut inside] {
+        assert_eq!(sim.world_mut().resource_mut::<OwnedItems>().take(test_item("museumpass"), 1), 1);
+    }
+    open_terminal(&mut outside, HUB_TERMINAL, HUB_RING);
+    for (address, ring, terminal) in [
+        ("STALE", "museum_old_gate_zone", "museum_gate_terminal"),
+        ("GILT", "museum_bronze_gate_zone", "museum_bronze_terminal"),
+    ] {
+        assert_eq!(dial(&mut outside, HUB_RING, address), "call_refused");
+        open_terminal(&mut inside, terminal, ring);
+        assert_eq!(dial(&mut inside, ring, "LEGAL"), "unauthorized");
+        ask(&mut inside, ring, GateTerminalAction::Close);
+
+        let mut guest = room(HUB);
+        assert_eq!(travel(&mut guest, HUB_TERMINAL, HUB_RING, address), "museum_old_gates");
+        assert!(standing_in(&mut guest, ring));
+        assert_eq!(travel(&mut guest, terminal, ring, "LEGAL"), CAPITAL);
+    }
+}

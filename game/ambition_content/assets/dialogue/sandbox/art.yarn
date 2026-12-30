@@ -365,6 +365,20 @@ title: art_museum_geppetto
 title: art_museum_welcome
 ---
 Geppetto: Welcome to the Museum of Superseded Things! You're just in time. Which way shall we go?
+-> Why is the last gallery closed?
+    Geppetto: The Boss asked me to keep those two gates shut to visitors. He was very particular about the consequences.
+    Geppetto: I made a pass for Scout. The steel ring answers to «STALE» and the bronze one to «GILT». Both check the pass.
+    <<if verdict("inventory.holds", "museumpass") == "not_satisfied">>
+        -> May I have it?
+            Geppetto: Here you are. Only Scout can use it. Try it at the plaza.
+            <<give_item "museumpass" 1>>
+        -> I'll stick to the public rooms.
+            Geppetto: An excellent choice. I have five hours of material on the development of the knee.
+    <<endif>>
+-> What is the recovery lounge for?
+    Geppetto: Sometimes somebody slips through behind Scout. I can't send them straight back. Two trips that close together could hurt them.
+    Geppetto: So I bring them a cup of tea and show them the collection while they recover.
+    Geppetto: Most people feel better in an hour. By then I have usually finished introducing the first piece.
 -> Show me the west wing.
     Geppetto: First, Open Stores. Follow me to the left. I'll wait by the young man with the papers.
     Geppetto: Come and talk to me at each stop. I won't go on until you ask.
@@ -533,8 +547,8 @@ Geppetto: Start with the cart. Those wheels have been turning since the very beg
     Geppetto: And at the far end, my prize acquisition. The first GNU-ton. Do stay long enough to see the little fellow speak.
 -> What's past GNU-ton?
     Geppetto: The Ascent of Sprite. Follow the teal line for A and the gold one for B.
-    Geppetto: On the left, the drawing I kept. On the right, the same clothes out for a walk.
-    Geppetto: I had to give them a bit of room. Bob insisted on bringing the wrench.
+    Geppetto: Six drawings apiece. They get taller as you go along.
+    Geppetto: I painted the fourth Alice twice. I can never remember which one I hung up.
 -> Why keep the old ones?
     Geppetto: I had a very fine label for GNU-ton. Six paragraphs on the improvements to his successor.
     Geppetto: Then somebody said, "I loved the old GNU-ton."
@@ -545,8 +559,8 @@ Geppetto: Start with the cart. Those wheels have been turning since the very beg
 
 title: art_museum_pairs
 ---
-Geppetto: Alice above, Bob below. In each of the first four frames I kept the old drawing on the left.
-Geppetto: On the right I let them walk in those clothes again. Look how the little wooden knees bend.
+Geppetto: Alice above, Bob below. Start with the little wooden knees on the left.
+Geppetto: By the time you get to the other end, Bob has learned to walk and Alice has learned to run.
 -> Take me to The First Morning.
     Geppetto: One more room to the right. I had to take the door off its hinges to get this one in.
     <<command "world.set_flag" "museum_at_pairs" false>>
@@ -557,8 +571,8 @@ Geppetto: On the right I let them walk in those clothes again. Look how the litt
 -> Let me lead instead.
     <<command "world.set_flag" "museum_at_pairs" false>>
     <<jump art_museum_follow>>
--> Why only two in the last frame?
-    Geppetto: Those are the two who came in for the fittings. I caught them on their way out.
+-> Did they really get that much taller?
+    Geppetto: No. I wanted you to think they had made progress.
     Geppetto: They look sharper than they did, don't they? Somebody found a thicker pen.
     Geppetto: Bob has only the one handle on his belt these days. Ask him for a wrench and it's a wrench. Ask him for a door and, well. Stand back.
 -> I want to look a little longer.

@@ -94,6 +94,8 @@ links to.
 - [`game/level-1.md`](game/level-1.md) — Hobford and the opening rooms: the current build.
 - [`game/hobford-polish.md`](game/hobford-polish.md) — Hobford: polish passes, routes and residents.
 - [The salt mine trip](game/salt-mine-trip.md) — a party that travels with the player and costs them no time; the slug; who can double jump.
+- [Alice and Garrett at the desk](game/alice-and-garrett-at-the-desk.md) — seats in place of poses, who looks at whom in a talk of three, Alice's chair rows and her pole.
+- [Jon's playtest notes of 2026-12-29](playtest-2026-12-29.md) — each note and its owner page; Scout's costume and sign text in full.
 - [`game/workshop-raid-simulation-and-staging.md`](game/workshop-raid-simulation-and-staging.md) — the workshop raid: simulation and staging.
 - [Act Zero playtest guide](game/act-zero-playtest.md) — observations, prior fixes and checks in the current build.
 - [`game/vision.md`](game/vision.md) — Ambition game vision.
@@ -114,6 +116,9 @@ links to.
   settlements and dungeons beyond the Old Watch.
 - [`game/computational-dimension-design-lab.md`](game/computational-dimension-design-lab.md)
   — offline research prototype; dimension and topology proposals remain unapproved.
+- [`game/guards-and-jail.md`](game/guards-and-jail.md) — a crime, a guard who stops you, and a short time in a cell.
+- [`game/map-of-dimensions.md`](game/map-of-dimensions.md) — one card for each dimension; History as a special place; each gate and where it is listed.
+- [`game/triangle-gates-and-the-museum-gate.md`](game/triangle-gates-and-the-museum-gate.md) — the last two circle gates, the museum's secret gate and the missing Alice and Bob panel.
 - [`game/gate-network.md`](game/gate-network.md) — gate-network design and integration questions.
 - [`game/systemic-progression.md`](game/systemic-progression.md) —
   capability-first progression.
@@ -364,6 +369,9 @@ links to.
 
 
 
+- [`engine/ways-to-start-a-system.md`](engine/ways-to-start-a-system.md) — one command for each system, for a dialogue row, a script and the Developer menu; bands first.
+- [`engine/rain-on-sprites.md`](engine/rain-on-sprites.md) — in Ultra, rain breaks on the drawn shape of a body.
+- [`engine/feet-that-fit-the-ground.md`](engine/feet-that-fit-the-ground.md) — the stride of each sheet, the limits of the legs, and residents who walk at a walk.
 - [`engine/ledge-interaction.md`](engine/ledge-interaction.md) —
   data-driven ledge grabs, repeated-grab penalties and recovery (built; the
   values are open).

@@ -1,6 +1,6 @@
 # The salt mine trip: company that costs no time
 
-**Status:** The trip is in the game. The route and combat checks passed.
+**Status:** The trip is in the game. The route and combat checks passed. Open: [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29).
 See [character journeys](../../systems/character-journeys.md) for the current rules.
 
 Jon played the trip on 2026-12-28 and wants it polished, "because this is going to be like the basis for a lot of gameplay if we do this right".
@@ -72,6 +72,49 @@ The Kitchen Arena throws its food. The Gram Reaper places crystals.
 The band member left the stage position to fight. Gnu-Ton returned after a
 fall and through a portal. The duel and arena checks passed. The Smash
 checks for the roster, stage jumps and air jumps on return passed.
+
+## Open: the slug comes first (Jon, 2026-12-29)
+
+> The adventure party leaves before they defeat the party slug. Their journey destination should be that they defeat the boss. We also need to generally prevent exit of the salt mine until you defeat the boss.
+
+**Cause** (read from source, 95%). The trip's objective is a place: the five marks at x 5496 to 5816 in `intro_salt_run`. The slug sleeps at x 4328 to 4572 and wakes when somebody comes within 330 px. Nothing in `expedition.rs` asks about it. Cricket works for 6 s
+at the seam (`needs_at_site`), and the party goes home. A player who jumps over the slug takes the party past it.
+
+### A. The objective is the defeat
+
+- `Expedition` gets `clears: Option<ClearFirst>` with `boss: String` and `marks: {member: place}`. Content of `salt_mine_check`: `clears: Some((boss: "intro_salt_run_great_slug", marks: {...}))`. Both live in `npc_lives.ron` and its schema.
+- New phase `Clearing` between `Outbound` and `AtSite`. While the boss is not cleared, the target of each member is its mark in `marks`, not its site. When the boss is cleared, the target is the site and the phase is `Outbound` again. Read the defeat as the room reads it (`cleared_in`), so a rewind agrees.
+- Five new marks `salt_mine_slug_0` to `_4` on the cavern floor (feet y 400), at x 4020, 4080, 4140, 4200 and 4260: inside the wake radius, west of the slug. Put Duckworth in front (4260), then Jean-Claude, Sir Cumference, Cricket, Gordon. Check the two salt crystals at 4164 and 4264: they are above the floor.
+- At their marks the party fights: `clears_the_road` is on already, and the slug counts as in reach. If nobody woke it, the front member's arrival does.
+- **A player who goes past** does not pull them on. In `Clearing` the formation rule uses the marks, and not the place in front of the companion. Duckworth calls one time: "Scout! Back here! It's awake!"
+- **With a companion there is no deadline.** Without one, and with the room live, the party has 20 minutes of the day, then `Setback::Route`.
+- **With no live room** nobody can fight. A dormant party takes the time of the leg, as now, and does not clear the boss. Do not write a defeat that nobody made.
+- **A member beaten in the fight** ends the trip by the injury rule, as now. That rule must wait until the fight ends: the others do not walk away from a slug that is awake.
+- If the slug is cleared already (it comes back after a rest), the phase is skipped.
+- Journeys (the developer view) shows "the slug" as the reason to wait.
+
+### B. The way out is shut until it is beaten
+
+- A boss that comes back after a rest needs a second fact. Set the permanent flag `mine_slug_beaten` with a small scene that starts when the boss is cleared (`starts_when: "boss.cleared intro_salt_run_great_slug"`, one `SetFlag`, no hold). The Barrow King's doors read a flag and `boss.cleared` for the same reason.
+- In `door_locks.ron`:
+
+  ```
+  // The far way out of the salt mine opens when its slug is beaten the first time.
+  "salt_run_to_ridge": Bars(until: "world.flag_set mine_slug_beaten or boss.cleared intro_salt_run_great_slug"),
+  "ridge_to_salt_run": Bars(until: "world.flag_set mine_slug_beaten or boss.cleared intro_salt_run_great_slug"),
+  // The way back shuts while they fight.
+  "salt_run_from_adit": Bars(until: "not boss.engaged intro_salt_run_great_slug or boss.cleared intro_salt_run_great_slug"),
+  ```
+
+- The forest side is barred too. Someone who came in by that door would stand behind the slug with both doors shut.
+- **Nobody is trapped.** Before the slug wakes the player can go back west. After a death the room is built again, the slug sleeps and the west side is open.
+- The bars look like the ones of the lab. On a refused press at the far door, one line: "It's barred from this side. Something big is asleep back there." (a placeholder).
+- **A lock stops residents too.** Look for each journey, life and scene whose road goes through `intro_salt_run`. If one does before the first defeat, give it the forest road. `the_cartographers_go_home_by_halfway_siding` names the room: look at it first.
+- The trip's own way home is through the far door, so the lock reads `boss.cleared` also: it is true in the tick of the defeat, and the flag comes a little later.
+- Tests that set the boss as cleared in the save must also set the flag.
+
+**Tests** (`hobford_expedition.rs`): the player runs past the slug to the seam: the party stays at the marks and fights, and no member goes home. The slug falls: all go to the seam, Cricket works, and they go home by the far door. The far door refuses
+a press before the defeat and lets the player through after it, also after a rest. The player dies in the fight and can leave to the west. The trip with company still costs at most 180 more ticks, when both runs clear the slug.
 
 ## Playtest brief and checks
 

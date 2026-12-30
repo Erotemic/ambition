@@ -274,6 +274,10 @@ Open questions belong in
 | 2026-12-27 | **A new game of another author gets one very, very simple default tune.** The music generator does not have to go with the engine. | High |
 | 2026-12-28 | **Company on the road costs the player no time.** "We don't want escort quests." People who travel with the player go ahead, keep the player's pace up to a limit, and come through doors with them. A straggler catches up; the others do not wait for it. ([The salt mine trip](game/salt-mine-trip.md)) |
 | 2026-12-28 | **The double jump is a big unlock.** It can be shown early, but most characters do not have it. Alice and Bob do. The player keeps it while the game is in development. |
+| 2026-12-29 | The main map has one card for each dimension. A world that is not one stands in the dimension that it belongs to: the little moon and the comet are in Frontier. History is a special place. | High |
+| 2026-12-29 | Triangle gates replace the circle gates everywhere, the Jungle too. Two old circles live on in Geppetto's museum, in a secret gate that is not of the GA. | High |
+| 2026-12-29 | A mantle does not slow a body in the direction it goes. A boost is a number in data. | High |
+| 2026-12-29 | Each system of the game has a way for a developer to start it that can also be put in play, such as a dialogue row. | High |
 | 2026-10-11 | **Falling sand is removed.** It distracted, and it needed a reimplementation to be what Jon wanted. Do not restore the code or fix it unless Jon asks; a new one is a new design. A new one must be rollback-owned state from the start (`bevy_falling_sand` runs private, frame-driven systems and cannot step with the simulation), keep matter in one representation, conserve it, and place its spouts as authored content. | High |
 | 2026-11-21 | A body that a portal makes small or large keeps its ordinary movement and action timing at that scale. The rule for each quantity is in [movement and collision](../concepts/movement-collision.md#bodies-at-another-scale). | High |
 

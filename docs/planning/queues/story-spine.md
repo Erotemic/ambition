@@ -2,7 +2,7 @@
 
 **In hand:** nothing.
 
-**Order:** 12, 10, 9, 8, then the people who must watch: 6 and 7.
+**Order:** 13 steps 1 and 6 (small), 12, the rest of 13, 10, 9, 8, then the people who must watch: 6 and 7.
 
 Item 6 needs a person: watch and hear the recorded run.
 
@@ -33,7 +33,9 @@ keep their cursors. A milestone is a declared fact that they share.
 11. **`scout_defends_the_workshop_at_night` fails** (2026-12-28, also without the changes of that day). It passed on
    2026-12-25. Find the change that broke it.
 12. **[The salt mine trip](../game/salt-mine-trip.md).** (Jon, 2026-12-28.) The party keeps the player's pace, comes through doors with them, goes in when
-   they go in, and fights as five people. Also the slug that turns too fast, and who can double jump. Steps 1, 5 and 6 are small.
+   they go in, and fights as five people. Also the slug that turns too fast, and who can double jump. Built. Open: [the slug comes first](../game/salt-mine-trip.md#open-the-slug-comes-first-jon-2026-12-29), and the way out is shut until it is beaten.
+13. **[Alice and Garrett at the desk](../game/alice-and-garrett-at-the-desk.md).** (Jon, 2026-12-29.) A script poses them both, so neither turns to the player, and Alice snaps, is stiff and does not speak.
+   Seat them on their stools. Put the one who speaks into the talk. Alice's chair rows need a machine that publishes art.
 
 ## Acceptance
 

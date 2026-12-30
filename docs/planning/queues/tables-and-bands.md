@@ -39,6 +39,10 @@ with the 2.5D view; another build offers no instrument.
    1. [`panels`, then `looks`, and what `ui_theme` has left](../engine/declared-panels-and-looks.md): a shop with no Rust.
 
    The rest of the three plans follows in their own order.
+9. **[Ways to start a system](../engine/ways-to-start-a-system.md).** (Jon, 2026-12-29.) A dialogue row that makes a band play, then the other systems.
+10. **[Rain on the sprites](../engine/rain-on-sprites.md).** (Jon, 2026-12-29.) Only at the highest quality. The cheap rain stays.
+11. **[One card for each dimension](../game/map-of-dimensions.md).** (Jon, 2026-12-29.) The moon and the comet go into Frontier, and History is a special place.
+12. **[Triangle gates and the museum's secret gate](../game/triangle-gates-and-the-museum-gate.md).** (Jon, 2026-12-29.) Two circles are left, both in Dinosaur. Also the missing pair in The Ascent of Sprite. Steps 2 and 4 need a machine that publishes art.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

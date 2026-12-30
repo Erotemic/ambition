@@ -51,6 +51,7 @@ pub enum MapAction {
     Canvas,
     Home,
     StepZoom(i8),
+    Roam(i16, i16),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,6 +87,7 @@ pub struct MapBrowserView {
     pub entries: Vec<MapEntryView>,
     pub room_detail: bool,
     pub card: Option<MapCardChoice>,
+    pub ring: Option<Vec2>,
     pub pile: Vec<MapEntryId>,
     pub travel_block: Option<&'static str>,
     pub tools: Vec<MapAction>,
@@ -303,6 +305,7 @@ pub struct MapBrowser {
     pointer: bool,
     reverse: Option<(Location, i8, i8)>,
     pile: bool,
+    ring: Option<Vec2>,
     viewport: Viewport,
 }
 
@@ -369,6 +372,7 @@ fn entrance_marker(entrance: &Entrance) -> Rect {
 
 impl MapBrowser {
     pub fn use_pointer(&mut self) {
+        self.ring = None;
         self.pointer = true;
     }
 
@@ -634,6 +638,7 @@ impl MapBrowser {
             parent_title: (level.id != ROOT).then(|| atlas.entries[entry.parent.0].title.clone()),
             entries,
             room_detail: entry.room().is_some(),
+            ring: self.ring,
             pile: if self.pile { level.pile(selected) } else { Vec::new() },
             card: self.card_choice(&level, access.can_travel),
             travel_block: (!access.can_travel).then_some("menu.map.travel_unavailable"),
@@ -757,6 +762,29 @@ impl MapBrowser {
             MapAction::StepZoom(n) => MapAction::Zoom(n),
             other => other,
         };
+        if let MapAction::Roam(x, y) = action {
+            if self.card.is_some() || self.pile { return MapOutcome::Stay; }
+            self.pointer = false;
+            self.reverse = None;
+            let frame = self.frame(&level, aspect).rect;
+            let start = self.ring.unwrap_or_else(|| selected.and_then(|id| level.entry_bounds(id))
+                .map_or(Vec2::splat(0.5), |bounds| (bounds.center() - frame.min) / frame.size()));
+            let scale = Vec2::new(aspect.max(0.1), 1.);
+            let point = (start + Vec2::new(x as f32, y as f32) / 32767. / scale)
+                .clamp(Vec2::splat(0.01), Vec2::splat(0.99));
+            self.ring = Some(point);
+            let world = frame.min + frame.size()*point;
+            let near = level.entries.iter().filter_map(|row| {
+                let area = level.entry_bounds(row.id)?;
+                let gap = (world - world.clamp(area.min, area.max)) / frame.size() * scale;
+                (gap.length() <= 40./600.).then_some((row.id, gap.length_squared()))
+            }).min_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((id, _)) = near {
+                self.selected = Some(Location::of(&atlas.entries[id.0]));
+            }
+            return MapOutcome::Stay;
+        }
+        self.ring = None;
         let reverse = self.reverse.take();
         if self.pile {
             let ids = level.pile(selected);

@@ -1065,6 +1065,8 @@ pub fn decode_menu_frame(
     //
     // `sy` is negated. A stick reports `+y` UP and `analog` is screen space,
     // where `+y` is DOWN.
+    next.direction_pressed = edge_up || edge_down || edge_left || edge_right;
+    next.elapsed = wall_dt;
     next.analog = bevy::math::Vec2::new(sx, -sy).clamp_length_max(1.0);
     next
 }

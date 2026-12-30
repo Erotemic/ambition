@@ -96,6 +96,15 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
     for mark in &marks {
         draw_symbol(&mut model, &palette, *mark, Some(chart));
     }
+    if let Some(point) = view.ring {
+        let at = chart_point(point);
+        for i in 0..20 {
+            let angle = std::f32::consts::TAU * i as f32 / 20.;
+            let spot = at + Vec2::from_angle(angle) * 1.6;
+            layer_rect(&mut model, Rect::from_center_size(spot, Vec2::splat(0.8)), colour(palette.stroke), None, 0.96);
+            layer_rect(&mut model, Rect::from_center_size(spot, Vec2::splat(0.5)), colour(palette.brass), None, 0.98);
+        }
+    }
     draw_card(&mut model, view);
     model
 }

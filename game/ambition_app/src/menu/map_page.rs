@@ -296,6 +296,9 @@ pub(crate) fn navigate(
         MapAction::Home
     } else if input.map_zoom_in || input.map_zoom_out {
         MapAction::StepZoom(if input.map_zoom_in { 1 } else { -1 })
+    } else if input.analog != Vec2::ZERO && !input.direction_pressed && !input.select {
+        let delta = input.analog * input.elapsed.clamp(0., 0.1) * 32767. * 0.85;
+        MapAction::Roam(delta.x.round() as i16, delta.y.round() as i16)
     } else if dx != 0 || dy != 0 {
         MapAction::Move(dx, dy)
     } else if input.select {

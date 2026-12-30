@@ -136,6 +136,8 @@ pub struct MenuControlFrame {
     ///
     /// `Vec2::ZERO` is the resting stick, not a missing reading.
     pub analog: Vec2,
+    pub direction_pressed: bool,
+    pub elapsed: f32,
 }
 
 impl MenuControlFrame {
@@ -172,6 +174,7 @@ impl MenuControlFrame {
     /// backend back. Holds (`*_held`, `scroll_y`) and the open/close edges
     /// (`start`, `inventory`, `map`) stay set; other systems own those.
     pub fn consume_nav_edges(&mut self) {
+        self.direction_pressed = false;
         self.up = false;
         self.down = false;
         self.left = false;

@@ -223,6 +223,7 @@ impl ContextualButtonHistory {
         route: ButtonRoute, enabled: bool, resync: bool, fresh: &HashSet<&Box<dyn Buttonlike>>,
         frame: &mut MenuControlFrame, action_enabled: impl Fn(MenuButtonIntent) -> bool)
     {
+        frame.direction_pressed = false;
         frame.up = false;
         frame.down = false;
         frame.left = false;
@@ -266,10 +267,10 @@ impl ContextualButtonHistory {
                     MenuButtonIntent::Back => { frame.back |= edge; frame.back_held = true; }
                     MenuButtonIntent::Inventory => frame.inventory |= edge,
                     MenuButtonIntent::Map => frame.map |= edge,
-                    MenuButtonIntent::Up => frame.up |= edge,
-                    MenuButtonIntent::Down => frame.down |= edge,
-                    MenuButtonIntent::Left => frame.left |= edge,
-                    MenuButtonIntent::Right => frame.right |= edge,
+                    MenuButtonIntent::Up => { frame.up |= edge; frame.direction_pressed |= edge; }
+                    MenuButtonIntent::Down => { frame.down |= edge; frame.direction_pressed |= edge; }
+                    MenuButtonIntent::Left => { frame.left |= edge; frame.direction_pressed |= edge; }
+                    MenuButtonIntent::Right => { frame.right |= edge; frame.direction_pressed |= edge; }
                     MenuButtonIntent::PageLeft => frame.page_left |= edge,
                     MenuButtonIntent::MapZoomIn => frame.map_zoom_in |= edge,
                     MenuButtonIntent::MapZoomOut => frame.map_zoom_out |= edge,

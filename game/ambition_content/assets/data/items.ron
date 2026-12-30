@@ -859,6 +859,8 @@
         // Garrett gives it when Scout first wakes, on or in the box
         // (`creator_intro__first_questions`).
         id: "scoutbow",
+        dye: Some("rose"),
+        dyed_parts: ["costume_bow"],
         display_name: "Bow",
         description: "A big bow. Garrett had it ready before he had finished the legs.",
         category: Costume,
@@ -868,6 +870,8 @@
     ),
     (
         id: "scoutbowtie",
+        dye: Some("rose"),
+        dyed_parts: ["costume_bow_tie"],
         display_name: "Bow Tie",
         description: "The same bow, worn lower down. Garrett says it is the engineer's way.",
         category: Costume,

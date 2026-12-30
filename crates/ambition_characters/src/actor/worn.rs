@@ -72,3 +72,10 @@ pub struct StrikesAs(pub ambition_entity_catalog::CharacterId);
 /// runtime identity change. The request is consumed after application.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RecharacterizeBody;
+
+/// An sRGB colour multiplier for the named tracks of the worn look.
+#[derive(Component, Clone, Debug, PartialEq, Eq)]
+pub struct PartDye {
+    pub parts: Vec<String>,
+    pub color: [u8; 3],
+}

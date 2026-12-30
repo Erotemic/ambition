@@ -5,6 +5,21 @@ mod driven;
 pub use driven::DrivenBodies;
 pub mod switches;
 
+/// The dialogue of a prop that has no actor.
+#[derive(Component, Clone, Debug)]
+pub struct PropTalk {
+    pub name: String,
+    pub node: String,
+    pub prompt: String,
+}
+
+/// A checkpoint has committed. The shrine can now offer its dialogue.
+#[derive(Event)]
+pub struct Rested {
+    pub subject: Entity,
+    pub shrine: Entity,
+}
+
 use ambition_platformer2d_core::{AabbExt, CenteredAabb, snapshot::{SnapshotState, Reader, put_bytes}};
 use bevy::prelude::*;
 
@@ -472,6 +487,7 @@ pub fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::
         "queued switch activations with acting bodies and live rooms, in order",
         switches::SwitchActivationQueue::checksum,
     );
+    registrar.rollback_component_clone::<PropTalk>(OWNER, "feature.prop_talk");
     registrar.rollback_component_clone::<switches::SwitchFeature>(OWNER, "feature.switch");
     registrar.clear_message_on_rollback::<switches::SwitchActivated>(
         OWNER,

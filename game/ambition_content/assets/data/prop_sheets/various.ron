@@ -1,5 +1,8 @@
 // Prop sheets of small families. The fields are in `README.md` here.
 {
+    "help_wanted_sign": (),
+    "household_crt_tv_front": (),
+    "news_board_v2": (),
     "rescue_parcel_prop": (resident: true, scale: 1.4),
     "breakable_wood_crate": (),
     "fracture_olive_jar": (resident: true),

@@ -283,13 +283,19 @@ fn geppetto_leads_both_wings_and_returns_to_the_register() {
     ] {
         talk_and_choose(&mut app, guide, choice);
         arrive_in(&mut app, destination);
+        // The guide waits if the visitor stays at the entrance or on the balcony.
+        let visitor = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+        let room = ambition_platformer2d::world::rooms::live_room_spec_of(app.world(), visitor).unwrap();
+        let stop = room.debug_labels.iter().find(|label| label.name == "tour_stop").unwrap().payload.position;
+        crate::common::world::stand_primary_at(&mut app, stop);
         for _ in 0..60 * 90 {
             if flag(&app, arrival) {
                 break;
             }
             app.update();
         }
-        assert!(flag(&app, arrival), "the guide did not reach {destination}");
+        assert!(flag(&app, arrival), "the guide did not reach {destination} at {stop:?}. Journey: {:?}",
+            app.world().resource::<ambition_platformer2d::actors::body::journey::Journeys>().records.get(&id));
         let body = npc(&mut app, guide);
         assert_eq!(app.world().get::<SimId>(body), Some(&id));
     }
@@ -298,7 +304,7 @@ fn geppetto_leads_both_wings_and_returns_to_the_register() {
 #[test]
 #[ignore = "dev check: walk the museum with a companion"]
 fn geppetto_follows_the_visitor_who_invited_him() {
-    use crate::alices_reading_reaches_bob::{npc, talk_and_choose};
+    use crate::alices_reading_reaches_bob::{converse, flag, npc, talk_and_choose};
     use crate::common::world::arrive_in;
     use ambition_platformer2d::platformer::sim_id::SimId;
 
@@ -307,20 +313,35 @@ fn geppetto_follows_the_visitor_who_invited_him() {
     let body = npc(&mut app, guide);
     let id = app.world().get::<SimId>(body).unwrap().clone();
     talk_and_choose(&mut app, guide, "I'll lead. Will you come along?");
-    arrive_in(&mut app, "museum_early_works");
-    let visitor = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+    for (room, question, answer) in [
+        ("museum_early_works", "Tell me about them.", "Garrett"),
+        ("museum_alice_and_bob", "What white labcoat?", "changed again"),
+    ] {
+        arrive_in(&mut app, room);
+        wait_for_guide(&mut app, &id, room);
+        let lines = converse(&mut app, guide, &[question]);
+        assert!(lines.iter().any(|line| line.contains(answer)), "{room}: {lines:?}");
+        assert!(flag(&app, "museum_following"));
+    }
+    talk_and_choose(&mut app, guide, "Take me to The First Morning.");
+    assert!(!flag(&app, "museum_following"));
+}
+
+fn wait_for_guide(app: &mut bevy::prelude::App, id: &ambition_platformer2d::platformer::sim_id::SimId, room: &str) {
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    let visitor = crate::neighbor_prefetch_prepares_rooms::alice(app);
     for _ in 0..60 * 30 {
         app.update();
         let world = app.world_mut();
         let here = world.get::<ae::BodyKinematics>(visitor).unwrap().pos;
         let mut bodies = world.query::<(bevy::prelude::Entity, &SimId, &ae::BodyKinematics)>();
         for (entity, who, body) in bodies.iter(world) {
-            if who == &id && here.distance(body.pos) < 120.0
-                && ambition_platformer2d::world::rooms::live_room_spec_of(world, entity).is_some_and(|spec| spec.id == "museum_early_works")
+            if who == id && here.distance(body.pos) < 120.0
+                && ambition_platformer2d::world::rooms::live_room_spec_of(world, entity).is_some_and(|spec| spec.id == room)
             {
                 return;
             }
         }
     }
-    panic!("Geppetto did not follow the visitor into Early Works");
+    panic!("Geppetto did not follow the visitor into {room}");
 }

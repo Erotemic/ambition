@@ -1724,6 +1724,11 @@ pub(crate) fn publish_item_catalog(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
+    if let Some(dyes) = ambition_items::content_schema::lowered_dyes(pack) {
+        world.insert_resource(dyes.clone());
+    } else {
+        world.remove_resource::<ambition_items::Dyes>();
+    }
     match ambition_items::content_schema::lowered_item_catalog(pack) {
         // A revision keeps the index of each id that survives, so the live
         // bag and every hand keep their meaning.

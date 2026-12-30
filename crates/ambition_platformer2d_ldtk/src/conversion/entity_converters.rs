@@ -1061,6 +1061,15 @@ pub(super) fn convert_shrine(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, St
     let (entity, name, min, size) = ctx.parts();
     Ok(RoomEmission::shrine(
         ambition_platformer2d_world::rooms::ShrineSpec {
+            after_rest: field_text(entity, "after_rest"),
+            prompt: field_text(entity, "prompt").unwrap_or_else(|| "Rest".into()),
+            alternate: match (field_text(entity, "alternate_prompt"), field_text(entity, "prompt_when")) {
+                (Some(text), Some(when)) => Some(ambition_platformer2d_world::rest_points::AlternatePrompt {
+                    text, when: ambition_platformer2d_world::placements::PresenceCondition::parse(&when)?,
+                }),
+                (None, None) => None,
+                _ => return Err(format!("Station {name} needs both alternate_prompt and prompt_when.")),
+            },
             id: authored_id(entity),
             name,
             pos: min + size * 0.5,
@@ -1646,6 +1655,19 @@ pub(super) fn convert_camera_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
 pub(super) fn convert_switch(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
     let id = field_string(entity, "id").unwrap_or_else(|| entity.iid.clone());
+    if let Some(dialogue_id) = field_text(entity, "dialogue_id") {
+        let talk = ambition_platformer2d_world::rooms::InteractableSpec::new(
+            field_string(entity, "prompt").unwrap_or_else(|| "Talk".into()),
+            ambition_platformer2d_world::rooms::InteractionKindSpec::Talk { dialogue_id },
+        ).on_prop(field_text(entity, "prop"))
+         .requiring_facing(field_bool(entity, "requires_facing").unwrap_or(false));
+        let mut record = ambition_platformer2d_world::placements::PlacementRecord::new(
+            id, PlacementSchema::Interactable(talk), object_aabb(min, size),
+        );
+        record.name = name;
+        record.present_when = placement_presence(entity)?;
+        return Ok(RoomEmission::placement(record));
+    }
     let action = field_string(entity, "action").unwrap_or_else(|| "ResetEncounter".into());
     let target_encounter = field_string(entity, "target_encounter").unwrap_or_default();
     let aabb = object_aabb(min, size);

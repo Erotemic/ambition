@@ -1553,6 +1553,19 @@ pub fn spawn_interactable_into(sprite_content: &ambition_sprite_sheet::SpriteCon
             RecordedFate::AsAuthored => {}
         }
         plan.spawn_into(&sprite_content, &mut scope.reborrow(), prepared, held_items);
+    } else if let ambition_interaction::InteractionKind::Talk { dialogue_id } = &interactable.kind {
+        scope.insert_session_scoped((
+            Name::new(format!("Talking prop: {authored_name}")),
+            FeatureSimEntity,
+            FeatureId::new(interactable.id.clone()),
+            FeatureName::new(authored_name.to_string()),
+            CenteredAabb::from_aabb(interactable.aabb),
+            ambition_platformer2d_interaction::PropTalk {
+                name: authored_name.to_owned(),
+                node: dialogue_id.clone(),
+                prompt: interactable.prompt.clone(),
+            },
+        ));
     } else if let ambition_interaction::InteractionKind::Custom(payload) = &interactable.kind {
         if let Some(activation) = ambition_platformer2d_interaction::switches::SwitchActivation::parse_custom(payload) {
             scope.insert_session_scoped((

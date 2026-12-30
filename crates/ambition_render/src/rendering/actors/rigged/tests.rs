@@ -3771,3 +3771,18 @@ fn a_change_of_row_that_turns_the_body_does_not_blend() {
     assert!(stop(false) > 0.0, "premise: a stop in one hand blends");
     assert_eq!(stop(true), 0.0, "a stop that turns is drawn as it is");
 }
+
+#[test]
+fn only_the_ribbon_takes_the_dye_in_both_directions() {
+    let tracks = ["head", "ribbon", "torso", "ribbon~mirror"].map(str::to_string);
+    let mut draws = [0, 1, 2, 3].map(|track| PartDraw {
+        at: Vec2::ZERO, scale: Vec2::ONE, rotation: 0.0, part: 0, track: Some(track),
+        pose_parent: None, color: [255, 160, 200, 128],
+    });
+    let dye = ambition_characters::actor::PartDye { parts: vec!["ribbon".into()], color: [63, 125, 255] };
+    dye_parts(&mut draws, &tracks, &dye);
+    assert_eq!(draws[0].color, [255, 160, 200, 128]);
+    assert_eq!(draws[2].color, draws[0].color);
+    assert_eq!(draws[1].color, [63, 78, 200, 128]);
+    assert_eq!(draws[3].color, draws[1].color);
+}

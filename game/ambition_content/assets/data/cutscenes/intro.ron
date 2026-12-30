@@ -63,27 +63,6 @@
         seen_flag: Some("intro_creator_fragment_seen"),
     ),
     (
-        id: "intro_charger",
-        beats: [
-            SetFlag(id: "intro_charger_used", on: false),
-            // One press ends the day once Scout has met Alice and carries no
-            // map of hers for Bob.
-            Branch(condition: "world.flag_set bob_map_delivered or world.flag_set intro_recharge_ready", then: [
-                SetFlag(id: "intro_rest_requested", on: true),
-            ], otherwise: [
-                Branch(condition: "not world.flag_set alice_met_scout", then: [
-                    Dialogue(speaker: "Charger", text: "Charged. Alice is here to see Garrett. Say hello before you turn in."),
-                ], otherwise: [
-                    Branch(condition: "world.flag_set alice_errand_accepted", then: [
-                        Dialogue(speaker: "Charger", text: "Charged. You still have Alice's map for Bob."),
-                    ], otherwise: [
-                        SetFlag(id: "intro_rest_requested", on: true),
-                    ]),
-                ]),
-            ]),
-        ],
-    ),
-    (
         id: "intro_close_the_workshop",
         starts_in: ["intro_wake_room"],
         starts_when: Some("story.now act0.night"),

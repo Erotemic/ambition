@@ -312,13 +312,42 @@ title: creator_intro__rest
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
     Garrett: Alice will want to be back in {$village} before supper. I'll tell her we're done for the day.
 <<endif>>
-Garrett: The charger is on the left, past the sandbag. Once you plug in for the day, we're done until morning.
+<<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "bob_map_delivered") != "satisfied">>
+    Garrett: You still have Alice's map for Bob.
+<<endif>>
+Garrett: The charger is on the left, past the sandbag. This ends the day. Anything left undone today stays undone.
+-> I'll stay up a bit longer.
+    Garrett: All right. Use the controls when you're ready.
 -> Rest until morning.
     Garrett: Goodnight, Scout.
     <<command "world.set_flag" "intro_rest_requested" true>>
--> I'll stay up a bit longer.
-    Garrett: All right. Use the controls when you're ready.
 <<checkpoint>>
+===
+
+title: intro_charger
+---
+<<if verdict("story.now", "act0.day") == "satisfied">>
+    <<if verdict("world.flag_set", "alice_met_scout") == "satisfied">>
+        <<jump intro_charger__turn_in>>
+    <<else>>
+        Charger: Charged. Alice is here to see Garrett. Say hello before you turn in.
+    <<endif>>
+<<elseif verdict("story.now", "act0.night") != "satisfied" and verdict("story.now", "act0.raid") != "satisfied">>
+    <<jump station_rest>>
+<<endif>>
+===
+
+title: intro_charger__turn_in
+---
+<<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "bob_map_delivered") != "satisfied">>
+    Charger: Charged. You still have Alice's map for Bob.
+<<else>>
+    Charger: Charged.
+<<endif>>
+Charger: Turn in for the night? This ends the day. Anything left undone today stays undone.
+-> Not yet.
+-> Turn in for the night.
+    <<command "world.set_flag" "intro_rest_requested" true>>
 ===
 
 title: alice_workshop
@@ -1678,6 +1707,9 @@ title: news_board_lab_incident__1
 ---
 Drain Market Bulletin: ► THE GATE ADMINISTRATION REMINDS CARRIERS THAT THE FARM GATES ARE FOR LICENSED FREIGHT.
 Drain Market Bulletin: ► RING SEVEN: CHECK BREAKER BEFORE DIALING. SOUP: TUESDAYS.
+Drain Market Bulletin: BREAKING. Smoke cleared of all wrongdoing.
+Drain Market Bulletin: Correction. Your memory has been flagged for tone.
+Drain Market Bulletin: Officials confirm the wall was always missing.
 -> ‹leave the board to its work›
 ===
 

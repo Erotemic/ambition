@@ -382,22 +382,30 @@ Geppetto: Welcome to the Museum of Superseded Things! You're just in time. Which
 -> Show me the west wing.
     Geppetto: First, Open Stores. Follow me to the left. I'll wait by the young man with the papers.
     Geppetto: Come and talk to me at each stop. I won't go on until you ask.
+    <<command "world.set_flag" "museum_following" false>>
     <<command "world.set_flag" "museum_at_desk" false>>
     <<command "world.set_flag" "museum_away" true>>
     <<command "actor.lead" "@talker" "museum_storeroom" "tour_stop" "goes_on_its_way" "museum_at_stores">>
 -> Show me the east wing.
     Geppetto: Follow me to the right, into Early Works. I'll meet you by the cart.
     Geppetto: Come and talk to me at each stop. I won't go on until you ask.
+    <<command "world.set_flag" "museum_following" false>>
     <<command "world.set_flag" "museum_at_desk" false>>
     <<command "world.set_flag" "museum_away" true>>
     <<command "actor.lead" "@talker" "museum_early_works" "tour_stop" "goes_on_its_way" "museum_at_early">>
--> I'll lead. Will you come along?
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> I'll lead. Will you come along? <<if not condition("world.flag_set", "museum_following")>>
     <<jump art_museum_follow>>
 -> How long has this been hanging here?
     Geppetto: Since the last rehanging. That's how we measure time here.
     Geppetto: When a new piece comes in, I take the old one down and carry it into the stores.
 -> I'll look around on my own.
-    Geppetto: I'll be here by the register.
+    <<if condition("world.flag_set", "museum_following")>>
+        <<jump art_museum_home>>
+    <<else>>
+        Geppetto: I'll be here by the register.
+    <<endif>>
 ===
 
 title: art_museum_walking
@@ -414,13 +422,39 @@ Geppetto: A little farther yet. You can walk with me.
 title: art_museum_follow
 ---
 Geppetto: After you. I'll leave you room to look. Tell me when you want me back at the desk.
+<<command "world.set_flag" "museum_at_desk" false>>
+<<command "world.set_flag" "museum_away" true>>
 <<command "world.set_flag" "museum_following" true>>
 <<command "actor.follow" "@talker" "@initiator" "goes_on_its_way">>
 ===
 
 title: art_museum_companion
 ---
-Geppetto: I like seeing where people stop. It's hardly ever where I put the bench.
+<<if conversation_room() == "museum_first_gallery">>
+    <<jump art_museum_welcome>>
+<<elseif conversation_room() == "museum_storeroom">>
+    <<jump art_museum_stores>>
+<<elseif conversation_room() == "museum_steps">>
+    <<jump art_museum_strip>>
+<<elseif conversation_room() == "museum_matinee">>
+    <<jump art_museum_matinee>>
+<<elseif conversation_room() == "museum_orrery">>
+    <<jump art_museum_orrery>>
+<<elseif conversation_room() == "museum_early_works">>
+    <<jump art_museum_early>>
+<<elseif conversation_room() == "museum_alice_and_bob">>
+    <<jump art_museum_pairs>>
+<<elseif conversation_room() == "museum_first_morning">>
+    <<jump art_museum_morning>>
+<<elseif conversation_room() == "museum_recovery">>
+    Geppetto: Take the long end of the sofa. If the room starts to turn, pick a leaf on the fern and keep your eye on it.
+    Geppetto: I used to bring people to the orrery. That was a mistake.
+<<elseif conversation_room() == "museum_old_gates">>
+    Geppetto: The steel ring is the older one. I kept the bronze one for the steps.
+    Geppetto: After a crossing, do come through to the lounge. The door only opens this way.
+<<else>>
+    Geppetto: I like seeing where people stop. It's hardly ever where I put the bench.
+<<endif>>
 -> Keep walking with me.
     Geppetto: Right behind you.
 -> Let's go back to the Grand Hall.
@@ -443,11 +477,14 @@ Geppetto: I asked him which page to put under glass. He gave me eight.
 -> Take me to Eight Steps.
     Geppetto: West again. Listen for the projector.
     <<command "world.set_flag" "museum_at_stores" false>>
+    <<command "world.set_flag" "museum_following" false>>
     <<command "actor.lead" "@talker" "museum_steps" "tour_stop" "goes_on_its_way" "museum_at_strip">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_stores" false>>
     <<jump art_museum_home>>
--> Let me lead instead.
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
     <<command "world.set_flag" "museum_at_stores" false>>
     <<jump art_museum_follow>>
 -> What about the pirates?
@@ -464,11 +501,14 @@ Geppetto: Eight drawings on the wall, eight steps in the projector. The red dot 
 -> Take me to the Matinee.
     Geppetto: To the left, please. The little fellow has a part in a picture.
     <<command "world.set_flag" "museum_at_strip" false>>
+    <<command "world.set_flag" "museum_following" false>>
     <<command "actor.lead" "@talker" "museum_matinee" "tour_stop" "goes_on_its_way" "museum_at_matinee">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_strip" false>>
     <<jump art_museum_home>>
--> Let me lead instead.
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
     <<command "world.set_flag" "museum_at_strip" false>>
     <<jump art_museum_follow>>
 -> Which one is the first drawing?
@@ -490,11 +530,14 @@ Geppetto: That's AI Slop Zeta across the stage. I found them in two boxes marked
 -> Take me to the robot cases.
     Geppetto: One last stop to the west. Mind the brass steps.
     <<command "world.set_flag" "museum_at_matinee" false>>
+    <<command "world.set_flag" "museum_following" false>>
     <<command "actor.lead" "@talker" "museum_orrery" "tour_stop" "goes_on_its_way" "museum_at_orrery">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_matinee" false>>
     <<jump art_museum_home>>
--> Let me lead instead.
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
     <<command "world.set_flag" "museum_at_matinee" false>>
     <<jump art_museum_follow>>
 -> Can I get into the picture?
@@ -510,7 +553,9 @@ Geppetto: Zero on your left, Two on your right. Up those steps is the case I ord
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_orrery" false>>
     <<jump art_museum_home>>
--> Let me lead instead.
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
     <<command "world.set_flag" "museum_at_orrery" false>>
     <<jump art_museum_follow>>
 -> Right here?
@@ -534,11 +579,14 @@ Geppetto: Start with the cart. Those wheels have been turning since the very beg
 -> Take me to The Ascent of Sprite.
     Geppetto: Keep going right, past GNU-ton. Watch the feet in the next room.
     <<command "world.set_flag" "museum_at_early" false>>
+    <<command "world.set_flag" "museum_following" false>>
     <<command "actor.lead" "@talker" "museum_alice_and_bob" "tour_stop" "goes_on_its_way" "museum_at_pairs">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_early" false>>
     <<jump art_museum_home>>
--> Let me lead instead.
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
     <<command "world.set_flag" "museum_at_early" false>>
     <<jump art_museum_follow>>
 -> Tell me about them.
@@ -561,14 +609,20 @@ title: art_museum_pairs
 ---
 Geppetto: Alice above, Bob below. Start with the little wooden knees on the left.
 Geppetto: By the time you get to the other end, Bob has learned to walk and Alice has learned to run.
+Geppetto: Were you listening to me, Scout? Or were you looking at the woman in the white labcoat?
+-> What white labcoat?
+    Geppetto: Oh. She's changed again.
 -> Take me to The First Morning.
     Geppetto: One more room to the right. I had to take the door off its hinges to get this one in.
     <<command "world.set_flag" "museum_at_pairs" false>>
+    <<command "world.set_flag" "museum_following" false>>
     <<command "actor.lead" "@talker" "museum_first_morning" "tour_stop" "goes_on_its_way" "museum_at_morning">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_pairs" false>>
     <<jump art_museum_home>>
--> Let me lead instead.
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
     <<command "world.set_flag" "museum_at_pairs" false>>
     <<jump art_museum_follow>>
 -> Did they really get that much taller?
@@ -586,7 +640,9 @@ Geppetto: This was the whole world once. A cart, a little robot, a man with a pi
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_morning" false>>
     <<jump art_museum_home>>
--> Let me lead instead.
+-> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
+    Geppetto: Right behind you.
+-> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
     <<command "world.set_flag" "museum_at_morning" false>>
     <<jump art_museum_follow>>
 -> Why is the robot over there?

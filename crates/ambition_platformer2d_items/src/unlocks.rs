@@ -90,6 +90,7 @@ mod tests {
             scene: None,
             calls: None,
             looks: Default::default(),
+            dye: None, dyed_parts: Vec::new(),
         }
     }
 

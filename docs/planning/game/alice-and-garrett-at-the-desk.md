@@ -1,6 +1,13 @@
 # Alice and Garrett at the desk: sit, turn, talk
 
-**Status:** In progress. Step 6 is complete.
+**Status:** Steps 1 to 6 are in the game. The first morning still needs a recording with the text hidden.
+
+Garrett and Alice used fixed poses. They now use the two stools. The speaker
+can join a conversation when a dialogue node changes. A line can name its
+listener. A held pose can use a separate face row (`35168fd163`). The workshop
+test checks both seats. The membership test checks the guest speaker.
+Both Alice outfits have chair rows and a place for the pole (`03f14ede78`).
+Keep the control of the body with the scene when it sets a direction.
 **Queue:** [story spine](../queues/story-spine.md), item 13.
 
 Jon, 2026-12-29:

@@ -581,7 +581,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // `wall_climb_deadzone`.
 // 623 -> 624: A move's playback remembers the stick of its last six ticks
 // (`recent_sticks`) and the point of a held aim (`held_aim`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 624;
+// 624 -> 625: The costume checksum includes each participant’s dyes by item.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 625;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -30,8 +30,9 @@ keep their cursors. A milestone is a declared fact that they share.
 10. **A person who is sent somewhere starts at once and does not stop at a ramp.** Found 2026-12-28 with Garrett at
    the cart. He waits about 1.6 s, because the route map of the room is asked for only when he is sent. Then he stops
    at the ramp, because a slope is handled like a jump. The change is for everyone who walks.
-11. **`scout_defends_the_workshop_at_night` fails** (2026-12-28, also without the changes of that day). It passed on
-   2026-12-25. Find the change that broke it.
+11. The workshop defense and the wait for the last line pass. Scout now
+    walks from the dock to Garrett before the breach (`e420d7d6ad`).
+    The cause of the earlier December 28 failure is still unknown.
 12. **[The salt mine trip](../game/salt-mine-trip.md).** (Jon, 2026-12-28.) The party keeps the player's pace, comes through doors with them, goes in when
    they go in, and fights as five people. Also the slug that turns too fast, and who can double jump. Built. Open: [the slug comes first](../game/salt-mine-trip.md#open-the-slug-comes-first-jon-2026-12-29), and the way out is shut until it is beaten.
    **Start with [the mine is the first dungeon](../game/salt-mine-trip.md#open-the-mine-is-the-first-dungeon-jon-2026-12-29)** (Jon, 2026-12-29): a key in a big chest, a chained door, a drop, three carrots for the slug, and bars before the prize. It moves the rooms that the rest needs.

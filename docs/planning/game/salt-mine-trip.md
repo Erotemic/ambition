@@ -318,11 +318,14 @@ without a stop. A crystal disguise still needs distinct art for the pogo crystal
 
 ## Open: polish the slug's fight (Jon, 2026-12-29)
 
-Jon likes the fight, and it "is kind of open-ended". Read from source; no frame was looked at. Do them in this order, each as one commit. Stop after any of them.
-
-1. **Measure it.** Record the time from its howl to its death, and in each phase, for: the player alone; the player with five; the five with the player standing still. It has 22 health, and that number does not know that six people strike it.
-   The aim is 40 to 70 s with company (**tune**). If the party alone wins faster than the player alone, lower the damage of a companion to this boss, not the health: health also sets the fight without them.
-2. A blow between moves now shows `hurt` (`193c3c7c48`). Check the row in combat.
+1. The slug could hold Scout against a crystal and restart a bite after a
+   hit. Only the crawl can now cause contact damage. A bite keeps its root
+   (`0af883023c`). All six fight checks pass, including rewind.
+   See [the four runs](../../../dev/ambition_dev_measurements/summaries/slug-carrots-20261230.md).
+   Keep companion damage. The party cannot win alone. The 40 to 70 second
+   aim is for a player who must first find the solution.
+2. A blow between moves shows `hurt` (`193c3c7c48`). The run with hints
+   showed this pose in phase one.
 3. A rush now ends with one impact at a wall or in the open (`193c3c7c48`).
    `it_wakes_with_a_howl_and_crawls_to_and_fro` checks the recovery.
 4. The slug could not repel a group behind it. From phase two, it can

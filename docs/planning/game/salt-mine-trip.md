@@ -1,6 +1,6 @@
 # The salt mine trip: company that costs no time
 
-**Status:** The trip is in the game. The route and combat checks passed. Open: [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29), [salt elementals](#open-salt-elementals-before-the-slug-jon-2026-12-29) and [the slug's fight](#open-polish-the-slugs-fight-jon-2026-12-29).
+**Status:** The trip is in the game. The route and combat checks passed. Open: [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29), [salt elementals](#open-salt-elementals-before-the-slug-jon-2026-12-29) [the slug calms down](#open-the-slug-calms-down-jon-2026-12-29) and [the slug's fight](#open-polish-the-slugs-fight-jon-2026-12-29).
 See [character journeys](../../systems/character-journeys.md) for the current rules.
 
 Jon played the trip on 2026-12-28 and wants it polished, "because this is going to be like the basis for a lot of gameplay if we do this right".
@@ -357,6 +357,54 @@ It uses one track for all its phases, and three other bosses use the same track.
 
 **Do not add** a second health bar, smaller slugs, or a longer howl. Its three moves are clear.
 
-Question for Jon, not blocking: it is titled "Good Boy of the Brine Cavern". Does it die, or does it go quiet and can then be petted? The plan keeps the death.
+## Open: the slug calms down (Jon, 2026-12-29)
 
-Tests, beside `the_salt_mines_slug_is_its_boss`: `hurt` is drawn after a hit between moves; the shake comes with two bodies behind it and never in the first phase; the fight gives the same result after a rewind; the time of step 1 is in the aim.
+> I kind of like the puppy slug calming down so you can pet it, and that's how it responds. ... you can battle this puppy slug many times, and that's how the adventurers sort of earn their living.
+
+Do this before the polish above: it changes the end of the fight. The engine has it. `boss_yield` (`crates/ambition_boss_encounter/src/yielding.rs`) makes a beaten boss a peaceful body that talks and takes no blow. Its
+encounter stays in `Death` and its placement stays cleared, so the trip's objective, the barred doors and the rest that brings it back do not change (90%, read from source). GNU-ton does this at the end of his fight (`game/ambition_content_modules/src/gnu_ton/conductor.rs`): copy how he is built when the player comes back. No Rhai script asks for it yet.
+
+1. **The script.** Declare the request `boss_yield` in `great_puppy_slug.rhai`. When `boss.alive` is false: `vx` 0; draw `dazed` once; then `lie_down`; then `rest` as a loop, and request
+   `boss_yield #{ character: "great_puppy_slug", dialogue: "great_puppy_slug_calm" }` on each tick. The port does nothing until the defeat is recorded, and nothing after the yield. Never draw `death`.
+   The looping row that the script leaves keeps moving (`play_rest_of_yielded_bosses`).
+2. **No wreck.** Look at what the defeat does by itself: the burst, the sound, the corpse and the reward. The slow finish can stay. Remove the burst and the death cry for this boss. A yielded boss can be built again when the player comes back
+   before a rest: it must be built calm. Test that first, because a room that builds a cleared boss as dead gives the script no first fight (compare item 12 of agent 3's queue).
+3. **It can be petted.** Give the character `petting: Some((sound: Some("npc.dog.woof"), contact_offset: ...))` and a head landmark in its sheet. `<<pet>>` in a dialogue starts it. Its head must be low in `rest`, so that a hand reaches it.
+4. **It lets people past.** Calm, it does no contact damage and nobody aims at it. It lies 244 px long in the cavern: check that a body walks by it.
+5. **It is up again after a rest,** as now (`respawn: OnRest`), and wants to play. The first line of the fight stays its howl.
+6. **Art.** New rows `lie_down` (8 frames) and `rest` (8, the tail moves), and `petted` (6). Until they are published, use `dazed` and then `idle`.
+7. **Words.** A boss that is beaten is not killed. Correct each line that says so, and the comment "The slug falls" in the tests' text. The adventurers go back for it: it is their work.
+
+```
+title: great_puppy_slug_calm
+---
+<<present_speaker "great_puppy_slug">>
+Great Puppy Slug: *blorb*
+-> Pet it.
+    <<pet>>
+    Great Puppy Slug: SCHLORP. *the whole floor wags*
+-> Good fight.
+    Great Puppy Slug: Blorrrb. *it would like another, after a nap*
+-> ‹go›
+===
+```
+
+Lines for the party, one of them after each fight (placeholders for Jon):
+
+| Who | Line |
+|---|---|
+| Duckworth | Good boy. That's this week's rent. |
+| Gordon | Same time tomorrow, you great lump? |
+| Jean-Claude | He nearly had me! He always nearly has me! |
+| Cricket | Pet him, then. He's earned it as much as we have. |
+| Sir Cumference | We are paid to make the mine safe. It is safe until he wakes up. |
+
+**The pay** is a small part of the story, not a new system: the town pays them for each clearing, and the innkeeper says so when asked about them. If the player was with them, the player's part is 5 coins the
+first time after each rest (**tune**), given by Duckworth in the talk at the seam.
+
+Tests: beaten, it lives, is at peace and takes no blow; the bars of the far door open; the party goes on to the seam; the pet plays; the player leaves the room and comes back, and it is calm; after a rest it fights again; a rewind over the
+defeat gives one yield.
+
+## Tests for the slug's fight
+
+Beside `the_salt_mines_slug_is_its_boss`: `hurt` is drawn after a hit between moves; the shake comes with two bodies behind it and never in the first phase; the fight gives the same result after a rewind; the time of step 1 is in the aim.

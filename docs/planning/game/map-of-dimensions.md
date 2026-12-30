@@ -148,7 +148,7 @@ The arches list only arches of their own world, with no dimension page. They do 
 | CANDLE | `magical_heart_arch` | `magical_void_heart` | `starlit_arch` | CASTLE |
 
 `frontier_gate_night` also holds a drawn triangle ring and dialer. It is the capital's gate in a story scene. It is not in the network.
-The museum, the moon, the comet, the voyage and the halls have no gate.
+The moon, the comet, the voyage and the halls have no gate. The museum gets one, STALE (`museum_old_gate_zone` in `museum_old_gates`, listed under Art, posts LEGAL and EASEL), with the [old gate](triangle-gates-and-the-museum-gate.md).
 
 ## Steps
 

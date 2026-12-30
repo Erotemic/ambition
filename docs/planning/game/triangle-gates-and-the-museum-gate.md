@@ -1,4 +1,4 @@
-# Triangle gates, the museum's secret gate, and the missing Alice and Bob
+# Triangle gates, the museum's old gate, and the missing Alice and Bob
 
 **State:** ready to build. Written 2026-12-29 from reading the code, the world files and Git. The game was not built or run.
 The old gate sprites and the Alice and Bob walks were drawn with the renderer's own code in a scratch directory.
@@ -9,6 +9,7 @@ Pins read: main `88361e34c0`, map assets `ae5bae408c`, sprite renderer `262412e1
 - "We should replace the old circle gates with triangle gates."
 - "Gepetto's museum of superceded things should have a secret (non-GA) gate that uses the old gate sprites. I think there are 2 good ones worth preserving."
 - "Gepetto's museum currently I think is missing a milestone in the Alice and Bob progression."
+- Later on the same day: "The museum's secret gate should just be part of the normal gate network. There's no reason to differentiate it." **This replaces "secret (non-GA)" above.**
 
 The first note replaces the ruling of 2026-10-31 ("Put the circle as the gate for the jungle dimension").
 
@@ -51,14 +52,7 @@ All versions are in the renderer, `ambition_sprite2d_renderer/targets/props/inte
 - A is the look that is farthest from the present one: another metal, another surface, and a ring that turns. No current prop keeps it.
 - B is the best finished circle, and step 1 takes it out of the world. It is still a target, so it costs nothing to keep.
 - C is a weaker A. D is A's surface in B's frame: the two together already show it.
-- Keep E too, as the console of the secret gate.
-
-### A gate that is not the GA's
-
-The engine has it. `GatePortalCommand::Switch(id)` in `crates/ambition_platformer2d_world/src/rooms/gate_portal.rs` opens a portal while a save switch is on.
-Each shipped row is `Dialed` now, but the code path is live in `tick_portal_phases_system`, and `crossing_through` then uses the zone's authored target.
-Such a gate has no row in `gate_network.ron`. Thus it has no address, no terminal and no place in a directory, and no ring can dial it.
-"GA" is the Gate Administration. The story allows gates that it does not control: see `../ambition_story/docs/storylines/worlds/gate-network.md`.
+- Keep E too, as the terminal of the old gate.
 
 ### Alice and Bob in the museum
 
@@ -85,12 +79,11 @@ But it has no Bob of its own, so it cannot be a pair.
 ## Decisions
 
 1. Both circles become triangles, with triangle dialers. The Jungle keeps its mossy arches.
-2. The secret gate is a pair, joined for ever: ring A in the museum, ring B at the far end. So both old gates are in use, and each one is the way back.
-3. **The far end is the Cradle in History.** Jon wants History as a special place, and a superseded gate to a superseded dimension is a good joke.
-   The GA's own ring stays in the Cradle.
-4. One save switch, `museum_old_gate`, opens both ends. It is on the round dialer in the museum. It starts off. After that, it stays as the player leaves it.
-5. The gate is in a new room, `museum_unlisted`, west of The Missing Model, behind a false wall. That wall is a dead end now, under the west steps.
-6. Ring A gets new prop kinds. Ring B keeps `gate_ring` and `gate_portal`.
+2. **The steel ring (A) is the museum's gate.** It is a normal ring of the network: an address, a terminal, a row in the directory. It dials and is dialed as any other.
+3. **The bronze arch (B) stands beside it as an exhibit,** shut, with a plaque. One room does not need two addresses, and no other place keeps a circle.
+4. The address is **STALE**. Its letters are in the inscription, and it is free.
+5. The gate is in a new open gallery, `museum_old_gates`, west of The Missing Model. It is on the plan and in the directory of the museum. No false wall and no switch.
+6. Ring A gets new prop kinds. The exhibit keeps `gate_ring`.
 7. The old pair becomes panel V. "In step" becomes VI. The pair is also a fifth look in Smash.
 
 ## Steps
@@ -102,7 +95,7 @@ Both rooms are LDtk-owned (`dinosaur.generated.json` has no generated room). Edi
 - In `primeval_trailhead` and `primeval_rookery`, set the field `kind` of the three props by `name`, with `entity set-field` (see `hub_edit_yaml` in `make_gates.py` for the file's form):
   `gate_ring` to `triangle_gate_ring`, `gate_portal` to `triangle_gate_portal`, `gate_dialer` to `gate_dialer_triangle`.
 - Change nothing else. The names join the props to `gate_portals.ron`.
-- `make_gates.py`: `RECEIVER_TERMINALS`, the rookery row, from `"round"` to `"triangle"`, and its comment. `gates.py`: the comment on `RING_SHAPES`. Keep the shape `"round"`: step 3 uses it.
+- `make_gates.py`: `RECEIVER_TERMINALS`, the rookery row, from `"round"` to `"triangle"`, and its comment. `gates.py`: the comment on `RING_SHAPES`. Keep the shape `"round"`: the terminal of step 3 uses it.
 - Comments in `various.ron` and `gate.ron` that call the circle the Jungle's. `gate-network.md`, the paragraph on shapes and the checks at "the trailhead has a circle".
 
 Checks: `cargo test -p ambition_content gate_`, and the dev check
@@ -113,7 +106,7 @@ Capture both rooms with the default renderer at Medium. Look at the foot of the 
 
 - New module `targets/props/steel_ring_gate.py`. Take the drawing code from
   `git show e462ef1c:ambition_sprite2d_renderer/targets/props/interdimensional_gate.py`. That version has no drop shadow (`333e7160` removed it). State the source commit in the module text.
-- Targets `steel_gate_ring` and `steel_gate_portal`. Write no glyph sheet: a ring that nobody dials lights no glyph, and `sync_ring_lit_glyphs` skips a kind that has none.
+- Targets `steel_gate_ring` and `steel_gate_portal`. Write no glyph sheet at first: `sync_ring_lit_glyphs` skips a kind that has none, and the terminal shows the dial. Add one later if the frames ask for it.
 - **Rename the row `spin` to `charge`.** The game asks for `charge` as the portal opens (`sync_portal_ring_animation`). Keep its 30 frames of 34 ms. Here the band does turn, as it did.
 - Keep the portal rows: `opening`, `stable`, `closing`, `swallow`, `emit`.
 - Draw at 384 x 384. `SUPER` is 4, so the drawing is 768 px, and only the last resize changes. The old 192 px frame is too soft at 288 units.
@@ -124,63 +117,55 @@ Capture both rooms with the default renderer at Medium. Look at the foot of the 
 
 Publish: `./scripts/regen/sprites.sh --target steel_ring_gate`, then the quality variants of `AGENTS.md`. Compare the sheet with the picture of `e462ef1c`.
 
-### 3. The room and the pair
+### 3. The gallery and its gate
 
 **Map tools.** `gates.py`: add `"steel": ("steel_gate_ring", "steel_gate_portal")` to `RING_SHAPES` and the round box to `SHAPE_BOXES`.
-`gates.ring` gets `to: tuple[str, str] | None = None`. With it, the zone has that `target_room` and `target_zone`, and `bidirectional=True`.
 
 **Museum**, `generators/museum/make_specs.py`:
 
-- `Gallery` gets `secret: bool = False`. Put `Gallery("museum_unlisted", "Not on the Plan", 800, unlisted, secret=True, scene="interior_vaulted_library", spawn=700)` at the start of `WEST`.
-- In `galleries()`, an edge zone id gets the prefix `secret_` when either side of the join is secret. Use one function for the id, so that both sides agree. The map then hides the room until a visit.
-- In `grand_hall`, leave secret galleries out of the directory. Leave them out of the tour: no `tour_stop`.
-- The floors join by the generator's rule: the floor of `museum_orrery` is 960 and the new one is 576. The opening is 160 high.
-- The painted wall of The Missing Model (`museum_orrery` scenery card) covers the opening. The trim stops above it. That gap in the trim is the clue, so do not mark it.
-- `unlisted(w, floor)`:
-  - `gates.ring("Museum Old Gate", "museum_old_gate_zone", 300, floor, "the old gate", shape="steel", to=("history_cradle", "history_old_gate_zone"))`
-  - `prop("Old dialer", "gate_dialer", 196, floor - 56, 64, 56)`
-  - `Switch` at 216, `floor - 44`, 24 x 32: `id="museum_old_gate"`, `name="the old dial"`, `prompt="Turn the dial"`, `action="ToggleFlag"`
-  - `plaque("old_gate", 444, 180, 320, [("title", "THE OLD GATE"), ("credit", "2026-09-28   Claude Opus 5.5"), ("status", "Not on any list")])`
-  - two packing cases at x 640 and 720, as in `storeroom`. No Geppetto: Jon can add a line later.
+- Put `Gallery("museum_old_gates", "The Old Gates", 960, old_gates, scene="interior_vaulted_library", spawn=700)` at the start of `WEST`. It joins The Missing Model as the other galleries join.
+  The floor of `museum_orrery` is 960 and the new one is 576. The opening is 160 high.
+- `old_gates(w, floor)`:
+  - `gates.ring("Museum Old Gate", "museum_old_gate_zone", 96, floor, "the gate", shape="steel")`
+  - `gates.terminal("Museum Old Gate", "museum_gate_terminal", 400, floor, "round")`
+  - `prop("Old arch", "gate_ring", 560, floor - 288, 288, 288)`: the exhibit, with no zone and no portal
+  - `plaque("old_gate", 130, 180, 260, [("title", "THE STEEL RING"), ("credit", "2026-09-28   Claude Opus 5.5"), ("status", "Superseded. In service.")])`
+  - `plaque("old_arch", 580, 180, 260, [("title", "THE BRONZE ARCH"), ("credit", "2026-10-24"), ("status", "Superseded.")])`. Take its author from the commit `e032a8eb`.
 
-**The Cradle**, `generators/history/make_specs.py`, `cradle()`:
-
-- `gates.ring("Cradle Old Arch", "history_old_gate_zone", 1704, FLOOR, "the old arch", shape="round", to=("museum_unlisted", "museum_old_gate_zone"))`.
-  It stands between the thorn boma (it ends at 1688) and the first ledge (it starts at 2000).
-- Move hyena 1 from 1900 to 2120, so that nobody arrives in its mouth.
-- `sign("cradle_sign_old_arch", 1848, FLOOR - 330, "An arch. It was here first.", 300)`.
-- A traveler who arrives is east of the boma. The way back is the arch, and the way on is east. So a shut boma traps nobody.
-
-**Portals**, `gate_portals.ron`:
+**The network:**
 
 ```ron
-// The museum's old gate and its far end. No dial opens them: they are not in
-// the gate network. One switch, on the old dialer, opens both.
+// gate_network.ron, facilities
+(id: "museum_old_gates", name: "Museum of Superseded Things", dimension: "art"),
+// gate_network.ron, rings
+(
+    zone: "museum_old_gate_zone",
+    name: "The Old Gates",
+    facility: "museum_old_gates",
+    room: "museum_old_gates",
+    address: Some("STALE"),
+    terminal: Some("museum_gate_terminal"),
+    note: "Museum ring. Superseded, and still in service.",
+),
+// gate_directory.ron, posted
+"museum_old_gate_zone": ["LEGAL", "EASEL"],
+"art_plaza_gate": ["LEGAL", "STALE"],
+// gate_portals.ron
 "museum_old_gate_zone": (
-    command: Switch("museum_old_gate"),
+    command: Dialed,
     portal_sprite_name: "Museum Old Gate Portal",
     ring_sprite_name: "Museum Old Gate Ring",
 ),
-"history_old_gate_zone": (
-    command: Switch("museum_old_gate"),
-    portal_sprite_name: "Cradle Old Arch Portal",
-    ring_sprite_name: "Cradle Old Arch Ring",
-),
 ```
 
-Run each generator with `--apply` and no `--relayout`. Commit the map repository, then the pin.
+Its facility is its own, so the plaza and the museum can dial each other. Run the generator with `--apply` and no `--relayout`. Commit the map repository, then the pin.
 
 Tests:
 
-- `the_gate_network.rs`, new `the_museums_old_gate_opens_by_its_switch_and_by_no_dial`. Start in `museum_unlisted`. Before the press, the phase of `museum_old_gate_zone` is `Shut` and an Interact press in the ring keeps the room.
-  Press the switch, wait until `portal_on`, and use `go_through`: the room is `history_cradle`, and the body stands in `history_old_gate_zone`. Use `go_through` again: back in `museum_unlisted`.
-  Neither zone is a ring of `GateNetworkCatalog`.
-- `the_art_dimension.rs`: add `("museum_orrery", "museum_unlisted")` to `WAYS` (26 rows).
-- `the_history_dimension.rs`, `the_rooms_of_the_history_grid_join_where_history_did`: the Cradle's neighbors are now two, the southern coast and `museum_unlisted`. Change the count and its comment.
-- `the_map_page.rs`: with the fog of war, from `museum_orrery`, the map does not show "Not on the Plan". After a visit it does.
-- The existing `each_gate_portal_names_what_a_world_file_holds` covers the names.
+- `each_destination_is_reached_from_the_hub` and `the_gate_network_names_what_the_world_files_hold` cover the new row. Correct each count of rings.
+- `the_art_dimension.rs`: add `("museum_orrery", "museum_old_gates")` to `WAYS` (26 rows).
 
-Captures at Medium: the room with the gate shut and open, the west wall of The Missing Model, and the arch in the Cradle.
+Captures at Medium: the gallery with the gate shut and with it open.
 In the first capture, make sure that the steel ring touches the floor. It has no base. If it floats, correct the body in `_assembly_body_metrics`, not the map.
 
 ### 4. The missing pair, panel V
@@ -216,31 +201,26 @@ Checks: publish `museum_courier`, look at the six panels in one row, then run `c
 
 ### 5. Documents
 
-- `art-dimension.md`: the room "Not on the Plan", how to get in, and the two old gates with their commits.
-- `gate-network.md`: a short section, "Gates that are not in the network". They are `Switch` portals with an authored target.
-- `history-dimension.md`: the old arch in the Cradle.
+- `art-dimension.md`: the gallery "The Old Gates", with the commits of the two gates.
+- `gate-network.md`: STALE in its list.
 
 ## Traps
 
-- Do not add the old gate to `gate_network.ron`. An `Offline` row would still give it a name and an address.
+- The exhibit has no loading zone. Without one no code treats it as a gate. Its name must differ from the names in `gate_portals.ron`.
 - Do not delete `interdimensional_gate.py`. The triangle gate, the arches, the wormhole, the tunnel picture and the dial's glyph icons all use it.
-- `gate_glyphs` stays resident for ring B. Nothing lights it there. Leave it: one ring kind, one sheet family.
 - At Ultra, `gate_portal_fx.rs` draws the triangle tunnel over every membrane, thus also over the water of ring A.
   Check it. If it hides the ripples, add a field `tunnel: bool` (default true) to `GatePortalConfig` and set it to false for `museum_old_gate_zone`.
-- `sync_wormhole_destination_hue` colours only rings with a dialed link. The old gates keep their own blue.
-- Two portals can share a switch. They cannot share a prop name: the pack refuses that.
+- `sync_wormhole_destination_hue` colours only rings with a dialed link. The steel ring now has one, so look at the hue over its water.
 - `make_specs.py` moves the outer rooms first when a wing grows. Keep that order, or two rooms overlap during the write.
 - `museum_alice_and_bob` in `museum.scenery.json` has an inlay of 1600. The generator writes it again. Do not edit it by hand.
 
 ## Out of scope
 
 - The local arches of the Jungle and Magical. The round layout of the dial panel: it stays, because a round ring can still be placed.
-- To remove the GA's ring from the Cradle.
 - Alice's restored teal jacket as a panel. A gallery of old gates C and D.
 
 ## Done when
 
-- No world file has `gate_ring` as a ring of the gate network, and the only `gate_dialer` is the museum's.
-- A player can go through the false wall, turn the dial, walk to the Cradle by one old gate, and return by the other.
-- No terminal lists that gate, and no address reaches it.
+- The only circles are the two in the museum, and the only `gate_dialer` is there.
+- A player can dial STALE from the hub, arrive by the steel ring, and dial home from its round terminal.
 - The Ascent of Sprite has six panels, and the fifth shows Alice in the long teal coat and Bob with the long scarf.

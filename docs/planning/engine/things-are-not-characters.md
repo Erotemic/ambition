@@ -74,8 +74,12 @@ An interactable thing must be seen as one before the player touches it. The defa
 | Colour | full saturation | about 80% (**tune**) |
 | Motion | may move at rest: a glint, a sway | only wind |
 
-- **In the art:** each prop target in the sprite renderer states `role: interactable` or `role: scenery`, and the shared draw functions take the line and the range from it. The inspector shows a prop whose stated role and
-  derived kind differ. Draw new props by the rule; draw the old ones again only when somebody works on them.
+- **Art role.** The inspector shows a difference between a declared role and
+  use in a room. Set `PROP_ROLE` on a module or `prop_role` on a target to
+  `interactable` or `scenery`. See renderer `e72eda31` and `test_categories.py`.
+  Flat scenery and selected fixtures have roles. Set the role of other props
+  when an artist next works on them. The shared pens still need the line and
+  colour choices above.
 - **A prop that is both** can use the same sheet in both places. Shade the
   copy that does not respond. Keep the copy that a body can use at full
   contrast. A named interaction selects its own prop, even across the room.

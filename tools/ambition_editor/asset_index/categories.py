@@ -86,6 +86,15 @@ def categorize(catalog: dict) -> dict:
                     asset["also_scenery"] = sorted(static)
             elif category == "props":
                 category = "scenery"
+        # Keep the picture and the use of the picture independent.
+        unit = units.get(asset.get("inspection_unit") or asset.get("generator") or "") or {}
+        role = (unit.get("metadata") or {}).get("prop_role")
+        asset.pop("prop_role", None)
+        asset.pop("role_mismatch", None)
+        if role and category in ("interactables", "scenery"):
+            asset["prop_role"] = role
+            if (asset.get("placements") or asset.get("uses")) and (role == "interactable") != (category == "interactables"):
+                asset["role_mismatch"] = True
         asset["category"] = category
         if asset["category"] == ELSEWHERE:
             continue

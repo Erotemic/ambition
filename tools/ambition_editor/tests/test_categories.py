@@ -12,7 +12,7 @@ def asset(aid, family, products, **extra):
 
 def test_each_asset_gets_one_category_and_tier_copies_fold_into_their_originals():
     catalog = {
-        "inventory": {"units": {"target:goblin": {"kind": "actor"}, "target:crate": {"kind": "prop"}, "target:fx": {"kind": "prop"}}},
+        "inventory": {"units": {"target:goblin": {"kind": "actor"}, "target:crate": {"kind": "prop", "metadata": {"prop_role": "interactable"}}, "target:fx": {"kind": "prop"}}},
         "products": {"backgrounds/parallax_layers/full/alarm_sky.png": {"tier": "full"}, "backgrounds/parallax_layers/quarter/alarm_sky.png": {"tier": "full"}},
         "items": {"world:hub": {"kind": "world", "sources": ["worlds/hub.ldtk"], "details": {"rooms": [{"id": "lobby", "parallax_theme": "alarm"}]}}},
         "assets": {a["id"]: a for a in [
@@ -27,7 +27,8 @@ def test_each_asset_gets_one_category_and_tier_copies_fold_into_their_originals(
         ]}}
     summary = categories.categorize(catalog)
     got = {a["id"]: a["category"] for a in catalog["assets"].values()}
-    assert got["sheet:goblin"] == "characters" and got["sheet:crate"] == "props"
+    assert got["sheet:goblin"] == "characters" and got["sheet:crate"] == "scenery"
+    assert catalog["assets"]["sheet:crate"]["role_mismatch"]
     assert got["sheet:strike_fx"] == "effects", "a specific family beats the target's category"
     assert got["image:sprites/full/entities/pickup_health.png"] == "entities"
     assert got["image:audio/music/theme.json"] == categories.ELSEWHERE
@@ -36,4 +37,4 @@ def test_each_asset_gets_one_category_and_tier_copies_fold_into_their_originals(
     assert copy["category"] == "backgrounds" and copy["tier_copy"]
     assert {k: v for k, v in summary["backgrounds"].items() if k != "order"} == {"label": "Backgrounds", "assets": 1, "tier_copies": 1, "used": 1}
     assert catalog["assets"]["image:backgrounds/parallax_layers/full/alarm_sky.png"]["placements"][0]["level"] == "lobby"
-    assert summary["props"]["used"] == 1
+    assert summary["scenery"]["used"] == 1

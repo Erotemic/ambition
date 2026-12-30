@@ -927,6 +927,7 @@
     const uses = a.uses || [], places = a.placements || [];
     if (!uses.length && !places.length) return `<section class="box"><h2>Used by</h2><p class="empty">No content row, LDtk placement or Rust literal names this asset. A Rust constant built at run time would not show here.</p></section>`;
     let html = `<section class="box"><h2>Used by</h2>`;
+    if (a.prop_role) html += `<p>Art role: ${esc(a.prop_role)}${a.role_mismatch ? " · <strong>Check the difference between the art and its use.</strong>" : ""}</p>`;
     if (a.also_scenery?.length) html += `<p>Also scenery in: ${a.also_scenery.map(esc).join(", ")}</p>`;
     if (places.length) {
       const total = places.reduce((s, p) => s + p.count, 0);

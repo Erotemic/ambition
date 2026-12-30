@@ -38,7 +38,7 @@ keep their cursors. A milestone is a declared fact that they share.
    **Start with [the mine is the first dungeon](../game/salt-mine-trip.md#open-the-mine-is-the-first-dungeon-jon-2026-12-29)** (Jon, 2026-12-29): a key in a big chest, a chained door, a drop, three carrots for the slug, and bars before the prize. It moves the rooms that the rest needs.
    Then [three salt elementals before it](../game/salt-mine-trip.md#open-salt-elementals-before-the-slug-jon-2026-12-29) (small), [it calms down and can be petted](../game/salt-mine-trip.md#open-the-slug-calms-down-jon-2026-12-29), and [polish its fight](../game/salt-mine-trip.md#open-polish-the-slugs-fight-jon-2026-12-29).
 13. **[Alice and Garrett at the desk](../game/alice-and-garrett-at-the-desk.md).** The stools and dialogue work. Record the first morning with the text hidden.
-15. **[Jem and Dill, the second and third player](../game/jem-and-dill-co-op.md).** (Jon, 2026-12-29.) A second player is a copy of Scout now. Steps 1 to 3 need no art: the seat's robot, `{player()}` in the lines, and the resident who steps out.
+15. **[Jem and Dill](../game/jem-and-dill-co-op.md).** The three seats have separate robots. The door, HUD and greeting checks passed.
 16. **[Badely's ship flies](../game/badelys-ship-flies.md).** (Jon, 2026-12-29.) From the sea to the clouds to the stars, and both ships of a raid in one room with a plank. Step 1 first.
 17. **[The bow tie, and a machine that dyes bows](../game/bow-tie-and-dye-press.md).** The choices and the press work. Finish the icon and portrait and check the puff.
 18. **[The workshop charger](../game/workshop-charger.md).** The charger saves and asks before the raid. The four lamp states and all rest choices passed.

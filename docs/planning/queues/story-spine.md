@@ -40,8 +40,8 @@ keep their cursors. A milestone is a declared fact that they share.
 15. **[Jem and Dill, the second and third player](../game/jem-and-dill-co-op.md).** (Jon, 2026-12-29.) A second player is a copy of Scout now. Steps 1 to 3 need no art: the seat's robot, `{player()}` in the lines, and the resident who steps out.
 16. **[Badely's ship flies](../game/badelys-ship-flies.md).** (Jon, 2026-12-29.) From the sea to the clouds to the stars, and both ships of a raid in one room with a plank. Step 1 first.
 17. **[The bow tie, and a machine that dyes bows](../game/bow-tie-and-dye-press.md).** The choices and the press work. Finish the icon and portrait and check the puff.
-18. **[The workshop charger](../game/workshop-charger.md).** The charger saves and asks before the raid. Check the lamp and later rests.
-19. **[Room to hit the practice bag](../game/workshop-practice-floor.md).** The floor is clear. Check the attacks from both sides.
+18. **[The workshop charger](../game/workshop-charger.md).** The charger saves and asks before the raid. The four lamp states and all rest choices passed.
+19. **[Room to hit the practice bag](../game/workshop-practice-floor.md).** The floor is clear. All four attacks hit from each side.
 20. **[Packed suitcases in the spectral wing](../game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing-open-jon-2026-12-30).** (Jon, 2026-12-30.) Small: the cases are drawn, and stand in four rooms. They break, and the squares fly out: do it with step 1 of [what a broken thing leaves](../engine/what-a-broken-thing-leaves.md).
 
 ## Acceptance

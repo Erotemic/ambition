@@ -155,57 +155,11 @@ pub fn open_ecs_chests(
             commands.entity(entity).insert(Opened);
             opened_this_pass.push(entity);
             crate::taken::record(&mut commands, crate::taken::Source::Chest, entity, subject, aabb.center);
-            // ⭐ AN AUTHORED CHEST IS REMEMBERED OPENED (Q63). Its row is
-            // `Spent`, so each later build of its room builds it opened and its
-            // reward is not granted again; the participants in its room own the
-            // row (Q151), as they own the reward below. A reward chest that an
-            // encounter or a boss makes has its own record instead.
-            if let (
-                Some(chest_sim_id),
-                Some(ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Authored {
-                    ..
-                }),
-                Some(occurrences),
-            ) = (chest_sim_id, origin, occurrences.as_deref_mut())
-            {
-                if occurrences.spend([chest_sim_id.clone()]) > 0 {
-                    let room = room_specs.as_ref().and_then(|specs| {
-                        specs
-                            .definition_of(entity)
-                            .map(|definition| specs.rooms().spec(definition).id.clone())
-                    });
-                    // A chest that renews on a rest says so in the save: the
-                    // rest takes its spent row back (`take_chests_renewed_by_rest`).
-                    // Written from its room at this tick, so a rewind of the
-                    // room takes it back with the opening.
-                    let renews = room_specs.as_ref().and_then(|specs| specs.definition_of(entity).map(|definition| {
-                        specs.rooms().spec(definition).placements.iter().any(|record| {
-                            record.id.as_str() == id.as_str()
-                                && matches!(&record.schema,
-                                    ambition_entity_catalog::placements::PlacementSchema::Chest(spec) if spec.renews)
-                        })
-                    })).unwrap_or(false);
-                    if let (true, Some(key)) = (renews, chest_sim_id.placement_key()) {
-                        let written = rooms.of(entity).zip(tick.as_deref()).map(|(room, tick)| {
-                            ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
-                        });
-                        set_flag.write(SetFlagsRequested {
-                            changes: vec![(ambition_persistence::save_data::chest_renews_on_rest_flag(&key), true)],
-                            reply: None,
-                            written,
-                        });
-                    }
-                    if let (Some(room), Some(spent_since)) = (room, spent_since.as_deref_mut()) {
-                        spent_since.record_spent(
-                            chest_sim_id.clone(),
-                            room,
-                            ambition_world_returns::owners_beside(entity, &rooms, &participants),
-                            // `spend` wrote, so the chest had no row.
-                            crate::pickups::ConsumedWrite::from_room(rooms.of(entity), tick.as_deref(), None),
-                        );
-                    }
-                }
-            }
+            remember_opened(
+                (entity, id, chest_sim_id, origin),
+                &rooms, room_specs.as_ref(), tick.as_deref(), &participants,
+                occurrences.as_deref_mut(), spent_since.as_deref_mut(), &mut set_flag,
+            );
             acting.consume_interact(subject);
             ambition_platformer2d_interaction::pose_interact(
                 &mut anims,
@@ -301,6 +255,136 @@ pub fn open_ecs_chests(
             }
         }
     }
+}
+
+/// ⭐ AN AUTHORED CHEST IS REMEMBERED OPENED (Q63). Its row is `Spent`, so each
+/// later build of its room builds it opened and its reward is not granted
+/// again; the participants in its room own the row (Q151), as they own the
+/// reward. A reward chest that an encounter or a boss makes has its own record
+/// instead.
+#[allow(clippy::too_many_arguments)]
+fn remember_opened(
+    (entity, id, sim_id, origin): (
+        Entity,
+        &FeatureId,
+        Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+        Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
+    ),
+    rooms: &ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    room_specs: Option<&ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    tick: Option<&ambition_time::SimTick>,
+    participants: &Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
+    occurrences: Option<&mut ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>,
+    spent_since: Option<&mut crate::pickups::ConsumedSinceCheckpoint>,
+    set_flag: &mut MessageWriter<SetFlagsRequested>,
+) {
+    use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
+    let (Some(sim_id), Some(SpawnOrigin::Authored { .. }), Some(occurrences)) = (sim_id, origin, occurrences) else {
+        return;
+    };
+    if occurrences.spend([sim_id.clone()]) == 0 {
+        return;
+    }
+    let spec = room_specs.and_then(|specs| specs.definition_of(entity).map(|definition| specs.rooms().spec(definition)));
+    // A chest that renews on a rest says so in the save: the rest takes its
+    // spent row back (`take_chests_renewed_by_rest`). Written from its room at
+    // this tick, so a rewind of the room takes it back with the opening.
+    let renews = spec.is_some_and(|spec| {
+        spec.placements.iter().any(|record| {
+            record.id.as_str() == id.as_str()
+                && matches!(&record.schema,
+                    ambition_entity_catalog::placements::PlacementSchema::Chest(spec) if spec.renews)
+        })
+    });
+    if let (true, Some(key)) = (renews, sim_id.placement_key()) {
+        let written = rooms.of(entity).zip(tick).map(|(room, tick)| {
+            ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
+        });
+        set_flag.write(SetFlagsRequested {
+            changes: vec![(ambition_persistence::save_data::chest_renews_on_rest_flag(&key), true)],
+            reply: None,
+            written,
+        });
+    }
+    if let (Some(spec), Some(spent_since)) = (spec, spent_since) {
+        spent_since.record_spent(
+            sim_id.clone(),
+            spec.id.clone(),
+            ambition_world_returns::owners_beside(entity, rooms, participants),
+            // `spend` wrote, so the chest had no row.
+            crate::pickups::ConsumedWrite::from_room(rooms.of(entity), tick, None),
+        );
+    }
+}
+
+/// How far (px) a resident reaches for a chest it was sent to.
+const RESIDENT_REACH: f32 = 24.0;
+
+/// `body`, a resident, opens the closed chest it stands at. The chest is
+/// remembered opened as for a player, and the find is held up over the body.
+/// The reward does not enter the players' bag: what the body does with it is
+/// for the content that sent it. `false` when no closed chest is in reach.
+pub fn open_chest_for_resident(
+    In(body): In<Entity>,
+    mut commands: Commands,
+    bodies: Query<&ambition_platformer2d_core::BodyKinematics>,
+    mut anims: Query<&mut ambition_characters::actor::BodyAnimFacts>,
+    chests: Query<
+        (
+            Entity,
+            &FeatureId,
+            &CenteredAabb,
+            &ChestFeature,
+            Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+            Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
+        ),
+        (With<FeatureSimEntity>, Without<Opened>, Without<FallingChest>),
+    >,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    room_specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    tick: Option<Res<ambition_time::SimTick>>,
+    participants: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
+    mut occurrences: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
+    mut spent_since: Option<ResMut<crate::pickups::ConsumedSinceCheckpoint>>,
+    items: ambition_items::ItemCatalogRead,
+    mut set_flag: MessageWriter<SetFlagsRequested>,
+    (mut sfx, mut vfx): (SfxWriter, VfxWriter),
+) -> bool {
+    let Ok(kin) = bodies.get(body) else { return false };
+    let room = rooms.of(body);
+    let reach = kin.size() * 0.5 + ambition_platformer2d_core::Vec2::splat(RESIDENT_REACH);
+    let near = chests
+        .iter()
+        .filter(|(chest, _, aabb, ..)| {
+            let gap = (aabb.center - kin.pos).abs() - aabb.half_size;
+            rooms.of(*chest) == room && gap.x <= reach.x && gap.y <= reach.y
+        })
+        .min_by(|a, b| {
+            let far = |aabb: &CenteredAabb| aabb.center.distance_squared(kin.pos);
+            far(a.2).total_cmp(&far(b.2)).then_with(|| a.1.as_str().cmp(b.1.as_str()))
+        });
+    let Some((entity, id, aabb, chest, sim_id, origin)) = near else { return false };
+    commands.entity(entity).insert(Opened);
+    crate::taken::record(&mut commands, crate::taken::Source::Chest, entity, body, aabb.center);
+    remember_opened(
+        (entity, id, sim_id, origin),
+        &rooms, room_specs.as_ref(), tick.as_deref(), &participants,
+        occurrences.as_deref_mut(), spent_since.as_deref_mut(), &mut set_flag,
+    );
+    ambition_platformer2d_interaction::pose_interact(&mut anims, body, 0.6);
+    if let Some(ambition_interaction::PickupKind::Item { item_id }) = chest.reward() {
+        let items = items.get();
+        if let Some(prop) = items.item_by_dialog_id(item_id).and_then(|item| items.meta(item)).and_then(|meta| meta.display_prop.clone()) {
+            let pos = kin.pos - ambition_platformer2d_core::Vec2::Y * (kin.size().y * 0.5 + 26.0);
+            vfx.for_room(room).write(VfxMessage::ShowFind { owner: body, pos, prop });
+        }
+    }
+    vfx.for_room(room).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ChestOpen, aabb.center)));
+    sfx.in_space(ambition_vfx::sfx_space(room)).write(SfxMessage::Play {
+        id: ambition_sfx::ids::WORLD_TREASURE_CHEST_OPEN,
+        emitter: aabb.center.into(),
+    });
+    true
 }
 
 #[cfg(test)]

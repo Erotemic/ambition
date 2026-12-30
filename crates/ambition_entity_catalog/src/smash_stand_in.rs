@@ -42,6 +42,9 @@ pub struct StandInParams {
     /// The effect at its place when it comes and when it goes.
     #[serde(default)]
     pub vfx: String,
+    /// The size of `vfx`.
+    #[serde(default = "plain_size")]
+    pub vfx_scale: f32,
     /// It has the fighter's own name over it, in her colour, so nobody can tell.
     #[serde(default)]
     pub takes_name: bool,
@@ -49,6 +52,10 @@ pub struct StandInParams {
 
 fn one() -> u32 {
     1
+}
+
+fn plain_size() -> f32 {
+    1.0
 }
 
 /// Authored parameters of a change of places.

@@ -272,6 +272,14 @@ send each body of a character in the asking room out through a loading zone; ask
 - `<zone>` (Name): a loading zone of the body's room (an edge or a door)
 - `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 
+### `actor.open_chest <who> <flag>`
+
+this resident opens the closed chest it stands at and records `flag`; the reward does not go to the players
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the resident
+- `<flag>` (Name): the fact that says the resident has the reward
+
 ### `actor.plane <character> <plane>`
 
 move a body into the playable plane or the backdrop plane behind it (a prize steps out of its alcove)

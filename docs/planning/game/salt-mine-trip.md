@@ -76,34 +76,23 @@ The band member left the stage position to fight. Gnu-Ton returned after a
 fall and through a portal. The duel and arena checks passed. The Smash
 checks for the roster, stage jumps and air jumps on return passed.
 
-## Open: the slug comes first (Jon, 2026-12-29)
+## The slug comes first (Jon, 2026-12-29 and 2026-12-30)
 
-> The adventure party leaves before they defeat the party slug. Their journey destination should be that they defeat the boss. We also need to generally prevent exit of the salt mine until you defeat the boss.
+> The adventure party leaves before they defeat the party slug. Their journey destination should be that they defeat the boss.
 
-**Cause** (read from source, 95%). The trip's objective is a place: the five marks at x 5496 to 5816 in `intro_salt_run`. The slug sleeps at x 4328 to 4572 and wakes when somebody comes within 330 px. Nothing in `expedition.rs` asks about it. Cricket works for 6 s
-at the seam (`needs_at_site`), and the party goes home. A player who jumps over the slug takes the party past it.
+> The party should not be able to go through the door unless either one of them picks up the boss key or if you pick up the boss key. If you're part of the party, you should probably be the one to pick up the boss key, and they should wait for you to do it. ... they should actually fight the puppy slug rather than just try and get to the door behind the gate constantly and not fight.
 
-### A. The objective is the defeat
+| Finding | Cause | Change | Evidence |
+|---|---|---|---|
+| The slug went up on top of the level. | Its rush read the room without the bars. In the bars, the floor under it was the top of the rock. | `reach` and `hall` read the same walls. The script never moves the slug up to a floor. | `the_bars_stop_its_rush_and_it_stays_on_the_pit_floor` |
+| The party pushed at the barred door. | Its destination was the seam. | `clears`: until the slug is calm, each member goes to its mark in the pit (`salt_mine_slug_0` to `_4`). Then it goes on. | `the_party_waits_for_its_guest_to_take_the_key_and_then_fights_the_slug` |
+| The party went through the chained door with no key. | `also` let a trip with no guest pass. | `also` is for a room that nobody sees. In a live room the lock holds. | the two party tests |
+| | | With a guest, the party waits at `salt_mine_boss_approach`, clear of the chest and the door. | the same test |
+| | | With no guest, the member in front takes the key and opens the door (`road_tasks`, `actor.open_chest`). The chest is then empty and the door stays open. | `a_party_with_no_guest_takes_the_key_itself` |
+| The pit was too small. | It was 608 wide for six bodies and a slug 244 long. | The pit is 1,312 wide, and the hall's practice pit too. The roots hang 344 from the slug's place, on each side of it and over it. | `one_jump_and_an_up_strike_cut_a_carrot` |
 
-- `Expedition` gets `clears: Option<ClearFirst>` with `boss: String` and `marks: {member: place}`. Content of `salt_mine_check`: `clears: Some((boss: "intro_salt_run_great_slug", marks: {...}))`. Both live in `npc_lives.ron` and its schema.
-- New phase `Clearing` between `Outbound` and `AtSite`. While the boss is not cleared, the target of each member is its mark in `marks`, not its site. When the boss is cleared, the target is the site and the phase is `Outbound` again. Read the defeat as the room reads it (`cleared_in`), so a rewind agrees.
-- Five new marks `salt_mine_slug_0` to `_4` on the floor of [the new cavern](#open-the-mine-is-the-first-dungeon-jon-2026-12-29) (feet y 528), at x 200, 230, 260, 290 and 320: they drop in, and it wakes. Put Duckworth in front (320), then Jean-Claude, Sir Cumference, Cricket, Gordon.
-- At their marks the party fights: `clears_the_road` is on already, and the slug counts as in reach. If nobody woke it, the front member's arrival does.
-- **A player who goes past** does not pull them on. In `Clearing` the formation rule uses the marks, and not the place in front of the companion. Duckworth calls one time: "Scout! Back here! It's awake!"
-- **With a companion there is no deadline.** Without one, and with the room live, the party has 20 minutes of the day, then `Setback::Route`.
-- **With no live room** nobody can fight. A dormant party takes the time of the leg, as now, and does not clear the boss. Do not write a defeat that nobody made.
-- **A member beaten in the fight** ends the trip by the injury rule, as now. That rule must wait until the fight ends: the others do not walk away from a slug that is awake.
-- If the slug is cleared already (it comes back after a rest), the phase is skipped.
-- Journeys (the developer view) shows "the slug" as the reason to wait.
-
-### B. The way out is shut until it is beaten
-
-Replaced on 2026-12-29 by [the mine is the first dungeon](#open-the-mine-is-the-first-dungeon-jon-2026-12-29). Keep from here:
-
-- **A lock stops residents too.** Look for each journey, life and scene whose road goes through `intro_salt_run`. If one does, give it the forest road. `the_cartographers_go_home_by_halfway_siding` names the room: look at it first.
-
-**Tests** (`hobford_expedition.rs`): the player runs past the slug to the seam: the party stays at the marks and fights, and no member goes home. The slug falls: all go to the seam, Cricket works, and they go home by the far door. The door behind the bars refuses
-them before the slug is calm. The player dies in the fight and can leave to the west. The trip with company still costs at most 180 more ticks, when both runs clear the slug.
+A party with a guest does not go home for an injury: its members mend between fights.
+The guest cuts the first carrot. The party alone cannot calm the slug.
 
 ## Playtest brief and checks
 
@@ -395,7 +384,7 @@ The run is 6,240 wide and there is no free land on the map round it. So cut it w
 - The gallery: x 16 to 176, floor y 304. The door `salt_cavern_west` is at x 48.
 - **The drop is 224 px.** You walk off the edge. Nobody comes back up by a plain jump, but the two pogo crystals (x 230 at y 466, and x 300 at y 334) lead to the old shelf with the health cell and back to the gallery. So nobody is shut in, and each
   straggler of the party drops in when they arrive.
-- The slug's place is x 480. The pit is 608 wide, so its rush ends at a wall.
+- The slug's place is x 848. The pit is 1,312 wide (x 176 to 1,488) since 2026-12-30; the drawing above shows the first size.
 - Make the hall's practice cavern the same: a pit with three carrots. There they grow again after 4 s.
 
 ### 2. The boss key and its chest

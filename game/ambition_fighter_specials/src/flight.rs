@@ -204,6 +204,17 @@ pub(crate) fn install(app: &mut App) {
     );
 }
 
+/// The side to fly to when the head is against the underside of a floor whose edge is no farther than `reach`:
+/// where the stick points, else the nearer edge.
+fn round_the_edge(body: ae::Aabb, stick: f32, reach: f32, solids: impl Iterator<Item = ae::Aabb>) -> Option<f32> {
+    let above = solids
+        .filter(|solid| (solid.max.y - body.min.y).abs() < 3.0 && solid.min.x < body.max.x && solid.max.x > body.min.x)
+        .reduce(|a, b| ae::Aabb { min: a.min.min(b.min), max: a.max.max(b.max) })?;
+    let (left, right) = (body.max.x - above.min.x, above.max.x - body.min.x);
+    let side = if stick.abs() > TILT { stick.signum() } else if left < right { -1.0 } else { 1.0 };
+    (if side < 0.0 { left } else { right } <= reach).then_some(side)
+}
+
 /// The next way of a body that flies `way`, for `stick`.
 fn steer(way: ae::Vec2, stick: ae::Vec2, params: &catalog::ThrustParams, dt: f32) -> ae::Vec2 {
     let asked = if stick.length() <= TILT {
@@ -236,6 +247,7 @@ fn burn(
         (&BodyCombat, &mut ae::MotionModel, &mut ae::BodyEffects),
     )>,
     mut vfx: engine::vfx::vfx::VfxWriter,
+    collision: engine::world::collision::CollisionWorld,
 ) {
     let dt = time.sim_dt();
     if dt <= 0.0 {
@@ -261,7 +273,11 @@ fn burn(
         }
         let stick = playback.recent_sticks[0];
         tank.way = steer(tank.way, stick, &params, dt);
-        let way = tank.way;
+        let solids = collision.room(room).and_then(|room| room.solids());
+        let out = solids.as_deref().filter(|_| stick.y <= TILT).and_then(|world| {
+            round_the_edge(kin.aabb(), stick.x, params.rounds_edge, world.blocks.iter().map(|block| block.aabb))
+        });
+        let way = out.map_or(tank.way, |side| ae::Vec2::new(side, -0.35).normalize());
         kin.vel = way * params.speed;
         motion.set_gravity_modifier(&mut effects, 0.0, dt * 2.0);
         motion.hold_velocity(dt * 2.0);
@@ -603,7 +619,7 @@ mod steering {
     fn flown(stick: ae::Vec2) -> ae::Vec2 {
         let params: catalog::ThrustParams = catalog::ThrustParams {
             fuel_s: 1.0, speed: 480.0, least_s: 0.5, vfx: String::new(), vfx_scale: 1.0, every_s: 0.1, nozzle: 20.0,
-            damage: 1, knockback: 1.0, half: 10.0, hits: 1, rises: 0.9, turn_deg_per_s: 540.0,
+            damage: 1, knockback: 1.0, half: 10.0, hits: 1, rises: 0.9, turn_deg_per_s: 540.0, rounds_edge: 0.0,
         };
         let (dt, mut way, mut at) = (1.0 / 60.0, ae::Vec2::NEG_Y, ae::Vec2::ZERO);
         for _ in 0..30 {
@@ -611,6 +627,18 @@ mod steering {
             at += way * params.speed * dt;
         }
         at
+    }
+
+    #[test]
+    fn a_body_under_a_floor_goes_out_at_the_nearer_edge() {
+        let floor = ae::Aabb { min: ae::Vec2::new(0.0, 0.0), max: ae::Vec2::new(480.0, 32.0) };
+        let side = |x: f32, top: f32, stick: f32| {
+            round_the_edge(ae::Aabb { min: ae::Vec2::new(x, top), max: ae::Vec2::new(x + 24.0, top + 88.0) }, stick, 110.0, std::iter::once(floor))
+        };
+        assert_eq!((side(440.0, 32.0, 0.0), side(20.0, 32.0, 0.0)), (Some(1.0), Some(-1.0)));
+        assert_eq!(side(440.0, 60.0, 0.0), None, "his head is free");
+        assert_eq!(side(230.0, 32.0, 0.0), None, "the edge is too far");
+        assert_eq!(side(440.0, 32.0, -1.0), None, "he steers to the far edge");
     }
 
     #[test]

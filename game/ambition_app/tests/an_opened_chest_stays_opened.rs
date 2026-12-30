@@ -120,6 +120,8 @@ fn chest_after_a_death(opened_after_the_checkpoint: bool) -> Option<bool> {
     sim.step_n(base(), 30);
     if opened_after_the_checkpoint {
         crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
+        // The body gets up from its rest before it can open a chest.
+        sim.step_n(base(), 60);
     }
     open_the_chest(&mut sim);
     if !opened_after_the_checkpoint {

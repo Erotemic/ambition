@@ -93,6 +93,9 @@ struct Road {
     span: (f32, f32),
     #[serde(default)]
     returning: bool,
+    /// Only with a guest on the trip (`true`), or only without one (`false`).
+    #[serde(default)]
+    guest: Option<bool>,
     #[serde(default)]
     boss: Option<(String, bool)>,
     #[serde(default)]

@@ -24,7 +24,6 @@ pub fn advance_directed_exits(
     specs: Option<LiveRoomSpecs>,
     tick: Option<Res<ambition_time::SimTick>>,
     routing: ambition_platformer2d_world::rooms::JourneyRouting,
-    journeys: Query<&ambition_platformer2d_actor::body::journey::Journey>,
     mut bodies: ParamSet<(
         Query<(
             Entity,
@@ -69,8 +68,7 @@ pub fn advance_directed_exits(
         let reach = ae::Vec2::splat(ae::navigation::ARRIVE_TOLERANCE);
         let near = ae::Aabb { min: zone.aabb.min - reach, max: zone.aabb.max + reach };
         let reached = visit.outcome == VisitOutcome::Arrived || kin.aabb().strict_intersects(near);
-        let trip = journeys.get(body).ok().and_then(|journey| journey.unaccompanied_trip());
-        if passage.is_none() && (!reached || !routing.admission.admits_trip(&leave.zone, trip)) {
+        if passage.is_none() && (!reached || !routing.admission.lets_through(&leave.zone)) {
             continue;
         }
         // It stands at its zone (`actor.arrived`) while it goes through. A

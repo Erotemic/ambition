@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use ambition_content_schemas::npc_lives::{lowered_npc_lives, NpcLives, Observation as Authored};
-use ambition_platformer2d::lives::expedition::{Departure, Expedition, OpenRoad};
+use ambition_platformer2d::lives::expedition::{ClearFirst, Departure, Expedition, OpenRoad, RoadTask};
 use ambition_content_schemas::npc_lives::Departure as AuthoredDeparture;
 use ambition_platformer2d::lives::gathering::{Attendance, Cue, Gathering};
 use ambition_platformer2d::lives::life::{LifeBook, LifePlanner, LifeSpec, Observation};
@@ -86,6 +86,10 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             site_rows: trip.site_rows.clone(), clears_the_road: trip.clears_the_road,
             formation: trip.formation.clone(),
             needs_at_site: trip.needs_at_site.clone(),
+            clears: trip.clears.as_ref().map(|fight| ClearFirst { until: fight.until.clone(), marks: fight.marks.clone() }),
+            road_tasks: trip.road_tasks.iter().map(|task| RoadTask {
+                at: task.at.clone(), until: task.until.clone(), run: task.run.clone(),
+            }).collect(),
         })).collect(),
         gatherings: lives.gatherings.iter().map(|(name, row)| {
             use ambition_content_schemas::npc_lives::Attendance as Authored;

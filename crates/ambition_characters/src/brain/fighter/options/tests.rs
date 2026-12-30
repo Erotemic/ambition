@@ -4392,3 +4392,23 @@ fn a_move_that_is_made_for_a_moment_waits_for_it() {
     }
     assert!(alone < 0.0, "one vote is a weak blow");
 }
+
+/// She leaves a copy while the foe is near, and changes places with it when a blow comes.
+#[test]
+fn a_change_of_places_waits_for_the_blow() {
+    use ambition_entity_catalog::opening::Opening;
+    let value = |view: &WorldView| {
+        let view = Perceived::cheating(view);
+        opening_value(&view, &view.actors[0], Opening::Swap, 0.1)
+    };
+    assert!(value(&view_with(0.0, 160.0)) > 0.0, "nobody is out: leave one");
+    let mut view = view_with(0.0, 50.0);
+    let mut copy = view.actors[0].clone();
+    (copy.id, copy.ally, copy.hostile_to_self, copy.damage_to_defeat) = ("copy".into(), true, false, std::num::NonZeroI32::new(1));
+    copy.pos.x = -200.0;
+    view.actors.push(copy);
+    assert!(value(&view) < 0.0, "one is out, and nothing threatens her");
+    let foe = &mut view.actors[0];
+    (foe.facing, foe.phase, foe.phase_remaining, foe.attack_reach) = (-1.0, BodyPhase::AttackStartup, 0.2, Some(90.0));
+    assert!(value(&view) > 0.0, "the blow comes: she is not there");
+}

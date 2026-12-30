@@ -1417,7 +1417,12 @@ pub fn generate_options(
     // attempts a capture (`MoveFrameData::captures`), whatever its button.
     let can_capture = me.on_ground && foe.on_ground && !shot_may_have_hit(&view, foe);
     attacks.retain(|attack| !attack.frames.captures || can_capture);
-    attacks.retain(|attack| match (&attack.frames.coverage, &attack.frames.push_coverage) {
+    // A change of places is worth its press with nobody in reach of the blow.
+    let swaps = |attack: &AttackOption| {
+        attack.frames.opening == Some(ambition_entity_catalog::opening::Opening::Swap)
+            && opening_value(&view, foe, ambition_entity_catalog::opening::Opening::Swap, 0.0) > 0.0
+    };
+    attacks.retain(|attack| swaps(attack) || match (&attack.frames.coverage, &attack.frames.push_coverage) {
         // Hits somewhere: the hit is the question, and the shove it may also
         // carry is not a reason to swing at nobody.
         (Some(coverage), _) => {
@@ -1747,15 +1752,29 @@ pub fn opening_value(view: &Perceived<'_>, foe: &PerceivedActor, opening: ambiti
             if cannot_turn { OPENING_WORTH } else { 0.0 }
         }
         Opening::FoeRushes { .. } => if foe_rushes(view, foe, opening) { OPENING_WORTH } else { -OPENING_WORTH },
+        Opening::Swap => {
+            let gap = me.pos.distance(foe.pos);
+            let mut out = own_stand_ins(view).peekable();
+            let pays = if out.peek().is_none() {
+                (90.0..260.0).contains(&gap)
+            } else {
+                incoming_attack(view) && out.any(|other| other.pos.distance(foe.pos) > gap + 40.0)
+            };
+            if pays { OPENING_WORTH } else { -OPENING_WORTH }
+        }
         Opening::Votes { within_px } => {
             let own = (me.pos.distance(foe.pos) <= within_px) as i32;
-            let stand_ins = view.actors.iter()
-                .filter(|actor| actor.alive && actor.ally && actor.damage_to_defeat.is_some_and(|left| left.get() == 1))
+            let stand_ins = own_stand_ins(view)
                 .filter(|actor| actor.pos.distance(foe.pos) <= within_px)
                 .count() as i32;
             (own + stand_ins - 1).min(2) as f32 * OPENING_WORTH - if own + stand_ins < 2 { OPENING_WORTH } else { 0.0 }
         }
     }
+}
+
+/// The bodies that stand in for this fighter: on its side, with one hit to give.
+fn own_stand_ins<'a>(view: &'a Perceived<'_>) -> impl Iterator<Item = &'a PerceivedActor> {
+    view.actors.iter().filter(|actor| actor.alive && actor.ally && actor.damage_to_defeat.is_some_and(|left| left.get() == 1))
 }
 
 /// The foe comes in from beyond the distance that the move asks for, fast enough to be here soon.

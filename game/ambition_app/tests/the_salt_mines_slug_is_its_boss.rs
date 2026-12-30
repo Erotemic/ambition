@@ -18,6 +18,8 @@ use crate::common::{base, fixed_60hz_room_sim};
 const ROOM: &str = "intro_salt_cavern";
 const ROOTS: &str = "intro_salt_roots";
 const SLUG: &str = "intro_salt_run_great_slug";
+/// The west face of the bars at the east end of its pit.
+const BARS: f32 = 1488.0;
 
 struct Seen {
     phase: BossEncounterPhase,
@@ -95,7 +97,7 @@ fn it_wakes_with_a_howl_and_crawls_to_and_fro() {
         }
         rows.extend(now.row);
         assert!((now.feet - 528.0).abs() <= 2.0, "it stays on the floor: {}", now.feet);
-        assert!(now.x > 176.0 && now.x < 944.0, "it stays in its cavern: {}", now.x);
+        assert!(now.x > 176.0 && now.x < BARS, "it stays in its cavern: {}", now.x);
     }
     assert!(east - west > 240.0, "it goes left and right: {west} to {east}");
     for row in ["walk", "slam_tell", "slam", "rush_tell", "rush", "dazed"] {
@@ -182,7 +184,7 @@ fn check_rest(sim: &mut Platformer2dSimHarness) {
     assert!(calm(sim), "the room must build a calm slug");
 
     // Use a rest point outside both door prompts.
-    sim.teleport_player((490.0, 503.0));
+    sim.teleport_player((640.0, 503.0));
     type Save = ambition_platformer2d::persistence::save::AmbitionGameSave;
     let wage = "until_rest.salt_mine_wage";
     sim.world_mut().resource_mut::<Save>().data_mut().set_flag(wage, true);
@@ -209,7 +211,7 @@ fn a_distant_target_does_not_make_the_slug_spin_at_the_wall() {
     let mut turns = 0;
     let mut facing = None;
     for _ in 0..300 {
-        sim.teleport_player((home + 410.0, 504.0));
+        sim.teleport_player((home + 600.0, 504.0));
         sim.step(base());
         let world = sim.world_mut();
         let mut bodies = world.query::<(&BossConfig, &BodyKinematics)>();
@@ -226,8 +228,11 @@ fn one_jump_and_an_up_strike_cut_a_carrot() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     crate::common::walk::the_base_kit(&mut crate::common::walk::Pad::new(&mut sim));
     sim.step_n(base(), 30);
-    sim.teleport_player((660.0, 503.0));
+    let home = the_slug(&mut sim).x;
+    // Wake it, and stand under the east root.
+    sim.teleport_player((home + 300.0, 503.0));
     until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
+    sim.teleport_player((home + 344.0, 503.0));
     for tick in 0..55 {
         let mut action = base();
         action.jump = tick == 0;
@@ -288,4 +293,30 @@ fn two_bodies_behind_the_slug_change_its_second_phase_slam() {
         sim.step(base());
     }
     panic!("no shake after the first slam and meal, first={first} fed={fed} warned={warned}");
+}
+
+/// It rushes at a player who stands at the bars, many times. The bars stop it:
+/// it once went into them, and from there onto the rock over them.
+#[test]
+fn the_bars_stop_its_rush_and_it_stays_on_the_pit_floor() {
+    let mut sim = fixed_60hz_room_sim(ROOM);
+    sim.step_n(base(), 60);
+    let home = the_slug(&mut sim).x;
+    sim.teleport_player((home + 280.0, 504.0));
+    until_phase(&mut sim, BossEncounterPhase::Phase1, 300);
+    let (mut rushes, mut rushed, mut east) = (0, false, f32::MIN);
+    for tick in 0..3600 {
+        // It crawls west after Scout, and then rushes east at the bars.
+        sim.teleport_player((if tick % 1080 < 540 { BARS - 14.0 } else { 700.0 }, 400.0));
+        sim.step(base());
+        let now = the_slug(&mut sim);
+        let rushes_now = now.row.as_deref() == Some("rush");
+        rushes += usize::from(rushes_now && !rushed);
+        rushed = rushes_now;
+        east = east.max(now.x + 122.0);
+        assert!((now.feet - 528.0).abs() <= 2.0, "it left the floor at x {}: feet {}", now.x, now.feet);
+        assert!(now.x + 122.0 <= BARS + 1.0, "it is in the bars: {}", now.x);
+    }
+    assert!(rushes >= 4, "premise: it rushes: {rushes}");
+    assert!(east > BARS - 60.0, "premise: it comes to the bars: {east}");
 }

@@ -133,6 +133,11 @@ run_doctor() {
     echo
     check_cmd rustup || missing=1
     check_cmd cargo  || missing=1
+    if command -v brotli >/dev/null 2>&1; then
+        check_cmd brotli
+    else
+        warn "For --brotli on Debian or Ubuntu, run sudo apt-get install brotli. Gzip is available without it."
+    fi
     if rustup target list --installed 2>/dev/null | grep -qx 'wasm32-unknown-unknown'; then
         echo "ok      rust target wasm32-unknown-unknown"
     else
@@ -184,7 +189,7 @@ install_host_packages() {
     # already ship it and the user's filesystem feedback rule says to avoid
     # `sudo apt-get` cascades — `apt_ensure` already skips sudo entirely
     # when every package is present.
-    apt_ensure curl ca-certificates pkg-config
+    apt_ensure curl ca-certificates pkg-config brotli
 }
 
 install_rust_target() {

@@ -16,6 +16,7 @@
 | [`body_feedback`](src/body_feedback.rs) | Emit movement feedback for every integrated body. |
 | [`causal`](src/causal.rs) | Bevy host adapter for `ambition_causal` recording and frame stamps. |
 | [`checkpoint_horizon`](src/checkpoint_horizon.rs) | Host wiring for the reset/checkpoint horizon. |
+| [`chest_commands`](src/chest_commands.rs) | `actor.open_chest`: a resident opens a chest for its own errand. |
 | [`combat_rules`](src/combat_rules.rs) | Project match rules into the live combat tuning. |
 | [`combat_schedule`](src/combat_schedule.rs) | Combat-phase schedule plugin. |
 | [`content_identity`](src/content_identity.rs) | Immutable prepared-content identity shared by preparation, activation, snapshots, and transactional hot reload. |
@@ -75,6 +76,7 @@
 | [`sim_identity`](src/sim_identity.rs) | Stable simulation identity maintenance and construction diagnostics. |
 | [`staged_actors`](src/staged_actors.rs) | The programmatic spawn road (scenario setup, an RL reset, a dev command): a [`SpawnActorRequest`] is built through the construction executor, in the live room it is for, as the row a stager of that room plans (`staged_actor_requests`). |
 | [`stocks_match`](src/stocks_match.rs) | Resolve match outcomes and sudden-death entry. |
+| [`story_requests`](src/story_requests.rs) | Headless and visible sessions release the same local story requests. |
 | [`story_script`](src/story_script.rs) | Room story scripts read simulation facts and request domain actions. |
 | [`technique_link`](src/technique_link.rs) | A body's technique binding needs an execution route: a native system that reads its edge ([`NativeTechniqueRoutes`]) or a selected module entry on `technique_use` with its id as the selector. |
 | [`trains`](src/trains.rs) | Trains under authored control (story mechanics SM1 cut T3). |
@@ -87,7 +89,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_80 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_82 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

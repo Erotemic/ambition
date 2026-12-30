@@ -1591,7 +1591,7 @@
                             id: "smoke_fold",
                             display_name: Some("Set Himself on Fire"),
                             clip: (clip: "smoke_fold", fallbacks: ["attack_up", "attack_side", "attack", "slash", "idle"]),
-                            duration_s: 1.2,
+                            duration_s: 1.29,
                             windows: [
                                 (start_s: 0.0, end_s: 0.16, tag: Startup, motion_scale: 0.1),
                                 (start_s: 0.16, end_s: 0.20, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (30.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, 0.0), carry: 1.0, pull: 18.0, max_speed: 900.0))), hit_sfx: Some("player.hit"))]),
@@ -1602,18 +1602,18 @@
                                 (start_s: 0.56, end_s: 0.60, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (30.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, 0.0), carry: 1.0, pull: 18.0, max_speed: 900.0))), hit_sfx: Some("player.hit"))]),
                                 (start_s: 0.63, end_s: 0.67, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (30.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, 0.0), carry: 1.0, pull: 18.0, max_speed: 900.0))), hit_sfx: Some("player.hit"))]),
                                 (start_s: 0.70, end_s: 0.78, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (38.0, 46.0)), damage: 6, depicted_by_owner: true, knockback: 92.0, knockback_growth: Some(1.8), launch_dir: Some((0.3, -1.0)), hit_sfx: Some("player.hit"))]),
-                                (start_s: 1.02, end_s: 1.2, tag: Recovery, motion_scale: 0.4),
+                                (start_s: 1.11, end_s: 1.29, tag: Recovery, motion_scale: 0.4),
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "enemy.shadow_oni.vanish")),
                                 (at_s: 0.16, kind: Impulse(local: (0.0, -820.0), mode: Set)),
                                 (at_s: 0.16, kind: Effect((key: "smash.thrust", params: ({
-                                    "fuel_s": 0.86, "speed": 480.0, "least_s": 0.62, "rises": 0.9, "turn_deg_per_s": 540.0,
+                                    "fuel_s": 0.95, "speed": 510.0, "least_s": 0.72, "rises": 0.9, "turn_deg_per_s": 540.0, "rounds_edge": 120.0,
                                     "vfx": "", "vfx_scale": 1.0, "every_s": 0.09,
                                     "nozzle": 26.0, "damage": 1, "knockback": 1.0, "half": 16.0, "hits": 4,
                                 })))),
                             ],
-                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.16, 1.2))),
+                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.16, 1.29))),
                         ),
                         // (`let down_b = ambition_entity_catalog::smash_counter::counter_move(`)
                         // Down: `command_seal`. "A leader's hardest order is the one obeyed

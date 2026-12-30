@@ -894,6 +894,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.open_chest",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the resident"
+        },
+        {
+          "kind": "Name",
+          "name": "flag",
+          "summary": "the fact that says the resident has the reward"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/chest_commands.rs",
+      "summary": "this resident opens the closed chest it stands at and records `flag`; the reward does not go to the players"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.plane",
       "kind": "command",
       "outcomes": [],
@@ -4279,16 +4300,16 @@
     "crates/ambition_encounter/src/authored_commands.rs": "76c441b136b01893",
     "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
     "crates/ambition_held_items/src/lib.rs": "8d425d821b7cc367",
-    "crates/ambition_npc_lives/src/expedition.rs": "99439d45f0a86aa3",
+    "crates/ambition_npc_lives/src/expedition.rs": "63e5bdd7db046eca",
     "crates/ambition_npc_lives/src/gathering.rs": "78e52eff39d1d908",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
-    "crates/ambition_npc_lives/src/law/commands.rs": "f77aa99184212c21",
+    "crates/ambition_npc_lives/src/law/commands.rs": "21baef84a95f2921",
     "crates/ambition_npc_lives/src/office.rs": "5cfa598030ef0365",
     "crates/ambition_npc_lives/src/performance/calls.rs": "6be695be11a4f343",
-    "crates/ambition_npc_lives/src/property.rs": "6e9e4ef197402a1f",
+    "crates/ambition_npc_lives/src/property.rs": "b708376611829fb6",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "d84e14d831ee8b88",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "297a5d2452ad19d8",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3349431492c1435f",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
@@ -4299,6 +4320,7 @@
     "crates/ambition_platformer2d_items/src/costumes.rs": "fca26272055133b1",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "f68ea8d94544acb1",
     "crates/ambition_platformer2d_runtime/src/activities.rs": "1a8898b4d10053fa",
+    "crates/ambition_platformer2d_runtime/src/chest_commands.rs": "cece4fad9289f4fb",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "1902254601c516a8",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "da837c9ee31844ba",

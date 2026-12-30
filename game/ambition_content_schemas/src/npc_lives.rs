@@ -123,6 +123,24 @@ pub struct OpenRoad {
     pub stop: BTreeMap<String, String>,
 }
 
+/// A fight on the road: `until` is the condition line that says it is won.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClearFirst {
+    pub until: String,
+    pub marks: BTreeMap<String, String>,
+}
+
+/// What a member does at `at` to open the road, until `until` holds.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoadTask {
+    pub at: String,
+    pub until: String,
+    /// Command lines. `{who}` is the member.
+    pub run: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expedition {
@@ -155,6 +173,12 @@ pub struct Expedition {
     pub formation: Vec<String>,
     #[serde(default)]
     pub needs_at_site: Vec<String>,
+    /// A fight to win on the way to the site.
+    pub clears: Option<ClearFirst>,
+    /// What a party with no guest does, in a room that a player sees, to open
+    /// its road.
+    #[serde(default)]
+    pub road_tasks: Vec<RoadTask>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -470,6 +494,14 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             || road.stop.iter().any(|(resident, place)| !is_anchor(place) || trip.rally.get(resident) == Some(place)))
         {
             problems.push(format!("expeditions.{name}: an open road needs a condition, rally places, and one other anchor per member"));
+        }
+        if trip.clears.as_ref().is_some_and(|fight| fight.until.trim().is_empty()
+            || fight.marks.keys().ne(trip.members.keys()) || fight.marks.values().any(|place| !is_anchor(place)))
+        {
+            problems.push(format!("expeditions.{name}: a fight on the road needs a condition and one anchor per member"));
+        }
+        if trip.road_tasks.iter().any(|task| !is_anchor(&task.at) || task.until.trim().is_empty() || task.run.is_empty()) {
+            problems.push(format!("expeditions.{name}: a road task needs an anchor, a condition and a command"));
         }
         if !is_anchor(&trip.rendezvous) || trip.members.is_empty()
             || trip.members.values().any(|(site, home)| !is_anchor(site) || !is_anchor(home) || site == home)

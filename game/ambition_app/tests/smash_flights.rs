@@ -107,6 +107,53 @@ fn a_plain_press_still_reaches_the_ledge() {
     }
 }
 
+/// Zorlack burns, so he flies: from under the lip of the stage a person who only presses up special, and then
+/// steers in, comes back up.
+#[cfg(feature = "input")]
+#[test]
+fn zorlack_flies_round_the_lip_from_under_the_stage() {
+    use crate::smash_in_the_host::SPECIAL_KEY;
+    use leafwing_input_manager::prelude::Buttonlike;
+    let (mut app, zorlack) = crate::smash_in_the_host::a_person_fighting_as("npc_ninja_shadow_oni_leader");
+    crate::common::smash::stand_down_rivals(&mut app, 0);
+    for _ in 0..90 {
+        app.update();
+    }
+    let body = |app: &App| app.world().get::<ae::BodyKinematics>(zorlack).expect("he has a body").aabb();
+    let feet = body(&app).max.y;
+    let floor = floor_under(&mut app, zorlack, feet);
+    let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(zorlack).expect("he has a body");
+    (kin.pos, kin.vel) = (Vec2::new(floor.max.x - 30.0, feet + 170.0), Vec2::ZERO);
+    let mut down: Vec<KeyCode> = Vec::new();
+    let mut top = f32::MAX;
+    for tick in 0..110 {
+        let next = if tick < 12 { vec![KeyCode::ArrowUp, SPECIAL_KEY] } else if body(&app).max.y < feet { vec![KeyCode::ArrowLeft] } else { vec![] };
+        down.iter().filter(|key| !next.contains(key)).for_each(|key| Buttonlike::release(key, app.world_mut()));
+        next.iter().filter(|key| !down.contains(key)).for_each(|key| Buttonlike::press(key, app.world_mut()));
+        down = next;
+        app.update();
+        top = top.min(body(&app).max.y);
+        if matches!(app.world().get::<ae::MotionModel>(zorlack), Some(ae::MotionModel::AxisSwept(axis)) if axis.state.ledge_grab.is_some()) {
+            return;
+        }
+    }
+    assert!(top < feet, "his feet came no higher than {} under the floor", top - feet);
+}
+
+/// The solid that `body` stands on.
+fn floor_under(app: &mut App, body: Entity, feet: f32) -> ae::Aabb {
+    let x = at(app, body).x;
+    use bevy::ecs::system::RunSystemOnce;
+    let solids: Vec<ae::Aabb> = app.world_mut()
+        .run_system_once(|collision: ambition_platformer2d::world::collision::CollisionWorld| {
+            collision.base().expect("one live room").blocks.iter().map(|block| block.aabb).collect::<Vec<ae::Aabb>>()
+        })
+        .expect("the room has collision");
+    solids.into_iter()
+        .find(|solid| (solid.min.y - feet).abs() < 4.0 && solid.min.x < x && solid.max.x > x)
+        .expect("he stands on a solid")
+}
+
 #[test]
 fn emmy_turns_a_fall_into_height() {
     let height = |fall: f32| {

@@ -12,6 +12,9 @@ pub enum Opening {
     FoeOpen,
     /// A foe who comes in from farther than this, in pixels.
     FoeRushes { beyond_px: f32 },
+    /// With no stand-in out: leave one, while the foe is near but not yet in reach. With one out: a blow
+    /// is on its way, and that one is farther from the foe.
+    Swap,
     /// A foe with the fighter's own stand-ins beside it, this near. Each one adds a vote.
     Votes { within_px: f32 },
 }
@@ -27,7 +30,8 @@ fn opening_of_effect(effect: &EffectRef) -> Option<Opening> {
         }
         crate::smash_stand_in::TRADE_PLACES => {
             let trade = effect.params.hydrate::<crate::smash_stand_in::TradePlacesParams>().ok()?;
-            (trade.or_leave?.break_holds_s > 0.0).then_some(Opening::FoeRushes { beyond_px: ROOM_FOR_AN_IMAGE })
+            let left = trade.or_leave?;
+            Some(if left.break_holds_s > 0.0 { Opening::FoeRushes { beyond_px: ROOM_FOR_AN_IMAGE } } else { Opening::Swap })
         }
         crate::smash_stand_in::QUORUM => {
             let count = effect.params.hydrate::<crate::smash_stand_in::QuorumParams>().ok()?;

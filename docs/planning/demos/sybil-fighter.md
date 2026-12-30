@@ -79,7 +79,7 @@ Each step is one commit.
 5. **Neutral and side B** on it: the walk, the wait, the echo, the change of places (`transit_body`, and keep each one's facing).
 6. **Up B. BUILT** (2026-12-30): two legs of `smash.flight`, each with a thrower (`sybil_thrower`) and a blow that falls (`smash.left_blow`). The plan was: the throw is a push; the thrower is a picture that falls and has a hit.
 7. **Down B:** the count reads the places of the owner and her stand-ins at the end of the rings, not at the press.
-8. **CPU** (built: *Quorum* with two votes or more, by its `Opening`; the other choices are open): keep one copy waiting behind the foe; use *Quorum* only with two votes or more on a foe; change places when a blow is coming and a copy is farther away. A foe's CPU must break a copy that stands within its reach, about half the time, and else go for her.
+8. **CPU. BUILT** (2026-12-30), by the `Opening` of the move: *Quorum* with two votes or more; side B leaves a copy when the foe is near, and changes places when a blow comes and a copy is farther away. The plan was: keep one copy waiting behind the foe; use *Quorum* only with two votes or more on a foe; change places when a blow is coming and a copy is farther away. A foe's CPU must break a copy that stands within its reach, about half the time, and else go for her.
 
 **Traps:** which one is she? Her name tag and her percent stay over the real one. The copies are drawn 10% paler with a thin gold edge, or the player loses herself. Four Sybils in one match are 12 bodies: measure that match at step 5.
 

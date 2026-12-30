@@ -9,15 +9,17 @@ const HEAD = 96.0;
 const SLAM_REACH = [40.0, 176.0];
 const SLAM_TALL = 62.0;
 const RUSH_SPEED = 330.0;
-const RUSH_REACH = 330.0;
+const RUSH_REACH = 470.0;
 // The rush hits with its chin: a low box, which a jump goes over.
 const RUSH_BOX = [54.0, 21.0];
 const WALL_GAP = 10.0;
 // It crawls this far from its place, each way, and turns for a target that is
 // this far behind it.
-const CRAWL_REACH = 190.0;
+const CRAWL_REACH = 350.0;
 const BEHIND = 150.0;
 const CRAWL_SPEED = [92.0, 112.0, 128.0];
+// The carrots hang this far from its place (`ROOT_OFFSETS` of the room).
+const ROOTS = [-344.0, 0.0, 344.0];
 const GLOBS = 3;
 const GLOB_FLIGHT_S = 0.9;
 const GLOB_GRAVITY = 1000.0;
@@ -157,7 +159,7 @@ fn hang(n) {
     this.requests.push(request("create_breakables", #{
         reply: #{ request: slug.ticket, selector: "ambition::great_puppy_slug/roots_made" },
         objects: [#{ key: root_key(n), look: "salt_carrot_tip",
-            at: [[360.0, 480.0, 660.0][n], 355.0], size: [30.0, 90.0],
+            at: [slug.home + global::ROOTS[n], 355.0], size: [30.0, 90.0],
             collision: "none", unbreakable: true,
             loose: #{ mass: 1.0, bounce: 0.28, gravity: 1.0, hung: true, manual_release: true } }],
     }));
@@ -294,7 +296,11 @@ fn perform() {
     let x = boss.position[0];
     let feet = if boss.hall != () && !boss.driven { boss.hall.floor }
                else { boss.position[1] + boss.size[1] * 0.5 };
-    let y = min(feet - boss.size[1] * 0.5, boss.position[1] + 900.0 * this.dt);
+    // It falls to the floor, and it never goes up to one: a floor more than a
+    // small step above its feet is the top of a wall.
+    let stand = feet - boss.size[1] * 0.5;
+    let y = if stand < boss.position[1] - 24.0 { boss.position[1] }
+            else { min(stand, boss.position[1] + 900.0 * this.dt) };
     // Its speed along the floor this tick: `()` leaves it to its controller.
     let vx = ();
     let drawn = ();

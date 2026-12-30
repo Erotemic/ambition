@@ -44,8 +44,6 @@ pub struct Journey {
     pub commitment: Option<String>,
     /// It leads the player there, and waits for them (`body/lead.rs`).
     pub guides: bool,
-    /// The expedition sets this from its current guest list.
-    pub unaccompanied: bool,
     pub outcome: JourneyOutcome,
     /// Legs that failed since the last one the body completed. A failed leg
     /// is a setback, not the end: the body tries it again after a wait, and
@@ -65,11 +63,7 @@ const BLOCKED_WAIT_TICKS: u32 = 600;
 
 impl Journey {
     pub fn to(room: impl Into<String>, place: impl Into<String>, brain: impl Into<String>) -> Self {
-        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, via: None, commitment: None, guides: false, unaccompanied: false, outcome: JourneyOutcome::Pending, setbacks: 0, wait: 0 }
-    }
-
-    pub fn unaccompanied_trip(&self) -> Option<&str> {
-        self.commitment.as_deref().filter(|_| self.unaccompanied)
+        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, via: None, commitment: None, guides: false, outcome: JourneyOutcome::Pending, setbacks: 0, wait: 0 }
     }
 
     /// Pending, and its last legs failed: something stands in the way now (a
@@ -92,7 +86,7 @@ impl Journey {
             JourneyOutcome::Refused(why) => 2 + why as u64,
         };
         let named = ae::snapshot::checksum_bytes(
-            format!("{}/{}/{}/{:?}/{:?}/{:?}/{}/{}", self.room, self.place, self.brain, self.arrival_fact, self.commitment, self.via, self.guides, self.unaccompanied).as_bytes(),
+            format!("{}/{}/{}/{:?}/{:?}/{:?}/{}", self.room, self.place, self.brain, self.arrival_fact, self.commitment, self.via, self.guides).as_bytes(),
         );
         ae::navigation::mix(named ^ outcome.rotate_left(48) ^ (u64::from(self.setbacks) << 40) ^ u64::from(self.wait))
     }

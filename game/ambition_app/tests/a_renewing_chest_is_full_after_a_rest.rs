@@ -60,7 +60,7 @@ fn the_strongbox_is_full_again_after_a_rest() {
     open_the_strongbox(&mut sim);
     assert_eq!(the_strongbox(&mut sim), Some((true, "Some(Spent)".into(), true)),
                "opened, remembered opened, and named for the next rest");
-    sim.teleport_player((492.0, 500.0));
+    sim.teleport_player((640.0, 500.0));
     crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
     let (_, row, flag) = the_strongbox(&mut sim).expect("the room is still built");
     assert_eq!((row.as_str(), flag), ("None", false), "the rest took the row and the flag back");

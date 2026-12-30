@@ -60,6 +60,7 @@ pub struct StandIn {
     pub rest_s: f32,
     pub breaking: bool,
     pub vfx: String,
+    pub vfx_scale: f32,
     /// It has its fighter's name over it.
     pub named: bool,
     /// It flies this way, toward this side, and has flown for this long.
@@ -297,6 +298,7 @@ fn bear(world: &mut World, birth: Birth) {
         rest_s: params.rest_s,
         breaking: false,
         vfx: params.vfx,
+        vfx_scale: params.vfx_scale,
         named: params.takes_name,
         flies: flies.map(|leg| (std::sync::Arc::new(leg), facing, 0.0)),
     });
@@ -371,7 +373,7 @@ fn answer(
                         leave(&mut commands, &bodies, &mut vfx, owner, leaves);
                     } else if rests {
                         // Too soon: a glint, and she is still in view.
-                        show(&mut vfx, room, from, &params.vfx);
+                        show(&mut vfx, room, from, &params.vfx, 1.0);
                         if let Ok(mut held) = statuses.get_mut(owner) {
                             held.0.retain(|kind| kind != engine::combat::extension::status::CONCEALED);
                         }
@@ -383,7 +385,7 @@ fn answer(
                         let mut clusters = cluster.as_clusters_mut();
                         ae::movement::transit_body(&mut model, &mut clusters, place, ae::movement::TransitVelocity::Zero);
                     }
-                    show(&mut vfx, room, place, &params.vfx);
+                    show(&mut vfx, room, place, &params.vfx, 1.0);
                 }
                 if params.ends_it {
                     // She steps out of her image: she is in view again.
@@ -400,7 +402,7 @@ fn answer(
                 let mut voters = vec![from];
                 voters.extend(mine().into_iter().take(MOST).filter_map(|(_, entity)| Some(bodies.get(entity).ok()?.0.kinematics.pos)));
                 for at in &voters {
-                    show(&mut vfx, room, *at, &params.vfx);
+                    show(&mut vfx, room, *at, &params.vfx, 1.0);
                 }
                 // A call shows its rings, and the count follows.
                 if params.damage.is_empty() {
@@ -433,9 +435,9 @@ fn answer(
     }
 }
 
-fn show(vfx: &mut engine::vfx::vfx::VfxWriter, room: Option<engine::platformer::lifecycle::LiveRoomInstance>, pos: ae::Vec2, name: &str) {
+fn show(vfx: &mut engine::vfx::vfx::VfxWriter, room: Option<engine::platformer::lifecycle::LiveRoomInstance>, pos: ae::Vec2, name: &str, scale: f32) {
     if !name.is_empty() {
-        vfx.for_room(room).write(VfxMessage::Effect { pos, fx: FxId::new(name), scale: 1.0, pose: FxPose::UPRIGHT });
+        vfx.for_room(room).write(VfxMessage::Effect { pos, fx: FxId::new(name), scale, pose: FxPose::UPRIGHT });
     }
 }
 
@@ -446,7 +448,7 @@ fn leave(commands: &mut Commands, bodies: &Bodies, vfx: &mut engine::vfx::vfx::V
     let waits = playback.and_then(|playback| playback.charge_fraction()).is_some_and(|held| held > 0.5);
     let facing = if kin.facing < 0.0 { -1.0 } else { 1.0 };
     let pos = kin.pos + ae::Vec2::new(params.forward * facing, 0.0);
-    show(vfx, room.map(|room| room.0), pos, &params.vfx);
+    show(vfx, room.map(|room| room.0), pos, &params.vfx, params.vfx_scale);
     let birth = Birth { owner, pos, half: kin.half_extent(), facing, walks: !waits, flies: None, blow: None, params };
     commands.queue(move |world: &mut World| bear(world, birth));
 }
@@ -467,6 +469,7 @@ pub(crate) fn send_twin(
         break_holds_s: 0.0,
         rest_s: 0.0,
         vfx: twin.vfx.clone(),
+        vfx_scale: twin.vfx_scale,
         takes_name: true,
     };
     // It is in the pose that she is in: her blow, without its wind-up.
@@ -554,7 +557,7 @@ fn act(
             }
         }
         if me.left_s <= 0.0 {
-            show(&mut vfx, room.map(|room| room.0), kin.pos, &me.vfx);
+            show(&mut vfx, room.map(|room| room.0), kin.pos, &me.vfx, me.vfx_scale);
             commands.entity(entity).try_despawn();
             if let Some((owner, ..)) = owner.filter(|_| me.rest_s > 0.0) {
                 commands.entity(owner).insert(StandInRest { left_s: me.rest_s });

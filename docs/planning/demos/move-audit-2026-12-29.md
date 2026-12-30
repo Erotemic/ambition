@@ -70,7 +70,7 @@ All numbers are first guesses: **tune**.
 - She leaves the line behind her for 0.8 s in two colours; it hurts a little (damage 2, up to 3 times), and the crossing hurts more (7).
 - With no stick: right wing, then left, and she ends straight over the start, 240 px up.
 - **Hers are the chaos butterflies** (Jon, 2026-12-29): the two-winged curve of the Lorenz attractor, drawn in thin bright lines. Never a living insect: those are Wren's.
-- **The butterfly effect is her theme.** Use it in the whole kit when the neutral, side and down specials are designed.
+- **The butterfly effect is her theme.** Her other three specials use it: [the three specials](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29), approved.
 
 ### Emmy: Conservation
 
@@ -224,6 +224,6 @@ Jon: "otherwise these look pretty good". Give each a rule for the whole set, not
 1. [The blinks](blinks-that-go-where-you-aim.md), step 1: two small faults.
 2. [Eve](eve-uses-her-invisibility.md).
 3. **One fighter at a time, the whole kit:** the up special, the rule of the attacks, the effects. In this order: PCA (with his glider), Mallory, Carl, Emmy, Ramen Nujan, Oiler (new geyser), Shadow Oni, Wren. Then the others.
-4. The neutral, side and down specials of the plain ones. **Not designed yet, except PCA's: this is the talk with Jon.**
+4. The neutral, side and down specials of the plain ones. **Designed so far: PCA's and [Mallory's](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29). The others are the talk with Jon.**
 
 For each fighter: film it before and after with the inspector, check that the recovery still comes back from the same places, and run 20 CPU matches to see that no one move wins them all.

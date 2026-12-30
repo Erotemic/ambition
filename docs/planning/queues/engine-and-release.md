@@ -99,7 +99,7 @@ story that we can trust.
    measure, find what the rooms need, cut the maps. Step 5 is the large gain.
    Do not advertise any of it: Jon decides when it is usable.
 13. **[A map that is good without a mouse](../engine/map-for-keys-and-gamepad.md).** (Jon, 2026-12-29.) Fast travel takes 11 presses with keys. Step 1 makes it 2, and is small: it can go before other items.
-14. **[Notes in the game](../engine/notes-in-the-game.md).** (Jon, 2026-12-29.) Click a thing or an area, say what is wrong, and an agent can find it. Also: send it to Mara Town. Jon uses this each day, so do it early.
+14. **[Notes in the game](../engine/notes-in-the-game.md).** Run `python3 scripts/notes.py list --room ROOM` before work on a room. Close each resolved note with the commit that fixed it.
 15. **[What a broken thing leaves](../engine/what-a-broken-thing-leaves.md).** (Jon, 2026-12-30.) A suitcase breaks into its packed cubes, and each cube breaks too, by data. Step 1 goes with item 20 of [agent 2](story-spine.md#items). Step 2 needs loose breakables (step 2 of [things are not characters](../engine/things-are-not-characters.md)).
 
 ## Story route

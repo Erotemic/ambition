@@ -241,6 +241,7 @@ dependencies = [
  "ambition_sim_harness",
  "avian2d",
  "bevy",
+ "bevy-inspector-egui",
  "clap",
  "image",
  "libc",

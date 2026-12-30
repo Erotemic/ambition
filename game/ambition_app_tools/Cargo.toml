@@ -82,6 +82,7 @@ capture = [
     "ambition_platformer2d/secondary_motion",
     "ambition_sim_harness/capture",
     "dep:ambition_menu_kaleidoscope",
+    "dep:bevy-inspector-egui",
     "dep:ambition_demo_smash",
     "ambition_demo_smash/render",
     "dep:ambition_demo_smash_app",
@@ -116,6 +117,8 @@ ambition_persistence = { path = "../../crates/ambition_persistence" }
 ambition_app = { path = "../ambition_app", default-features = false, optional = true }
 # The cube menu's camera marker, so `--include-ui` photographs an open menu.
 ambition_menu_kaleidoscope = { path = "../ambition_menu_kaleidoscope", optional = true }
+# The developer panels' own egui, so `--press click:Save` can work them.
+bevy-inspector-egui = { version = "0.37", optional = true }
 # Without its defaults: `sim` takes the capabilities a stepping command reads,
 # and `game` adds every capability (the renderer among them) for the
 # picture-taking and menu commands.

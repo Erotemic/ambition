@@ -27,6 +27,14 @@ OPTIONS:
     --press SEQ         drive input first, e.g. `Down,Enter` or `touch:167x523`
                         (`hold:up` / `release:up` / `wait:30` also work).
                         `touch:AxB>CxD` drags a finger from A,B to C,D.
+                        A mouse and keys for the developer panels, as in
+                        `key:shift+f11,until:Saved,click:Platforms`: `click:P`,
+                        `point:P`, `pull:P>P` (left drag), `pan:P>P` (right
+                        drag), `wheel:N`, `key:ctrl+s`, `type:TEXT` and
+                        `until:TEXT`. P is a pixel `640x360`, a place in the
+                        room `@1200x900`, or a text that a panel shows. Focus
+                        `player` lets the editor move the camera. The text of
+                        the panels goes to OUT.panel.txt.
                         Keys reach menus and lobbies, not gameplay.
                         A sequence that ends the session (a quit to the
                         title) leaves no player: name the focus as X,Y.
@@ -77,6 +85,9 @@ OPTIONS:
                         `xall` is the killing blow, which films its death. A boss that
                         refuses damage (asleep, in its intro) takes none. What a boss does when it is hurt is
                         photographed with no player that swings.
+    --over-the-top TICK
+                        with --route smash_gameplay: throw the first fighter
+                        off the top of the stage from sim tick TICK
     --player-flash TICK
                         hold the player lit by the damage flash from sim tick
                         TICK on, as a blow that lands lights it

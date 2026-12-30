@@ -39,6 +39,8 @@ mod fracture_preview;
 mod ignition_preview;
 #[path = "capture_scene/scene_commands.rs"]
 mod scene_commands;
+#[path = "capture_scene/mouse.rs"]
+mod mouse;
 #[path = "capture_scene/portal_fixture.rs"]
 mod portal_fixture;
 #[path = "capture_scene/target_dump.rs"]
@@ -161,6 +163,8 @@ struct SceneCaptureConfig {
     /// The primary player dies on each of these sim ticks, through the
     /// ordinary death report (`--player-dies TICK`), to film its death.
     player_dies: Vec<u64>,
+    /// Throw the first seated fighter up from this tick, until it leaves play.
+    over_the_top: Option<u64>,
     /// Squash the primary player to this fraction of its height from a sim
     /// tick on, and hold it there (`--squash F[@TICK]`), so the squashed look
     /// of a pinched body (crushing C6) is photographed with no press.
@@ -724,6 +728,7 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
         app.insert_resource(preview);
     }
     app.insert_resource(SceneCaptureRuntime::default());
+    mouse::install(&mut app);
     app
 }
 
@@ -1445,6 +1450,29 @@ fn hang_the_player(
 
 /// `--player-dies` and `--purse`: the primary player's death on its ticks,
 /// and its wallet held.
+/// `--over-the-top`: a knockout off the top of a Smash stage, on demand.
+fn throw_over_the_top(
+    config: Res<SceneCaptureConfig>,
+    tick: Res<ambition_platformer2d::time::SimTick>,
+    mut knockouts: MessageReader<ambition_platformer2d::vfx::vfx::KnockoutBeatRequested>,
+    mut done: Local<bool>,
+    mut seats: Query<(&ambition_platformer2d::actor::MatchSeat, ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>,
+) {
+    for knockout in knockouts.read() {
+        eprintln!("capture_scene: a knockout at {:?} on tick {}", knockout.pos, tick.get());
+        // The match can have a knockout of its own before the throw.
+        *done |= config.over_the_top.is_some_and(|from| tick.get() > from);
+    }
+    if *done || config.over_the_top.is_none_or(|from| tick.get() < from) {
+        return;
+    }
+    for (_, mut body, mut model) in seats.iter_mut().filter(|(seat, ..)| seat.0 == 0) {
+        let mut clusters = body.as_clusters_mut();
+        let at = clusters.kinematics.pos;
+        ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Set(ae::Vec2::new(0.0, -1800.0)));
+    }
+}
+
 fn kill_and_pay_the_player(
     config: Res<SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,
@@ -1942,8 +1970,10 @@ fn install_room_capture(app: &mut App) {
 ///
 /// `Wait` exists because presses are two frames (press, release; the surfaces
 /// read edges), and a route change takes much longer.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 enum PressStep {
+    /// Work a developer panel with a mouse and a keyboard ([`mouse`]).
+    Mouse(Vec<mouse::Act>),
     Tap(KeyCode),
     /// Run this many frames without touching anything.
     Wait(u32),
@@ -2005,6 +2035,9 @@ fn parse_press_sequence(text: &str) -> Result<Vec<PressStep>, String> {
             let lower = name.to_ascii_lowercase();
             if lower == "wait" {
                 return Ok(PressStep::Wait(DEFAULT_WAIT_FRAMES));
+            }
+            if let Some(acts) = mouse::parse(name) {
+                return acts.map(PressStep::Mouse);
             }
             if let Some(rest) = lower.strip_prefix("hold:") {
                 return parse_key(rest).map(PressStep::Hold);
@@ -2166,6 +2199,7 @@ impl SceneCaptureConfig {
         let mut player_at = Vec::new();
         let mut split: Option<(Vec2, u64)> = None;
         let mut player_dies: Vec<u64> = Vec::new();
+        let mut over_the_top: Option<u64> = None;
         let mut squash: Option<(f32, u64)> = None;
         let mut grapple: Option<(Vec2, u64)> = None;
         let mut purse: Option<i32> = None;
@@ -2569,6 +2603,11 @@ impl SceneCaptureConfig {
                         Vec2::new(x.trim().parse().map_err(|_| bad(value))?, y.trim().parse().map_err(|_| bad(value))?),
                         tick.trim().parse().map_err(|_| bad(value))?,
                     ));
+                    2
+                }
+                "--over-the-top" => {
+                    let value = args.get(i + 1).ok_or("--over-the-top needs a sim tick")?;
+                    over_the_top = Some(value.parse().map_err(|_| format!("--over-the-top wants a sim tick, got '{value}'"))?);
                     2
                 }
                 "--player-dies" => {
@@ -3048,6 +3087,7 @@ impl SceneCaptureConfig {
                 player_at,
                 split: None,
                 player_dies: Vec::new(),
+                over_the_top,
                 squash: None,
                 grapple: None,
                 purse: None,
@@ -3186,6 +3226,7 @@ impl SceneCaptureConfig {
             player_at,
             split,
             player_dies,
+            over_the_top,
             squash,
             grapple,
             purse,
@@ -3466,6 +3507,10 @@ fn install_route_capture(app: &mut App, route_id: String) {
     if !app.world().resource::<SceneCaptureConfig>().player_at.is_empty() {
         let sim_schedule = app.sim_schedule();
         app.add_systems(sim_schedule, place_player_at);
+    }
+    if app.world().resource::<SceneCaptureConfig>().over_the_top.is_some() {
+        let sim_schedule = app.sim_schedule();
+        app.add_systems(sim_schedule, throw_over_the_top);
     }
     if !app.world().resource::<SceneCaptureConfig>().shots.is_empty() {
         let sim_schedule = app.sim_schedule();
@@ -4299,6 +4344,7 @@ fn world_is_ready(
 struct Glass<'w, 's> {
     fingers: MessageWriter<'w, TouchInput>,
     pointers: MessageWriter<'w, PointerInput>,
+    mouse: ResMut<'w, mouse::Mouse>,
     target: Option<Res<'w, SceneCaptureTarget>>,
     commands: Commands<'w, 's>,
 }
@@ -4370,6 +4416,9 @@ fn drive_press_frame(
     keys: &mut ButtonInput<KeyCode>,
     glass: &mut Glass,
 ) {
+    if glass.mouse.busy() {
+        return;
+    }
     if runtime.press_wait > 0 {
         runtime.press_wait -= 1;
         complete_press_sequence_if_spent(config, runtime);
@@ -4390,7 +4439,12 @@ fn drive_press_frame(
         glass.up(id, at);
         complete_press_sequence_if_spent(config, runtime);
     } else {
-        match config.press[runtime.press_cursor] {
+        match config.press[runtime.press_cursor].clone() {
+            PressStep::Mouse(acts) => {
+                glass.mouse.send(&acts);
+                // One more frame: the last act and what it changes.
+                runtime.press_wait = 2;
+            }
             PressStep::Tap(key) => {
                 keys.press(key);
                 runtime.press_held = Some(key);
@@ -4666,6 +4720,13 @@ fn request_capture(
         commands.queue(move |world: &mut World| {
             world.resource_mut::<PendingArtSnapshot>().0 = Some(path);
         });
+    }
+    let panels = glass.mouse.text();
+    if !panels.is_empty() {
+        let path = config.output.with_extension(if config.frames > 1 { format!("{:04}.panel.txt", runtime.shot) } else { "panel.txt".into() });
+        if let Err(error) = std::fs::write(&path, panels) {
+            eprintln!("capture_scene: {}: {error}", path.display());
+        }
     }
     runtime.shot_state = ShotState::ReadingBack;
     // The sim tick of the shot, so a film lines up with a sim trace.

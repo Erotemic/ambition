@@ -419,11 +419,15 @@ pub(super) fn conduct_room_talks(
                             config.id == call.boss && rooms.live().of(entity) == Some(room)
                                 && !matches!(boss.encounter_phase(), Dormant | Death)
                                 && health.alive()
+                                && (call.at_floor_s.is_none() || health.current() == boss.health_floor)
                                 && call.health.is_none_or(|(low, high)| (low..=high).contains(&health.current()))
                         }) && (call.min_hung == 0 || loose.iter()
                             .filter(|(entity, prop)| prop.hung && rooms.live().of(*entity) == Some(room))
                             .take(call.min_hung).count() == call.min_hung);
-                        if call.delay_s > 0.0 {
+                        if let Some(window) = call.at_floor_s {
+                            let expired = talks.paused(at, index, ready, ticks(window));
+                            if !ready || expired { return None; }
+                        } else if call.delay_s > 0.0 {
                             if !talks.paused(at, index, ready, ticks(call.delay_s)) { return None; }
                         } else if !ready { return None; }
                     }
@@ -476,7 +480,17 @@ pub(super) fn conduct_room_talks(
         } else {
             let on_the_way = |at: &usize| walkers.get(people[*at].body)
                 .is_ok_and(|(journey, ..)| journey.is_some_and(|journey| journey.outcome == JourneyOutcome::Pending));
+            // Count the time of the last line as part of the gap between calls.
+            let recent_call = scenes.0.iter().any(|scene| {
+                scene.road.as_ref().is_some_and(|road| road.battle.is_some() && spec.is_some_and(|s| road.room == s.id))
+                    && talks.heard.get(&scene.id).is_some_and(|end| {
+                        now.saturating_sub(*end) + line_ticks(scene, 0, period) < ticks(6.0)
+                    })
+            });
             let next = next_scene(&scenes.0, &talks.heard, ledger.as_deref(), now, ticks, |index| {
+                if recent_call && scenes.0[index].road.as_ref().is_some_and(|road| road.battle.is_some() || road.boss.is_some()) {
+                    return false;
+                }
                 casts[index].as_ref().is_some_and(|cast| {
                     heard_by_one(cast, scenes.0[index].earshot)
                         && (scenes.0[index].walks_on || !cast.iter().any(on_the_way))

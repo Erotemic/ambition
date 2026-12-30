@@ -80,6 +80,9 @@ struct BattleCall {
     health: Option<(i32, i32)>,
     #[serde(default)]
     min_hung: usize,
+    /// Speak only during the first seconds at a phase's health floor.
+    #[serde(default)]
+    at_floor_s: Option<f32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

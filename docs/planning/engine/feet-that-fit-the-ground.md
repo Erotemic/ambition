@@ -41,6 +41,7 @@ With the limit at 1.7 cycles, a body 80 px high at 210 px/s needs a run that cov
 
 - For each character in the story, print walk, run and sprint travel as a part of the body's height, with its top speed. One time, in the scratch directory. It is not a check that stays.
 - Where the run is below 1.4 of the height, make the stride longer in the rig: a flight phase (both feet off the ground) of 0.2 of the cycle, and not only wider legs. Start with the five of the mine party, Garrett, Alice, Bob, Fia and Oiler.
+- Bob, Fia and both Oiler rigs now reach 1.49 to 1.59 body heights per run cycle (`79bc5749d9`). Jem and Dill reach 1.50 and 1.45 (renderer `ded05572`). Each planted boot reached its target in the run frames of both robots. See `PlayerMotion.pose` and `_cast/stride.py`.
 - Light goblins ran with a short step. `9d3442be81` gives the run 100 frame units and keeps the walk at 50. See `test_goblin_locomotion.py`.
 - A character with a walk and no run needs a run row if it ever goes over 1.15 times its walk limit. The townsfolk of the generator have one.
 

@@ -360,7 +360,7 @@ fn draw_tools(model: &mut MapModel, view: &MapBrowserView) {
             MenuControlKind::Action,
             label,
             None,
-            view.focused_tool == Some(tool),
+            false,
             tool == MapAction::Travel,
             Some(MenuPageAction::Map(tool)),
         );

@@ -321,7 +321,6 @@ pub(crate) fn grid_menu_nav(
     access: ambition_platformer2d::input::ParticipantContextAccess,
     regions: Query<&super::regions::MenuRegion>,
     map: Option<Res<ambition_platformer2d::menu::map::MapMenuState>>,
-    map_browsers: Query<&ambition_platformer2d::menu::map::browser::MapBrowser>,
     mut menu_frames: ResMut<ambition_platformer2d::input::SeatMenuFrames>,
     mut menus: Query<(
         Entity,
@@ -427,12 +426,7 @@ pub(crate) fn grid_menu_nav(
         }
 
         if active_page == MenuPage::Map && map.as_ref().is_some_and(|map| !map.rooms.is_empty()) {
-            if dy < 0 && map_browsers.get(menu_entity).is_ok_and(|browser| browser.focused_tool().is_some()) {
-                tab_state.focus_zone = GridFocusZone::Tabs;
-                play_ui(&mut fx.sfx, grid_sfx::TAB_CHANGE);
-            } else {
-                super::map_page::navigate(menu_entity, &menu, &mut activated);
-            }
+            super::map_page::navigate(menu_entity, &menu, &mut activated);
             continue;
         }
 

@@ -85,7 +85,6 @@ pub struct MapBrowserView {
     pub room_detail: bool,
     pub card: Option<MapCardChoice>,
     pub travel_block: Option<&'static str>,
-    pub focused_tool: Option<MapAction>,
     pub tools: Vec<MapAction>,
     pub doors: Vec<Vec2>,
     /// Passages between visible rooms, in viewport coordinates.
@@ -298,7 +297,7 @@ pub struct MapBrowser {
     location: Option<Location>,
     selected: Option<Location>,
     card: Option<(Location, MapCardChoice)>,
-    tool: Option<MapAction>,
+    pointer: bool,
     viewport: Viewport,
 }
 
@@ -364,9 +363,12 @@ fn entrance_marker(entrance: &Entrance) -> Rect {
 }
 
 impl MapBrowser {
-    /// Get the focused tool. A menu can use this to leave the map's controls.
-    pub fn focused_tool(&self) -> Option<MapAction> {
-        self.tool
+    pub fn use_pointer(&mut self) {
+        self.pointer = true;
+    }
+
+    pub fn uses_pointer(&self) -> bool {
+        self.pointer
     }
 
     fn level<'a>(&self, atlas: &'a MapAtlas<'a>, access: MapAccess<'_>) -> Level<'a> {
@@ -629,8 +631,7 @@ impl MapBrowser {
             room_detail: entry.room().is_some(),
             card: self.card_choice(&level, access.can_travel),
             travel_block: (!access.can_travel).then_some("menu.map.travel_unavailable"),
-            focused_tool: self.tool.filter(|tool| tools.contains(tool)),
-            tools,
+            tools: if self.pointer { tools } else { Vec::new() },
             doors,
             links,
             pins,
@@ -733,8 +734,9 @@ impl MapBrowser {
         action: MapAction,
     ) -> MapOutcome<'a> {
         let level = self.level(atlas, access);
-        let tools = self.tools(&level, access.can_travel);
-        self.tool = self.tool.filter(|tool| tools.contains(tool));
+        if matches!(action, MapAction::Move(..) | MapAction::Confirm) {
+            self.pointer = false;
+        }
         let selected = self.selected(&level);
         let detail = atlas.entries[level.id.0].room();
         if let Some(choice) = self.card_choice(&level, access.can_travel) {
@@ -763,16 +765,14 @@ impl MapBrowser {
             }
         }
         self.card = None;
-        if let Some(id) = selected.filter(|id| action == MapAction::Confirm && self.tool.is_none() && detail.is_none() && atlas.entries[id.0].room().is_some())
+        if let Some(id) = selected.filter(|id| action == MapAction::Confirm && detail.is_none() && atlas.entries[id.0].room().is_some())
         {
             let choice = if access.can_travel { MapCardChoice::Travel } else { MapCardChoice::LookInside };
             self.card = Some((Location::of(&atlas.entries[id.0]), choice));
             return MapOutcome::Stay;
         }
         let action = match action {
-            MapAction::Confirm => match self
-                .tool
-                .or_else(|| selected.filter(|_| detail.is_none()).map(MapAction::Open))
+            MapAction::Confirm => match selected.filter(|_| detail.is_none()).map(MapAction::Open)
             {
                 Some(action) => action,
                 None => return MapOutcome::Stay,
@@ -801,19 +801,8 @@ impl MapBrowser {
             }
             MapAction::Move(dx, dy) => {
                 let direction = Vec2::new(f32::from(dx), f32::from(dy));
-                if let Some(tool) = self.tool {
-                    if dy > 0 {
-                        self.tool = None;
-                    } else if let Some(index) = tools.iter().position(|item| *item == tool) {
-                        let next = (index as i32 + i32::from(dx)).clamp(0, tools.len() as i32 - 1);
-                        self.tool = Some(tools[next as usize]);
-                    }
-                } else if let Some(next) = level.directional(selected, direction) {
+                if let Some(next) = level.directional(selected, direction) {
                     self.reveal(&level, next, aspect);
-                } else if dy < 0 {
-                    self.tool = tools.first().copied();
-                } else if dx != 0 || dy != 0 {
-                    self.pan_level(&level, aspect, direction * 0.18);
                 }
             }
             MapAction::Browse(step) if !level.entries.is_empty() => {
@@ -843,6 +832,7 @@ impl MapBrowser {
     fn open(&mut self, atlas: &MapAtlas, id: MapEntryId) {
         let entry = &atlas.entries[id.0];
         *self = Self {
+            pointer: self.pointer,
             location: Some(Location::of(entry)),
             viewport: Viewport::Fit,
             ..Self::default()

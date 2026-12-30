@@ -245,6 +245,12 @@ fn update_map_pointer(
     {
         let active = is_active(state, pages);
         let scroll = wheel.lines_for(menu);
+        if active && !browser.uses_pointer() && (scroll != Vec2::ZERO || inputs.iter().any(|event| {
+            matches!(event.action, PointerAction::Press(_) | PointerAction::Move { .. })
+                && region.0.is_none_or(|rect| rect.contains(event.location.position))
+        })) {
+            browser.use_pointer();
+        }
         let mut drag_delta = Vec2::ZERO;
         let mut pinch: Option<(TouchPair, TouchPair)> = None;
         for event in &inputs {

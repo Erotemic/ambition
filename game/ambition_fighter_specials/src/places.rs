@@ -1,4 +1,4 @@
-//! Two places that a move leaves behind it.
+//! Places that a move leaves behind it.
 //!
 //! `smash.gravity_well`: GNU-ton comes out of his portal and foes near it are
 //! pulled to the place for half a second, and an apple falls out after him.
@@ -6,6 +6,11 @@
 //! `smash.two_doors`: Clause leaves by the triangle. It stays where he was, and
 //! a second one opens where he arrives. A foe who touches the first falls out
 //! of the second.
+//!
+//! `smash.left_blow`: a blow stays where it was struck, or comes again there.
+//! The Clerk's blows have an echo, and the signs of Ramen Nujan stay.
+//!
+//! `smash.slick`: Oiler leaves oil on the ground, and the feet of a foe slide.
 //!
 //! Each is a component on its fighter and rollback state. A new use takes the
 //! place of the last one.
@@ -16,7 +21,7 @@ use engine::characters::actor::{ActorFaction, BodyCombat, BodyHealth};
 use engine::characters::brain::{ActionRequest, ActorActionMessage, SpecialActionSpec};
 use engine::combat::{
     hitbox::Hitbox,
-    strike::{spawn_body_strike, DepictedByOwner, StrikeOrigin},
+    strike::{spawn_body_strike, DepictedByOwner, HitboxAnchor, StrikeOrigin},
     targeting::MatchTeam,
     technique::{NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams},
 };
@@ -53,6 +58,27 @@ pub struct TwoDoors {
     been: Vec<SimId>,
 }
 
+#[derive(Clone, Debug)]
+struct Blow {
+    params: std::sync::Arc<catalog::LeftBlowParams>,
+    center: ae::Vec2,
+    side: f32,
+    wait_s: f32,
+}
+
+/// The blows that have still to come.
+#[derive(Component, Clone, Debug, Default)]
+pub struct LeftBlows(Vec<Blow>);
+
+#[derive(Component, Clone, Debug)]
+pub struct Slick {
+    params: std::sync::Arc<catalog::SlickParams>,
+    center: ae::Vec2,
+    left_s: f32,
+    /// The speed along the ground of each foe on it, one tick ago.
+    slides: Vec<(SimId, f32)>,
+}
+
 fn mix(values: impl IntoIterator<Item = u32>) -> u64 {
     values.into_iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, value| (hash ^ u64::from(value)).wrapping_mul(0x0000_0100_0000_01b3))
 }
@@ -76,6 +102,18 @@ impl DomainDeclaration for PlacesDomain {
                 mix([doors.first.x.to_bits(), doors.first.y.to_bits(), second.x.to_bits(), second.y.to_bits(), doors.age_s.to_bits(), doors.been.len() as u32])
             },
         );
+        registrar.rollback_component_clone_checksum::<LeftBlows>(
+            OWNER,
+            "specials.left_blows",
+            "the blows that a fighter left and that have still to come: where, and in how long",
+            |blows| mix(blows.0.iter().flat_map(|blow| [blow.center.x.to_bits(), blow.center.y.to_bits(), blow.wait_s.to_bits()])),
+        );
+        registrar.rollback_component_clone_checksum::<Slick>(
+            OWNER,
+            "specials.slick",
+            "oil on the ground: where it is, its time and the speed of who slides on it",
+            |slick| mix([slick.center.x.to_bits(), slick.left_s.to_bits()].into_iter().chain(slick.slides.iter().map(|(_, speed)| speed.to_bits()))),
+        );
     }
 
     fn session<S: SessionRegistrar>(_: &mut S) {}
@@ -96,13 +134,20 @@ pub(crate) fn install(app: &mut App) {
         &[
             (catalog::GRAVITY_WELL, offer(catalog::check_gravity_well_params)),
             (catalog::TWO_DOORS, offer(catalog::check_two_doors_params)),
+            (catalog::LEFT_BLOW, offer(catalog::check_left_blow_params)),
+            (catalog::SLICK, offer(catalog::check_slick_params)),
         ],
         open.in_set(CombatSet::Materialize).in_set(GameplayGated),
     );
     let sim = app.sim_schedule();
     app.add_systems(
         sim,
-        (pull.run_if(any_with_component::<GravityWell>), carry.run_if(any_with_component::<TwoDoors>))
+        (
+            pull.run_if(any_with_component::<GravityWell>),
+            carry.run_if(any_with_component::<TwoDoors>),
+            strike_again.run_if(any_with_component::<LeftBlows>),
+            slide.run_if(any_with_component::<Slick>),
+        )
             .chain()
             .after(open)
             .in_set(CombatSet::Materialize)
@@ -120,6 +165,7 @@ fn open(
     mut commands: Commands,
     mut actions: ReplayMessageReader<ActorActionMessage>,
     bodies: Query<(&ae::BodyKinematics, Option<&InRoomInstance>)>,
+    mut blows: Query<&mut LeftBlows>,
     mut vfx: engine::vfx::vfx::VfxWriter,
 ) {
     for message in actions.read() {
@@ -136,8 +182,102 @@ fn open(
                 show(&mut vfx, room, kin.pos, &params.vfx, params.vfx_scale);
                 commands.entity(message.actor).insert(TwoDoors { params: std::sync::Arc::new(params), first: kin.pos, second: None, age_s: 0.0, been: Vec::new() });
             }
+            catalog::LEFT_BLOW => {
+                let Ok(params) = params.hydrate::<catalog::LeftBlowParams>() else { continue };
+                let side = if kin.facing < 0.0 { -1.0 } else { 1.0 };
+                let blow = Blow { center: kin.pos + ae::Vec2::new(params.at.0 * side, params.at.1), side, wait_s: params.after_s, params: std::sync::Arc::new(params) };
+                match blows.get_mut(message.actor) {
+                    Ok(mut blows) => blows.0.push(blow),
+                    Err(_) => { commands.entity(message.actor).insert(LeftBlows(vec![blow])); }
+                }
+            }
+            catalog::SLICK => {
+                let Ok(params) = params.hydrate::<catalog::SlickParams>() else { continue };
+                let side = if kin.facing < 0.0 { -1.0 } else { 1.0 };
+                let center = kin.pos + ae::Vec2::new(params.at.0 * side, kin.half_extent().y + params.at.1);
+                show(&mut vfx, room, center, &params.vfx, params.vfx_scale);
+                commands.entity(message.actor).insert(Slick { left_s: params.seconds, center, slides: Vec::new(), params: std::sync::Arc::new(params) });
+            }
             _ => {}
         }
+    }
+}
+
+/// The blows whose time has come.
+fn strike_again(
+    mut commands: Commands,
+    time: Res<engine::time::WorldTime>,
+    mut fighters: Query<(Entity, &mut LeftBlows, Option<&InRoomInstance>)>,
+    mut vfx: engine::vfx::vfx::VfxWriter,
+) {
+    let dt = time.sim_dt();
+    if dt <= 0.0 {
+        return;
+    }
+    for (owner, mut blows, room) in &mut fighters {
+        blows.0.retain_mut(|blow| {
+            blow.wait_s -= dt;
+            if blow.wait_s > 0.0 {
+                return true;
+            }
+            let params = &blow.params;
+            show(&mut vfx, room, blow.center, &params.vfx, params.vfx_scale);
+            let strike = spawn_body_strike(
+                &mut commands, owner, StrikeOrigin::Independent, ae::Vec2::ZERO, blow.side, ae::Vec2::from(params.half), params.damage, params.knockback,
+                params.stays_s, None,
+            );
+            let center = blow.center;
+            commands.entity(strike).insert(DepictedByOwner).entry::<Hitbox>().and_modify(move |mut hitbox| {
+                hitbox.anchor = HitboxAnchor::World { center };
+                // The one who left it is not there to be stopped by it.
+                hitbox.properties.hitlag_scale = 0.0;
+            });
+            false
+        });
+        if blows.0.is_empty() {
+            commands.entity(owner).try_remove::<LeftBlows>();
+        }
+    }
+}
+
+/// The speed of feet on oil that had `before` and want `now`. A push moves them as it always
+/// does; to brake or to turn they get only the part `grip` of the change.
+fn slid(before: f32, now: f32, grip: f32) -> f32 {
+    let brakes = now * before.signum() < before.abs();
+    if brakes { before + (now - before) * grip } else { now }
+}
+
+/// A foe on the oil keeps the speed that it had: its feet brake it a little at a time.
+fn slide(
+    mut commands: Commands,
+    time: Res<engine::time::WorldTime>,
+    mut slicks: Query<(Entity, &mut Slick, Option<&MatchTeam>)>,
+    mut bodies: Query<(Entity, &SimId, &mut ae::BodyKinematics, &ae::BodyGroundState, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
+) {
+    let dt = time.sim_dt();
+    if dt <= 0.0 {
+        return;
+    }
+    for (owner, mut slick, team) in &mut slicks {
+        slick.left_s -= dt;
+        if slick.left_s <= 0.0 {
+            commands.entity(owner).try_remove::<Slick>();
+            continue;
+        }
+        let area = ae::Aabb::new(slick.center, ae::Vec2::from(slick.params.half));
+        let mut now = Vec::new();
+        for (entity, id, mut kin, ground, combat, their_team) in &mut bodies {
+            let on_it = ground.on_ground && ae::Aabb::new(kin.pos, kin.half_extent()).strict_intersects(area);
+            if entity == owner || !on_it || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) {
+                continue;
+            }
+            if let Some((_, before)) = slick.slides.iter().find(|(who, _)| who == id) {
+                kin.vel.x = slid(*before, kin.vel.x, slick.params.grip);
+            }
+            now.push((id.clone(), kin.vel.x));
+        }
+        now.sort_by(|a, b| a.0.cmp(&b.0));
+        slick.slides = now;
     }
 }
 
@@ -262,9 +402,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn feet_on_oil_brake_badly_and_a_push_still_moves_them() {
+        assert_eq!(slid(0.0, 120.0, 0.06), 120.0);
+        assert_eq!(slid(-50.0, -90.0, 0.06), -90.0);
+        assert!((slid(120.0, 100.0, 0.06) - 118.8).abs() < 1e-3);
+        assert!(slid(-120.0, 80.0, 0.06) < -100.0, "it turned at once");
+    }
+
+    #[test]
     fn the_systems_take_their_parameters() {
         bevy::ecs::system::assert_is_system(open);
         bevy::ecs::system::assert_is_system(pull);
         bevy::ecs::system::assert_is_system(carry);
+        bevy::ecs::system::assert_is_system(strike_again);
+        bevy::ecs::system::assert_is_system(slide);
     }
 }

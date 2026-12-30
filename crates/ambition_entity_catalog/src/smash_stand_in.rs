@@ -36,6 +36,9 @@ pub struct StandInParams {
     /// How long it holds a foe who breaks it by hand.
     #[serde(default)]
     pub break_holds_s: f32,
+    /// After it ends, its fighter cannot make the next one for this long.
+    #[serde(default)]
+    pub rest_s: f32,
     /// The effect at its place when it comes and when it goes.
     #[serde(default)]
     pub vfx: String,

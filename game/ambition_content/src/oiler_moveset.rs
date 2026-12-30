@@ -103,7 +103,19 @@ mod tests {
             }
             run_end = w.end_s;
         }
-        total + run_best
+        // A blow that stays, or that comes again, is of the same use.
+        let left: i32 = m
+            .events
+            .iter()
+            .filter_map(|event| match &event.kind {
+                MoveEventKind::Effect(effect) if effect.key == ambition_entity_catalog::smash_places::LEFT_BLOW => {
+                    effect.params.hydrate::<ambition_entity_catalog::smash_places::LeftBlowParams>().ok()
+                }
+                _ => None,
+            })
+            .map(|blow| blow.damage)
+            .sum();
+        total + run_best + left
     }
 
     fn median(mut xs: Vec<f32>) -> f32 {
@@ -499,8 +511,9 @@ mod tests {
         for effect in &effects {
             let authored = ambition_platformer2d::sprite_sheet::fx::authored_effect(&sprite_content, effect)
                 .unwrap_or_else(|| panic!("`{effect}` ships"));
-            assert_eq!(
-                authored.sheet, "content://ambition_shared/sprites/full/oiler_vfx",
+            // The geyser and the oil on the ground have sheets of their own.
+            assert!(
+                authored.sheet.contains("sprites/full/oiler_"),
                 "`{effect}` is drawn from `{}`; Oiler has his own sheet",
                 authored.sheet
             );

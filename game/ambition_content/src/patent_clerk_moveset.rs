@@ -116,6 +116,20 @@ mod tests {
             .map(|v| v.damage)
             .max()
             .unwrap_or(0)
+            + late_damage(m)
+    }
+
+    /// The blow that comes again in the same place: the larger part of what he deals.
+    fn late_damage(m: &MoveSpec) -> i32 {
+        use ambition_entity_catalog::{smash_places, MoveEventKind};
+        m.events
+            .iter()
+            .filter_map(|event| match &event.kind {
+                MoveEventKind::Effect(effect) if effect.key == smash_places::LEFT_BLOW => effect.params.hydrate::<smash_places::LeftBlowParams>().ok(),
+                _ => None,
+            })
+            .map(|blow| blow.damage)
+            .sum()
     }
 
     fn launch(m: &MoveSpec) -> f32 {

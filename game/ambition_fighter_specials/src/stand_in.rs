@@ -57,6 +57,7 @@ pub struct StandIn {
     /// The attack that it will repeat, and in how long.
     pub next: Option<(f32, std::sync::Arc<MoveSpec>)>,
     pub break_holds_s: f32,
+    pub rest_s: f32,
     pub breaking: bool,
     pub vfx: String,
     /// It has its fighter's name over it.
@@ -64,6 +65,19 @@ pub struct StandIn {
     /// It flies this way, toward this side, and has flown for this long.
     pub flies: Option<(std::sync::Arc<catalog_flight::FlightLeg>, f32, f32)>,
 }
+
+/// Its last stand-in ended a moment ago, and it cannot make another one yet.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct StandInRest {
+    left_s: f32,
+}
+
+/// It is out of sight and has not struck. Its next move is a strike from hiding.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct InHiding;
+
+/// How much more a strike from hiding does.
+const FROM_HIDING: f32 = 1.25;
 
 /// The copies that have the name of their fighter, for its colour.
 #[derive(bevy::ecs::system::SystemParam)]
@@ -117,6 +131,18 @@ impl DomainDeclaration for StandInDomain {
             "a body that stands in for a fighter: whose it is, its time, its walk and the attack it will repeat",
             StandIn::checksum,
         );
+        registrar.rollback_component_clone_checksum::<StandInRest>(
+            OWNER,
+            "specials.stand_in_rest",
+            "the time before a fighter can make its next stand-in",
+            |rest| u64::from(rest.left_s.to_bits()),
+        );
+        registrar.rollback_component_clone_checksum::<InHiding>(
+            OWNER,
+            "specials.in_hiding",
+            "a body that is out of sight between two moves",
+            |_| 1,
+        );
     }
 
     // A stand-in goes with its room and its round.
@@ -148,11 +174,56 @@ pub(crate) fn install(app: &mut App) {
     let sim = app.sim_schedule();
     app.add_systems(
         sim,
+        (rest.run_if(any_with_component::<StandInRest>), strike_from_hiding.run_if(any_with_component::<engine::combat::extension::status::BodyStatuses>))
+            .before(answer)
+            .in_set(CombatSet::Materialize)
+            .in_set(GameplayGated),
+    );
+    app.add_systems(
+        sim,
         act.run_if(any_with_component::<StandIn>)
             .after(answer)
             .in_set(CombatSet::Materialize)
             .in_set(GameplayGated),
     );
+}
+
+fn rest(mut commands: Commands, time: Res<engine::time::WorldTime>, mut fighters: Query<(Entity, &mut StandInRest)>) {
+    for (entity, mut rest) in &mut fighters {
+        rest.left_s -= time.sim_dt();
+        if rest.left_s <= 0.0 {
+            commands.entity(entity).try_remove::<StandInRest>();
+        }
+    }
+}
+
+/// The first move of a body that was out of sight does more.
+fn strike_from_hiding(
+    mut commands: Commands,
+    mut bodies: Query<(Entity, &engine::combat::extension::status::BodyStatuses, Option<&mut MovePlayback>, Has<InHiding>)>,
+) {
+    for (entity, held, playback, waits) in &mut bodies {
+        match playback {
+            // A new move shows the body, on this tick or on the next one.
+            Some(mut playback) if waits => {
+                let mut spec = (*playback.spec).clone();
+                for volume in spec.windows.iter_mut().flat_map(|window| &mut window.volumes).filter(|volume| volume.damage > 0) {
+                    volume.damage = (volume.damage as f32 * FROM_HIDING).round() as i32;
+                }
+                playback.spec = std::sync::Arc::new(spec);
+                commands.entity(entity).try_remove::<InHiding>();
+            }
+            Some(_) => {}
+            None => {
+                let hidden = held.holds(engine::combat::extension::status::CONCEALED);
+                if hidden && !waits {
+                    commands.entity(entity).insert(InHiding);
+                } else if !hidden && waits {
+                    commands.entity(entity).try_remove::<InHiding>();
+                }
+            }
+        }
+    }
 }
 
 /// The new body beside `owner`, on the side that she faces.
@@ -223,6 +294,7 @@ fn bear(world: &mut World, birth: Birth) {
         seen: None,
         next: None,
         break_holds_s: params.break_holds_s,
+        rest_s: params.rest_s,
         breaking: false,
         vfx: params.vfx,
         named: params.takes_name,
@@ -253,6 +325,7 @@ fn answer(
     mut actions: ReplayMessageReader<ActorActionMessage>,
     stand_ins: Query<(Entity, &StandIn)>,
     ids: Query<&SimId>,
+    resting: Query<(), With<StandInRest>>,
     mut bodies: Bodies,
     foes: Query<(Entity, &BodyHealth, Option<&MatchTeam>, Has<StandIn>)>,
     mut statuses: Query<&mut engine::combat::extension::status::BodyStatuses>,
@@ -275,6 +348,9 @@ fn answer(
         match key.as_str() {
             catalog::STAND_IN => {
                 let Ok(params) = params.hydrate::<catalog::StandInParams>() else { continue };
+                if resting.contains(owner) {
+                    continue;
+                }
                 leave(&mut commands, &bodies, &mut vfx, owner, params);
             }
             catalog::TRADE_PLACES => {
@@ -290,8 +366,15 @@ fn answer(
                     })
                     .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
                 let Some((_, _, other, to)) = nearest else {
-                    if let Some(leaves) = params.or_leave {
+                    let rests = resting.contains(owner);
+                    if let Some(leaves) = params.or_leave.filter(|_| !rests) {
                         leave(&mut commands, &bodies, &mut vfx, owner, leaves);
+                    } else if rests {
+                        // Too soon: a glint, and she is still in view.
+                        show(&mut vfx, room, from, &params.vfx);
+                        if let Ok(mut held) = statuses.get_mut(owner) {
+                            held.0.retain(|kind| kind != engine::combat::extension::status::CONCEALED);
+                        }
                     }
                     continue;
                 };
@@ -382,6 +465,7 @@ pub(crate) fn send_twin(
         walk_damage: 0,
         echo: 0.0,
         break_holds_s: 0.0,
+        rest_s: 0.0,
         vfx: twin.vfx.clone(),
         takes_name: true,
     };
@@ -472,6 +556,9 @@ fn act(
         if me.left_s <= 0.0 {
             show(&mut vfx, room.map(|room| room.0), kin.pos, &me.vfx);
             commands.entity(entity).try_despawn();
+            if let Some((owner, ..)) = owner.filter(|_| me.rest_s > 0.0) {
+                commands.entity(owner).insert(StandInRest { left_s: me.rest_s });
+            }
             continue;
         }
         if me.breaking {
@@ -533,6 +620,8 @@ mod tests {
     fn the_systems_take_their_parameters() {
         bevy::ecs::system::assert_is_system(answer);
         bevy::ecs::system::assert_is_system(act);
+        bevy::ecs::system::assert_is_system(rest);
+        bevy::ecs::system::assert_is_system(strike_from_hiding);
     }
 
     #[test]

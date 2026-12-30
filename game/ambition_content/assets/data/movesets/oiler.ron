@@ -152,6 +152,8 @@
                             events: [
                                 (at_s: 0.05, kind: Vfx(effect: "oil_drip", at: (22.5, 12.5), scale: 0.88)),
                                 (at_s: 0.1, kind: Vfx(effect: "oil_spray_floor", at: (77.6, 22.5), scale: 1.00)),
+                                // The oil stays, and feet slide on it.
+                                (at_s: 0.1000, kind: Effect((key: "smash.slick", params: ({"at": (60.0, 1.0), "half": (40.0, 14.0), "seconds": 2.0, "grip": 0.06, "vfx": "oil_puddle", "vfx_scale": 1.43})))),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -278,6 +280,8 @@
                                         "vfx": "oil_slick_idle",
                                     }),
                                 ))),
+                                // The oil stays, and feet slide on it.
+                                (at_s: 0.1667, kind: Effect((key: "smash.slick", params: ({"at": (4.0, 1.0), "half": (86.0, 14.0), "seconds": 2.0, "grip": 0.06, "vfx": "oil_puddle", "vfx_scale": 3.07})))),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.4,

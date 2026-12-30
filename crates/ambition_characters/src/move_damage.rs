@@ -307,6 +307,44 @@ const SWING_AT_HIT_SHARE: f32 = 0.3;
 pub type MoveTimings = std::collections::BTreeMap<String, MoveTiming>;
 
 
+/// The most keys that a swing has, and the least time of one.
+const SWING_KEYS: usize = 3;
+const SWING_KEY_S: f32 = 1.0 / 60.0;
+
+/// Let the hit area of a swing go where the drawing goes. A volume that takes its area from the
+/// drawing takes it when its window opens, so one window is one still box for the whole swing.
+/// Such a window becomes up to three, end to end: that is one swing, and it hits a body one time.
+fn follow_the_drawing(spec: &mut ambition_entity_catalog::MoveSpec) {
+    use ambition_entity_catalog::{VolumeGeometry, WindowTag};
+    spec.windows = std::mem::take(&mut spec.windows)
+        .into_iter()
+        .flat_map(|window| {
+            let drawn = matches!(window.tag, WindowTag::Active)
+                && window.sustain_effect.is_none()
+                && !window.volumes.is_empty()
+                && window.volumes.iter().all(|volume| volume.geometry == VolumeGeometry::Sprite);
+            let length = window.end_s - window.start_s;
+            let keys = if drawn { ((length / SWING_KEY_S).round() as usize).clamp(1, SWING_KEYS) } else { 1 };
+            let edges: Vec<f32> = (0..=keys)
+                .map(|key| if key == keys { window.end_s } else { window.start_s + length * key as f32 / keys as f32 })
+                .collect();
+            (0..keys)
+                .map(|key| {
+                    let mut part = window.clone();
+                    (part.start_s, part.end_s) = (edges[key], edges[key + 1]);
+                    if key > 0 {
+                        // One swing has one arc.
+                        for volume in &mut part.volumes {
+                            volume.vfx = None;
+                        }
+                    }
+                    part
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+}
+
 /// Retime each named move to its `MoveTiming`.
 ///
 /// A piecewise-linear map of the move's own clock: `[0, first active]` onto
@@ -386,6 +424,7 @@ pub fn move_timing_over(
             spec.source_motion.as_ref(),
         ));
         spec.duration_s = timing.total_s;
+        follow_the_drawing(spec);
         if let Some(cue) = &timing.swing {
             let authored = spec.events.iter().any(|event| {
                 matches!(event.kind, ambition_entity_catalog::MoveEventKind::Sfx { .. }) && event.at_s <= timing.hit_s

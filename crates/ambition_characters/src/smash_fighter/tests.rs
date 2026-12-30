@@ -240,6 +240,9 @@ fn move_timing_maps_the_moves_own_clock_and_nothing_else() {
         },
     )]);
     let mut source = two_moves();
+    for volume in &mut source.moves[0].windows[0].volumes {
+        volume.geometry = ambition_entity_catalog::VolumeGeometry::Moveset;
+    }
     source.moves[0].beats = Some(ambition_entity_catalog::MoveBeats {
         window_s: 0.01,
         guard_s: 0.01,
@@ -330,4 +333,26 @@ fn move_knockback_scales_the_named_moves_base_launch_and_nothing_else() {
     assert_eq!(base(&before, "jab"), base(&scaled, "jab"), "an unnamed move keeps its launch");
     assert!(move_knockback_over(&MoveKnockback::from([("nope".to_string(), 1.25)]), two_moves()).is_err());
     assert!(move_knockback_over(&MoveKnockback::from([("jab".to_string(), 0.0)]), two_moves()).is_err());
+}
+
+/// A drawn swing is one swing: its keys lie end to end, so a body is hit one time.
+#[test]
+fn a_drawn_swing_has_three_keys_end_to_end() {
+    use crate::move_damage::{move_timing_over, MoveTiming, MoveTimings};
+    let timing = MoveTimings::from([("jab".to_string(), MoveTiming { hit_s: 0.05, last_s: 0.2, total_s: 0.4, landing_lag_s: None, swing: None })]);
+    let shaped = |geometry| {
+        let mut moves = two_moves();
+        for volume in &mut moves.moves[0].windows[0].volumes {
+            volume.geometry = geometry;
+        }
+        moves
+    };
+    let (still, drawn) = (shaped(ambition_entity_catalog::VolumeGeometry::Moveset), shaped(ambition_entity_catalog::VolumeGeometry::Sprite));
+    let count = |moveset: &ambition_entity_catalog::MovesetContract| moveset.move_by_id("jab").expect("kept").windows.len();
+    let (plain, drawn) = (move_timing_over(&timing, still).expect("fits"), move_timing_over(&timing, drawn).expect("fits"));
+    assert_eq!(count(&drawn), count(&plain) + 2);
+    let keys = &drawn.move_by_id("jab").expect("kept").windows[..3];
+    assert!(keys[0].end_s == keys[1].start_s && keys[1].end_s == keys[2].start_s, "a gap would hit a body again: {keys:?}");
+    assert!((keys[0].start_s - 0.05).abs() < 1e-5 && (keys[2].end_s - 0.2).abs() < 1e-5);
+    assert!(keys[1..].iter().flat_map(|key| &key.volumes).all(|volume| volume.vfx.is_none()));
 }

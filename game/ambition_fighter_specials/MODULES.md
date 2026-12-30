@@ -8,11 +8,12 @@
 |---|---|
 | [`butterflies`](src/butterflies.rs) | Bifurcation: a chaos butterfly that becomes two when it is struck. |
 | [`flight`](src/flight.rs) | A flight along a drawn way: `smash.flight`. |
-| [`places`](src/places.rs) | Two places that a move leaves behind it. |
+| [`places`](src/places.rs) | Places that a move leaves behind it. |
+| [`prism`](src/prism.rs) | Eve's prism: a shot that meets the pane comes out as three. |
 | [`radical`](src/radical.rs) | Radical Ascent: Galwah climbs three roots, and each is a real step. |
 | [`stand_in`](src/stand_in.rs) | Bodies that stand in for a fighter: Eve's image and Sybil's others. |
 
-_5 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_6 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

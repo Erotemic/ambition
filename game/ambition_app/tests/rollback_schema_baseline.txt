@@ -731,9 +731,14 @@ specials.air_way_spent	component-clone-custom-checksum	AirWaySpent	bevy_ggrs clo
 specials.butterflies	component-clone-custom-checksum	Butterflies	bevy_ggrs clone snapshot + the butterflies of a fighter: where each is, its flight and the time that is left
 specials.flight	component-clone-custom-checksum	Flight	bevy_ggrs clone snapshot + a flight along a drawn way: the use of the move, its leg, its time and its side
 specials.gravity_well	component-clone-custom-checksum	GravityWell	bevy_ggrs clone snapshot + a place that pulls foes: where it is, its age and the shot that falls out of it
+specials.in_hiding	component-clone-custom-checksum	InHiding	bevy_ggrs clone snapshot + a body that is out of sight between two moves
+specials.left_blows	component-clone-custom-checksum	LeftBlows	bevy_ggrs clone snapshot + the blows that a fighter left and that have still to come: where, and in how long
 specials.momentum_lift	component-clone-custom-checksum	MomentumLift	bevy_ggrs clone snapshot + the speed that a body keeps for its rise, and the time until it rises
+specials.prism	component-clone-custom-checksum	Prism	bevy_ggrs clone snapshot + a pane that bends the shots that its fighter sends back
 specials.radicals	component-clone-custom-checksum	Radicals	bevy_ggrs clone snapshot + a climb up three roots: its signs, its vault and the steps that stand
+specials.slick	component-clone-custom-checksum	Slick	bevy_ggrs clone snapshot + oil on the ground: where it is, its time and the speed of who slides on it
 specials.stand_in	component-clone-custom-checksum	StandIn	bevy_ggrs clone snapshot + a body that stands in for a fighter: whose it is, its time, its walk and the attack it will repeat
+specials.stand_in_rest	component-clone-custom-checksum	StandInRest	bevy_ggrs clone snapshot + the time before a fighter can make its next stand-in
 specials.thrust	component-clone-custom-checksum	Thrust	bevy_ggrs clone snapshot + a tank that a body burns in its move: how long it has burned, and its hits
 specials.two_doors	component-clone-custom-checksum	TwoDoors	bevy_ggrs clone snapshot + two doors: where each is, their age and who has gone through
 tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

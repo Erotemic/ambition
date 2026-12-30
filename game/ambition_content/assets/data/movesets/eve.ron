@@ -232,6 +232,8 @@
                                 (start_s: 0.22, end_s: 0.68, tag: Recovery, motion_scale: 0.4),
                         ],
                         events: [
+                            // What the pane sends back leaves it as three, up, or down with the stick down.
+                            (at_s: 0.12, kind: Effect((key: "smash.prism", params: ({"seconds": 0.4, "turn_deg": 45.0, "spread_deg": 20.0, "part": 0.34, "vfx": "four_point_glint"})))),
                             (at_s: 0.1, kind: Vfx(effect: "four_point_glint", at: (32.0, -24.0), scale: 1.3, sfx: Some("vfx.magic.seal_break"))),
                             (at_s: 0.16, kind: Vfx(effect: "four_point_glint", at: (32.0, 14.0), scale: 1.1)),
                             (at_s: 0.45, kind: Vfx(effect: "glass_shatter", at: (32.0, -6.0), scale: 1.0)),
@@ -296,7 +298,7 @@
                         ],
                         events: [
                             (at_s: 0.12, kind: Effect((key: "smash.conceal", params: ({"seconds": 1.3, "outlasts_move": true})))),
-                            (at_s: 0.15, kind: Effect((key: "smash.trade_places", params: ({"ends_it": true, "vfx": "four_point_glint", "or_leave": Some({"character": "npc_eve_image", "seconds": 2.2, "break_holds_s": 0.35, "takes_name": true, "vfx": "four_point_glint"})})))),
+                            (at_s: 0.15, kind: Effect((key: "smash.trade_places", params: ({"ends_it": true, "vfx": "four_point_glint", "or_leave": Some({"character": "npc_eve_image", "seconds": 2.2, "break_holds_s": 0.35, "rest_s": 4.0, "takes_name": true, "vfx": "four_point_glint"})})))),
                             (at_s: 0.15, kind: Sfx(cue: "player.blink")),
                         ],
                         gates: (while_held: Refused),

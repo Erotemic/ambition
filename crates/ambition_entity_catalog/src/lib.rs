@@ -72,6 +72,7 @@ pub mod smash_limit;
 pub mod smash_mark;
 pub mod smash_butterflies;
 pub mod smash_places;
+pub mod smash_prism;
 pub mod smash_radical;
 pub mod smash_recoil;
 pub mod smash_mine;
@@ -3338,6 +3339,31 @@ impl MoveSpec {
         })
     }
 
+    /// How far ahead an effect of this move has carried the body at the start and at the end of
+    /// a strike: a flight along the ground, or a step behind a foe who may be at any distance up
+    /// to that of the step. A rise that spends the recovery is a way home and not a reach.
+    fn carried_ahead(&self, start_s: f32, end_s: f32) -> Option<(f32, f32)> {
+        if matches!(self.gates.recovery, RecoveryUse::SpendAndFreefall) {
+            return None;
+        }
+        self.events.iter().filter(|event| event.at_s <= end_s).find_map(|event| {
+            let MoveEventKind::Effect(effect) = &event.kind else { return None };
+            match effect.key.as_str() {
+                smash_flight::FLIGHT => {
+                    let flight = effect.params.hydrate::<smash_flight::FlightParams>().ok()?;
+                    let leg = flight.legs.first()?;
+                    let at = |t: f32| leg.at((t - event.at_s) / leg.seconds).0;
+                    Some((at(start_s), at(end_s)))
+                }
+                smash_teleport::TELEPORT => {
+                    let step = effect.params.hydrate::<smash_teleport::TeleportParams>().ok()?;
+                    step.behind_nearest_foe.then_some((0.0, step.distance))
+                }
+                _ => None,
+            }
+        })
+    }
+
     /// Derive this move's frame data: the startup / active / recovery /
     /// cancel windows and the strike's reach. A pure derivation from
     /// `windows` + `duration_s`, with no stored state. The fighter brain
@@ -3392,7 +3418,15 @@ impl MoveSpec {
         let captures = self.attempts_capture();
         let authored = |_: &MoveWindow, v: &HitVolume| Some(box_of(v));
         let contact_regions: std::sync::Arc<[MoveContactRegion]> = self.windows.iter()
-            .flat_map(|w| w.contact_regions(&authored)).collect();
+            .flat_map(|w| w.contact_regions(&authored))
+            .map(|mut region| {
+                if let Some((from, to)) = self.carried_ahead(region.start_s, region.end_s) {
+                    region.bounds.min.0 += from.min(to);
+                    region.bounds.max.0 += from.max(to);
+                }
+                region
+            })
+            .collect();
         let coverage = contact_regions.iter().map(|region| region.bounds).reduce(MoveCoverage::union);
         let push_coverage = active_volumes().filter(|v| !hittable(v)).map(box_of)
             .reduce(MoveCoverage::union);

@@ -15,6 +15,7 @@
 pub mod flight;
 pub mod butterflies;
 pub mod places;
+pub mod prism;
 pub mod radical;
 pub mod stand_in;
 
@@ -306,6 +307,9 @@ pub fn install(app: &mut bevy::prelude::App) {
     }
     if !has(app, catalog::smash_places::GRAVITY_WELL) {
         places::install(app);
+    }
+    if !has(app, catalog::smash_prism::PRISM) {
+        prism::install(app);
     }
     if !has(app, catalog::smash_radical::RADICAL_ASCENT) {
         radical::install(app);

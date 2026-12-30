@@ -290,7 +290,8 @@ mod tests {
             let authored = ambition_platformer2d::sprite_sheet::fx::authored_effect(&sprite_content, effect)
                 .unwrap_or_else(|| panic!("`{effect}` ships"));
             assert!(
-                authored.sheet.contains("carl_stargan"),
+                // His planets have sheets of their own.
+                authored.sheet.contains("carl_"),
                 "`{effect}` is drawn off `{}`, which is not his sheet",
                 authored.sheet
             );

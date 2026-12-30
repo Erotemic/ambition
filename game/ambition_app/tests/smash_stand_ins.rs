@@ -202,3 +202,41 @@ fn a_quorum_counts_who_is_near() {
     };
     assert_eq!([dealt(0), dealt(1), dealt(2)], [5, 11, 20]);
 }
+
+#[test]
+fn eve_rests_before_the_next_image() {
+    let (mut app, eve, _) = against_a_still_rival(EVE, 400.0);
+    play(&mut app, eve, "special_down", false);
+    step(&mut app, 20);
+    assert_eq!(wearing(&mut app, IMAGE).len(), 1);
+    // It stands for 2.2 s and she rests for 4 s after it.
+    step(&mut app, 160);
+    assert!(wearing(&mut app, IMAGE).is_empty());
+    play(&mut app, eve, "special_down", false);
+    step(&mut app, 20);
+    assert!(wearing(&mut app, IMAGE).is_empty() && !hidden(&app, eve), "she made the next image too soon");
+    step(&mut app, 240);
+    play(&mut app, eve, "special_down", false);
+    step(&mut app, 20);
+    assert_eq!(wearing(&mut app, IMAGE).len(), 1, "she never makes an image again");
+}
+
+#[test]
+fn a_strike_from_hiding_does_more() {
+    let blow = |from_hiding: bool| {
+        let (mut app, eve, rival) = against_a_still_rival(EVE, 400.0);
+        if from_hiding {
+            play(&mut app, eve, "special_down", false);
+            step(&mut app, 34);
+            assert!(hidden(&app, eve));
+        }
+        let place = at(&app, eve) + Vec2::new(36.0, 0.0);
+        app.world_mut().get_mut::<ae::BodyKinematics>(rival).expect("a rival has a body").pos = place;
+        play(&mut app, eve, "smash_down", false);
+        let before = damage(&app, rival);
+        step(&mut app, 90);
+        damage(&app, rival) - before
+    };
+    let (seen, hidden) = (blow(false), blow(true));
+    assert!(seen > 0 && hidden > seen, "from hiding {hidden}, and in view {seen}");
+}

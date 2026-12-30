@@ -134,6 +134,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.1320, kind: Effect((key: "smash.left_blow", params: ({"at": (40.0, -8.0), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 1, "knockback": 0.7, "vfx": "nujan_term_1", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -351,7 +353,7 @@
                                                 offset: (25.1, -13.4),
                                                 half_extents: (25.1, 34.2),
                                             ),
-                                            damage: 7,
+                                            damage: 6,
                                             knockback: 72.0,
                                             knockback_growth: Some(1.4),
                                             launch_dir: Some((1.0, -0.4)),
@@ -375,6 +377,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.2720, kind: Effect((key: "smash.left_blow", params: ({"at": (27.6, -13.4), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 2, "knockback": 0.7, "vfx": "nujan_term_2", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -427,7 +431,7 @@
                                                 offset: (0.0, -43.9),
                                                 half_extents: (26.3, 20.4),
                                             ),
-                                            damage: 6,
+                                            damage: 5,
                                             knockback: 162.3,
                                             knockback_growth: Some(1.27),
                                             launch_dir: Some((0.0, -1.0)),
@@ -451,6 +455,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.2380, kind: Effect((key: "smash.left_blow", params: ({"at": (0.0, -43.9), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 2, "knockback": 0.7, "vfx": "nujan_term_4", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -503,7 +509,7 @@
                                                 offset: (35.1, 30.1),
                                                 half_extents: (21.3, 20.4),
                                             ),
-                                            damage: 5,
+                                            damage: 4,
                                             knockback: 58.0,
                                             knockback_growth: Some(1.2),
                                             launch_dir: Some((0.6, -0.8)),
@@ -527,6 +533,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.2240, kind: Effect((key: "smash.left_blow", params: ({"at": (38.6, 30.1), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 2, "knockback": 0.7, "vfx": "nujan_term_3", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -579,7 +587,7 @@
                                                 offset: (53.9, -8.4),
                                                 half_extents: (22.6, 29.2),
                                             ),
-                                            damage: 17,
+                                            damage: 14,
                                             knockback: 170.0,
                                             knockback_growth: Some(3.0),
                                             launch_dir: Some((1.0, -0.45)),
@@ -603,6 +611,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.4464, kind: Effect((key: "smash.left_blow", params: ({"at": (59.3, -8.4), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 6, "knockback": 1.2, "vfx": "nujan_term_8", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -655,7 +665,7 @@
                                                 offset: (-7.5, -57.7),
                                                 half_extents: (20.4, 25.1),
                                             ),
-                                            damage: 14,
+                                            damage: 12,
                                             knockback: 160.0,
                                             knockback_growth: Some(3.2),
                                             launch_dir: Some((0.0, -1.0)),
@@ -679,6 +689,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.4160, kind: Effect((key: "smash.left_blow", params: ({"at": (-8.2, -57.7), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 5, "knockback": 1.2, "vfx": "nujan_term_7", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -731,7 +743,7 @@
                                                 offset: (35.1, 27.6),
                                                 half_extents: (22.6, 20.4),
                                             ),
-                                            damage: 13,
+                                            damage: 11,
                                             knockback: 140.0,
                                             knockback_growth: Some(2.6),
                                             launch_dir: Some((0.7, -0.7)),
@@ -755,6 +767,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.4752, kind: Effect((key: "smash.left_blow", params: ({"at": (38.6, 27.6), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 5, "knockback": 1.2, "vfx": "nujan_term_6", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -807,7 +821,7 @@
                                                 offset: (0.0, -6.3),
                                                 half_extents: (35.1, 20.4),
                                             ),
-                                            damage: 6,
+                                            damage: 5,
                                             knockback: 62.0,
                                             knockback_growth: Some(1.3),
                                             launch_dir: None,
@@ -831,6 +845,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.2940, kind: Effect((key: "smash.left_blow", params: ({"at": (0.0, -6.3), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 2, "knockback": 0.7, "vfx": "nujan_term_5", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -882,7 +898,7 @@
                                                 offset: (36.4, 6.3),
                                                 half_extents: (20.4, 20.4),
                                             ),
-                                            damage: 8,
+                                            damage: 7,
                                             knockback: 88.0,
                                             knockback_growth: Some(1.9),
                                             launch_dir: Some((1.0, -0.28)),
@@ -906,6 +922,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.2160, kind: Effect((key: "smash.left_blow", params: ({"at": (40.0, 6.3), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 3, "knockback": 0.7, "vfx": "nujan_term_2", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -957,7 +975,7 @@
                                                 offset: (-42.6, 8.8),
                                                 half_extents: (20.4, 20.4),
                                             ),
-                                            damage: 11,
+                                            damage: 9,
                                             knockback: 132.0,
                                             knockback_growth: Some(2.5),
                                             launch_dir: Some((1.0, -0.35)),
@@ -981,6 +999,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.2280, kind: Effect((key: "smash.left_blow", params: ({"at": (-46.9, 8.8), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 4, "knockback": 0.7, "vfx": "nujan_term_3", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -1032,7 +1052,7 @@
                                                 offset: (-7.5, -53.9),
                                                 half_extents: (20.4, 20.4),
                                             ),
-                                            damage: 7,
+                                            damage: 6,
                                             knockback: 80.0,
                                             knockback_growth: Some(1.9),
                                             launch_dir: Some((0.0, -1.0)),
@@ -1056,6 +1076,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.2210, kind: Effect((key: "smash.left_blow", params: ({"at": (-8.2, -53.9), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 2, "knockback": 0.7, "vfx": "nujan_term_4", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -1107,7 +1129,7 @@
                                                 offset: (0.0, 35.1),
                                                 half_extents: (20.4, 20.4),
                                             ),
-                                            damage: 11,
+                                            damage: 9,
                                             knockback: 128.0,
                                             knockback_growth: Some(2.3),
                                             launch_dir: Some((0.0, 1.0)),
@@ -1131,6 +1153,8 @@
                                 ),
                             ],
                             events: [
+                                // The sign that he wrote stays in the air and still hits.
+                                (at_s: 0.3450, kind: Effect((key: "smash.left_blow", params: ({"at": (0.0, 35.1), "half": (15.0, 18.0), "after_s": 0.0, "stays_s": 0.4, "damage": 4, "knockback": 0.7, "vfx": "nujan_term_6", "vfx_scale": 1.00})))),
                             ],
                             gates: (
                                 stance: Airborne,

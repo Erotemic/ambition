@@ -370,6 +370,11 @@ pub(crate) fn menu_action_activated(
                 let aspect = super::map_page::frame_aspect(system.backend(), regions.get(menu_entity).ok());
                 let close = match map_page.apply(&mut browser, body.as_ref().map(|body| body.entity), action, aspect) {
                     MapOutcome::Stay => false,
+                    MapOutcome::ToggleStar(id) => {
+                        if !settings.map_stars.remove(id) { settings.map_stars.insert(id.to_owned()); }
+                        browser.set_stars(&settings.map_stars);
+                        false
+                    }
                     MapOutcome::Close => {
                         play_ui(&mut sfx, ambition_platformer2d::sfx::ids::UI_MENU_CLOSE);
                         true

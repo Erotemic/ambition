@@ -43,6 +43,7 @@
     "menu.map.fit": "Fit",
     "menu.map.previous": "Prev",
     "menu.map.next": "Next",
+    "menu.map.places": "Places",
     "menu.map.travel_here": "Travel here",
     "menu.map.look_inside": "Look inside",
     "menu.map.travel_unavailable": "Local play only",

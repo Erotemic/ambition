@@ -53,13 +53,19 @@ pub enum MapAction {
     StepZoom(i8),
     Roam(i16, i16),
     Places,
+    HoldPlaces(u16),
     Place(usize),
+    Search,
+    Type(char),
+    Erase,
+    Star,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum MapOutcome<'a> {
     Stay,
     Close,
+    ToggleStar(&'a str),
     TravelTo(&'a str),
 }
 
@@ -90,6 +96,7 @@ pub struct MapBrowserView {
     pub room_detail: bool,
     pub card: Option<MapCardChoice>,
     pub places: Option<Vec<PlaceRow>>,
+    pub query: Option<String>,
     pub ring: Option<Vec2>,
     pub pile: Vec<MapEntryId>,
     pub travel_block: Option<&'static str>,
@@ -321,14 +328,29 @@ pub struct PlaceRow {
 #[derive(Default)]
 struct PlaceList {
     cursor: usize,
+    query: Option<String>,
     expanded: BTreeSet<Vec<String>>,
 }
 
 impl PlaceList {
-    fn rows(&self, atlas: &MapAtlas, access: MapAccess) -> Vec<(MapEntryId, bool)> {
+    fn rows(&self, atlas: &MapAtlas, access: MapAccess, stars: &BTreeSet<String>) -> Vec<(MapEntryId, bool)> {
         let current = access.current_room.and_then(|key| atlas.find_room(key));
-        let mut rows: Vec<_> = atlas.recent.iter().copied().filter(|id| Some(*id) != current)
-            .take(6).map(|id| (id, true)).collect();
+        let known = |id: MapEntryId| {
+            let entry = &atlas.entries[id.0];
+            entry.room().is_some() && (access.reveal_all || Some(id) == current ||
+                entry.pieces.iter().any(|piece| piece.charted || access.visited.contains(&piece.id) || access.visited.contains(&piece.area)))
+        };
+        if let Some(query) = &self.query {
+            let needle = query.to_lowercase();
+            return atlas.entries.iter().enumerate().filter_map(|(i, entry)| {
+                let id = MapEntryId(i);
+                (known(id) && entry.title.to_lowercase().contains(&needle)).then_some((id, false))
+            }).collect();
+        }
+        let mut rows: Vec<_> = stars.iter().filter_map(|key| atlas.find_room(key))
+            .filter(|id| known(*id)).map(|id| (id, false)).collect();
+        rows.extend(atlas.recent.iter().copied().filter(|id| Some(*id) != current && known(*id))
+            .take(6).map(|id| (id, true)));
         let mut roots = atlas.entries[ROOT.0].children.clone();
         roots.sort_by_key(|id| !atlas.is_here(*id, current));
         let mut stack: Vec<_> = roots.into_iter().rev().collect();
@@ -346,12 +368,12 @@ impl PlaceList {
         rows
     }
 
-    fn visible(&self, atlas: &MapAtlas, access: MapAccess) -> Vec<PlaceRow> {
-        let rows = self.rows(atlas, access);
+    fn visible(&self, atlas: &MapAtlas, access: MapAccess, stars: &BTreeSet<String>) -> Vec<PlaceRow> {
+        let rows = self.rows(atlas, access, stars);
         let first = self.cursor.saturating_sub(4).min(rows.len().saturating_sub(9));
         rows.into_iter().enumerate().skip(first).take(9).map(|(index, (id, recent))| {
             let entry = &atlas.entries[id.0];
-            let prefix = if recent { "↶ " } else if entry.room().is_some() { "    " }
+            let prefix = if entry.room().is_some_and(|room| stars.contains(room_id(room))) { "★ " } else if recent { "↶ " } else if entry.room().is_some() { "    " }
                 else if self.expanded.contains(&Location::of(entry).key) { "− " } else { "+ " };
             PlaceRow { index, selected: self.cursor == index, recent, label: format!("{prefix}{}", entry.title) }
         }).collect()
@@ -369,6 +391,8 @@ pub struct MapBrowser {
     pile: bool,
     ring: Option<Vec2>,
     places: Option<PlaceList>,
+    stars: BTreeSet<String>,
+    hold: Option<(Location, u16)>,
     viewport: Viewport,
 }
 
@@ -434,6 +458,12 @@ fn entrance_marker(entrance: &Entrance) -> Rect {
 }
 
 impl MapBrowser {
+    pub fn set_stars(&mut self, stars: &BTreeSet<String>) { self.stars.clone_from(stars); }
+
+    pub fn searching(&self) -> bool {
+        self.card.is_none() && self.places.as_ref().is_some_and(|list| list.query.is_some())
+    }
+
     pub fn use_pointer(&mut self) {
         self.ring = None;
         self.pointer = true;
@@ -701,7 +731,8 @@ impl MapBrowser {
             parent_title: (level.id != ROOT).then(|| atlas.entries[entry.parent.0].title.clone()),
             entries,
             room_detail: entry.room().is_some(),
-            places: self.places.as_ref().map(|list| list.visible(atlas, access)),
+            query: self.places.as_ref().and_then(|list| list.query.clone()),
+            places: self.places.as_ref().map(|list| list.visible(atlas, access, &self.stars)),
             ring: self.ring,
             pile: if self.pile { level.pile(selected) } else { Vec::new() },
             card: self.card_choice(&level, access.can_travel),
@@ -809,8 +840,37 @@ impl MapBrowser {
         action: MapAction,
     ) -> MapOutcome<'a> {
         if action == MapAction::Home {
-            *self = Self::default();
+            *self = Self { stars: std::mem::take(&mut self.stars), ..default() };
             return MapOutcome::Stay;
+        }
+        if let MapAction::HoldPlaces(ms) = action {
+            if let Some((key, elapsed)) = self.hold.as_mut() {
+                *elapsed = elapsed.saturating_add(ms);
+                if *elapsed >= 450 {
+                    let target = atlas.entries.iter().find(|entry| key.matches(entry)).and_then(Entry::room);
+                    self.hold = None;
+                    self.places = None;
+                    if let Some(room) = target { return MapOutcome::ToggleStar(room_id(room)); }
+                }
+            }
+            return MapOutcome::Stay;
+        }
+        self.hold = None;
+        if action == MapAction::Places {
+            let level = self.level(atlas, access);
+            self.hold = self.selected(&level).map(|id| (Location::of(&atlas.entries[id.0]), 0));
+        }
+        if action == MapAction::Star {
+            let level = self.level(atlas, access);
+            if let Some(room) = self.selected(&level).and_then(|id| atlas.entries[id.0].room()) {
+                return MapOutcome::ToggleStar(room_id(room));
+            }
+            return MapOutcome::Stay;
+        }
+        if action == MapAction::Search {
+            self.card = None;
+            self.pile = false;
+            self.places = Some(PlaceList { query: Some(String::new()), ..default() });
         }
         if action == MapAction::Places {
             self.pointer = false;
@@ -982,9 +1042,19 @@ impl MapBrowser {
     }
 
     fn browse_places<'a>(&mut self, atlas: &MapAtlas<'a>, access: MapAccess<'_>, aspect: f32, action: MapAction) -> MapOutcome<'a> {
-        if action == MapAction::Up { self.places = None; return MapOutcome::Stay; }
         let list = self.places.as_mut().unwrap();
-        let rows = list.rows(atlas, access);
+        if let Some(query) = &mut list.query {
+            match action {
+                MapAction::Type(c) => { if query.len() < 96 { query.push(c); } list.cursor = 0; }
+                MapAction::Erase => { query.pop(); list.cursor = 0; }
+                MapAction::Up => { list.query = None; list.cursor = 0; }
+                _ => (),
+            }
+        } else if action == MapAction::Up {
+            self.places = None;
+            return MapOutcome::Stay;
+        }
+        let rows = list.rows(atlas, access, &self.stars);
         if rows.is_empty() { return MapOutcome::Stay; }
         match action {
             MapAction::Move(_, dy) if dy != 0 => {
@@ -1018,6 +1088,7 @@ impl MapBrowser {
     fn open(&mut self, atlas: &MapAtlas, id: MapEntryId) {
         let entry = &atlas.entries[id.0];
         *self = Self {
+            stars: std::mem::take(&mut self.stars),
             pointer: self.pointer,
             location: Some(Location::of(entry)),
             viewport: Viewport::Fit,
@@ -1167,6 +1238,39 @@ mod tests {
             world_size: Vec2::splat(300.0),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn the_card_uses_the_room_under_the_cursor_or_in_the_list() {
+        use MapAction::*;
+        let rooms = [
+            room("home", "frontier", Vec2::ZERO),
+            room("near", "frontier", Vec2::new(350., 0.)),
+            room("harbour", "sea", Vec2::ZERO),
+        ];
+        let atlas = MapAtlas::new(&rooms, None).with_recent(&["home".into(), "harbour".into()]);
+        let visits = BTreeSet::new();
+        let access = MapAccess {
+            current_room: Some("home"),
+            visited: &visits,
+            reveal_all: true,
+            can_travel: true,
+        };
+        let run = |steps: &[MapAction]| {
+            let mut browser = MapBrowser::default();
+            let mut outcome = MapOutcome::Stay;
+            for &step in steps {
+                assert_eq!(outcome, MapOutcome::Stay);
+                outcome = browser.apply(&atlas, access, 1.6, step);
+            }
+            outcome
+        };
+        let right = Move(1, 0);
+        assert_eq!(run(&[right, Confirm, Confirm]), MapOutcome::TravelTo("near"));
+        assert_eq!(run(&[right, Move(-1, 0), Confirm, Confirm]), MapOutcome::TravelTo("home"));
+        assert_eq!(run(&[Places, Confirm, Confirm]), MapOutcome::TravelTo("harbour"));
+        assert_eq!(run(&[Search, Type('N'), Type('e'), Confirm, Confirm]), MapOutcome::TravelTo("near"));
+        assert_eq!(run(&[right, Places, HoldPlaces(600)]), MapOutcome::ToggleStar("near"));
     }
 
     #[test]

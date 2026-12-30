@@ -39,6 +39,8 @@ pub(crate) use gameplay::Difficulty;
 #[derive(Resource, Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct UserSettings {
     #[serde(default)]
+    pub map_stars: std::collections::BTreeSet<String>,
+    #[serde(default)]
     pub video: VideoSettings,
     #[serde(default)]
     pub audio: AudioSettings,

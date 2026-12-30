@@ -105,6 +105,11 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
             layer_rect(&mut model, Rect::from_center_size(spot, Vec2::splat(0.5)), colour(palette.brass), None, 0.98);
         }
     }
+    if view.places.is_some() || !view.tools.is_empty() {
+        let title = view.query.as_ref().map_or_else(|| line("menu.map.places"), |q| format!("/ {q}▏"));
+        model.control(MenuRect::new(12., 6., 21., 6.), MenuControlKind::Action, title,
+            None, view.query.is_some(), false, Some(MenuPageAction::Map(MapAction::Search)));
+    }
     if let Some(rows) = &view.places {
         for (i, row) in rows.iter().enumerate() {
             model.control(MenuRect::new(12., 24. + i as f32 * 6.3, 31., 6.2),

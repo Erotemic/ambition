@@ -292,8 +292,14 @@ pub(crate) fn navigate(
     let dy = i8::from(input.down) - i8::from(input.up);
     let action = if input.back {
         MapAction::Up
+    } else if input.map_search {
+        MapAction::Search
+    } else if input.map_star {
+        MapAction::Star
     } else if input.map_places {
         MapAction::Places
+    } else if input.map_places_held {
+        MapAction::HoldPlaces((input.elapsed * 1000.).round() as u16)
     } else if input.map_home {
         MapAction::Home
     } else if input.map_zoom_in || input.map_zoom_out {

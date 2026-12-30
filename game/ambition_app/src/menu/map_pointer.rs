@@ -98,7 +98,14 @@ pub(crate) fn install(app: &mut App) {
         .before(super::system_cache::cache_system_menu);
     #[cfg(all(feature = "bevy_ui_menu", feature = "input"))]
     let reset = reset.after(super::grid_backend::grid_menu_tab_activated);
-    app.add_message::<PointerInput>()
+    app.add_message::<bevy::input::keyboard::KeyboardInput>()
+        .add_message::<ambition_platformer2d::menu::MenuActionActivated<MenuPageAction>>()
+        .add_systems(Update, type_place_name
+            .after(ambition_platformer2d::input::MenuFramePopulate)
+            .before(ambition_platformer2d::input::MenuFrameConsume)
+            .before(ambition_platformer2d::input::MenuNavConsume)
+            .before(super::MenuActionsApplied))
+        .add_message::<PointerInput>()
         .add_observer(press)
         .add_systems(
             PreUpdate,
@@ -119,7 +126,48 @@ fn is_active(state: &InventoryUiState, pages: &ActiveMenuPages<MenuPage, MenuPag
     state.visible && pages.active == Some(MenuPage::Map)
 }
 
+fn type_place_name(
+    mut keys: MessageReader<bevy::input::keyboard::KeyboardInput>,
+    mut seats: Option<ResMut<ambition_platformer2d::input::SeatMenuFrames>>,
+    keyboard: Option<Res<ambition_platformer2d::input::KeyboardOwner>>,
+    menus: Query<(Entity, &InventoryMenu, &InventoryUiState, &ActiveMenuPages<MenuPage, MenuPageAction>, &MapBrowser)>,
+    mut actions: MessageWriter<ambition_platformer2d::menu::MenuActionActivated<MenuPageAction>>,
+) {
+    let Some((menu, owner, _, _, browser)) = menus.iter().find(|(_, owner, state, pages, _)| {
+        is_active(state, pages) && owner.owner.slot() == keyboard.as_ref().and_then(|k| k.0).map_or(0, |id| id.0)
+    }) else { keys.clear(); return };
+    let Some(frame) = seats.as_mut().map(|seats| seats.for_seat_mut(owner.owner.slot())) else {
+        keys.clear();
+        return;
+    };
+    let mut send = |action| {
+        actions.write(ambition_platformer2d::menu::MenuActionActivated {
+            menu, action: MenuPageAction::Map(action),
+        });
+    };
+    for event in keys.read().filter(|event| event.state.is_pressed()) {
+        if event.key_code == KeyCode::Escape {
+            frame.start = false;
+            frame.back = true;
+            continue;
+        }
+        if !browser.searching() { continue; }
+        if event.key_code == KeyCode::Backspace {
+            frame.back = false;
+            send(MapAction::Erase);
+        } else if let Some(text) = &event.text {
+            for c in text.chars().filter(|c| !c.is_control()) {
+                frame.consume_nav_edges();
+                frame.inventory = false;
+                frame.map = false;
+                send(MapAction::Type(c));
+            }
+        }
+    }
+}
+
 fn reset_inactive_maps(
+    settings: Option<Res<ambition_platformer2d::persistence::settings::UserSettings>>,
     mut menus: Query<(
         &InventoryUiState,
         &ActiveMenuPages<MenuPage, MenuPageAction>,
@@ -129,6 +177,11 @@ fn reset_inactive_maps(
 ) {
     for (state, pages, mut browser, mut gesture) in &mut menus {
         let active = is_active(state, pages);
+        if active {
+            if let Some(settings) = settings.as_ref().filter(|s| !gesture.was_active || s.is_changed()) {
+                browser.set_stars(&settings.map_stars);
+            }
+        }
         if !active && gesture.was_active {
             *browser = MapBrowser::default();
             *gesture = MapGesture::default();

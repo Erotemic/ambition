@@ -41,7 +41,7 @@ drawing, dull poses. That is most of the right column. Fun is Jon's.
 
 ## Up specials
 
-**Jon has read these (2026-12-29).** Build what is here. The Goblin's and Galwah's ideas are new, because he did not like the first ones: show him those two before the art is final.
+**Jon has read these (2026-12-29).** Build what is here. The Goblin's rocket is approved ("great"). Galwah's tower is explained to him and waits for his word: do not build it yet.
 
 Rules for all:
 
@@ -69,6 +69,7 @@ All numbers are first guesses: **tune**.
 - The stick in the **first** 0.1 s picks the first wing. A small tilt at the crossing picks the second. So there are four ways, and a foe cannot know which.
 - She leaves the line behind her for 0.8 s in two colours; it hurts a little (damage 2, up to 3 times), and the crossing hurts more (7).
 - With no stick: right wing, then left, and she ends straight over the start, 240 px up.
+- **Hers are the chaos butterflies** (Jon, 2026-12-29): the two-winged curve of the Lorenz attractor, drawn in thin bright lines. Never a living insect: those are Wren's.
 - **The butterfly effect is her theme.** Use it in the whole kit when the neutral, side and down specials are designed.
 
 ### Emmy: Conservation
@@ -94,7 +95,7 @@ All numbers are first guesses: **tune**.
 
 - **Four air jumps**, each a wing beat, smaller each time: 100%, 85%, 70%, 55%. `air_jumps` in her body tuning gives the count; the falling height is new.
 - Up B is then one large beat with a gust: it pushes foes down and away, and she glides while B is held (fall speed 90).
-- Each beat throws feathers, and small butterflies that fly off by themselves for 1 s. They only look nice. (Jon asked for "butterfly effects" as he spoke of her. If he meant Mallory, leave them out.)
+- Each beat throws feathers, and small butterflies that fly off by themselves for 1 s. They only look nice. **Hers are real butterflies** (Jon, 2026-12-29): living ones, with soft wings, each a little different.
 - She is light (0.86), so she flies far when she is hit. That is the price of four jumps.
 
 ### Shadow Oni: he sets himself on fire

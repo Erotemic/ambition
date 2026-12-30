@@ -154,3 +154,51 @@ Trooper: Keep moving, please. The Concourse is a walking area.
     Trooper: Not with rifles. The General keeps those in the Bastion. I've got a whistle and a very serious face.
 -> I'll keep moving.
 ===
+
+title: law_authority_stop
+---
+Guard: Stop! You have violated the law!
+Guard: Pay the court {fine_of("gate_authority")} coins, or serve your sentence. There's also a form for resisting, but nobody's ever finished it.
+-> Pay the fine. <<if condition_pair("law.can_pay", "gate_authority", "@initiator")>>
+    <<command "law.pay" "gate_authority" "@initiator">>
+    Guard: Thank you. Your crime has been stamped. Please don't take the stamp.
+-> Go to jail.
+    Guard: Sensible. It's quieter than the Concourse.
+    <<command "law.jail" "gate_authority" "@initiator">>
+-> I didn't know. <<if condition_pair("law.can_let_off", "gate_authority", "@initiator")>>
+    Guard: Everybody says that. Usually I have to look it up.
+    Guard: It's your first. I'll file it under weather. Don't make me file it twice.
+    <<command "law.let_off" "gate_authority" "@initiator">>
+-> Resist arrest.
+    Guard: Oh, I was hoping you wouldn't. I've only just sat down.
+    <<command "law.resist" "gate_authority" "@initiator">>
+===
+
+title: law_authority_cot
+---
+<<if condition_pair("law.in_cell", "gate_authority", "@initiator")>>
+    -> Sit it out.
+        <<command "law.serve" "gate_authority" "@initiator">>
+    -> Not yet.
+<<else>>
+    The spring has a number stamped on it. So does the mattress.
+<<endif>>
+===
+
+title: law_authority_desk
+---
+<<present_speaker "npc_authority_soldier">>
+Clerk: Fines, confessions, lost property. We don't do lost property.
+-> What do I owe?
+    Clerk: {fine_of("gate_authority")} coins.
+    -> Pay the fine. <<if condition_pair("law.can_pay", "gate_authority", "@initiator")>>
+        <<command "law.pay" "gate_authority" "@initiator">>
+    -> I'll keep my change.
+-> Sit it out. <<if condition_pair("law.in_cell", "gate_authority", "@initiator")>>
+    <<command "law.serve" "gate_authority" "@initiator">>
+-> How do I appeal?
+    Clerk: You take a number.
+    -> Which number?
+        Clerk: Sixty-five thousand, five hundred and thirty-eight.
+-> Goodbye.
+===

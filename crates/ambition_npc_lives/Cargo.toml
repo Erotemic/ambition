@@ -28,6 +28,7 @@ ambition_platformer2d_construction = { path = "../ambition_platformer2d_construc
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_durable_sections = { path = "../ambition_durable_sections" }
+ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }

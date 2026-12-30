@@ -14,6 +14,7 @@ use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, Sc
 use ambition_htn::{Domain, Value};
 use serde::Deserialize;
 
+pub mod law;
 mod schedule;
 pub use schedule::{Activity, Schedule, Window};
 
@@ -307,6 +308,8 @@ pub struct NpcLives {
     /// Whose the breakable things of a room are, by room id.
     #[serde(default)]
     pub property: BTreeMap<String, RoomProperty>,
+    #[serde(default)]
+    pub laws: BTreeMap<String, law::Law>,
 }
 
 /// A gesture of a body at its task (seconds).
@@ -437,6 +440,7 @@ impl NpcLives {
 
 fn problems(authored: &NpcLives) -> Vec<String> {
     let mut problems = Vec::new();
+    law::check(&authored.laws, &mut problems);
     let is_anchor = |place: &str| place.starts_with('@') && place.len() > 1;
     for (name, place) in &authored.places {
         if !is_anchor(&place.arrival) {

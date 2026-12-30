@@ -16,6 +16,12 @@
             max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
+                occasions: {
+                    "law.saw": ["Put that back, please."],
+                    "law.warning": ["Once is an accident. I've a box for accidents."],
+                    "law.halt": ["Stop! You have violated the law!"],
+                    "law.yield": ["Right. That's going in the report."],
+                },
                 idle: ["Eyes front. Mine, I mean. Yours can wander.", "Nothing to see. That is the job, done well."],
                 hall: ["Trooper Class B. Same drills, later on the roster.", "The armistice is mostly people like me standing still on purpose."],
             ),

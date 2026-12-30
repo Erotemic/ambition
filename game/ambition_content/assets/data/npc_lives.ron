@@ -439,6 +439,19 @@
     // A player who breaks these in the owner's sight owes for them. Mae keeps
     // no bill for the brawl of the date (`cutscenes/west.ron`): the sharks left
     // their chips.
+    laws: {
+        "gate_authority": (
+            rooms: ["authority_concourse", "authority_plaza", "authority_manifest_office", "authority_holding"],
+            guards: ["npc_authority_soldier_female", "npc_authority_patrol"],
+            goods: {"ChestSpawn-1808512": 50, "ChestSpawn-1808555": 60},
+            assault: 8, resisting: 20, escape: 10, arrest_at: 15,
+            word_seconds: 6, forget_hours: 24,
+            talk: "law_authority_stop",
+            cell: (room: "authority_holding", out: ("authority_plaza", "plaza_holding_door"),
+                   desk: Some(("npc_authority_soldier", "holding_desk_bars"))),
+            excused: [("west_errand_waits", "west_errand_case")],
+        ),
+    },
     property: {
         "frontier_wet_whistle": (
             owner: "npc_frontier_barkeep",

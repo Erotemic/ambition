@@ -160,7 +160,7 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
         validate_room_music_tracks(project, music, &mut not_generated);
     }
     validate_room_phase_tracks(pack, &rooms, music, &mut report, &mut not_generated);
-    validate_npc_dialogue_ids(pack, project, &mut report);
+    validate_npc_dialogue_ids(pack, project, &rooms, character_catalog, &mut report);
     validate_npc_brain_overrides(project, character_catalog, &mut report);
     let written = validate_quest_conditions(&sprite_content, pack, &rooms, music, &mut report, &mut not_generated);
     crate::story_links::validate(pack, project, &rooms, written, &mut report);
@@ -347,6 +347,8 @@ fn validate_room_phase_tracks(
 fn validate_npc_dialogue_ids(
     pack: &ambition_content_pack::PreparedContentPack,
     project: &LdtkProject,
+    rooms: &[ambition_platformer2d::world::rooms::RoomSpec],
+    catalog: &ambition_characters::actor::character_catalog::CharacterCatalog,
     report: &mut ContentValidationReport,
 ) {
     use ambition_content_schemas::yarn_dialogue::{YarnFiles, YARN_DIALOGUE_SCHEMA};
@@ -355,6 +357,27 @@ fn validate_npc_dialogue_ids(
         .flatten()
         .flat_map(|file| file.titles.iter().map(String::as_str))
         .collect::<BTreeSet<_>>();
+    if let Some(lives) = ambition_content_schemas::npc_lives::lowered_npc_lives(pack) {
+        for (name, law) in &lives.laws {
+            if !known.contains(law.talk.as_str()) {
+                report.push_error(format!("laws.{name}: unknown dialogue node {}", law.talk));
+            }
+            for character in law.guards.iter().chain(law.cell.desk.iter().map(|(clerk, _)| clerk)) {
+                if catalog.get(character).is_none() {
+                    report.push_error(format!("laws.{name}: unknown character {character}"));
+                }
+            }
+            for id in &law.rooms {
+                if !rooms.iter().any(|room| room.id == *id) {
+                    report.push_error(format!("laws.{name}: unknown room {id}"));
+                }
+            }
+            let (room, exit) = &law.cell.out;
+            if !rooms.iter().any(|r| r.id == *room && r.loading_zones.iter().any(|zone| zone.id == *exit)) {
+                report.push_error(format!("laws.{name}: no release zone {exit} in {room}"));
+            }
+        }
+    }
     for level in &project.levels {
         for entity in level.all_entity_instances() {
             if entity.identifier != "NpcSpawn" {
@@ -897,10 +920,11 @@ mod tests {
         set_field(&mut spawn.field_instances, "dialogue_id",
             serde_json::Value::String("selected_pack_validation_alice".into()));
         let mut accepted = ContentValidationReport::default();
-        validate_npc_dialogue_ids(&first, &project, &mut accepted);
+        let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
+        validate_npc_dialogue_ids(&first, &project, &[], &catalog, &mut accepted);
         assert!(accepted.warnings.iter().all(|warning| !warning.contains(&iid)));
         let mut missing = ContentValidationReport::default();
-        validate_npc_dialogue_ids(&second, &project, &mut missing);
+        validate_npc_dialogue_ids(&second, &project, &[], &catalog, &mut missing);
         assert!(missing.is_ok());
         assert!(missing.warnings.iter().any(|warning| warning.contains(&iid)
             && warning.contains("selected_pack_validation_alice")));

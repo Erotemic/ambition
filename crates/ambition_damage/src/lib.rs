@@ -1514,6 +1514,7 @@ pub fn apply_player_hit_events(
                 // A scene's floor (`AllowDamage` with a minimum): a fight the
                 // story means the player to lose ends in its scene (SM13).
                 Option<&ambition_combat::components::SceneDamageFloor>,
+                Option<&ambition_combat::components::HealthFloor>,
             ),
         ),
         (
@@ -1561,7 +1562,7 @@ pub fn apply_player_hit_events(
         control,
         resolved_frame,
         mut motion_model,
-        (facts, pose_held, playing, scene_floor),
+        (facts, pose_held, playing, scene_floor, health_floor),
     ) in &mut player_q
     {
         // The walls of this player's own live room (OW1 cut 7p). This read the
@@ -1594,8 +1595,9 @@ pub fn apply_player_hit_events(
         // after every factor that can raise the hit.
         // The difficulty multiplies the hit later (`resolve_body_hit`), so the
         // cap is the most raw damage that the multiplier keeps within it.
-        if let (Some(floor), Some(health)) = (scene_floor, player_health.as_deref()) {
-            let room_left = (health.current() - floor.0).max(0);
+        let floor = scene_floor.map(|f| f.0).max(health_floor.map(|f| f.0));
+        if let (Some(floor), Some(health)) = (floor, player_health.as_deref()) {
+            let room_left = (health.current() - floor).max(0);
             let raw_cap = ((room_left as f32) / difficulty_multiplier.max(0.01)).floor() as i32;
             for event in &mut target_events {
                 event.damage = event.damage.min(raw_cap);

@@ -714,8 +714,14 @@ fn ask_player_is(
     names.home(seat) == Some(id.as_str())
 }
 
-/// Coins that the body in this conversation owes the resident
-/// (`resident.settle`).
+fn ask_fine_of(In(law): In<String>, world: &mut World) -> f32 {
+    conversation_payer(world)
+        .and_then(|payer| world.get::<ambition_platformer2d::platformer::sim_id::SimId>(payer))
+        .and_then(|payer| world.get_resource::<ambition_platformer2d::lives::law::LawLedger>()
+            .map(|ledger| ledger.owed(&law, payer) as f32))
+        .unwrap_or_default()
+}
+
 fn ask_owed_to(In(resident): In<String>, world: &mut World) -> f32 {
     conversation_payer(world)
         .and_then(|payer| world.get::<ambition_platformer2d::platformer::sim_id::SimId>(payer))
@@ -790,6 +796,8 @@ pub fn register_functions(
     runner.library_mut().add_function("player_is", player_is);
     let owed_to = commands.register_system(ask_owed_to);
     runner.library_mut().add_function("owed_to", owed_to);
+    let fine_of = commands.register_system(ask_fine_of);
+    runner.library_mut().add_function("fine_of", fine_of);
     // A merchant's offer: the item and the price together, asked of the deal's
     // own exchange (A7).
     let can_buy = commands.register_system(ask_can_buy);

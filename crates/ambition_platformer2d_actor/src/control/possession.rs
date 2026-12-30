@@ -497,3 +497,23 @@ impl bevy::ecs::entity::MapEntities for PossessionState {
         }
     }
 }
+
+/// End the possession of this body. Other claims and other seats stay in force.
+pub fn release_body(
+    In(target): In<Entity>,
+    mut commands: Commands,
+    mut states: ResMut<PossessionState>,
+    bounds: Query<&CenteredAabb>,
+    mut homes: Query<(
+        Entity,
+        ambition_platformer2d_core::BodyClusterQueryData,
+        &mut ambition_platformer2d_core::movement::MotionModel,
+        &SimId,
+    ), With<PlayerEntity>>,
+) -> bool {
+    let Some((_, record)) = states.iter_mut().find(|(_, p)| p.possessed == Some(target)) else {
+        return false;
+    };
+    release_possession(&mut commands, record, target, &bounds, &mut homes);
+    true
+}

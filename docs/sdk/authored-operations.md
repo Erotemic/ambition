@@ -336,6 +336,14 @@ throw back every other body near each body of a character in the asking room
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<radius>` (Number): pixels from the body: every other body this near is thrown back
 
+### `actor.sit <character> <place>`
+
+walk one character to a named seat and sit down
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
+
 ### `actor.stage_offscreen <character> <room> <place>`
 
 move one dormant resident to a named place in an unloaded room after an offscreen event
@@ -344,6 +352,13 @@ move one dormant resident to a named place in an unloaded room after an offscree
 - `<character>` (Name): the character id of the resident
 - `<room>` (Name): the authored id of the destination room
 - `<place>` (Name): an authored sign, placement, prop, or zone in the destination room
+
+### `actor.stand <character>`
+
+stand up from furniture
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
 ### `actor.stand_down <character>`
 
@@ -446,6 +461,27 @@ send each body of a character in the asking room to a named place, to stay there
 - `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
 - `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 
+### `band.play <stage>`
+
+ask the band for a set
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<stage>` (Name): the stage of the band
+
+### `band.stop <stage>`
+
+end a request for music
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<stage>` (Name): the stage of the band
+
+### `boss.revive <boss>`
+
+restore a defeated practice boss and its successors
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<boss>` (Name): the boss id, as the authored placement and the save spell it
+
 ### `conversation.join <character>`
 
 bring the nearest body of this character, within earshot, into the live conversation
@@ -459,6 +495,23 @@ take the body of this character out of the live conversation
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Name): the catalog character id the body wears or was placed as (`npc_alice`)
+
+### `costume.dye <costume> <dye>`
+
+Dye a costume for each player in the asking room.
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<costume>` (Name): the item id of a costume (`scoutbow`)
+- `<dye>` (Name): the dye id
+
+### `costume.dye_for <costume> <dye> <who>`
+
+Dye a costume for the player who uses the press.
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<costume>` (Name): the item id of a costume (`scoutbow`)
+- `<dye>` (Name): the dye id
+- `<who>` (Individual): the customer, usually @initiator
 
 ### `costume.take_off `
 
@@ -604,6 +657,62 @@ turn the room's fires of a name up or down
 - `<level>` (Number): 0 is out, 1 is the authored fire, 2 roars
 - `<seconds>` (Number): how long it takes, in seconds of the room
 
+### `gathering.start <gathering>`
+
+start the next scene at the table
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<gathering>` (Name): the name of the gathering
+
+### `law.jail <law> <who>`
+
+take the offender to the cell
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `law.let_off <law> <who>`
+
+pardon the body once for this law
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `law.pay <law> <who>`
+
+take the fine from the body and release it
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `law.report <law> <who> <kind>`
+
+report a witnessed offence
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+- `<kind>` (Name): assault, resisting, escape or the name of an item
+
+### `law.resist <law> <who>`
+
+fight the guards until one side yields
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `law.serve <law> <who>`
+
+serve the sentence and leave the cell
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
 ### `look.cycle <room>`
 
 move a two-state room to its next state: balanced, corrupt, pure
@@ -611,6 +720,13 @@ move a two-state room to its next state: balanced, corrupt, pure
 - answers: later; cancel: stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing
 - `flags_written` (Applied): the flags are written to the save
 - `<room>` (Name): the id of the room whose state changes
+
+### `office.pass <office>`
+
+ask the holder to take the office to the next seat
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<office>` (Name): the authored office
 
 ### `poker.leave <who>`
 
@@ -668,6 +784,14 @@ a resident who knows a fact tells it to another
 - `<resident>` (Name): the resident who learns
 - `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
 
+### `room.renew <room>`
+
+renew the room's rest records when the room is empty
+
+- answers: later; cancel: stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing
+- `flags_written` (Applied): the flags are written to the save
+- `<room>` (Name): the room id
+
 ### `rummy.sit <who> <table>`
 
 sit a player down to rummy; `activity.ended rummy.<table>` answers won, lost or left, and `rummy.<table>.winner` who won
@@ -684,6 +808,15 @@ turn the room's props of a name on and off, as stage lights flash
 - `<name>` (Name): the name of the room's props that move together
 - `<period>` (Number): the seconds between turning on and off
 - `<seconds>` (Number): how long it blinks: 0 stops it, a negative number blinks until stopped
+
+### `set_piece.play <name> <row> <seconds>`
+
+Play a row on the prop. A duration of zero holds the first frame.
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<name>` (Name): the name of the room's props that move together
+- `<row>` (Name): the animation row
+- `<seconds>` (Number): how long it takes, in seconds of the room
 
 ### `set_piece.scroll <name> <axis> <distance> <pitch> <seconds>`
 
@@ -1004,6 +1137,24 @@ a hit of the attacker (a body, or an object it threw) took health from a live bo
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<attacker>` (Individual): `@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement
 
+### `band.called <stage>`
+
+the band has a request
+
+- `<stage>` (Name): the stage of the band
+
+### `band.can_play <stage>`
+
+at least one musician can start a set
+
+- `<stage>` (Name): the stage of the band
+
+### `band.playing <stage>`
+
+a musician is at an instrument
+
+- `<stage>` (Name): the stage of the band
+
 ### `body.can <verb>`
 
 true while the body the player is driving has this ability GRANTED — a capability, so it does not change with what the body is doing
@@ -1019,6 +1170,12 @@ true while a stance the body the player is driving can take (standing, and the c
 ### `boss.at_rest <boss>`
 
 true while the named boss sleeps or once it has been defeated: false from its intro to its fall
+
+- `<boss>` (Name): the boss id, as the authored placement and the save spell it
+
+### `boss.can_revive <boss>`
+
+true for a defeated practice boss
 
 - `<boss>` (Name): the boss id, as the authored placement and the save spell it
 
@@ -1057,6 +1214,13 @@ true once the named breakable is broken: its live body is broken, or it is gone 
 a body of this character is in a live conversation (a scene that opens a talk waits for `not` this, and does not start again over its own talk)
 
 - `<character>` (Name): the catalog character id the body wears or was placed as (`npc_alice`)
+
+### `costume.dyed <costume> <dye>`
+
+True if a player has this colour on the costume.
+
+- `<costume>` (Name): the item id of a costume (`scoutbow`)
+- `<dye>` (Name): the dye id
 
 ### `costume.worn <costume>`
 
@@ -1186,11 +1350,51 @@ true while a fire of the name burns, or is catching, in the room
 
 - `<name>` (Name): the name of the room's props that burn together
 
+### `gathering.can_start <gathering>`
+
+enough members sit together
+
+- `<gathering>` (Name): the name of the gathering
+
 ### `inventory.holds <item>`
 
 true while the player's bag holds at least one of the named item kind
 
 - `<item>` (Name): the item kind, spelled loosely (`HealthPotion`, `health_potion`, `healthcell`)
+
+### `law.can_let_off <law> <who>`
+
+the body has an offence and has never received a pardon
+
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `law.can_pay <law> <who>`
+
+the body has enough coins to pay its fine
+
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `law.in_cell <law> <who>`
+
+the body is serving a sentence
+
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `law.wanted <law> <who>`
+
+the fine has reached the arrest threshold
+
+- `<law>` (Name): the name of the law
+- `<who>` (Individual): the body responsible
+
+### `office.can_pass <office>`
+
+the holder can start a handover
+
+- `<office>` (Name): the authored office
 
 ### `office.held_by <office> <who>`
 

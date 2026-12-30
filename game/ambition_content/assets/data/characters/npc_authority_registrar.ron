@@ -13,6 +13,9 @@
             default_action_set: "bare_hands",
             tags: ["townsfolk", "authority", "peaceful"],
             barks: (
+                occasions: {
+                    "law.saw": ["I am writing that down. In ink."],
+                },
                 idle: ["Take a number.", "Now serving four thousand and ninety-six."],
                 hall: ["An amendment needs a second signature.", "If you have a receipt, keep it."],
             ),

@@ -66,6 +66,7 @@ actor.item_gesture	component-clone	ItemGesture	bevy_ggrs clone snapshot; value-p
 actor.journey	component-clone	Journey	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.journeys	resource-clone-custom-checksum	Journeys	bevy_ggrs clone snapshot + each traveler's journey and its dormant leg
 actor.knows_the_fight	component-clone	KnowsTheFight	bevy_ggrs clone snapshot; not in the session checksum
+actor.law_offences	resource-clone-custom-checksum	LawLedger	bevy_ggrs clone snapshot + witnessed offences, fines and guard assignments
 actor.leading	component-clone	Leading	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.leaving	component-clone	Leaving	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ledge	component-canonical	BodyLedgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

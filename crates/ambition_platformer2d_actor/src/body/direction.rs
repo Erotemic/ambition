@@ -1924,7 +1924,7 @@ fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_
     let [(body, ..)] = cast.as_slice() else {
         return CommandOutcome::refused(format!("{} bodies are {talker} in the asking room; name one with a role", cast.len()));
     };
-    match super::interact::talk_to(world, *body, node, around) {
+    match super::interact::talk_to(world, *body, node, around, None) {
         Ok(()) => CommandOutcome::Done,
         Err(why) => CommandOutcome::refused(why),
     }

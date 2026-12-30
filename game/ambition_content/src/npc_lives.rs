@@ -160,6 +160,7 @@ pub(crate) fn publish(world: &mut bevy::ecs::world::World, pack: &ambition_conte
     world.insert_resource(book);
     world.insert_resource(social_book(lives));
     world.insert_resource(property_book(lives));
+    world.insert_resource(law_book(lives));
     #[cfg(feature = "audio")]
     world.insert_resource(PerformanceScores(lives.map_or_else(Vec::new, |book| book.performance_scores.clone())));
 }
@@ -273,4 +274,24 @@ fn publish_performance_music(
     if music.cues != audible {
         music.cues = audible;
     }
+}
+
+fn law_book(lives: Option<&NpcLives>) -> ambition_platformer2d::lives::law::LawBook {
+    use ambition_platformer2d::lives::law::{Law, LawBook};
+    LawBook(lives.into_iter().flat_map(|lives| &lives.laws).map(|(name, row)| (name.clone(), Law {
+        rooms: row.rooms.clone(),
+        guards: row.guards.clone(),
+        goods: row.goods.clone(),
+        assault: row.assault,
+        resisting: row.resisting,
+        escape: row.escape,
+        arrest_at: row.arrest_at,
+        word_seconds: row.word_seconds,
+        forget_hours: row.forget_hours,
+        talk: row.talk.clone(),
+        cell: row.cell.room.clone(),
+        out: row.cell.out.clone(),
+        desk: row.cell.desk.clone(),
+        excused: row.excused.clone(),
+    })).collect())
 }

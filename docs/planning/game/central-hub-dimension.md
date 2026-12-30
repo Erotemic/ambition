@@ -87,7 +87,7 @@ capital was first built at `LICENSED`; that address is retired.
   Mallory at the map table and her sister Eve by the medal case. Moved
   from the sandbox on 2026-12-14; drawn in the Authority's colours.
 
-The capital is safe: there is nothing to fight in it.
+The capital is safe until a visitor strikes a guard or resists arrest.
 
 ## The people
 

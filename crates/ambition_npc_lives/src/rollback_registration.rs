@@ -31,6 +31,12 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     );
     // Each character's life as its body last lived it: what a body built
     // again in a room that comes back catches up from.
+    registrar.rollback_resource_clone_checksum::<crate::law::LawLedger>(
+        OWNER,
+        "actor.law_offences",
+        "witnessed offences, fines and guard assignments",
+        crate::law::LawLedger::probe,
+    );
     registrar.rollback_resource_clone_checksum::<crate::life::LifeLedger>(
         OWNER,
         "actor.life_ledger",

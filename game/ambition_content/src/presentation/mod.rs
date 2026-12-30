@@ -22,6 +22,7 @@ mod void_quads;
 mod void_tear;
 pub mod fsm_sauce;
 mod gate_sickness;
+mod sentence;
 pub mod gate_terminal;
 pub mod hotel_express;
 pub mod hotel_lift;
@@ -81,6 +82,7 @@ impl Plugin for AmbitionPresentationPlugin {
         fia_aura::install(app);
         gate_terminal::install(app);
         gate_sickness::install(app);
+        app.add_systems(bevy::prelude::Update, sentence::show);
         hotel_express::install(app);
         hotel_lift::install(app);
         fsm_sauce::install(app);

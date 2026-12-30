@@ -13,6 +13,10 @@
             default_action_set: "bare_hands",
             tags: ["townsfolk", "authority", "peaceful"],
             barks: (
+                occasions: {
+                    "law.saw": ["That's not yours. It says so on the chest."],
+                    "law.escape": ["You're the first thing to come out of there with legs."],
+                },
                 idle: ["Ticket?", "If it's moving, it's not yours."],
                 hall: ["A bag went through the dinosaur gate once. It came back a nest. We kept the egg.", "Organic travellers' bags: declare any sentience. The bag will, if you don't."],
             ),

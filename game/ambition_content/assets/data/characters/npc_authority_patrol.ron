@@ -16,6 +16,12 @@
             max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
+                occasions: {
+                    "law.saw": ["I saw that. I'll need the long form."],
+                    "law.warning": ["Careful. That's a form, that is."],
+                    "law.halt": ["Stop! You have violated the law!"],
+                    "law.yield": ["Right. That's going in the report."],
+                },
                 idle: ["Same route, every hour. The route has never complained.", "Evening. It is always evening on the night shift."],
                 hall: ["Patrol Officer. I walk so the map stays true.", "Nothing to report is a report. I file it twice."],
             ),

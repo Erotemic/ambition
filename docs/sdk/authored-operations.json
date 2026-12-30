@@ -1062,6 +1062,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.sit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk one character to a named seat and sit down"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.stage_offscreen",
       "kind": "command",
       "outcomes": [],
@@ -1084,6 +1105,22 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "move one dormant resident to a named place in an unloaded room after an offscreen event"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stand",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "stand up from furniture"
     },
     {
       "answers": "at once",
@@ -1395,6 +1432,54 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "band.play",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "stage",
+          "summary": "the stage of the band"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/performance/calls.rs",
+      "summary": "ask the band for a set"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "band.stop",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "stage",
+          "summary": "the stage of the band"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/performance/calls.rs",
+      "summary": "end a request for music"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "boss.revive",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "restore a defeated practice boss and its successors"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "conversation.join",
       "kind": "command",
       "outcomes": [],
@@ -1423,6 +1508,53 @@
       ],
       "published_at": "crates/ambition_conversation/src/plugin.rs",
       "summary": "take the body of this character out of the live conversation"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "costume.dye",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "costume",
+          "summary": "the item id of a costume (`scoutbow`)"
+        },
+        {
+          "kind": "Name",
+          "name": "dye",
+          "summary": "the dye id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "Dye a costume for each player in the asking room."
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "costume.dye_for",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "costume",
+          "summary": "the item id of a costume (`scoutbow`)"
+        },
+        {
+          "kind": "Name",
+          "name": "dye",
+          "summary": "the dye id"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the customer, usually @initiator"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "Dye a costume for the player who uses the press."
     },
     {
       "answers": "at once",
@@ -1837,6 +1969,153 @@
       "summary": "turn the room's fires of a name up or down"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "gathering.start",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "gathering",
+          "summary": "the name of the gathering"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/gathering.rs",
+      "summary": "start the next scene at the table"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "law.jail",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "take the offender to the cell"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "law.let_off",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "pardon the body once for this law"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "law.pay",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "take the fine from the body and release it"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "law.report",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        },
+        {
+          "kind": "Name",
+          "name": "kind",
+          "summary": "assault, resisting, escape or the name of an item"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "report a witnessed offence"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "law.resist",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "fight the guards until one side yields"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "law.serve",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "serve the sentence and leave the cell"
+    },
+    {
       "answers": "later",
       "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "look.cycle",
@@ -1858,6 +2137,22 @@
       ],
       "published_at": "game/ambition_content/src/room_look_state.rs",
       "summary": "move a two-state room to its next state: balanced, corrupt, pure"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "office.pass",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "office",
+          "summary": "the authored office"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/office.rs",
+      "summary": "ask the holder to take the office to the next seat"
     },
     {
       "answers": "at once",
@@ -2007,6 +2302,29 @@
       "summary": "a resident who knows a fact tells it to another"
     },
     {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "room.renew",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "flags_written",
+          "meaning": "the flags are written to the save",
+          "stage": "Applied",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the room id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "renew the room's rest records when the room is empty"
+    },
+    {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
       "id": "rummy.sit",
@@ -2052,6 +2370,32 @@
       ],
       "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "turn the room's props of a name on and off, as stage lights flash"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.play",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Name",
+          "name": "row",
+          "summary": "the animation row"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "Play a row on the prop. A duration of zero holds the first frame."
     },
     {
       "answers": "at once",
@@ -2873,6 +3217,45 @@
       "summary": "a hit of the attacker (a body, or an object it threw) took health from a live body of the character"
     },
     {
+      "id": "band.called",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "stage",
+          "summary": "the stage of the band"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/performance/calls.rs",
+      "summary": "the band has a request"
+    },
+    {
+      "id": "band.can_play",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "stage",
+          "summary": "the stage of the band"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/performance/calls.rs",
+      "summary": "at least one musician can start a set"
+    },
+    {
+      "id": "band.playing",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "stage",
+          "summary": "the stage of the band"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/performance/calls.rs",
+      "summary": "a musician is at an instrument"
+    },
+    {
       "id": "body.can",
       "kind": "condition",
       "params": [
@@ -2910,6 +3293,19 @@
       ],
       "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
       "summary": "true while the named boss sleeps or once it has been defeated: false from its intro to its fall"
+    },
+    {
+      "id": "boss.can_revive",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "true for a defeated practice boss"
     },
     {
       "id": "boss.cleared",
@@ -2988,6 +3384,24 @@
       ],
       "published_at": "crates/ambition_conversation/src/plugin.rs",
       "summary": "a body of this character is in a live conversation (a scene that opens a talk waits for `not` this, and does not start again over its own talk)"
+    },
+    {
+      "id": "costume.dyed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "costume",
+          "summary": "the item id of a costume (`scoutbow`)"
+        },
+        {
+          "kind": "Name",
+          "name": "dye",
+          "summary": "the dye id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "True if a player has this colour on the costume."
     },
     {
       "id": "costume.worn",
@@ -3273,6 +3687,19 @@
       "summary": "true while a fire of the name burns, or is catching, in the room"
     },
     {
+      "id": "gathering.can_start",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "gathering",
+          "summary": "the name of the gathering"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/gathering.rs",
+      "summary": "enough members sit together"
+    },
+    {
       "id": "inventory.holds",
       "kind": "condition",
       "params": [
@@ -3284,6 +3711,91 @@
       ],
       "published_at": "crates/ambition_platformer2d_items/src/conditions.rs",
       "summary": "true while the player's bag holds at least one of the named item kind"
+    },
+    {
+      "id": "law.can_let_off",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "the body has an offence and has never received a pardon"
+    },
+    {
+      "id": "law.can_pay",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "the body has enough coins to pay its fine"
+    },
+    {
+      "id": "law.in_cell",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "the body is serving a sentence"
+    },
+    {
+      "id": "law.wanted",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "law",
+          "summary": "the name of the law"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body responsible"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/law/commands.rs",
+      "summary": "the fine has reached the arrest threshold"
+    },
+    {
+      "id": "office.can_pass",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "office",
+          "summary": "the authored office"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/office.rs",
+      "summary": "the holder can start a handover"
     },
     {
       "id": "office.held_by",
@@ -3761,19 +4273,22 @@
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "2be70a1063279f34",
-    "crates/ambition_boss_encounter/src/conditions.rs": "02e30ece0be8c9eb",
-    "crates/ambition_breakables/src/lib.rs": "7afecbdc6246cf0c",
-    "crates/ambition_conversation/src/plugin.rs": "b532121a27cb56a6",
+    "crates/ambition_boss_encounter/src/conditions.rs": "68b916e96e1b9b5a",
+    "crates/ambition_breakables/src/lib.rs": "a79a6027b62ac772",
+    "crates/ambition_conversation/src/plugin.rs": "bad7cdf01b1c8068",
     "crates/ambition_encounter/src/authored_commands.rs": "76c441b136b01893",
     "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
-    "crates/ambition_held_items/src/lib.rs": "833e4bbcf11c3adb",
-    "crates/ambition_npc_lives/src/expedition.rs": "897b7109007e18ca",
+    "crates/ambition_held_items/src/lib.rs": "8d425d821b7cc367",
+    "crates/ambition_npc_lives/src/expedition.rs": "99439d45f0a86aa3",
+    "crates/ambition_npc_lives/src/gathering.rs": "78e52eff39d1d908",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
-    "crates/ambition_npc_lives/src/office.rs": "18942df605f054a2",
-    "crates/ambition_npc_lives/src/property.rs": "27c5bf9d1911d45b",
+    "crates/ambition_npc_lives/src/law/commands.rs": "f77aa99184212c21",
+    "crates/ambition_npc_lives/src/office.rs": "5cfa598030ef0365",
+    "crates/ambition_npc_lives/src/performance/calls.rs": "6be695be11a4f343",
+    "crates/ambition_npc_lives/src/property.rs": "6e9e4ef197402a1f",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "36f22fff187ebc67",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "d84e14d831ee8b88",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3349431492c1435f",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
@@ -3781,13 +4296,13 @@
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "ab35ddc4d83bc1a4",
     "crates/ambition_platformer2d_items/src/conditions.rs": "eed6ce2a83e3cd16",
-    "crates/ambition_platformer2d_items/src/costumes.rs": "73a56a66eafdd0c7",
+    "crates/ambition_platformer2d_items/src/costumes.rs": "fca26272055133b1",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "f68ea8d94544acb1",
     "crates/ambition_platformer2d_runtime/src/activities.rs": "1a8898b4d10053fa",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "1902254601c516a8",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "0a615e41170a2af4",
-    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "da837c9ee31844ba",
+    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "6bd5b1caaf040c5e",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
     "game/ambition_tables/src/fifty_two.rs": "2dee62a91b60a4de",

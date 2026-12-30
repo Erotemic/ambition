@@ -279,6 +279,7 @@ mod the_salt_mines_slug_is_its_boss;
 mod a_health_plate_raises_the_pool;
 mod hobford_witnesses;
 mod mae_keeps_a_bill;
+mod the_authority_keeps_the_law;
 mod two_scientists_share_one_bench;
 mod a_scientists_plan_is_interrupted;
 mod a_third_character_joins_a_conversation;

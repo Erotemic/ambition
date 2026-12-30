@@ -653,10 +653,10 @@ pub(crate) enum WorldInTalk {
 /// conversation is the player's: the box takes that seat's input, and in
 /// one room with one seat the game enters the dialogue mode, unless the
 /// world goes on around the talk (`actor.talk_alongside`).
-pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str, around: WorldInTalk) -> Result<(), String> {
+pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str, around: WorldInTalk, requested: Option<Entity>) -> Result<(), String> {
     #[cfg(not(feature = "dialogue"))]
     {
-        let _ = (world, talker, node, around);
+        let _ = (world, talker, node, around, requested);
         Err("this composition has no dialogue".into())
     }
     #[cfg(feature = "dialogue")]
@@ -688,7 +688,7 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str, around: Wor
         seats.dedup();
         let Some((initiator, initiator_box)) = drivers
             .iter()
-            .filter(|(body, ..)| dialogue.rooms.of(*body) == room)
+            .filter(|(body, ..)| requested.is_none_or(|id| id == *body) && dialogue.rooms.of(*body) == room)
             .min_by(|a, b| {
                 let far = |aabb: &CenteredAabb| aabb.center.distance_squared(talker_box.center);
                 far(a.1).total_cmp(&far(b.1)).then_with(|| a.2 .0.cmp(&b.2 .0))
@@ -725,4 +725,9 @@ pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str, around: Wor
         state.apply(world);
         Ok(())
     }
+}
+
+/// Address one participant. A closer bystander cannot take this conversation.
+pub fn address(world: &mut World, talker: Entity, listener: Entity, node: &str) -> Result<(), String> {
+    talk_to(world, talker, node, WorldInTalk::Waits, Some(listener))
 }

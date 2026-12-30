@@ -47,7 +47,7 @@ pub struct RoomProperty {
 }
 
 impl RoomProperty {
-    fn worth_of(&self, thing: &str) -> u32 {
+    pub(crate) fn worth_of(&self, thing: &str) -> u32 {
         self.worth.iter().filter(|(start, _)| thing.starts_with(start.as_str())).max_by_key(|(start, _)| start.len()).map_or(0, |(_, worth)| *worth)
     }
 }
@@ -62,7 +62,7 @@ const WHO_DID_IT: &str = "?";
 /// How long an owner looks at the floor before they speak.
 const FOUND_AFTER_TICKS: u64 = 90;
 
-fn say(owner: Entity, form: &CharacterForm, at: &BodyKinematics, room: LiveRoomInstance, occasion: &str, now: u64, catalog: &CharacterCatalog, vfx: &mut MessageWriter<ambition_vfx::vfx::VfxInRoom>) {
+pub(crate) fn say(owner: Entity, form: &CharacterForm, at: &BodyKinematics, room: LiveRoomInstance, occasion: &str, now: u64, catalog: &CharacterCatalog, vfx: &mut MessageWriter<ambition_vfx::vfx::VfxInRoom>) {
     let Some(line) = catalog.occasion_line(form.id(), occasion, (now / 60) as u32) else { return };
     vfx.write(ambition_vfx::vfx::VfxInRoom {
         room: Some(room),
@@ -243,7 +243,7 @@ fn ask(world: &World, args: &[AuthoredArg], question: &str, holds: fn(&World, &s
     })
 }
 
-fn purse(world: &World, who: &SimId) -> i32 {
+pub(crate) fn purse(world: &World, who: &SimId) -> i32 {
     world.try_query::<(&SimId, &BodyWallet)>().and_then(|mut bodies| {
         bodies.iter(world).find(|(id, _)| *id == who).map(|(_, wallet)| wallet.balance)
     }).unwrap_or(0)

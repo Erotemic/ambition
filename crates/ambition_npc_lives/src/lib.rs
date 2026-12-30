@@ -19,6 +19,7 @@ pub mod life;
 pub mod office;
 pub mod performance;
 pub mod property;
+pub mod law;
 mod rollback_registration;
 pub mod seating;
 pub mod social;
@@ -36,6 +37,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for NpcLivesDomain 
     /// ledger.
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
         session.reset_with_each_session::<life::LifeLedger>();
+        session.reset_with_each_session::<law::LawLedger>();
     }
 }
 
@@ -63,17 +65,29 @@ impl Plugin for NpcLivesPlugin {
         crate::social::publish_conditions(app);
         // An owner sees a player break their things, once the hits have landed.
         app.init_resource::<crate::property::PropertyBook>();
+        app.init_resource::<law::LawBook>().init_resource::<law::LawLedger>();
+        ambition_durable_sections::DurableSectionApp::durable_section::<law::Offences, _, _>(
+            app, law::mirror, law::restore,
+        );
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
+            app, "resource.law_offences", law::retract,
+        );
         app.add_systems(
             sim,
-            (crate::property::see_what_broke, crate::property::find_what_broke)
+            (crate::property::see_what_broke, crate::property::find_what_broke, law::observe)
                 .chain()
                 .after(ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot)
                 .after(crate::social::observe_harm)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
         );
         crate::property::publish(app);
-        crate::gathering::publish_operations(app);
+        law::publish(app);
+        app.add_systems(sim, law::protect
+            .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep));
+        app.add_systems(sim, law::advance.run_if(law::due).after(law::observe)
+            .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects));
         crate::performance::publish(app);
+        crate::gathering::publish_operations(app);
         ambition_durable_sections::DurableSectionApp::durable_section::<
             crate::property::BillsSection, _, _,
         >(app, crate::property::mirror, crate::property::restore);

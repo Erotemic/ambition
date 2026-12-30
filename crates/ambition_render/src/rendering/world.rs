@@ -846,7 +846,7 @@ pub(super) fn spawn_feature_prop(
         name: fact.label.clone(),
         kind: appearance.look.clone(),
         pos: fact.pos + BVec2::from_array(appearance.center_offset),
-        rotation_radians: 0.0,
+        rotation_radians: appearance.turn,
         size: BVec2::from_array(appearance.size),
         flip_x: appearance.flip_x,
         flip_y: appearance.flip_y,

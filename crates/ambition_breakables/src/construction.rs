@@ -14,6 +14,13 @@ pub fn validate_presentation(
     spec: &ambition_entity_catalog::placements::BreakableSpec,
     materials: Option<&FractureMaterials>,
 ) -> Result<(), String> {
+    if let Some(loose) = spec.loose {
+        if !(loose.mass.is_finite() && loose.mass > 0.0 && loose.gravity.is_finite()
+            && loose.gravity >= 0.0 && (0.0..=1.0).contains(&loose.bounce))
+        {
+            return Err("A loose prop needs positive mass, nonnegative gravity and bounce from 0 to 1.".into());
+        }
+    }
     if let Some(appearance) = &spec.appearance {
         if !appearance.is_valid() {
             return Err("The prop appearance requires a look, positive size, and finite offset.".into());
@@ -101,7 +108,11 @@ fn breakable_from_authored(
             invulnerable: Default::default(),
         },
         respawn: authored.payload.respawn,
-        collision: breakable_collision_from_spec(authored.payload.collision),
+        collision: if authored.payload.loose.is_some() {
+            ambition_interaction::BreakableCollision::None
+        } else {
+            breakable_collision_from_spec(authored.payload.collision)
+        },
         trigger: breakable_trigger_from_spec(authored.payload.trigger),
         pogo_refresh: authored.payload.pogo_refresh,
     }
@@ -149,6 +160,24 @@ pub fn spawn_breakable_into(
     feature.reward = authored.payload.reward.clone();
     feature.break_banner = authored.payload.break_banner;
     feature.blast_only = authored.payload.blast_only;
+    feature.unbreakable = authored.payload.unbreakable;
+    if let Some(loose) = authored.payload.loose {
+        let prop = ambition_held_items::LooseProp {
+            mass: loose.mass, hung: loose.hung, launch: None,
+            response: ambition_held_items::ItemBody {
+                gravity_scale: loose.gravity, bounce: loose.bounce, slide: 0.0, rest_speed: 60.0,
+            },
+        };
+        let body = ae::BodyKinematics {
+            pos: feature_aabb.center,
+            canonical_size: feature_aabb.half_size * 2.0,
+            ..Default::default()
+        };
+        feature.loose = Some(prop);
+        if !feature.broken() {
+            scope.insert((prop, body, ae::SweepSample::at_rest(body, Vec2::Y)));
+        }
+    }
     feature.solid_return = authored.payload.solid_return.map(|rule| match rule {
         ambition_entity_catalog::placements::SolidReturnSpec::Wait => ae::crush::SolidReturn::Wait,
         ambition_entity_catalog::placements::SolidReturnSpec::Push => ae::crush::SolidReturn::Push,

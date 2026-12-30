@@ -8,12 +8,11 @@ pub(crate) struct PolygonAxisContact {
     pub contact: MaterialCastHit,
 }
 
-impl<'a> MaterialCastCells<'a> {
-    /// Check the occupied material against a physical support half-plane.
-    pub(crate) fn in_front_of(
-        &self, part: &MaterialCell, time: f64, point: DVec2, outward: DVec2,
-    ) -> Result<bool, Refusal> {
-        let polygon = self.source_polygon().ok_or_else(|| numeric_at(part, NumericFault::InvalidFrame))?;
+impl MaterialCell {
+    pub(crate) fn polygon_in_front_of(&self, polygon: &[DVec2], time: f64, point: DVec2, outward: DVec2)
+        -> Result<bool, Refusal>
+    {
+        let part = self;
         let mut material = std::borrow::Cow::Borrowed(polygon);
         for plane in part.planes_at(time).map_err(|fault| numeric_at(part, fault))?
             .ok_or_else(|| numeric_at(part, NumericFault::InvalidFrame))? {
@@ -26,6 +25,16 @@ impl<'a> MaterialCastCells<'a> {
             let error = f64::EPSILON * 64.0 * normal.abs().dot(point.abs() + origin.abs());
             (*point - origin).dot(normal) >= -error
         }))
+    }
+}
+
+impl<'a> MaterialCastCells<'a> {
+    /// Check the occupied material against a physical support half-plane.
+    pub(crate) fn in_front_of(
+        &self, part: &MaterialCell, time: f64, point: DVec2, outward: DVec2,
+    ) -> Result<bool, Refusal> {
+        let polygon = self.source_polygon().ok_or_else(|| numeric_at(part, NumericFault::InvalidFrame))?;
+        part.polygon_in_front_of(polygon, time, point, outward)
     }
 
     pub(crate) fn polygon_axis_contacts(

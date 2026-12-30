@@ -1857,3 +1857,50 @@ mod lift_state {
         );
     }
 }
+
+#[cfg(feature = "rl_sim")]
+#[test]
+fn the_packing_flies_apart_once_even_under_rewinds() {
+    use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
+    use ambition_platformer2d::{
+        breakables::BreakableFeature, platformer::markers::PrimaryPlayerOnly,
+    };
+    use bevy::prelude::Entity;
+
+    let run = |rewind| {
+        let mut options = crate::common::sandbox_options()
+            .with_timestep(ambition_app::rl_sim::TimestepMode::fixed_60hz())
+            .with_required_start_room("math_hotel_spectral_landing");
+        if rewind {
+            options = options.with_sync_test_rollback_settings(4, 10);
+        }
+        let mut sim = Platformer2dSimHarness::new_with_options(options).unwrap();
+        let world = sim.world_mut();
+        let center = world.query::<(&BreakableFeature, &ae::CenteredAabb)>().iter(world)
+            .find(|(prop, _)| prop.appearance().is_some_and(|art| art.look == "math_luggage_bidwell17_open"))
+            .expect("the landing has a case").1.center;
+        let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
+        let mut body = world.get_mut::<ae::BodyKinematics>(player).unwrap();
+        body.pos = center - ae::Vec2::new(80.0, -16.0);
+        body.facing = 1.0;
+        let mut path = Vec::new();
+        for tick in 0..155 {
+            sim.try_step(AgentAction { attack: tick == 10, ..crate::common::base() }).unwrap();
+            let world = sim.world_mut();
+            let mut pieces = world.query::<(&BreakableFeature, &ae::BodyKinematics)>().iter(world)
+                .filter_map(|(prop, body)| {
+                    let art = prop.appearance()?;
+                    art.look.starts_with("math_packed_cube_").then(||
+                        (prop.creation_key.clone(), body.pos, art.turn))
+                }).collect::<Vec<_>>();
+            if pieces.is_empty() && path.is_empty() { continue; }
+            pieces.sort_by(|a,b| a.0.cmp(&b.0));
+            assert_eq!(pieces.len(), 17, "tick {tick}, rewind {rewind}");
+            path.push(pieces);
+        }
+        assert!(!path.is_empty(), "no cubes after the blow");
+        assert_ne!(path.first(), path.last());
+        path
+    };
+    assert_eq!(run(false), run(true));
+}

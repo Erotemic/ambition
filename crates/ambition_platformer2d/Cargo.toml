@@ -7,6 +7,7 @@ authors.workspace = true
 description = "Facade crate for composing Ambition-derived platformer games from one engine surface."
 
 [features]
+ambition_breakables = ["dep:ambition_breakables", "ambition_platformer2d_runtime/ambition_breakables"]
 # Test fixtures of the capabilities, for a game's own tests. A game reaches
 # them through this umbrella, so its dependency list stays the umbrella.
 test-support = ["ambition_characters/test-support", "ambition_items/test-support", "ambition_sprite_sheet/test-support"]

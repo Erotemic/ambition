@@ -29,6 +29,11 @@ pub fn install(app: &mut App) {
         "ambition_platformer2d_runtime",
         queue_story::<StoryBeganPort>.run_if(ambition_extension_host::trigger_is_bound::<StoryBeganPort>),
     );
+    app.install_extension_submitted_request::<ObjectPushPort, _>(
+        ACTOR_THINK,
+        "ambition_platformer2d_runtime",
+        push_objects,
+    );
     app.install_extension_submitted_request::<StoryCommandPort, _>(
         ACTOR_THINK,
         "ambition_platformer2d_runtime",
@@ -70,6 +75,10 @@ fn queue_story<P: Port<Value = StoryTick>>(
     // A scene holding the room is the room's own fact (`SceneHold`, which
     // playback publishes); a composition without playback has none.
     roots: Query<(Entity, &LiveRoomInstance, Option<&ambition_platformer2d_shared_tangle::lifecycle::SceneHold>), With<RoomInstanceRoot>>,
+    #[cfg(feature = "ambition_breakables")]
+    objects: ambition_platformer2d_shared_tangle::lifecycle::LiveObjects,
+    #[cfg(feature = "ambition_breakables")]
+    props: Query<(Entity, &ambition_breakables::BreakableFeature, &ae::CenteredAabb, Has<ambition_held_items::SettledItem>)>,
     bodies: Query<(
         Entity,
         &SimId,
@@ -136,6 +145,26 @@ fn queue_story<P: Port<Value = StoryTick>>(
                 },
             )
             .collect();
+        #[cfg(not(feature = "ambition_breakables"))]
+        let visible = Vec::new();
+        #[cfg(feature = "ambition_breakables")]
+        let visible = {
+            let mut visible: Vec<_> = props.iter().filter_map(|(entity, prop, bounds, settled)| {
+                let key = prop.creation_key.as_ref()?;
+                if rooms.of(entity) != Some(*room) { return None; }
+                Some(StoryProp {
+                    key: key.clone(),
+                    object: objects.reference(entity)?,
+                    position: bounds.center.to_array(),
+                    size: (bounds.half_size * 2.0).to_array(),
+                    alive: !prop.broken(),
+                    on_ground: settled,
+                    struck_recently: prop.struck_recently(),
+                })
+            }).collect();
+            visible.sort_by_key(|prop| prop.object);
+            visible
+        };
         members.sort_by(|a, b| a.id.cmp(&b.id));
         let mut flags: Vec<_> = save
             .data()
@@ -167,9 +196,32 @@ fn queue_story<P: Port<Value = StoryTick>>(
                 busy,
                 flags,
                 bodies: members,
+                props: visible,
                 marks,
             },
         );
+    }
+}
+
+fn push_objects(world: &mut World) {
+    for push in world.resource_mut::<ExtensionOutbox>().drain::<ObjectPushPort>(&ACTOR_THINK) {
+        let request = push.value;
+        let result = crate::actor_creation::own_creation(world, push.scope, request.object)
+            .and_then(|target| {
+                let velocity = ae::Vec2::from_array(request.velocity);
+                if !velocity.is_finite() {
+                    return Err("The velocity must be finite.");
+                }
+                let mut object = world.entity_mut(target);
+                let mut prop = object.get_mut::<ambition_held_items::LooseProp>().ok_or("The object is not loose.")?;
+                prop.hung = false;
+                prop.launch = Some(velocity);
+                object.remove::<ambition_held_items::SettledItem>();
+                Ok(())
+            });
+        if let Err(reason) = result {
+            warn!("Object push from {} refused: {reason}", push.entry);
+        }
     }
 }
 

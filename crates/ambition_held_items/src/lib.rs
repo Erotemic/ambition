@@ -157,11 +157,11 @@ impl Plugin for HeldItemSimulationPlugin {
                 // the same reason the kernel's match spawn attaches before this
                 // step — and an item whose platform MOVED goes with it.
                 carry_or_wake_settled_items
-                    .run_if(any_with_component::<GroundItem>)
+                    .run_if(any_with_component::<GroundItem>.or_else(any_with_component::<LooseProp>))
                     .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                     .in_set(HeldItemStep::Settle),
                 ground_item_physics
-                    .run_if(any_with_component::<GroundItem>)
+                    .run_if(any_with_component::<GroundItem>.or_else(any_with_component::<LooseProp>))
                     .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                     .in_set(HeldItemStep::Physics),
                 // RESIDENCY FOLLOWS CUSTODY. Last in the chain, so it sees the
@@ -536,6 +536,19 @@ pub struct ItemBody {
     pub rest_speed: f32,
 }
 
+/// The same motion as a dropped item, without a holder or an inventory slot.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct LooseProp {
+    /// A suspended object waits for the first blow.
+    pub hung: bool,
+    /// A push sets the speed for the next step, as a launch does for an actor.
+    pub launch: Option<Vec2>,
+    pub mass: f32,
+    pub response: ItemBody,
+}
+
+type MovingObjects = Or<(With<GroundItem>, With<LooseProp>)>;
+
 /// Apply an accepted body-impact response to a loose item's motion.
 /// The game supplies the retained speed fraction and its upper limit.
 pub fn rebound_item(body: &mut BodyKinematics, retained: f32, speed_limit: f32) {
@@ -567,7 +580,7 @@ pub fn carry_or_wake_settled_items(
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     portals: motion::ItemGeometry,
-    mut settled: Query<(Entity, &mut BodyKinematics, &mut ae::SweepSample, &ItemCustody, Has<ItemStruckSurface>, Option<&mut HangingItem>), (With<SettledItem>, With<GroundItem>)>,
+    mut settled: Query<(Entity, &mut BodyKinematics, &mut ae::SweepSample, Option<&ItemCustody>, Has<ItemStruckSurface>, Option<&mut HangingItem>), (With<SettledItem>, MovingObjects)>,
 ) {
     let live = freeze.live();
     let shared_dt = time.sim_dt();
@@ -586,7 +599,7 @@ pub fn carry_or_wake_settled_items(
         let dt = shared_dt * freeze.scale_of(entity);
         if dt <= 0.0 { continue; }
         if struck_surface { commands.entity(entity).remove::<ItemStruckSurface>(); }
-        if !custody.in_world() { continue; }
+        if custody.is_some_and(|item| !item.in_world()) { continue; }
         let before = *item;
         *sweep = ae::SweepSample::at_tick_end(before, Vec2::ZERO);
         let room = live.of(entity);

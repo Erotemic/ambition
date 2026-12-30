@@ -63,6 +63,12 @@
         ),
     },
     look_defaults: {
+        "math_packed_cube_cream": "wood",
+        "math_packed_cube_brass": "wood",
+        "math_packed_cube_teal": "wood",
+        "math_packed_cube_sky": "wood",
+        "math_packed_cube_sand": "wood",
+        "math_packed_cube_rose": "wood",
         "math_luggage_bidwell17_closed": "fabric",
         "math_luggage_bidwell17_open": "fabric",
         "math_luggage_gobel5_closed": "fabric",

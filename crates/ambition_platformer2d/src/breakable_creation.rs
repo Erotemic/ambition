@@ -88,6 +88,10 @@ pub(crate) fn runtime_breakable(object: &BreakableNode,
     // Keep the requested health for native validation; the authored constructor clamps.
     spec.health_current = object.health;
     spec.health_max = object.health;
+    spec.unbreakable = object.unbreakable;
+    spec.loose = object.loose.map(|loose| native::LooseSpec {
+        mass: loose.mass, bounce: loose.bounce, gravity: loose.gravity, hung: loose.hung,
+    });
     spec.collision = match object.collision {
         BreakableCollision::None => native::BreakableCollisionSpec::None,
         BreakableCollision::Solid => native::BreakableCollisionSpec::Solid,

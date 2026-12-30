@@ -36,6 +36,7 @@ ambition_platformer2d_publication = { path = "../ambition_platformer2d_publicati
 ambition_world_items = { path = "../ambition_world_items" }
 ambition_abilities = { path = "../ambition_abilities" }
 ambition_held_items = { path = "../ambition_held_items" }
+ambition_breakables = { path = "../ambition_breakables", optional = true }
 # The registration protocol the rollback registry answers (blank identity
 # refused, new/idempotent/conflict, canonical rows). Dependency-free.
 ambition_registry_core = { path = "../ambition_registry_core" }

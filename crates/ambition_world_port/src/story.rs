@@ -33,7 +33,45 @@ pub struct StoryTick {
     pub busy: bool,
     pub flags: Vec<String>,
     pub bodies: Vec<StoryBody>,
+    pub props: Vec<StoryProp>,
     pub marks: Vec<StoryMark>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct StoryProp {
+    pub key: String,
+    pub object: ambition_extension_sdk::ObjectRef,
+    pub position: [f32; 2],
+    pub size: [f32; 2],
+    pub alive: bool,
+    pub on_ground: bool,
+    pub struck_recently: bool,
+}
+
+ambition_extension_sdk::port_record! {
+    StoryProp {
+        key: String,
+        object: ambition_extension_sdk::ObjectRef,
+        position: [f32; 2],
+        size: [f32; 2],
+        alive: bool,
+        on_ground: bool,
+        struck_recently: bool,
+    }
+}
+
+pub struct ObjectPushPort;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObjectPush {
+    pub object: ambition_extension_sdk::ObjectRef,
+    pub velocity: [f32; 2],
+}
+ambition_extension_sdk::port_record! {
+    ObjectPush {
+        object: ambition_extension_sdk::ObjectRef,
+        velocity: [f32; 2],
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -75,6 +113,8 @@ ambition_extension_sdk::port_record! {
         flags: Vec<String>,
         /// This room's bodies, sorted by simulation identity.
         bodies: Vec<StoryBody>,
+        /// Created props in this room, in order of object identity.
+        props: Vec<StoryProp>,
         /// Named LDtk labels and their points, in room pixels.
         marks: Vec<StoryMark>,
     }
@@ -143,8 +183,9 @@ macro_rules! story_port {
         ambition_extension_sdk::script_port!($port);
     };
 }
-story_port!(StoryTickPort, "ambition.story.tick", Trigger, StoryTick, 1);
-story_port!(StoryBeganPort, "ambition.story.began", Trigger, StoryTick, 1);
+story_port!(ObjectPushPort, "ambition.world.object_push", Request, ObjectPush, 1);
+story_port!(StoryTickPort, "ambition.story.tick", Trigger, StoryTick, 2);
+story_port!(StoryBeganPort, "ambition.story.began", Trigger, StoryTick, 2);
 story_port!(
     StoryCommandPort,
     "ambition.story.command",

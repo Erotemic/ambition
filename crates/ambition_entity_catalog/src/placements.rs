@@ -274,9 +274,8 @@ pub struct ChestSpec {
     /// The chest starts opened: its reward is already taken (Q105).
     #[serde(default)]
     pub opened: bool,
-    /// The prop sheet that draws this chest (a crate, a purse), as a
-    /// breakable's `look` does, opened or not. `None` draws the generic chest
-    /// sprites. Presentation only: the simulation does not read it.
+    /// The prop sheet fills the box. Its optional `opening` row goes from
+    /// closed to open. Without a look, the chest uses the generic sprites.
     #[serde(default)]
     pub look: Option<String>,
     /// The chest renews when Scout rests (a game's shrine): opened, it is
@@ -413,9 +412,23 @@ impl BreakableReward {
     }
 }
 
+/// A loose object falls and bounces without adding a wall to the room.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LooseSpec {
+    pub mass: f32,
+    pub bounce: f32,
+    pub gravity: f32,
+    #[serde(default)]
+    pub hung: bool,
+}
+
 /// Authored breakable health, collision, trigger, and respawn behavior.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BreakableSpec {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loose: Option<LooseSpec>,
+    #[serde(default)]
+    pub unbreakable: bool,
     pub state: BreakableStateSpec,
     pub health_current: i32,
     pub health_max: i32,
@@ -456,6 +469,8 @@ impl BreakableSpec {
     pub fn new(max_hp: i32) -> Self {
         let max_hp = max_hp.max(1);
         Self {
+            loose: None,
+            unbreakable: false,
             state: BreakableStateSpec::Intact,
             health_current: max_hp,
             health_max: max_hp,

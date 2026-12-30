@@ -31,7 +31,14 @@ pub struct BreakableFeature {
     fracture_progress: ambition_entity_catalog::placements::FractureProgress,
     reward: ambition_entity_catalog::placements::BreakableReward,
     break_banner: bool,
+    /// The key the caller gave this object in its creation batch.
+    pub creation_key: Option<String>,
     accepted_impacts: u64,
+    struck_for: f32,
+    impulse: Vec2,
+    spin: Option<Spin>,
+    unbreakable: bool,
+    loose: Option<ambition_held_items::LooseProp>,
     crack_origin: Option<Vec2>,
     /// The cuts a severable source has taken and still stands after
     /// (`ambition_vfx::sever`). Empty for every other breakable.
@@ -41,6 +48,28 @@ pub struct BreakableFeature {
     /// What it does when it returns to an occupied place. `None`: the game's
     /// rule (`BreakableSpec::solid_return`).
     solid_return: Option<ae::crush::SolidReturn>,
+}
+
+/// The picture turns. Its collision box stays upright.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Spin {
+    angle: f32,
+    speed: f32,
+    remaining: f32,
+}
+
+impl Spin {
+    fn advance(&mut self, dt: f32, settled: bool) {
+        if !settled {
+            self.angle += self.speed * dt;
+            self.remaining = 0.1;
+        } else if self.remaining > 0.0 {
+            let step = std::f32::consts::FRAC_PI_2;
+            let flat = (self.angle / step).round() * step;
+            self.angle += (flat - self.angle) * (dt / self.remaining).min(1.0);
+            self.remaining = (self.remaining - dt).max(0.0);
+        }
+    }
 }
 
 impl BreakableFeature {
@@ -64,12 +93,30 @@ impl BreakableFeature {
             fracture_progress: Default::default(),
             reward: Default::default(),
             break_banner: false,
+            creation_key: None,
             accepted_impacts: 0,
+            struck_for: 0.0,
+            impulse: Vec2::ZERO,
+            spin: None,
+            unbreakable: false,
+            loose: None,
             crack_origin: None,
             sever: Default::default(),
             blast_only: false,
             solid_return: None,
         }
+    }
+
+    pub fn breaking_velocity(&self) -> Vec2 {
+        self.impulse
+    }
+
+    pub fn spin_in_flight(&mut self, speed: f32) {
+        self.spin = Some(Spin { speed, angle: self.appearance().map_or(0.0, |art| art.turn), remaining: 0.1 });
+    }
+
+    pub fn struck_recently(&self) -> bool {
+        self.struck_for > 0.0
     }
 
     /// The current destructible state.

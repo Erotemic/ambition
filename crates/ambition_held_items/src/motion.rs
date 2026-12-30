@@ -9,7 +9,9 @@ use ae::frame::{NumericFault, Sim2, material_cast::MaterialCast,
     thread::{MaterialPrimitive, MotionAdmission, Refusal, RefusalReason}};
 use ambition_platformer2d_shared_tangle::{body::geometry::BodyGeometry,
     lifecycle::LiveRoomInstance, sim_id::SimId};
-use super::{GroundItem, ItemBody, ItemCustody, ItemStruckBody, ItemStruckSurface,
+#[cfg(test)]
+use super::GroundItem;
+use super::{ItemBody, ItemCustody, ItemStruckBody, ItemStruckSurface,
     SettledItem, SolidsByRoom, GROUND_ITEM_GRAVITY};
 
 fn numeric(reason: NumericFault) -> Refusal {
@@ -38,7 +40,8 @@ pub struct ItemGeometry<'w, 's> {
 
 type Items<'w, 's> = Query<'w, 's,
     (Entity, &'static mut BodyKinematics, &'static mut ae::SweepSample,
-        &'static ItemCustody, Option<&'static ItemBody>, Has<SettledItem>), With<GroundItem>>;
+        Option<&'static ItemCustody>, Option<&'static ItemBody>, Has<SettledItem>,
+        Option<&'static mut super::LooseProp>, Option<&'static mut ae::CenteredAabb>), super::MovingObjects>;
 type Recipients<'w, 's> = Query<'w, 's,
     (Entity, &'static ae::CenteredAabb, &'static ambition_characters::actor::BodyHealth,
         Has<ambition_combat::death_rules::OutOfPlay>, Option<&'static ae::DepthPlane>,
@@ -102,7 +105,7 @@ pub fn ground_item_physics(
     let solids = {
         let items = populations.p0();
         SolidsByRoom::build(&world, items.iter()
-            .filter(|(_, _, _, custody, ..)| custody.in_world())
+            .filter(|(_, _, _, custody, ..)| custody.is_none_or(|item| item.in_world()))
             .map(|(entity, ..)| live.of(entity)))
     };
     #[cfg(feature = "portal")]
@@ -139,7 +142,7 @@ pub fn ground_item_physics(
         }
     }
     let mut items = populations.p0();
-    for (entity, mut item, mut sweep, custody, response, settled) in &mut items {
+    for (entity, mut item, mut sweep, custody, response, settled, mut prop, bounds) in &mut items {
         let dt = shared_dt * freeze.scale_of(entity);
         let before = *item;
         if dt <= 0.0 {
@@ -150,7 +153,7 @@ pub fn ground_item_physics(
         }
         let prior = *sweep;
         *sweep = ae::SweepSample::at_tick_end(before, Vec2::ZERO);
-        if !custody.in_world() { continue; }
+        if custody.is_some_and(|item| !item.in_world()) { continue; }
         let room = live.of(entity);
         let Some(world) = solids.raw(room) else { continue; };
         let down = gravity.dir_for(room, ae::Aabb::new(before.pos, before.half_extent()));
@@ -161,7 +164,16 @@ pub fn ground_item_physics(
                 Ok(clock) => policy.on_clock(clock),
                 Err(_) => policy,
             });
-        let response = response.copied().unwrap_or(ItemBody {
+        if let Some(state) = prop.as_mut() {
+            if state.hung { continue; }
+            if let Some(velocity) = state.launch {
+                state.launch = None;
+                item.vel = velocity;
+                *sweep = ae::SweepSample::at_tick_end(*item, down);
+                continue;
+            }
+        }
+        let response = prop.as_ref().map(|prop| prop.response).or(response.copied()).unwrap_or(ItemBody {
             gravity_scale: 1.0, bounce: 0.0, slide: 0.0, rest_speed: 60.0,
         });
         let prepared = (|| -> Result<_, Refusal> {
@@ -242,6 +254,9 @@ pub fn ground_item_physics(
                 transfer, portals.tuning.as_deref().expect("an admitted crossing has tuning").teleport_cooldown_s);
         }
         *item = flight.body;
+        if let (Some(_), Some(mut bounds)) = (prop, bounds) {
+            *bounds = ae::CenteredAabb::from_aabb(item.aabb());
+        }
         // Free-flight legs already produced contacts and root transfers, as
         // a support carry did for its own.
         *sweep = record;
@@ -351,7 +366,14 @@ fn prepare_flight(world: &ae::World, mut body: BodyKinematics, down: Vec2, dt: f
             let one_way = match collider {
                 MaterialCollider::Block(block) => {
                     if !ae::collision_semantics::is_support_surface(block.kind) { return Ok(false); }
-                    block.kind == ae::BlockKind::OneWay
+                    if block.kind == ae::BlockKind::OneWay {
+                        let band = ae::collision_semantics::ContactBands::of(body.material).crossing;
+                        let crossing = hit.map.length(band).map_err(numeric)?;
+                        if !block.started_above(cell, &polygon, hit.map.direction(hit.normal), time, crossing)? {
+                            return Ok(false);
+                        }
+                        true
+                    } else { false }
                 }
                 MaterialCollider::Chain { chain, segment, .. } => {
                     if chain.kind == ae::world::SurfaceKind::Ground {
@@ -462,6 +484,42 @@ mod tests {
         assert!(!item.contains::<ItemStruckBody>() && !item.contains::<ItemStruckSurface>());
     }
 
+    #[test]
+    fn loose_props_fall_without_custody_and_keep_their_bounds_at_rest() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, insert_live_room_component};
+        let mut app = App::new();
+        let floor = ae::Block::solid("floor", Vec2::new(0.0, 300.0), Vec2::new(500.0, 20.0));
+        insert_live_room_component(app.world_mut(), ae::RoomGeometry(ae::World::new(
+            "floor", Vec2::splat(500.0), Vec2::ZERO, vec![floor])));
+        app.insert_resource(ambition_time::WorldTime::new(0.025, 0.025));
+        app.add_systems(Update, ground_item_physics);
+        let body = BodyKinematics {
+            pos: Vec2::new(80.0, 120.0), canonical_size: Vec2::splat(20.0), ..Default::default()
+        };
+        let prop = crate::LooseProp {
+            mass: 1.0, hung: false, launch: None, response: ItemBody { gravity_scale: 1.0, bounce: 0.0, slide: 0.0, rest_speed: 60.0 },
+        };
+        let id = app.world_mut().spawn((
+            prop, body, ae::SweepSample::at_rest(body, Vec2::Y), InRoomInstance(LiveRoomInstance::ACTIVATION),
+            ae::CenteredAabb::from_aabb(body.aabb()),
+        )).id();
+        let mut path = || {
+            app.world_mut().entity_mut(id).remove::<SettledItem>()
+                .insert((body, ae::SweepSample::at_rest(body, Vec2::Y)));
+            let mut positions = Vec::new();
+            for _ in 0..60 {
+                app.update();
+                let at = app.world().get::<BodyKinematics>(id).unwrap().pos;
+                assert_eq!(app.world().get::<ae::CenteredAabb>(id).unwrap().center, at);
+                positions.push(at);
+            }
+            assert!(app.world().get::<SettledItem>(id).is_some());
+            assert!((positions.last().unwrap().y - 290.0).abs() < 0.1);
+            positions
+        };
+        assert_eq!(path(), path());
+    }
+
     fn response() -> ItemBody {
         ItemBody { gravity_scale: 0.0, bounce: 1.0, slide: 1.0, rest_speed: 0.0 }
     }
@@ -472,6 +530,18 @@ mod tests {
             #[cfg(feature = "portal")] None,
             #[cfg(feature = "portal")] None,
         ).unwrap()
+    }
+
+    #[test]
+    fn a_throw_must_reach_the_crossing_band_to_land_on_the_gallery() {
+        let gallery = ae::Block::one_way("gallery", Vec2::new(0.0, 304.0), Vec2::new(600.0, 16.0));
+        let world = ae::World::new("room", Vec2::splat(600.0), Vec2::ZERO, vec![gallery]);
+        let body = BodyKinematics { pos: Vec2::new(80.0, 301.0), vel: Vec2::new(0.0, 140.0),
+            canonical_size: Vec2::splat(42.0), ..Default::default() };
+        let result = flight(&world, body, 0.1);
+        assert!(result.body.pos.y > body.pos.y && result.body.vel.y > 0.0);
+        let near = BodyKinematics { pos: Vec2::new(80.0, 289.0), ..body };
+        assert!(flight(&world, near, 0.1).body.vel.y < 0.0);
     }
 
     /// A free item falls in its own units: a half-size apple gains half the

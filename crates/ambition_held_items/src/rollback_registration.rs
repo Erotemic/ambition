@@ -13,6 +13,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "derived.item_body",
         "item capability properties installed before the item's physics step",
     );
+    registrar.rollback_component_clone::<crate::LooseProp>(OWNER, "item.loose_prop");
     registrar.require_rollback::<crate::SupportedCarry>(OWNER, "entity:supported_carry");
     registrar.rollback_component_clone_entity_ref::<crate::SupportedCarry>(
         OWNER, "item.supported_carry", |carry| carry.supporter,

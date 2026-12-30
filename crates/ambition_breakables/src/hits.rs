@@ -41,6 +41,10 @@ fn target_is_ignored(ignored_targets: &[String], prefix: &str, id: &str) -> bool
 #[derive(SystemParam)]
 pub struct BreakableHitWriters<'w, 's> {
     commands: Commands<'w, 's>,
+    feel: Option<Res<'w, ambition_combat::feel::FeelTuning>>,
+    connects: Option<MessageWriter<'w, ambition_combat::hitbox::ResolvedBodyHit>>,
+    loose: Query<'w, 's, (&'static mut ambition_held_items::LooseProp, Has<ambition_held_items::SettledItem>)>,
+    gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx<'w, 's>,
     banner: ResMut<'w, GameplayBanner>,
     sfx: SfxWriter<'w>,
     vfx: VfxWriter<'w>,
@@ -238,7 +242,8 @@ pub fn apply_breakable_hits(
                 let impact = event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb()));
                 (impact, aabb.center - impact)
             });
-            let cuts = accepted.is_some() && matches!(event.source, HitSource::Melee) && event.properties.cuts_scenery;
+            let cuts = accepted.is_some() && matches!(event.source, HitSource::Melee)
+                && (event.properties.cuts_scenery || feature.loose.is_some());
             // A blade's blow on a severable source (a sign) cuts it along the
             // blade's travel, and it can take several cuts.
             // The blade travels the move's authored launch direction when it
@@ -255,7 +260,8 @@ pub fn apply_breakable_hits(
             let blow = (cuts && writers.responses.severs(&feature, event_room)).then(|| {
                 SeverBlow { contact, travel, ink: writers.responses.sever_ink(&feature, event_room) }
             });
-            let Some(outcome) = crate::sever_or_strike(
+            let suspended = writers.loose.get(entity).is_ok_and(|(prop, _)| prop.hung);
+            let outcome = crate::sever_or_strike(
                 &mut writers.commands,
                 entity,
                 &mut feature,
@@ -263,9 +269,38 @@ pub fn apply_breakable_hits(
                 StrikeCause::Hit,
                 &origin,
                 blow,
-            ) else {
-                continue;
-            };
+                suspended,
+            );
+            let Some(outcome) = outcome else { continue };
+            use ambition_platformer2d_core::hit_response::{hitlag_duration, knockback_velocity};
+            let confirms = feature.loose.is_some() || feature.unbreakable;
+            if outcome.broke() || confirms {
+                let mut feel = writers.feel.as_deref().copied().unwrap_or_default();
+                attackers.rules.in_room(event_room).unwrap_or_default().fold_into_feel(&mut feel);
+                let response = ambition_combat::hit_reaction::hit_response_tuning(&feel, false);
+                let down = writers.gravity.dir_at(event_room, aabb.center);
+                let launch = |grounded| knockback_velocity(aabb.center, 1.0, down,
+                    event.knockback.as_ref(), Vec2::ZERO, grounded, &response);
+                if outcome.broke() {
+                    feature.impulse = launch(false);
+                } else if let Ok((mut prop, grounded)) = writers.loose.get_mut(entity) {
+                    if prop.hung {
+                        prop.hung = false;
+                    } else {
+                        let speed = launch(grounded);
+                        prop.launch = Some(speed / prop.mass);
+                        writers.commands.entity(entity).remove::<ambition_held_items::SettledItem>();
+                    }
+                }
+                if let Some(connects) = writers.connects.as_mut().filter(|_| confirms) {
+                    connects.write(ambition_combat::hitbox::ResolvedBodyHit {
+                        victim: entity, attacker: event.attacker, attacker_move_instance: event.attacker_move_instance,
+                        damage: if feature.unbreakable || suspended { 0 } else { event.damage },
+                        source: event.source.clone(), interrupted_move: None,
+                        hitlag_seconds: hitlag_duration(event.damage, &response) * event.properties.hitlag_scale,
+                    });
+                }
+            }
             if let Some(playback) = &mut breakable_move {
                 playback.hit_targets.push(format!("breakable:{}", id.as_str()));
             }
@@ -465,6 +500,44 @@ mod tests {
             .filter(|p| matches!(p.kind(), ambition_interaction::PickupKind::Currency { .. }))
             .count();
         assert_eq!(coins, 1, "shattering a crate drops one coin");
+    }
+
+    #[test]
+    fn a_hanging_root_drops_then_takes_the_next_push() {
+        let mut app = app();
+        let loose = ambition_held_items::LooseProp {
+            hung: true, launch: None, mass: 1.0,
+            response: ambition_held_items::ItemBody {
+                gravity_scale: 1.0, bounce: 0.2, slide: 0.0, rest_speed: 60.0,
+            },
+        };
+        let mut root = BreakableFeature::new(ambition_interaction::Breakable::new("root", 1));
+        root.loose = Some(loose);
+        root.unbreakable = true;
+        let recipient = app.world_mut().spawn((
+            FeatureSimEntity, FeatureId::new("root"), FeatureName::new("root"),
+            CenteredAabb::new(Vec2::ZERO, Vec2::ONE), root, loose,
+        )).id();
+        use ae::hit_response::{HitKnockback, HitKnockbackMagnitude, HitReaction};
+        let strike = HitEvent {
+            status: None, origin: None, properties: Default::default(), contact: None,
+            volume: ae::Aabb::new(Vec2::ZERO, Vec2::ONE).into(), pieces: Vec::new(),
+            damage: 1, source: HitSource::Melee, attacker: None, room: None,
+            target: HitTarget::Feature(recipient), mode: HitMode::Knockback, knockback: Some(HitKnockback {
+                dir: 1.0, magnitude: HitKnockbackMagnitude::LaunchSpeed(200.0),
+                source_pos: -Vec2::X, impact_pos: Vec2::ZERO, launch_dir: None,
+                follow: None, reaction: HitReaction::Strike, guard: Default::default(),
+            }),
+            ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+        };
+        for pushed in [false, true] {
+            app.world_mut().write_message(strike.clone());
+            app.update();
+            let prop = app.world().get::<ambition_held_items::LooseProp>(recipient).unwrap();
+            assert!(!prop.hung);
+            assert_eq!(prop.launch.is_some_and(|v| v.length() > 0.0), pushed);
+            assert!(!app.world().get::<BreakableFeature>(recipient).unwrap().broken());
+        }
     }
 
     #[test]

@@ -266,6 +266,15 @@ impl Block {
         ) - self.velocity.as_dvec2() * (1.0 - time)
     }
 
+    /// Test the occupied part of the body against the one-way crossing band.
+    pub fn started_above(&self, cell: &crate::frame::material_cast::MaterialCell,
+        polygon: &[Vec2], normal: Vec2, start: f64, crossing: f32,
+    ) -> Result<bool, crate::frame::thread::Refusal> {
+        let points: Vec<_> = polygon.iter().map(|v| v.as_dvec2()).collect();
+        let edge = self.face_at(normal, start) - normal.as_dvec2() * f64::from(crossing);
+        cell.polygon_in_front_of(&points, 0.0, edge, normal.as_dvec2())
+    }
+
     pub fn one_way(name: impl Into<String>, min: Vec2, size: Vec2) -> Self {
         Self {
             id: crate::geo_id::GeoId::anon(),

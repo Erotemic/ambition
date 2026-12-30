@@ -8,17 +8,12 @@ use ambition_entity_catalog::placements::{
     BreakableCollisionSpec, BreakableSpec, HazardRespawn, PlacementSchema,
 };
 use ambition_entity_catalog::prop_appearance::{PropAppearance, PropDraw};
-use ambition_platformer2d::breakables::creation::{create_breakables, RuntimeBreakable};
+use ambition_platformer2d::breakables::creation::RuntimeBreakable;
 use ambition_platformer2d::breakables::BreakableFeature;
-use ambition_platformer2d::combat::components::{CenteredAabb, FeatureName};
 use ambition_platformer2d::world::placements::PlacementRecord;
-use ambition_platformer2d::world::rooms::LiveRoomDefinition;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
-use bevy::prelude::*;
 
 use super::chart::{chart, Rock};
-use super::space_at;
 
 /// What the name of a rock starts with.
 const NAME: &str = "rock/";
@@ -45,6 +40,7 @@ fn spec_of(rock: &Rock) -> BreakableSpec {
     spec.respawn = HazardRespawn::OnRoomReload;
     spec.appearance = Some(PropAppearance {
         look: shape.art.clone(),
+        turn: 0.0,
         size: [rock.width, rock.width * shape.tall],
         center_offset: [0.0; 2],
         flip_x: rock.flip,
@@ -91,77 +87,22 @@ pub fn pieces(rock: &Rock) -> Vec<Rock> {
         .collect()
 }
 
-/// Each broken rock of a live space leaves its pieces, once: a rock whose
-/// pieces are there has left them.
-fn leave_the_pieces(world: &mut World, mut state: Local<Option<bevy::ecs::system::SystemState<Reads>>>) {
-    let state = state.get_or_insert_with(|| bevy::ecs::system::SystemState::new(world));
-    let Ok((rooms, rocks)) = state.get(world) else { return };
-    let spaces: Vec<LiveRoomInstance> =
-        rooms.iter().filter(|(_, definition)| space_at(definition.id()).is_some()).map(|(room, _)| *room).collect();
-    let mut broken: Vec<(LiveRoomInstance, Entity, Rock)> = Vec::new();
-    // Two live spaces have the same names.
-    let mut names = std::collections::BTreeSet::new();
-    for (entity, room, name, aabb, feature) in &rocks {
-        let Some(id) = name.0.strip_prefix(NAME).filter(|_| spaces.contains(&room.0)) else { continue };
-        names.insert((room.0, id.to_string()));
-        let Some(appearance) = feature.appearance().filter(|_| feature.broken()) else { continue };
-        let Some((shape, _)) = chart().shapes.iter().find(|(_, shape)| shape.art == appearance.look) else { continue };
-        broken.push((
-            room.0,
-            entity,
-            Rock {
-                id: id.to_string(),
-                at: aabb.center,
-                width: appearance.size[0],
-                shape: shape.clone(),
-                flip: appearance.flip_x,
-            },
-        ));
-    }
-    // In the order of their rooms and names, so that every peer makes the same pieces.
-    broken.sort_by(|a, b| (a.0, &a.2.id).cmp(&(b.0, &b.2.id)));
-    for (space, entity, rock) in broken {
-        let pieces: Vec<_> = pieces(&rock)
-            .into_iter()
-            .filter(|piece| !names.contains(&(space, piece.id.clone())))
-            .map(|piece| {
-                let name = format!("{NAME}{}", piece.id);
-                RuntimeBreakable { key: name.clone(), label: name, aabb: body_of(&piece), spec: BreakableSpec { respawn: HazardRespawn::Never, ..spec_of(&piece) }, initialization: () }
-            })
-            .collect();
-        if pieces.is_empty() {
-            continue;
+/// Use the chart for the shape and size of the next rocks.
+pub(crate) fn remains(name: &str, at: ae::Vec2, feature: &BreakableFeature) -> Vec<RuntimeBreakable> {
+    let Some(id) = name.strip_prefix(NAME) else { return vec![] };
+    let Some(appearance) = feature.appearance() else { return vec![] };
+    let Some((shape, _)) = chart().shapes.iter().find(|(_, shape)| shape.art == appearance.look)
+        else { return vec![] };
+    let rock = Rock {
+        id: id.into(), at, width: appearance.size[0], shape: shape.clone(), flip: appearance.flip_x,
+    };
+    pieces(&rock).into_iter().map(|piece| {
+        let name = format!("{NAME}{}", piece.id);
+        RuntimeBreakable {
+            key: name.clone(), label: name, aabb: body_of(&piece),
+            spec: BreakableSpec { respawn: HazardRespawn::Never, ..spec_of(&piece) }, initialization: (),
         }
-        if let Err(refusal) = create_breakables(world, entity, &pieces, Default::default()) {
-            warn_once!("the rock `{}` leaves no pieces: {refusal}", rock.id);
-        }
-    }
-}
-
-type Reads = (
-    Query<'static, 'static, (&'static LiveRoomInstance, &'static LiveRoomDefinition)>,
-    Query<
-        'static,
-        'static,
-        (
-            Entity,
-            &'static InRoomInstance,
-            &'static FeatureName,
-            &'static CenteredAabb,
-            &'static BreakableFeature,
-        ),
-    >,
-);
-
-/// Run condition: a space is live.
-fn space_is_live(rooms: Query<&LiveRoomDefinition>) -> bool {
-    rooms.iter().any(|definition| space_at(definition.id()).is_some())
-}
-
-pub(crate) fn install(app: &mut App) {
-    use ambition_platformer2d_shared_tangle::schedule::{BreakSlot, GameplayGated, SimScheduleExt};
-    let sim = app.sim_schedule();
-    app.add_systems(sim, leave_the_pieces.in_set(GameplayGated).after(BreakSlot).run_if(space_is_live));
+    }).collect()
 }
 
 #[cfg(test)]

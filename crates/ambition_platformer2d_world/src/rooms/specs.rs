@@ -75,6 +75,7 @@ impl PropSpec {
     pub fn appearance(&self, index: u32) -> ambition_entity_catalog::prop_appearance::PropAppearance {
         ambition_entity_catalog::prop_appearance::PropAppearance {
             look: self.kind.clone(),
+            turn: self.rotation_radians,
             size: self.size.to_array(),
             center_offset: [0.0; 2],
             flip_x: self.flip_x,

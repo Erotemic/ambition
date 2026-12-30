@@ -42,6 +42,16 @@ annoying and not clever.
 - **The answer to it:** a shield, a jump, or a blow on both sides. A miss leaves her open for 0.37 s.
 - Works in the air one time before she lands. It stops at a ledge on the ground.
 
+### Neutral B: it must be a sight
+
+(Jon, 2026-12-29: "it should also have some sort of visual interesting effect".)
+
+- A tall pane of glass opens from her palm in 0.1 s, like a fan, and stands for 0.35 s. **Through it you see the world bent and split into colours**: the camouflage shader does this now for her body. Use it on the pane.
+- A white line goes in on one side and leaves as a fan of six colours on the other. This is the hit: it pushes, damage 5.
+- A shot that meets the pane goes in white and comes out as three thin coloured shots, spread by 20° round the 45° turn. Each does a third of its damage.
+- At the end the pane breaks into flakes that catch the light for 0.4 s. Its sound is a glass note, higher for each shot it has bent.
+- On the Low quality setting the pane has the colours and the flakes, but does not bend the picture behind it.
+
 ### Down B, in numbers (all tune)
 
 - 0.15 s: the image is made, in the pose and facing that she had. It stands, breathes and turns to the nearest foe for 1.5 s.

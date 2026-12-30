@@ -141,15 +141,17 @@ fn light_map_image() -> Image {
     image
 }
 
-fn room_darkness(spec: &RoomSpec) -> Option<Color> {
+fn room_darkness(spec: &RoomSpec, preview: Option<&super::lamps::RoomVisualPreview>) -> Option<Color> {
+    let draft = preview.filter(|p| p.room == spec.id);
     let profile = &spec.metadata.visual_profile;
-    let pct = profile.darkness_pct.filter(|pct| *pct > 0)?;
+    let pct = draft.and_then(|p| p.darkness).or(profile.darkness_pct).filter(|pct| *pct > 0)?;
     let ambient = profile
         .ambient
         .as_deref()
         .and_then(|hex| Srgba::hex(hex).ok())
         .map(Color::from)
         .unwrap_or(DEFAULT_AMBIENT);
+    let ambient = draft.and_then(|p| p.ambient).unwrap_or(ambient);
     Some(ambient.with_alpha(f32::from(pct) / 100.0))
 }
 
@@ -265,6 +267,7 @@ fn view_player_position(
 /// Draw each view's room darkness across its gameplay outputs.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn darken_the_room(
+    preview: Option<Res<super::lamps::RoomVisualPreview>>,
     mut commands: Commands,
     quality: Option<Res<ResolvedVisualQuality>>,
     rooms: Option<LiveRoomSpecs>,
@@ -282,7 +285,7 @@ pub(crate) fn darken_the_room(
     let mut dark = outputs.view_bounds();
     dark.retain(|_, (frame, _)| rooms.as_ref()
         .and_then(|rooms| rooms.definition_in(frame.room).map(|definition| rooms.rooms().spec(definition)))
-        .and_then(room_darkness).is_some());
+        .and_then(|spec| room_darkness(spec, preview.as_deref())).is_some());
     retained.retain(|view, slot| {
         let keep = dark.contains_key(view) && roots.contains(slot.root);
         if !keep {
@@ -298,7 +301,7 @@ pub(crate) fn darken_the_room(
         let Some(spec) = rooms.definition_in(frame.room).map(|definition| rooms.rooms().spec(definition)) else {
             continue;
         };
-        let Some(tint) = room_darkness(spec) else {
+        let Some(tint) = room_darkness(spec, preview.as_deref()) else {
             continue;
         };
         let bounds = Rect::from_center_size(bounds.center(), bounds.size() * MAP_MARGIN);
@@ -328,7 +331,7 @@ pub(crate) fn darken_the_room(
                 view_player_position(player_positions(), subject, frame.plane_center).into_iter().map(player_lamp).collect()
             }
             DarknessQuality::LightMap => {
-                let mut lamps = room_lamps(spec);
+                let mut lamps = room_lamps(spec, preview.as_deref());
                 lamps.extend(player_positions().map(|(_, at)| player_lamp(at)));
                 lamps.extend(casters.iter().filter(|(entity, .., shown)| shown.get() && live.of(*entity) == Some(frame.room))
                     .map(|(_, at, light, beam, _)| cast_lamp(at, light, beam, light.color)));

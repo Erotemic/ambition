@@ -9,6 +9,7 @@ pub mod collision;
 pub mod creation;
 pub mod debug_label;
 pub mod light_source;
+pub mod sound_source;
 pub mod geometry_observers;
 pub mod navigation;
 pub mod object_templates;

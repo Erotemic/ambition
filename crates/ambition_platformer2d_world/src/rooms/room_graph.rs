@@ -46,6 +46,8 @@ pub struct RoomSpec {
     /// Lamps: what a dark room's light map draws (presentation only).
     #[serde(default)]
     pub lights: Vec<Authored<crate::light_source::LightSource>>,
+    #[serde(default)]
+    pub sounds: Vec<Authored<crate::sound_source::SoundSource>>,
     /// ADR 0020 authored mount links: `(rider_id, mount_id)` pairs. A rider
     /// `EnemySpawn` with a `mounted_on` entity-ref emits one; after the room's
     /// actors spawn, the room construction planner turns each pair into a planned
@@ -127,6 +129,7 @@ impl RoomSpec {
             boss_spawns: Vec::new(),
             debug_labels: Vec::new(),
             lights: Vec::new(),
+            sounds: Vec::new(),
             mount_links: Vec::new(),
             placements: Vec::new(),
             encounter_triggers: Vec::new(),

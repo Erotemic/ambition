@@ -51,17 +51,29 @@ impl Lamp {
     }
 }
 
+/// Draft values for one room. These values change only the picture.
+#[derive(Resource, Default)]
+pub struct RoomVisualPreview {
+    pub room: String,
+    pub lamp: Option<(String, Lamp)>,
+    pub darkness: Option<u8>,
+    pub ambient: Option<Color>,
+    pub sky: Option<ambition_time::weather::Sky>,
+    pub mote_opacity: Option<f32>,
+}
+
 /// The lamps a room places (`LightSource`), in the room's order.
-pub(crate) fn room_lamps(spec: &RoomSpec) -> Vec<Lamp> {
+pub(crate) fn room_lamps(spec: &RoomSpec, preview: Option<&RoomVisualPreview>) -> Vec<Lamp> {
+    let draft = preview.filter(|p| p.room == spec.id).and_then(|p| p.lamp.as_ref());
     spec.lights
         .iter()
-        .map(|light| Lamp {
+        .map(|light| draft.filter(|(id, _)| *id == light.id).map_or_else(|| Lamp {
             at: ambition_platformer2d_core::config::world_to_bevy(&spec.world, light.payload.position, 0.0).truncate(),
             radius: light.payload.radius,
             intensity: light.payload.intensity,
             color: light.payload.color,
             beam: Vec4::ZERO,
-        })
+        }, |(_, lamp)| *lamp))
         .collect()
 }
 

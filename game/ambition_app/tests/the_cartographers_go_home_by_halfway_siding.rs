@@ -401,7 +401,6 @@ fn the_mine_traveler_can_leave_before_the_first_night() {
 #[test]
 fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
     use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
-    use ambition_platformer2d::characters::control::PlayerSlot;
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     let pack = ambition_content::pack::shipped();
     let manifest = ambition_content::worlds::world_manifest();
@@ -797,7 +796,7 @@ fn scout_and_oiler_mend_the_wagon_that_hums() {
     // to the roof of the box car.
     let run_to = |sim: &mut Platformer2dSimHarness, to: f32, seconds: usize| {
         let mut held = 0usize;
-        for frame in 0..60 * seconds {
+        for _ in 0..60 * seconds {
             let at = along(sim);
             if (at - to).abs() < 24.0 {
                 sim.step_n(base(), 20);

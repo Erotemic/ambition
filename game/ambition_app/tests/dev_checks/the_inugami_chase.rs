@@ -17,7 +17,6 @@ use bevy::prelude::*;
 const ROOM: &str = "castle_godwin_throne";
 /// The way west starts under the shaft's first ledge (1088).
 const UNDER: f32 = 1100.0;
-const FINAL_HALL_EAST: f32 = 1600.0;
 
 struct Run {
     bites: u32,

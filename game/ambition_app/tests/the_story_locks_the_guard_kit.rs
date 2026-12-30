@@ -7,7 +7,6 @@
 use crate::common::base;
 use ambition_app::Platformer2dSimHarness;
 use ambition_platformer2d::combat::capture::CapturedBy;
-use ambition_platformer2d::combat::moveset::MovePlayback;
 use ambition_platformer2d::dev_tools::dev_tools::EditableAbilitySet;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::items::{ItemCatalog, OwnedItems};

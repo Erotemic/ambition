@@ -2,7 +2,6 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::content::hole;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::gameplay_presentation::profiles;
 use ambition_platformer2d::provider::{AuthoredCatalogFragments, PlatformerExperienceAuthoring};

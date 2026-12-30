@@ -7,7 +7,7 @@
 //! room on one tick. Then a late input rewinds a room across that tick, and
 //! the act runs again.
 
-use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
+use ambition_app::Platformer2dSimHarness;
 use ambition_platformer2d::combat::{components::DefeatDrops, loot::DefeatSpoils};
 use ambition_platformer2d::cutscene::{ActiveCutscene, CutsceneBeat, CutsceneRuntime, CutsceneScript};
 use ambition_platformer2d::engine_core::ControlFrame;

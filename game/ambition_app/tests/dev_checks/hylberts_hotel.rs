@@ -19,7 +19,7 @@ use bevy::prelude::KeyCode;
 
 use crate::common::walk::{Keys, Press, Walker};
 use crate::alices_reading_reaches_bob::{dialog_active, flag, npc, tap};
-use crate::common::world::{a_session_in, choose, clear_the_foes, go, go_to, live_room, talk, the_choices};
+use crate::common::world::{a_session_in, choose, clear_the_foes, go, go_to, talk, the_choices};
 
 const HOTEL_SQUARE: &str = "math_hotel_square";
 const LOBBY: &str = "math_hotel_lobby";
@@ -100,7 +100,6 @@ fn crystals_of(app: &mut bevy::prelude::App, form: &str) -> Vec<(bevy::prelude::
 fn the_end_of_the_turndown_service_opens_the_way_to_the_lens() {
     use crate::common::base;
     use crate::the_noodly_temple::{room, standing, stands};
-    use ambition_app::AmbitionSim as _;
     use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
     use ambition_platformer2d::combat::components::EncounterMob;
     use ambition_platformer2d::persistence::{save::AmbitionGameSave, save_data::PersistedEncounterState};

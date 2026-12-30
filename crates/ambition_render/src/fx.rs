@@ -316,7 +316,7 @@ pub struct VfxSpawnSet;
 /// stamped with that room, so the room's view band draws it and the room's
 /// retirement takes it (V2f). An unroomed row is drawn in the sole live room,
 /// and not at all while two rooms are live.
-pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
+pub(crate) fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: Commands,
     mut messages: MessageReader<VfxInRoom>,
     geometry: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,

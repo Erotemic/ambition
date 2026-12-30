@@ -7,7 +7,7 @@
 
 #![cfg(feature = "rl_sim")]
 
-use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
+use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::combat::components::{CenteredAabb, FeatureId};
 use ambition_platformer2d::persistence::save::{load_save, write_save, AmbitionGameSave};
 use ambition_platformer2d::persistence::save_data::AmbitionGameSaveData;

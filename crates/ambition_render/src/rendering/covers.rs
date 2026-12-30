@@ -102,7 +102,7 @@ fn drawn_flipped((prepared, sprite): (Option<&PreparedSpriteFrame>, Option<&Spri
 /// Give each picture that has an outside its outside, and draw it again when
 /// its art or the side it faces changes.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-pub fn sync_picture_covers(
+pub(crate) fn sync_picture_covers(
     mut commands: Commands,
     sheets: Option<Res<PropSheets>>,
     looks: Option<Res<PlatformLooks>>,

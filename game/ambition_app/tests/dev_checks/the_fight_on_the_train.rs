@@ -97,7 +97,7 @@ fn scout_can_win_the_train() {
     };
     let whole = sim.world().get::<BodyHealth>(me).unwrap().current();
     // The gaps between the cars, along the train from its first car's middle.
-    const GAPS: [(f32, f32); 3] = [(200.0, 340.0), (850.0, 1010.0), (1480.0, 1610.0)];;
+    const GAPS: [(f32, f32); 3] = [(200.0, 340.0), (850.0, 1010.0), (1480.0, 1610.0)];
     for tick in 0..60 * 50u32 {
         if ["won", "held_out", "fell"].iter().any(|end| has(&sim, &format!("train_fight_{end}"))) {
             break;

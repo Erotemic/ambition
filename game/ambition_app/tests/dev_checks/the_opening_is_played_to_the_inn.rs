@@ -281,11 +281,6 @@ pub(crate) fn dial_and_go(app: &mut App, terminal: &str, ring: &str, address: &s
     live_room(app)
 }
 
-/// Walk to the lever `id` and press Interact until `flag` is set.
-fn pull(app: &mut App, id: &str, fact: &str) {
-    press_until(app, id, |app| flag(app, fact));
-}
-
 /// Fight every foe of the live room that `foe` names until `done`.
 fn fight_here(app: &mut App, foe: &[&str], done: impl Fn(&World) -> bool, rally: Vec2) {
     use ambition_platformer2d::characters::actor::CharacterForm;

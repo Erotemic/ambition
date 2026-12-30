@@ -1678,7 +1678,7 @@ fn place_loading_combat_pair(app: &mut App, fighter: Entity) -> Entity {
     let room = *world.get::<InRoomInstance>(fighter).unwrap();
     let victim = world.query::<(Entity, &InRoomInstance, Option<&DrivingParticipant>, &BodyKinematics,
         &CharacterForm, &BodyHealth)>().iter(world)
-        .filter(|(_, stamp, driver, body, _, health)| **stamp == room && driver.is_none()
+        .filter(|(_, stamp, driver, _, _, health)| **stamp == room && driver.is_none()
             && health.alive())
         // The narrowest: the pair stands 40 apart, and a room can hold a horse.
         .min_by(|a, b| a.3.size().x.total_cmp(&b.3.size().x).then_with(|| a.0.to_bits().cmp(&b.0.to_bits())))

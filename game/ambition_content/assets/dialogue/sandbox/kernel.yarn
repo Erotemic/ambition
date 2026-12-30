@@ -39,6 +39,9 @@ Kernel Guide: Back in the Kernel. Doors use Interact. Double-tap Up is the fallb
     <<jump hub_guide__2>>
 -> How does the public gate work?
     <<jump hub_guide__gate>>
+-> Can I fight the Hall's Mockingbird again? <<if condition("boss.can_revive", "hall.mockingbird")>>
+    Kernel Guide: It would like that. It's been practising. Take the Mockingbird door in the Hall of Bosses.
+    <<command "boss.revive" "hall.mockingbird">>
 -> I would like to test dialog.
     <<jump hub_guide__test>>
 -> Back to the hub.

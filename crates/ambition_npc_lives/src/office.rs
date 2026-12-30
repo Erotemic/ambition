@@ -194,12 +194,12 @@ impl Turn<'_> {
         }).map(|seat| seat.home.clone())
     }
 
-    fn step(&self, world: &mut World, tenure: &mut Tenure) {
+    fn step(&self, world: &mut World, tenure: &mut Tenure, requested: bool) {
         self.send_home(world, tenure);
         match tenure.phase.clone() {
             Phase::Serving => {
                 let slot = slot_of(&self.office.hours, self.minute);
-                if slot <= tenure.slot {
+                if !requested && slot <= tenure.slot {
                     return;
                 }
                 tenure.slot = slot;
@@ -291,6 +291,10 @@ fn say(world: &mut World, speaker: Option<Entity>, text: &str) {
 
 /// Advance each office. Four times each second, as a party is.
 pub fn advance_offices(world: &mut World) {
+    advance(world, None);
+}
+
+fn advance(world: &mut World, request: Option<&str>) {
     let (Some(book), Some(ledger), Some(clock), Some(cycle), Some(tick)) = (
         world.get_resource::<LifeBook>(),
         world.get_resource::<LifeLedger>(),
@@ -300,17 +304,17 @@ pub fn advance_offices(world: &mut World) {
     ) else {
         return;
     };
-    if book.offices.is_empty() || tick.0 % 15 != 0 || clock.day == 0 || cycle.day_length_s <= 0.0 {
+    if book.offices.is_empty() || (request.is_none() && tick.0 % 15 != 0) || clock.day == 0 || cycle.day_length_s <= 0.0 {
         return;
     }
     let minute = u64::from(clock.day) * 1440 + (clock.hour(cycle) * 60.0) as u64;
     let now = day_seconds(clock, cycle);
     let due: Vec<_> = book.offices.iter()
-        .filter(|(name, office)| ledger.offices.0.get(*name).is_none_or(|tenure| {
+        .filter(|(name, office)| request.map_or_else(|| ledger.offices.0.get(*name).is_none_or(|tenure| {
             tenure.phase != Phase::Serving || tenure.homeward.is_some()
                 || slot_of(&office.hours, minute) > tenure.slot
                 || office.seats.iter().any(|seat| !tenure.bodies.contains_key(&seat.home))
-        }))
+        }), |id| id == name.as_str()))
         .map(|(name, office)| (name.clone(), office.clone(), ledger.offices.0.get(name).cloned()))
         .collect();
     if due.is_empty() {
@@ -336,7 +340,7 @@ pub fn advance_offices(world: &mut World) {
                 tenure.bodies.insert(seat.home.clone(), id);
             }
         }
-        Turn { rooms: &rooms, live: &live, name: &name, office: &office, minute, now }.step(world, &mut tenure);
+        Turn { rooms: &rooms, live: &live, name: &name, office: &office, minute, now }.step(world, &mut tenure, request.is_some());
         let mut ledger = world.resource_mut::<LifeLedger>();
         if ledger.offices.0.get(&name) != Some(&tenure) {
             ledger.offices.0.insert(name, tenure);
@@ -417,7 +421,38 @@ pub(crate) fn restore(In(saved): In<SectionRead<BTreeMap<String, Tenure>>>, mut 
     };
 }
 
+fn can_pass(world: &World, name: &str) -> Result<(), &'static str> {
+    let tenure = world.get_resource::<LifeLedger>().and_then(|ledger| ledger.offices.0.get(name))
+        .ok_or("The office has no holder.")?;
+    if tenure.phase != Phase::Serving || tenure.homeward.is_some() {
+        return Err("A handover is in progress.");
+    }
+    Ok(())
+}
+
 pub(crate) fn publish_operations(app: &mut App) {
+    use ambition_authored_logic::{CommandDescriptor, CommandId, CommandOutcome, PublishCommand};
+    const OFFICE: &[ParamSpec] = &[ParamSpec { name: "office", kind: ParamKind::Name, summary: "the authored office" }];
+    app.publish_condition(ConditionDescriptor {
+        id: ConditionId::new("office", "can_pass"), params: OFFICE, summary: "the holder can start a handover",
+    }, |world, args| {
+        let name = args[0].as_name().unwrap_or_default();
+        match can_pass(world, name) {
+            Ok(()) => ConditionOutcome::Satisfied,
+            Err(why) => ConditionOutcome::NotSatisfied(WhyNot::new("office.can_pass", name, why)),
+        }
+    });
+    app.publish_command(CommandDescriptor {
+        id: CommandId::new("office", "pass"), params: OFFICE, summary: "ask the holder to take the office to the next seat",
+    }, |world, args, _| {
+        let name = args[0].as_name().unwrap_or_default();
+        if let Err(why) = can_pass(world, name) {return CommandOutcome::refused(why)}
+        advance(world, Some(name));
+        if world.resource::<LifeLedger>().offices.0[name].phase == Phase::Serving {
+            return CommandOutcome::refused("No successor is available.");
+        }
+        CommandOutcome::Done
+    });
     app.publish_condition(
         ConditionDescriptor {
             id: ConditionId::new("office", "held_by"),

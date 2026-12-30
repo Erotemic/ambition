@@ -281,9 +281,59 @@ pub fn at_rest(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 /// engine learns that a boss can be asked whether it was beaten.
 pub struct BossConditionsPlugin;
 
+fn revivable(world: &World, room: Option<LiveRoomInstance>, placement: &str) -> Result<(), &'static str> {
+    use ambition_platformer2d_shared_tangle::lifecycle::session_world_component;
+    use ambition_platformer2d_world::rooms::RoomSet;
+    let rooms = session_world_component::<RoomSet>(world).ok_or("No active world.")?;
+    for id in rooms.boss_succession_from(placement) {
+        let owner = rooms.rooms().iter().find(|r| r.boss_spawns.iter().any(|spawn| spawn.id == id))
+            .ok_or("No such boss placement.")?;
+        if !owner.metadata.practice {
+            return Err("Only a practice boss can return.");
+        }
+    }
+    match cleared_as_read(world, room, placement) {
+        Some((true, _)) => Ok(()),
+        _ => Err("The boss has not been defeated."),
+    }
+}
+
+fn can_revive(world: &World, room: Option<LiveRoomInstance>, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(id) = args.first().and_then(AuthoredArg::as_name) else {
+        return ConditionOutcome::unanswerable("Give the boss placement.");
+    };
+    match revivable(world, room, id) {
+        Ok(()) => ConditionOutcome::Satisfied,
+        Err(why) => ConditionOutcome::NotSatisfied(WhyNot::new("boss.can_revive", id, why)),
+    }
+}
+
+
 impl bevy::prelude::Plugin for BossConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_authored_logic::PublishCondition;
+        use ambition_authored_logic::{CommandDescriptor, CommandId, CommandOutcome, PublishCommand, PublishCondition};
+        use bevy::ecs::system::RunSystemOnce;
+        app.publish_room_condition(ConditionDescriptor {
+            id: ConditionId::new(DOMAIN, "can_revive"),
+            params: &[BOSS],
+            summary: "true for a defeated practice boss",
+        }, |world, args| can_revive(world, None, args), |world, room, args| can_revive(world, Some(room), args));
+        app.publish_command(CommandDescriptor {
+            id: CommandId::new(DOMAIN, "revive"),
+            params: &[BOSS],
+            summary: "restore a defeated practice boss and its successors",
+        }, |world, args, context| {
+            let Some(id) = args.first().and_then(AuthoredArg::as_name) else {
+                return CommandOutcome::refused("Give the boss placement.");
+            };
+            let room = context.room;
+            if let Err(why) = revivable(world, room, id) { return CommandOutcome::refused(why) }
+            let id = id.to_owned();
+            match world.run_system_once(move |mut lives: crate::life_switch::BossLife| lives.set(&id, true, room)) {
+                Ok(()) => CommandOutcome::Done,
+                Err(error) => CommandOutcome::refused(error.to_string()),
+            }
+        });
         app.publish_room_condition(cleared_descriptor(), cleared, cleared_in);
         app.publish_room_condition(encounter_won_descriptor(), encounter_won, encounter_won_in);
         app.publish_condition(engaged_descriptor(), engaged);

@@ -287,6 +287,12 @@ fn a_hall_switch_shows_and_sets_its_bosss_life() {
     press(&mut sim, WARDEN_SWITCH);
     assert_eq!(boss_record(&sim, "hall.clockwork_warden"), "Untouched", "the press revived it");
     assert!(shown(&mut sim, WARDEN_SWITCH), "green again");
+
+    press(&mut sim, WARDEN_SWITCH);
+    assert!(!shown(&mut sim, WARDEN_SWITCH));
+    crate::story_mechanics_land::run_line(&mut sim, "boss.revive hall.clockwork_warden");
+    assert_eq!(boss_record(&sim, "hall.clockwork_warden"), "Untouched");
+    assert!(shown(&mut sim, WARDEN_SWITCH));
 }
 
 /// The switch stores nothing: a boss that dies in a FIGHT (its record goes

@@ -1533,6 +1533,12 @@ title: valley_innkeeper__business
 ---
 <<present_speaker "npc_valley_innkeeper">>
 Mrs. Tallow: Busy! Agnes is helping me again this week. I don't know what I'd do without her.
+-> Do you think it'll rain? <<if verdict_pair("world.region_is", "weather_hobford", "rain") == "not_satisfied">>
+    Mrs. Tallow: My knee does. The left one. Give it a minute.
+    <<command "world.set_region" "weather_hobford" "rain">>
+-> How's the knee? <<if verdict_pair("world.region_is", "weather_hobford", "rain") == "satisfied">>
+    Mrs. Tallow: Quiet at last. You can hang your washing out again.
+    <<command "world.set_region" "weather_hobford" "free">>
 -> Where are the adventurers? <<if condition("expedition.active", "salt_mine_check")>>
     Mrs. Tallow: The town pays them each time they make the mine safe. Most of it comes back here for supper.
     <<if condition("expedition.preparing", "salt_mine_check")>>

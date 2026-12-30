@@ -60,9 +60,11 @@ pub struct Cue {
 pub(crate) struct Progress {
     day: u32,
     next_turn: usize,
+    #[serde(default)]
+    requested: Option<usize>,
 }
 
-ambition_persistence::canonical_encoding!(Progress { day, next_turn });
+ambition_persistence::canonical_encoding!(Progress { day, next_turn, requested });
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Running {
@@ -283,19 +285,20 @@ pub(crate) fn advance(
             .retain(|(at, ..)| !at.beyond_the_horizon(tick.0));
     }
     for (name, scene) in &book.gatherings {
-        if !(f32::from(scene.hours.0)..f32::from(scene.hours.1)).contains(&hour) {
-            continue;
-        }
-        let Some(index) = ((clock.day - 1) as usize).checked_rem(scene.scenes.len()) else {
-            continue;
-        };
-        let turns = &scene.scenes[index];
         let current = ledger
             .gatherings
             .runs
             .get(name)
             .filter(|run| run.progress.day == clock.day)
             .cloned();
+        let requested = current.as_ref().and_then(|run| run.progress.requested);
+        if requested.is_none() && !(f32::from(scene.hours.0)..f32::from(scene.hours.1)).contains(&hour) {
+            continue;
+        }
+        let Some(index) = requested.unwrap_or((clock.day - 1) as usize).checked_rem(scene.scenes.len()) else {
+            continue;
+        };
+        let turns = &scene.scenes[index];
         let first_turn = current.as_ref().map_or(0, |run| run.progress.next_turn);
         if first_turn >= turns.len() || current.as_ref().is_some_and(|run| run.next_tick > tick.0) {
             continue;
@@ -312,12 +315,7 @@ pub(crate) fn advance(
             let Some(room) = rooms.definition_in(chair.room).map(|room| room.spec()) else {
                 continue;
             };
-            let correct_table = book
-                .seats
-                .get(&room.id)
-                .and_then(|slots| slots.get(&chair.slot))
-                == Some(&scene.table);
-            if correct_table && room.props.iter().any(|prop| prop.name == scene.table) {
+            if at_table(&book, scene, room, chair) {
                 tables
                     .entry(chair.room)
                     .or_default()
@@ -334,7 +332,7 @@ pub(crate) fn advance(
             .and_then(|run| run.room)
             .filter(|room| rooms.definition_in(*room).is_some());
         let Some((room, seated)) = tables.iter().find(|(room, seated)| {
-            current_room.is_none_or(|owner| owner == **room) && ready(scene, seated, first_turn > 0)
+            current_room.is_none_or(|owner| owner == **room) && ready(scene, seated, requested.is_some() || first_turn > 0)
         }) else {
             continue;
         };
@@ -387,6 +385,7 @@ pub(crate) fn advance(
                 progress: Progress {
                     day: clock.day,
                     next_turn,
+                    requested,
                 },
                 room: Some(*room),
                 next_tick,
@@ -398,4 +397,64 @@ pub(crate) fn advance(
             },
         );
     }
+}
+
+fn at_table(book: &LifeBook, scene: &Gathering, room: &ambition_platformer2d_world::rooms::RoomSpec, chair: &FurnitureUse) -> bool {
+    book.seats.get(&room.id).and_then(|slots| slots.get(&chair.slot)) == Some(&scene.table)
+        && room.props.iter().any(|prop| prop.name == scene.table)
+}
+
+fn next_scene(world: &World, name: &str, room: Option<LiveRoomInstance>) -> Result<(RoomWrite, Progress), &'static str> {
+    let book = world.get_resource::<LifeBook>().ok_or("No resident schedules.")?;
+    let scene = book.gatherings.get(name).ok_or("No such gathering.")?;
+    let day = world.get_resource::<DayClock>().map_or(0, |clock| clock.day);
+    let tick = world.get_resource::<SimTick>().ok_or("The day has not started.")?.0;
+    let ledger = world.get_resource::<LifeLedger>().ok_or("The day has not started.")?;
+    if day == 0 || scene.scenes.is_empty() { return Err("No scene is ready.") }
+    let mut tables = BTreeMap::<_, BTreeSet<_>>::new();
+    if let Some(mut query) = world.try_query::<(Entity, &CharacterForm, &FurnitureUse)>() {
+        for (body, form, chair) in query.iter(world) {
+            if !scene.members.contains(form.id()) || room.is_some_and(|here| here != chair.room)
+                || chair.settled_for().is_none() { continue }
+            if ambition_platformer2d_world::rooms::live_room_spec_of(world, body)
+                .is_some_and(|place| at_table(book, scene, place, chair)) {
+                tables.entry(chair.room).or_default().insert(form.id());
+            }
+        }
+    }
+    let Some((room, _)) = tables.into_iter().find(|(_, members)| members.len() >= scene.minimum)
+        else { return Err("Too few members are at the table.") };
+    let last = ledger.gatherings.runs.get(name).filter(|run| run.progress.day == day);
+    let index = last.map_or((day - 1) as usize, |run|
+        run.progress.requested.unwrap_or((day - 1) as usize).wrapping_add(1)) % scene.scenes.len();
+    Ok((RoomWrite { room, tick }, Progress { day, next_turn: 0, requested: Some(index) }))
+}
+
+pub(crate) fn publish_operations(app: &mut App) {
+    use ambition_authored_logic::{CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot};
+    const TABLE: &[ParamSpec] = &[ParamSpec { name: "gathering", kind: ParamKind::Name, summary: "the name of the gathering" }];
+    let condition = ConditionDescriptor {
+        id: ConditionId::new("gathering", "can_start"), params: TABLE, summary: "enough members sit together",
+    };
+    fn check(world: &World, name: &str, room: Option<LiveRoomInstance>) -> ConditionOutcome {
+        match next_scene(world, name, room) {
+            Ok(_) => ConditionOutcome::Satisfied,
+            Err(why) => ConditionOutcome::NotSatisfied(WhyNot::new("gathering.can_start", name, why)),
+        }
+    }
+    app.publish_room_condition(condition, |world, args| check(world, args[0].as_name().unwrap_or_default(), None),
+        |world, room, args| check(world, args[0].as_name().unwrap_or_default(), Some(room)));
+    app.publish_command(CommandDescriptor {
+        id: CommandId::new("gathering", "start"), params: TABLE, summary: "start the next scene at the table",
+    }, |world, args, context| {
+        let name = args[0].as_name().unwrap_or_default();
+        let (at, progress) = match next_scene(world, name, context.room) {
+            Ok(result) => result,
+            Err(why) => return CommandOutcome::refused(why),
+        };
+        world.resource_mut::<LifeLedger>().gatherings.write(name, Running {
+            progress, room: Some(at.room), next_tick: at.tick, speaker: None,
+        }, at);
+        CommandOutcome::Done
+    });
 }

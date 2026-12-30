@@ -24,6 +24,9 @@ Warden Mara: Halt. This gate is warded.
         Warden Mara: You'll have to narrow it down.
     -> You, I suppose.
         Warden Mara: Then you've found me. That was well engineered.
+-> Is your turn nearly over? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied" and condition("office.can_pass", "mayor_of_mara_town")>>
+    Warden Mara: It's been over for a minute. I was enjoying the hat.
+    <<command "office.pass" "mayor_of_mara_town">>
 -> Where's your cap? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
     Warden Mara: In my coat. I'm the mayor now, and a mayor wears one hat.
     -> What does the mayor do?
@@ -59,6 +62,9 @@ Mara Voss: Mara Voss. I make clocks. Mind the gears.
     Mara Voss: I've never made a mistake. Nobody here has. It makes for short meetings.
 -> You look just like the warden.
     Mara Voss: Mara? She has a hat.
+-> Is your turn nearly over? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied" and condition("office.can_pass", "mayor_of_mara_town")>>
+    Mara Voss: Already? I only just got the brim level.
+    <<command "office.pass" "mayor_of_mara_town">>
 -> Why the top hat? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
     Mara Voss: I'm the mayor. We take turns, by the clock. I made the clock.
     -> How long is a turn?
@@ -96,6 +102,9 @@ Mara Voss: Mara Voss. You'll have met Mara Voss.
         Mara Voss: The thing that hits?
 -> Does it bother you that you have the same name?
     Mara Voss: The same name as who?
+-> Is your turn nearly over? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied" and condition("office.can_pass", "mayor_of_mara_town")>>
+    Mara Voss: I thought it was her turn. Here, I'll take it round.
+    <<command "office.pass" "mayor_of_mara_town">>
 -> Are you the mayor? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
     Mara Voss: Since the hat. Before me it was Elara, and she ran things flawlessly.
     -> What will you change?
@@ -131,6 +140,9 @@ Mara Vance: Mara Vance. Librarian. I was an engineer, and I still am.
     Mara Vance: I have a past.
     -> What happened in it?
         Mara Vance: Engineering, mostly.
+-> Is your turn nearly over? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied" and condition("office.can_pass", "mayor_of_mara_town")>>
+    Mara Vance: The office passes to my successor. So does the hat.
+    <<command "office.pass" "mayor_of_mara_town">>
 -> Is that the mayor's hat? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
     Mara Vance: It's not about the hat. It's about what the hat means.
     -> What does it mean?
@@ -189,6 +201,9 @@ Mara Elara: Sit anywhere. What'll it be?
     Mara Elara: A stranger comes in out of the rain about once a week. You're early. We haven't got the rain in yet.
 -> Do you know anything about the lighthouse?
     Mara Elara: Only what everyone knows. Elias keeps it. He doesn't talk about the sea.
+-> Is your turn nearly over? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied" and condition("office.can_pass", "mayor_of_mara_town")>>
+    Mara Elara: Just as soon as I settle the tab.
+    <<command "office.pass" "mayor_of_mara_town">>
 -> You're the mayor? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
     Mara Elara: Until I hand on the hat. The first round's on the town.
     -> Who pays for the town?
@@ -229,6 +244,9 @@ Elias: You shouldn't have come out here. Not with the tide the way it is.
         Elias: In the other lighthouse. It hasn't been built. We don't like to talk about it.
 -> Your name isn't Mara.
     Elias: No. I was the first one with a different name. There was a party.
+-> Is your turn nearly over? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied" and condition("office.can_pass", "mayor_of_mara_town")>>
+    Elias: Good. That gives me a hand free.
+    <<command "office.pass" "mayor_of_mara_town">>
 -> You're wearing a top hat. <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
     Elias: They made me mayor. It's a heavy hat. My father never wore it, nor his father before him.
     -> What's your first act?

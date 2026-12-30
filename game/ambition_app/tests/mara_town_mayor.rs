@@ -173,3 +173,14 @@ fn the_house_walks_its_plot_and_stops_to_talk() {
     sim.step_n(base(), 30);
     assert!((position(&sim) - stopped).abs() < 1.0);
 }
+
+#[test]
+fn an_early_request_starts_the_same_handover() {
+    let mut sim = room("mara_town");
+    set_time(&mut sim, 3, 5.0);
+    sim.step_n(base(), 40);
+    assert!(is_mayor(sim.world(), "npc_mara_warden"));
+    crate::story_mechanics_land::run_line(&mut sim, "office.pass mayor_of_mara_town");
+    until_mayor(&mut sim, "npc_mara_voss", 3600);
+    assert!(is_mayor(sim.world(), "npc_mara_voss"));
+}

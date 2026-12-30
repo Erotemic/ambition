@@ -81,16 +81,30 @@ impl Inputs {
         use ambition_sprite_sheet::prop_sheets::{lowered_platform_looks, lowered_prop_sheets};
         let props = lowered_prop_sheets(pack);
         let platforms = lowered_platform_looks(pack);
+        use ambition_content_schemas::break_remains::{Remains, SCHEMA};
+        let contents = pack.lowered::<Remains>(&ambition_content_pack::SchemaId::new(SCHEMA));
+        let mut seen = BTreeSet::new();
         let mut prop = |id: &str, room: &str| {
-            if let Some(row) = props.and_then(|p| p.get(id)) {
-                add(&mut self.sheets, row.target(id), room);
-                if let Some(cover) = &row.cover {
-                    add(&mut self.sheets, &cover.sheet, room)
+            let mut todo = vec![(id, room)];
+            while let Some((id, source)) = todo.pop() {
+                if !seen.insert(id.to_owned()) {
+                    continue;
                 }
-            } else if let Some(row) = platforms.and_then(|p| p.get(id)) {
-                add(&mut self.sheets, row.sheet.as_deref().unwrap_or(id), room);
-            } else if id != "none" {
-                add(&mut self.sheets, id, room)
+                if let Some(row) = props.and_then(|p| p.get(id)) {
+                    add(&mut self.sheets, row.target(id), source);
+                    if let Some(cover) = &row.cover {
+                        add(&mut self.sheets, &cover.sheet, source)
+                    }
+                } else if let Some(row) = platforms.and_then(|p| p.get(id)) {
+                    add(&mut self.sheets, row.sheet.as_deref().unwrap_or(id), source);
+                } else if id != "none" {
+                    add(&mut self.sheets, id, source)
+                }
+                if let Some(packing) = contents.and_then(|c| c.remains.get(id)) {
+                    for piece in &packing.pieces {
+                        todo.push((piece.look.as_str(), id));
+                    }
+                }
             }
         };
         let objects =
@@ -185,7 +199,7 @@ impl Inputs {
                         if let Some(id) = field("target_encounter") {
                             add(&mut self.encounters, id, room)
                         }
-                        for key in ["visual", "prop", "sprite", "look", "door_skin"] {
+                        for key in ["visual", "sprite", "look", "door_skin"] {
                             if let Some(id) = field(key) {
                                 prop(id, room)
                             }

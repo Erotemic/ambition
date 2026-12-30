@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::*;
+use ambition_platformer2d_world::world_manifest::WorldMapPlace;
 
 use super::{
     view::{title_from_id, MapPin, MapPinKind},
@@ -12,6 +13,9 @@ use super::{
 /// Optional names and room groups supplied by a game. Group paths are relative to a world.
 #[derive(Resource, Default)]
 pub struct MapHierarchy {
+    pub world_places: BTreeMap<String, WorldMapPlace>,
+    pub found_worlds: BTreeSet<String>,
+    pub cards: Vec<String>,
     pub root_title: Option<String>,
     pub world_titles: BTreeMap<String, String>,
     /// Group path for each playable room ID.
@@ -28,7 +32,7 @@ pub struct MapAccess<'a> {
 }
 
 /// The identity of an entry in the current atlas.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Ord, PartialOrd)]
 pub struct MapEntryId(usize);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,6 +171,8 @@ fn room_id(room: &MapRoomNode) -> &str {
 /// Build the map from room definitions. A game can supply any number of group levels.
 pub struct MapAtlas<'a> {
     entries: Vec<Entry<'a>>,
+    cards: BTreeMap<MapEntryId, usize>,
+    hidden: BTreeSet<MapEntryId>,
     recent: Vec<MapEntryId>,
     room_ids: BTreeMap<&'a str, MapEntryId>,
     piece_ids: BTreeMap<&'a str, MapEntryId>,
@@ -193,6 +199,8 @@ impl<'a> MapAtlas<'a> {
                 entrances: Vec::new(),
                 key: Vec::new(),
             }],
+            cards: BTreeMap::new(),
+            hidden: BTreeSet::new(),
             recent: Vec::new(),
             room_ids: BTreeMap::new(),
             piece_ids: BTreeMap::new(),
@@ -205,14 +213,7 @@ impl<'a> MapAtlas<'a> {
                 atlas.piece_ids.insert(&room.id, *id);
                 continue;
             }
-            let mut key = vec![room.world.as_str()];
-            let mut parent = *groups.entry(key.clone()).or_insert_with(|| {
-                let title = hierarchy
-                    .and_then(|h| h.world_titles.get(&room.world))
-                    .cloned()
-                    .unwrap_or_else(|| world_title(&room.world));
-                atlas.insert(ROOT, title, None, key.clone())
-            });
+            let (mut key, mut parent) = atlas.world_group(&room.world, hierarchy, &mut groups);
             let path = hierarchy
                 .and_then(|h| h.room_groups.get(room_id))
                 .unwrap_or(&room.group_path);
@@ -227,8 +228,62 @@ impl<'a> MapAtlas<'a> {
             atlas.room_ids.insert(room_id, id);
             atlas.piece_ids.insert(&room.id, id);
         }
+        atlas.entries[ROOT.0].children.sort_by_key(|id| {
+            atlas.cards.get(id).map(|rank| (true, *rank)).unwrap_or_default()
+        });
         atlas.place_entrances();
         atlas
+    }
+
+    fn world_group(
+        &mut self,
+        world: &'a str,
+        hierarchy: Option<&'a MapHierarchy>,
+        groups: &mut BTreeMap<Vec<&'a str>, MapEntryId>,
+    ) -> (Vec<&'a str>, MapEntryId) {
+        let mut path = vec![world];
+        let mut parent = ROOT;
+        while let Some(place) = hierarchy.and_then(|h| h.world_places.get(*path.last()?)) {
+            match place {
+                WorldMapPlace::In(id) if !path.contains(&id.as_str()) => path.push(id.as_str()),
+                WorldMapPlace::In(_) => break,
+                WorldMapPlace::Under(title) => {
+                    let key = vec![title.as_str()];
+                    parent = *groups.entry(key.clone()).or_insert_with(|| self.insert(ROOT, title.clone(), None, key));
+                    let rank = hierarchy.and_then(|h| h.cards.iter().position(|name| name == title));
+                    self.cards.insert(parent, rank.unwrap_or(usize::MAX));
+                    break;
+                }
+            }
+        }
+        let mut key = self.entries[parent.0].key.clone();
+        for id in path.into_iter().rev() {
+            key.push(id);
+            parent = *groups.entry(key.clone()).or_insert_with(|| {
+                let title = hierarchy.and_then(|h| h.world_titles.get(id)).cloned().unwrap_or_else(|| world_title(id));
+                self.insert(parent, title, None, key.clone())
+            });
+            if hierarchy.is_some_and(|h| h.found_worlds.contains(id)) {
+                self.hidden.insert(parent);
+            }
+        }
+        (key, parent)
+    }
+
+    fn on_map(&self, id: MapEntryId, access: MapAccess, current: Option<MapEntryId>) -> bool {
+        if access.reveal_all { return true; }
+        if self.cards.contains_key(&id) {
+            return self.entries[id.0].children.iter().any(|&child| self.on_map(child, access, current));
+        }
+        let mut group = id;
+        while group != ROOT {
+            if self.hidden.contains(&group) {
+                return self.is_here(group, current)
+                    || access.visited.iter().any(|key| self.is_here(group, self.find_room(key)));
+            }
+            group = self.entries[group.0].parent;
+        }
+        true
     }
 
     fn place_entrances(&mut self) {
@@ -339,7 +394,7 @@ impl PlaceList {
         let current = access.current_room.and_then(|key| atlas.find_room(key));
         let known = |id: MapEntryId| {
             let entry = &atlas.entries[id.0];
-            entry.room().is_some() && (access.reveal_all || Some(id) == current ||
+            entry.room().is_some() && atlas.on_map(id, access, current) && (access.reveal_all || Some(id) == current ||
                 entry.pieces.iter().any(|piece| piece.charted || access.visited.contains(&piece.id) || access.visited.contains(&piece.area)))
         };
         if let Some(query) = &self.query {
@@ -358,7 +413,7 @@ impl PlaceList {
         let mut stack: Vec<_> = roots.into_iter().rev().collect();
         while let Some(id) = stack.pop() {
             let entry = &atlas.entries[id.0];
-            if entry.room().is_some() && !known(id) {
+            if !atlas.on_map(id, access, current) || (entry.room().is_some() && !known(id)) {
                 continue;
             }
             rows.push((id, false));
@@ -536,7 +591,7 @@ impl MapBrowser {
             .copied()
             .filter(|child| {
                 let group = &atlas.entries[child.0];
-                group.pieces.is_empty() && group.entrances.is_empty()
+                group.pieces.is_empty() && group.entrances.is_empty() && atlas.on_map(*child, access, current)
             })
             .enumerate()
         {
@@ -552,6 +607,7 @@ impl MapBrowser {
         }
         for &child in &level.children {
             let group = &atlas.entries[child.0];
+            if !atlas.on_map(child, access, current) { continue; }
             let here = atlas.is_here(child, current);
             let mut markers: Vec<_> = group.entrances.iter()
                 .filter(|entrance| visited(entrance.outside)
@@ -1195,7 +1251,14 @@ impl Level<'_> {
     }
 
     fn directional(&self, selected: Option<MapEntryId>, direction: Vec2) -> Option<MapEntryId> {
-        let origin = self.entry_bounds(selected?)?;
+        let selected = selected?;
+        let origin = self.entry_bounds(selected)?;
+        // A door can join rooms that are far apart on the editor grid.
+        let neighbours: BTreeSet<_> = self.atlas.entries[selected.0].pieces.iter()
+            .flat_map(|room| room.doors.iter().chain(&room.edge_exits))
+            .filter(|exit| !exit.secret)
+            .filter_map(|exit| self.atlas.find_room(&exit.target_room))
+            .collect();
         let direction = direction.normalize_or_zero();
         let across = direction.perp();
         self.entries.iter().filter_map(|entry| {
@@ -1207,8 +1270,10 @@ impl Level<'_> {
             let forward = gap.dot(direction);
             let side = gap.dot(across).abs();
             if forward < 0. || side > 3.0_f32.sqrt() * forward { return None; }
-            Some((entry.id, forward + 2.5 * side, delta.length_squared()))
-        }).min_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)))
+            let linked = neighbours.contains(&entry.id)
+                && delta.dot(across).abs() <= 3.0_f32.sqrt() * delta.dot(direction);
+            Some((entry.id, !linked, forward + 2.5 * side, delta.length_squared()))
+        }).min_by(|a, b| a.1.cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)).then_with(|| a.3.total_cmp(&b.3)))
           .map(|(id, ..)| id)
     }
 }
@@ -1251,6 +1316,35 @@ mod tests {
             world_min: min,
             world_size: Vec2::splat(300.0),
             ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_visit_reveals_the_world_and_its_parent_card() {
+        let rooms = [room("town", "frontier", Vec2::ZERO), room("crater", "moon", Vec2::ZERO)];
+        let hierarchy = MapHierarchy {
+            world_places: BTreeMap::from([
+                ("moon".into(), WorldMapPlace::In("frontier".into())),
+                ("frontier".into(), WorldMapPlace::Under("Places".into())),
+            ]),
+            found_worlds: BTreeSet::from(["frontier".into(), "moon".into()]),
+            ..default()
+        };
+        let atlas = MapAtlas::new(&rooms, Some(&hierarchy));
+        let mut browser = MapBrowser::default();
+        let visits = BTreeSet::new();
+        let unseen = MapAccess { current_room: None, visited: &visits, reveal_all: false, can_travel: false };
+        assert!(browser.view(&atlas, unseen, 1.7).entries.is_empty());
+        let visits = BTreeSet::from(["crater".into()]);
+        let seen = MapAccess { visited: &visits, ..unseen };
+        assert_eq!(browser.view(&atlas, seen, 1.7).entries[0].title, "Places");
+        let here = MapAccess { current_room: Some("crater"), ..unseen };
+        assert_eq!(browser.view(&atlas, here, 1.7).title, "Moon");
+        for (parent, child) in [("Frontier", "Moon"), ("Places", "Frontier"), ("Dimensions", "Places")] {
+            browser.apply(&atlas, here, 1.7, MapAction::Up);
+            let view = browser.view(&atlas, here, 1.7);
+            assert_eq!(view.title, parent);
+            assert!(view.entries.iter().any(|entry| entry.here && entry.title == child));
         }
     }
 

@@ -26,6 +26,15 @@ use bevy_ecs::prelude::Resource;
 
 use crate::ron_room::RonRoomSource;
 
+/// The parent of a world on the map.
+#[derive(Clone, Debug, serde::Deserialize, PartialEq, Eq)]
+pub enum WorldMapPlace {
+    /// The catalog id of another world.
+    In(String),
+    /// The title of a group at the top of the map.
+    Under(String),
+}
+
 /// One authored world document a game ships. The FIRST row of a manifest is
 /// the primary (boot-critical, hot-reload-watched) world; later rows are
 /// secondaries the loader merges and tolerates missing.
@@ -36,6 +45,8 @@ pub struct WorldSource {
     pub id: AssetId,
     /// Display name for the world map, if the game supplies one.
     pub map_title: Option<String>,
+    pub map_place: Option<WorldMapPlace>,
+    pub map_when_found: bool,
     /// Bevy `AssetPath` for the file (the pictures of its tilesets are named
     /// from its folder; a game typically roots it in its own registered asset source, e.g.
     /// `game://worlds/sandbox.ldtk`).
@@ -137,6 +148,10 @@ pub struct AuthoredWorld {
     /// Display name for the world map.
     #[serde(default)]
     pub map_title: Option<String>,
+    #[serde(default)]
+    pub map_place: Option<WorldMapPlace>,
+    #[serde(default)]
+    pub map_when_found: bool,
     /// The file's name in the game's worlds directory.
     pub file: String,
     /// A required world aborts the boot when it cannot be read; an optional
@@ -168,6 +183,8 @@ impl AuthoredWorldManifest {
                     WorldSource {
                         id: AssetId::new(world.id.as_str()),
                         map_title: world.map_title.clone(),
+                        map_place: world.map_place.clone(),
+                        map_when_found: world.map_when_found,
                         asset_path: format!("{}{}", roots.asset_prefix, world.file),
                         loose_path: Some(roots.loose_dir.join(&world.file)),
                         embedded_text,
@@ -215,6 +232,19 @@ pub fn world_manifest_problems(manifest: &AuthoredWorldManifest) -> Vec<String> 
                 world.file
             ));
         }
+        let mut parent = world;
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(WorldMapPlace::In(id)) = &parent.map_place {
+            if !seen.insert(id) {
+                problems.push(format!("worlds[{index}].map_place makes a loop through {id}"));
+                break;
+            }
+            let Some(next) = manifest.worlds.iter().find(|row| row.id == *id) else {
+                problems.push(format!("{}.map_place names an unknown world {id}", parent.id));
+                break;
+            };
+            parent = next;
+        }
         let earlier = &manifest.worlds[..index];
         if earlier.iter().any(|other| other.id == world.id) {
             problems.push(format!("`worlds[{index}].id` `{}` is stated twice", world.id));
@@ -233,7 +263,7 @@ mod tests {
     fn sample_manifest() -> WorldManifest {
         let source = |id: &str, file: &str, required: bool| WorldSource {
             id: AssetId::new(id),
-            map_title: None,
+            map_title: None, map_place: None, map_when_found: false,
             asset_path: format!("game://worlds/{file}"),
             loose_path: None,
             embedded_text: None,
@@ -279,7 +309,7 @@ mod tests {
             entry_room: "hub".into(),
             worlds: worlds
                 .iter()
-                .map(|(id, file, required)| AuthoredWorld { id: (*id).into(), map_title: None, file: (*file).into(), required: *required })
+                .map(|(id, file, required)| AuthoredWorld { id: (*id).into(), map_title: None, map_place: None, map_when_found: false, file: (*file).into(), required: *required })
                 .collect(),
         }
     }
@@ -303,6 +333,14 @@ mod tests {
         assert!(manifest.primary().required && manifest.primary().embedded_text.is_none());
         let b = manifest.secondaries().next().unwrap();
         assert_eq!((b.embedded_text, b.embedded_bevy_path, b.required), (Some("{}"), Some("g/worlds/b.ldtk"), false));
+
+        let mut nested = authored(&[("world.a", "a.ldtk", true), ("world.b", "b.ldtk", false)]);
+        nested.worlds[1].map_place = Some(WorldMapPlace::In("world.a".into()));
+        assert!(world_manifest_problems(&nested).is_empty());
+        nested.worlds[0].map_place = Some(WorldMapPlace::In("world.b".into()));
+        assert!(!world_manifest_problems(&nested).is_empty());
+        nested.worlds[0].map_place = Some(WorldMapPlace::In("missing".into()));
+        assert!(!world_manifest_problems(&nested).is_empty());
 
         let bad = authored(&[("world.a", "a.ldtk", false), ("world.a", "dir/b.json", false)]);
         let problems = world_manifest_problems(&bad);

@@ -21,7 +21,7 @@ fn manifest_of(id: &str, file: &str, entry_room: &str) -> WorldManifest {
         object_templates: Default::default(),
         worlds: vec![WorldSource {
             id: AssetId::new(id),
-            map_title: None,
+            map_title: None, map_place: None, map_when_found: false,
             asset_path: format!("game://worlds/{file}"),
             loose_path: Some(worlds_dir.join(file)),
             embedded_text: None,

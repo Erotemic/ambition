@@ -134,6 +134,35 @@ fn apply_survey(map: &mut MapMenuState) {
     }
 }
 
+#[cfg(feature = "ldtk")]
+pub fn world_hierarchy(worlds: &ambition_platformer2d_world::world_manifest::WorldManifest) -> super::browser::MapHierarchy {
+    let mut hierarchy = Default::default();
+    add_worlds(&mut hierarchy, worlds);
+    hierarchy
+}
+
+#[cfg(feature = "ldtk")]
+fn add_worlds(
+    hierarchy: &mut super::browser::MapHierarchy,
+    worlds: &ambition_platformer2d_world::world_manifest::WorldManifest,
+) {
+    use ambition_platformer2d_world::world_manifest::WorldMapPlace;
+    // Show the group of the boot world last.
+    for world in worlds.worlds.iter().skip(1).chain(worlds.worlds.first()) {
+        let id = world.id.as_str();
+        if let Some(title) = &world.map_title {
+            hierarchy.world_titles.entry(id.into()).or_insert_with(|| title.clone());
+        }
+        if let Some(place) = &world.map_place {
+            let place = hierarchy.world_places.entry(id.into()).or_insert_with(|| place.clone());
+            if let WorldMapPlace::Under(card) = place {
+                if !hierarchy.cards.contains(card) { hierarchy.cards.push(card.clone()); }
+            }
+        }
+        if world.map_when_found { hierarchy.found_worlds.insert(id.into()); }
+    }
+}
+
 /// Fill room geometry from the LDtk project levels, and each room's title,
 /// edge exits and doors (the joins the Map page draws regions by:
 /// `view::region`). Behind `ldtk`: the map draws without a backend; only the
@@ -146,11 +175,7 @@ pub fn populate_map_rooms(
     mut hierarchy: ResMut<super::browser::MapHierarchy>,
 ) {
     if let Some(worlds) = worlds {
-        for world in &worlds.worlds {
-            if let Some(title) = &world.map_title {
-                hierarchy.world_titles.entry(world.id.as_str().to_owned()).or_insert_with(|| title.clone());
-            }
-        }
+        add_worlds(&mut hierarchy, &worlds);
     }
     map.rooms = project.0.levels.iter().map(map_room_node).collect();
     apply_survey(&mut map);

@@ -17,6 +17,10 @@ pub mod commands;
 pub mod prepared;
 pub mod rollback_registration;
 
+/// A host asks to run a command in the primary participant's room on the stamped tick.
+#[derive(bevy::prelude::Message, Clone)]
+pub struct AskedLine(pub String);
+
 pub use commands::{
     AuthoredCommandPlugin, AuthoredCommandSet, CommandAnswers, CommandCatalog, CommandDescriptor, CommandId,
     CommandContext, CommandOutcome, CommandRunner, Deferred, DeferredCancel, PublishCommand, RunAuthoredCommand,

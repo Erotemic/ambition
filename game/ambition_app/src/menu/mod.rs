@@ -47,6 +47,7 @@ pub mod grid_backend;
 // headless or web build pays for no 3D UI toolkit; it just gets to have a menu.
 pub mod kaleidoscope_app;
 pub(crate) mod day_time;
+pub(crate) mod triggers;
 pub mod map_page;
 #[cfg(all(feature = "input", any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu")))]
 mod map_pointer;

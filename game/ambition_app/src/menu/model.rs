@@ -1145,6 +1145,9 @@ pub fn system_rows_with_quality_prompt(
                     .iter()
                     .map(|r| SystemRow::Option(SystemOptionId::Locale(r.id)))
                     .collect(),
+                SystemMenuTarget::Triggers(rows) => (0..rows.len())
+                    .map(|index| SystemRow::Option(SystemOptionId::Trigger(index)))
+                    .collect(),
                 SystemMenuTarget::Developer(rows) => rows
                     .iter()
                     .map(|r| SystemRow::Option(SystemOptionId::Dev(r.id)))
@@ -1248,6 +1251,12 @@ fn system_option_label(model: &SystemMenuModel, opt: SystemOptionId) -> String {
             })
             .unwrap_or_else(|| line("menu.system.missing_locale")),
         // The Developer page or its God Mode submenu, whichever holds the row.
+        SystemOptionId::Trigger(index) => trigger_row(model, index).map(|row| {
+            match &row.refusal {
+                Some(why) => format!("{} — {why}", row.label),
+                None => row.label.clone(),
+            }
+        }).unwrap_or_default(),
         SystemOptionId::Dev(id) => model
             .all_entries()
             .find_map(|e| match &e.target {
@@ -1278,7 +1287,14 @@ fn system_option_label(model: &SystemMenuModel, opt: SystemOptionId) -> String {
 }
 
 /// The description for a non-settings screen option.
-fn system_option_description(opt: SystemOptionId) -> String {
+fn trigger_row(model: &SystemMenuModel, index: usize) -> Option<&ambition_platformer2d::settings_menu::system::TriggerRow> {
+    match &model.entry(SystemMenuEntryId::StartSomething)?.target {
+        SystemMenuTarget::Triggers(rows) => rows.get(index),
+        _ => None,
+    }
+}
+
+fn system_option_description(model: &SystemMenuModel, opt: SystemOptionId) -> String {
     match opt {
         SystemOptionId::Radio(_) => line("menu.system.radio_detail"),
         SystemOptionId::RadioOff => line("menu.system.radio_off_detail"),
@@ -1289,6 +1305,8 @@ fn system_option_description(opt: SystemOptionId) -> String {
                 line("menu.system.locale_unavailable_detail")
             }
         }
+        SystemOptionId::Trigger(index) => trigger_row(model, index)
+            .map(|row| row.refusal.as_ref().unwrap_or(&row.line).clone()).unwrap_or_default(),
         SystemOptionId::Dev(id) => id.description().to_string(),
         SystemOptionId::Rebind(_) => line("menu.system.rebind_detail"),
     }
@@ -1332,7 +1350,7 @@ fn system_row_description(model: &SystemMenuModel, row: SystemRow) -> String {
         SystemRow::Setting(id) => setting_entry(model, id)
             .map(|e| e.description)
             .unwrap_or_default(),
-        SystemRow::Option(opt) => system_option_description(opt),
+        SystemRow::Option(opt) => system_option_description(model, opt),
     }
 }
 
@@ -1344,6 +1362,8 @@ fn system_row_action(model: &SystemMenuModel, row: SystemRow) -> Option<MenuPage
             _ => Some(MenuPageAction::OpenSystemEntry(id)),
         },
         SystemRow::Setting(o) => Some(MenuPageAction::System(o)),
+        SystemRow::Option(SystemOptionId::Trigger(index))
+            if trigger_row(model, index).is_none_or(|row| row.refusal.is_some()) => None,
         SystemRow::Option(o) => Some(MenuPageAction::SystemOption(o)),
         SystemRow::QualityApply(_) => Some(MenuPageAction::ConfirmVisualQuality),
         SystemRow::QualityCancel => Some(MenuPageAction::CancelVisualQuality),

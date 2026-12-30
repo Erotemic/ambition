@@ -1480,3 +1480,20 @@ fn the_verdict_census_says_what_is_blocked_and_who_asked() {
         "an absent ring reported a stuck count: {absent}"
     );
 }
+
+#[test]
+fn developer_actions_prepare_against_the_shipped_story() {
+    use ambition_content::developer_triggers::DeveloperLines;
+    use ambition_platformer2d::authored_logic::{CommandCatalog, ConditionCatalog};
+
+    let sim = fixed_60hz_room_sim(ROOM);
+    let world = sim.world();
+    let commands = world.resource::<CommandCatalog>();
+    let questions = world.resource::<ConditionCatalog>();
+    for row in &world.resource::<DeveloperLines>().0 {
+        commands.prepare_line(&row.line).unwrap_or_else(|e| panic!("{}: {e}", row.line));
+        if let Some(line) = &row.when {
+            questions.prepare_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+        }
+    }
+}

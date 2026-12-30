@@ -46,6 +46,7 @@ const ALL_SYSTEM_MENU_ENTRY_IDS: &[SystemMenuEntryId] = &[
     SystemMenuEntryId::Quit,
     SystemMenuEntryId::Developer,
     SystemMenuEntryId::GodMode,
+    SystemMenuEntryId::StartSomething,
     SystemMenuEntryId::ResetNewGame,
     SystemMenuEntryId::Rebind,
     SystemMenuEntryId::Layout,
@@ -69,6 +70,7 @@ fn assert_all_system_menu_entry_ids_listed(id: SystemMenuEntryId) {
         | SystemMenuEntryId::Quit
         | SystemMenuEntryId::Developer
         | SystemMenuEntryId::GodMode
+        | SystemMenuEntryId::StartSomething
         | SystemMenuEntryId::ResetNewGame
         | SystemMenuEntryId::Rebind
         | SystemMenuEntryId::Layout
@@ -158,7 +160,7 @@ fn every_system_menu_entry_is_surfaced_by_the_system_model() {
             ),
             // DOCUMENTED EXCLUSION: an activity's rows are ATTACHED while a
             // player takes part in it (`with_activity_rows`).
-            SystemMenuEntryId::Activity(_) => assert!(
+            SystemMenuEntryId::StartSomething | SystemMenuEntryId::Activity(_) => assert!(
                 !surfaced.contains(id),
                 "an activity's row is attached, never built"
             ),

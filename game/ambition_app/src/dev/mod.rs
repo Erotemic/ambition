@@ -57,7 +57,10 @@ impl Plugin for DevToolsPlugin {
         app.add_plugins(rollback_observatory::RollbackObservatoryPlugin);
         // A tool sends the running game to a room (`.agent/game_requests/`).
         #[cfg(feature = "dev_tools")]
-        room_jump::install(app);
+        {
+            room_jump::install(app);
+            crate::menu::triggers::install(app);
+        }
         // Shift+F11: edit the room on screen, in the game.
         #[cfg(all(feature = "dev_tools", feature = "render"))]
         room_editor::install(app);

@@ -898,6 +898,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_gate_network,
     },
     PackDerivedFamily {
+        domain: ambition_content_schemas::developer_triggers::SCHEMA,
+        publish: crate::developer_triggers::publish,
+    },
+    PackDerivedFamily {
         domain: ambition_content_schemas::gate_directory::GATE_DIRECTORY_SCHEMA,
         publish: publish_gate_directory,
     },

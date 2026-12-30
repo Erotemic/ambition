@@ -360,6 +360,7 @@ pub enum SystemMenuEntryId {
     Developer,
     /// The developer's god-mode powers: a submenu of `Developer`. Dev-build only.
     GodMode,
+    StartSomething,
     /// Dev-build only.
     ResetNewGame,
     /// Per-action key/button rebinding.
@@ -392,7 +393,7 @@ impl SystemMenuEntryId {
     pub fn parent(self) -> Option<Self> {
         match self {
             Self::Shaders => Some(Self::Video),
-            Self::GodMode => Some(Self::Developer),
+            Self::GodMode | Self::StartSomething => Some(Self::Developer),
             _ => None,
         }
     }
@@ -416,6 +417,7 @@ impl SystemMenuEntryId {
             Self::Quit => "Quit to Desktop",
             Self::Developer => "Developer",
             Self::GodMode => "God Mode",
+            Self::StartSomething => "Start something",
             Self::ResetNewGame => "Reset Sandbox",
         }
     }
@@ -438,6 +440,7 @@ impl SystemMenuEntryId {
             Self::QuitToHome => "Leave this session and return to the title screen.",
             Self::Quit => "Exit the game and return to the desktop.",
             Self::Developer => "Developer inspectors, debug visuals, and feel profiles.",
+            Self::StartSomething => "Ask the simulation to start an activity.",
             Self::GodMode => "Developer powers: blink, abilities, doors, health, mana, damage, boss phases.",
             Self::ResetNewGame => "Wipe the save and respawn at the start room.",
         }
@@ -456,6 +459,7 @@ pub enum SystemOptionId {
     Locale(LocaleId),
     /// Toggle/cycle a developer tool.
     Dev(DevToggleId),
+    Trigger(usize),
     /// Capture a new control for this action.
     Rebind(ambition_input::InputAction),
 }
@@ -499,6 +503,7 @@ pub enum SystemMenuTarget {
     /// Drill into developer toggles: the Developer page, or its God Mode
     /// submenu.
     Developer(Vec<DevRow>),
+    Triggers(std::sync::Arc<[TriggerRow]>),
     /// Drill into the per-action rebind list.
     Rebind(Vec<RebindRow>),
     /// Drill into the picture of the seat's device.
@@ -614,7 +619,15 @@ pub struct RadioSnapshot {
 /// the `DeveloperTools` resource.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DevSnapshot {
+    pub triggers: std::sync::Arc<[TriggerRow]>,
     pub values: Vec<(DevToggleId, bool, Cow<'static, str>)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TriggerRow {
+    pub label: String,
+    pub line: String,
+    pub refusal: Option<String>,
 }
 
 impl DevSnapshot {
@@ -959,6 +972,15 @@ impl SystemMenuModel {
                 description: SystemMenuEntryId::GodMode.description().to_string(),
                 target: SystemMenuTarget::Developer(DevToggleId::GOD_MODE.iter().map(dev_row).collect()),
             });
+            if !dev.triggers.is_empty() {
+                let id = SystemMenuEntryId::StartSomething;
+                submenus.push(SystemMenuEntry {
+                    id,
+                    label: id.label().into(),
+                    description: id.description().into(),
+                    target: SystemMenuTarget::Triggers(dev.triggers.clone()),
+                });
+            }
             entries.push(SystemMenuEntry {
                 id: SystemMenuEntryId::ResetNewGame,
                 label: SystemMenuEntryId::ResetNewGame.label().to_string(),

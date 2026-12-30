@@ -482,6 +482,7 @@ pub(crate) struct KaleidoscopeScroll {
 /// copies (`SystemMenuSnapshotParams`) in a third system.
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct SystemMenuParams<'w, 's> {
+    triggers: Option<Res<'w, super::triggers::DeveloperTriggers>>,
     #[cfg(feature = "input")]
     pub(super) bindings: crate::menu::bindings::MenuBindings<'w, 's>,
     #[cfg(any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu"))]
@@ -532,6 +533,7 @@ pub(crate) struct SystemMenuParams<'w, 's> {
     // The day-clock rows: what they show, and the request the sim applies.
     day_time: crate::menu::day_time::DayTime<'w>,
     clock: crate::menu::day_time::ClockAdvance<'w, 's>,
+    ask_line: super::triggers::AskLine<'w, 's>,
     // Read-only, for the row's direction label: the ambient of the room the
     // cycle turns.
     base_gravity: Option<Res<'w, ambition_platformer2d::world::BaseGravity>>,
@@ -613,6 +615,14 @@ impl SystemMenuParams<'_, '_> {
                 // Language is a stub: only English is selectable. Selecting it is a
                 // confirm; anything else is an error beep.
                 if id.is_available() {
+                    ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT
+                } else {
+                    ambition_platformer2d::sfx::ids::UI_MENU_ERROR
+                }
+            }
+            SystemOptionId::Trigger(index) => {
+                let row = self.triggers.as_ref().and_then(|rows| rows.rows.get(index));
+                if row.is_some_and(|row| row.refusal.is_none() && self.ask_line.ask(&row.line)) {
                     ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT
                 } else {
                     ambition_platformer2d::sfx::ids::UI_MENU_ERROR
@@ -746,7 +756,7 @@ impl SystemMenuParams<'_, '_> {
     /// Build the live developer-toggle snapshot for the SYSTEM IR. `pub(crate)` for
     /// the same reason as [`Self::radio_snapshot`].
     pub(crate) fn dev_snapshot(&self) -> DevSnapshot {
-        dev_snapshot(DevToggleRead {
+        let mut snapshot = dev_snapshot(DevToggleRead {
             abilities: self.abilities.as_deref(),
             dev: &self.dev_tools,
             dev_state: &self.dev_state,
@@ -759,7 +769,11 @@ impl SystemMenuParams<'_, '_> {
             base_gravity: self.base_gravity.as_deref(),
             gravity_room: self.gravity_room.get(),
             day_time: self.day_time.now(),
-        })
+        });
+        if let Some(triggers) = &self.triggers {
+            snapshot.triggers = triggers.rows.clone();
+        }
+        snapshot
     }
 
     /// Build the live SYSTEM model from current settings + held resources.
@@ -793,6 +807,7 @@ impl SystemMenuParams<'_, '_> {
 /// Read-only sources for the menu-owned System models.
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct SystemMenuSnapshotParams<'w, 's> {
+    triggers: Option<Res<'w, super::triggers::DeveloperTriggers>>,
     #[cfg(feature = "input")]
     pub(super) bindings: crate::menu::bindings::MenuBindings<'w, 's>,
     pub(super) departures: crate::menu::departure::MenuDepartures<'w, 's>,
@@ -868,7 +883,7 @@ impl SystemMenuSnapshotParams<'_, '_> {
 
     /// Build the live developer-toggle snapshot for the SYSTEM IR.
     pub(super) fn dev_snapshot(&self) -> DevSnapshot {
-        dev_snapshot(DevToggleRead {
+        let mut snapshot = dev_snapshot(DevToggleRead {
             abilities: self.abilities.as_deref(),
             dev: &self.dev_tools,
             dev_state: &self.dev_state,
@@ -881,7 +896,11 @@ impl SystemMenuSnapshotParams<'_, '_> {
             base_gravity: self.base_gravity.as_deref(),
             gravity_room: self.gravity_room.get(),
             day_time: self.day_time.now(),
-        })
+        });
+        if let Some(triggers) = &self.triggers {
+            snapshot.triggers = triggers.rows.clone();
+        }
+        snapshot
     }
 }
 

@@ -79,6 +79,7 @@ impl Plugin for AmbitionContentPlugin {
         super::items::wells::register(app);
         // The gate network its rings form (`data/gate_network.ron`).
         super::gate_network::register(app);
+        super::developer_triggers::register(app);
         super::gate_sickness::install(app);
         super::sky::warp::install(app);
         super::imagination_ship::install(app);

@@ -7,6 +7,7 @@
 //! binary of this crate gives them to the content CLI, so one list is read by
 //! both.
 
+pub mod developer_triggers;
 pub mod area_cards;
 pub mod break_remains;
 pub mod autoplay;
@@ -40,6 +41,7 @@ pub fn ambition_schemas() -> Vec<SchemaRegistration> {
         text::ambition_text_schema(),
         flag_chains::flag_chains_schema(),
         gate_directory::gate_directory_schema(),
+        developer_triggers::schema(),
         gate_network::gate_network_schema(),
         inventory_grid::inventory_grid_schema(),
         npc_lives::npc_lives_schema(),

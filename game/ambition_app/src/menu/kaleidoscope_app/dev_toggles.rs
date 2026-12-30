@@ -198,7 +198,7 @@ pub(crate) fn dev_snapshot(ctx: DevToggleRead<'_>) -> DevSnapshot {
             ambition_platformer2d::time::DayPhase::Night => "Night",
         }),
     ));
-    DevSnapshot { values }
+    DevSnapshot { values, ..default() }
 }
 
 /// Apply a single developer toggle/cycle to `DeveloperTools`. `dir` selects the

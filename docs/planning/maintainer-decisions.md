@@ -275,7 +275,7 @@ Open questions belong in
 | 2026-12-28 | **Company on the road costs the player no time.** "We don't want escort quests." People who travel with the player go ahead, keep the player's pace up to a limit, and come through doors with them. A straggler catches up; the others do not wait for it. ([The salt mine trip](game/salt-mine-trip.md)) |
 | 2026-12-28 | **The double jump is a big unlock.** It can be shown early, but most characters do not have it. Alice and Bob do. The player keeps it while the game is in development. |
 | 2026-12-29 | The main map has one card for each dimension. A world that is not one stands in the dimension that it belongs to: the little moon and the comet are in Frontier. History is a special place. | High |
-| 2026-12-29 | Triangle gates replace the circle gates everywhere, the Jungle too. Two old circles live on in Geppetto's museum: the steel ring is a normal gate of the network there, not a secret one, and the bronze arch is an exhibit. | High |
+| 2026-12-29 | Triangle gates replace the circle gates everywhere, the Jungle too. The later access decision puts two working rings in Geppetto’s restricted gallery. Both use the normal network and require Scout’s pass to dial. | High |
 | 2026-12-29 | Jem and Dill are the second and third co-op characters. People who speak to the player use the name of the robot who is there. | High |
 | 2026-12-29 | The Great Puppy Slug does not die. Beaten, it calms down and can be petted. It can be fought many times, and that is how the adventurers earn their living. | High |
 | 2026-12-29 | A mantle does not slow a body in the direction it goes. A boost is a number in data. | High |

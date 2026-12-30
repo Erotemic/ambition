@@ -2,7 +2,7 @@
 
 **State:** ready to build. Written 2026-12-29 from reading the code and the world files. Nothing was built or run.
 Pins read: main `88361e34c0`, map assets `ae5bae408c`.
-**Next page:** [triangle gates and the museum gate](triangle-gates-and-the-museum-gate.md). The two pages can land in any order.
+**Next page:** [triangle gates and the museum gate](triangle-gates-and-the-museum-gate.md). The museum is in Art.
 
 ## What Jon asked for (2026-12-29)
 
@@ -100,7 +100,7 @@ The moon and the comet have no door: the way there is the sky. They become two c
 
 ## Every gate destination
 
-The network has 36 rings: 29 gates and 7 local arches. All are `Dialed`. A dialed ring has **no fixed target**: the open link gives it.
+The network has 38 rings. It has 31 gates and 7 local arches. All are `Dialed`. A dialed ring has **no fixed target**: the open link gives it.
 "Posts" is what is written on the terminal (`gate_directory.ron`). An address with `*` is hidden.
 
 | Address | Zone | Room | Shape now | Listed under now | Listed under after | Posts |
@@ -112,8 +112,8 @@ The network has 36 rings: 29 gates and 7 local arches. All are `Dialed`. A diale
 | LEGAL | `authority_concourse_gate` | `authority_concourse` | triangle | Authority | **Central Hub** | TESTING |
 | TILLAGE | `hobford_gate_zone` | `intro_gate_clearing` | triangle | Fantasy | Fantasy | LEGAL, SIDING |
 | TANGENT | `math_gate_return_zone` | `math_gate_hall` | triangle | Math | Math | LEGAL |
-| GENESIS | `primeval_trailhead_gate` | `primeval_trailhead` | **circle** | Dinosaur | Dinosaur | LEGAL |
-| NEST* | `primeval_rookery_gate` | `primeval_rookery` | **circle** | Dinosaur | Dinosaur | LEGAL, GENESIS |
+| GENESIS | `primeval_trailhead_gate` | `primeval_trailhead` | triangle | Dinosaur | Dinosaur | LEGAL |
+| NEST* | `primeval_rookery_gate` | `primeval_rookery` | triangle | Dinosaur | Dinosaur | LEGAL, GENESIS |
 | CITADEL | `evil_gate_return_zone` | `evil_gate_forest` | triangle | Evil | Evil | LEGAL |
 | ASCENT | `orchard_gate` | `gnu_ton_orchard` | triangle | Science | Science | LEGAL |
 | TESLA* | `trail_survey_gate` | `gnu_ton_works_approach` | triangle | Science | Science | LEGAL, ASCENT |
@@ -123,7 +123,9 @@ The network has 36 rings: 29 gates and 7 local arches. All are `Dialed`. A diale
 | SILENT | `ninja_village_gate_arrival` | `ninja_village_gate_shrine` | triangle | Pvn | **Pirates and Ninjas** | LEGAL |
 | ALDENTE | `noodle_village_gate` | `noodle_village_square` | triangle | Noodle | Noodle | LEGAL |
 | DESTINY | `magical_gate_zone` | `magical_gate_garden` | triangle | Magical | Magical | LEGAL |
-| EASEL | `art_plaza_gate` | `art_painters_plaza` | triangle | Art | Art | LEGAL |
+| EASEL | `art_plaza_gate` | `art_painters_plaza` | triangle | Art | Art | LEGAL, STALE, GILT |
+| STALE | `museum_old_gate_zone` | `museum_old_gates` | steel | Art | Art | LEGAL, EASEL |
+| GILT | `museum_bronze_gate_zone` | `museum_old_gates` | round | Art | Art | LEGAL, EASEL |
 | DYNASTIC | `history_cradle_gate` | `history_cradle` | triangle | History | **Special place: History** | LEGAL |
 | ANTILLES | `history_ayiti_gate` | `history_haitian_revolution` | triangle | History | **Special place: History** | LEGAL, DYNASTIC |
 | LEGACY* | `boss_lobby_gate` | `boss_lobby` | triangle | Boss | Boss | LEGAL |
@@ -148,7 +150,7 @@ The arches list only arches of their own world, with no dimension page. They do 
 | CANDLE | `magical_heart_arch` | `magical_void_heart` | `starlit_arch` | CASTLE |
 
 `frontier_gate_night` also holds a drawn triangle ring and dialer. It is the capital's gate in a story scene. It is not in the network.
-The moon, the comet, the voyage and the halls have no gate. The museum gets one, STALE (`museum_old_gate_zone` in `museum_old_gates`, listed under Art, posts LEGAL and EASEL), with the [old gate](triangle-gates-and-the-museum-gate.md).
+The moon, the comet, the voyage and the halls have no gate. Both [museum rings](triangle-gates-and-the-museum-gate.md) require Scout’s pass.
 
 ## Steps
 

@@ -31,7 +31,7 @@ statement.
 | --- | --- |
 | world file | `art.ldtk` (`data/worlds.ron`: `world.art_ldtk`) |
 | biome / theme | `art`; the cliffs are `art_sketchbook`, the caverns `art_inkfall` |
-| gate address | `EASEL`, the ring of the Painter's Plaza (`data/gate_network.ron`) |
+| gate addresses | `EASEL` in Painter's Plaza, `STALE` and `GILT` in the restricted museum gallery |
 | generator | `game/ambition_map_assets/ambition_content/generators/art_dimension/make_specs.py` |
 | dialogue | `dialogue/sandbox/art.yarn` |
 | encounters | `art_gallery_vigil`, `art_audition` (`data/encounters/goblin_encounter.ron`) |
@@ -155,9 +155,9 @@ exhibit. He waits there until you ask him to continue. You can ask
 questions, send him back to the register or take the lead yourself.
 When you lead, he follows the visitor who asked him.
 
-The Grand Hall has the only museum placement for Geppetto. Each room
+The Grand Hall has the only museum placement for Geppetto. Each tour stop
 has a `tour_stop` marker. The dialogue in `sandbox/art.yarn` sends the
-speaker to that marker with `actor.travel_to`. The arrival flag opens
+speaker to that marker with `actor.lead`. The arrival flag opens
 the talk for that exhibit. Use `actor.follow` for a visitor-led walk.
 
 Walk west to **Open Stores** to see the rest of the rotating collection.
@@ -189,12 +189,24 @@ goblin and AI Slop Zeta. The stage and the sunset are new. The boss
 uses the rest loop from `aba08ca516`. The projection faces left. Keep
 the pixel grid when you enlarge the frames.
 
-At the west end, **The Missing Model** shows two robot designs. The
+West of The Matinee, **The Missing Model** shows two robot designs. The
 cases use the scout and compact designs with seed 7. Their dates
 refer to the first designs in `12501aacd8` and `5bfd5e4346`. The
 empty case at the top is intentional. See `configs/player_robot_v2.yaml`
 in the sprite renderer. Both rows of brass steps lead to it. The chest
 is on the west side. The floor route stays open under the steps.
+
+The **Recovery Lounge** is the last public room in the west wing.
+Visitors can leave **The Old Gates** through its east exit into the
+lounge. There is no entrance from the lounge.
+
+At the Grand Hall desk, ask Geppetto why the last gallery is closed.
+Scout starts with the pass in the developer kit. If the bag has no pass,
+ask Geppetto for one. At the plaza terminal, dial `STALE` for the
+steel ring (renderer revision `e462ef1c`) or `GILT` for the bronze arch
+(`e032a8eb`). The pass readers check Scout when a connection opens.
+The link then allows travel in both directions. Both terminals list
+`LEGAL` and `EASEL`.
 
 Walk east from the hall to **Early Works**. Geppetto gives a tour of
 the cart, the Creator, the puppy slug and GNU-ton. Each picture plays
@@ -203,9 +215,9 @@ the colours and pipes of the old lab.
 
 Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
 follow A on the teal line and B on the gold line. Each column
-compares one stage of their designs. The first four panels show the
-original pose on the left and the costume in motion on the right.
-The last panel shows Alice and Bob in their current clothes.
+compares one stage of their designs. Read the two rows from left to right.
+The figures get taller at each step. Panel IV changes between the two
+original Alice drawings every eight seconds. All other figures stay still.
 
 Continue east to **The First Morning** in `museum_first_morning`.
 The lab uses the room size, equipment locations and music from
@@ -224,11 +236,11 @@ scout's place. On the east tour, Geppetto waits by the vat.
 
 The first three pairs in `museum/procession/` are SVG studies of walk
 poses. The sprite renderer's `DrawRecorder` captured the shapes from
-the old Python generators. The fourth pair uses the original SVG art
-of Alice in white and Bob with the wrench. Each SVG identifies its
-source commit. The last pair is Alice and Bob as they are now (`alice_v3`
-and `bob_v2`). It has no panel for the look just before, which is too near
-to it.
+the old Python generators. Panel IV uses the original SVG of Bob with the wrench
+and both front views of Alice. The white coat is from `b656e038c`.
+The teal jacket is the reference drawing in `assets/alice.svg`.
+Panel V uses the side view from the run of `alice_v2` and `bob`.
+Panel VI uses the side view from the walk of `alice_v3` and `bob_v2`.
 
 Read the credits from top to bottom. A is Alice and B is Bob. The date
 is the author date of the design commit. The commit author can differ
@@ -238,9 +250,9 @@ Bob design in `38f1fec37`. The last column uses
 the date on which both were drawn again.
 
 In Smash, select Alice or Bob. Select the portrait on the seat card to
-cycle through the four earlier designs in exhibit order. The museum
-and Smash use the same costumes. They use the fighter rigs and weapons
-from before that. See `targets/characters/procession_looks.py` and
+cycle through the five earlier designs in exhibit order. Smash fits
+the old costumes to the fighter rigs. Keep these versions in Smash.
+Use the source drawings in the museum. See `targets/characters/procession_looks.py` and
 `museum/procession/costumes.py` in the sprite renderer.
 
 To add a picture, select a loop that shows a distinct design. Keep its

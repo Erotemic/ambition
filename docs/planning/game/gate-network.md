@@ -52,8 +52,10 @@ ring's zone. A dial never moves a body.
    ring answers; that ring is not in the dialing ring's facility; the far
    ring works and its room is in the world; the far ring is not in another
    link. Each refusal has its own kind and message: `empty`, `illegal`,
-   `unknown`, `same_facility`, `offline`, `busy`. **No faction refuses a
-   dial** (Jon, 2026-10-24): there are no bands, permits or reach limits.
+   `unknown`, `same_facility`, `offline`, `busy`. The source can require a credential and the destination can
+   refuse calls. A personal pass on either ring requires the named character
+   and the pass item. The control applies to a new dial only. It does
+   not change a link that is open or grant authority at another ring.
 6. **Same facility, same dimension.** Two rings in one facility never dial
    each other: that is a walk. Two facilities in one dimension can: the
    Science dimension's gravity trail (`ASCENT`) and its orbital station
@@ -139,21 +141,16 @@ and `used` rows: a set bit bright, a used row's clear bit dim). Each wheel
 plaque draws the same grid. A ring is 288 x 288 world units (2026-10-24, so
 the grids read; its sheets are 384 px frames over 192 design units).
 
-A ring has a **shape** (2026-10-31): the triangle (`triangle_gate_ring`,
-`_portal`, `_glyphs`; `targets/props/triangle_gate.py`, the round ring's
-parts reshaped: chevrons up and down the sides, the Δ at the apex, the same
-wormhole clipped to the triangular opening, set into a pedestal with stairs
-up to the opening's foot) is the main one; the round ring (`gate_ring`) is
-the Jungle's. A ring lights the glyph sheet of its own shape
-(`ring_glyphs_kind`); a generator picks the shape with `gates.ring(...,
-shape=)`.
+The triangle is the standard gate. Its glyphs run along the sides with
+Δ at the apex. The two older designs use a round dial. The bronze arch
+has a glyph sheet. The steel ring turns its band during charge and shows
+the address on the terminal. Select the shape with `gates.ring(..., shape=)`.
 
 ## Dial and address presentation
 
 The dial reads the local portal's ring prop. The pointer and stick
-use the same key positions. The trailhead has a circle. Hobford has
-a triangle. The Medium review included both rings and the small
-Hobford display with touch controls.
+use the same key positions. The trailhead and the rookery both use a triangle.
+The local mossy arches keep their own shape.
 
 Put a gate name in guillemets in speech or a choice. For example,
 write `«Halfway Siding»`. Use the exact name from `gate_network.ron`.
@@ -205,6 +202,8 @@ from the start.
 | `SILENT` | `ninja_village_gate_arrival` | `ninja_village_gate_shrine` | the village, the forest, the dojo | yes |
 | `ALDENTE` | `noodle_village_gate` | `noodle_village_square` | Brothlehem's market, the Pilgrims' Way up to the Noodly Temple, the road east to Mount Fizzuvius | yes |
 | `DESTINY` | `magical_gate_zone` | `magical_gate_garden` | east to Starlight Square, down its well to the Starless Hollow, out along the Dune Road | yes |
+| `STALE` | `museum_old_gate_zone` | `museum_old_gates` | steel ring, east to the Recovery Lounge | Scout with the museum pass |
+| `GILT` | `museum_bronze_gate_zone` | `museum_old_gates` | bronze arch, same gallery | Scout with the museum pass |
 | `EASEL` | `art_plaza_gate` | `art_painters_plaza` | east to the Sculpture Garden, west to the Story Stacks, the lift up to the Sketchbook Cliffs (the Amphitheatre west of them, the Resonant Reach east), down to the Inkfall Caverns and on to the Workshop Deeps | yes |
 | `DYNASTIC` | `history_cradle_gate` | `history_cradle` | the grid of history: east through the ages, ladders between the regions, from the Cradle out of Africa to every land mass | yes |
 | `ANTILLES` | `history_ayiti_gate` | `history_haitian_revolution` | west to the Taino islands and the Americas floor; the far end of the Door of No Return, which goes one way, from the fort on the Gold Coast | yes |

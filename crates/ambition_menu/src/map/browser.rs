@@ -86,6 +86,7 @@ pub struct MapBrowserView {
     pub entries: Vec<MapEntryView>,
     pub room_detail: bool,
     pub card: Option<MapCardChoice>,
+    pub pile: Vec<MapEntryId>,
     pub travel_block: Option<&'static str>,
     pub tools: Vec<MapAction>,
     pub doors: Vec<Vec2>,
@@ -300,6 +301,8 @@ pub struct MapBrowser {
     selected: Option<Location>,
     card: Option<(Location, MapCardChoice)>,
     pointer: bool,
+    reverse: Option<(Location, i8, i8)>,
+    pile: bool,
     viewport: Viewport,
 }
 
@@ -631,6 +634,7 @@ impl MapBrowser {
             parent_title: (level.id != ROOT).then(|| atlas.entries[entry.parent.0].title.clone()),
             entries,
             room_detail: entry.room().is_some(),
+            pile: if self.pile { level.pile(selected) } else { Vec::new() },
             card: self.card_choice(&level, access.can_travel),
             travel_block: (!access.can_travel).then_some("menu.map.travel_unavailable"),
             tools: if self.pointer { tools } else { Vec::new() },
@@ -753,6 +757,24 @@ impl MapBrowser {
             MapAction::StepZoom(n) => MapAction::Zoom(n),
             other => other,
         };
+        let reverse = self.reverse.take();
+        if self.pile {
+            let ids = level.pile(selected);
+            match action {
+                MapAction::Up => { self.pile = false; return MapOutcome::Stay; }
+                MapAction::Move(x, y) if !ids.is_empty() => {
+                    let index = ids.iter().position(|id| Some(*id) == selected).unwrap_or(0);
+                    let delta = if y == 0 { x } else { y };
+                    let index = (index as i32 + i32::from(delta)).rem_euclid(ids.len() as i32);
+                    self.reveal(&level, ids[index as usize], aspect);
+                    return MapOutcome::Stay;
+                }
+                _ => self.pile = false,
+            }
+        } else if action == MapAction::Confirm && self.card.is_none() && level.pile(selected).len() > 1 {
+            self.pile = true;
+            return MapOutcome::Stay;
+        }
         if let Some(choice) = self.card_choice(&level, access.can_travel) {
             let id = selected.expect("a card has a selected room");
             match action {
@@ -815,7 +837,12 @@ impl MapBrowser {
             }
             MapAction::Move(dx, dy) => {
                 let direction = Vec2::new(f32::from(dx), f32::from(dy));
-                if let Some(next) = level.directional(selected, direction) {
+                let back = reverse.as_ref()
+                    .filter(|(_, x, y)| dx == -*x && dy == -*y)
+                    .and_then(|(from, ..)| level.entries.iter()
+                        .find(|row| from.matches(&atlas.entries[row.id.0])).map(|row| row.id));
+                if let Some(next) = back.or_else(|| level.directional(selected, direction)) {
+                    self.reverse = selected.map(|id| (Location::of(&atlas.entries[id.0]), dx, dy));
                     self.reveal(&level, next, aspect);
                 }
             }
@@ -929,21 +956,30 @@ impl Level<'_> {
             .map(|entry| entry.markers.first().copied().unwrap_or(entry.bounds))
     }
 
+    fn pile(&self, selected: Option<MapEntryId>) -> Vec<MapEntryId> {
+        let Some(origin) = selected.and_then(|id| self.entry_bounds(id)) else { return Vec::new() };
+        self.entries.iter().filter(|item| {
+            self.atlas.entries[item.id.0].room().is_some()
+                && item.bounds.contains(origin.center()) && origin.contains(item.bounds.center())
+        }).map(|item| item.id).collect()
+    }
+
     fn directional(&self, selected: Option<MapEntryId>, direction: Vec2) -> Option<MapEntryId> {
-        let origin = self.entry_bounds(selected?)?.center();
+        let origin = self.entry_bounds(selected?)?;
         let direction = direction.normalize_or_zero();
-        self.entries
-            .iter()
-            .filter_map(|entry| {
-                let offset = entry.markers.first().copied().unwrap_or(entry.bounds).center() - origin;
-                let ahead = offset.dot(direction);
-                (ahead > f32::EPSILON).then(|| {
-                    let sideways = offset.perp_dot(direction).abs();
-                    (entry.id, ahead + 2.0 * sideways)
-                })
-            })
-            .min_by(|(_, left), (_, right)| left.total_cmp(right))
-            .map(|(id, _)| id)
+        let across = direction.perp();
+        self.entries.iter().filter_map(|entry| {
+            let target = entry.markers.first().copied().unwrap_or(entry.bounds);
+            let delta = target.center() - origin.center();
+            if delta.dot(direction) <= 0. { return None; }
+            let extent = (target.size() + origin.size()) * 0.5;
+            let gap = (delta.abs() - extent).max(Vec2::ZERO) * delta.signum();
+            let forward = gap.dot(direction);
+            let side = gap.dot(across).abs();
+            if forward < 0. || side > 3.0_f32.sqrt() * forward { return None; }
+            Some((entry.id, forward + 2.5 * side, delta.length_squared()))
+        }).min_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)))
+          .map(|(id, ..)| id)
     }
 }
 
@@ -1070,8 +1106,11 @@ mod tests {
         );
         apply(&mut browser, MapAction::Browse(1));
         apply(&mut browser, MapAction::Confirm);
+        assert_eq!(view(&browser).pile.len(), 2);
+        apply(&mut browser, MapAction::Confirm);
         assert_eq!(view(&browser).card, Some(MapCardChoice::Travel));
         assert_eq!(apply(&mut browser, MapAction::Confirm), MapOutcome::TravelTo("crypt"));
+        apply(&mut browser, MapAction::Confirm);
         apply(&mut browser, MapAction::Confirm);
         apply(&mut browser, MapAction::Move(0, 1));
         apply(&mut browser, MapAction::Confirm);

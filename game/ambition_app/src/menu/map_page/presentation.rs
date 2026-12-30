@@ -102,6 +102,17 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
 
 fn draw_card(model: &mut MapModel, view: &MapBrowserView) {
     use ambition_platformer2d::menu::map::browser::MapCardChoice;
+    if !view.pile.is_empty() {
+        let at = view.entries.iter().find(|entry| entry.selected)
+            .and_then(|entry| view.pile.iter().position(|id| *id == entry.id)).unwrap_or(0);
+        let first = at.saturating_sub(2).min(view.pile.len().saturating_sub(5));
+        for (i, id) in view.pile.iter().skip(first).take(5).enumerate() {
+            let Some(item) = view.entries.iter().find(|entry| entry.id == *id) else { continue };
+            model.control(MenuRect::new(32., 32. + 8.*i as f32, 36., 8.), MenuControlKind::Action,
+                &item.title, None, item.selected, false, Some(MenuPageAction::Map(MapAction::Open(*id))));
+        }
+        return;
+    }
     let Some(choice) = view.card else { return };
     let Some(entry) = view.entries.iter().find(|e| e.selected) else { return };
     let at = entry.pieces.iter().max_by(|a, b| a.area().total_cmp(&b.area()))

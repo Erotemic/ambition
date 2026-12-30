@@ -24,6 +24,9 @@ pub struct LibraryManifest {
     pub publication: Option<String>,
     #[serde(default)]
     pub producers: BTreeMap<String, serde_json::Value>,
+    /// A distribution can omit generated products outside its selection.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub partial: bool,
     /// This library gives defaults: where another selected library declares
     /// the same asset role, the other one has it.
     #[serde(default)]

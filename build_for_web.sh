@@ -20,6 +20,7 @@ Options:
                         no Rust output at all.
   --brotli              Also prepare Brotli code and audio banks. Requires brotli.
   --wasm-opt            Run wasm-opt -Os after wasm-bindgen. Requires wasm-opt.
+  --slice NAME          Build a small Ambition game under target/web-demos/NAME.
   --copy-assets         Copy asset bytes so the output can move to another host.
   --features LIST       Cargo features to enable. Default: web (or web_served_assets when --served is passed)
   --use-default-features  Also enable ambition_app default features. Off by default for web.
@@ -146,6 +147,7 @@ OPEN_BROWSER=false
 CLEAN=false
 DOCTOR=false
 SERVED_MODE=false
+SLICE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -164,6 +166,7 @@ while [[ $# -gt 0 ]]; do
         --skip-bindgen) SKIP_BINDGEN=true ;;
         --skip-build) SKIP_BUILD=true ;;
         --served) SERVED_MODE=true ;;
+        --slice) shift; [[ $# -gt 0 && "$1" =~ ^[a-zA-Z0-9_]+$ ]] || fatal "--slice needs a name"; SLICE=$1 ;;
         --serve)
             SERVE=true
             # --serve optionally takes a numeric port; only consume the next
@@ -203,12 +206,22 @@ case "$GAME" in
     *) fatal "unknown game: $GAME (expected ambition or mary-o)" ;;
 esac
 
+if [[ -n "$SLICE" ]]; then
+    [[ "$GAME" == ambition ]] || fatal "--slice selects places in Ambition"
+    [[ "$SKIP_BUILD" == false && "$SKIP_BINDGEN" == false && -z "$OUT_DIR" ]] || fatal "a slice needs its own build and output directory"
+    SERVED_MODE=true
+    PROFILE=web-release
+    ASSET_MODE=copy
+fi
+
 # --served picks the right Cargo feature when one wasn't passed
 # explicitly. Specifying --features ... wins so callers can compose
 # with other features.
 if [[ "$FEATURES_EXPLICIT" != true ]]; then
     if [[ "$GAME" == mary-o ]]; then
         FEATURES="web"
+    elif [[ -n "$SLICE" ]]; then
+        FEATURES="visible_web_served,web_platform"
     elif [[ "$SERVED_MODE" == true ]]; then
         FEATURES="web_served_assets"
     else
@@ -239,6 +252,12 @@ esac
 SERVE_URL="http://$SERVE_URL_HOST:$SERVE_PORT/"
 
 WEB_DIR="$ROOT/game/$PACKAGE/web"
+if [[ -n "$SLICE" ]]; then
+    WEB_DIR="$ROOT/target/web-demos/$SLICE"
+    SLICE_FILE="$ROOT/game/ambition_content/slices/$SLICE.ron"
+    [[ -f "$SLICE_FILE" ]] || fatal "no such slice: $SLICE_FILE"
+    mkdir -p "$WEB_DIR"
+fi
 if [[ -z "$OUT_DIR" ]]; then
     OUT_DIR="$WEB_DIR/pkg"
 fi
@@ -314,6 +333,18 @@ fi
 if [[ "$DOCTOR" == true ]]; then
     log "doctor completed; no build performed"
     exit 0
+fi
+
+if [[ -n "$SLICE" ]]; then
+    INPUTS="$ROOT/target/web-demos/$SLICE.inputs.json"
+    "$CARGO_CMD" run --quiet -p ambition_content_check -- --slice "$SLICE_FILE" --slice-inputs "$INPUTS"
+    export AMBITION_SLICE="$SLICE" AMBITION_SLICE_INPUTS="$INPUTS" AMBITION_REDUCED_TEXTURES=1
+    python3 - "$ROOT/game/$PACKAGE/web/index.html" "$WEB_DIR/index.html" "$INPUTS" <<'PYTHON'
+import html, json, pathlib, re, sys
+source, target, inputs = map(pathlib.Path, sys.argv[1:])
+title = html.escape(json.loads(inputs.read_text())["title"])
+target.write_text(re.sub(r"<title>.*?</title>", lambda _: f"<title>{title}</title>", source.read_text()))
+PYTHON
 fi
 
 if [[ "$CLEAN" == true && -d "$OUT_DIR" ]]; then
@@ -396,6 +427,7 @@ fi
 SERVED_ASSETS_DIR="$WEB_DIR/assets"
 if [[ "$SERVED_MODE" == true ]]; then
     PACK_ARGS=()
+    if [[ -n "$SLICE" ]]; then PACK_ARGS=(--slice "$INPUTS"); fi
     if [[ "$GAME" == mary-o && -z "${AMBITION_CONTENT_BIN:-}" ]]; then
         export AMBITION_CONTENT_BIN="cargo run --quiet -p ambition_demo_mary_o --features content_check --bin mary_o_content_check --"
     fi

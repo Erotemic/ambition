@@ -72,7 +72,7 @@ fn generated_reference(snapshot: &LibrarySnapshot, reference: &str) -> bool {
     };
     validation::relative(logical)
         && snapshot.libraries.get(library).is_some_and(|library| {
-            !library.is_embedded() && library.producer_of(logical) == Some("music")
+            (!library.is_embedded() || library.manifest.partial) && library.producer_of(logical) == Some("music")
         })
 }
 

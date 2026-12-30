@@ -132,8 +132,12 @@ pub fn profile_override_from_env() -> Option<VisualQualityProfile> {
     VisualQualityProfile::from_label(&raw)
 }
 
+/// A package with no full pages uses the same limit at startup and after a settings change.
+const REDUCED_TEXTURES: bool = cfg!(target_os = "android")
+    || (cfg!(target_arch = "wasm32") && option_env!("AMBITION_REDUCED_TEXTURES").is_some());
+
 pub fn default_visual_quality_profile() -> VisualQualityProfile {
-    if cfg!(target_os = "android") {
+    if REDUCED_TEXTURES {
         VisualQualityProfile::Medium
     } else {
         VisualQualityProfile::High
@@ -510,7 +514,7 @@ impl VisualQualityBudget {
             .map(|q| q.sprites.effective_scale())
             // The Android package has no full-size page of a sheet with smaller tiers
             // (`package_asset_guard.py`, `android_replaced_images`).
-            .unwrap_or(if cfg!(target_os = "android") { TextureResolutionScale::Half } else { TextureResolutionScale::Full })
+            .unwrap_or(if REDUCED_TEXTURES { TextureResolutionScale::Half } else { TextureResolutionScale::Full })
     }
 
     /// Apply the installed texture limit without changing the saved profile.
@@ -837,7 +841,7 @@ impl ResolvedVisualQuality {
             Some(forced) => (forced, VisualQualityBudget::for_profile(forced)),
             None => (settings.profile, settings.resolved_budget()),
         };
-        if cfg!(target_os = "android") {
+        if REDUCED_TEXTURES {
             budget.limit_texture_scale(TextureResolutionScale::Half);
         }
         budget.raster = budget.raster.with_env_overrides();

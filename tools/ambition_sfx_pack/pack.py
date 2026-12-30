@@ -226,6 +226,31 @@ def assert_no_collisions(entries: list[Entry]) -> None:
         seen[entry.id_hash] = entry.id
 
 
+def select_bank(source: Path, destination: Path, cues: set[str]) -> None:
+    """Copy the requested cues from a published bank. Keep each codec and gain."""
+    data = source.read_bytes()
+    magic, version, count, records, _, cursor = struct.unpack_from(HEADER_FMT, data)
+    if (magic, version) != (MAGIC, VERSION):
+        raise ValueError(f"Unsupported sound bank {source}")
+    selected = []
+    for index in range(count):
+        length, = struct.unpack_from("<H", data, cursor)
+        cursor += 2
+        name = data[cursor:cursor + length].decode("utf8")
+        cursor += length
+        if name not in cues:
+            continue
+        key, offset, size, codec, channels, _, rate, duration, gain, peak, rms, flags = struct.unpack_from(
+            ENTRY_FMT, data, records + index * ENTRY_SIZE)
+        if key != fnv1a_64(name) or offset + size > len(data):
+            raise ValueError(f"Invalid cue {name} in {source}")
+        selected.append(Entry(name, key, data[offset:offset + size], codec, channels,
+                              rate, duration, gain, peak, rms, flags))
+    if missing := cues - {entry.id for entry in selected}:
+        raise ValueError(f"Missing sound cues in {source}: {sorted(missing)}")
+    write_bank(destination, selected)
+
+
 def write_bank(out_path: Path, entries: list[Entry]) -> None:
     entries = sorted(entries, key=lambda e: e.id_hash)
     entry_count = len(entries)

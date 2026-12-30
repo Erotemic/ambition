@@ -1,6 +1,8 @@
 (
     characters: {
         "hylbert_basis_crystal_rise": (
+            // The lens steers this placed body by its stable ID. A push on
+            // a loose prop cannot hold it on the axis when the lens lights.
             cast: (roles: {"kind": ["thing"]}),
             display_name: "Rising Crystal",
             nameplate: false,

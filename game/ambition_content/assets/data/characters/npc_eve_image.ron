@@ -1,0 +1,22 @@
+(
+    characters: {
+        // The picture that Eve steps out of.
+        // `ambition_fighter_specials::stand_in` makes it in a fight and ends it.
+        "npc_eve_image": (
+            display_name: "Eve's Image",
+            manifest: "sprites/full/eve_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(168.0),
+            composition: None,
+            default_action_set: "peaceful",
+            // It exists to be hit, and it notices nobody.
+            practice_target: true,
+            locomotion_preset: Some("hall_walk"),
+            autonomous_profile: Some((template: StandStill, patrol_effort: 0.0, chase_effort: 0.0)),
+            max_health: Some(99),
+            tags: ["stand_in"],
+            form_of: Some("npc_eve"),
+        ),
+    },
+)

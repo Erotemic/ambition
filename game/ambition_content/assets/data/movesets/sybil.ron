@@ -222,30 +222,41 @@
                             gates: (stance: Airborne),
                             landing_lag_s: Some(0.283333),
                         ),
+                        // Tapped, one of her walks ahead and strikes the first foe. Held, that one stays, and repeats each
+                        // of Sybil's attacks on the ground a moment later.
                         (
                             id: "sybil_special_neutral",
                             display_name: Some("Send Someone"),
                             clip: (clip: "special_neutral"),
-                            duration_s: 0.866667,
+                            duration_s: 0.7,
                             windows: [
-                                (start_s: 0.0, end_s: 0.316667, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.316667, end_s: 0.4, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (33.2, -4.9), half_extents: (22.6, 27.4)), damage: 5, knockback: 112.0, knockback_growth: Some(1.8), launch_dir: Some((1.0, -0.28)), vfx: Some("slash_poke"))]),
-                                (start_s: 0.4, end_s: 0.866667, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.3, tag: Startup, motion_scale: 0.28),
+                                (start_s: 0.3, end_s: 0.7, tag: Recovery, motion_scale: 0.6),
                             ],
-                            events: [(at_s: 0.283333, kind: Sfx(cue: "swing.heavy"))],
+                            events: [
+                                (at_s: 0.3, kind: Effect((key: "smash.stand_in", params: ({"character": "npc_sybil_other", "seconds": 6.0, "most": 2, "echo": 0.4, "vfx": "starburst", "forward": 34.0, "walk_speed": 170.0, "walk_damage": 6})))),
+                                (at_s: 0.3, kind: Sfx(cue: "player.blink")),
+                            ],
                             gates: (while_held: Refused),
+                            move_charge: Some((hold_at_s: 0.26, max_hold_s: 0.4)),
+                            charge_gesture: Special,
                         ),
+                        // She leaves one of her where she was. If one is out, she is where that one was, at once.
                         (
                             id: "sybil_special_side",
                             display_name: Some("You Must Mean Her"),
                             clip: (clip: "special_side"),
-                            duration_s: 0.716667,
+                            duration_s: 0.6,
                             windows: [
-                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.2, end_s: 0.316667, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (31.3, 4.1), half_extents: (20.8, 18.4)), damage: 4, knockback: 112.0, knockback_growth: Some(1.8), launch_dir: Some((1.0, -0.3)), vfx: Some("slash_arc"))]),
-                                (start_s: 0.316667, end_s: 0.716667, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.6),
+                                (start_s: 0.2, end_s: 0.3, tag: Active, motion_scale: 0.7, volumes: [(shape: Rect(offset: (31.3, 4.1), half_extents: (20.8, 18.4)), damage: 4, knockback: 112.0, knockback_growth: Some(1.8), launch_dir: Some((1.0, -0.3)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.3, end_s: 0.6, tag: Recovery, motion_scale: 0.6),
                             ],
-                            events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy")), (at_s: 0.2, kind: Impulse(local: (210.0, 0.0), mode: Add))],
+                            events: [
+                                (at_s: 0.12, kind: Effect((key: "smash.trade_places", params: ({"vfx": "starburst", "or_leave": Some({"character": "npc_sybil_other", "seconds": 6.0, "most": 2, "echo": 0.4, "vfx": "starburst"})})))),
+                                (at_s: 0.12, kind: Sfx(cue: "player.blink")),
+                                (at_s: 0.14, kind: Impulse(local: (260.0, 0.0), mode: SetSide)),
+                            ],
                             gates: (while_held: Refused, stops_at_ledge: true),
                         ),
                         (
@@ -261,17 +272,23 @@
                             events: [(at_s: 0.15, kind: Sfx(cue: "swing.heavy")), (at_s: 0.183333, kind: Impulse(local: (95.0, -820.0), mode: Set))],
                             gates: (while_held: Refused, recovery: SpendAndFreefall),
                         ),
+                        // "All in favour?" Each of her raises a hand and has a ring. Then a foe is hit once for each of her
+                        // that is near: three of her outvote him.
                         (
                             id: "sybil_special_down",
                             display_name: Some("Quorum"),
                             clip: (clip: "special_down"),
-                            duration_s: 0.95,
+                            duration_s: 0.96,
                             windows: [
-                                (start_s: 0.0, end_s: 0.333333, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.333333, end_s: 0.433333, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (28.4, 7.5), half_extents: (21.7, 18.1)), damage: 6, knockback: 132.0, knockback_growth: Some(2.4), launch_dir: Some((1.0, -0.36)), vfx: Some("slash_arc")), (shape: Rect(offset: (-28.4, 7.5), half_extents: (21.7, 18.1)), damage: 6, knockback: 132.0, knockback_growth: Some(2.4), launch_dir: Some((1.0, -0.36)), vfx: Some("slash_arc"))]),
-                                (start_s: 0.433333, end_s: 0.95, tag: Recovery, motion_scale: 0.48),
+                                (start_s: 0.0, end_s: 0.5, tag: Startup, motion_scale: 0.1),
+                                (start_s: 0.5, end_s: 0.96, tag: Recovery, motion_scale: 0.4),
                             ],
-                            events: [(at_s: 0.3, kind: Sfx(cue: "swing.heavy"))],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.1, kind: Effect((key: "smash.quorum", params: ({"radius": 130.0, "vfx": "counter_ring"})))),
+                                (at_s: 0.5, kind: Effect((key: "smash.quorum", params: ({"radius": 130.0, "damage": [5, 11, 20], "knockback": [1.1, 1.5, 2.1], "vfx": "starburst"})))),
+                                (at_s: 0.5, kind: Sfx(cue: "swing.heavy")),
+                            ],
                             gates: (while_held: Refused),
                         ),
                         (

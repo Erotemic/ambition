@@ -455,14 +455,14 @@ fn pose_robot(robot: &mut CardActor, t: f32) {
 fn pose_director(director: &mut CardActor, t: f32) {
     director.feet = Vec2::new(458.0, FLOOR);
     if t < QUESTION {
-        director.sample("idle", t);
+        director.sample("casual_idle", t);
     } else if t < REACH {
         director.sample("talk", t - QUESTION);
         let gesture = ease(t, QUESTION, QUESTION + 0.24) - ease(t, REACH - 0.22, REACH);
-        director.blend("idle", 0, gesture);
+        director.blend("casual_idle", 0, gesture);
     } else if t < RELEASE {
         director.sample_frame("receive_low", 0);
-        director.blend("idle", 0, ease(t, REACH, TAKE));
+        director.blend("casual_idle", 0, ease(t, REACH, TAKE));
     } else {
         director.sample_frame("present_gift", 0);
         director.blend("receive_low", 0, ease(t, RELEASE, RELEASE + 0.68));

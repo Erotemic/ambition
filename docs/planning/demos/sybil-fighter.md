@@ -1,6 +1,6 @@
 # Sybil as a Smash fighter
 
-**Status:** OPEN and **approved** ("Yes for Sybil", Jon, 2026-12-29). (Jon, 2026-12-29: "we also are going to have to design a moveset for Sybil. She's going to get added to Smash.") **Step 1 is done and step 2 is built** (2026-12-29). Steps 3 to 8 are open.
+**Status:** OPEN and **approved** ("Yes for Sybil", Jon, 2026-12-29). (Jon, 2026-12-29: "we also are going to have to design a moveset for Sybil. She's going to get added to Smash.") **Steps 1, 2, 4, 5 and 7 are built** (2026-12-30): *Send Someone*, *You Must Mean Her* and *Quorum* use real copies (`npc_sybil_other`), at most two, and they go when she is launched. Open: the associates that strike (step 3), *Going Up* with a copy that throws her (step 6), the CPU (step 8), and from step 4 the pale look of a copy and what a broken copy costs her.
 
 ## Who she is, as a fighter
 

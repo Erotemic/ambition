@@ -623,30 +623,9 @@ the tolerances that match a lip to its block.
 
 `ledge_grab/feel_tests.rs` holds the approaches.
 
-## 10. A vault keeps the speed that the body came with (Jon, 2026-12-29; plan)
+## 10. Speed through a vault
 
-> Mantling onto ledges when you are flying should preserve your x velocity. Or more generally we should not seek to slow the player down if they mantle in the x direction, it could even be possible to give them a short boost. Might want to make this a data driven number.
-
-Read from the source (95%). Two things take the speed:
-
-- **At the end.** `vault_exit_velocity` (`ledge_grab/runtime.rs`) gives back the run speed (270), or 0.85 of the speed at the catch up to 420. Free flight goes at 760, so a flyer comes out at 420.
-- **During it.** The vault always takes 0.24 s, and its last speed is about the run speed. A flyer at 760 loses about 0.15 s.
-
-**New fields of `LedgeRules`:**
-
-| Field | Meaning | Ambition | Smash and the legacy rules |
-|---|---|---|---|
-| `vault_keep` | the part of the speed toward the platform that comes back | 1.0 | 0.85 |
-| `vault_boost` | px/s added to it | 0.0 | 0.0 |
-| `vault_speed_cap` | the most that comes back | 900.0 | 420.0 |
-
-- The exit speed is `max(run speed, min(came_with * vault_keep + vault_boost, vault_speed_cap))`, toward the platform, while the stick is held that way. With no stick it is zero, as now.
-  `ledge_momentum` stays for the ledge jump only.
-- `came_with` is `momentum_at_grab` along the side axis. It uses the speed before the wall took it (`pre_wall_vel`) already.
-- **The time follows the speed.** In `getup_progress`, a vault takes `vault_time * clamp(run speed / exit speed, 0.35, 1.0)`. Compute it from the state (contact, momentum, rules), and do not store a second clock.
-- **A flyer flies on.** When free flight is on at the catch, the end of the vault does not set `on_ground`, so the ground does not brake it. A walker lands and runs as now, and slows to its run speed by the ordinary ground rule.
-- A boost is a number to try, and not the default. Try 40 with the developer sliders (`editable.rs` has the vault fields already).
-- Write the fields in `platformer_defaults.ron`, `match_rules.ron`, the codec (`motion_codec/axis.rs`) and the sliders. `vault_speed_cap` and `vault_boost` scale with the size of the body, as `x_cap` does.
-
-Tests in `feel_tests.rs`: a flyer that meets a lip at 760 px/s with the stick held leaves it at 760 in 0.1 s or less, and still flies. A runner at 270 is as before, to the pixel. A dash at 500 leaves at 500. With the stick let go the body stops on the lip.
-With `vault_boost: 40`, 270 leaves at 310. The Smash tests do not change.
+**Built.** The first wall contact could erase the approach speed. The catch now keeps
+the local speed and shortens the vault. A flyer stays airborne (`ce21e49d67`).
+Ambition keeps the full speed up to 900 units per second with no boost. Release the
+stick to stop. The guard is `a_vault_carries_the_speed_into_the_lip_only_while_the_stick_is_held`.

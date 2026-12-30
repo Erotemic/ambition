@@ -308,6 +308,9 @@ pub fn nearest_turn(ring: f32, x: f32, anchor: f32) -> f32 {
     ((anchor - x) / ring).round() * ring
 }
 
+#[cfg(feature = "render")]
+pub(crate) mod profile;
+
 /// An outdoor room of the country, where the map puts it.
 struct Plot<'a> {
     spec: &'a RoomSpec,
@@ -340,6 +343,24 @@ impl Plot<'_> {
                 .iter()
                 .any(|zone| !zone.id.starts_with(UP_ZONE) && zone.aabb.strict_intersects(opening));
         (self.spans(piece) && !closed).then_some(opening)
+    }
+
+    /// Follow connected solids up from the bottom. A gap separates a platform from the ground.
+    fn ground_at(&self, x: f32) -> Option<f32> {
+        let mut column: Vec<_> = self.spec.world.blocks.iter()
+            .filter(|block| matches!(block.kind, ae::BlockKind::Solid))
+            .map(|block| block.aabb)
+            .filter(|area| area.left() <= x && x < area.right())
+            .collect();
+        column.sort_unstable_by(|a, b| b.bottom().total_cmp(&a.bottom()));
+        let mut y = self.spec.world.size.y;
+        for area in column {
+            if area.bottom() < y {
+                break;
+            }
+            y = y.min(area.top());
+        }
+        (y < self.spec.world.size.y).then_some(y)
     }
 
     /// The level that most of the room's ground is at.
@@ -688,6 +709,7 @@ fn picture(ring: &Ring, chart: f32, spec: &mut RoomSpec) {
                 .is_some_and(|piece| std::ptr::eq(piece.rooms[0].0, plot))
         };
         let place = |floor: f32, centre: f32, foot: f32, size: ae::Vec2, near: f32| {
+            let floor = plot.ground_at(centre).unwrap_or(floor);
             let size = size * near / scale;
             ae::Vec2::new(chart + ring.across(plot.left as f32 + centre) - size.x * 0.5, GROUND_Y - (floor - foot) * near / scale - size.y)
         };

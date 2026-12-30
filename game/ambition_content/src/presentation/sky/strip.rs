@@ -42,6 +42,10 @@ impl Inks {
 }
 
 impl Strip {
+    pub(super) fn invalidate(&mut self) {
+        self.curvature = None;
+    }
+
     pub(super) fn new(
         frame: &PreparedSpriteFrame,
         transform: &Transform,

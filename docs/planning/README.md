@@ -582,6 +582,7 @@ links to.
 
 - [`engine/runtime-frame-history.md`](engine/runtime-frame-history.md)
 - [`engine/android-smash-startup-assets.md`](engine/android-smash-startup-assets.md) — image demand at Android Smash startup.
+- [`engine/small-demos.md`](engine/small-demos.md) — a web build with only some places: Hylbert's Hotel, and Roo Badely.
 - [`engine/project-build-and-distribution.md`](engine/project-build-and-distribution.md)
 - [`engine/godot-class-2d-capability.md`](engine/godot-class-2d-capability.md) —
   capability and expressiveness census.

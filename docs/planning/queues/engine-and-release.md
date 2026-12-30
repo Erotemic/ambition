@@ -95,6 +95,8 @@ story that we can trust.
      [movement kernel](../engine/own-movement-kernel.md). Step 3 (save) is on hold.
 
    Lane B is with [agent 4](tables-and-bands.md#items).
+12. **[Small demos for the web](../engine/small-demos.md).** (Jon, 2026-12-29.) A build with only Hylbert's Hotel, then one with Roo Badely. Steps 1 to 3 first:
+   measure, find what the rooms need, cut the maps. Step 5 is the large gain.
    Do not advertise any of it: Jon decides when it is usable.
 
 ## Story route

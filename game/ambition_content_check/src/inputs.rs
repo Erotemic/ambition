@@ -175,6 +175,10 @@ impl Inputs {
                 for layer in level["layerInstances"].as_array().into_iter().flatten() {
                     for entity in layer["entityInstances"].as_array().into_iter().flatten() {
                         let field = |key| worlds::field(entity, key);
+                        // A prop can start a conversation without an actor.
+                        if let Some(id) = field("dialogue_id") {
+                            add(&mut self.dialogues, id, room)
+                        }
                         if let Some(id) = field("encounter_id") {
                             add(&mut self.encounters, id, room)
                         }

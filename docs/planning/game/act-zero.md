@@ -493,10 +493,10 @@ as you find them. Compare the results in motion on the return trip.
   hand of [War](poker-stakes-and-hobford-war.md). Keep the cartographers'
   sleeping arrangements private. Give residents useful work, reactions
   and distinct ways to defend themselves. Preserve free passage in crowds.
-- **The mine.** Join Sir Cumference, Gordon, Duckworth, Cricket and
+- **The mine.** Join Sir Cumference, Caper, Duckworth, Cricket and
   Jean-Claude, ask for one guard, meet the party late, leave or go alone.
   Show a pause for courage at the arch. Let the party attempt the dungeon
-  with their own moves, including Gordon's fear of spiders, Duckworth's
+  with their own moves, including Caper's fear of spiders, Duckworth's
   cover, Cricket's light and Jean-Claude's kicks. Let mistakes matter.
   Stage a few ordinary enemies, the large Puppy Slug, a sample and a
   modest renewable reward. Light helps. Keep the ground readable without

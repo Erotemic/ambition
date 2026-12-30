@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-12-28
+last_verified: 2026-12-29
 ---
 
 # Conversations
@@ -105,6 +105,27 @@ People near a player talk to each other, and the player keeps control. The scene
   not start one.
 - Defaults are right for each posture. `stage`, `far` and `acts` change them. The content
   validation warns when the art or the places do not allow the right picture.
+
+## Callers: people who come aboard, talk, and fight
+
+A `callers` row in a cutscene file makes a whole visit from one entry: who comes, what
+they say, and which encounter their fight is. `ambition_cutscene::callers` writes out
+the scenes. The first customer is the rivals of Roo Badely
+(`cutscenes/roo_rivals.ron`).
+
+- **Bring one.** Set the row's `called_by` fact for the next one who has not been, or
+  `<series>.<caller>.comes` for one by name. A talk does it with `world.set_flag`
+  (`voyage_mary__bookings`), and `capture_scene` with `--flag`. One visit runs at a
+  time: a second caller waits.
+- **The visit.** The hail, the caller lands (`encounter.start`), the talk, the fight with
+  those in `beside`, and the farewell, which makes peace with the `crew`. A friend in `beside` can
+  have a place to meet the caller at (`meets_at`) and one to go back to (`home`). With `gives_in`, the caller stops at a share of
+  health, talks, and leaves alive.
+- **After it.** `<series>.<caller>.been` stays on. The encounter is reset, so the same
+  caller can come again.
+- **Add one.** A row in the list, the waves of its encounter (the first wave has the
+  caller one time), and an `EncounterTrigger` of that id in the room, out of reach. No
+  code. For talk with no fight, use an overheard scene.
 
 ## Breaks
 

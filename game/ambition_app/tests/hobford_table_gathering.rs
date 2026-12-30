@@ -42,7 +42,7 @@ fn the_adventurers_gather_when_scout_takes_a_preferred_seat() {
     sim.step(base());
     let party = [
         ("npc_fantasy_knight", "one"),
-        ("npc_hobford_gordon", "two"),
+        ("npc_hobford_caper", "two"),
         ("npc_hobford_duckworth", "three"),
         ("npc_hobford_cricket", "four"),
         ("npc_hobford_jean_claude", "five"),

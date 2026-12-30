@@ -17,7 +17,7 @@
             max_health: Some(10),
             tags: ["developed", "intro", "hobford"],
             barks: (
-                idle: ["I nearly had the landing that time.", "My ankle's fine, Gordon.", "I'll practise outside later."],
+                idle: ["I nearly had the landing that time.", "My ankle's fine, Caper.", "I'll practise outside later."],
                 on_hit: ["Oi!", "Enough."],
                 provoked: ["All right, you asked for it."],
                 hall: ["I could use a little room to practise.", "The landing matters as much as the kick."],

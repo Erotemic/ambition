@@ -166,6 +166,9 @@ pub(crate) mod the_final_boss_briefs_his_agent;
 /// Run when you change the fight on the moving train.
 pub(crate) mod the_fight_on_the_train;
 
+/// Run when you change the rivals of Roo Badely, or the `callers` system.
+pub(crate) mod the_rivals_of_roo;
+
 /// Run when you change the Voyage of the Beagle.
 pub(crate) mod the_voyage_of_the_beagle;
 

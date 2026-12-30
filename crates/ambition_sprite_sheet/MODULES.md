@@ -19,6 +19,7 @@
 | [`frames`](src/frames.rs) | The single frame-addressing algebra for every sprite sheet. |
 | [`fx`](src/fx.rs) | The effect sheets the engine ships, and the mapping from effect name to sheet row. |
 | [`game_assets`](src/game_assets/mod.rs) | Game asset wiring for character sheets, entity sprites, and parallax art. |
+| [`grid`](src/grid.rs) | A character sheet from a plain picture: cells of one size, one animation on each line. |
 | [`inspection`](src/inspection.rs) | Read published sheets through the runtime parser and pose resolver. |
 | [`library`](src/library.rs) | Build one sprite generation from explicitly selected libraries. |
 | [`pack`](src/pack.rs) | [`SpritePackCatalog`]: the runtime schema for a cross-target *ultrapack*. |
@@ -27,8 +28,8 @@
 | [`published_cache`](src/published_cache.rs) | Cache derived sprite metadata. |
 | [`published_tree`](src/published_tree.rs) | Intern content identities. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sprite_sheet`. |
-| [`scenery_shapes`](src/scenery_shapes.rs) | The shape of each scenery picture: where it has art, and where it is solid. |
 | [`rooflines`](src/rooflines.rs) | What rain does to the drawn picture of a prop. |
+| [`scenery_shapes`](src/scenery_shapes.rs) | The shape of each scenery picture: where it has art, and where it is solid. |
 | [`sheet_mechanics`](src/sheet_mechanics.rs) | The mechanical projection of a sheet record: the part of it the simulation reads, for the content identity. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotCursor` for this crate's own types — the rollback checksum wire. |
 | [`sprite_packs`](src/sprite_packs.rs) | Select shared atlas pages from the target's library and quality tier. |
@@ -36,7 +37,7 @@
 | [`surfaces`](src/surfaces.rs) | The standing surfaces a sheet publishes, as the simulation reads them ([`ambition_characters::actor::SurfaceTable`]). |
 | [`test_support`](src/test_support.rs) | An explicit shared-library fixture for corpus tests. |
 
-_28 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_30 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

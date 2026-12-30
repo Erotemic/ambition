@@ -86,7 +86,7 @@ make this future feature easier without selecting its product policy now.
 
 ### Hobford residents who witness harm to a friend
 
-Gordon's dialogue reads damage and death that he witnessed. It can also
+Caper's dialogue reads damage and death that she witnessed. It can also
 read distrust of the body that caused the harm. The
 [witness test](../../../game/ambition_app/tests/hobford_witnesses.rs)
 uses an autonomous attacker and checks the witness's memory after loading.

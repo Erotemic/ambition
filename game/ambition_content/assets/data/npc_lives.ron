@@ -503,7 +503,7 @@
         "authority_gate_guards": ["npc_authority_soldier", "npc_authority_soldier_female", "npc_authority_patrol"],
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
         "hobford_adventure_party": [
-            "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
+            "npc_fantasy_knight", "npc_hobford_caper", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
         ],
     },
     offices: {
@@ -717,7 +717,7 @@
             table: "inn_party_table",
             hours: (17, 22),
             members: [
-                "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth",
+                "npc_fantasy_knight", "npc_hobford_caper", "npc_hobford_duckworth",
                 "npc_hobford_cricket", "npc_hobford_jean_claude",
             ],
             minimum: 3,
@@ -727,7 +727,7 @@
                 [
                     [
                         (speaker: "npc_hobford_duckworth", attendance: Full, text: Some("Five bowls. I've put supper on our tab.")),
-                        (speaker: "npc_hobford_gordon", attendance: Missing, text: Some("Let's start. There'll be more in the pot.")),
+                        (speaker: "npc_hobford_caper", attendance: Missing, text: Some("Let's start. There'll be more in the pot.")),
                         (speaker: "npc_hobford_cricket", text: Some("Is that the barley stew? Pass me a spoon.")),
                         (speaker: "npc_hobford_jean_claude", text: Some("Pass the bread this way.")),
                     ],
@@ -738,7 +738,7 @@
                     [
                         (speaker: "npc_fantasy_knight", with: Some("npc_hobford_cricket"), text: Some("Did you ever finish that drying spell?")),
                         (speaker: "npc_hobford_duckworth", text: Some("Supper goes in a different column from supplies.")),
-                        (speaker: "npc_hobford_gordon", text: Some("I packed sandwiches last time. Stew travels poorly.")),
+                        (speaker: "npc_hobford_caper", text: Some("I packed sandwiches last time. Stew travels poorly.")),
                     ],
                     [
                         (speaker: "npc_hobford_cricket", with: Some("npc_fantasy_knight"), text: Some("Almost. I can dry one sock at a time.")),
@@ -751,7 +751,7 @@
                 ],
                 [
                     [
-                        (speaker: "npc_hobford_gordon", attendance: Full, text: Some("Good. I can stop saving seats and eat now.")),
+                        (speaker: "npc_hobford_caper", attendance: Full, text: Some("Good. I can stop saving seats and eat now.")),
                         (speaker: "npc_hobford_duckworth", attendance: Missing, text: Some("Leave the empty bowls here. We'll start.")),
                         (speaker: "npc_hobford_jean_claude", text: Some("I've been thinking about this stew all afternoon.")),
                     ],
@@ -760,12 +760,12 @@
                         (speaker: "npc_hobford_cricket", pose: Some(("chair_bite", 1.8))),
                     ],
                     [
-                        (speaker: "npc_hobford_jean_claude", with: Some("npc_hobford_gordon"), text: Some("I landed that kick properly today, Gordon.")),
+                        (speaker: "npc_hobford_jean_claude", with: Some("npc_hobford_caper"), text: Some("I landed that kick properly today, Caper.")),
                         (speaker: "npc_fantasy_knight", text: Some("How many pieces of bread are left?")),
                         (speaker: "npc_hobford_cricket", text: Some("I'll take the heel if nobody wants it.")),
                     ],
                     [
-                        (speaker: "npc_hobford_gordon", with: Some("npc_hobford_jean_claude"), text: Some("Good. Let your ankle have the evening off.")),
+                        (speaker: "npc_hobford_caper", with: Some("npc_hobford_jean_claude"), text: Some("Good. Let your ankle have the evening off.")),
                         (speaker: "npc_hobford_duckworth", text: Some("There's bread on the board.")),
                     ],
                     [
@@ -797,13 +797,13 @@
             // for the fights.
             clears_the_road: true,
             needs_at_site: ["npc_hobford_cricket"],
-            formation: ["npc_hobford_gordon", "npc_hobford_cricket", "npc_fantasy_knight",
+            formation: ["npc_hobford_caper", "npc_hobford_cricket", "npc_fantasy_knight",
                         "npc_hobford_jean_claude", "npc_hobford_duckworth"],
             rally: {
                 "npc_hobford_duckworth": "@salt_mine_rally_0",
                 "npc_hobford_cricket": "@salt_mine_rally_1",
                 "npc_fantasy_knight": "@salt_mine_rally_2",
-                "npc_hobford_gordon": "@salt_mine_rally_3",
+                "npc_hobford_caper": "@salt_mine_rally_3",
                 "npc_hobford_jean_claude": "@salt_mine_rally_4",
             },
             // Once Bob has the outpost open, the party goes by the high road
@@ -814,7 +814,7 @@
                     "npc_hobford_duckworth": "@outpost_party_0",
                     "npc_hobford_cricket": "@outpost_party_1",
                     "npc_fantasy_knight": "@outpost_party_2",
-                    "npc_hobford_gordon": "@outpost_party_3",
+                    "npc_hobford_caper": "@outpost_party_3",
                     "npc_hobford_jean_claude": "@outpost_party_4",
                 },
             )),
@@ -822,7 +822,7 @@
             site_rows: {"npc_hobford_cricket": "inspect_mineral", "npc_hobford_duckworth": "block"},
             members: {
                 "npc_fantasy_knight": ("@salt_mine_entry_watch", "@inn_party_standing_one"),
-                "npc_hobford_gordon": ("@salt_mine_supply_stop", "@inn_party_standing_two"),
+                "npc_hobford_caper": ("@salt_mine_supply_stop", "@inn_party_standing_two"),
                 "npc_hobford_duckworth": ("@salt_mine_forward_watch", "@inn_party_standing_three"),
                 "npc_hobford_cricket": ("@salt_mine_sample", "@inn_party_standing_four"),
                 "npc_hobford_jean_claude": ("@salt_mine_middle_watch", "@inn_party_standing_five"),
@@ -1640,7 +1640,7 @@
             daily: {"daytime_met": Bool(false), "met": Bool(false)},
             observes: {"seat_free": Free("inn_party_seat_one"), "spare_free": Free("inn_party_seat_guest")},
         ),
-        "npc_hobford_gordon": (
+        "npc_hobford_caper": (
             domain: "inn_adventurer_day",
             authored: {"slot": Sym("two")},
             daily: {"daytime_met": Bool(false), "met": Bool(false)},

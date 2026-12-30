@@ -1028,24 +1028,24 @@ Anvil: Morning. Mind the line, would you?
 -> ‹go›
 ===
 
-title: hobford_gordon
+title: hobford_caper
 ---
-<<present_speaker "npc_hobford_gordon">>
+<<present_speaker "npc_hobford_caper">>
 <<if condition("expedition.loss", "salt_mine_check")>>
-    Gordon: I keep laying out five cups. Sorry, Scout. Give me a minute.
+    Caper: I keep laying out five cups. Sorry, Scout. Give me a minute.
     <<stop>>
 <<endif>>
-<<if condition_pair("resident.distrusts", "npc_hobford_gordon", "@initiator")>>
-    Gordon: I saw you hurt one of my friends. I need some space.
+<<if condition_pair("resident.distrusts", "npc_hobford_caper", "@initiator")>>
+    Caper: I saw you hurt one of my friends. I need some space.
     <<stop>>
 <<elseif condition("expedition.active", "salt_mine_check")>>
-    <<jump salt_walk_gordon>>
-<<elseif condition_pair("resident.witnessed_death", "npc_hobford_gordon", "npc_hobford_duckworth")>>
-    Gordon: I saw Duckworth fall. I keep thinking there must have been something I could do.
-<<elseif condition_pair("resident.witnessed_harm", "npc_hobford_gordon", "npc_hobford_duckworth")>>
-    Gordon: I saw Duckworth take that hit. I'd like to check on him when I get a chance.
+    <<jump salt_walk_caper>>
+<<elseif condition_pair("resident.witnessed_death", "npc_hobford_caper", "npc_hobford_duckworth")>>
+    Caper: I saw Duckworth fall. I keep thinking there must have been something I could do.
+<<elseif condition_pair("resident.witnessed_harm", "npc_hobford_caper", "npc_hobford_duckworth")>>
+    Caper: I saw Duckworth take that hit. I'd like to check on him when I get a chance.
 <<else>>
-    Gordon: Oh, hello. Can I help you?
+    Caper: Oh, hello. Can I help you?
 <<endif>>
 -> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
     <<jump salt_party_invitation>>
@@ -1054,25 +1054,25 @@ title: hobford_gordon
 -> Who's on the road? <<if condition("expedition.active", "mine_escort")>>
     <<jump mine_guard_name>>
 -> Are you a healer?
-    Gordon: That's right. Cuts, sprains, the odd curse. Not sure I'd know where to start with you, though.
+    Caper: That's right. Cuts, sprains, the odd curse. Not sure I'd know where to start with you, though.
 -> How was the salt mine? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
-    Gordon: Fine once we'd dealt with the spider. I stayed behind Duckworth for that part.
-    Gordon: I'm quite happy to go after a slug. It's the legs on spiders that get me.
+    Caper: Fine once we'd dealt with the spider. I stayed behind Duckworth for that part.
+    Caper: I'm quite happy to go after a slug. It's the legs on spiders that get me.
 -> Have you been out lately? <<if condition("expedition.returned", "salt_mine_check")>>
-    Gordon: We went to the salt mine. Cricket found a seam above the brine cavern. Duckworth watched the passage while she had a look.
-    Gordon: Nothing came out of it. Suited me fine.
+    Caper: We went to the salt mine. Cricket found a seam above the brine cavern. Duckworth watched the passage while she had a look.
+    Caper: Nothing came out of it. Suited me fine.
 -> How did the outing go? <<if condition("expedition.turned_back", "salt_mine_check")>>
     <<if verdict("expedition.injury", "salt_mine_check") == "satisfied">>
-        Gordon: Somebody got hurt, so we called it. Salt can wait.
+        Caper: Somebody got hurt, so we called it. Salt can wait.
     <<elseif verdict("expedition.route_failed", "salt_mine_check") == "satisfied">>
-        Gordon: We couldn't get everyone through. Duckworth called us back before we got too far apart.
+        Caper: We couldn't get everyone through. Duckworth called us back before we got too far apart.
     <<else>>
-        Gordon: We had to stop before Cricket could finish. We'll give it another go when everyone's ready.
+        Caper: We had to stop before Cricket could finish. We'll give it another go when everyone's ready.
     <<endif>>
 -> Is everyone all right?
-    Gordon: Jean-Claude turned her ankle, but she's fine now. I wish she'd give it the evening off, though.
+    Caper: Jean-Claude turned his ankle, but he's fine now. I wish he'd give it the evening off, though.
 -> Will you go back to the Barrows?
-    Gordon: Not for a while. A toaster chased me up the stairs last time. I left my bag down there. Duckworth went back for it.
+    Caper: Not for a while. A toaster chased me up the stairs last time. I left my bag down there. Duckworth went back for it.
 -> ‹go›
 ===
 
@@ -1107,11 +1107,11 @@ title: hobford_duckworth
 -> Is that a deck of cards? <<if condition("war.open", "hobford_inn")>>
     <<jump hobford_war_invitation>>
 -> What's the common purse for?
-    Duckworth: Oil, bandages, things we all use. Gordon pays for too much of that out of his own pocket.
+    Duckworth: Oil, bandages, things we all use. Caper pays for too much of that out of her own pocket.
 -> What do you do in the party?
-    Duckworth: Keep the accounts and keep things off the others. The shield's mostly for Gordon when we meet a spider.
+    Duckworth: Keep the accounts and keep things off the others. The shield's mostly for Caper when we meet a spider.
 -> Is the outpost letting you through now? <<if verdict("world.flag_set", "hobford_barrier_lifted") == "satisfied">>
-    Duckworth: They are! In at the freight yard and out through the forest. No ford, no field wall, and nobody has to lift Gordon over anything.
+    Duckworth: They are! In at the freight yard and out through the forest. No ford, no field wall, and nobody has to lift Caper over anything.
 -> Will you go back to the Barrows?
     Duckworth: I don't think the last trip covered what we spent on repairs. But that's not why we're staying away. It was a close call.
 -> ‹go›
@@ -1215,7 +1215,7 @@ title: hobford_jean_claude
     <<jump salt_walk_jean_claude>>
 <<endif>>
 <<if condition("expedition.returned", "salt_mine_check")>>
-    Jean-Claude: All that way and my ankle's fine. Wait till I tell Gordon.
+    Jean-Claude: All that way and my ankle's fine. Wait till I tell Caper.
 <<elseif condition("expedition.turned_back", "salt_mine_check")>>
     Jean-Claude: Next time, then. I'll keep practising.
 <<else>>
@@ -1230,7 +1230,7 @@ title: hobford_jean_claude
 -> How was the salt mine? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Jean-Claude: Duckworth had the spider up against the wall. I came off the wall myself and caught it right in the side.
     Jean-Claude: Best kick I've done in weeks. Turned my ankle on the way down, though.
-    Jean-Claude: Gordon had it wrapped before we went after the slug.
+    Jean-Claude: Caper had it wrapped before we went after the slug.
 -> Are you going back to the Barrows?
     Jean-Claude: I'd like another go at that toaster. But not until we've figured out what to do about the rest of them.
 -> ‹go›
@@ -1431,7 +1431,7 @@ title: valley_innkeeper__business
 Mrs. Tallow: Busy! Agnes is helping me again this week. I don't know what I'd do without her.
 -> Where are the adventurers? <<if condition("expedition.active", "salt_mine_check")>>
     <<if condition("expedition.preparing", "salt_mine_check")>>
-        Mrs. Tallow: Packing up for the salt mine. Gordon's just had my last clean tea towel for bandages.
+        Mrs. Tallow: Packing up for the salt mine. Caper's just had my last clean tea towel for bandages.
     <<elseif condition("expedition.returning", "salt_mine_check")>>
         Mrs. Tallow: They left for the mine this morning. They usually come back through the woods. I've kept their table.
     <<else>>
@@ -1908,20 +1908,20 @@ title: salt_party_invitation
 <<endif>>
 ===
 
-title: salt_walk_gordon
+title: salt_walk_caper
 ---
 <<if condition("expedition.preparing", "salt_mine_check")>>
-    Gordon: Hold this end while I roll it up. There. Four bandages, and a clean cloth for the sample.
+    Caper: Hold this end while I roll it up. There. Four bandages, and a clean cloth for the sample.
 <<elseif condition("expedition.approaching", "salt_mine_check")>>
-    Gordon: I'll meet you by the mine sign. Do you think the spiders will be awake?
+    Caper: I'll meet you by the mine sign. Do you think the spiders will be awake?
 <<elseif condition("expedition.gathering", "salt_mine_check")>>
-    Gordon: Give me a moment. I'm counting heads. And trying not to count spider legs.
+    Caper: Give me a moment. I'm counting heads. And trying not to count spider legs.
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
-    Gordon: If you see a spider, could you tell Duckworth first?
+    Caper: If you see a spider, could you tell Duckworth first?
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
-    Gordon: Lay it on the cloth, Cricket. I'll tie the corners up. No sense getting brine all over the bandages.
+    Caper: Lay it on the cloth, Cricket. I'll tie the corners up. No sense getting brine all over the bandages.
 <<elseif condition("expedition.returning", "salt_mine_check")>>
-    Gordon: I'll check everyone's feet back at the Drover's Rest. Even yours, if you like.
+    Caper: I'll check everyone's feet back at the Drover's Rest. Even yours, if you like.
 <<endif>>
 <<jump salt_road>>
 ===
@@ -1935,7 +1935,7 @@ title: salt_walk_duckworth
 <<elseif condition("expedition.gathering", "salt_mine_check")>>
     Duckworth: Nobody goes in alone. When the last one's here, we'll take a breath and go together.
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
-    Duckworth: Keep the brine on your right till you see the steps. I'll cover Gordon.
+    Duckworth: Keep the brine on your right till you see the steps. I'll cover Caper.
 <<elseif condition("expedition.at_site", "salt_mine_check")>>
     Duckworth: I'll watch the steps. Cricket needs both hands free.
 <<elseif condition("expedition.returning", "salt_mine_check")>>
@@ -2100,7 +2100,7 @@ title: salt_road
     <<elseif condition("expedition.at_site", "salt_mine_check")>>
         Nothing worse than a sharp rock. Give me a moment with this stripe.
     <<elseif condition("expedition.outbound", "salt_mine_check")>>
-        <<if $listener_id == "npc_hobford_gordon">>
+        <<if $listener_id == "npc_hobford_caper">>
             There's one on the ceiling. I'm not going to say one what.
         <<else>>
             Rats, then a plank over the brine. Then something that snores.

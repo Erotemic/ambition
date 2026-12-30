@@ -55,6 +55,8 @@ pub mod tags {
         SOURCE_DROWNED,
         SOURCE_POGO,
     ];
+    /// A body that a player drives struck the blow, or fired the shot.
+    pub const BY_PLAYER: &str = "by.player";
     /// The prefix of a verb-family tag: `verb.smash` is a hit from a move that
     /// a `smash` verb binds.
     pub const VERB_PREFIX: &str = "verb.";
@@ -67,6 +69,7 @@ pub mod tags {
     /// Whether `tag` is one the engine puts on hits.
     pub fn is_engine_tag(tag: &str) -> bool {
         SOURCES.contains(&tag)
+            || tag == BY_PLAYER
             || tag
                 .strip_prefix(VERB_PREFIX)
                 .is_some_and(|family| ambition_entity_catalog::VERB_FAMILIES.contains(&family))
@@ -673,6 +676,12 @@ mod tests {
 
     #[test]
     fn a_tree_with_no_answer_leaves_the_default() {
+        // A friend of the player: a foe beats her down, and only a player's blow kills.
+        let friend: MortalityNode = parse("First([(when: Not(Tag(\"by.player\")), then: Floor(at: 1))])");
+        let struck = |tag: &str| TaggedHit { tags: vec!["source.melee".into(), tag.into()], last_survivor: false };
+        assert!(tags::is_engine_tag(tags::BY_PLAYER));
+        assert_eq!(evaluate(&friend, &struck("verb.attack"), &|_| true, &mut |_, _| None, 0), Some(MortalityOutcome::Floor { at: 1 }));
+        assert_eq!(evaluate(&friend, &struck(tags::BY_PLAYER), &|_| true, &mut |_, _| None, 0), None);
         let mortality: MortalityNode = parse("First([(when: LastSurvivor, then: Floor(at: 1))])");
         assert_eq!(standing(Some(&mortality)), MortalityOutcome::Dies);
         let last = TaggedHit { tags: vec![], last_survivor: true };

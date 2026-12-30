@@ -43,6 +43,12 @@
         path: "sprites/full/flashlight_spritesheet.png", size: (20.8, 8.3), grip: Some(0.35),
         light: Some((reach: 380.0, lens: 0.91, color: (1.0, 0.93, 0.70))),
     ),
+    // The swords of pirates (the same file and scale).
+    "cutlass": (path: "sprites/full/cutlass_spritesheet.png", size: (37.4, 14.6), grip: Some(0.208)),
+    "rapier": (path: "sprites/full/rapier_spritesheet.png", size: (45.6, 10.7), grip: Some(0.170)),
+    "sabre": (path: "sprites/full/sabre_spritesheet.png", size: (42.2, 20.4), grip: Some(0.184)),
+    "boarding_axe": (path: "sprites/full/boarding_axe_spritesheet.png", size: (36.4, 20.4), grip: Some(0.227)),
+    "cursed_cutlass": (path: "sprites/full/cursed_cutlass_spritesheet.png", size: (39.3, 25.2), grip: Some(0.198)),
     // What the people of the Art dimension carry (the same file and scale).
     "magnifying_glass": (path: "sprites/full/magnifying_glass_spritesheet.png", size: (22.3, 11.6), grip: Some(0.283)),
     "ear_trumpet": (path: "sprites/full/ear_trumpet_spritesheet.png", size: (27.2, 16.5), grip: Some(0.321)),

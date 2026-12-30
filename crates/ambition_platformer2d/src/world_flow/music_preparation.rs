@@ -173,7 +173,7 @@ pub(super) fn room_music_sources(
             );
         }
     }
-    if let Some(encounter) = crate::engine_preset::room_wave_encounter(room, waves)
+    for encounter in crate::engine_preset::room_wave_encounters(room, waves)
     {
         let binding = cues.and_then(|cues| cues.binding_for_encounter(&encounter.id));
         fight(

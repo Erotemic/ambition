@@ -1,10 +1,10 @@
 (
     characters: {
-        "npc_hobford_gordon": (
-            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_goblin_shaman_staff`.
-            display_name: "Gordon",
+        "npc_hobford_caper": (
+            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`): a goblin woman, and the younger sister of Gherkin. She has the look of `npc_goblin_shaman_staff`, with eyelashes (Jon, 2026-12-29; she was Gordon).
+            display_name: "Caper",
             tumbles: true,
-            manifest: "sprites/full/goblin_shaman_staff_spritesheet.ron",
+            manifest: "sprites/full/hobford_caper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(47.0),

@@ -1,4 +1,5 @@
-//! Authored `encounter.signal` and `encounter.start` commands.
+//! Authored `encounter.signal`, `encounter.start`, `encounter.complete` and
+//! `encounter.reset` commands.
 //!
 //! The command publishes the encounter domain's existing [`EncounterCommand`]
 //! through the shared authored-command catalog. Its target uses a prepared
@@ -14,7 +15,7 @@ use ambition_authored_logic::{
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 use crate::entity::Encounter;
-use crate::lifecycle::EncounterCommand;
+use crate::lifecycle::{EncounterCommand, EncounterCommandKind};
 
 const TARGET: ParamSpec = ParamSpec {
     name: "encounter",
@@ -52,7 +53,25 @@ pub(crate) fn publish_authored_commands(app: &mut App) {
             summary: "start a live encounter that is inactive; any other phase ignores it",
             params: &[START_TARGET],
         },
-        start,
+        |world, args, context| ask(world, args, context, "encounter.start", EncounterCommandKind::Start),
+        deferred,
+    );
+    app.publish_deferred_command(
+        CommandDescriptor {
+            id: CommandId::new("encounter", "complete"),
+            summary: "win a live encounter that is in progress: the scene ended the fight and not a blow",
+            params: &[COMPLETE_TARGET],
+        },
+        |world, args, context| ask(world, args, context, "encounter.complete", EncounterCommandKind::Complete),
+        deferred,
+    );
+    app.publish_deferred_command(
+        CommandDescriptor {
+            id: CommandId::new("encounter", "reset"),
+            summary: "make a live encounter inactive again, so that it can start one more time",
+            params: &[RESET_TARGET],
+        },
+        |world, args, context| ask(world, args, context, "encounter.reset", EncounterCommandKind::Reset),
         deferred,
     );
 }
@@ -70,17 +89,34 @@ const START_TARGET: ParamSpec = ParamSpec {
     summary: "the encounter occurrence to start, as `encounter:<id>`",
 };
 
-/// Start one live encounter.
+const COMPLETE_TARGET: ParamSpec = ParamSpec {
+    name: "encounter",
+    kind: ParamKind::Reference,
+    summary: "the encounter occurrence to win, as `encounter:<id>`",
+};
+
+const RESET_TARGET: ParamSpec = ParamSpec {
+    name: "encounter",
+    kind: ParamKind::Reference,
+    summary: "the encounter occurrence to make inactive, as `encounter:<id>`",
+};
+
+/// Start, win or reset one live encounter (`kind`, for the command `verb`).
 ///
-/// It writes [`EncounterCommandKind::Start`](crate::lifecycle::EncounterCommandKind::Start),
-/// which the reducer performs only from `Inactive`. So a caller that asks on
+/// The reducer performs a [`EncounterCommandKind::Start`] only from `Inactive`. So a caller that asks on
 /// every tick (a room's `while_live` line) starts it once, and a completed
 /// encounter is not started again. The occurrence rule is the one
 /// [`signal`] uses.
-fn start(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+fn ask(
+    world: &mut World,
+    args: &[AuthoredArg],
+    context: &ambition_authored_logic::CommandContext,
+    verb: &str,
+    kind: EncounterCommandKind,
+) -> CommandOutcome {
     let room = context.room;
     let Some(target) = args[0].as_reference() else {
-        return CommandOutcome::refused("`encounter.start` takes an occurrence reference");
+        return CommandOutcome::refused(format!("`{verb}` takes an occurrence reference"));
     };
     let occurrences = resolve_encounter(world, target, room);
     let [(encounter_id, room)] = occurrences.as_slice() else {
@@ -91,7 +127,7 @@ fn start(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_lo
             )
         } else {
             format!(
-                "`{target}` has {} live occurrences (rooms {:?}), and the start names no \
+                "`{target}` has {} live occurrences (rooms {:?}), and `{verb}` names no \
                  room to tell them apart",
                 occurrences.len(),
                 occurrences.iter().map(|(_, room)| *room).collect::<Vec<_>>(),
@@ -101,7 +137,7 @@ fn start(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_lo
     if !world.contains_resource::<bevy::ecs::message::Messages<EncounterCommand>>() {
         return CommandOutcome::refused("No encounter command consumer is installed.");
     }
-    world.write_message(EncounterCommand::new(encounter_id.clone(), crate::lifecycle::EncounterCommandKind::Start).in_room(*room).with_reply(context.reply.clone()));
+    world.write_message(EncounterCommand::new(encounter_id.clone(), kind).in_room(*room).with_reply(context.reply.clone()));
     CommandOutcome::Queued
 }
 

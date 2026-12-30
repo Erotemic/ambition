@@ -1,0 +1,35 @@
+(
+    characters: {
+        // One of the many rivals of Roo Badely: he was on an island for ten years, and Roo saw him last week. The talk
+        // is in `cutscenes/roo_rivals.ron`. A plain pirate with a sword: the
+        // grudge is in the words and on the clothes.
+        "npc_rival_musgrave": (
+            display_name: "Captain Musgrave",
+            cast: (importance: Tertiary, roles: {"story": ["rival"], "encounter": ["boss"]}),
+            tumbles: true,
+            manifest: "sprites/full/rival_musgrave_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(182.0),
+            composition: None,
+            default_action_set: "bare_hands",
+            held_item: Some("cutlass"),
+            attack_vfx: Some("blade_strike_fx"),
+            locomotion: Some((run_speed: 190.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 1200.0, attack_range: 62.0,
+                patrol_effort: 0.4, chase_effort: 0.95,
+                attack_cooldown_s: 0.6,
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true, lurk_px: 80.0),
+            )),
+            max_health: Some(40),
+            tags: ["pirate", "enemy"],
+            cues: (notice: Some("enemy.pirate.notice")),
+            barks: (
+                on_hit: ["Ten years!", "I had NOTHING!", "I was on an ISLAND!"],
+                hall: ["It was a spoon.", "Ten years. I know all there is to know about sand."],
+            ),
+        ),
+    },
+)

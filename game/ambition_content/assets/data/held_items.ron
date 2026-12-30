@@ -143,6 +143,38 @@
         ))),
     ),
 
+    // The swords of pirates.
+    "cutlass": (
+        melee: Some(Batter((
+            windup_s: 0.16, active_s: 0.1, recover_s: 0.22,
+            damage: 2, reach_px: 50.0, knockback: 170.0,
+        ))),
+    ),
+    "rapier": (
+        melee: Some(Batter((
+            windup_s: 0.12, active_s: 0.08, recover_s: 0.2,
+            damage: 1, reach_px: 60.0, knockback: 110.0,
+        ))),
+    ),
+    "sabre": (
+        melee: Some(Batter((
+            windup_s: 0.17, active_s: 0.1, recover_s: 0.24,
+            damage: 2, reach_px: 56.0, knockback: 170.0,
+        ))),
+    ),
+    "boarding_axe": (
+        melee: Some(Batter((
+            windup_s: 0.26, active_s: 0.1, recover_s: 0.3,
+            damage: 3, reach_px: 50.0, knockback: 230.0,
+        ))),
+    ),
+    "cursed_cutlass": (
+        melee: Some(Batter((
+            windup_s: 0.16, active_s: 0.1, recover_s: 0.22,
+            damage: 2, reach_px: 52.0, knockback: 170.0,
+        ))),
+    ),
+
     // The toy guitar: the plastic controller of a rhythm game. Its attack is a
     // riff whose notes hit people.
     "toy_guitar": (

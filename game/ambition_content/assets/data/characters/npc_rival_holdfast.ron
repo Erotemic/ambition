@@ -1,0 +1,35 @@
+(
+    characters: {
+        // One of the many rivals of Roo Badely: the cutlass that Roo sold him does not come out of his hand. The talk
+        // is in `cutscenes/roo_rivals.ron`. A plain pirate with a sword: the
+        // grudge is in the words and on the clothes.
+        "npc_rival_holdfast": (
+            display_name: "Captain Holdfast",
+            cast: (importance: Tertiary, roles: {"story": ["rival"], "encounter": ["boss"]}),
+            tumbles: true,
+            manifest: "sprites/full/rival_holdfast_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(188.0),
+            composition: None,
+            default_action_set: "bare_hands",
+            held_item: Some("cursed_cutlass"),
+            attack_vfx: Some("blade_strike_fx"),
+            locomotion: Some((run_speed: 190.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 1200.0, attack_range: 62.0,
+                patrol_effort: 0.4, chase_effort: 0.95,
+                attack_cooldown_s: 0.6,
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true, lurk_px: 80.0),
+            )),
+            max_health: Some(40),
+            tags: ["pirate", "enemy"],
+            cues: (notice: Some("enemy.pirate.notice")),
+            barks: (
+                on_hit: ["I can't put it DOWN!", "Mind the sword! I have to!"],
+                hall: ["I sleep on my left side now.", "You try buttering bread."],
+            ),
+        ),
+    },
+)

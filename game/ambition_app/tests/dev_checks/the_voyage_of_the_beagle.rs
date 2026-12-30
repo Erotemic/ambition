@@ -41,7 +41,7 @@ fn cleared(world: &World, encounter: &str) -> bool {
 }
 
 /// The lines of the scene that comes next, pressed through.
-fn watch(app: &mut App, scene: &str) -> Vec<String> {
+pub(super) fn watch(app: &mut App, scene: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut seen = false;
     for _ in 0..4000 {
@@ -63,7 +63,7 @@ fn watch(app: &mut App, scene: &str) -> Vec<String> {
     panic!("the scene `{scene}` did not play to its end (it began: {seen}); lines {lines:?}");
 }
 
-fn says(lines: &[String], what: &str) {
+pub(super) fn says(lines: &[String], what: &str) {
     assert!(lines.iter().any(|line| line.contains(what)), "nobody says {what:?}: {lines:?}");
 }
 

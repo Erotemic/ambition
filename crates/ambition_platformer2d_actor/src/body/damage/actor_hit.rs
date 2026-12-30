@@ -315,7 +315,10 @@ pub(crate) fn apply_actor_hit(
         // What this hit may do to the body's life: its mortality tree's answer
         // (`ambition_characters::actor::mortality`). The engine's own rule comes
         // first: leaving the world, and drowning, kill. A tree with no answer is the default.
-        let facts = event.mortality_facts(fates.last_survivor);
+        let mut facts = event.mortality_facts(fates.last_survivor);
+        if fates.by_player {
+            facts.tags.push(ambition_characters::actor::mortality::tags::BY_PLAYER.to_owned());
+        }
         let outcome = {
             use ambition_characters::actor::mortality::{self as fate, MortalityOutcome};
             if the_world_kills {

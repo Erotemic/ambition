@@ -52,8 +52,8 @@ struct CutsceneLibrarySchema;
 
 impl ContentSchemaHandler for CutsceneLibrarySchema {
     fn check(&self, facet: &FacetSource<'_>, out: &mut FacetOutcome) {
-        let scripts: AuthoredCutscenes = match facet.parse() {
-            Ok(scripts) => scripts,
+        let scripts: AuthoredCutscenes = match facet.parse::<Vec<crate::AuthoredRow>>() {
+            Ok(rows) => rows.into_iter().flat_map(|row| row.0).collect(),
             Err(diagnostic) => {
                 out.report(diagnostic);
                 return;
@@ -161,7 +161,7 @@ pub fn cutscene_library_schema() -> SchemaRegistration {
         disposition: RuntimeDisposition::Runtime,
         doc: "Cutscene scripts: an id, ordered beats (Wait, Dialogue, CameraPan, CameraRelease, Fade, SetFlag, \
               Banner, Fall, Command, Fail, WaitFor, WaitUntil, Sound, Branch, ...) and an optional seen flag. Several files merge into \
-              one library.",
+              one library. A row with `callers` is a series of visitors, and writes out the scenes of each visit.",
         handler: Arc::new(CutsceneLibrarySchema),
     }
 }

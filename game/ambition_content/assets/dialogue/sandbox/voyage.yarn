@@ -310,6 +310,10 @@ title: voyage_mary
 ---
 <<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
     Iron Mary: I had one line in that film. They gave it to the parrot.
+    -> Is anybody due today?
+        <<jump voyage_mary__bookings>>
+    -> It was a good line.
+        Iron Mary: It was the TRUTH.
 <<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
     Iron Mary: (She is picking up pots.) Good metal, these.
     -> What will you do with them?
@@ -328,7 +332,41 @@ title: voyage_mary
     Iron Mary: Hold this. (It is a plank, and it is hot.) Ta.
     -> Should that be on fire?
         Iron Mary: That bit, aye. This bit, no. Give it here.
+    -> Is anybody due today?
+        <<jump voyage_mary__bookings>>
 <<endif>>
+===
+title: voyage_mary__bookings
+---
+<<present_speaker "npc_pirate_heavy_iron_mary">>
+<<if verdict("world.flag_set", "roo_rivals.here") == "satisfied">>
+    Iron Mary: One at a time! I've only the one rail!
+    <<stop>>
+<<endif>>
+Iron Mary: They book ahead now. I was sick of mending the rail with no notice. (She holds up a slate.)
+-> Send up whoever's next. <<if verdict("world.flag_set", "roo_rivals.holdfast.been") == "not_satisfied">>
+    <<command "world.set_flag" "roo_rival_called" true>>
+    Iron Mary: Stand clear of it, then.
+-> Captain Musgrave. Something about an island.
+    <<command "world.set_flag" "roo_rivals.musgrave.comes" true>>
+    Iron Mary: Stand clear of the rail, then.
+-> Captain Caddick. Something about a harbor.
+    <<command "world.set_flag" "roo_rivals.caddick.comes" true>>
+    Iron Mary: Stand clear of the rail, then.
+-> Captain Bight. Something about a shark.
+    <<command "world.set_flag" "roo_rivals.bight.comes" true>>
+    Iron Mary: Stand clear of the rail, then.
+-> Captain Neap. Something about the tide.
+    <<command "world.set_flag" "roo_rivals.neap.comes" true>>
+    Iron Mary: Stand clear of the rail, then.
+-> Captain Cornett. Party of one.
+    <<command "world.set_flag" "roo_rivals.cornett.comes" true>>
+    Iron Mary: Stand clear of the rail, then.
+-> Captain Holdfast. The handwriting is bad.
+    <<command "world.set_flag" "roo_rivals.holdfast.comes" true>>
+    Iron Mary: Stand clear of the rail, then.
+-> Not today.
+    Iron Mary: Suits the rail.
 ===
 
 title: voyage_annet

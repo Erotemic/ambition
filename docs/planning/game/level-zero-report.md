@@ -51,7 +51,7 @@ stay at the Plough after the reunion, and Scout tells them there.
 | lane (in `intro_wake_room`) | Bob surveys the landing on the first day; an oak climbed from his survey crates, with a coin in its fork |
 | millstream | Rusk the miller, Goose fishing, two frogs on the stepping stones |
 | Hobford | residents about the street: Gherkin, Agnes Bramble, Mayor Widdershins, Purl, Kit; Tuppence the trader |
-| the Plough (`hobford_plough`) | Mrs. Tallow; Alice from the evening until Bob fetches her; the adventurer party (Sir Cumference, Gordon, Duckworth, Cricket, Jean-Claude) |
+| the Plough (`hobford_plough`) | Mrs. Tallow; Alice from the evening until Bob fetches her; the adventurer party (Sir Cumference, Caper, Duckworth, Cricket, Jean-Claude) |
 | woods | canopy route over a brook gully, a spider in the crowns by the magpie's hoard; frogs in the brook; the goblins' lookout |
 | high meadow | the oak's boughs (a crow's nest) and field terraces to the hilltop; a boar and a crow |
 | gate clearing | a trilithon with a coin on its beam; the Gate Authority's precinct from the barrier to the freight track (wire fence and notice, floodlight, the ring's power cabinet; flat, about 990 wide, for the bear's fight); a signal gantry over the freight landing with a goblin scout; Alice and Bob wait by the gate office; the bear's fight; the smashed dial keeps SIDING |

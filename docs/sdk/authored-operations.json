@@ -793,6 +793,42 @@
       "summary": "knock a body clean out: it flies and spins through the room's solids, then leaves the scene in a knockout blast"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.lead",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the authored id of the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "an authored sign, placement, prop, or zone in the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the world flag the arrival sets, or `-` for none"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "travel to a named place in a room with the player behind: it keeps a little ahead at the player's pace, and waits for a player who falls behind before it goes on or leaves the room"
+    },
+    {
       "answers": "later",
       "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.leave_through",
@@ -1439,6 +1475,76 @@
       ],
       "published_at": "crates/ambition_held_items/src/lib.rs",
       "summary": "send an object that a body of the carrier holds in the caller's room to a placed anchor"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "encounter.complete",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "encounter_applied",
+          "meaning": "the encounter took the command",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "encounter_phase_refused",
+          "meaning": "the encounter's phase refuses the command",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "encounter_gone",
+          "meaning": "the encounter left before the command was applied",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "encounter",
+          "summary": "the encounter occurrence to win, as `encounter:<id>`"
+        }
+      ],
+      "published_at": "crates/ambition_encounter/src/authored_commands.rs",
+      "summary": "win a live encounter that is in progress: the scene ended the fight and not a blow"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "encounter.reset",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "encounter_applied",
+          "meaning": "the encounter took the command",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "encounter_phase_refused",
+          "meaning": "the encounter's phase refuses the command",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "encounter_gone",
+          "meaning": "the encounter left before the command was applied",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "encounter",
+          "summary": "the encounter occurrence to make inactive, as `encounter:<id>`"
+        }
+      ],
+      "published_at": "crates/ambition_encounter/src/authored_commands.rs",
+      "summary": "make a live encounter inactive again, so that it can start one more time"
     },
     {
       "answers": "later",
@@ -3658,27 +3764,27 @@
     "crates/ambition_boss_encounter/src/conditions.rs": "02e30ece0be8c9eb",
     "crates/ambition_breakables/src/lib.rs": "7afecbdc6246cf0c",
     "crates/ambition_conversation/src/plugin.rs": "b532121a27cb56a6",
-    "crates/ambition_encounter/src/authored_commands.rs": "b592edd4e988d66f",
+    "crates/ambition_encounter/src/authored_commands.rs": "76c441b136b01893",
     "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
-    "crates/ambition_held_items/src/lib.rs": "e1690cba1fa6e86b",
-    "crates/ambition_npc_lives/src/expedition.rs": "30996676d82f15e2",
+    "crates/ambition_held_items/src/lib.rs": "833e4bbcf11c3adb",
+    "crates/ambition_npc_lives/src/expedition.rs": "897b7109007e18ca",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
-    "crates/ambition_npc_lives/src/office.rs": "0f59ec98b9f2b96e",
+    "crates/ambition_npc_lives/src/office.rs": "18942df605f054a2",
     "crates/ambition_npc_lives/src/property.rs": "27c5bf9d1911d45b",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "a018bb790c91870f",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3d0f9c91a457815c",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "36f22fff187ebc67",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3349431492c1435f",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1db9c755f18f0229",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "ab35ddc4d83bc1a4",
-    "crates/ambition_platformer2d_items/src/conditions.rs": "cc0a7b8d844fbcaf",
+    "crates/ambition_platformer2d_items/src/conditions.rs": "eed6ce2a83e3cd16",
     "crates/ambition_platformer2d_items/src/costumes.rs": "73a56a66eafdd0c7",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "f68ea8d94544acb1",
     "crates/ambition_platformer2d_runtime/src/activities.rs": "1a8898b4d10053fa",
-    "crates/ambition_platformer2d_runtime/src/milestones.rs": "53dfdf902aea89a3",
+    "crates/ambition_platformer2d_runtime/src/milestones.rs": "1902254601c516a8",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "0a615e41170a2af4",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",

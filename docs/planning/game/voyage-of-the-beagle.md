@@ -60,6 +60,21 @@ clothes and manner, and the tale itself.
   Mockingbird as a boss, so do not use that name for the ship before he decides.
   Keep the ship name out of ids, flags and file names.
 
+## The rivals who come after (2026-12-29)
+
+Jon asked for more pirates against ninjas, and for a mechanism in the game that brings a
+rival. Six captains come aboard the Thrasher, one at a time: Musgrave, Caddick, Bight,
+Neap, Cornett and Holdfast. Iron Mary has a slate with the bookings, before the parrots
+are filmed and after the film is made. She sends up the next one, or one by name, as
+often as the player asks.
+
+- The words are the story repo's (`arcs/voyage-of-the-beagle.md`). Bight, Neap and
+  Holdfast are placeholder names. The exchange of Cornett is not reviewed. The slate and
+  the hail are new lines.
+- Roo fights at the player's side. Holdfast gives in and goes home with his cutlass.
+- The system is `callers` ([conversations](../../systems/conversations.md)). The check
+  is `dev_checks::the_rivals_of_roo`.
+
 ## Open faults in the pirate and ninja rooms
 
 Seen in pictures of each room of `pirates_and_ninjas.ldtk` on 2026-12-26, and

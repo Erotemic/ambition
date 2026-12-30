@@ -10,9 +10,8 @@ related_docs:
 # Coordinating agents and builds
 
 This page applies when a session delegates code changes to other agents.
-The user can intentionally put several agents in one checkout. Respect the
-assigned directory and coordinate edits there; do not introduce worktrees
-merely to avoid possible conflicts.
+All agents work in the main checkout. Coordinate edits there. Use a worktree only
+when Jon tells you to: a coordinator does not decide it.
 
 ## Determine what is shared
 
@@ -36,7 +35,7 @@ a build when parallel compilation is justified. Never run concurrent Cargo
 builds against the same writable target. A worker that did not run a check
 should report it as unrun, not failed or passed.
 
-When an isolated worktree is explicitly authorized, use one of the fixed
+When Jon asks for an isolated worktree, use one of the fixed
 slots described in [agent worktrees](../tools/agent-worktrees.md). The
 helper prepares the map submodule, generated assets, and target storage.
 A worktree on local storage does not need a bind mount merely because it

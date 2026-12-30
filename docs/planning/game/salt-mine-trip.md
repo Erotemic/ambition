@@ -128,7 +128,7 @@ the rows in one node and jump to it, with the member's own lines before the jump
 | approaching | Jean-Claude | A cliff! Then a hole! Then a bigger hole! |
 | gathering | Cricket | A drop, then the adit. It's dark past the first bend, so stay in my light. |
 | outbound | Sir Cumference | Rats, then a plank over the brine. Then something that snores. |
-| outbound | Gordon | There's one on the ceiling. I'm not going to say one what. |
+| outbound | Caper | There's one on the ceiling. I'm not going to say one what. |
 | at the seam | Cricket | Nothing worse than a sharp rock. Give me a moment with this stripe. |
 | returning | Duckworth | Up the steps, out by the oak, and home to supper. |
 
@@ -143,7 +143,7 @@ for a player who walks with them runs no command.
   each live member when a companion joins, and takes it off when they leave, when the trip ends, and while a member fights.
 - `keep_the_lead` accepts a journey with a `commitment` when the body has a `Company`. It then goes as a guide does: it leads at once, and it
   never gives up.
-- **The place.** The lead of slot `n` is `80 + 56 * n` px in front of the player: Gordon 0, Cricket 1 (her light is near the player), Sir
+- **The place.** The lead of slot `n` is `80 + 56 * n` px in front of the player: Caper 0, Cricket 1 (her light is near the player), Sir
   Cumference 2, Jean-Claude 3, Duckworth 4 (304 px, the shield is first). So they do not walk in one heap.
 - **The pace.** A member can go up to 1.15 times the companion's top speed. Behind the companion the limit is 1.35.
   On open ground, a member can slow to half its walk to give the members ahead room. It can pass a straggler.
@@ -239,12 +239,12 @@ in 0.5 s.
 ### 7. They fight as five people
 
 - **Two profiles in the place of one.** `hobford_front_defender` for Duckworth and Jean-Claude: no `waits_its_turn`, `chase_effort: 0.9`.
-  `hobford_back_defender` for Cricket and Gordon: `waits_its_turn`, and they hold behind the front. The knight keeps his own.
+  `hobford_back_defender` for Cricket and Caper: `waits_its_turn`, and they hold behind the front. The knight keeps his own.
 - **Only foes they can reach.** `keep_clearing_the_road` leaves out a foe that holds to a ceiling or wall more than a body's reach above
   (`out_of_reach_above` has the measure), until it drops or bites.
 - **The player's fight first.** With a companion, take the foe the player struck last or that strikes at the player. Then the nearest.
 - **Spread.** No more than two members on one small foe while another foe is in reach. On a boss, all of them.
-- **A hurt member** stays with the player and does not start a fight. It says so once. (Gordon: "Hold still. No, stiller.")
+- **A hurt member** stays with the player and does not start a fight. It says so once. (Caper: "Hold still. No, stiller.")
 - After a fight each goes to its place on the road at the pace of step 2. A fight does not hold the player: the ones who still fight come after.
 
 Test: `the_mine_party_fights_the_vermin_and_the_boss`, and: with the first rat in reach, one member strikes it in 2 s. With the spider on its
@@ -258,7 +258,7 @@ ceiling, no member stands under it for more than 1 s.
 - In the room: a line from each traveler to its leg's end, with its name, its pace, and one word: leads, waits, catches up, fights.
 - On the edge of the view: an arrow and a name for each member of the player's trip who is out of view.
 - A list: each journey, live or not, with its room, the place it goes to, how much of the leg is done, and what it waits for. For a trip: its phase, and
-  **what the phase waits for** ("Gordon is 212 px from his mark").
+  **what the phase waits for** ("Caper is 212 px from her mark").
 
 **A small map of the room, next.** `MinimapRoot` (key `N`) draws rooms and not what is in them. Add a second view that draws the live room: its solid
 ground, its doors, the players, and the travelers of the list above. Developer switch only.
@@ -273,15 +273,15 @@ Lines beside the road, from `overheard.ron`, not a menu. **An overheard talk mak
 
 | Place | Lines |
 |---|---|
-| The woods | Jean-Claude: Race you to the cliff! / Gordon: You said that at the bridge. |
+| The woods | Jean-Claude: Race you to the cliff! / Caper: You said that at the bridge. |
 | The hole | Cricket: Lamp's lit. / Sir Cumference: It's four and a half fathoms, by my reckoning. / Duckworth: It's a hop. |
 | The sign "112 sacks, 0 tolls" | Sir Cumference: A hundred and twelve, and nothing paid. / Duckworth: Don't get ideas. |
-| Before the ceiling spider | Gordon: Don't look up. / Cricket: What's up? / Gordon: I said don't. |
-| The chimney | Jean-Claude: I could get up there. / Gordon: You could get up there once. |
+| Before the ceiling spider | Caper: Don't look up. / Cricket: What's up? / Caper: I said don't. |
+| The chimney | Jean-Claude: I could get up there. / Caper: You could get up there once. |
 | The slug asleep | Cricket: It's snoring. / Jean-Claude: First kick's mine! |
 | The slug down | Jean-Claude: Did you see that? / Duckworth: Good boy. Stay down. |
 | The seam | Cricket: There. Pink all the way through. |
-| The oak | Gordon: Five. And one. Everyone's here. |
+| The oak | Caper: Five. And one. Everyone's here. |
 
 These lines are placeholders for Jon to change. If a member is missing, its lines and the lines that answer it are left out. After the slug is
 already beaten, the two slug rows are left out.

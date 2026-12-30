@@ -88,6 +88,8 @@ Using it opens a talk with no speaker: "Which one?" (only the costumes with a dy
 - In co-op it dyes for the player who uses it. `costume.dye` gives the colour to all in the room, so add the `who` argument (`@initiator`) for this.
 - When Scout first wears a new colour in front of Garrett, he says one line: "That's a good colour on you." (placeholder)
 
+The floor there changes: see [room to hit the practice bag](workshop-practice-floor.md) for the space that is left.
+
 ## Later
 
 The pirate and ninja costumes can be dyed when their cloth is white art too. The list `dyed_parts` is all that they need.

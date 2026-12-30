@@ -72,6 +72,65 @@ machine, the busy beaver that writes the most ones before it halts.
   cells. A screen on chains shows Gosper's glider gun and the two gliders
   it has fired by generation 120.
 
+## Neural moves in (open; Jon, 2026-12-29)
+
+> We need to collapse neural into the automata dimension.
+
+This is a ruling. The [Neural dimension](neural-dimension.md) becomes the west half of this one: five rooms, their people, Overflow and the gate LATENT. No room is cut and no art is redrawn.
+Read from source and from the pinned maps (`ae5bae408c`); nothing was built or run.
+
+**The idea:** the clockwork and the cells are machines that follow a rule. The mind is a machine that learned its rule. The built half, the Weights, is next to the Works, and the living half is farthest away.
+
+```
+                                  [Echo Chamber] [Register]        [the Tape Room]
+                                            |      |                    |
+ [Neural Cathedral] == [Callosum: LATENT] == [the Weights] == [the Works: CELLS] == [the Life field] == [the Arena]
+```
+
+**Decisions**
+
+1. **Join the Weights to the Works,** with an open edge. Both ends are walls now.
+2. **Keep the room ids** (`neural_*`), the biomes, the prop names, the character ids and the tags. A new id changes nothing that a player sees.
+3. **Keep the gate LATENT** as a second address of the dimension, as Science and Frontier have. Its facility is its own, so it can dial CELLS.
+4. **Keep the music of each half.** `busy_beaver` is the theme of the machine rooms, and `the_algorithm_knows_youre_lonely` stays in the mind.
+5. The name is **Automaton**. In the mind the subtitle of the area card is "The Mind".
+
+**Steps**
+
+1. **Move the rooms** (map repository, one commit). In `generators/neural/make_specs.py` set `WORLD` to `automaton.ldtk`. Move each `at`:
+
+   | Room | Now | New |
+   |---|---|---|
+   | `neural_cathedral` | -2400, -384 | -7200, -128 |
+   | `neural_callosum` | 0, 0 | -4800, 256 |
+   | `neural_weights` | 2400, -384 | -2400, -128 |
+   | `neural_echo_chamber` | 3200, -1104 | -1680, -848 |
+   | `neural_register` | 4640, -1168 | -376, -912 |
+
+   These put the floor of the Weights' east end (768) level with the floor of the Works (640), and no two rooms overlap. A plain shift would put the Register over the Tape Room.
+   Two generators now write one world file: each must keep the rooms of the other, and `automaton.generated.json` must list all nine. Look at how another world with two generators does it (Fantasy), and copy that.
+   Then delete `neural.ldtk` and `neural.generated.json`.
+2. **Open the join.** Weights: the east wall ends at 672, with `edge(...)` to `automaton_works` at x 2384, y 672, 16 x 96. The one-way deck at 640 is above it. Works: the west wall ends at `FLOOR - 96`, with an edge to `neural_weights`
+   at x 0, y 544, 16 x 96. The gate ring starts at x 96, as in the Callosum, so there is room beside it.
+   Put one signpost of the Works' own art there: "WEST: THE WEIGHTS. EAST: THE CELLS."
+3. **The game** (one commit with the map pin):
+   - `worlds.ron`: remove `world.neural_ldtk`. `worlds.rs`: remove its line in the list near line 528.
+   - `gate_network.ron`: the facility `neural_callosum` gets `dimension: "automaton"`.
+   - `area_cards.ron`: Callosum "The Mind", Cathedral "The Cortex", Weights "The Mind". Echo Chamber and Register stay "The Weights". Move the five rows below the four of Automaton.
+   - `scripts/baselines/authored_levels_baseline.json`: move the five rooms under `automaton.ldtk`.
+   - Search for the text "Neural Dimension" in dialogue and in the Hall, and say "the Automaton dimension" where it is the place that is meant. The Neural Link is an item and keeps its name.
+4. **The map page:** one card less. The [map of the dimensions](map-of-dimensions.md) has the new table. Do this move first if both are open: then that work has no Neural row.
+5. **The documents:** bring the rooms, the people and "Next" of `neural-dimension.md` into this page and delete it. Correct the links, and the row of LATENT in [the gate network](gate-network.md).
+
+**Traps**
+
+- The parallax theme of each half is by room, so the seam changes it at once. The Weights are dark racks and the Works a bright town: look at a frame on each side. If it jars, end the Weights with 200 px of clockwork props.
+- An enemy or a thrown thing can cross the new edge. The Weights' last Attention Head is at x 2032: check that it does not fire at people who stand at the gate.
+- The Register's door is on the deck over the new exit. A jump from the floor must still reach the deck.
+- The story's list of destinations is in the private story repository. It says only that this move is "favored". Jon's note of 2026-12-29 decides it. Its page is for Jon or an agent with the right to write there.
+
+**Tests:** walk from the Arena to the Cathedral and back with the player's inputs; dial CELLS from LATENT and back; the map shows one Automaton card with nine rooms and no Neural card; Overflow still fights and stays beaten.
+
 ## The people and the things that fight
 
 | Id | Name | Where | Note |

@@ -122,6 +122,7 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 20. **[Eve uses her invisibility](../demos/eve-uses-her-invisibility.md).** (Jon, 2026-12-29.) Steps 1 and 2 first: hide as part of a move, and the side special.
 21. **[Blinks that go where you aim](../demos/blinks-that-go-where-you-aim.md).** (Jon, 2026-12-29.) The Director and Scout. Step 1 is two small faults: do it before item 20.
 22. **[The move audit](../demos/move-audit-2026-12-29.md).** (Jon, 2026-12-29.) Eight fighters share their attacks, and 17 up specials are one push. Jon has answered: build the up specials, one fighter at a time, PCA first. Do not design the other plain specials yet.
+23. **[Sybil joins Smash](../demos/sybil-fighter.md).** (Jon, 2026-12-29.) The moves wait for his word. Step 1, her fight pictures, can be done now.
 
 Items 12 and 13 were seen again on 2026-12-29.
 

@@ -197,6 +197,7 @@ dojo. The developer's flag tools can set it. His conference look has no room.
   of herself as magic, not as an idle gesture (Jon, 2026-12-26: "the mask is
   not something I'm super into as like a gesture that she does"); a set of
   moves for the platform fighter; people she stands in for.
+  The moves and the masks as magic are in [Sybil as a Smash fighter](../demos/sybil-fighter.md).
 
 Ideas in the concept art and the brainstorm, not built:
 

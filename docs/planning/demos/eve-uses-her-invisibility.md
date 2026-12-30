@@ -69,7 +69,8 @@ Each step is one commit.
 2. **Side B**, with `else_forward` and the held choice.
 3. **What a CPU sees.** `PerceivedActor` gives it her place. While she is concealed and farther than 60 px, give the place where she was last seen, moved on with her last speed for 0.2 s. Higher CPU levels
    shorten the distance error, not to zero. Without this step the kit works only against people.
-4. **Down B.** The image is a made body with her sheet, no brain and 1 health. It counts as no fighter: it has no seat, no stock and no camera weight, and a CPU's target can be it.
+4. **Down B.** The image is a made body with her sheet, no brain and 1 health. It counts as no fighter: it has no seat, no stock and no camera weight, and a CPU's target can be it. [Sybil](sybil-fighter.md)
+   uses the same part (`smash.stand_in`): build it once.
 5. **Up B and neutral B.** Neutral uses the window tag `ReflectProjectiles`, as Clause's great refusal does; the turn of 45° is a new field.
 6. **CPU use:** side B when a foe is in the last part of a missed move, and as an approach one time in five; down B when a foe runs at her from more than 150 px; never two in a row.
 7. **Art:** a fade pose, the palm from behind, the break of the image. Use the present clips `special_side` and `special_down` until they exist.

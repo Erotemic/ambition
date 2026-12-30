@@ -145,3 +145,31 @@ fn the_mayor_goes_on_with_the_walk_after_a_reload() {
     }
     panic!("Elara did not become the mayor: {:?}", hats(&mut sim));
 }
+
+#[test]
+#[ignore = "dev check: watch the house patrol for one minute"]
+fn the_house_walks_its_plot_and_stops_to_talk() {
+    use ambition_platformer2d::conversation::ActiveConversation;
+    use bevy::prelude::Entity;
+
+    let mut sim = room("mara_town");
+    let world = sim.world_mut();
+    let house = world.query::<(Entity, &CharacterForm)>().iter(world)
+        .find(|(_, form)| form.id() == "npc_smart_house").expect("the sixth house").0;
+    let position = |sim: &Platformer2dSimHarness| sim.world().get::<BodyKinematics>(house).unwrap().pos.x;
+    let (mut left, mut right) = (position(&sim), position(&sim));
+    for _ in 0..3600 {
+        sim.step(base());
+        left = left.min(position(&sim));
+        right = right.max(position(&sim));
+    }
+    assert!(left >= 2915.0 && right <= 3071.0 && right - left > 48.0, "house patrol {left} to {right}");
+    sim.teleport_player((position(&sim) - 56.0, 1000.0));
+    sim.step_n(base(), 3);
+    sim.step(ambition_app::AgentAction { interact: true, interact_held: true, ..base() });
+    sim.step_n(base(), 8);
+    assert!(sim.world().resource::<ActiveConversation>().conversations().any(|live| live.talker == Some(house)));
+    let stopped = position(&sim);
+    sim.step_n(base(), 30);
+    assert!((position(&sim) - stopped).abs() < 1.0);
+}

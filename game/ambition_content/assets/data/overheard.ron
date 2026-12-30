@@ -515,6 +515,19 @@
             ],
         ),
         (
+            id: "mara_competence_of_the_house",
+            speakers: ["@mara_voss_pencils", "npc_smart_house"],
+            earshot: 320.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
+            lines: [
+                ("@mara_voss_pencils", "You're very well built, Mara."),
+                ("npc_smart_house", "I built myself in one pass."),
+                ("@mara_voss_pencils", "Any leaks?"),
+                ("npc_smart_house", "I care too much."),
+            ],
+        ),
+        (
             id: "mara_competence_and_the_roof",
             speakers: ["npc_mara_elara", "npc_mara_voss", "npc_mara_vance"],
             earshot: 420.0,

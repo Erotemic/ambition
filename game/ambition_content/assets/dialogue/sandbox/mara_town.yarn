@@ -373,5 +373,22 @@ Mara Voss: Mara and Mara, pencils. We've made one so far.
         Mara Voss: We're a pencil factory.
 -> Are you one of the other Mara Vosses?
     Mara Voss: I'm the fifth. No relation.
+-> Is that house moving?
+    Mara Voss: It's not moving. It's settling. Quickly.
+-> ‹go›
+===
+
+title: mara_house_that_moves
+---
+<<present_speaker "npc_smart_house">>
+Smart House: It's not a moving house. It's a house that moves.
+-> Where are you going?
+    Smart House: Next door.
+    -> Have you been there?
+        Smart House: Every time I arrive, it's here.
+-> Does anybody live in you?
+    Smart House: Mara. She went out to look for her house.
+-> What's your name?
+    Smart House: You're absolutely right to ask. It's Mara.
 -> ‹go›
 ===

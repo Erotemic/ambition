@@ -132,6 +132,9 @@ pub struct OverheardScene {
     /// The gesture of a line, by its number from 0: a row name (`shrug`).
     #[serde(default)]
     pub acts: Vec<(usize, String)>,
+    /// The listener for a line number, from 0. Use a speaker name or "player".
+    #[serde(default)]
+    pub to: BTreeMap<usize, String>,
     /// The lines in order: `(speaker, words)`.
     pub lines: Vec<(String, String)>,
 }
@@ -419,6 +422,10 @@ mod tests {
             assert!(scene.pace > 0.0, "`{}` has a pace of {}", scene.id, scene.pace);
             for speaker in scene.stage.keys() {
                 assert!(scene.speakers.contains(speaker), "`{}` stages `{speaker}`, who is not a speaker", scene.id);
+            }
+            for (line, name) in &scene.to {
+                assert!(*line < scene.lines.len() && (name == "player" || scene.speakers.contains(name)),
+                    "Scene {} has no listener {name} for line {line}.", scene.id);
             }
             for (line, act) in &scene.acts {
                 assert!(*line < scene.lines.len(), "`{}` has no line {line} for `{act}`", scene.id);

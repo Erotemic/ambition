@@ -705,6 +705,22 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_command(
         CommandDescriptor {
+            id: CommandId::new("actor", "sit"),
+            summary: "walk one character to a named seat and sit down",
+            params: &[CHARACTER, PLACE],
+        },
+        sit,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "stand"),
+            summary: "stand up from furniture",
+            params: &[CHARACTER],
+        },
+        stand,
+    );
+    app.publish_command(
+        CommandDescriptor {
             id: CommandId::new("actor", "face"),
             summary: "turn each body of a character in the asking room left, right, or toward another character",
             params: &[CHARACTER, WAY],
@@ -1338,6 +1354,7 @@ pub struct TakenOver {
 /// where it goes is kept (`KeepsItsWhereabouts`). The caller then gives it
 /// the new work.
 fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
+    super::furniture::stand(world, body);
     cancel_replaced(world, body);
     super::journey::end_journey_of(world, sim_id);
     let mut entity = world.entity_mut(body);
@@ -1652,6 +1669,41 @@ fn stand_down(
     CommandOutcome::Done
 }
 
+fn sit(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(who), Some(name)) = (Who::of(&args[0]), args[1].as_name()) else {
+        return CommandOutcome::refused("actor.sit needs a character and a seat");
+    };
+    let cast = match cast_of(world, who, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let [(body, id, _)] = cast.as_slice() else {
+        return CommandOutcome::refused("One seat takes one body.");
+    };
+    let seat = match super::furniture::approach(world, *body, name) {
+        Ok(Some(seat)) => seat,
+        Ok(None) => return CommandOutcome::Done,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    take_over(world, *body, id);
+    world.entity_mut(*body).remove::<Posed>().insert((seat.walk(), seat));
+    CommandOutcome::Done
+}
+
+fn stand(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    let Some(who) = Who::of(&args[0]) else {
+        return CommandOutcome::refused("actor.stand needs a character");
+    };
+    let cast = match cast_of(world, who, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    for (body, _, _) in cast {
+        super::furniture::stand(world, body);
+    }
+    CommandOutcome::Done
+}
+
 fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let Some(character) = Who::of(&args[0]) else {
@@ -1662,6 +1714,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_
         Err(why) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
+        super::furniture::stand(world, body);
         cancel_replaced(world, body);
         super::journey::end_journey_of(world, &sim_id);
         let mut entity = world.entity_mut(body);

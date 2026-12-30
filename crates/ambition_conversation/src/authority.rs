@@ -33,6 +33,8 @@ pub struct LiveConversation {
     /// The body being talked TO — the one a hold applies to. Same handle-vs-identity
     /// split as [`Self::initiator`].
     pub talker: Option<Entity>,
+    /// Stable identity of the member that speaks the current line.
+    pub voice: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
     /// The bodies that joined after it opened, in the order they joined: a
     /// third character brought in by authored content (`conversation.join`)
     /// or a threat that interrupted it ([`ActiveConversation::interrupt`]).
@@ -77,6 +79,7 @@ impl LiveConversation {
             ),
             initiator,
             talker,
+            voice: None,
             joined: Vec::new(),
             staged: false,
             input_owner,

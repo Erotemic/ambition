@@ -104,6 +104,7 @@ const A_BREATH: f32 = 1.0;
 
 fn lines(talk: &[Line]) -> impl Iterator<Item = CutsceneBeat> + '_ {
     talk.iter().map(|Line(who, text)| CutsceneBeat::Dialogue {
+        to: None,
         speaker: String::new(),
         text: text.clone(),
         speaker_character_id: who.clone(),

@@ -733,6 +733,7 @@ pub fn tick_active_cutscene(
             speaker,
             text,
             speaker_character_id,
+            ..
         }) = runtime.current_beat().filter(|_| !runtime.skipping)
         {
             let policy = dialogue_settings.in_live_room(room.map(
@@ -1497,7 +1498,7 @@ mod tests {
         let scene = |id: &str| {
             let mut runtime = CutsceneRuntime::new(CutsceneScript::new(id, vec![
                 CutsceneBeat::CameraPan { target: [1400.0, 2000.0], seconds: 0.5, zoom: None },
-                CutsceneBeat::Dialogue { speaker: "Foreman".into(), speaker_character_id: String::new(), text: "Hello".into() },
+                CutsceneBeat::Dialogue { to: None, speaker: "Foreman".into(), speaker_character_id: String::new(), text: "Hello".into() },
             ]));
             runtime.tick(1.0, false);
             runtime
@@ -1600,6 +1601,7 @@ mod tests {
         app.add_message::<OwnedSfxMessage>();
         app.add_systems(Update, tick_active_cutscene);
         let script = CutsceneScript::new("freight", vec![CutsceneBeat::Dialogue {
+            to: None,
             speaker: "Foreman".into(), speaker_character_id: "npc_test_foreman".into(),
             text: "The freight window opens tomorrow, at noon.".into(),
         }]);

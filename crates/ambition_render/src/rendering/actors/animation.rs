@@ -92,7 +92,8 @@ fn apply_character_frame(
     };
     let bound = clip.and_then(|request| request.bind_to(&animator.spec));
     let speech = talk.and_then(|talk| {
-        Some((animator.social_draw(anim, bound.map(|(slot, _)| slot), &talk.act)?, talk.elapsed))
+        let held = bound.is_some_and(|(_, owner)| owner.talking_face);
+        Some((animator.social_draw(anim, bound.map(|(slot, _)| slot), &talk.act, held)?, talk.elapsed))
     });
     let talk_row = match speech {
         Some((SocialDraw::Row(slot), elapsed)) if !(barking && animator.spec.maps(CharacterAnim::Bark)) => Some((slot, elapsed)),

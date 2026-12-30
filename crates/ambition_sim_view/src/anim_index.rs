@@ -199,6 +199,8 @@ pub struct ClipCandidate {
     /// picture that outlasts its gameplay hold (a landing) is asked for over
     /// a window longer than any row, and must not then hold its last frame.
     pub yields_at_end: bool,
+    /// A scene holds the pose and lets the face speak.
+    pub talking_face: bool,
     /// The pose whose transitions its rows take: the carriage blend into it
     /// and the follow-through it sets off ([`CharacterAnim::blends_in`],
     /// [`CharacterAnim::follow_through`]). A landing's row is the landing's
@@ -212,7 +214,7 @@ pub struct ClipCandidate {
 
 impl ClipCandidate {
     fn new(rows: ClipRows) -> Self {
-        Self { rows, time: None, legs: None, gait: None, occurrence: None, yields_at_end: false, beat: None }
+        Self { rows, time: None, legs: None, gait: None, occurrence: None, yields_at_end: false, talking_face: false, beat: None }
     }
 
     /// The row names in preference order.
@@ -326,6 +328,12 @@ impl ClipRequest {
         let Some(pin) = pin.filter(|pin| pin.is_pinned()) else { return base; };
         let rows = pin.rows.iter().map(|row| ambition_sprite_sheet::character::stance_row(row, crouched)).collect();
         let mut pinned = ClipCandidate::new(ClipRows::Owned(rows));
+        #[cfg(feature = "simulation")]
+        {
+            pinned.talking_face = pin.looping && pin.written_by(
+                ambition_platformer2d_actor::body::direction::POSE_ROW_WRITER,
+            );
+        }
         pinned.time = Some(if pin.phase {
             ClipTime::Phase(pin.elapsed)
         } else {

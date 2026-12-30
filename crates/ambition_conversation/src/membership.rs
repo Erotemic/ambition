@@ -115,30 +115,9 @@ pub fn join(world: &mut World, args: &[AuthoredArg], _context: &ambition_authore
         let Some(live) = presented.live(&conversation) else {
             return CommandOutcome::refused("no conversation is live to join");
         };
-        let members: Vec<_> = live
-            .bodies()
-            .filter_map(|member| bodies.get(member).ok().map(|(_, aabb, ..)| (member, aabb.center, rooms.of(member))))
-            .collect();
-        let mut near: Vec<(f32, Option<&SimId>, Entity)> = bodies
-            .iter()
-            .filter(|(body, _, form, interaction, health, _)| {
-                character_of(*form, *interaction) == Some(character)
-                    && health.is_none_or(|health| health.alive())
-                    && !members.iter().any(|(member, ..)| member == body)
-            })
-            .filter_map(|(body, aabb, .., id)| {
-                let room = rooms.of(body);
-                members
-                    .iter()
-                    .filter(|(_, _, member_room)| *member_room == room)
-                    .map(|(_, at, _)| (*at - aabb.center).abs().max_element())
-                    .min_by(f32::total_cmp)
-                    .filter(|distance| *distance < EARSHOT)
-                    .map(|distance| (distance, id, body))
-            })
-            .collect();
-        near.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| (a.1, a.2).cmp(&(b.1, b.2))));
-        near.first().map(|(_, _, body)| (members[0].0, *body))
+        nearest_member_candidate(live, &conversation, &rooms, &bodies, character, |delta| {
+            delta.abs().max_element() / EARSHOT
+        })
     };
     let Some((member, body)) = found else {
         return CommandOutcome::refused(format!(
@@ -147,6 +126,84 @@ pub fn join(world: &mut World, args: &[AuthoredArg], _context: &ambition_authore
     };
     world.resource_mut::<ActiveConversation>().join(member, body);
     CommandOutcome::Done
+}
+
+fn nearest_member_candidate(
+    live: &crate::LiveConversation, conversation: &ActiveConversation, rooms: &LiveRooms,
+    bodies: &Bodies, character: &str, relative_distance: impl Fn(ambition_platformer2d_core::Vec2) -> f32,
+) -> Option<(Entity, Entity)> {
+    let members: Vec<_> = live
+        .bodies()
+        .filter_map(|member| bodies.get(member).ok().map(|(_, aabb, ..)| (member, aabb.center, rooms.of(member))))
+        .collect();
+    let mut near: Vec<(f32, Option<&SimId>, Entity)> = bodies
+        .iter()
+        .filter(|(body, _, form, interaction, health, _)| {
+            character_of(*form, *interaction) == Some(character)
+                && health.is_none_or(|health| health.alive())
+                && conversation.of_body(*body).is_none()
+        })
+        .filter_map(|(body, aabb, .., id)| {
+            let room = rooms.of(body);
+            members
+                .iter()
+                .filter(|(_, _, member_room)| *member_room == room)
+                .map(|(_, at, _)| relative_distance(*at - aabb.center))
+                .min_by(f32::total_cmp)
+                .filter(|distance| *distance < 1.0)
+                .map(|distance| (distance, id, body))
+        })
+        .collect();
+    near.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| (a.1, a.2).cmp(&(b.1, b.2))));
+    near.first().map(|(_, _, body)| (members[0].0, *body))
+}
+
+pub(crate) const VOICE_REACH: f32 = 300.0;
+
+#[derive(Message, Clone)]
+pub(crate) struct SelectVoice {
+    pub instance: crate::ConversationInstanceId,
+    pub character: String,
+}
+
+#[cfg(feature = "ui")]
+pub(crate) fn record_voice(
+    event: On<ambition_dialog::SpeakerSelected>,
+    speaking: crate::ui_bridge::SpeakingConversation,
+    mut narrative: crate::NarrativeInputWriter<SelectVoice>,
+) {
+    if let Some(instance) = speaking.instance() {
+        narrative.write(SelectVoice { instance: instance.clone(), character: event.event().0.clone() });
+    }
+}
+
+pub(crate) fn select_voice(
+    mut requests: MessageReader<SelectVoice>,
+    mut conversation: ResMut<ActiveConversation>,
+    rooms: LiveRooms,
+    bodies: Bodies,
+) {
+    for request in requests.read() {
+        let Some(live) = conversation.of_instance(&request.instance) else { continue };
+        let character = request.character.as_str();
+        let known = live.bodies().find(|member| {
+            bodies.get(*member).is_ok_and(|(_, _, form, interaction, health, _)|
+                character_of(form, interaction) == Some(character) && health.is_none_or(|h| h.alive()))
+        });
+        let candidate = known.is_none().then(||
+            nearest_member_candidate(live, &conversation, &rooms, &bodies, character, |delta| {
+                delta.length() / VOICE_REACH
+            })
+        ).flatten();
+        let speaker = known.or_else(|| {
+            let (member, body) = candidate?;
+            conversation.join(member, body).then_some(body)
+        });
+        let voice = speaker.and_then(|body| bodies.get(body).ok()?.5.cloned());
+        if let Some(live) = conversation.conversations_mut().find(|live| live.instance == request.instance) {
+            live.voice = voice;
+        }
+    }
 }
 
 /// `conversation.leave` — see [`leave_descriptor`].

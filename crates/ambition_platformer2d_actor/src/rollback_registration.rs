@@ -188,6 +188,9 @@ where
         "actor.posed",
         |posed| posed.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::furniture::ApproachSeat>(
+        OWNER, "actor.approach_seat", |seat| ambition_platformer2d_core::snapshot::checksum_bytes(format!("{seat:?}").as_bytes()),
+    );
     registrar.rollback_component_clone_probed::<crate::body::furniture::FurnitureUse>(
         OWNER,
         "actor.furniture_use",
@@ -256,7 +259,7 @@ where
     registrar.rollback_component_clone_probed::<crate::body::attention::FacedByScript>(
         OWNER,
         "actor.faced_by_script",
-        |_| 1,
+        |face| face.0 as u64,
     );
     // The harm residents saw, which the rally reads for a resident's own foe.
     registrar.rollback_resource_clone_checksum::<crate::body::witnesses::ResidentWitnesses>(

@@ -10,9 +10,14 @@ use bevy::prelude::*;
 /// Blank scripted bodies after brain production and before control consumers.
 ///
 /// Device state is untouched, so held input resumes when scripted control ends.
-pub fn blank_scripted_control_frames(mut bodies: Query<&mut ActorControl, With<ControlHolds>>) {
-    for mut control in &mut bodies {
-        control.0 = ambition_characters::actor::control::ActorControlFrame::neutral();
+pub fn blank_scripted_control_frames(mut bodies: Query<
+    (&mut ActorControl, Has<ControlHolds>, Option<&crate::body::furniture::FurnitureUse>),
+    Or<(With<ControlHolds>, With<crate::body::furniture::FurnitureUse>)>,
+>) {
+    for (mut control, held, chair) in &mut bodies {
+        if held || chair.is_some_and(|chair| chair.holder() == crate::body::furniture::Holder::Scene) {
+            control.0 = ambition_characters::actor::control::ActorControlFrame::neutral();
+        }
     }
 }
 

@@ -1737,7 +1737,7 @@ fn carry_out(
                 if !still {
                     return Carried::Waits;
                 }
-                seating::begin(commands, body, room, seat, posture, points, Some(length as f32), performance.cloned());
+                seating::begin(commands, body, room, seat, posture, points, seating::Holder::Routine, Some(length as f32), performance.cloned());
                 life.doing = Doing::Sitting;
                 return Carried::Waits;
             }

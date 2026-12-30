@@ -113,26 +113,28 @@ pub(crate) fn hurry_unseen_travelers(app: &mut App) {
     app.world_mut().insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(8));
 }
 
-/// Wait, as a player does, for `id` to be in the live rooms and stood
-/// still: a traveler on its way here (`actor.travel_to`) comes in and walks
-/// to its place first. At most ten minutes.
+/// Wait for a traveler to reach the destination. A follower can speak
+/// as soon as the follower and the visitor are in the same room.
 pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
-    use ambition_platformer2d::actors::body::journey::Journeys;
+    use ambition_platformer2d::actors::body::{follow::followed, journey::Journeys};
     use ambition_platformer2d::platformer::sim_id::SimId;
     let (id, _) = named_near(id);
-    // Ten minutes: Bob's walk home from the royal tomb crosses ten rooms,
-    // and on to the gate four more.
+    let visitor = primary_body(app);
+    // Bob can cross fourteen rooms before he reaches the gate.
     for _ in 0..60 * 600 {
-        let world = app.world_mut();
-        // A journey under way keeps its record, live or not (a body just
-        // built has its record before its `Journey` is put back).
-        let travelers: Vec<SimId> = world.resource::<Journeys>().records.keys().cloned().collect();
-        let standing = world
-            .query::<(&CharacterForm, Option<&SimId>)>()
-            .iter(world)
-            .any(|(worn, sim)| worn.id() == id && sim.is_none_or(|sim| !travelers.contains(sim)));
-        if standing {
-            return;
+        let mut bodies = app.world_mut().query::<(Entity, &CharacterForm, Option<&SimId>)>();
+        let journeys = app.world().resource::<Journeys>();
+        for (body, worn, sim) in bodies.iter(app.world()) {
+            if worn.id() != id {
+                continue;
+            }
+            let Some(trip) = sim.and_then(|id| journeys.records.get(id)) else {
+                return;
+            };
+            // A follower keeps the journey while the visitor asks questions.
+            if followed(&trip.place).is_some() && room_of(app, body).is_some_and(|here| Some(here) == room_of(app, visitor)) {
+                return;
+            }
         }
         app.update();
     }

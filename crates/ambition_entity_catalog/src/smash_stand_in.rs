@@ -39,6 +39,9 @@ pub struct StandInParams {
     /// The effect at its place when it comes and when it goes.
     #[serde(default)]
     pub vfx: String,
+    /// It has the fighter's own name over it, in her colour, so nobody can tell.
+    #[serde(default)]
+    pub takes_name: bool,
 }
 
 fn one() -> u32 {

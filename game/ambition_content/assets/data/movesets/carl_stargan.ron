@@ -1587,113 +1587,32 @@
                         // (`let mut up_b = strike(Strike {`)
                         // Up: `starstuff`, the recovery. We are made of it, and it goes up.
                         (
+                            // The slingshot: a small planet comes, and he goes round it one time. Letting go of
+                            // the button sends him on along his way. Held to the end, or only tapped, he goes
+                            // straight up.
+                            // The impulse is the rise that a CPU reads; the flight takes over at once.
                             id: "starstuff",
-                            display_name: None,
-                            clip: (
-                                clip: "starstuff",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 1.14,
+                            display_name: Some("Slingshot"),
+                            clip: (clip: "starstuff", fallbacks: ["attack_side", "attack", "slash", "idle"]),
+                            duration_s: 1.0,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.2,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.2,
-                                    end_s: 0.32999998,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 15.0),
-                                                half_extents: (22.5, 40.1),
-                                            ),
-                                            damage: 8,
-                                            knockback: 90.0,
-                                            knockback_growth: Some(1.8),
-                                            launch_dir: Some((0.0, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.32999998,
-                                    end_s: 0.51,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.51,
-                                    end_s: 1.14,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.12,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.12, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.12, end_s: 0.6, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (24.0, 36.0)), damage: 7, depicted_by_owner: true, knockback: 90.0, knockback_growth: Some(1.8), launch_dir: Some((0.2, -1.0)), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.6, end_s: 1.0, tag: Recovery, motion_scale: 0.5),
                             ],
                             events: [
-                                (
-                                    at_s: 0.2,
-                                    kind: Impulse(
-                                        local: (0.0, -900.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.06,
-                                    kind: Vfx(
-                                        effect: "voyager_signal",
-                                        at: (0.0, 0.0),
-                                        scale: 1.00,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.2,
-                                    kind: Vfx(
-                                        effect: "starstuff_burst",
-                                        at: (0.0, 10.0),
-                                        scale: 1.82,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.0, kind: Vfx(effect: "voyager_signal", at: (0.0, 0.0), scale: 1.0, sfx: None)),
+                                (at_s: 0.12, kind: Impulse(local: (0.0, -900.0), mode: Set)),
+                                (at_s: 0.12, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [{"way": [(0.0, -70.0)], "seconds": 0.1}, {"way": [(16.4, -39.6), (56.0, -56.0), (95.6, -39.6), (112.0, 0.0), (95.6, 39.6), (56.0, 56.0), (16.4, 39.6), (0.0, 0.0)], "seconds": 0.38}],
+                                    "leaves_on_release": true,
+                                    "leave_speed": 900.0,
+                                    "post": Some({"at": (56.0, -70.0), "vfx": "carl_slingshot_planet", "vfx_scale": 3.571, "damage": 4, "knockback": 1.0, "half": 24.0, "stays_s": 0.6}),
+                                })))),
+                                (at_s: 0.12, kind: Sfx(cue: "swing.heavy")),
                             ],
-                            gates: (
-                                stance: Either,
-                                recovery: SpendAndFreefall,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
+                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.12, 1.0))),
                             landing_lag_s: Some(0.28),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
                         ),
                         // (`let down_b = strike(Strike {`)
                         // DOWN — `pale_blue_dot`. A pixel, at distance.

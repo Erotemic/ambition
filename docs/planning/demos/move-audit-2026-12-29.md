@@ -56,14 +56,16 @@ All numbers are first guesses: **tune**.
 
 (Jon: "The glider is fun for PCA, but probably a spaceship is better for an up B, because he uses the glider as his regular B".)
 
+- **Built** (2026-12-30): `smash.flight` (`ambition_fighter_specials::flight`) moves a body along a drawn way.
 - He rides a **lightweight spaceship**, the one of the Game of Life. It is a real pattern: `lwss` is in `ambition_cells/src/pattern.rs`, and `life_spaceship` is a character with art.
 - It moves in cell steps, 12 px each 1/30 s, up and forward at 60°. The stick bends the way by 25°. It lasts 0.7 s. It hits what is before it (damage 8).
 - Jump or attack leaves it early. It flies on alone for 0.5 s and still hits.
-- **His regular B must become the glider. It is not that now:** neutral B is a freezing pulse, and side B is called `glider_launch` but is only a lunge. New neutral B: a glider of five cells leaves his hand, turns through its four shapes, and walks on a diagonal at 180 px/s for 2.5 s (damage 5).
-  It bounces one time from the floor. Hold B: it goes up in place of down. At most two at a time.
+- **His regular B is the glider already** (corrected 2026-12-30). On a Smash stage neutral B is `pca_shadow_ball`: a tap launches a Conway glider, and a hold charges it to the ball that Jon asked for (2026-10-18). `cellular_pulse` is only his kit outside Smash. It stays as it is. Open for Jon: should the tap's glider walk on a diagonal and bounce one time?
 - Side B gets the pulse: he lunges and the cells round his hand freeze who they touch. Cut the freeze from 1.2 s to 0.7 s, because it now comes with a lunge.
 
 ### Mallory: Strange Ascent, the butterfly ("yes, please")
+
+**Built** (2026-12-30) for Malice and Heart of Gold. The Analyst keeps her push.
 
 - 1.0 s, two loops: she goes up round the left wing or the right wing of the butterfly, and crosses the middle once.
 - The stick in the **first** 0.1 s picks the first wing. A small tilt at the crossing picks the second. So there are four ways, and a foe cannot know which.
@@ -74,6 +76,8 @@ All numbers are first guesses: **tune**.
 
 ### Emmy: Conservation
 
+**Built** (2026-12-30): `smash.momentum_lift`. Open: the ring that fills while she falls.
+
 - **Plain:** the rise that she has now (940 px/s). It reaches the ledge from the same places as today.
 - **Powered:** her speed at the press is kept and turned up. Each 100 px/s of fall adds 7% of height, to 35% at most. Sideways speed adds drift in the same way.
 - A ring round her fills with her speed while she falls, so the player sees how much she has.
@@ -81,12 +85,16 @@ All numbers are first guesses: **tune**.
 
 ### Carl Stargan: Slingshot ("great")
 
+**Built** (2026-12-30). A tap goes straight up at once; held, he circles.
+
 - A small planet appears 60 px up and before him. He circles it for at most 1.5 turns, 0.35 s each.
 - Letting go of B, or a jump, sends him along the line of flight at 900 px/s. A dotted line shows the way.
 - Never let go: he leaves straight up after one turn. That reaches the ledge.
 - The planet hits who is near (damage 4) and stays 0.5 s.
 
 ### Ramen Nujan: Divergent Series
+
+**Built** (2026-12-30). The first three hops come with a tap too.
 
 - Hops of 1, 1/2, 1/3, 1/4 ... of 190 px. Each needs a press within 0.25 s after the top of the last. The fraction is written in the air at each hop, and is a step that hurts.
 - Holding B gives the first three without timing: 350 px. With presses it goes on, to 8 hops: he cannot live for ever.
@@ -99,6 +107,8 @@ All numbers are first guesses: **tune**.
 - She is light (0.86), so she flies far when she is hit. That is the price of four jumps.
 
 ### Shadow Oni: he sets himself on fire
+
+**Built** (2026-12-30).
 
 (Jon: "he just lights himself on fire and sort of does almost a dragon dash sort of thing up to the stage".)
 
@@ -121,10 +131,14 @@ each from its first picture.
 
 ### Bob: Steam Pack
 
+**Built** (2026-12-30): `smash.thrust`. A tap burns 0.5 s, so it is a plain rise.
+
 - A tank of 0.6 s. Hold B to burn it, in any direction, 520 px/s. Let go to fall and burn again. The steam pushes foes away from the nozzle (damage 2, no more than 4 times).
 - Held straight with no thought it reaches the ledge.
 
 ### Patent Clerk: the Elevator
+
+**Built** (2026-12-30). Open: the floor that stops a blow from below.
 
 - A box with a floor and a grille closes round him in 0.12 s and rises 260 px in 0.5 s. A blow from below stops at the floor. Who is in the box rides too, and is thrown out at the top (damage 9).
 - The doors open. He can step out to either side.
@@ -135,6 +149,8 @@ each from its first picture.
 - Rise from 800 to 860. Damage from 4 to 7. One pair at a time.
 
 ### Goblin: the Scrap Rocket (new)
+
+**Built** (2026-12-30). Open: the early bang when he is hit.
 
 (Jon on the first idea, running up walls and faces: "seems hard to make work".)
 

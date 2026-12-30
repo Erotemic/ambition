@@ -6,9 +6,10 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`flight`](src/flight.rs) | A flight along a drawn way: `smash.flight`. |
 | [`stand_in`](src/stand_in.rs) | Bodies that stand in for a fighter: Eve's image and Sybil's others. |
 
-_1 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_2 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -26,7 +26,7 @@
         "npc_mallory_malice_air_down": [13],
         "npc_mallory_malice_special_neutral": [13],
         "npc_mallory_malice_special_side": [11],
-        "npc_mallory_malice_special_up": [10],
+        "npc_mallory_malice_special_up": [3, 10, 2],
         "npc_mallory_malice_special_down": [12, 12],
         "npc_mallory_malice_pummel": [2],
         "npc_mallory_malice_throw_forward": [8],

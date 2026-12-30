@@ -1523,7 +1523,7 @@
                         // on one pattern.
                         (
                             id: "glider_launch",
-                            display_name: None,
+                            display_name: Some("Still Life"),
                             clip: (
                                 clip: "special",
                                 fallbacks: [
@@ -1553,13 +1553,15 @@
                                                 offset: (37.6, 0.0),
                                                 half_extents: (32.5, 25.0),
                                             ),
-                                            damage: 11,
+                                            damage: 8,
                                             knockback: 108.0,
                                             knockback_growth: Some(1.95),
                                             launch_dir: Some((0.92, -0.38)),
                                             reaction: None,
+                                            // The cells round his hand fix who they touch.
+                                            status: Some((kind: Freeze, duration_s: 0.7)),
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            vfx: Some("still_life_lock"),
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1621,113 +1623,46 @@
                             flow: None,
                         ),
                         (
+                            // Up: he rides the lightweight spaceship of the Game of Life, one cell
+                            // at a time, up and ahead at 60 degrees. The stick bends the way. A jump
+                            // or an attack leaves it, and it flies on alone.
+                            // The impulse is the rise that a CPU reads; the flight takes over at once.
                             id: "spaceship_ascent",
-                            display_name: None,
-                            clip: (
-                                clip: "special",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.56,
+                            display_name: Some("Lightweight Spaceship"),
+                            clip: (clip: "special", fallbacks: ["attack_side", "attack", "slash", "idle"]),
+                            duration_s: 0.96,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.1,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.1,
-                                    end_s: 0.22,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, -17.5),
-                                                half_extents: (27.5, 40.1),
-                                            ),
-                                            damage: 8,
-                                            knockback: 88.0,
-                                            knockback_growth: Some(1.7),
-                                            launch_dir: Some((0.12, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22,
-                                    end_s: 0.45999998,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.45999998,
-                                    end_s: 0.56,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.15,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.1, tag: Startup),
+                                (start_s: 0.1, end_s: 0.8, tag: Active, volumes: [(
+                                    shape: Rect(offset: (8.0, -8.0), half_extents: (32.0, 42.0)),
+                                    damage: 8, depicted_by_owner: true, knockback: 88.0, knockback_growth: Some(1.7),
+                                    launch_dir: Some((0.35, -1.0)),
+                                    hit_sfx: Some("player.hit"),
+                                )]),
+                                (start_s: 0.8, end_s: 0.96, tag: Recovery, motion_scale: 0.4),
                             ],
                             events: [
-                                (
-                                    at_s: 0.1,
-                                    kind: Impulse(
-                                        local: (0.0, -740.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.1,
-                                    kind: Vfx(
-                                        effect: "causal_cone_expand",
-                                        at: (0.0, 20.0),
-                                        scale: 1.00,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.22,
-                                    kind: Vfx(
-                                        effect: "cell_birth",
-                                        at: (0.0, -17.5),
-                                        scale: 1.00,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.08, kind: Vfx(effect: "pca_spaceship_ride", at: (0.0, 44.0), scale: 2.0, sfx: Some("pca.cellular_pulse"), follows: true)),
+                                (at_s: 0.1, kind: Impulse(local: (180.0, -740.0), mode: Set)),
+                                (at_s: 0.1, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [{"way": [(126.0, -218.0)], "seconds": 0.7}],
+                                    "step_s": 0.033333335,
+                                    "bend_degrees": 25.0,
+                                    "keeps": 0.3,
+                                    "can_leave": true,
+                                    "left_behind": Some({"key": "smash.steered_bolt", "params": ({
+                                        "speed": 380.0, "turn_rate_deg": 1.0, "lifetime_s": 0.5, "trail_vfx": "pca_spaceship_alone",
+                                        "trail_every_s": 0.066, "damage": 8, "radius": 24.0, "knockback": 1.4, "self_launch": 0.0,
+                                        "offset": (0.0, 40.0), "hit_s": 0.06})}),
+                                })))),
                             ],
                             gates: (
                                 stance: Either,
                                 recovery: SpendAndFreefall,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
+                                ledge_catch: Snap,
+                                ledge_catch_window: Some((0.1, 0.96)),
                             ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.32),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
                         ),
                         // (`let down_b = strike(Strike {`)
                         // The stage fighter holds the field between the two turns.

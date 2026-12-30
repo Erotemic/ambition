@@ -24,6 +24,7 @@
 | [`smash_capture`](src/smash_capture.rs) | Platform-fighter capture vocabulary: grab, pummel, and throw. |
 | [`smash_conceal`](src/smash_conceal.rs) | Authored payload for hiding a body for a moment. |
 | [`smash_counter`](src/smash_counter.rs) | Authored payload for a counter stance. |
+| [`smash_flight`](src/smash_flight.rs) | Authored payload of a flight along a drawn way: `smash.flight`. |
 | [`smash_flyline`](src/smash_flyline.rs) | Authored payload for a flyline recovery. |
 | [`smash_form`](src/smash_form.rs) | Authored payload for a special that changes its fighter's form: a fighter with two looks, each with its own kit and body (Oiler and his max-power form), swaps between them with a move, as a platform fighter's transforming character does. |
 | [`smash_hit_grab`](src/smash_hit_grab.rs) | Authored payload for a hit-grab: a strike that seizes the body it struck. |
@@ -49,7 +50,7 @@
 | [`verbs`](src/verbs.rs) | The verb ids of a moveset, and how an aim direction picks one of them. |
 | [`wind_and_hold`](src/wind_and_hold.rs) | The volumes that move a victim and do not launch it: a gust and a hold. |
 
-_42 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_43 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

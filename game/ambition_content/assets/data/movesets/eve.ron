@@ -296,7 +296,7 @@
                         ],
                         events: [
                             (at_s: 0.12, kind: Effect((key: "smash.conceal", params: ({"seconds": 1.3, "outlasts_move": true})))),
-                            (at_s: 0.15, kind: Effect((key: "smash.trade_places", params: ({"ends_it": true, "vfx": "four_point_glint", "or_leave": Some({"character": "npc_eve_image", "seconds": 2.2, "break_holds_s": 0.35, "vfx": "four_point_glint"})})))),
+                            (at_s: 0.15, kind: Effect((key: "smash.trade_places", params: ({"ends_it": true, "vfx": "four_point_glint", "or_leave": Some({"character": "npc_eve_image", "seconds": 2.2, "break_holds_s": 0.35, "takes_name": true, "vfx": "four_point_glint"})})))),
                             (at_s: 0.15, kind: Sfx(cue: "player.blink")),
                         ],
                         gates: (while_held: Refused),

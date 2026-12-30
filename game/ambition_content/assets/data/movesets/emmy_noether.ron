@@ -1667,7 +1667,7 @@
                         // that cannot find its row must still run.
                         (
                             id: "ethereal_lift",
-                            display_name: None,
+                            display_name: Some("Conservation"),
                             clip: (
                                 clip: "ethereal_lift",
                                 fallbacks: [
@@ -1696,6 +1696,11 @@
                                 ),
                             ],
                             events: [
+                                // What she has is kept: the speed of the press is turned up into the rise. A fall
+                                // adds height, a run adds drift, and a plain press is the plain rise.
+                                (at_s: 0.0, kind: Effect((key: "smash.momentum_lift", params: ({
+                                    "after_s": 0.2, "rise": 940.0, "gain_per_100": 0.07, "most": 0.35, "drift": 0.6, "vfx": "conserved_current",
+                                })))),
                                 (
                                     at_s: 0.18,
                                     kind: Impulse(

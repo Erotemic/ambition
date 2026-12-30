@@ -1584,135 +1584,36 @@
                         // `smoke_fold` and `smoke_poof`: the seal closes around him and he arrives
                         // in it.
                         (
+                            // He sets himself on fire and dashes where the stick points; with no stick, up and
+                            // ahead at 70 degrees. It burns who is in the way, and the flames that he leaves
+                            // burn lightly.
+                            // The impulse is the rise that a CPU reads; the flight takes over at once.
                             id: "smoke_fold",
-                            display_name: None,
-                            clip: (
-                                clip: "smoke_fold",
-                                fallbacks: [
-                                    "attack_up",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.52,
+                            display_name: Some("Black Fire"),
+                            clip: (clip: "smoke_fold", fallbacks: ["attack_up", "attack_side", "attack", "slash", "idle"]),
+                            duration_s: 0.72,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.05,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.05,
-                                    end_s: 0.1,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, -35.9),
-                                                half_extents: (25.1, 63.4),
-                                            ),
-                                            damage: 8,
-                                            knockback: 84.0,
-                                            knockback_growth: Some(1.6),
-                                            launch_dir: Some((0.15, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.1,
-                                    end_s: 0.35999998,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.35999998,
-                                    end_s: 0.52,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.16, tag: Startup, motion_scale: 0.1),
+                                (start_s: 0.16, end_s: 0.20, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (30.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, 0.0), carry: 1.0, pull: 18.0, max_speed: 900.0))), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.23, end_s: 0.27, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (30.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, 0.0), carry: 1.0, pull: 18.0, max_speed: 900.0))), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.30, end_s: 0.34, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (30.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, 0.0), carry: 1.0, pull: 18.0, max_speed: 900.0))), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.37, end_s: 0.41, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (30.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, 0.0), carry: 1.0, pull: 18.0, max_speed: 900.0))), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.45, end_s: 0.52, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (38.0, 46.0)), damage: 8, depicted_by_owner: true, knockback: 92.0, knockback_growth: Some(1.8), launch_dir: Some((0.3, -1.0)), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.52, end_s: 0.72, tag: Recovery, motion_scale: 0.4),
                             ],
                             events: [
-                                (
-                                    at_s: 0.05,
-                                    kind: Impulse(
-                                        local: (0.0, -780.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.0,
-                                    kind: Vfx(
-                                        effect: "blink_depart",
-                                        at: (0.0, 0.0),
-                                        scale: 1.25,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.0,
-                                    kind: Sfx(
-                                        cue: "enemy.shadow_oni.vanish",
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.05,
-                                    kind: Vfx(
-                                        effect: "smoke_fold",
-                                        at: (0.0, 5.0),
-                                        scale: 1.38,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.05,
-                                    kind: Sfx(
-                                        cue: "faction.ninja.smoke_poof",
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.1,
-                                    kind: Vfx(
-                                        effect: "blink_arrive",
-                                        at: (0.0, -10.0),
-                                        scale: 1.25,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.0, kind: Vfx(effect: "oni_fire_cloak", at: (0.0, 0.0), scale: 2.3, sfx: Some("enemy.shadow_oni.vanish"), follows: true)),
+                                (at_s: 0.16, kind: Sfx(cue: "faction.ninja.smoke_poof")),
+                                (at_s: 0.16, kind: Impulse(local: (270.0, -750.0), mode: Set)),
+                                (at_s: 0.16, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [{"way": [(88.0, -240.0)], "seconds": 0.32}],
+                                    "aimed": true,
+                                    "keeps": 0.2,
+                                    "trace": Some({"damage": 1, "knockback": 1.0, "half": 13.0, "every_s": 0.06, "stays_s": 0.6, "vfx": "oni_fire_trail", "vfx_scale": 1.5}),
+                                })))),
+                                (at_s: 0.52, kind: Vfx(effect: "smoke_fold", at: (0.0, 0.0), scale: 1.2, sfx: None)),
                             ],
-                            gates: (
-                                stance: Either,
-                                recovery: SpendAndFreefall,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.3),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.16, 0.72))),
                         ),
                         // (`let down_b = ambition_entity_catalog::smash_counter::counter_move(`)
                         // Down: `command_seal`. "A leader's hardest order is the one obeyed

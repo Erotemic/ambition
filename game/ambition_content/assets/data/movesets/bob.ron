@@ -1619,111 +1619,28 @@
                         // the plate does not beat his recovery. The guard below checks this
                         // relationship against `steam_lift`'s impulse.
                         (
+                            // The steam pack: a tank of 0.6 s. Held, it burns in any direction; let go, he falls, and
+                            // he can burn again. A tap is a plain rise. The steam pushes who is at the nozzle.
+                            // The impulse is the rise that a CPU reads; the tank takes over at once.
                             id: "steam_lift",
-                            display_name: None,
-                            clip: (
-                                clip: "antenna_launch",
-                                fallbacks: [
-                                    "attack_up",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.54,
+                            display_name: Some("Steam Pack"),
+                            clip: (clip: "antenna_launch", fallbacks: ["attack_up", "attack_side", "attack", "slash", "idle"]),
+                            duration_s: 2.0,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.09,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.09,
-                                    end_s: 0.21000001,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, -15.0),
-                                                half_extents: (26.3, 40.1),
-                                            ),
-                                            damage: 8,
-                                            knockback: 90.0,
-                                            knockback_growth: Some(1.68),
-                                            launch_dir: Some((0.1, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.21000001,
-                                    end_s: 0.43,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.43,
-                                    end_s: 0.54,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.1,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.09, tag: Startup),
+                                (start_s: 0.09, end_s: 0.21, tag: Active, volumes: [(shape: Rect(offset: (0.0, -15.0), half_extents: (26.3, 40.1)), damage: 6, knockback: 90.0, knockback_growth: Some(1.68), launch_dir: Some((0.1, -1.0)), geometry: Sprite, hit_sfx: Some("player.hit"))]),
                             ],
                             events: [
-                                (
-                                    at_s: 0.09,
-                                    kind: Impulse(
-                                        local: (0.0, -800.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.09,
-                                    kind: Vfx(
-                                        effect: "steam_vent",
-                                        at: (0.0, 22.6),
-                                        scale: 1.50,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.09,
-                                    kind: Sfx(
-                                        cue: "player.fly.start",
-                                    ),
-                                ),
+                                (at_s: 0.09, kind: Impulse(local: (0.0, -800.0), mode: Set)),
+                                (at_s: 0.09, kind: Vfx(effect: "steam_vent", at: (0.0, 22.6), scale: 1.50, sfx: None)),
+                                (at_s: 0.09, kind: Sfx(cue: "player.fly.start")),
+                                (at_s: 0.09, kind: Effect((key: "smash.thrust", params: ({
+                                    "fuel_s": 0.6, "speed": 520.0, "least_s": 0.5, "vfx": "bob_steam_jet", "vfx_scale": 2.0, "every_s": 0.075,
+                                    "nozzle": 30.0, "damage": 2, "knockback": 1.2, "half": 22.0, "hits": 4,
+                                })))),
                             ],
-                            gates: (
-                                stance: Either,
-                                recovery: SpendAndFreefall,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.34),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.09, 2.0))),
+                            landing_lag_s: Some(0.2),
                         ),
                         // (`let down_b = strike(Strike {`)
                         // DOWN — `bulkhead_drop`. He drops a plate. Grounded-only, because the

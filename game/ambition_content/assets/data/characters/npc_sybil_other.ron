@@ -4,6 +4,8 @@
         // `ambition_fighter_specials::stand_in` makes it in a fight and ends it.
         "npc_sybil_other": (
             display_name: "Another Sybil",
+            // The name stays over the real one.
+            nameplate: false,
             manifest: "sprites/full/sybil_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

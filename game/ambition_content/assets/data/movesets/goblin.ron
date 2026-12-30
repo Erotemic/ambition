@@ -1913,111 +1913,32 @@
                         // (`let mut up_b = strike(Strike {`)
                         // The leap drives the blade up. The goblin falls after the leap.
                         (
+                            // The scrap rocket: it splutters, lights, and goes up on a wobble that is always
+                            // the same. The stick leans it. It bangs at the end, and the bang spares him.
+                            // The impulse is the rise that a CPU reads; the flight takes over at once.
                             id: "scramble_leap",
-                            display_name: None,
-                            clip: (
-                                clip: "scramble_leap",
-                                fallbacks: [
-                                    "attack_up",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.46,
+                            display_name: Some("Scrap Rocket"),
+                            clip: (clip: "scramble_leap", fallbacks: ["attack_up", "attack_side", "attack", "slash", "idle"]),
+                            duration_s: 0.96,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.08,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.08,
-                                    end_s: 0.19999999,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, -10.0),
-                                                half_extents: (18.0, 26.0),
-                                            ),
-                                            damage: 6,
-                                            knockback: 78.0,
-                                            knockback_growth: Some(1.5),
-                                            launch_dir: Some((0.1, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            depicted_by_owner: true,
-                                            geometry: Sprite,
-                                            hit_sfx: Some("enemy.goblin.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.19999999,
-                                    end_s: 0.38,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.38,
-                                    end_s: 0.46,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.25,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.3),
+                                (start_s: 0.15, end_s: 0.4, tag: Active, volumes: [(shape: Rect(offset: (0.0, 6.0), half_extents: (20.0, 34.0)), damage: 4, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.5), launch_dir: Some((0.1, -1.0)), hit_sfx: Some("enemy.goblin.hit"))]),
+                                (start_s: 0.75, end_s: 0.83, tag: Active, volumes: [(shape: Rect(offset: (0.0, 0.0), half_extents: (44.0, 44.0)), damage: 9, depicted_by_owner: true, knockback: 96.0, knockback_growth: Some(1.9), launch_dir: Some((0.5, -1.0)), hit_sfx: Some("enemy.goblin.hit"))]),
+                                (start_s: 0.83, end_s: 0.96, tag: Recovery, motion_scale: 0.4),
                             ],
                             events: [
-                                (
-                                    at_s: 0.08,
-                                    kind: Impulse(
-                                        local: (0.0, -720.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.08,
-                                    kind: Vfx(
-                                        effect: "landing_puff",
-                                        at: (0.0, 16.0),
-                                        scale: 0.9,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.08,
-                                    kind: Sfx(
-                                        cue: "enemy.goblin.jump",
-                                    ),
-                                ),
+                                (at_s: 0.0, kind: Vfx(effect: "goblin_rocket_burn", at: (-12.0, 0.0), scale: 1.5, sfx: Some("player.attack.charge"), follows: true)),
+                                (at_s: 0.15, kind: Sfx(cue: "enemy.goblin.jump")),
+                                (at_s: 0.15, kind: Impulse(local: (0.0, -760.0), mode: Set)),
+                                (at_s: 0.15, kind: Effect((key: "smash.flight", params: ({
+                                    "legs": [{"way": [(15.0, -48.0), (-17.0, -100.0), (18.0, -154.0), (-10.0, -206.0), (6.0, -252.0)], "seconds": 0.6}],
+                                    "bend_degrees": 30.0,
+                                    "keeps": 0.15,
+                                })))),
+                                (at_s: 0.75, kind: Vfx(effect: "goblin_rocket_bang", at: (0.0, 0.0), scale: 2.2, sfx: Some("swing.heavy"))),
                             ],
-                            gates: (
-                                stance: Either,
-                                recovery: SpendAndFreefall,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
+                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.15, 0.96))),
                             landing_lag_s: Some(0.24),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
                         ),
                         // (`let down_b = strike(Strike {`)
                         // DOWN — `dirt_kick`. It kicks the ground at you. Wide, low and flat,

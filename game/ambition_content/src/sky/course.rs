@@ -117,7 +117,7 @@ fn heading(room: &str, at: Vec2, target: &Planet) -> Vec2 {
     way
 }
 
-fn steer(
+fn follow_ship_course(
     rides: ActiveRides,
     rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition)>,
     mut pilots: Query<(&ResolvedTechniqueEdges, &mut ActorControl)>,
@@ -185,12 +185,12 @@ fn steer(
 pub(super) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
     for id in [NEXT, FOLLOW] {
-        declare_native_technique_route(app, id, "ambition_content::sky::course", "steer");
+        declare_native_technique_route(app, id, "ambition_content::sky::course", "follow_ship_course");
     }
     let sim = app.sim_schedule();
     app.add_systems(
         sim,
-        steer
+        follow_ship_course
             .in_set(AcceptedControlReaders)
             .before(MountsSteeredByRiders),
     );

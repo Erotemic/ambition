@@ -208,6 +208,8 @@ const WRITES_CONTROL_AFTER_THE_GATE: &[(&str, &str)] = &[
     // It copies a frame that the gate accepted onto a second body. A gate on
     // the second body does not apply to the copy.
     ("steer_mount_from_rider", "derives from the rider's gated frame"),
+    // Only an accepted Follow input supplies a course. Manual steering takes priority.
+    ("follow_ship_course", "converts the gated Follow technique to local axes before the rider steers"),
     ("fan_out_limb_intents", "derives from the boss's routed strikes"),
     // Mary-O's gait reads the `run` technique edge, which the gate itself
     // routes: the walk scales a throttle the gate passed, and the spark is

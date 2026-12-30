@@ -1,6 +1,6 @@
 # The salt mine trip: company that costs no time
 
-**Status:** The trip is in the game. The route and combat checks passed. Open: [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29).
+**Status:** The trip is in the game. The route and combat checks passed. Open: [the slug comes first](#open-the-slug-comes-first-jon-2026-12-29), [salt elementals](#open-salt-elementals-before-the-slug-jon-2026-12-29) and [the slug's fight](#open-polish-the-slugs-fight-jon-2026-12-29).
 See [character journeys](../../systems/character-journeys.md) for the current rules.
 
 Jon played the trip on 2026-12-28 and wants it polished, "because this is going to be like the basis for a lot of gameplay if we do this right".
@@ -316,3 +316,47 @@ arrive, and the trip must take **at most 3 s longer**, with the vermin beaten be
 
 Scout is not forced to wait or to go at their pace. The trip gives no new reward. A member can still be lost for good outside of the
 fights that keep one health.
+
+## Open: salt elementals before the slug (Jon, 2026-12-29)
+
+> I think salt elementals need to go in the salt mine. I don't think we have those before the puppy slug.
+
+He is right: `salt_elemental` has its art, its attack and its row, and stands only in the Hall of Characters. The run has a rat, a ceiling spider and a plague rat before the slug.
+The elemental walks at 104, sees at 380 px, has 5 health, and strikes 48 px for 2 after 0.48 s (`salt_elemental_strike`).
+
+- In `ambition_content/generators/intro/make_specs.py` (map repository), beside `salt_run_plague_rat`, with feet on the floor:
+  `enemy("salt_run_elemental_first", "salt_elemental", 2200, 352, 40, 64)`,
+  `enemy("salt_run_elemental_pair_a", "salt_elemental", 3520, 400, 40, 64)`,
+  `enemy("salt_run_elemental_pair_b", "salt_elemental", 3680, 400, 40, 64)`.
+- The first stands alone, so that a player learns its slow blow. The pair comes after the chimney pit (x 3200 to 3400) and before the plague rat at 3920. The cavern of the slug has none.
+- **Company costs no time:** the route test clears the vermin; add the three names to its list. Then play the run with the party: a player who runs past must not lose the party to this fight.
+- The party's members use the same rules as for the rat. Check that two of them do not stand in the 48 px blow of the pair.
+- If one blow of 2 is too much for the starting kit, lower `damage` for this strike to 1. Do not remove one of the pair.
+- Later, and only if the frames are good: one of them stands as a salt crystal until a body is within 120 px. It needs a `crystal` and a `rise` row. Then the pogo crystals of the cavern must look different from it.
+
+Test: in the headless trip, the party with the player beats each of the three, and a player alone with the starting kit can beat the first.
+
+## Open: polish the slug's fight (Jon, 2026-12-29)
+
+Jon likes the fight, and it "is kind of open-ended". Read from source; no frame was looked at. Do them in this order, each as one commit. Stop after any of them.
+
+1. **Measure it.** Record the time from its howl to its death, and in each phase, for: the player alone; the player with five; the five with the player standing still. It has 22 health, and that number does not know that six people strike it.
+   The aim is 40 to 70 s with company (**tune**). If the party alone wins faster than the player alone, lower the damage of a companion to this boss, not the health: health also sets the fight without them.
+2. **It answers a hit (90%).** Its sheet has a `hurt` row, but the script draws a row on each tick while it is awake, so `hurt` never shows. While `boss.struck_recently` is true (publish it to the conductor if it is not there) and no
+   warning or strike is on, draw `hurt` for its four frames, at most one time in 0.6 s. During a move keep the move.
+3. **The end of its rush has a reason (95%).** It is dazed for 1.2 s after each rush, also when it only came to the limit of 330 px in open floor. That is the time to hit it, so it must be read. In the last 0.25 s ease the
+   speed down in place of the stop, throw a splash of slime ahead, and put the chin on the floor with one shake of the camera (3 px). Then `dazed`.
+4. **It shakes itself like a wet dog.** Now nothing answers a crowd at its back: slam and rush go forward, and the globs go to one target. New move `slug_shake`: if two bodies are behind its middle and within 130 px, or one stands on it, it takes
+   the place of the next slam, from the second phase on. Warning 0.8 s: it plants its feet and its skin ripples. Strike 0.6 s: drops fly to both sides, reach 110 px, damage 1, a short push away. One crouch under it is not safe; a jump or a step
+   back is. Rows `shake_tell` and `shake`. The party's brains must step out of a marked box, as for the slam.
+5. **The globs are for everyone.** With company, send one glob to the player and the others to the two nearest companions, each with its mark. Alone, all three stay as now.
+6. **The party speaks in it,** without a stop: one line when it wakes, one at each new phase, one when it is dazed ("Now! While it's dizzy!"), one at the end. At most one line in 6 s. These are placeholders for Jon.
+7. **The place.** The two pogo crystals and the high ledge are not used by the fight. When the slam lands within 90 px of a crystal, the crystal breaks and the next one grows after 8 s, so the slug takes away a way up. Do this only if step 4 is good.
+
+It uses one track for all its phases, and three other bosses use the same track. If music is made for it, a dog's tune in the violin's style is the idea.
+
+**Do not add** a second health bar, smaller slugs, or a longer howl. Its three moves are clear.
+
+Question for Jon, not blocking: it is titled "Good Boy of the Brine Cavern". Does it die, or does it go quiet and can then be petted? The plan keeps the death.
+
+Tests, beside `the_salt_mines_slug_is_its_boss`: `hurt` is drawn after a hit between moves; the shake comes with two bodies behind it and never in the first phase; the fight gives the same result after a rewind; the time of step 1 is in the aim.

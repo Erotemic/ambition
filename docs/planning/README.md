@@ -369,6 +369,7 @@ links to.
 
 
 
+- [`engine/things-are-not-characters.md`](engine/things-are-not-characters.md) — a leek and a news board are props; interactable props, scenery and characters in the inspector, the engine and the style.
 - [`engine/ways-to-start-a-system.md`](engine/ways-to-start-a-system.md) — one command for each system, for a dialogue row, a script and the Developer menu; bands first.
 - [`engine/rain-on-sprites.md`](engine/rain-on-sprites.md) — in Ultra, rain breaks on the drawn shape of a body.
 - [`engine/feet-that-fit-the-ground.md`](engine/feet-that-fit-the-ground.md) — the stride of each sheet, the limits of the legs, and residents who walk at a walk.

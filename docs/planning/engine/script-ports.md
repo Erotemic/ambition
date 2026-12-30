@@ -7,7 +7,7 @@ The other steps are a design, read from the code at `f6d2c40065`; the example sc
 **Scope:** the requests, observations and triggers of a script: the 56 engine ports with no script name, an enemy's
 buttons and senses, a driven platform, a body on a path.
 **Owner of the problem:** [R3](architecture-review-2026-12-27.md#r3--a-script-has-the-ports-it-needs),
-[R4](architecture-review-2026-12-27.md#r4--an-enemy-script-can-press-buttons-and-see-walls), [R9](architecture-review-2026-12-27.md#r9--move-a-platform-take-a-body-along-a-path).
+[R9](architecture-review-2026-12-27.md#r9--move-a-platform-take-a-body-along-a-path).
 
 Other pages own the rest. Do not design it here: conditions, tables, events, the script library, modifiers and commands are in
 [game rules in scripts](game-rules-in-scripts.md); `hud_value`, `open_panel`, `panel_chosen` and `look` in [panels and looks](declared-panels-and-looks.md); clips by name

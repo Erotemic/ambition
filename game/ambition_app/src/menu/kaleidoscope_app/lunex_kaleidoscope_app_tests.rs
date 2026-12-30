@@ -927,7 +927,7 @@ fn remove_player_writes_a_stamped_leave_and_frees_the_pad() {
             },
         )
         .expect("the departure rows are read");
-    assert_eq!(offered, (None, vec![1]), "the primary's menu removes seat 1 and does not leave itself");
+    assert_eq!(offered, (None, vec![1], vec![]), "the primary's menu removes seat 1 and does not leave itself");
 
     click_control(&mut app, MenuPageAction::SystemAction(SystemMenuAction::LeaveSeat(1)));
 

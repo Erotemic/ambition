@@ -373,3 +373,30 @@ fn a_joined_seat_has_a_drawn_hud_in_the_rendered_host() {
         "control, setting off: [before, after] (the seat of each drawn HUD, the bodies of seat 1)"
     );
 }
+
+#[test]
+fn three_robots_keep_their_huds_when_one_takes_a_door() {
+    use crate::a_second_seat_joins_the_session::{seat_one_goes_through_the_door, start};
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(HUB)).unwrap();
+    sim.step_n(AgentAction::default(), 15);
+    let jem = seat_one_joins(&mut sim);
+    sim.drive_seat(2, start());
+    sim.step(AgentAction::default());
+    sim.drive_seat(2, ControlFrame::default());
+    sim.step_n(AgentAction::default(), 6);
+    let seats = |sim: &mut Platformer2dSimHarness| {
+        let mut seats = vec![];
+        for (_, present, _, owner, shared) in the_huds(sim) {
+            assert!(present);
+            seats.push(owner.unwrap());
+            seats.extend(shared.into_iter().map(|(slot, _)| slot));
+        }
+        seats.sort();
+        seats
+    };
+    assert_eq!(seats(&mut sim), [0, 1, 2]);
+    assert!(seat_one_goes_through_the_door(&mut sim, jem, HUB, "duel_arena"));
+    sim.step_n(AgentAction::default(), 6);
+    assert_eq!(the_views(&mut sim).len(), 3);
+    assert_eq!(seats(&mut sim), [0, 1, 2]);
+}

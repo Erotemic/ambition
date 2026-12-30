@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v625
+ggrs-rollback-schema-v626
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -727,10 +727,15 @@ session.room_departure	component-clone	Departure	bevy_ggrs clone snapshot; value
 session.room_entries	component-clone-custom-checksum	RoomEntries	bevy_ggrs clone snapshot + the room ids live at the last look and the rooms entered on this tick
 session.room_preparation	component-clone-custom-checksum	CapturedRoomPreparation	bevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs
 smash.hold_state	component-canonical	SmashHoldState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+specials.air_way_spent	component-clone-custom-checksum	AirWaySpent	bevy_ggrs clone snapshot + a body that has taken the upper way of a flight in the air and has not landed
+specials.butterflies	component-clone-custom-checksum	Butterflies	bevy_ggrs clone snapshot + the butterflies of a fighter: where each is, its flight and the time that is left
 specials.flight	component-clone-custom-checksum	Flight	bevy_ggrs clone snapshot + a flight along a drawn way: the use of the move, its leg, its time and its side
+specials.gravity_well	component-clone-custom-checksum	GravityWell	bevy_ggrs clone snapshot + a place that pulls foes: where it is, its age and the shot that falls out of it
 specials.momentum_lift	component-clone-custom-checksum	MomentumLift	bevy_ggrs clone snapshot + the speed that a body keeps for its rise, and the time until it rises
+specials.radicals	component-clone-custom-checksum	Radicals	bevy_ggrs clone snapshot + a climb up three roots: its signs, its vault and the steps that stand
 specials.stand_in	component-clone-custom-checksum	StandIn	bevy_ggrs clone snapshot + a body that stands in for a fighter: whose it is, its time, its walk and the attack it will repeat
 specials.thrust	component-clone-custom-checksum	Thrust	bevy_ggrs clone snapshot + a tank that a body burns in its move: how long it has burned, and its hits
+specials.two_doors	component-clone-custom-checksum	TwoDoors	bevy_ggrs clone snapshot + two doors: where each is, their age and who has gone through
 tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 tables.band_songs	component-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
 tables.poker_games	component-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals

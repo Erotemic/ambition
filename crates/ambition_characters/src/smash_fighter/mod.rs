@@ -143,6 +143,9 @@ pub struct FighterBodyAuthoring {
     /// Mid-air jump COUNT. Needs the `AirJump` grant to have any effect — the
     /// grant lights the capability, this is the number of them.
     pub air_jumps: Option<u8>,
+    /// The part of the double jump's speed that each air jump after the first loses.
+    #[serde(default)]
+    pub air_jump_falloff: Option<f32>,
     /// How the press becomes a hop: `SquatDecided` is the platform fighter's
     /// (the squat decides full or short, the air does not).
     pub jump_law: Option<ambition_platformer2d_core::AxisJumpLaw>,
@@ -197,6 +200,7 @@ impl FighterBodyAuthoring {
             jump_speed: self.jump_speed.unwrap_or(base.jump_speed),
             double_jump_speed: self.double_jump_speed.unwrap_or(base.double_jump_speed),
             air_jumps: self.air_jumps.unwrap_or(base.air_jumps),
+            air_jump_falloff: self.air_jump_falloff.unwrap_or(base.air_jump_falloff),
             jump_law: self.jump_law.unwrap_or(base.jump_law),
             initial_dash_speed: self.initial_dash_speed.unwrap_or(base.initial_dash_speed),
             walk_speed: self.walk_speed.unwrap_or(base.walk_speed),

@@ -82,6 +82,10 @@ fn the_shipped_composition_declares_the_techniques_it_installs() {
         ambition_platformer2d::entity_catalog::smash_time_dilation::TIME_DILATION,
         ambition_platformer2d::entity_catalog::smash_conceal::CONCEAL,
         ambition_platformer2d::entity_catalog::smash_flight::FLIGHT,
+        ambition_platformer2d::entity_catalog::smash_radical::RADICAL_ASCENT,
+        ambition_platformer2d::entity_catalog::smash_places::GRAVITY_WELL,
+        ambition_platformer2d::entity_catalog::smash_places::TWO_DOORS,
+        ambition_platformer2d::entity_catalog::smash_butterflies::BUTTERFLIES,
         ambition_platformer2d::entity_catalog::smash_flight::THRUST,
         ambition_platformer2d::entity_catalog::smash_flight::MOMENTUM_LIFT,
         ambition_platformer2d::entity_catalog::smash_stand_in::STAND_IN,
@@ -92,6 +96,7 @@ fn the_shipped_composition_declares_the_techniques_it_installs() {
         ambition_platformer2d::entity_catalog::smash_lifesteal::LIFESTEAL,
         ambition_platformer2d::entity_catalog::smash_recoil::RECOIL,
         ambition_platformer2d::entity_catalog::smash_seeker::SEEKER,
+        ambition_platformer2d::entity_catalog::smash_seeds::DIVERGING_SEEDS,
         ambition_platformer2d::entity_catalog::smash_form::CHANGE_FORM,
         // ⛔⛔ THE ENGINE'S OWN TECHNIQUE, AND THE ONE THE CORPUS CAUGHT. 36
         // characters author `pogo_bounce` on `attack_air_down` and nothing

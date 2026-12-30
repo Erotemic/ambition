@@ -701,6 +701,9 @@ pub struct MovementTuning {
     pub max_fall_speed: f32,
     pub jump_speed: f32,
     pub double_jump_speed: f32,
+    /// The part of [`Self::double_jump_speed`] that each air jump after the first loses: four wing beats that tire.
+    #[serde(default)]
+    pub air_jump_falloff: f32,
     pub wall_jump_x: f32,
     pub wall_slide_speed: f32,
     pub wall_climb_speed: f32,
@@ -1233,6 +1236,9 @@ pub struct AxisLocomotion {
     pub max_fall_speed: f32,
     pub jump_speed: f32,
     pub double_jump_speed: f32,
+    /// See [`MovementTuning::air_jump_falloff`].
+    #[serde(default)]
+    pub air_jump_falloff: f32,
     pub wall_jump_x: f32,
     pub wall_slide_speed: f32,
     pub wall_climb_speed: f32,
@@ -1883,6 +1889,7 @@ impl MovementTuning {
                 max_fall_speed: self.max_fall_speed,
                 jump_speed: self.jump_speed,
                 double_jump_speed: self.double_jump_speed,
+                air_jump_falloff: self.air_jump_falloff,
                 wall_jump_x: self.wall_jump_x,
                 wall_slide_speed: self.wall_slide_speed,
                 wall_climb_speed: self.wall_climb_speed,
@@ -1999,6 +2006,7 @@ pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
     max_fall_speed: MAX_FALL_SPEED,
     jump_speed: JUMP_SPEED,
     double_jump_speed: DOUBLE_JUMP_SPEED,
+    air_jump_falloff: 0.0,
     wall_jump_x: WALL_JUMP_X,
     wall_slide_speed: WALL_SLIDE_SPEED,
     wall_climb_speed: WALL_CLIMB_SPEED,

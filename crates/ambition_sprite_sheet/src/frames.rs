@@ -258,7 +258,10 @@ impl SheetRecord {
                     }
                     let cell = frame_rect_to_urect(r);
                     extent = extent.max(cell.max);
-                    rects.push(inset_rect(cell, inset));
+                    // A trimmed frame is packed with clear texels round it, so nothing bleeds
+                    // in, and its edge is art: at a low tier one texel is four of the picture.
+                    let packed = r.off != (0, 0);
+                    rects.push(if packed { cell } else { inset_rect(cell, inset) });
                 }
             } else {
                 // Grid stride — grid sheets are never packed, so the whole row

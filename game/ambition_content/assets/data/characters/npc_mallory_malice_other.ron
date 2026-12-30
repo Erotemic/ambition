@@ -1,0 +1,21 @@
+(
+    characters: {
+        // The other of the two that she becomes in Divergence.
+        // `ambition_fighter_specials::stand_in` makes it in a fight and ends it.
+        "npc_mallory_malice_other": (
+            display_name: "Mallory (Malice), or so it seems",
+            manifest: "sprites/full/mallory_malice_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(175.0),
+            composition: None,
+            default_action_set: "peaceful",
+            practice_target: true,
+            locomotion_preset: Some("hall_walk"),
+            autonomous_profile: Some((template: StandStill, patrol_effort: 0.0, chase_effort: 0.0)),
+            max_health: Some(99),
+            tags: ["stand_in"],
+            form_of: Some("npc_mallory"),
+        ),
+    },
+)

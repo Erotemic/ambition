@@ -28,7 +28,7 @@ use engine::engine_core::{
     replay_messages::ReplayMessageReader,
     snapshot::{DomainDeclaration, RollbackRegistrar, SessionRegistrar},
 };
-use engine::entity_catalog::{smash_stand_in as catalog, MoveSpec, MoveStance, WindowTag};
+use engine::entity_catalog::{smash_flight as catalog_flight, smash_stand_in as catalog, MoveSpec, MoveStance, WindowTag};
 use engine::platformer::{lifecycle::{InRoomInstance, RoundScopedEntity}, sim_id::SimId};
 use engine::vfx::{fx::FxId, vfx::VfxMessage, FxPose};
 
@@ -61,6 +61,8 @@ pub struct StandIn {
     pub vfx: String,
     /// It has its fighter's name over it.
     pub named: bool,
+    /// It flies this way, toward this side, and has flown for this long.
+    pub flies: Option<(std::sync::Arc<catalog_flight::FlightLeg>, f32, f32)>,
 }
 
 /// The copies that have the name of their fighter, for its colour.
@@ -100,6 +102,7 @@ impl StandIn {
             eat(spec.id.as_bytes());
         }
         eat(&[u8::from(self.breaking)]);
+        eat(&self.flies.as_ref().map_or(0, |(_, _, t)| t.to_bits()).to_le_bytes());
         hash
     }
 }
@@ -160,13 +163,16 @@ struct Birth {
     half: ae::Vec2,
     facing: f32,
     walks: bool,
+    flies: Option<catalog_flight::FlightLeg>,
+    /// The blow that it strikes from its first tick.
+    blow: Option<std::sync::Arc<MoveSpec>>,
 }
 
 /// Make the body and give it its fighter's side. A refusal is a warning: the
 /// move then plays with no stand-in.
 fn bear(world: &mut World, birth: Birth) {
     use engine::extension::{create_actors, RuntimeActor};
-    let Birth { owner, params, pos, half, facing, walks } = birth;
+    let Birth { owner, params, pos, half, facing, walks, flies, blow } = birth;
     let Some(owner_id) = world.get::<SimId>(owner).cloned() else { return };
     let mut out: Vec<(u32, Entity)> = world
         .query::<(Entity, &StandIn)>()
@@ -220,7 +226,11 @@ fn bear(world: &mut World, birth: Birth) {
         breaking: false,
         vfx: params.vfx,
         named: params.takes_name,
+        flies: flies.map(|leg| (std::sync::Arc::new(leg), facing, 0.0)),
     });
+    if let Some(blow) = blow {
+        body.insert(MovePlayback::new(blow, facing));
+    }
     if let Some(team) = team {
         body.insert(team);
     }
@@ -354,7 +364,43 @@ fn leave(commands: &mut Commands, bodies: &Bodies, vfx: &mut engine::vfx::vfx::V
     let facing = if kin.facing < 0.0 { -1.0 } else { 1.0 };
     let pos = kin.pos + ae::Vec2::new(params.forward * facing, 0.0);
     show(vfx, room.map(|room| room.0), pos, &params.vfx);
-    let birth = Birth { owner, pos, half: kin.half_extent(), facing, walks: !waits, params };
+    let birth = Birth { owner, pos, half: kin.half_extent(), facing, walks: !waits, flies: None, blow: None, params };
+    commands.queue(move |world: &mut World| bear(world, birth));
+}
+
+/// Send the other of the two that a fighter becomes along `leg`.
+pub(crate) fn send_twin(
+    commands: &mut Commands, owner: Entity, kin: &ae::BodyKinematics, side: f32,
+    twin: &catalog_flight::FlightTwin, leg: catalog_flight::FlightLeg, spec: &MoveSpec,
+) {
+    let params = catalog::StandInParams {
+        character: twin.character.clone(),
+        seconds: leg.seconds + twin.lingers_s,
+        most: 1,
+        forward: 0.0,
+        walk_speed: 0.0,
+        walk_damage: 0,
+        echo: 0.0,
+        break_holds_s: 0.0,
+        vfx: twin.vfx.clone(),
+        takes_name: true,
+    };
+    // It is in the pose that she is in: her blow, without its wind-up.
+    let mut blow = echoed(spec, twin.part);
+    let starts = blow.windows.iter().filter(|window| matches!(window.tag, WindowTag::Active)).map(|window| window.start_s).fold(f32::MAX, f32::min);
+    if starts < f32::MAX {
+        for window in &mut blow.windows {
+            window.start_s = (window.start_s - starts).max(0.0);
+            window.end_s = (window.end_s - starts).max(0.0);
+        }
+        blow.windows.retain(|window| window.end_s > window.start_s);
+        blow.events.clear();
+        blow.duration_s = (blow.duration_s - starts).max(0.1);
+    }
+    let birth = Birth {
+        owner, params, pos: kin.pos, half: kin.half_extent(), facing: side, walks: false,
+        flies: Some(leg), blow: Some(std::sync::Arc::new(blow)),
+    };
     commands.queue(move |world: &mut World| bear(world, birth));
 }
 
@@ -436,6 +482,12 @@ fn act(
             .filter(|(_, health, their_team)| health.alive() && (team.is_none() || *their_team != team))
             .map(|(body, ..)| body.pos)
             .min_by(|a, b| a.distance_squared(kin.pos).total_cmp(&b.distance_squared(kin.pos)).then(a.x.total_cmp(&b.x)));
+        if let Some((leg, side, t)) = me.flies.clone() {
+            let way = if t < leg.seconds { crate::flight::step_on(&leg, 0.0, t, dt) } else { ae::Vec2::ZERO };
+            kin.vel = ae::Vec2::new(way.x * side, way.y) / dt;
+            me.flies = Some((leg, side, t + dt));
+            continue;
+        }
         if let Some((speed, damage)) = me.walk {
             kin.vel.x = if ground.on_ground { speed } else { kin.vel.x };
             let meets = foe.is_some_and(|foe| (foe.x - kin.pos.x).abs() < MEETS_PX + kin.half_extent().x && (foe.y - kin.pos.y).abs() < kin.half_extent().y * 2.0);

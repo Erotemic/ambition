@@ -96,7 +96,9 @@ fn mallory_flies_round_the_wing_that_the_stick_picks_and_ends_over_her_start() {
 /// The least height of each up special: what it rises with no skill.
 #[test]
 fn a_plain_press_still_reaches_the_ledge() {
-    for (fighter, least) in [("goblin", 230.0), ("npc_ninja_shadow_oni_leader", 220.0), ("npc_carl_stargan", 200.0), ("npc_emmy_noether", 200.0), ("npc_ramen_nujan", 300.0), ("special_patent_clerk", 240.0), ("npc_bob", 240.0)] {
+    for (fighter, least) in [
+        ("goblin", 230.0), ("npc_ninja_shadow_oni_leader", 220.0), ("npc_carl_stargan", 200.0), ("npc_emmy_noether", 200.0), ("npc_ramen_nujan", 300.0), ("special_patent_clerk", 240.0), ("npc_bob", 240.0), ("npc_oiler", 235.0), ("npc_wren", 235.0),
+        ("pointed_polygon", 200.0), ("pugnacious_polygon", 200.0), ("projectile_polygon", 220.0), ("npc_clause", 200.0), ("npc_galwah", 240.0)] {
         let (mut app, body, _) = alone_on_the_stage(fighter);
         let way = up_special(&mut app, body);
         let top = way.iter().map(|at| -at.y).fold(0.0, f32::max);
@@ -173,4 +175,94 @@ fn bob_burns_where_the_stick_points_and_his_tank_ends() {
     assert!(top > 60.0 && ahead > 120.0, "he rose {top} and went {ahead} ahead");
     // Held on, an empty tank does not lift him.
     assert!(way[149].y > way[45].y + 40.0, "the tank does not end: {:?} then {:?}", way[45], way[149]);
+}
+
+/// Wren beats her wings four times in the air, and each beat is smaller.
+#[cfg(feature = "input")]
+#[test]
+fn wrens_four_beats_each_lift_her_less() {
+    let way = with_keys("npc_wren", |tick| if tick < 3 || (tick >= 30 && tick % 24 < 3 && tick < 30 + 24 * 6) { vec![KeyCode::KeyZ] } else { vec![] });
+    // The start of each rise: she goes up faster than on the tick before.
+    let rise: Vec<f32> = way.windows(2).map(|pair| pair[0].y - pair[1].y).collect();
+    let beats: Vec<f32> = rise.windows(2).filter(|pair| pair[1] > pair[0] + 2.0 && pair[1] > 2.0).map(|pair| pair[1]).collect();
+    assert_eq!(beats.len(), 5, "one jump and four beats: {beats:?}");
+    assert!(beats[1..].windows(2).all(|pair| pair[1] < pair[0]), "a later beat lifts her as much: {beats:?}");
+}
+
+/// Galwah's steps are ground: he stands on the last one, over his start.
+#[test]
+fn galwah_climbs_three_roots_and_they_hold_him() {
+    let (mut app, galwah, _) = alone_on_the_stage("npc_galwah");
+    let from = at(&app, galwah);
+    let spec = app
+        .world()
+        .get::<ActorMoveset>(galwah)
+        .and_then(|moves| moves.0.move_for_verb("special_up").cloned())
+        .expect("it has an up special");
+    app.world_mut().get_mut::<ae::BodyKinematics>(galwah).expect("he has a body").facing = 1.0;
+    app.world_mut().entity_mut(galwah).insert(MovePlayback::new(std::sync::Arc::new(spec), 1.0));
+    let mut stood = None;
+    for _ in 0..100 {
+        app.update();
+        let grounded = app.world().get::<ae::BodyGroundState>(galwah).expect("he has feet").on_ground;
+        if grounded && at(&app, galwah).y < from.y - 200.0 {
+            stood = Some(at(&app, galwah) - from);
+            break;
+        }
+    }
+    let end = stood.expect("no step held him");
+    // Plus, minus, plus ends at 23 px, and 255 px up.
+    assert!((end.x - 23.0).abs() < 12.0 && (end.y + 255.0).abs() < 12.0, "he stands at {end:?}");
+    // They go out, and he falls to the stage.
+    for _ in 0..200 {
+        app.update();
+    }
+    assert!((at(&app, galwah).y - from.y).abs() < 6.0, "he did not fall back to the stage");
+}
+
+/// A round of `fighter` with a still rival `gap` pixels away. The rival stands on the same ground.
+fn beside_a_rival(fighter: &str, gap: Vec2) -> (App, Entity, Entity) {
+    let (mut app, me, rival) = alone_on_the_stage(fighter);
+    let world = app.world_mut();
+    let middle = (world.get::<ae::BodyKinematics>(me).unwrap().pos + world.get::<ae::BodyKinematics>(rival).unwrap().pos) * 0.5;
+    world.get_mut::<ae::BodyKinematics>(me).unwrap().pos = middle;
+    world.get_mut::<ae::BodyKinematics>(rival).unwrap().pos = middle + gap;
+    app.update();
+    (app, me, rival)
+}
+
+#[test]
+fn who_touches_the_door_of_clause_falls_out_of_the_other_one() {
+    let (mut app, clause, rival) = beside_a_rival("npc_clause", Vec2::new(300.0, 0.0));
+    let from = at(&app, clause);
+    let rose = up_special(&mut app, clause);
+    let top = rose.iter().map(|at| -at.y).fold(0.0, f32::max);
+    app.world_mut().get_mut::<ae::BodyKinematics>(rival).unwrap().pos = from;
+    for _ in 0..3 {
+        app.update();
+    }
+    let rival = at(&app, rival);
+    assert!(from.y - rival.y > top * 0.5, "the rival is at {rival:?}, and the door is at {from:?}");
+}
+
+#[test]
+fn the_exit_of_gnu_ton_pulls_a_foe() {
+    let (mut app, gnu, rival) = beside_a_rival("npc_gnu_ton", Vec2::new(600.0, 0.0));
+    let ticks = up_special(&mut app, gnu);
+    assert!(ticks.iter().any(|at| -at.y > 80.0), "he did not come out of his portal: {:?}", ticks.last());
+    // The same press again, with a foe held in the air beside the exit.
+    let (mut app, gnu, rival2) = beside_a_rival("npc_gnu_ton", Vec2::new(600.0, 0.0));
+    let _ = rival;
+    let spec = app.world().get::<ActorMoveset>(gnu).unwrap().0.move_for_verb("special_up").cloned().unwrap();
+    app.world_mut().entity_mut(gnu).insert(MovePlayback::new(std::sync::Arc::new(spec), 1.0));
+    for _ in 0..35 {
+        app.update();
+    }
+    let beside = at(&app, gnu) + Vec2::new(110.0, 0.0);
+    app.world_mut().get_mut::<ae::BodyKinematics>(rival2).unwrap().pos = beside;
+    for _ in 0..14 {
+        app.update();
+    }
+    let moved = at(&app, rival2).x - beside.x;
+    assert!(moved < -20.0, "the pull moved the foe by {moved}");
 }

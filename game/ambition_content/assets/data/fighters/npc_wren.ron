@@ -7,6 +7,9 @@
         initial_dash_speed: Some(388.0),
         run_accel: Some(800.0),
         max_air_speed: Some(224.0),
+        // Four wing beats, each smaller: 100, 85, 70 and 55 of a hundred.
+        air_jumps: Some(4),
+        air_jump_falloff: Some(0.15),
     )),
     // Percent, where the moveset has health.
     move_damage: {

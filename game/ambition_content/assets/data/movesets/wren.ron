@@ -114,6 +114,7 @@
                         ),
                         // A wren is small, and it goes straight up.
                         (
+                            // One large beat. The gust under her pushes foes down and away, and then she glides.
                             id: "npc_wren_updraft",
                             display_name: Some("Updraft"),
                             clip: (clip: "wren_updraft", fallbacks: ["jump"]),
@@ -121,16 +122,17 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 0.3),
                                 (start_s: 0.1333, end_s: 0.26, tag: Active, motion_scale: 0.6, volumes: [
-                                    (shape: Rect(offset: (7.5, -35.1), half_extents: (25.1, 30.1)), damage: 5, knockback: 112.0, knockback_growth: Some(1.6), launch_dir: Some((0.15, -1.0)), vfx: Some("slash_arc")),
+                                    (shape: Rect(offset: (0.0, 34.0), half_extents: (46.0, 34.0)), damage: 5, knockback: 112.0, knockback_growth: Some(1.2), launch_dir: Some((0.9, 0.45)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.26, end_s: 0.56, tag: Recovery, motion_scale: 0.85),
                             ],
                             events: [
                                 (at_s: 0.1333, kind: Impulse(local: (120.0, -830.0), mode: Set)),
-                                (at_s: 0.1333, kind: Vfx(effect: "wren_feathers", at: (0.0, 17.5), scale: 0.88, sfx: None)),
+                                (at_s: 0.1333, kind: Vfx(effect: "wren_feathers", at: (0.0, 26.0), scale: 1.6, sfx: None)),
                                 (at_s: 0.1333, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.45, kind: GravityModifier(scale: 0.3, seconds: 0.9)),
                             ],
-                            gates: (recovery: SpendAndFreefall),
+                            gates: (recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.1333, 0.56))),
                         ),
                         // The wrench goes up, and it comes down.
                         (

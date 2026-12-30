@@ -1581,6 +1581,8 @@
                                         mode: Set,
                                     ),
                                 ),
+                                // She goes up as she turns, not in one push.
+                                (at_s: 0.09, kind: Effect((key: "smash.flight", params: ({"legs": [{"way": [(4.0, -70.0), (0.0, -150.0), (4.0, -215.0)], "seconds": 0.36}], "bend_degrees": 14.0, "keeps": 0.35})))),
                             ],
                             gates: (
                                 stance: Either,

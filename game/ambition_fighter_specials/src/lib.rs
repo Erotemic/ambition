@@ -13,6 +13,9 @@
 //! sleeper's mash, its Limit fill and the match that ends a placed object.
 
 pub mod flight;
+pub mod butterflies;
+pub mod places;
+pub mod radical;
 pub mod stand_in;
 
 use ambition_platformer2d::combat::technique::{
@@ -223,6 +226,16 @@ pub fn specials() -> Vec<Special> {
             },
             module: modules::lifesteal::module,
         },
+        // Two seeds that part: each a module entity whose angle grows.
+        Special {
+            key: catalog::smash_seeds::DIVERGING_SEEDS,
+            offer: action(
+                "ambition_demo_smash_modules::seeds",
+                TechniqueParams::Checked(catalog::smash_seeds::check_diverging_seeds_params),
+                NestedReferences::None,
+            ),
+            module: modules::seeds::module,
+        },
         // Seeker: a module entity that locks one foe by its credit
         // (`ambition.world.spawner_foes`) and turns toward it each tick.
         Special {
@@ -287,6 +300,15 @@ pub fn install(app: &mut bevy::prelude::App) {
     }
     if !has(app, catalog::smash_flight::FLIGHT) {
         flight::install(app);
+    }
+    if !has(app, catalog::smash_butterflies::BUTTERFLIES) {
+        butterflies::install(app);
+    }
+    if !has(app, catalog::smash_places::GRAVITY_WELL) {
+        places::install(app);
+    }
+    if !has(app, catalog::smash_radical::RADICAL_ASCENT) {
+        radical::install(app);
     }
     for special in specials() {
         let installed = app

@@ -1380,88 +1380,28 @@
                         // Additive, like the stand-in's: a grab that deleted your run would make
                         // dashing into it worse than walking.
                         (
+                            // The long uppercut. Who it catches goes up with him, and he slams them down.
+                            // The impulse is the rise that a CPU reads; the flight takes over at once.
                             id: "polygon_brawler_uppercut",
-                            display_name: None,
-                            clip: (
-                                clip: "polygon_brawler_uppercut",
-                                fallbacks: [
-                                    "attack_up",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.39,
+                            display_name: Some("Long Uppercut"),
+                            clip: (clip: "polygon_brawler_uppercut", fallbacks: ["attack_up", "attack_side", "attack", "slash", "idle"]),
+                            duration_s: 0.7,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.08,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.08,
-                                    end_s: 0.19999999,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (6.3, -25.1),
-                                                half_extents: (27.6, 33.8),
-                                            ),
-                                            damage: 9,
-                                            knockback: 104.0,
-                                            knockback_growth: Some(1.88),
-                                            launch_dir: Some((0.08, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: None,
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.19999999,
-                                    end_s: 0.39,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.08, tag: Startup),
+                                (start_s: 0.08, end_s: 0.14, tag: Active, volumes: [(shape: Rect(offset: (12.0, -14.0), half_extents: (32.0, 36.0)), damage: 5, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (14.0, -18.0), carry: 1.0, pull: 26.0, max_speed: 1000.0))), vfx: Some("slash_rise"), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.16, end_s: 0.22, tag: Active, volumes: [(shape: Rect(offset: (12.0, -14.0), half_extents: (36.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (14.0, -18.0), carry: 1.0, pull: 26.0, max_speed: 1000.0))))]),
+                                (start_s: 0.25, end_s: 0.31, tag: Active, volumes: [(shape: Rect(offset: (12.0, -14.0), half_extents: (36.0, 40.0)), damage: 1, depicted_by_owner: true, knockback: 60.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (14.0, -18.0), carry: 1.0, pull: 26.0, max_speed: 1000.0))))]),
+                                // At the top: down.
+                                (start_s: 0.42, end_s: 0.5, tag: Active, volumes: [(shape: Rect(offset: (12.0, -6.0), half_extents: (38.0, 44.0)), damage: 9, knockback: 104.0, knockback_growth: Some(1.5), launch_dir: Some((0.35, 1.0)), vfx: Some("slash_fall"), hit_sfx: Some("player.hit"))]),
+                                (start_s: 0.5, end_s: 0.7, tag: Recovery, motion_scale: 0.7),
                             ],
                             events: [
-                                (
-                                    at_s: 0.08,
-                                    kind: Impulse(
-                                        local: (0.0, -745.0),
-                                        mode: Set,
-                                    ),
-                                ),
+                                (at_s: 0.08, kind: Impulse(local: (0.0, -745.0), mode: Set)),
+                                (at_s: 0.08, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.08, kind: Effect((key: "smash.flight", params: ({"legs": [{"way": [(26.0, -218.0)], "seconds": 0.32}], "bend_degrees": 12.0, "keeps": 0.1})))),
                             ],
-                            gates: (
-                                stance: Either,
-                                recovery: SpendAndFreefall,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
+                            gates: (stance: Either, recovery: SpendAndFreefall, ledge_catch: Snap, ledge_catch_window: Some((0.08, 0.7))),
                             landing_lag_s: Some(0.25),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
                         ),
                         // The uppercut rises and then falls helpless at full gravity, as Falcon
                         // Dive does (Jon, 2026-10-29: this fighter is a Captain Falcon). It used

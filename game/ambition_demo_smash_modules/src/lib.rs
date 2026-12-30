@@ -30,6 +30,7 @@ pub mod mine;
 pub mod portal;
 pub mod recoil;
 pub mod riposte;
+pub mod seeds;
 pub mod seeker;
 pub mod shark;
 pub mod sing;
@@ -56,6 +57,7 @@ pub const MODULES: &[fn() -> ambition_extension_sdk::ModuleDescriptor] = &[
     portal::module,
     recoil::module,
     riposte::module,
+    seeds::module,
     seeker::module,
     shark::module,
     sing::module,

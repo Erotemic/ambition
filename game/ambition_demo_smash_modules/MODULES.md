@@ -21,13 +21,14 @@
 | [`portal`](src/portal.rs) | Open a portal recovery pair at the places selected on the casting beat. |
 | [`recoil`](src/recoil.rs) | Recoil: a strike that costs the body that struck. |
 | [`riposte`](src/riposte.rs) | The answering cut: a parry's response that hits back. |
+| [`seeds`](src/seeds.rs) | Two seeds that begin side by side and part: sensitive dependence. |
 | [`seeker`](src/seeker.rs) | The seeker: a shot that locks one foe and follows that foe. |
 | [`shark`](src/shark.rs) | A ride starts at the fighter or approaches from the edge of the room. |
 | [`sing`](src/sing.rs) | The song: a pulse that puts everyone near the singer to sleep. |
 | [`spring`](src/spring.rs) | A plate on the floor that throws whoever steps on it. |
 | [`tether`](src/tether.rs) | The tether reel: she throws a line at a ledge and it pulls her to it. |
 
-_20 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_21 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

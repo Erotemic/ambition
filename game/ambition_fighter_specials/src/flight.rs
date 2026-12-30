@@ -14,7 +14,7 @@ use engine::characters::control::ActorControl;
 use engine::characters::brain::{ActionRequest, ActorActionMessage, SpecialActionSpec};
 use engine::combat::{
     hitbox::Hitbox,
-    strike::{spawn_body_strike, HitboxAnchor, StrikeOrigin},
+    strike::{spawn_body_strike, DepictedByOwner, HitboxAnchor, StrikeOrigin},
     moveset::{cancel_move_playback, MoveEnd, MovePlayback},
     technique::{NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams},
 };
@@ -89,6 +89,18 @@ impl Thrust {
     }
 }
 
+/// This body has taken an upper way in the air, and has not landed since.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct AirWaySpent;
+
+fn land(mut commands: Commands, bodies: Query<(Entity, &ae::BodyGroundState), With<AirWaySpent>>) {
+    for (entity, ground) in &bodies {
+        if ground.on_ground {
+            commands.entity(entity).try_remove::<AirWaySpent>();
+        }
+    }
+}
+
 pub struct FlightDomain;
 
 impl DomainDeclaration for FlightDomain {
@@ -110,6 +122,12 @@ impl DomainDeclaration for FlightDomain {
             "specials.thrust",
             "a tank that a body burns in its move: how long it has burned, and its hits",
             Thrust::checksum,
+        );
+        registrar.rollback_component_clone_checksum::<AirWaySpent>(
+            OWNER,
+            "specials.air_way_spent",
+            "a body that has taken the upper way of a flight in the air and has not landed",
+            |_| 1,
         );
     }
 
@@ -158,6 +176,13 @@ pub(crate) fn install(app: &mut App) {
         sim,
         fly.run_if(any_with_component::<Flight>)
             .after(take_off)
+            .in_set(CombatSet::Materialize)
+            .in_set(GameplayGated),
+    );
+    app.add_systems(
+        sim,
+        land.run_if(any_with_component::<AirWaySpent>)
+            .before(take_off)
             .in_set(CombatSet::Materialize)
             .in_set(GameplayGated),
     );
@@ -289,6 +314,7 @@ fn take_off(
     mut commands: Commands,
     mut actions: ReplayMessageReader<ActorActionMessage>,
     bodies: Query<(&ae::BodyKinematics, &MovePlayback, Option<&InRoomInstance>)>,
+    airborne: Query<(&ae::BodyGroundState, Has<AirWaySpent>)>,
     mut vfx: engine::vfx::vfx::VfxWriter,
 ) {
     for message in actions.read() {
@@ -318,16 +344,30 @@ fn take_off(
         if key != catalog::FLIGHT {
             continue;
         }
-        let (Ok(params), Ok((kin, playback, room))) = (params.hydrate::<catalog::FlightParams>(), bodies.get(message.actor)) else { continue };
+        let (Ok(mut params), Ok((kin, playback, room))) = (params.hydrate::<catalog::FlightParams>(), bodies.get(message.actor)) else { continue };
         let ahead = if kin.facing < 0.0 { -1.0 } else { 1.0 };
         let side = side_of(&params.legs[0], playback, ahead);
+        if !params.legs[0].up_way.is_empty() {
+            let (in_air, spent) = airborne.get(message.actor).map_or((false, false), |(ground, spent)| (!ground.on_ground, spent));
+            let up = playback.recent_sticks.iter().any(|stick| stick.y < -TILT) && !(in_air && spent);
+            if up && in_air {
+                commands.entity(message.actor).insert(AirWaySpent);
+            }
+            let leg = &mut params.legs[0];
+            let other = if up { std::mem::replace(&mut leg.way, std::mem::take(&mut leg.up_way)) } else { std::mem::take(&mut leg.up_way) };
+            if let Some(twin) = &params.twin {
+                let leg = catalog::FlightLeg { way: other, ..params.legs[0].clone() };
+                crate::stand_in::send_twin(&mut commands, message.actor, kin, side, twin, leg, &playback.spec);
+            }
+        }
         let whole = params.legs.iter().fold(ae::Vec2::ZERO, |sum, leg| sum + ae::Vec2::from(leg.at(1.0)));
         let turn = match playback.aimed_stick.filter(|stick| params.aimed && stick.length() > TILT) {
             Some(stick) => ae::Vec2::new(whole.x * side, whole.y).angle_to(stick),
             None => 0.0,
         };
         if let Some(post) = &params.post {
-            let center = kin.pos + ae::Vec2::new(post.at.0 * ahead, post.at.1);
+            // An aimed way turns with all that belongs to it.
+            let center = kin.pos + ae::Vec2::from_angle(turn).rotate(ae::Vec2::new(post.at.0 * ahead, post.at.1));
             vfx.for_room(room.map(|room| room.0)).write(VfxMessage::Effect {
                 pos: center, fx: FxId::new(&post.vfx), scale: post.vfx_scale, pose: FxPose::of(ahead, 0.0),
             });
@@ -350,7 +390,8 @@ fn mark(commands: &mut Commands, owner: Entity, instance: u32, center: ae::Vec2,
     let strike = spawn_body_strike(
         commands, owner, StrikeOrigin::Move(instance), ae::Vec2::ZERO, side, ae::Vec2::splat(half), damage, knockback, stays_s, None,
     );
-    commands.entity(strike).entry::<Hitbox>().and_modify(move |mut hitbox| {
+    // Its own effect shows it.
+    commands.entity(strike).insert(DepictedByOwner).entry::<Hitbox>().and_modify(move |mut hitbox| {
         hitbox.anchor = HitboxAnchor::World { center };
         hitbox.properties.hitlag_scale = 0.0;
     });
@@ -358,7 +399,7 @@ fn mark(commands: &mut Commands, owner: Entity, instance: u32, center: ae::Vec2,
 
 /// The step from `t` to `t + dt` on `leg`, body-local. With `step_s` the body
 /// waits on a cell and then takes all of the next one.
-fn step_on(leg: &catalog::FlightLeg, step_s: f32, t: f32, dt: f32) -> ae::Vec2 {
+pub(crate) fn step_on(leg: &catalog::FlightLeg, step_s: f32, t: f32, dt: f32) -> ae::Vec2 {
     let cell = |t: f32| if step_s > 0.0 { (t / step_s + 0.001).floor() * step_s } else { t };
     let at = |t: f32| ae::Vec2::from(leg.at(cell(t) / leg.seconds));
     at(t + dt) - at(t)
@@ -517,7 +558,7 @@ mod tests {
 
     #[test]
     fn the_cells_of_a_step_add_up_to_the_way() {
-        let leg = catalog::FlightLeg { way: vec![(126.0, -218.0)], seconds: 0.7, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false };
+        let leg = catalog::FlightLeg { way: vec![(126.0, -218.0)], seconds: 0.7, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new() };
         let dt = 1.0 / 60.0;
         let steps: Vec<_> = (0..42).map(|tick| step_on(&leg, 1.0 / 30.0, tick as f32 * dt, dt)).collect();
         let sum: ae::Vec2 = steps.iter().copied().sum();

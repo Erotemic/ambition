@@ -57,6 +57,8 @@ Order to build: **side B**, then neutral B, then down B.
 
 ### Side B: Divergence, two of her
 
+**Built** (2026-12-30): the first leg of `smash.flight` has two ways, and `twin` sends the other body. The low way is the plain one. Open: the lines that curl off, and the longer life of the other one in Heart of Gold.
+
 - 0.00 to 0.20 s: she leans into the dash, and her outline doubles by a few pixels.
 - **0.20 s: she splits.** One goes **low**, straight ahead. One goes **high**, over a foe's head. Both go 210 px in 0.25 s and end 110 px apart in height. Both look the same, both kick (8).
 - **The stick at 0.20 s says which one is her:** up is the high one; else the low one. The player knows. The foe does not: her name tag and percent are away until the end.
@@ -71,6 +73,8 @@ Order to build: **side B**, then neutral B, then down B.
 
 ### Neutral B: Sensitive Dependence, two seeds
 
+**Built** (2026-12-30): `smash.diverging_seeds`. Open: the hold, and the line that shows the two ways.
+
 This is P1 and P2 together. The art is ready: `mallory_attractor_seed`, the `gather`, `release` and `split` rows, five sizes for each form.
 
 - **Tap:** two seeds leave side by side, 4 px apart, at 420 px/s. For 0.25 s they are one shot. Then they curl away from each other, one up and one down, faster and faster. Damage 4 each; near her both hit.
@@ -80,6 +84,8 @@ This is P1 and P2 together. The art is ready: `mallory_attractor_seed`, the `gat
 - **How:** the ranged path and charge of P1. The curl is a bounded turn rate that grows with the age of the shot: `turn = k * (tilt ± small) * e^(age * r)`, at most 400° per second. It is a function of the shot's own state, so a rewind gives the same path.
 
 ### Down B: Bifurcation, the butterfly that multiplies
+
+**Built** (2026-12-30): `smash.butterflies`. The art is a small Lorenz line (`mallory_fly_fx`).
 
 This takes the place of the two choices of P3. A field that sends shots back can still be a technique of the adventure.
 

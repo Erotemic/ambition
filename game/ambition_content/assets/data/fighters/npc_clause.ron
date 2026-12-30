@@ -14,7 +14,7 @@
         "npc_clause_smash_forward": [15],
         "npc_clause_disable": [5],
         "npc_clause_step_behind": [7],
-        "npc_clause_exit": [6],
+        "npc_clause_exit": [7, 3],
     },
 
     // SMASH-STAGE MOVE CLOCKS: first strike, last strike, total and landing

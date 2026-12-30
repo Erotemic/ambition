@@ -317,7 +317,7 @@ impl EnemyActorSpawnPlan {
     /// ⭐ The root arrives inside the scope, so this can no longer be handed a
     /// `Commands` and asked to make its own.
     pub(super) fn spawn_into(mut self, scope: &mut RootScope) {
-        use ae::movement::{CrawlerState, MotionModel};
+        use ae::movement::CrawlerState;
 
         let mut motion_model = self.enemy.config.tuning.motion_model(&self.enemy.policy.0);
         if self.ceiling_grip {

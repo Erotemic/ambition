@@ -13,7 +13,7 @@ use bevy::prelude::*;
 
 use ambition_characters::actor::BodyCombat;
 use ambition_entity_catalog::{HurtboxDoc, HurtboxVolume};
-use ambition_platformer2d_core::BodyMotionFacts;
+use ambition_platformer2d_core::{BodyMotionFacts, movement::GaitTuning};
 
 /// A body's authored hurtbox document. Absence selects the sprite-derived
 /// compatibility box.
@@ -39,6 +39,7 @@ pub struct BodyPoseClock {
 /// Ground travel and duration of the locomotion rows.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GaitCycles {
+    tuning: GaitTuning,
     walk: Option<GaitCycle>,
     run: Option<GaitCycle>,
     sprint: Option<GaitCycle>,
@@ -51,58 +52,44 @@ pub struct GaitCycles {
 struct GaitCycle {
     distance_px: f32,
     duration_s: f32,
-    /// The art does not state its travel, and `distance_px` is a stride for the
-    /// height of the body. Its row then goes slower than its own clock with a slow
-    /// body, and never faster.
+    /// Use the stride from the movement settings for this row.
     guessed: bool,
 }
 
-/// The stride of a walk and of a run whose art states none, as a part of the height of
-/// the body.
-const USUAL_STRIDE: f32 = 0.6;
-const USUAL_RUN_STRIDE: f32 = 1.0;
-/// The slowest that such a row goes, as a part of its own clock.
-const USUAL_SLOWEST: f32 = 0.4;
-/// The most cycles in a second that legs go, for a body [`CADENCE_HEIGHT`] px high. A
-/// faster body slides a little. Its legs do not whirl.
-const WALK_CADENCE: f32 = 1.7;
-const RUN_CADENCE: f32 = 2.4;
-const SPRINT_CADENCE: f32 = 2.8;
 const CADENCE_HEIGHT: f32 = 80.0;
-/// A walk that needs this many times its cadence is a run, if there is a run to draw.
-const HURRIES: f32 = 1.15;
 /// No body runs at less than this speed (its own heights in a second, at
 /// [`CADENCE_HEIGHT`]): one with a very short stride would else run at all times.
-const RUNS_FROM: f32 = 1.25;
+const RUNS_FROM: f32 = 1.0;
 
 /// How fast the legs of a body `height` px high can go (cycles per second). Short legs
 /// swing faster, as a short pendulum does.
-fn cadence(gait: Gait, height: f32) -> f32 {
+fn cadence(tuning: GaitTuning, gait: Gait, height: f32) -> f32 {
     let most = match gait {
-        Gait::Running => RUN_CADENCE,
-        Gait::Sprinting => SPRINT_CADENCE,
-        _ => WALK_CADENCE,
+        Gait::Running => tuning.run,
+        Gait::Sprinting => tuning.sprint,
+        _ => tuning.walk,
     };
-    most * quickness(height)
+    most.max(0.0) * quickness(height)
 }
 
 /// How much quicker the legs of a body `height` px high are than those of one
 /// [`CADENCE_HEIGHT`] px high.
 fn quickness(height: f32) -> f32 {
-    (CADENCE_HEIGHT / height.max(1.0)).sqrt().clamp(0.5, 2.0)
+    (CADENCE_HEIGHT / height.max(1.0)).sqrt().clamp(0.7, 1.35)
 }
 
 impl GaitCycles {
     /// The cycles of a sheet, on which the body is `body_height` px high.
     pub fn from_landmarks(table: &ambition_characters::actor::BodyLandmarkTable, body_height: Option<f32>) -> Self {
+        let tuning = GaitTuning::default();
         let body_height = body_height.unwrap_or(0.0);
         let cycle = |name| {
             let clip = table.clip(name)?;
             // A run with no stated travel must still be a run: without a cycle of its
             // own, the body would be drawn in its walk.
             let usual = match name {
-                "walk" => Some(USUAL_STRIDE),
-                "run" => Some(USUAL_RUN_STRIDE),
+                "walk" => Some(tuning.walk_stride),
+                "run" => Some(tuning.run_stride),
                 _ => None,
             }
             .filter(|_| body_height > 0.0)
@@ -115,7 +102,17 @@ impl GaitCycles {
                     guessed: clip.gait_cycle_px.is_none(),
                 })
         };
-        Self { walk: cycle("walk"), run: cycle("run"), sprint: cycle("sprint"), frame_height: table.frame_height, body_height }
+        Self { tuning, walk: cycle("walk"), run: cycle("run"), sprint: cycle("sprint"), frame_height: table.frame_height, body_height }
+    }
+
+    fn apply_tuning(&mut self, tuning: GaitTuning) {
+        if self.tuning == tuning { return; }
+        self.tuning = tuning;
+        for (cycle, stride) in [(&mut self.walk, tuning.walk_stride), (&mut self.run, tuning.run_stride)] {
+            if let Some(cycle) = cycle.as_mut().filter(|cycle| cycle.guessed) {
+                cycle.distance_px = self.body_height * stride.max(f32::EPSILON);
+            }
+        }
     }
 
     /// The gait that carries a body at `speed`: a walk whose legs cannot keep up is a
@@ -123,15 +120,14 @@ impl GaitCycles {
     /// known. `was` is the gait now.
     fn hurried(self, mut gait: Gait, was: Gait, speed: f32, pixels_to_world: Option<f32>) -> Gait {
         let Some(scale) = pixels_to_world.filter(|_| self.body_height > 0.0) else { return gait };
-        let known = |gait| self.cycle(gait).filter(|(_, cycle)| !cycle.guessed);
         for (slow, fast, row) in [(Gait::Walking, Gait::Running, "run"), (Gait::Running, Gait::Sprinting, "sprint")] {
-            let Some((_, legs)) = known(slow).filter(|_| gait == slow && known(fast).is_some_and(|(name, _)| name == row)) else {
+            let Some((_, legs)) = self.cycle(slow).filter(|_| gait == slow && self.cycle(fast).is_some_and(|(name, _)| name == row)) else {
                 continue;
             };
             // One who runs goes on until a walk is enough.
-            let from = if was as u8 >= fast as u8 { 1.0 } else { HURRIES };
+            let from = if was as u8 >= fast as u8 { 1.0 } else { self.tuning.hurry_factor };
             let height = self.body_height * scale;
-            let keeps_up = cadence(slow, height) * legs.distance_px * scale;
+            let keeps_up = cadence(self.tuning, slow, height) * legs.distance_px * scale;
             let least = if slow == Gait::Walking { RUNS_FROM * height * quickness(height) } else { 0.0 };
             if speed > keeps_up.max(least) * from {
                 gait = fast;
@@ -228,10 +224,11 @@ impl BodyPoseClock {
             let height = self.gait_cycles.body_height;
             let advance = pixels_to_world.map_or(own, |scale| {
                 let on_the_ground = travel / (cycle.distance_px * scale);
-                if cycle.guessed {
-                    return on_the_ground.abs().clamp(own * USUAL_SLOWEST, own);
+                let tuning = self.gait_cycles.tuning;
+                let most = if height > 0.0 { cadence(tuning, gait, height * scale) * dt } else { f32::INFINITY };
+                if cycle.guessed && travel != 0.0 {
+                    return on_the_ground.abs().max(own * tuning.slowest_fraction).min(most);
                 }
-                let most = if height > 0.0 { cadence(gait, height * scale) * dt } else { f32::INFINITY };
                 on_the_ground.clamp(-most, most)
             });
             (phase + advance).rem_euclid(1.0) * cycle.duration_s
@@ -571,6 +568,7 @@ fn travel_forward(travel: f32, kin: &ambition_platformer2d_core::BodyKinematics,
 /// runs in `Combat`, so the gait reads this tick's motion.
 #[allow(clippy::type_complexity)]
 pub fn advance_body_pose_clocks(
+    active: Option<Res<ambition_platformer2d_core::ActiveMovementTuning>>,
     world_time: Res<ambition_time::WorldTime>,
     tick: Option<Res<ambition_time::SimTick>>,
     // A connect's room holds its bodies' pose clocks too (ISL-1b).
@@ -614,6 +612,9 @@ pub fn advance_body_pose_clocks(
             reaction.set_if_neq(next);
         }
         let Some(mut clock) = clock else { continue; };
+        if let Some(active) = active.as_deref() {
+            clock.gait_cycles.apply_tuning(active.gait);
+        }
         let pose = body_pose(
             combat.is_in_hitstun(),
             body_mode.is_some_and(|m| {

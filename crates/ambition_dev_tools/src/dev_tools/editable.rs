@@ -42,6 +42,8 @@ impl Default for EditableAbilitySet {
 #[derive(Resource, Reflect, Clone, Copy, Debug)]
 #[reflect(Resource)]
 pub struct EditableMovementTuning {
+    #[reflect(ignore)]
+    pub gait: ae::movement::GaitTuning,
     pub gravity: f32,
     pub run_accel: f32,
     pub air_accel: f32,
@@ -252,6 +254,7 @@ impl EditableMovementTuning {
     pub fn as_engine(self) -> ae::MovementTuning {
         ae::MovementTuning {
             gravity: self.gravity,
+            gait: self.gait,
             // The inspector edits the responsive profile. Authored character profiles
             // can select other laws without passing through this control surface.
             horizontal_law: ae::AxisHorizontalLaw::Responsive,
@@ -414,6 +417,7 @@ impl From<ae::MovementTuning> for EditableMovementTuning {
     fn from(value: ae::MovementTuning) -> Self {
         Self {
             gravity: value.gravity,
+            gait: value.gait,
             run_accel: value.run_accel,
             air_accel: value.air_accel,
             ground_friction: value.ground_friction,

@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 fn the_gait_clock_advances_with_travel_and_carries_phase_between_rows() {
     let mut clock = BodyPoseClock {
         gait_cycles: GaitCycles {
+            tuning: Default::default(),
             walk: Some(GaitCycle { distance_px: 40.0, duration_s: 0.5, guessed: false }),
             run: Some(GaitCycle { distance_px: 80.0, duration_s: 0.25, guessed: false }),
             sprint: None,
@@ -29,6 +30,7 @@ fn the_gait_clock_advances_with_travel_and_carries_phase_between_rows() {
 fn legs(walk: GaitCycle, faster: Option<(GaitCycle, GaitCycle)>, speed: f32) -> (f32, &'static str) {
     const DT: f32 = 1.0 / 60.0;
     let cycles = GaitCycles {
+        tuning: Default::default(),
         walk: Some(walk), run: faster.map(|gaits| gaits.0), sprint: faster.map(|gaits| gaits.1), frame_height: 240.0, body_height: 200.0,
     };
     let mut clock = BodyPoseClock { gait_cycles: cycles, ..BodyPoseClock::default() };
@@ -53,23 +55,24 @@ fn legs_go_with_the_ground_and_do_not_whirl() {
     assert!((turns - 1.0).abs() < 0.05 && row == "walk", "{turns}");
     // It takes no more steps than legs can, however fast it goes.
     let (turns, row) = legs(walk, None, 300.0);
-    assert!((turns - WALK_CADENCE).abs() < 0.05 && row == "walk", "{turns}");
+    assert!((turns - GaitTuning::default().walk).abs() < 0.05 && row == "walk", "{turns}");
     // One who can run does so then.
     let (turns, row) = legs(walk, faster, 120.0);
     assert!((turns - 1.5).abs() < 0.1 && row == "run", "{turns}");
     assert_eq!(legs(walk, faster, 60.0).1, "walk");
     // One who has to catch up sprints.
     let (turns, row) = legs(walk, faster, 300.0);
-    assert!((turns - 2.5).abs() < 0.1 && row == "sprint", "{turns} {row}");
+    assert!((turns - GaitTuning::default().sprint).abs() < 0.1 && row == "sprint", "{turns} {row}");
 }
 
 #[test]
-fn a_walk_that_states_no_travel_goes_slower_with_a_slow_body_and_never_faster() {
-    let walk = GaitCycle { distance_px: USUAL_STRIDE * 200.0, duration_s: 0.8, guessed: true };
+fn a_walk_with_no_stated_travel_stops_and_uses_the_same_cadence_limit() {
+    let walk = GaitCycle { distance_px: GaitTuning::default().walk_stride * 200.0, duration_s: 0.8, guessed: true };
     let own = 1.0 / 0.8;
-    assert!((legs(walk, None, 300.0).0 - own).abs() < 0.05);
-    assert!((legs(walk, None, 36.0).0 - 0.75).abs() < 0.05);
-    assert!((legs(walk, None, 5.0).0 - own * USUAL_SLOWEST).abs() < 0.05);
+    assert_eq!(legs(walk, None, 0.0).0, 0.0);
+    assert!((legs(walk, None, 300.0).0 - GaitTuning::default().walk).abs() < 0.05);
+    assert!((legs(walk, None, 48.0).0 - 0.75).abs() < 0.05);
+    assert!((legs(walk, None, 5.0).0 - own * GaitTuning::default().slowest_fraction).abs() < 0.05);
 }
 
 #[test]

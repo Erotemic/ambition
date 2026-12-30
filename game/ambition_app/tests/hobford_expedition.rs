@@ -707,7 +707,7 @@ fn the_partys_legs_go_with_the_ground_when_it_keeps_up() {
         println!("{who} {gait}: {seconds:.1} s, {:.2} cycles/s at {:.0} px/s", cycles / seconds, px / seconds);
     }
     assert!(told.len() >= 3, "premise: they walk: {told:?}");
-    assert!(quickest < 2.6, "legs whirl: {quickest} cycles/s in a walk");
+    assert!(quickest <= 1.63, "legs whirl: {quickest} cycles/s in a walk");
 }
 
 #[test]

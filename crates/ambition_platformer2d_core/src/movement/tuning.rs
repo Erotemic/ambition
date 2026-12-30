@@ -500,8 +500,29 @@ impl From<MovementTuning> for ActiveMovementTuning {
     }
 }
 
+/// Maximum cycles per second for an 80 px body. Strides are in body heights.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GaitTuning {
+    pub walk: f32,
+    pub run: f32,
+    pub sprint: f32,
+    pub walk_stride: f32,
+    pub run_stride: f32,
+    pub slowest_fraction: f32,
+    pub hurry_factor: f32,
+}
+
+impl Default for GaitTuning {
+    fn default() -> Self {
+        DEFAULT_TUNING.gait
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MovementTuning {
+    #[serde(default)]
+    pub gait: GaitTuning,
     /// Authored gravity RESPONSE magnitude (px/s²) — an input the environment's
     /// frame resolver composes with the live gravity direction and any per-body
     /// response scale. Not a policy parameter.
@@ -1944,6 +1965,11 @@ impl Default for AxisSweptParams {
 pub const DEFAULT_AXIS_SWEPT_PARAMS: AxisSweptParams = DEFAULT_TUNING.axis_swept_params();
 
 pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
+    gait: GaitTuning {
+        walk: 1.2, run: 1.7, sprint: 2.1,
+        walk_stride: 0.8, run_stride: 1.0,
+        slowest_fraction: 0.15, hurry_factor: 1.15,
+    },
     gravity: GRAVITY,
     horizontal_law: AxisHorizontalLaw::Responsive,
     jump_law: AxisJumpLaw::VelocityCut,

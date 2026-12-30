@@ -109,7 +109,7 @@ pub use player::{default_player_body_size, DEFAULT_PLAYER_BODY_HEIGHT, DEFAULT_P
 pub use tuning::{
     ActiveMovementTuning, AxisHorizontalLaw, AxisJumpLaw, AxisLocomotion, AxisSweptParams, Balance,
     MechanicalDomain, MechanicalEditAdmission, MechanicalEditSet, PendingMechanicalEdits,
-    FlightTuning, FootstoolTuning, LedgeMomentumTuning, MomentumHorizontalTuning, MovementTuning,
+    FlightTuning, FootstoolTuning, GaitTuning, LedgeMomentumTuning, MomentumHorizontalTuning, MovementTuning,
     OutOfShield, ParryTiming, PhasedGravityJumpTuning, ShieldTuning, SquatDecidedJumpTuning,
     TraversalAbilityTuning,
     AIR_ACCEL, AIR_DODGE_ENDLAG, AIR_DODGE_SPEED, AIR_DODGE_TIME, AIR_FRICTION, AIR_JUMPS,

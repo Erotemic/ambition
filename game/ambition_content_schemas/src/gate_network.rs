@@ -26,10 +26,19 @@ use serde::Deserialize;
 /// The authored FILE kind.
 pub const GATE_NETWORK_SCHEMA: &str = "gate_network";
 
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuthoredDimension {
+    pub id: String,
+    pub name: String,
+}
+
 /// Ambition's gate network, as written.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoredGateNetwork {
+    #[serde(default)]
+    pub dimensions: Vec<AuthoredDimension>,
     /// Idle simulation seconds before an unused connection closes.
     #[serde(default = "default_gate_idle_timeout_secs")]
     pub idle_timeout_secs: u32,
@@ -100,6 +109,7 @@ pub struct AuthoredGateRing {
 /// ring's address word (by zone) when its address is one.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GateWords {
+    pub dimensions: Vec<(String, String)>,
     /// The letter on each chevron, in order.
     pub inscription: Vec<char>,
     /// Each word address, by ring zone.
@@ -207,7 +217,8 @@ impl AuthoredGateNetwork {
                 .collect(),
             rings,
         };
-        (catalog, GateWords { inscription, words })
+        let dimensions = self.dimensions.iter().map(|row| (row.id.clone(), row.name.clone())).collect();
+        (catalog, GateWords { inscription, words, dimensions })
     }
 }
 
@@ -268,6 +279,7 @@ mod tests {
 
     fn network(rings: &[(&str, Option<&str>, Option<Vec<Chevron>>)]) -> AuthoredGateNetwork {
         AuthoredGateNetwork {
+            dimensions: Vec::new(),
             idle_timeout_secs: 30,
             inscription: "LEGALLYDISTINCT".into(),
             symbol_names: Vec::new(),

@@ -7,7 +7,7 @@
 //! its own, and inside one the map shows the region outside it.
 
 use ambition_platformer2d::ldtk_map::ActiveLdtkProject;
-use ambition_platformer2d::menu::map::browser::{MapAccess, MapAction, MapAtlas, MapBrowser, MapEntryKind, MapHierarchy};
+use ambition_platformer2d::menu::map::browser::{MapAccess, MapAction, MapAtlas, MapBrowser, MapEntryKind};
 use ambition_platformer2d::menu::map::view::{map_view, region};
 use ambition_platformer2d::menu::map::{map_room_node, MapMenuState};
 
@@ -70,12 +70,7 @@ fn the_fantasy_overworld_opens_the_barrows_as_a_separate_map() {
 
     let app = a_session_in("intro_moor");
     let rooms: Vec<_> = app.world().resource::<ActiveLdtkProject>().0.levels.iter().map(map_room_node).collect();
-    let hierarchy = MapHierarchy {
-        world_titles: app.world().resource::<WorldManifest>().worlds.iter()
-            .filter_map(|world| Some((world.id.as_str().to_owned(), world.map_title.clone()?)))
-            .collect(),
-        ..Default::default()
-    };
+    let hierarchy = ambition_platformer2d::menu::map::world_hierarchy(app.world().resource::<WorldManifest>());
     let atlas = MapAtlas::new(&rooms, Some(&hierarchy));
     let visits = Default::default();
     let access = MapAccess { current_room: Some("intro_moor"), visited: &visits, reveal_all: true, can_travel: false };
@@ -109,12 +104,7 @@ fn the_elemental_mine_opens_from_the_science_overworld() {
 
     let app = a_session_in("science_mine_yard");
     let rooms: Vec<_> = app.world().resource::<ActiveLdtkProject>().0.levels.iter().map(map_room_node).collect();
-    let hierarchy = MapHierarchy {
-        world_titles: app.world().resource::<WorldManifest>().worlds.iter()
-            .filter_map(|world| Some((world.id.as_str().to_owned(), world.map_title.clone()?)))
-            .collect(),
-        ..Default::default()
-    };
+    let hierarchy = ambition_platformer2d::menu::map::world_hierarchy(app.world().resource::<WorldManifest>());
     let atlas = MapAtlas::new(&rooms, Some(&hierarchy));
     let visited = Default::default();
     let access = MapAccess {
@@ -172,4 +162,50 @@ fn a_named_room_travel_request_reaches_another_dimension() {
         }
     }
     panic!("the travel request did not reach {destination}");
+}
+
+#[test]
+fn the_dimensions_page_shows_one_card_for_each_dimension() {
+    use ambition_platformer2d::world::world_manifest::WorldManifest;
+    let app = a_session_in("intro_moor");
+    let rooms: Vec<_> = app.world().resource::<ActiveLdtkProject>().0.levels.iter().map(map_room_node).collect();
+    let hierarchy = ambition_platformer2d::menu::map::world_hierarchy(app.world().resource::<WorldManifest>());
+    let atlas = MapAtlas::new(&rooms, Some(&hierarchy));
+    let visited = std::collections::BTreeSet::from(["intro_moor".into()]);
+    let access = MapAccess { current_room: None, visited: &visited, reveal_all: true, can_travel: false };
+    let mut browser = MapBrowser::default();
+    let root = browser.view(&atlas, access, 1.7);
+    let titles: Vec<_> = root.entries.iter().map(|entry| entry.title.as_str()).collect();
+    assert_eq!(titles.len(), 17, "{titles:?}");
+    assert_eq!(&titles[15..], ["Special Places", "Development"]);
+    for (parent, name) in [
+        ("Frontier", "The Little Moon"), ("Frontier", "The Comet"),
+        ("Art", "Museum of Superseded Things"), ("Pirates and Ninjas", "The Voyage of the Beagle"),
+    ] {
+        let group = root.entries.iter().find(|entry| entry.title == parent).unwrap();
+        browser.apply(&atlas, access, 1.7, MapAction::Open(group.id));
+        let view = browser.view(&atlas, access, 1.7);
+        let child = view.entries.iter().find(|entry| entry.title == name).unwrap_or_else(|| panic!("{name} in {parent}"));
+        if parent != "Frontier" { assert_eq!(child.kind, MapEntryKind::Landmark); }
+        browser.apply(&atlas, access, 1.7, MapAction::Up);
+    }
+    let fresh = browser.view(&atlas, MapAccess { reveal_all: false, ..access }, 1.7);
+    assert!(fresh.entries.iter().all(|entry| entry.title != "Boss" && entry.title != "Special Places"));
+}
+
+#[test]
+fn the_mind_joins_the_works_in_both_directions() {
+    use crate::common::{fixed_60hz_room_sim, walk::{Pad, walk_through}};
+    let mut sim = fixed_60hz_room_sim("automaton_works");
+    let mut road = Pad::new(&mut sim);
+    walk_through(&mut road, "neural_weights").unwrap();
+    walk_through(&mut road, "automaton_works").unwrap();
+}
+
+#[test]
+fn the_mind_joins_the_same_network_as_the_works() {
+    use crate::the_gate_network::*;
+    let mut sim = room(HUB);
+    assert_eq!(travel(&mut sim, HUB_TERMINAL, HUB_RING, "LATENT"), "neural_callosum");
+    assert_eq!(travel(&mut sim, "neural_gate_terminal", "neural_callosum_gate", "CELLS"), "automaton_works");
 }

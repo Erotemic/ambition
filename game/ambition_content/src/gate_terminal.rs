@@ -276,7 +276,10 @@ fn address_dimension<'a>(catalog: &'a GateNetworkCatalog, address: &[Chevron]) -
     Some(&catalog.facility(&ring.facility)?.world)
 }
 
-fn dimension_name(id: &str) -> String {
+fn dimension_name(words: &GateWords, id: &str) -> String {
+    if let Some((_, title)) = words.dimensions.iter().find(|(key, _)| key == id) {
+        return title.clone();
+    }
     id.split(['_', '-']).map(|word| {
         let mut letters = word.chars();
         letters.next().map_or_else(String::new, |first| first.to_uppercase().collect::<String>() + letters.as_str())
@@ -313,8 +316,12 @@ impl TerminalUi {
                             *dimensions.entry(dimension).or_default() += 1;
                         }
                     }
+                    let mut dimensions: Vec<_> = dimensions.into_iter().collect();
+                    dimensions.sort_by_key(|(id, _)| {
+                        words.dimensions.iter().position(|(key, _)| key == *id).unwrap_or(usize::MAX)
+                    });
                     let mut rows: Vec<_> = dimensions.into_iter().map(|(id, destinations)| ListRow::Dimension {
-                        id: id.to_string(), name: dimension_name(id), destinations,
+                        id: id.to_string(), name: dimension_name(words, id), destinations,
                     }).collect();
                     if !state.recent.is_empty() {
                         rows.push(ListRow::Recent { destinations: state.recent.len() });
@@ -486,7 +493,7 @@ impl TerminalUi {
         } else {
             match &self.directory {
                 TerminalDirectory::Dimensions => ("Dimensions".to_string(), "Choose a dimension.", "Select a dimension, then a gate  ·  drag or scroll for more  ·  Back leaves"),
-                TerminalDirectory::Dimension(id) => (format!("Dimensions  /  {}", dimension_name(id)), "Choose a gate.", "Select a gate to dial it  ·  drag or scroll for more  ·  Back returns to dimensions"),
+                TerminalDirectory::Dimension(id) => (format!("Dimensions  /  {}", dimension_name(words, id)), "Choose a gate.", "Select a gate to dial it  ·  drag or scroll for more  ·  Back returns to dimensions"),
                 TerminalDirectory::Recent => ("Dimensions  /  Recent addresses".to_string(), "Choose a recent address.", "Select an address to dial it  ·  Back returns to dimensions"),
             }
         };
@@ -710,6 +717,16 @@ mod tests {
         let known = known_addresses(&catalog, &words, &directory(), &GateRingPositions::default(), "hub_public_gate_zone", |_| false);
         let rows = ui.list(&catalog, &words, &state, &known);
         assert!(!rows.iter().any(|row| matches!(row, ListRow::Address { .. })));
+        assert_eq!(address_dimension(&catalog, &words.spell("SENTINEL").unwrap()), Some("authority"));
+        assert!(matches!(rows.first(), Some(ListRow::Dimension { name, .. }) if name == "Central Hub"));
+        let history = rows.iter().position(|row| matches!(row,
+            ListRow::Dimension { name, destinations: 2, .. } if name == "Special place: History"
+        )).unwrap();
+        let after_history: Vec<_> = rows[history + 1..].iter().filter_map(|row| match row {
+            ListRow::Dimension { id, .. } => Some(id.as_str()),
+            _ => None,
+        }).collect();
+        assert_eq!(after_history, ["sandbox"]);
         let science = rows.iter().position(|row| matches!(row, ListRow::Dimension { id, .. } if id == "science")).unwrap();
         ui.step_list(science as i32, rows.len());
         let parent_position = (ui.list_cursor, ui.list_window);

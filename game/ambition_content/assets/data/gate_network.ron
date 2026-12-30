@@ -35,12 +35,31 @@
         "post with two caps", "zigzag", "post with a top cap", "two caps and a circle",
         "two posts with a diagonal", "crossed lines", "top cap and a circle",
     ],
+    dimensions: [
+        (id: "authority", name: "Central Hub"),
+        (id: "fantasy", name: "Fantasy"),
+        (id: "frontier", name: "Frontier"),
+        (id: "math", name: "Math"),
+        (id: "science", name: "Science"),
+        (id: "art", name: "Art"),
+        (id: "business", name: "Business"),
+        (id: "automaton", name: "Automaton"),
+        (id: "magical", name: "Magical"),
+        (id: "noodle", name: "Noodle"),
+        (id: "pvn", name: "Pirates and Ninjas"),
+        (id: "dinosaur", name: "Dinosaur"),
+        (id: "evil", name: "Evil"),
+        (id: "unfinished", name: "Unfinished"),
+        (id: "boss", name: "Boss"),
+        (id: "history", name: "Special place: History"),
+        (id: "sandbox", name: "Sandbox"),
+    ],
     facilities: [
         (id: "home_gate_station", name: "Home Gate Station", dimension: "sandbox"),
         // The old gate stack under the hub: its own facility, so the public
         // gate can dial its rings.
-        (id: "home_gate_stack", name: "Home Gate Stack", dimension: "fantasy"),
-        (id: "military_gate_annex", name: "Military Gate Annex", dimension: "sandbox"),
+        (id: "home_gate_stack", name: "Home Gate Stack", dimension: "sandbox"),
+        (id: "military_gate_annex", name: "Military Gate Annex", dimension: "authority"),
         // Level 1's ring, in the clearing above Hobford: the hill country was
         // joined to the network last year (`docs/planning/game/level-1.md`).
         (id: "hobford_ring", name: "Hobford Gate", dimension: "fantasy"),

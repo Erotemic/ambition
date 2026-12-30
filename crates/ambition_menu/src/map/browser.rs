@@ -1272,8 +1272,8 @@ impl Level<'_> {
             if forward < 0. || side > 3.0_f32.sqrt() * forward { return None; }
             let linked = neighbours.contains(&entry.id)
                 && delta.dot(across).abs() <= 3.0_f32.sqrt() * delta.dot(direction);
-            Some((entry.id, !linked, forward + 2.5 * side, delta.length_squared()))
-        }).min_by(|a, b| a.1.cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)).then_with(|| a.3.total_cmp(&b.3)))
+            Some((entry.id, !linked, forward + 2.5 * side, delta.dot(across).abs(), delta.length_squared()))
+        }).min_by(|a, b| a.1.cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)).then_with(|| a.3.total_cmp(&b.3)).then_with(|| a.4.total_cmp(&b.4)))
           .map(|(id, ..)| id)
     }
 }

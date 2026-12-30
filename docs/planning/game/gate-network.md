@@ -1,5 +1,9 @@
 # The gate network
 
+The terminal reads names and order from `dimensions` in `gate_network.ron`.
+Central Hub comes first. History is a special place after Boss. Sandbox
+comes last. LATENT and CELLS both go to Automaton.
+
 **State:** built core. The interdimensional gate system and authored destinations are built and
 tested. The [Act Zero encounter](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
 has impact damage, allies and a freight route. Review the timing and the

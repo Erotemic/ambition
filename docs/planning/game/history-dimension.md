@@ -1,6 +1,7 @@
 # The History dimension
 
-**State:** THIRD PASS BUILT, ATLAS PLANNED (2026-11-04). Built: 47 rooms (40
+**State.** History is under Special Places. The release does not include the atlas work.
+The third pass has 47 rooms (40
 outdoor rooms on a grid of regions and ages, 7 buildings), with the start in
 Africa, waves A (the Atlantic world) and B (the Andes, Caral) included. The
 plan for the rest is the History atlas, an ideal graph of world history in

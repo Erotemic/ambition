@@ -657,7 +657,8 @@ fn the_party_goes_on_and_the_late_member_follows() {
     assert!(trip_condition(sim.world(), "gathering"), "{}", party_state(&mut sim));
     set_hour(sim.world_mut(), 11.2);
     until(&mut sim, 45, |world| trip_condition(world, "outbound"));
-    until(&mut sim, 45, |world| world.resource::<Journeys>().records.get(&caper)
+    // She goes by the mine's approach, as the others did.
+    until(&mut sim, 600, |world| world.resource::<Journeys>().records.get(&caper)
         .is_some_and(|j| j.place == "@salt_mine_supply_stop"));
     until(&mut sim, 150, |world| world.resource::<Journeys>().records.get(&caper)
         .and_then(|j| j.dormant.as_ref()).is_some_and(|leg| leg.room == MINE));
@@ -762,4 +763,203 @@ fn the_base_kit_can_beat_the_first_salt_elemental() {
         sim.step(press);
     }
     panic!("the first elemental survived ten seconds of close attacks");
+}
+
+const PARTY: [&str; 5] = ["npc_hobford_duckworth", "npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_caper", "npc_hobford_jean_claude"];
+const MINE_LOCK: &str = "door_lock_open.salt_run_boss_door";
+
+/// Each member's room and body, live or not.
+fn whereabouts(sim: &mut Platformer2dSimHarness) -> Vec<(String, String, bevy::math::Vec2)> {
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let world = sim.world_mut();
+    let found: Vec<_> = world.query::<(bevy::prelude::Entity, &CharacterForm, &BodyKinematics)>().iter(world)
+        .filter(|(_, form, _)| PARTY.contains(&form.id()))
+        .map(|(body, form, kin)| (body, form.id().to_owned(), kin.pos)).collect();
+    found.into_iter().map(|(body, who, at)| {
+        (who, crate::common::walk::the_players_room_id(world, body), bevy::math::Vec2::new(at.x, at.y))
+    }).collect()
+}
+
+fn flag(sim: &Platformer2dSimHarness, name: &str) -> bool {
+    sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(name)
+}
+
+/// A party on its way to the seam with every earlier fight won, and Scout in
+/// the mine's long room, as their guest or not.
+fn the_party_in_the_mine(guest: bool) -> Platformer2dSimHarness {
+    use crate::common::scenario::Scenario;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    let mut scene = Scenario::in_room(INN);
+    set_hour(scene.sim.world_mut(), 6.0);
+    scene.run("expedition.start salt_mine_check").unwrap();
+    let scout = crate::common::walk::the_player(scene.sim.world_mut());
+    if guest {
+        let who = scene.sim.world().get::<CharacterForm>(scout).unwrap().id().to_owned();
+        scene.run(&format!("expedition.join salt_mine_check {who}")).unwrap();
+    }
+    scene.until("expedition.approaching salt_mine_check", 10.0).unwrap();
+    scene.sim.world_mut().insert_resource(DormantJourneyPace(240));
+    let mut sim = scene.sim;
+    sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut().set_flag("intro_wake_seen", true);
+    sim.step_n(base(), 30);
+    if !guest {
+        until(&mut sim, 6000, |world| trip_condition(world, "outbound"));
+    }
+    crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout, PlayerSlot(0), MINE);
+    let world = sim.world_mut();
+    for (form, mut health) in world.query::<(&CharacterForm, &mut BodyHealth)>().iter_mut(world) {
+        if matches!(form.id(), "giant_rat" | "plague_rat" | "giant_spider" | "salt_elemental") {
+            let hp = health.current();
+            health.damage(hp);
+        }
+    }
+    sim
+}
+
+fn press_at(sim: &mut Platformer2dSimHarness, at: (f32, f32)) {
+    sim.teleport_player(at);
+    sim.step(base());
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step_n(base(), 90);
+}
+
+/// The guest takes the key. Until then nobody goes through the chained door,
+/// and then the party fights the slug in its pit, and goes on when it is calm.
+#[test]
+fn the_party_waits_for_its_guest_to_take_the_key_and_then_fights_the_slug() {
+    use ambition_platformer2d::boss_encounter::BossConfig;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::held_items::LooseProp;
+    let mut sim = the_party_in_the_mine(true);
+    let mut at_the_door = 0;
+    for tick in 0..1500 {
+        sim.teleport_player((3700.0, 374.0));
+        sim.step(base());
+        let party = whereabouts(&mut sim);
+        assert!(party.iter().all(|(_, room, _)| room == MINE), "one went past the locked door: {party:?}");
+        at_the_door = party.iter().filter(|(_, _, at)| at.x > 3500.0).count();
+        if tick % 300 == 0 {
+            let world = sim.world_mut();
+            let mode = world.get_resource::<bevy::prelude::State<ambition_platformer2d::platformer::schedule::GameMode>>().map(|mode| mode.get().clone());
+            eprintln!("{tick}: {mode:?} {party:?}");
+        }
+    }
+    assert!(at_the_door >= 4, "the party stands at the door: {}", party_state(&mut sim));
+    assert!(!flag(&sim, MINE_LOCK) && !flag(&sim, "salt_mine_party_has_the_key"), "the key is the guest's to take");
+
+    press_at(&mut sim, (3936.0, 374.0));
+    press_at(&mut sim, (4050.0, 374.0));
+    assert!(flag(&sim, MINE_LOCK), "the guest opens the door");
+    // From here the party walks at its own pace, seen or not.
+    sim.world_mut().insert_resource(DormantJourneyPace(1));
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout, PlayerSlot(0), CAVERN);
+
+    // Scout watches from the gallery.
+    let (mut seen, mut near, mut at_the_bars) = (0, 0, 0);
+    let mut lowest = i32::MAX;
+    let mut tale = Vec::new();
+    for tick in 0..3000 {
+        sim.teleport_player((108.0, 280.0));
+        sim.step(base());
+        let party = whereabouts(&mut sim);
+        let world = sim.world_mut();
+        let Some((slug, health)) = world.query::<(&BossConfig, &BodyKinematics, &BodyHealth)>().iter(world)
+            .find(|(config, ..)| config.id == "intro_salt_run_great_slug").map(|(_, kin, health)| (kin.pos, health.current()))
+        else { continue };
+        lowest = lowest.min(health);
+        if tick % 200 == 0 {
+            tale.push(format!("{tick}: slug {:.0},{:.0} hp {health}; {:?}", slug.x, slug.y,
+                party.iter().map(|(who, room, at)| format!("{} {} {:.0},{:.0}", who.trim_start_matches("npc_"), &room[6..], at.x, at.y)).collect::<Vec<_>>()));
+        }
+        assert!(party.iter().all(|(_, room, _)| room != ROOTS), "one went on before the slug was calm: {party:?}");
+        if tick >= 600 {
+            for (_, _, at) in party.iter().filter(|(_, room, _)| room == CAVERN) {
+                seen += 1;
+                near += usize::from((at.x - slug.x).abs() < 330.0);
+                at_the_bars += usize::from(at.x > 1400.0 && (slug.x - at.x).abs() > 330.0);
+            }
+        }
+    }
+    for line in &tale { eprintln!("{line}"); }
+    eprintln!("party in the pit: {seen} body ticks, {near} at the slug, {at_the_bars} at the bars; its health fell to {lowest}");
+    assert!(trip_condition(sim.world(), "outbound"), "{}", party_state(&mut sim));
+    assert!(seen > 4 * 2400, "the party is in the pit: {}", party_state(&mut sim));
+    assert!(near * 3 > seen * 2, "the party stays at the slug: {near} of {seen}");
+    assert!(at_the_bars * 20 < seen, "the party stands at the bars: {at_the_bars} of {seen}");
+    assert!(lowest <= 13, "the party brings the slug to the floor of its phase: {lowest}");
+
+    let world = sim.world_mut();
+    for mut tip in world.query::<&mut LooseProp>().iter_mut(world) { tip.hung = false; }
+    until(&mut sim, 3000, |world| world.resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data().boss_is_cleared("intro_salt_run_great_slug"));
+    // The party keeps a few steps ahead of its guest, so the guest goes on too.
+    for _ in 0..2400 {
+        sim.teleport_player((1560.0, 500.0));
+        sim.step(base());
+        if whereabouts(&mut sim).is_empty() {
+            let gone_on = sim.world().resource::<Journeys>().records.values()
+                .filter(|j| j.room == ROOTS && j.dormant.as_ref().is_some_and(|leg| leg.room == ROOTS)).count();
+            assert_eq!(gone_on, 5, "they are at the roots: {}", party_state(&mut sim));
+            return;
+        }
+    }
+    panic!("the party did not go on to the seam: {}", party_state(&mut sim));
+}
+
+/// Without a guest one of them goes to the chest, takes the key and opens the
+/// door. Nobody goes through before that.
+#[test]
+fn a_party_with_no_guest_takes_the_key_itself() {
+    let mut sim = the_party_in_the_mine(false);
+    let mut had_the_key = None;
+    for tick in 0..5400 {
+        sim.teleport_player((3600.0, 374.0));
+        sim.step(base());
+        let party = whereabouts(&mut sim);
+        if !flag(&sim, MINE_LOCK) {
+            assert!(party.iter().all(|(_, room, _)| room == MINE), "one went past the locked door: {party:?}");
+        }
+        if had_the_key.is_none() && flag(&sim, "salt_mine_party_has_the_key") { had_the_key = Some(tick); }
+        if flag(&sim, MINE_LOCK) {
+            let took = had_the_key.expect("the key comes before the door");
+            assert!(tick > took + 20, "it walks from the chest to the door: {took} then {tick}");
+            let gone = Journeys::clone(sim.world().resource::<Journeys>());
+            for _ in 0..900 {
+                sim.teleport_player((3600.0, 374.0));
+                sim.step(base());
+                if whereabouts(&mut sim).len() <= 1 { return; }
+            }
+            panic!("the party stays in the mine after the door is open: {gone:?} {}", party_state(&mut sim));
+        }
+    }
+    panic!("nobody opened the door: {}", party_state(&mut sim));
+}
+
+/// A guest who runs ahead of the party, into the pit, is not left alone there.
+#[test]
+fn the_party_comes_to_a_guest_who_is_in_the_pit_first() {
+    use crate::common::scenario::Scenario;
+    let mut scene = Scenario::in_room(CAVERN);
+    set_hour(scene.sim.world_mut(), 6.0);
+    scene.sim.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut().set_flag(MINE_LOCK, true);
+    scene.sim.step_n(base(), 20);
+    scene.run("expedition.start salt_mine_check").unwrap();
+    let scout = crate::common::walk::the_player(scene.sim.world_mut());
+    let who = scene.sim.world().get::<CharacterForm>(scout).unwrap().id().to_owned();
+    scene.run(&format!("expedition.join salt_mine_check {who}")).unwrap();
+    for tick in 0..4800 {
+        scene.sim.step(base());
+        if whereabouts(&mut scene.sim).iter().filter(|(_, room, _)| room == CAVERN).count() >= 4 { return; }
+        if tick % 600 == 0 {
+            let records: Vec<_> = scene.sim.world().resource::<Journeys>().records.values()
+                .filter(|j| j.commitment.is_some())
+                .map(|j| (j.room.clone(), j.place.clone(), j.dormant.as_ref().map(|leg| (leg.room.clone(), leg.walked, leg.ticks)))).collect();
+            eprintln!("{tick}: {records:?}");
+        }
+    }
+    panic!("the party did not come: {}", party_state(&mut scene.sim));
 }

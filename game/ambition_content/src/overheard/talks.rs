@@ -439,6 +439,7 @@ pub(super) fn conduct_room_talks(
                     }
                     let (start, returning) = trip?;
                     if returning != road.returning
+                        || road.guest.is_some_and(|guest| guest != ledger.trip_has_a_guest(&road.trip))
                         || road.after.as_ref().is_some_and(|id| talks.heard.get(id).is_none_or(|tick| *tick < start))
                         || (road.hurt && !people.iter().any(|p| p.hurt && ledger.trip_member(&road.trip, &p.id)))
                         || !listeners.iter().any(|(_, _, at)| (road.span.0..=road.span.1).contains(&at.x))

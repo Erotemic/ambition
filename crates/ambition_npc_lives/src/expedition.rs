@@ -38,15 +38,35 @@ pub struct OpenRoad {
     pub stop: BTreeMap<String, String>,
 }
 
-impl OpenRoad {
-    fn is_open(&self, world: &World) -> bool {
-        use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
-        world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
-            catalog
-                .prepare_line(&self.when)
-                .is_ok_and(|when| catalog.ask(world, &when, None, &AuthoredAsk::new("expedition", "open_road")).is_satisfied())
-        })
-    }
+/// Whether an authored condition line holds now.
+fn holds(world: &World, line: &str) -> bool {
+    use ambition_authored_logic::{AuthoredAsk, ConditionCatalog};
+    world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
+        catalog
+            .prepare_line(line)
+            .is_ok_and(|when| catalog.ask(world, &when, None, &AuthoredAsk::new("expedition", "road")).is_satisfied())
+    })
+}
+
+/// The fight that stands between the party and its site. Until it is won the
+/// members go to their marks there, and not on to the site.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClearFirst {
+    /// The authored condition line that says it is won.
+    pub until: String,
+    /// The place of each member in the fight.
+    pub marks: BTreeMap<String, String>,
+}
+
+/// One thing a member does to open the road, when no guest is there to do it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RoadTask {
+    /// Where it is done.
+    pub at: String,
+    /// The authored condition line that says it is done.
+    pub until: String,
+    /// The command lines that do it, each on its own. `{who}` is the member.
+    pub run: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -72,6 +92,11 @@ pub struct Expedition {
     pub clears_the_road: bool,
     pub formation: Vec<String>,
     pub needs_at_site: Vec<String>,
+    /// A fight to win on the way to the site.
+    pub clears: Option<ClearFirst>,
+    /// What a member does, in order, to open the road for a party that a
+    /// player sees and is no guest of. With a guest, it is the guest's to do.
+    pub road_tasks: Vec<RoadTask>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -176,7 +201,7 @@ impl Commitment {
 
 use ambition_platformer2d_actor::body::lead::Company;
 
-fn set_company(world: &mut World, name: &str, live: &BTreeMap<SimId, Entity>, trip: &Commitment, spec: Option<&Expedition>) {
+fn set_company(world: &mut World, live: &BTreeMap<SimId, Entity>, trip: &Commitment, spec: Option<&Expedition>) {
     let position = |key: &String| {
         let id = SimId::from_snapshot(key.clone());
         let body = *live.get(&id)?;
@@ -188,10 +213,6 @@ fn set_company(world: &mut World, name: &str, live: &BTreeMap<SimId, Entity>, tr
     for member in &trip.party {
         let id = SimId::from_snapshot(member.occurrence.clone());
         let Some(&body) = live.get(&id) else { continue };
-        if let Some(mut journey) = world.get_mut::<Journey>(body) {
-            let alone = trip.active() && trip.companions.is_empty() && journey.commitment.as_deref() == Some(name);
-            if journey.unaccompanied != alone { journey.unaccompanied = alone; }
-        }
         let current = world.get::<Company>(body);
         let next = (|| {
             if !trip.active() || world.get::<Fighting>(body).is_some() { return None; }
@@ -216,7 +237,7 @@ fn set_company(world: &mut World, name: &str, live: &BTreeMap<SimId, Entity>, tr
     }
 }
 
-/// The same guest check for a party member whose room is asleep.
+/// Whether this party member, whose room is asleep, travels with no guest.
 pub fn unaccompanied(world: &World, name: &str, id: &SimId) -> bool {
     world.get_resource::<LifeLedger>().is_some_and(|ledger|
         ledger.expeditions.0.get(name).is_some_and(|trip| trip.active() && trip.companions.is_empty())
@@ -248,6 +269,11 @@ impl LifeLedger {
         Some((trip.started, trip.phase == Phase::Returning))
     }
 
+    /// Whether a guest travels with this active trip.
+    pub fn trip_has_a_guest(&self, name: &str) -> bool {
+        self.expeditions.0.get(name).is_some_and(|trip| trip.active() && !trip.companions.is_empty())
+    }
+
     pub fn trip_member(&self, name: &str, id: &SimId) -> bool {
         self.expeditions.0.get(name).is_some_and(|trip| trip.party.iter().any(|m| m.occurrence == id.as_str()))
     }
@@ -260,6 +286,10 @@ impl LifeLedger {
                 Phase::Preparing => "prepare to leave",
                 Phase::Approach | Phase::Gathering if !trip.companions.is_empty() => "companion near the meeting place",
                 Phase::Approach | Phase::Gathering => "meet at the marks",
+                Phase::Outbound if book.expeditions.get(name).and_then(|spec| spec.clears.as_ref()).is_some_and(|fight| {
+                    trip.party.iter().filter_map(|m| journeys.records.get(&SimId::from_snapshot(m.occurrence.clone())))
+                        .any(|record| fight.marks.values().any(|mark| *mark == record.place))
+                }) => "win the fight on the road",
                 Phase::Outbound | Phase::AtSite => "work at the site",
                 Phase::Returning => "return home",
                 Phase::TurnedBack | Phase::Returned => unreachable!(),
@@ -562,11 +592,18 @@ pub(crate) fn route_exists(rooms: &RoomSet, from: &str, to: &str) -> bool {
 }
 
 pub(crate) fn reached(rooms: &RoomSet, traveler: &Traveler, anchor: &str) -> bool {
+    near(rooms, traveler, anchor, 32.0)
+}
+
+/// How far (px) from the approach a member can wait for a shut road.
+const WAITING_ROOM: f32 = 160.0;
+
+fn near(rooms: &RoomSet, traveler: &Traveler, anchor: &str, reach: f32) -> bool {
     room_of(rooms, anchor)
         .filter(|room| *room == traveler.room)
         .and_then(|room| rooms.definition_by_id(room))
         .and_then(|room| place_feet(room.spec(), anchor, traveler.feet))
-        .is_some_and(|target| target.distance(traveler.feet) <= 32.0)
+        .is_some_and(|target| target.distance(traveler.feet) <= reach)
 }
 
 pub(crate) fn send(world: &mut World, id: SimId, traveler: &Traveler, journey: Journey) {
@@ -809,6 +846,72 @@ fn admit(
     })
 }
 
+impl Expedition {
+    /// The next thing to do before the road is open. The last task opens it:
+    /// when that one holds, whoever did it, there is nothing left to do.
+    fn next_road_task(&self, world: &World) -> Option<&RoadTask> {
+        if holds(world, &self.road_tasks.last()?.until) {
+            return None;
+        }
+        self.road_tasks.iter().find(|task| !holds(world, &task.until))
+    }
+}
+
+/// The task that opens the road for a party with no guest, who does it, and
+/// whether they are at it: the live member farthest ahead in the formation, in
+/// the task's room.
+fn road_task<'a>(
+    world: &World, rooms: &RoomSet, live: &BTreeMap<SimId, Entity>, trip: &Commitment, spec: &'a Expedition,
+) -> Option<(&'a RoadTask, String, Option<Entity>)> {
+    if trip.phase != Phase::Outbound || !trip.companions.is_empty() {
+        return None;
+    }
+    let task = spec.next_road_task(world)?;
+    let room = room_of(rooms, &task.at)?;
+    let (member, here) = trip.party.iter()
+        .filter_map(|member| Some((member, traveler(world, rooms, live, &SimId::from_snapshot(member.occurrence.clone()))?)))
+        .filter(|(_, here)| here.available && here.body.is_some() && here.room == room)
+        .max_by_key(|(member, _)| spec.formation.iter().position(|key| *key == member.resident))?;
+    let body = here.body.filter(|_| reached(rooms, &here, &task.at));
+    Some((task, member.resident.clone(), body))
+}
+
+/// Ask for the commands of each road task whose member is at its place. It runs
+/// before the authored commands of the tick, which are the only road to them.
+pub fn do_road_tasks(world: &mut World) {
+    use ambition_authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+    if !world.get_resource::<ambition_time::SimTick>().is_some_and(|tick| tick.0 % 15 == 0) {
+        return;
+    }
+    let trips: Vec<_> = match (world.get_resource::<LifeBook>(), world.get_resource::<LifeLedger>()) {
+        (Some(book), Some(ledger)) => ledger.expeditions.0.iter()
+            .filter(|(_, trip)| trip.phase == Phase::Outbound && trip.companions.is_empty())
+            .filter_map(|(name, trip)| Some((trip.clone(), book.expeditions.get(name).filter(|spec| !spec.road_tasks.is_empty())?.clone())))
+            .collect(),
+        _ => return,
+    };
+    if trips.is_empty() {
+        return;
+    }
+    let Some(rooms) = session_world_component::<RoomSet>(world).cloned() else { return };
+    let live = live_bodies(world);
+    for (trip, spec) in trips {
+        let Some((task, who, Some(body))) = road_task(world, &rooms, &live, &trip, &spec) else { continue };
+        let room = live_room_of(world.get(body), world.get(body));
+        for line in &task.run {
+            let line = line.replace("{who}", &who);
+            let Some(catalog) = world.get_resource::<CommandCatalog>() else { return };
+            match catalog.prepare_line(&line) {
+                Ok(command) => {
+                    let ask = AuthoredAsk::new("expedition", "road_task");
+                    world.write_message(RunAuthoredCommand::prepared(&command, ask).in_room(room));
+                }
+                Err(why) => error!("an expedition cannot run `{line}`: {why:?}"),
+            }
+        }
+    }
+}
+
 fn step(
     world: &mut World,
     rooms: &RoomSet,
@@ -823,7 +926,7 @@ fn step(
     let setting_out = trip.phase == Phase::Preparing && minute >= trip.deadline;
     let accompanied = !trip.companions.is_empty();
     let road = spec.filter(|_| !accompanied).and_then(|spec| spec.open_road.as_ref());
-    if let Some(road) = road.filter(|road| setting_out && road.is_open(world)) {
+    if let Some(road) = road.filter(|road| setting_out && holds(world, &road.when)) {
         for member in &mut trip.party {
             if let Some(stop) = road.stop.get(&member.resident) {
                 member.rally = Some(stop.clone());
@@ -864,6 +967,8 @@ fn step(
             taken > 0 && if fights { here.health * 3 <= here.damage } else { taken >= here.health }
         })
     });
+    // A guest's party mends as it goes: it does not leave the guest in a fight.
+    let injury = injury && !(fights && accompanied);
     let missing = party.iter().any(|(_, _, here)| here.is_none());
     if trip.phase == Phase::Finishing {
         let (_, id, here) = &party[0];
@@ -916,6 +1021,11 @@ fn step(
         let mut meeting = matches!(trip.phase, Phase::Approach | Phase::Gathering);
         if meeting && accompanied && trip.companions.iter().any(|guest| {
             let Some(here) = traveler(world, rooms, live, &SimId::from_snapshot(guest.clone())) else { return false };
+            // The room before the site is past the meeting place, also when the
+            // way home makes that place no farther from the site.
+            if spec.and_then(|spec| room_of(rooms, spec.outbound_via.as_deref()?)).is_some_and(|room| room == here.room) {
+                return true;
+            }
             party.iter().any(|(member, _, _)| {
                 let Some(mark) = member.rally.as_deref() else { return false };
                 let Some(room) = room_of(rooms, mark) else { return false };
@@ -935,10 +1045,40 @@ fn step(
             trip.deadline = minute + leg_minutes;
             trip.site_ready_since = None;
         }
+        let on_the_road = !meeting && trip.phase == Phase::Outbound;
+        // A party that nobody sees passes the place of the fight: there is no
+        // fight without a live room. With a guest it waits there for them.
+        let fight = spec.filter(|_| on_the_road).and_then(|spec| spec.clears.as_ref())
+            .filter(|fight| !holds(world, &fight.until))
+            .filter(|fight| accompanied || fight.marks.values().next().and_then(|mark| room_of(rooms, mark))
+                .is_some_and(|room| live.values().any(|body| live_room_spec_of(world, *body).is_some_and(|spec| spec.id == room))));
+        let task = spec.and_then(|spec| road_task(world, rooms, live, trip, spec));
+        // While the road is shut the others stand at the approach, clear of the
+        // chest and of the door.
+        let shut = spec.filter(|_| on_the_road)
+            .and_then(|spec| Some((spec.outbound_via.as_ref()?, spec.next_road_task(world)?)))
+            .and_then(|(wait_at, task)| Some((wait_at, room_of(rooms, &task.at)?)));
+        // A guest in the room of the fight or at the site is past the approach.
+        // The members then go straight to their marks: a leg to the approach
+        // would end behind the guest, and out of sight they wait at its end.
+        let guest_is_past = trip.companions.iter()
+            .filter_map(|guest| traveler(world, rooms, live, &SimId::from_snapshot(guest.clone())))
+            .any(|here| trip.party.iter().map(|member| &member.site)
+                .chain(spec.and_then(|spec| spec.clears.as_ref()).into_iter().flat_map(|fight| fight.marks.values()))
+                .any(|mark| room_of(rooms, mark) == Some(here.room.as_str())));
         let mut arrived = 0;
         let mut needed = 0;
         for (member, id, here) in &party {
-            let target = if meeting { member.first_stop() } else { &member.site };
+            let own_task = task.as_ref().filter(|(_, who, _)| *who == member.resident).map(|(task, ..)| *task);
+            let in_the_fight = fight
+                .filter(|_| here.as_ref().is_none_or(|here| room_of(rooms, &member.site) != Some(here.room.as_str())))
+                .and_then(|fight| fight.marks.get(&member.resident));
+            let waits = shut.filter(|(_, room)| here.as_ref().is_some_and(|here| here.room == *room && (accompanied || here.body.is_some())))
+                .filter(|_| own_task.is_none()).map(|(wait_at, _)| wait_at);
+            let target = if meeting { member.first_stop() }
+                else if let Some(wait_at) = waits { wait_at }
+                else if let Some(task) = own_task { &task.at }
+                else { in_the_fight.unwrap_or(&member.site) };
             let required = meeting || spec.is_none_or(|s| s.needs_at_site.is_empty() || s.needs_at_site.contains(&member.resident));
             if required { needed += 1; }
             let Some(here) = here.as_ref().filter(|here| here.available) else { continue };
@@ -948,8 +1088,12 @@ fn step(
             // Keep a journey to the site once the member has passed the
             // approach. Each member can reach that room at a different time.
             let approach = spec.and_then(|s| s.outbound_via.as_deref())
-                .filter(|_| !meeting && room_of(rooms, target) != Some(here.room.as_str()))
-                .filter(|mark| room_of(rooms, mark) != Some(here.room.as_str()));
+                .filter(|_| !meeting && !guest_is_past && room_of(rooms, target) != Some(here.room.as_str()))
+                .filter(|mark| room_of(rooms, mark) != Some(here.room.as_str()))
+                // The room of the fight is past the approach.
+                .filter(|_| !spec.and_then(|s| s.clears.as_ref()).is_some_and(|fight| {
+                    fight.marks.values().any(|mark| room_of(rooms, mark) == Some(here.room.as_str()))
+                }));
             if let Some(mark) = approach {
                 if world.resource::<Journeys>().records.get(id).is_some_and(|j| j.place == mark) {
                     continue;
@@ -958,7 +1102,10 @@ fn step(
                     send(world, id.clone(), here, assigned_journey(name, room, mark, &trip.brain));
                 }
             } else if reached(rooms, here, target) {
-                if required { arrived += 1; }
+                // `do_road_tasks` does the work of one who is at a task.
+                if required && (meeting || *target == member.site) { arrived += 1; }
+            } else if waits.is_some() && near(rooms, here, target, WAITING_ROOM) {
+                // Five bodies do not stand on one mark.
             } else if let Some(room) = room_of(rooms, target).filter(|room| route_exists(rooms, &here.room, room)) {
                 send(world, id.clone(), here, assigned_journey(name, room, target, &trip.brain));
             }
@@ -1111,7 +1258,7 @@ pub fn advance_expeditions(world: &mut World) {
     let mends = tick_now % MEND_TICKS == 0;
     for (name, mut trip, leg_minutes, site_minutes, spec) in active {
         step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes, spec.as_ref());
-        set_company(world, &name, &live, &trip, spec.as_ref());
+        set_company(world, &live, &trip, spec.as_ref());
         if trip.active() && trip.phase != Phase::Finishing && spec.as_ref().is_some_and(|spec| spec.clears_the_road) {
             let members: Vec<_> = trip.party.iter().filter_map(|m| live.get(&SimId::from_snapshot(m.occurrence.clone())).copied()).collect();
             let companions: Vec<_> = trip.companions.iter().filter_map(|id| live.get(&SimId::from_snapshot(id.clone())).copied()).collect();

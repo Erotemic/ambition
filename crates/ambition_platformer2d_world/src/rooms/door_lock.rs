@@ -29,7 +29,8 @@ pub enum DoorLockKind {
     /// its flag.
     Key {
         key: String,
-        /// These trips can pass without opening the lock when they have no guests.
+        /// These trips can pass without opening the lock when they have no
+        /// guests and nobody sees them. In a live room they must open it.
         #[serde(default)]
         also: Vec<String>,
     },

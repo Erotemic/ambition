@@ -61,6 +61,7 @@ pub mod durable_save_horizon;
 mod executor_tests;
 pub mod extension_composition;
 pub mod ignition;
+mod chest_commands;
 mod room_fires;
 pub mod story_script;
 mod script_conditions;
@@ -673,6 +674,7 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(ambition_platformer2d_world::rooms::set_pieces::SetPiecePlugin)
             // The fires a scene lights, feeds and puts out.
             .add(crate::room_fires::RoomFirePlugin)
+            .add(crate::chest_commands::ChestCommandsPlugin)
             .add(crate::world_facts::WorldFactConditionsPlugin)
             .add(crate::milestones::MilestonesPlugin)
             .add(crate::activities::ActivitiesPlugin)

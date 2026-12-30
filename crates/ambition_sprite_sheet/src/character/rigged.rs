@@ -172,6 +172,7 @@ pub struct RiggedSpriteAsset {
     /// What each track's name says it is, read once when the flipbook is
     /// prepared, so a sample does not re-read names per draw.
     track_roles: Arc<[TrackRoles]>,
+    authored_head: bool,
     hierarchy: Arc<Hierarchy>,
     /// How far, in sheet pixels, the art any draw makes reaches past the
     /// frame on its farthest side (0 when every draw stays inside): the room a
@@ -255,7 +256,12 @@ pub fn is_lower_body_track(name: &str) -> bool {
 /// it (its face, its eyes, its antennae)? By the words of the name, as
 /// [`is_lower_body_track`].
 pub fn is_head_track(name: &str) -> bool {
-    name.split(['_', ':', '~']).any(|word| {
+    // TODO(compat-remove) Remove these exact names after all six tracks have bone data.
+    if name.split('+').any(|part| matches!(part, "costume_bow" | "costume_patch" | "costume_patch_far"
+        | "costume_band" | "costume_hood" | "costume_tails")) {
+        return true;
+    }
+    name.split(['_', ':', '~', '+']).any(|word| {
         matches!(word, "head" | "face" | "eye" | "eyes" | "antenna" | "antennae" | "visor" | "mouth" | "brow" | "ear" | "ears" | "hat" | "hair")
     })
 }
@@ -300,7 +306,7 @@ pub fn is_limb_track(name: &str, slot: &str) -> bool {
 /// Is a track of this name the head itself (`head`, `head_side`): the part
 /// whose pivot the head turns about?
 fn is_head_pivot_track(name: &str) -> bool {
-    name.split(['_', ':', '~']).next() == Some("head")
+    name.split('+').any(|part| part.split(['_', ':', '~']).next() == Some("head"))
 }
 
 /// What a track is to the body that draws it. An aura follows the body and
@@ -419,7 +425,7 @@ impl TrackRoles {
     /// Not of the body: see [`TrackKind`].
     const LOOSE: u16 = 1 << 7;
 
-    fn of(name: &str) -> Self {
+    fn of(name: &str, head: bool) -> Self {
         let mut bits = 0;
         for (role, holds) in [
             (Self::LOWER_BODY, is_lower_body_track(name)),
@@ -427,8 +433,8 @@ impl TrackRoles {
             (Self::EXPRESSION, is_expression_track(name)),
             (Self::LAYER_ANCHOR, is_layer_anchor_track(name)),
             (Self::BEHIND, name.split(['_', ':', '~']).any(|word| word == "behind")),
-            (Self::HEAD, is_head_track(name)),
-            (Self::HEAD_PIVOT, is_head_pivot_track(name)),
+            (Self::HEAD, head),
+            (Self::HEAD_PIVOT, head && is_head_pivot_track(name)),
             (Self::LOOSE, !TrackKind::of(name).is_outline()),
         ] {
             if holds {
@@ -438,8 +444,10 @@ impl TrackRoles {
         Self(bits)
     }
 
-    fn of_all(tracks: &[String]) -> Arc<[Self]> {
-        tracks.iter().map(|name| Self::of(name)).collect()
+    fn of_all(tracks: &[String], heads: &BTreeSet<String>) -> Arc<[Self]> {
+        tracks.iter().map(|name| {
+            Self::of(name, if heads.is_empty() { is_head_track(name) } else { heads.contains(name) })
+        }).collect()
     }
 }
 
@@ -927,7 +935,8 @@ impl RiggedSpriteAsset {
             part_names: published.parts.into_iter().map(|part| part.name).collect(),
             paints: Arc::new(published.paints.iter().map(|(track, paint)| (*track, paint.map(|(r, g, b)| Vec3::new(r, g, b)))).collect()),
             wound_tracks: (0..published.tracks.len()).filter(|i| is_wound_track(&published.tracks[*i])).map(|i| i as u16).collect(),
-            track_roles: TrackRoles::of_all(&published.tracks),
+            track_roles: TrackRoles::of_all(&published.tracks, &published.head_tracks),
+            authored_head: !published.head_tracks.is_empty(),
             hierarchy,
             tracks: published.tracks,
             clips: Arc::new(clips),
@@ -1340,7 +1349,7 @@ impl RiggedSpriteAsset {
     ///
     /// THE RULE. The turn is the head's angle in `look_row` at `fraction` less
     /// its angle in the row's first frame. Each draw of the head
-    /// ([`is_head_track`]: the head, its face, its antennae) is turned by it
+    /// turns with the parts on the head bone and its children
     /// about the pivot of the head's own draw in `out`, so the face stays on
     /// the head and the head on its neck. Every other draw is as it was.
     ///
@@ -1416,7 +1425,7 @@ impl RiggedSpriteAsset {
     /// track names, which `with_tracks` can change apart from the draws. A
     /// part binding reads only these.
     pub fn same_program(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.draws, &other.draws) && Arc::ptr_eq(&self.clips, &other.clips) && self.tracks == other.tracks && self.hierarchy == other.hierarchy
+        Arc::ptr_eq(&self.draws, &other.draws) && Arc::ptr_eq(&self.clips, &other.clips) && self.tracks == other.tracks && self.track_roles == other.track_roles && self.hierarchy == other.hierarchy
     }
 
     pub fn tracks(&self) -> &[String] {
@@ -1426,7 +1435,15 @@ impl RiggedSpriteAsset {
     /// This flipbook with its tracks named `tracks`, and their roles read
     /// again from the new names.
     pub fn with_tracks(self, tracks: Vec<String>) -> Self {
-        Self { track_roles: TrackRoles::of_all(&tracks), tracks, ..self }
+        let track_roles = tracks.iter().enumerate().map(|(index, name)| {
+            let head = if self.authored_head {
+                self.track_roles.get(index).is_some_and(|roles| roles.0 & TrackRoles::HEAD != 0)
+            } else {
+                is_head_track(name)
+            };
+            TrackRoles::of(name, head)
+        }).collect();
+        Self { track_roles, tracks, ..self }
     }
 
     /// Is `draw` on a track whose name has `role`?

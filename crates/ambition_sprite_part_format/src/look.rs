@@ -78,6 +78,8 @@ impl Published {
             }).collect::<Result<Vec<u16>, String>>()?
         };
         base.track_parents.retain(|child, parent| !without.contains(child.as_str()) && !without.contains(parent.as_str()));
+        base.head_tracks.retain(|track| !without.contains(track.as_str()));
+        base.head_tracks.extend(self.head_tracks);
         base.pose_tracks.retain(|track| !without.contains(track.as_str()));
         for tracks in base.track_geometry.values_mut() {
             tracks.retain(|track, _| !without.contains(track.as_str()));

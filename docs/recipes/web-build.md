@@ -151,7 +151,7 @@ NODE_PATH=/tmp/ambition-web-tools/node_modules node scripts/measure/measure_web.
 ```
 
 For an Ambition demo, add `--launcher` after the output directory. This
-option sends Enter until the first room opens. The check fails if an HTTP
+option sends Enter until the first room has its art. The check fails if an HTTP
 request returns an error or a body has no sheet. See `network.json` and
 `console.json` in the output directory.
 

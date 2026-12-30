@@ -52,9 +52,11 @@ async function main() {
   session.on('Network.loadingFailed', event => errors.push({ visit, network: event.errorText }));
   page.on('pageerror', error => errors.push({ visit, error: String(error) }));
   let sceneReady = false;
+  let enteredGame = false;
   page.on('console', message => {
     const text = message.text();
     messages.push({ visit, type: message.type(), text });
+    if (text.includes('[first-room-art]')) enteredGame = true;
     if (text.includes('[first-room-cover] revealed')) sceneReady = true;
     if (text.includes('slice: no sheet')) errors.push({ visit, error: text });
   });
@@ -62,6 +64,7 @@ async function main() {
     for (const name of ['cold', 'warm']) {
       visit = name;
       sceneReady = false;
+      enteredGame = false;
       await page.goto(url, { waitUntil: 'commit', timeout: 180000 });
       await page.waitForFunction(() => {
         const canvas = document.getElementById('bevy');
@@ -75,9 +78,9 @@ async function main() {
       let nextPress = 0;
       while (!sceneReady && Date.now() < deadline && !errors.some(e => e.error)) {
         // A launch request before the title is ready has no effect.
-        if (launcher && Date.now() >= nextPress) {
+        if (launcher && !enteredGame && Date.now() >= nextPress) {
           await page.keyboard.press('Enter', { delay: 200 });
-          nextPress = Date.now() + 1000;
+          nextPress = Date.now() + 4000;
         }
         await page.waitForTimeout(25);
       }

@@ -11,8 +11,8 @@ Jon, 2026-12-29:
 ## Decisions
 
 - Scout gets **both** items for every answer. The answers decide only what Scout wears.
-- The bow tie has the **same colour** as the bow at first. A working choice: the story keeps the bow apart from the answer to "boy or girl", and the machine gives blue
-  to each player who wants it. If Jon wants blue from the start, it is one value in step 3 (`dye: "blue"` on the item).
+- The bow tie has the **same colour** as the bow. Jon, 2026-12-29: "we can have it come out the same color." Almost nothing depends on the answer to "boy or girl", and the bow does not either.
+- The dye press is **free** (Jon, 2026-12-29).
 - One costume at a time, as now. The bow and the bow tie cannot be worn together.
 
 ## Step 1. The bow tie (art; needs a machine that publishes)

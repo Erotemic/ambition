@@ -268,6 +268,7 @@ fn refuse_doors_that_nothing_joins(
             .filter(|door| {
                 !gates.rings.iter().any(|ring| ring.room == door.room && ring.zone == door.zone)
                     && !templates.contains(&door.room.as_str())
+                    && !crate::worlds::distribution().is_some_and(|d| d.closed.contains(&door.zone))
                     && !named_by_level(door)
             })
             .map(|door| format!("{door}; give it a target_room and a target_zone")),

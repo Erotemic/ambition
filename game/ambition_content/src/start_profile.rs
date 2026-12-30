@@ -43,10 +43,15 @@ pub fn apply(app: &mut App, requested: Option<&str>) -> Result<(), String> {
         };
     };
     let name = requested.unwrap_or(&profiles.default).to_owned();
-    let Some(profile) = profiles.select(Some(&name)).cloned() else {
+    let Some(mut profile) = profiles.select(Some(&name)).cloned() else {
         let known: Vec<&String> = profiles.profiles.keys().collect();
         return Err(format!("the pack states no start profile `{name}`; it states {known:?}"));
     };
+    if let Some(selection) = crate::worlds::distribution() {
+        profile.entry_room = Some(selection.spec.entry_room.clone());
+        profile.starting_items.clone_from(&selection.spec.starting_items);
+        app.insert_resource(StartRoomMustResolve);
+    }
     if let Some(room) = &profile.entry_room {
         if !app.world().contains_resource::<StartRoomOverride>() {
             app.insert_resource(StartRoomOverride(room.clone()));

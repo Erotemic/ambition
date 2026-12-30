@@ -126,9 +126,11 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
             AmbitionExperienceConfig::default(),
         ));
     }
+    #[cfg(feature = "hub_games")]
     if installs("sanic") {
         app.add_plugins(ambition_demo_sanic::SanicExperiencePlugin);
     }
+    #[cfg(feature = "hub_games")]
     if installs("mary_o") {
         app.add_plugins(ambition_demo_mary_o::MaryOExperiencePlugin);
     }
@@ -137,6 +139,7 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
     // demo registers as a frontend route of its own and which then asks the
     // shell for the stage once every seat has locked in. Nothing here knows
     // that — the row is derived from the registration like every other.
+    #[cfg(feature = "hub_games")]
     if installs("smash") {
         app.add_plugins(ambition_demo_smash::SmashExperiencePlugin);
     }

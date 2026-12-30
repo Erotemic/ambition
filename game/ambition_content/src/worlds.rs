@@ -11,9 +11,9 @@ use ambition_platformer2d_world::world_manifest::{AuthoredWorldManifest, WorldMa
 
 /// `(file, text)` of each world file `data/worlds.ron` lists, embedded by
 /// `build.rs` under `static_map` (web / Android / bundled builds).
-#[cfg(feature = "static_map")]
+#[cfg(any(feature = "static_map", ambition_slice))]
 const EMBEDDED_WORLDS: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/worlds_embedded.rs"));
-#[cfg(not(feature = "static_map"))]
+#[cfg(not(any(feature = "static_map", ambition_slice)))]
 const EMBEDDED_WORLDS: &[(&str, &str)] = &[];
 
 /// The embedded text of the world file `file`, when this build carries one.
@@ -49,14 +49,37 @@ pub fn manifest_from_pack(
     Ok(WorldManifest { object_templates, ..authored.manifest(roots) })
 }
 
+/// The distribution selected for this executable.
+pub fn distribution() -> Option<&'static ambition_content_schemas::slice::Distribution> {
+    #[cfg(ambition_slice)]
+    {
+        static SELECTED: std::sync::OnceLock<ambition_content_schemas::slice::Distribution> = std::sync::OnceLock::new();
+        Some(SELECTED.get_or_init(|| ron::from_str(include_str!(concat!(env!("OUT_DIR"), "/slice/selection.ron"))).expect("built slice")))
+    }
+    #[cfg(not(ambition_slice))]
+    None
+}
+
 fn host_manifest(pack: &ambition_content_pack::PreparedContentPack) -> WorldManifest {
     let worlds_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/worlds");
-    manifest_from_pack(pack, &WorldRoots {
+    let mut manifest = manifest_from_pack(pack, &WorldRoots {
         loose_dir: &worlds_dir,
         asset_prefix: "game://worlds/",
         embedded_prefix: "ambition_content/worlds/",
         embedded_text: &embedded_world,
-    }).expect("the selected pack states its worlds")
+    }).expect("the selected pack states its worlds");
+    if let Some(selection) = distribution() {
+        manifest.entry_room.clone_from(&selection.spec.entry_room);
+        manifest.worlds.retain(|source| source.embedded_text.is_some());
+        for source in &mut manifest.worlds {
+            let file = source.asset_path.rsplit('/').next().unwrap();
+            source.required = file == selection.primary;
+            // A desktop catalog reads its loose copy before the embedded one.
+            source.loose_path = Some(Path::new(env!("OUT_DIR")).join("slice").join(file));
+        }
+        manifest.worlds.sort_by_key(|source| !source.required);
+    }
+    manifest
 }
 
 /// The App's world declaration. A manifest supplied before composition wins.

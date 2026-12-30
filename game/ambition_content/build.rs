@@ -8,9 +8,39 @@ use std::path::Path;
 #[path = "../ambition_content_library/embed_pack.rs"]
 mod shared_library;
 
+#[path = "../ambition_content_schemas/src/slice.rs"]
+mod slice;
+#[path = "../ambition_content_schemas/src/slice_worlds.rs"]
+mod slice_worlds;
+
 fn main() {
     shared_library::embed_pack("assets");
-    embed_worlds();
+    println!("cargo:rerun-if-env-changed=AMBITION_SLICE");
+    println!("cargo:rustc-check-cfg=cfg(ambition_slice)");
+    if let Ok(name) = std::env::var("AMBITION_SLICE") {
+        let path = slice::named(Path::new("slices"), &name).unwrap();
+        let watch = |p: &Path| println!("cargo:rerun-if-changed={}", p.display());
+        let spec = slice::Slice::read(&path, watch).unwrap();
+        let selected = slice_worlds::select(Path::new("assets"), &spec, watch).unwrap();
+        let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("slice");
+        std::fs::create_dir_all(&out).unwrap();
+        let mut code = String::from("&[\n");
+        for (file, doc) in selected.files {
+            let path = out.join(&file);
+            std::fs::write(&path, serde_json::to_vec(&doc).unwrap()).unwrap();
+            code.push_str(&format!("    ({file:?}, include_str!({path:?})),\n"));
+        }
+        code.push_str("]\n");
+        std::fs::write(out.join("../worlds_embedded.rs"), code).unwrap();
+        let distribution = slice::Distribution {
+            spec, primary: selected.primary, rooms: selected.rooms,
+            zones: selected.zones, closed: selected.closed,
+        };
+        std::fs::write(out.join("selection.ron"), ron::to_string(&distribution).unwrap()).unwrap();
+        println!("cargo:rustc-cfg=ambition_slice");
+    } else {
+        embed_worlds();
+    }
 }
 
 /// Only the file names: the pack's own compile checks the rest.

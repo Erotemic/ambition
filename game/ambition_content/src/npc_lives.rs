@@ -66,7 +66,9 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         dormant_brains: lives.lives.iter().filter_map(|(character, row)| {
             row.dormant_brain.as_ref().map(|brain| (character.clone(), brain.clone()))
         }).collect(),
-        expeditions: lives.expeditions.iter().map(|(name, trip)| (name.clone(), Expedition {
+        expeditions: lives.expeditions.iter().filter(|(id, _)| {
+            crate::worlds::distribution().is_none_or(|d| d.spec.also.expeditions.contains(id))
+        }).map(|(name, trip)| (name.clone(), Expedition {
             departure: match trip.departure {
                 AuthoredDeparture::EveryDays(n) => Departure::EveryDays(n),
                 AuthoredDeparture::GuardRequest => Departure::GuardRequest,

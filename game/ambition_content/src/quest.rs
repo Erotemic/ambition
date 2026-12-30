@@ -54,7 +54,10 @@ pub fn populate_quest_registry(
     if registry.initialized {
         return;
     }
-    for spec in quest_specs_of(selected.get()) {
+    for mut spec in quest_specs_of(selected.get()) {
+        if let Some(distribution) = crate::worlds::distribution() {
+            spec.auto_start &= distribution.spec.also.quests.contains(&spec.id);
+        }
         registry.ensure(spec);
     }
     // ⭐ THE QUESTS SAY SO THEMSELVES: each auto-starting quest is started by

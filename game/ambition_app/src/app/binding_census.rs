@@ -12,8 +12,11 @@ pub(super) fn print() {
     let defaults = ambition_input_opinions::defaults();
     for (game, controls, shortcuts) in [
         ("Ambition", ambition_content::provider::controls(), ambition_pages),
+        #[cfg(feature = "hub_games")]
         ("Mary-O", ambition_demo_mary_o::provider::controls(), false),
+        #[cfg(feature = "hub_games")]
         ("Sanic", ambition_demo_sanic::provider::controls(), false),
+        #[cfg(feature = "hub_games")]
         ("Smash", ambition_demo_smash::input_bindings::controls(), false),
     ] {
         let pages = MenuShortcutPages { inventory: shortcuts, map: shortcuts };

@@ -7,7 +7,7 @@
 //! game's, and no other provider adds rings to it.
 
 use ambition_content_schemas::gate_directory::{lowered_gate_directory, GateDirectory, GateStartKnowledge};
-use ambition_content_schemas::gate_network::{AuthoredGateNetwork, GateWords};
+use ambition_content_schemas::gate_network::GateWords;
 use ambition_platformer2d::world::rooms::{
     GateAddressLearned, GateNetworkCatalog, GateRing, GateRingPositions, RingPosition,
 };
@@ -32,7 +32,21 @@ pub fn knows(directory: &GateDirectory, words: &GateWords, ring: &GateRing, flag
 /// What Ambition's terminals list, as the pack states it (its own file, not
 /// the engine's network).
 pub fn lowered_directory(pack: &ambition_content_pack::PreparedContentPack) -> GateDirectory {
-    lowered_gate_directory(pack).cloned().unwrap_or_default()
+    let mut directory = lowered_gate_directory(pack).cloned().unwrap_or_default();
+    if let Some(selection) = crate::worlds::distribution() {
+        if let Some(network) = ambition_content_schemas::gate_network::lowered_gate_network(pack) {
+            let rings: Vec<_> = network.rings.iter().filter(|ring| selection.zones.contains(&ring.zone)).collect();
+            directory.posted.retain(|zone, _| selection.zones.contains(zone));
+            for source in &rings {
+                let destinations = rings.iter()
+                    .filter(|other| other.facility != source.facility && !other.hidden)
+                    .filter_map(|other| other.address.clone())
+                    .collect();
+                directory.posted.insert(source.zone.clone(), destinations);
+            }
+        }
+    }
+    directory
 }
 
 /// [`GateDirectory`] as an App resource.
@@ -66,7 +80,16 @@ fn remember_learned_addresses(
 pub(crate) fn lowered_gate_network_and_words(
     pack: &ambition_content_pack::PreparedContentPack,
 ) -> (GateNetworkCatalog, GateWords) {
-    ambition_content_schemas::gate_network::lowered_gate_network(pack).map(AuthoredGateNetwork::lower).unwrap_or_default()
+    let Some(network) = ambition_content_schemas::gate_network::lowered_gate_network(pack) else {
+        return Default::default();
+    };
+    if let Some(selection) = crate::worlds::distribution() {
+        let mut local = network.clone();
+        local.rings.retain(|ring| selection.zones.contains(&ring.zone));
+        local.facilities.retain(|facility| local.rings.iter().any(|ring| ring.facility == facility.id));
+        return local.lower();
+    }
+    network.lower()
 }
 
 /// The engine's catalog of the gate network a pack states.

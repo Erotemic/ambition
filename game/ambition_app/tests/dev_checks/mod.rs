@@ -177,3 +177,6 @@ pub(crate) mod the_western_stretches;
 
 /// Run when you change the days of Hobford in `npc_lives.ron`.
 pub(crate) mod hobfords_days;
+
+/// Run with AMBITION_SLICE to check a demo.
+pub(crate) mod small_demos;

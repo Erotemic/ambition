@@ -190,6 +190,10 @@ Common commands:
   ./run_game.sh hot release -- --start-room goblin_encounter
       Combine hot reload + release and pass arguments to the game binary.
 
+  ./run_game.sh --slice hylberts_hotel
+  ./run_game.sh --slice roo_badely
+      Build the host with the selected rooms and starting equipment.
+
   ./run_game.sh cut-rope
   ./run_game.sh smirking-behemoth
       Run directly in the You Have To Cut The Rope boss arena.
@@ -436,6 +440,10 @@ run_dialogue_lint() {
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --slice)
+            shift
+            export AMBITION_SLICE="${1:?--slice needs a name}"
+            ;;
         -h|--help)
             usage
             exit 0

@@ -118,6 +118,7 @@ impl Material for FlatCardMaterial {
         _layout: &MeshVertexBufferLayoutRef,
         key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
+        descriptor.label = Some(std::any::type_name::<Self>().into());
         if let Some(fragment) = &mut descriptor.fragment {
             match key.bind_group_data {
                 FlatCardKey::Opaque => fragment.shader_defs.push("CARD_OPAQUE".into()),

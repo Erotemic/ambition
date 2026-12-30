@@ -21,12 +21,12 @@ pub struct PortalClipMaterial {
     pub uv_rect: Vec4,
     /// Horizontal flip, vertical flip, silhouette, and alpha mode.
     /// Alpha mode 0 is straight, 1 is premultiplied, and 2 is opaque.
-    #[uniform(1)]
+    #[uniform(0)]
     pub control: Vec4,
-    #[uniform(2)]
+    #[uniform(0)]
     pub tint: Vec4,
     /// Exit half-plane in UV space. W enables the spatial capture.
-    #[uniform(3)]
+    #[uniform(0)]
     pub sample_plane: Vec4,
     #[texture(6)]
     #[sampler(7)]

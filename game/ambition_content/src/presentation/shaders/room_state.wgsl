@@ -14,11 +14,14 @@
 #import bevy_render::color_operations::linear_to_srgb
 #endif
 
-@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> piece: vec4<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(1) var<uniform> room: vec4<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(2) var<uniform> front: vec4<f32>;
-/// The room's front, one texel a cell (`room_front_field.wgsl`), and its grid.
-@group(#{MATERIAL_BIND_GROUP}) @binding(3) var<uniform> grid: vec4<f32>;
+struct RoomStateMaterialUniform {
+    piece: vec4<f32>,
+    room: vec4<f32>,
+    front: vec4<f32>,
+    /// The room's front, one texel a cell (`room_front_field.wgsl`), and its grid.
+    grid: vec4<f32>,
+}
+@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> params: RoomStateMaterialUniform;
 @group(#{MATERIAL_BIND_GROUP}) @binding(4) var front_field: texture_2d<f32>;
 
 const MAGENTA: vec3<f32> = vec3<f32>(1.00, 0.16, 0.66);
@@ -30,12 +33,12 @@ const GOLD_LIT: vec3<f32> = vec3<f32>(0.940, 0.820, 0.500);
 
 /// Signed world distance behind the front. Positive is corrupted.
 fn field(p: vec2<f32>) -> f32 {
-    return look_field(p, front, globals.time);
+    return look_field(p, params.front, globals.time);
 }
 
 /// Which block of the front claims `p`.
 fn claim(p: vec2<f32>) -> LookClaim {
-    return look_claim_in(front_field, grid, p, front, globals.time);
+    return look_claim_in(front_field, params.grid, p, params.front, globals.time);
 }
 
 // ------------------------------------------------------------------ veil --
@@ -46,19 +49,19 @@ fn claim(p: vec2<f32>) -> LookClaim {
 /// A hard wall has a closer lattice and less light.
 fn veil(p: vec2<f32>) -> vec4<f32> {
     let t = globals.time;
-    let l = p - piece.xy;
-    let s = piece.zw;
+    let l = p - params.piece.xy;
+    let s = params.piece.zw;
     if l.x < 0.0 || l.y < 0.0 || l.x >= s.x || l.y >= s.y {
         return vec4<f32>(0.0);
     }
-    let hard = room.w > 2.5;
+    let hard = params.room.w > 2.5;
     let pitch = select(14.0, 9.0, hard);
     let a = abs(fract((p.x + p.y) / pitch) - 0.5) * pitch;
     let b = abs(fract((p.x - p.y) / pitch) - 0.5) * pitch;
     let lattice = smoothstep(1.3, 0.4, min(a, b));
     let rim = min(min(l.x, l.y), min(s.x - l.x, s.y - l.y));
     let frame = smoothstep(2.4, 1.2, rim);
-    if look_is_corrupt_in(front_field, grid, p, front, t) {
+    if look_is_corrupt_in(front_field, params.grid, p, params.front, t) {
         let cell = floor(p / 8.0);
         let beat = floor(t * 2.5 + rand_cell(cell, 750u) * 2.5);
         let flick = rand_cell(cell + vec2<f32>(beat * 3.0, 0.0), 751u);
@@ -84,7 +87,7 @@ fn veil(p: vec2<f32>) -> vec4<f32> {
 fn overlay(p: vec2<f32>) -> vec4<f32> {
     // Far from the front there is no loose block and no tear: a room that is
     // all clean or all corrupted pays one dot product for this layer.
-    if look_is_settled(p, front) {
+    if look_is_settled(p, params.front) {
         return vec4<f32>(0.0);
     }
     let t = globals.time;
@@ -122,7 +125,7 @@ fn overlay(p: vec2<f32>) -> vec4<f32> {
     // -30, where `step` is 0; above 800 it is past 605, where the chance
     // (0.010 * near_t^2, near_t < 1.2e-3) is below the smallest step of
     // `roll`, so the roll never passes it.
-    let plane = look_plane(p, front);
+    let plane = look_plane(p, params.front);
     if plane < -230.0 || plane > 800.0 {
         return vec4<f32>(0.0);
     }
@@ -143,8 +146,8 @@ fn overlay(p: vec2<f32>) -> vec4<f32> {
 
 fn shade(mesh: MeshFragment) -> vec4<f32> {
     let w = mesh.world_position.xy;
-    let p = vec2<f32>(w.x + room.x * 0.5, room.y * 0.5 - w.y);
-    let role = room.z;
+    let p = vec2<f32>(w.x + params.room.x * 0.5, params.room.y * 0.5 - w.y);
+    let role = params.room.z;
     var col: vec4<f32>;
     if role < 1.5 {
         // The one surface this shader draws: a blink wall.

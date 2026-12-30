@@ -49,6 +49,7 @@ impl Material for SceneryCardMaterial {
         _layout: &MeshVertexBufferLayoutRef,
         _key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
+        descriptor.label = Some(std::any::type_name::<Self>().into());
         descriptor.primitive.cull_mode = None;
         Ok(())
     }
@@ -97,6 +98,7 @@ impl Material for SceneryCoreMaterial {
         _layout: &MeshVertexBufferLayoutRef,
         _key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
+        descriptor.label = Some(std::any::type_name::<Self>().into());
         if let Some(fragment) = &mut descriptor.fragment {
             fragment.shader_defs.push("SCENERY_CORE".into());
         }

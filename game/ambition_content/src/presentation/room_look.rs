@@ -184,13 +184,13 @@ pub trait RoomLook: Material2d {
 pub struct RoomStateMaterial {
     #[uniform(0)]
     pub piece: Vec4,
-    #[uniform(1)]
+    #[uniform(0)]
     pub room: Vec4,
     /// The normal points into the corrupted side.
-    #[uniform(2)]
+    #[uniform(0)]
     pub front: Vec4,
     /// The grid of `field` ([`FrontField::grid`]).
-    #[uniform(3)]
+    #[uniform(0)]
     pub grid: Vec4,
     #[texture(4)]
     pub field: Handle<Image>,

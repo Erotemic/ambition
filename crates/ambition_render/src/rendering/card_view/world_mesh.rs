@@ -317,6 +317,7 @@ impl<M: CardMaterialSource> Material for CardMaterial<M> {
         _layout: &MeshVertexBufferLayoutRef,
         _key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
+        descriptor.label = Some(std::any::type_name::<M>().into());
         descriptor.vertex.shader_defs.push("AMBITION_CARD_MESH".into());
         if let Some(fragment) = &mut descriptor.fragment {
             fragment.shader_defs.push("AMBITION_CARD_MESH".into());

@@ -16,16 +16,19 @@
 #endif
 
 // x: the opening's length; y, z: the quad's size along and across; w: a seed.
-@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> shape: vec4<f32>;
-// x: how far it has opened (0 to 1); y: how far it has dissolved (0 to 1).
-@group(#{MATERIAL_BIND_GROUP}) @binding(1) var<uniform> phase: vec4<f32>;
-// The light core colour of the room side, and of the other side (linear).
-@group(#{MATERIAL_BIND_GROUP}) @binding(2) var<uniform> front: vec4<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(3) var<uniform> back: vec4<f32>;
-// The saturated rim colour of each side (linear): the colour of the glow. A
-// glow in the light core colour is lost on a light wall.
-@group(#{MATERIAL_BIND_GROUP}) @binding(4) var<uniform> front_rim: vec4<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(5) var<uniform> back_rim: vec4<f32>;
+struct PortalGlowMaterialUniform {
+    shape: vec4<f32>,
+    // x: how far it has opened (0 to 1); y: how far it has dissolved (0 to 1).
+    phase: vec4<f32>,
+    // The light core colour of the room side, and of the other side (linear).
+    front: vec4<f32>,
+    back: vec4<f32>,
+    // The saturated rim colour of each side (linear): the colour of the glow. A
+    // glow in the light core colour is lost on a light wall.
+    front_rim: vec4<f32>,
+    back_rim: vec4<f32>,
+}
+@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> params: PortalGlowMaterialUniform;
 
 fn hash(p: vec2<f32>) -> f32 {
     let h = dot(p, vec2<f32>(127.1, 311.7));
@@ -59,22 +62,22 @@ fn dull(rim: vec3<f32>) -> vec3<f32> {
 
 fn shade(in: MeshFragment) -> vec4<f32> {
     let t = globals.time;
-    let seed = shape.w;
-    let p = vec2<f32>((in.uv.x - 0.5) * shape.y, (0.5 - in.uv.y) * shape.z);
-    let appear = clamp(phase.x, 0.0, 1.0);
-    let gone = clamp(phase.y, 0.0, 1.0);
+    let seed = params.shape.w;
+    let p = vec2<f32>((in.uv.x - 0.5) * params.shape.y, (0.5 - in.uv.y) * params.shape.z);
+    let appear = clamp(params.phase.x, 0.0, 1.0);
+    let gone = clamp(params.phase.y, 0.0, 1.0);
     let fresh = 1.0 - appear;
 
     // The line opens from its middle, and closes to its middle at the end of
     // its dissolve.
-    let whole = 0.5 * shape.x;
+    let whole = 0.5 * params.shape.x;
     let half = whole * ease_out_back(appear) * (1.0 - smoothstep(0.6, 1.0, gone));
     let past = max(abs(p.x) - half, 0.0);
     let d = length(vec2<f32>(past, p.y));
     let in_span = 1.0 - step(half, abs(p.x));
     let room_side = smoothstep(-1.0, 1.0, p.y);
-    let tint = mix(back.rgb, front.rgb, room_side);
-    let rim = mix(dull(back_rim.rgb), front_rim.rgb, room_side);
+    let tint = mix(params.back.rgb, params.front.rgb, room_side);
+    let rim = mix(dull(params.back_rim.rgb), params.front_rim.rgb, room_side);
 
     // A dissolving line breaks up: the low places of a noise go first.
     let grain = noise(vec2<f32>(p.x * 0.33 + seed * 31.0, seed * 7.0));
@@ -91,7 +94,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let edge = clamp(0.5 * fwidth(d), 0.25, 1.2);
     let core = (1.0 - smoothstep(1.0 - edge, 1.0 + edge, d)) * flicker * smoothstep(-0.6, 0.4, p.y);
     // The glow ends before the quad does: no edge of the quad is drawn.
-    let support = clamp(1.0 - d / (0.5 * shape.z - 4.0), 0.0, 1.0);
+    let support = clamp(1.0 - d / (0.5 * params.shape.z - 4.0), 0.0, 1.0);
     let reach = mix(1.6, 10.0, room_side) * (1.0 + 1.6 * fresh + 1.0 * gone);
     let glow = exp(-d / reach) * mix(0.25, 0.8, room_side) * support * support;
     // A band of the rim colour round the core: a light core and a light

@@ -138,7 +138,7 @@ The confirmed static review findings are closed. [Review leads](review-coverage.
 remain unconfirmed. These counts do not cover the full workspace or a new
 build after the regional changes.
 
-The final run for  passed six app tests before the merge of
+The final run for `05767d7169` passed six app tests before the merge of
 the Shift+F11 changes. They cover the four regions above, the choice of
 offender with a closer listener and preparation of developer requests.
 The regional tests send a hit and use commands after the challenge.

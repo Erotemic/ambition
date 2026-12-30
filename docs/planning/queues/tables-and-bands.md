@@ -45,7 +45,7 @@ with the 2.5D view; another build offers no instrument.
 12. **[Neural goes into Automaton](../game/automaton-dimension.md#neural-moves-in-open-jon-2026-12-29).** (Jon, 2026-12-29.) Five rooms move into `automaton.ldtk`, and the Weights join the Works. Do it before item 11.
 13. **Built.** [Leave a table](../game/poker-stakes-and-hobford-war.md#leave-a-table)
     (`9b62f1f715`, `f4c76a35ee`).
-14. **[How an overheard line and a bark look](../engine/lines-over-the-world.md).** (Jon, 2026-12-29.) The overheard line looks like a conversation, and a bark looks soft.
+14. **[How an overheard line and a bark look](../engine/lines-over-the-world.md).** Done in `ab321d14a0` and `1fd92f3bdc`. The caption and split-view tests cover both.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

@@ -335,31 +335,34 @@ pub(crate) fn resolve_label_layout(
                 && (label.family != WorldLabelFamily::Speech || anchor.y > bounds.center().y)
         });
         let direction = if below { -1.0 } else { 1.0 };
-        let mut candidate = LabelBox {
-            center: anchor,
-            half,
-        };
-        let mut resolved = None;
-        // Move past the last box in this direction. A move clears at least
-        // one blocker. Near the ceiling, move down into the room.
-        for _ in 0..=occupied.len() {
-            let blocked_to = occupied
-                .iter()
-                .filter(|placed| candidate.overlaps(placed, settings.padding_px))
-                .map(|placed| direction * placed.center.y + placed.half.y)
-                .max_by(f32::total_cmp);
-            let Some(edge) = blocked_to else {
-                resolved = Some(candidate);
-                break;
-            };
-            let y = direction * (edge + half.y + settings.padding_px);
-            if (y - anchor.y).abs() > travel
-                || label.bounds.is_some_and(|bounds| y - half.y < bounds.min.y || y + half.y > bounds.max.y)
-            {
-                break;
+        let find_space = |direction: f32| {
+            let mut candidate = LabelBox { center: anchor, half };
+            // Use the same separation as the overlap test. Round out only
+            // if subtraction loses part of the clearance.
+            for _ in 0..=occupied.len() {
+                let edge = occupied.iter()
+                    .filter(|placed| candidate.overlaps(placed, settings.padding_px))
+                    .map(|placed| {
+                        let center = direction * placed.center.y;
+                        let gap = half.y + placed.half.y + settings.padding_px.max(0.);
+                        let edge = center + gap;
+                        if edge - center < gap { edge.next_up() } else { edge }
+                    })
+                    .max_by(f32::total_cmp);
+                let Some(edge) = edge else { return Some(candidate) };
+                let y = direction * edge;
+                if (y - anchor.y).abs() > travel + 0.01
+                    || label.bounds.is_some_and(|bounds| y - half.y < bounds.min.y || y + half.y > bounds.max.y)
+                {
+                    return None;
+                }
+                candidate.center.y = y;
             }
-            candidate.center.y = y;
-        }
+            None
+        };
+        let resolved = find_space(direction).or_else(|| {
+            if label.family == WorldLabelFamily::Speech { find_space(-direction) } else { None }
+        });
 
         let placed = match resolved {
             Some(candidate) => {

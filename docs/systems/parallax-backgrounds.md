@@ -299,6 +299,12 @@ down. A mesa's flat top or a body of water under its cap has a cut foot,
 and is not crowned.
 A row can turn the grounding off with `"ground_floating": false`.
 
+Use `scripts/regen/scenery.sh edges --room museum_first_gallery` to look for visible cuts
+in the saved scenery. This also works for rooms built by a map generator
+without a transfer recipe. Add `--out /tmp/edges` for pictures. The check
+uses front views. For a joint between a wall and a floor at different
+depths, also inspect an angled view with `capture_scene --card-orbit 47,30`.
+
 `scenery audit` runs the same check on what `apply` would write and names
 each card whose foot shows in the air (exit 1): a periodic check after a
 study changes, not one for every build.

@@ -150,6 +150,11 @@ npx --prefix /tmp/ambition-web-tools playwright install chromium
 NODE_PATH=/tmp/ambition-web-tools/node_modules node scripts/measure/measure_web.cjs http://localhost:8000/ target/mary-o-web
 ```
 
+For an Ambition demo, add `--launcher` after the output directory. This
+option sends Enter until the first room opens. The check fails if an HTTP
+request returns an error or a body has no sheet. See `network.json` and
+`console.json` in the output directory.
+
 The capture uses a fresh temporary browser profile for both visits. It records
 a fresh visit, a cached visit, HTTP traffic, WASM memory,
 console output, long tasks, and screenshots before and after keyboard input.

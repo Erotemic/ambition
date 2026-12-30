@@ -6,8 +6,9 @@ const os = require('node:os');
 const { chromium } = require('playwright');
 
 async function main() {
-  const [url, output] = process.argv.slice(2);
-  if (!url || !output) throw new Error('Usage: node scripts/measure/measure_web.cjs URL OUTPUT_DIRECTORY');
+  const [url, output, ...flags] = process.argv.slice(2);
+  const launcher = flags.includes("--launcher");
+  if (!url || !output) throw new Error('Usage: node scripts/measure/measure_web.cjs URL OUTPUT_DIRECTORY [--launcher]');
   await fs.mkdir(output, { recursive: true });
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'ambition-web-'));
   const context = await chromium.launchPersistentContext(profile, {
@@ -55,6 +56,7 @@ async function main() {
     const text = message.text();
     messages.push({ visit, type: message.type(), text });
     if (text.includes('[first-room-cover] revealed')) sceneReady = true;
+    if (text.includes('slice: no sheet')) errors.push({ visit, error: text });
   });
   try {
     for (const name of ['cold', 'warm']) {
@@ -70,7 +72,15 @@ async function main() {
       }));
       await page.locator('#bevy').click();
       const deadline = Date.now() + 180000;
-      while (!sceneReady && Date.now() < deadline) await page.waitForTimeout(25);
+      let nextPress = 0;
+      while (!sceneReady && Date.now() < deadline && !errors.some(e => e.error)) {
+        // A launch request before the title is ready has no effect.
+        if (launcher && Date.now() >= nextPress) {
+          await page.keyboard.press('Enter', { delay: 200 });
+          nextPress = Date.now() + 1000;
+        }
+        await page.waitForTimeout(25);
+      }
       if (!sceneReady) throw new Error('The first room did not become ready');
       timings[name].ready_ms = await page.evaluate(() => performance.now());
       await page.waitForTimeout(500);
@@ -111,6 +121,9 @@ async function main() {
     console.log(JSON.stringify(report.visits, null, 2));
     await context.close();
     await fs.rm(profile, { recursive: true, force: true });
+    if (launcher && resources.some(r => r.status >= 400)) {
+      throw new Error(`The launcher or game requested missing files. See ${output}/network.json`);
+    }
     if (errors.length) throw new Error(`${errors.length} browser errors; see ${output}/network.json`);
   }
 }

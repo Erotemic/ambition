@@ -38,6 +38,7 @@ keep their cursors. A milestone is a declared fact that they share.
 13. **[Alice and Garrett at the desk](../game/alice-and-garrett-at-the-desk.md).** (Jon, 2026-12-29.) A script poses them both, so neither turns to the player, and Alice snaps, is stiff and does not speak.
    Seat them on their stools. Put the one who speaks into the talk. Alice's chair rows need a machine that publishes art.
 14. **[The house that moves, in Mara Town](../game/unfinished-dimension.md#the-house-that-moves-next-small).** (Jon, 2026-12-29.) Place `npc_smart_house` in the gap by the Works, on a short patrol. Small.
+15. **[Jem and Dill, the second and third player](../game/jem-and-dill-co-op.md).** (Jon, 2026-12-29.) A second player is a copy of Scout now. Steps 1 to 3 need no art: the seat's robot, `{player()}` in the lines, and the resident who steps out.
 
 ## Acceptance
 

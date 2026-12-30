@@ -116,6 +116,7 @@ links to.
   settlements and dungeons beyond the Old Watch.
 - [`game/computational-dimension-design-lab.md`](game/computational-dimension-design-lab.md)
   — offline research prototype; dimension and topology proposals remain unapproved.
+- [`game/jem-and-dill-co-op.md`](game/jem-and-dill-co-op.md) — the second and third player are Jem and Dill, and people call them by name.
 - [`game/guards-and-jail.md`](game/guards-and-jail.md) — a crime, a guard who stops you, and a short time in a cell.
 - [`game/map-of-dimensions.md`](game/map-of-dimensions.md) — one card for each dimension; History as a special place; each gate and where it is listed.
 - [`game/triangle-gates-and-the-museum-gate.md`](game/triangle-gates-and-the-museum-gate.md) — the last two circle gates, the museum's old gate and the missing Alice and Bob panel.

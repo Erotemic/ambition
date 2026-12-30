@@ -983,7 +983,9 @@ def main(argv=None) -> int:
     if not args.ops:
         raise SystemExit("--ops names a JSON list of operations")
     ops = load_ops(args.ops)
-    if args.action == "apply" and not args.capture and len(areas.levels_in(room_model.project(areas.world_of(args.room)), args.room)) > 1:
+    if args.action == "apply" and not args.capture and (
+            any(op["op"] == "send_to_mara" for op in ops)
+            or len(areas.levels_in(room_model.project(areas.world_of(args.room)), args.room)) > 1):
         # Of several levels: written as the editor server writes it, with no pictures.
         print(json.dumps(fast_apply(args.room, ops), indent=1))
         return 0
@@ -1130,6 +1132,20 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         to_dress: list[str] = []
         pairs: list[tuple[str, dict]] = []
         layouts: list[tuple[str, list[dict]]] = []
+        transfers = [op for op in ops if op["op"] == "send_to_mara"]
+        sent_card = False
+        if transfers:
+            from . import arrivals
+
+            if len(ops) != 1:
+                raise SystemExit("Send one selection to Mara Town at a time")
+            destination = areas.world_of(arrivals.TOWN)
+            target = held(destination)
+            town = _level(target, arrivals.TOWN)
+            ops, add = arrivals.plan(REPO, project, levels, town, rows, transfers[0])
+            worlds.setdefault(destination.resolve(), []).append(arrivals.TOWN)
+            sent_card = add["entity"]["type"] == "SceneryCard"
+            lines.extend(_layout(arrivals.TOWN, destination, target, [add], stage, touched_props))
         # Every name and place is resolved on the room as it is, then each level is edited.
         for name, level_ops in areas.by_level(room, levels, ops, rows).items():
             level = _level(project, name)
@@ -1168,7 +1184,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         for real, room_ids in worlds.items():
             kept, text = edited[real]
             io.write_levels(stage.take(real), kept, sorted(set(room_ids)), text)
-            if rooms_to_dress:
+            if rooms_to_dress or (sent_card and arrivals.TOWN in room_ids):
                 staged_cards = stage.take(scenery_file.path_for(real))
                 cards = scenery_file.read(real)
                 for room_id in set(room_ids):

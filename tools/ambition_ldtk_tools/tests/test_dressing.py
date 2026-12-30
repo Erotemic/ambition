@@ -187,3 +187,34 @@ def test_a_zone_that_was_moved_and_resized_keeps_both_when_its_room_is_made_agai
     assert (now["px"], now["width"], now["height"]) == ([32, 16], 800, 400)
     assert room_overrides.apply_level(project, again, ops) == ([], []), "and a second time changes nothing"
     assert room_overrides.diff_room(made, again) == (ops, []), "the same edit made in LDtk is captured"
+
+
+def test_one_undo_returns_an_arrival_to_its_room(tmp_path, monkeypatch):
+    """The move changes two generated rooms and both sets of overrides."""
+    import shutil
+    from ambition_ldtk_tools import areas, room_model
+
+    source = areas.world_of("mara_tavern")
+    world = tmp_path / source.name
+    for file in source.parent.glob(source.stem + ".*"):
+        shutil.copy(file, tmp_path)
+    original = {file: file.read_bytes() for file in tmp_path.iterdir()}
+    monkeypatch.setattr(dressing, "REPO", tmp_path)
+    monkeypatch.setattr(dressing, "STATE", tmp_path / "history")
+    monkeypatch.setattr(dressing, "_WORKING", {})
+    monkeypatch.setattr(dressing, "_WORLD_OF", {})
+    monkeypatch.setattr(areas, "world_of", lambda room: world)
+    monkeypatch.setattr(room_model, "adopt", lambda *_: None)
+
+    def tables(room):
+        level = dressing._level(dressing.io.load_project(world), room)
+        return {e["iid"] for layer in level["layerInstances"] for e in layer.get("entityInstances", [])
+                if any(f["__identifier"] == "kind" and f["__value"] == "mara_tavern_table" for f in e["fieldInstances"])}
+
+    before = tables("mara_town")
+    table = min(tables("mara_tavern"))
+    dressing.fast_apply("mara_tavern", [{"op": "send_to_mara", "mode": "move", "id": table}])
+    assert table not in tables("mara_tavern")
+    assert len(tables("mara_town") - before) == 1
+    dressing.undo("mara_tavern")
+    assert {file: file.read_bytes() for file in tmp_path.iterdir() if file.is_file()} == original

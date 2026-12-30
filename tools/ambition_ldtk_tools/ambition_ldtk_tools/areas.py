@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .ldtk.locate import world_files, worlds_for_levels
+from .ldtk.locate import display, world_files
 
 #: Fields that hold places in the pixels of their own level.
 LEVEL_PLACES = {"points", "route", "path", "loop_min_x", "loop_min_y", "box"}
@@ -39,15 +39,31 @@ def levels_in(project: dict, room: str) -> list[dict]:
     return [lv for lv in levels if area_of(lv) == room] or [lv for lv in levels if lv["identifier"] == room]
 
 
+#: Each world file as it was last read: its stamp, its levels, its areas.
+_NAMES: dict[Path, tuple[tuple, set[str], set[str]]] = {}
+
+
+def _names(path: Path) -> tuple[set[str], set[str]]:
+    """The levels of a world and the areas that they make. A file is read
+    again only when it changed: an editor asks for the world of a room on
+    each request, and all the worlds together take half a second to read."""
+    stat = path.stat()
+    stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+    kept = _NAMES.get(path)
+    if kept is None or kept[0] != stamp:
+        levels = json.loads(path.read_text()).get("levels") or []
+        kept = _NAMES[path] = (stamp, {lv["identifier"] for lv in levels}, {area_of(lv) for lv in levels})
+    return kept[1], kept[2]
+
+
 def world_of(room: str) -> Path:
     """The world file that holds `room`, a level or an area of levels."""
     worlds = world_files()
-    if hit := worlds_for_levels([room], worlds).get(room):
-        return hit
-    for path in worlds:
-        text = path.read_text()
-        if f'"{room}"' in text and levels_in(json.loads(text), room):
-            return path
+    hits = [path for path in worlds if room in _names(path)[0]]
+    if len(hits) > 1:
+        raise SystemExit(f"level {room!r} is in several worlds: {', '.join(display(path) for path in hits)}")
+    if hits := hits or [path for path in worlds if room in _names(path)[1]]:
+        return hits[0]
     raise SystemExit(f"no world under game/*/(assets|authoring)/worlds holds a room {room!r}; check the name")
 
 

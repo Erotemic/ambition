@@ -18,6 +18,7 @@ import math
 from pathlib import Path
 import re
 import sys
+import threading
 from itertools import groupby
 
 from .paths import replace_generated_file
@@ -85,8 +86,18 @@ def lookup(module, field, name, default=None):
     return values.get(name,default) if isinstance(values,dict) else default
 
 
-@lru_cache(maxsize=1)
+_REGISTRY = threading.Lock()
+
+
 def registry(repo):
+    """The props and characters that a scene can use. The first call imports
+    each target of the renderer (15 s). A call that comes meanwhile waits for it."""
+    with _REGISTRY:
+        return _registry(repo)
+
+
+@lru_cache(maxsize=1)
+def _registry(repo):
     sys.path.insert(0, str(repo / 'tools/ambition_sprite2d_renderer'))
     from ambition_sprite2d_renderer.registry.discovery import discover_module_targets
     result = discover_module_targets()

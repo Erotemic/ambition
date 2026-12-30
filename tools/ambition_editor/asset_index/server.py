@@ -578,6 +578,17 @@ def redress_rooms(repo: Path, recipe: str) -> list[str]:
     return rooms
 
 
+def _warm_the_scene_art(repo: Path) -> None:
+    """Import the art that a scenery refit places, so that the first edit of
+    an author does not wait for it."""
+    from . import scene_authoring
+
+    try:
+        scene_authoring.registry(repo)
+    except Exception as error:  # the first refit says it again, to the author
+        print(f"Ambition Editor: the scene art is not ready: {error}", flush=True)
+
+
 def _ask_the_game_to_reload(repo: Path, ident: str) -> None:
     """A running development build reloads its world now (`room_jump.rs`)."""
     requests = repo / ".agent" / "game_requests"
@@ -916,6 +927,7 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
     services = Services(repo, bind, out)
     handler = make_handler(repo, current_catalog, refresh_status, landing, out, preflight_context=context,
                            services=services)
+    threading.Thread(target=_warm_the_scene_art, args=(repo,), daemon=True).start()
     with ThreadingHTTPServer((bind, port), handler) as server:
         url_host = "localhost" if bind in {"127.0.0.1", "0.0.0.0"} else bind
         url = f"http://{url_host}:{server.server_port}/"

@@ -806,14 +806,19 @@ pub(super) fn prop_fallback(size: BVec2) -> Sprite {
 /// Show each prop that has a condition while the world's flags, and the trains
 /// at the prop ([`super::train_times`]), hold it.
 pub fn show_props_by_their_flags(
+    answers: Query<(&ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+                    &ambition_platformer2d_world::placements::RoomPresence)>,
     save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
     rooms: Query<&ambition_platformer2d_world::collision::MovingPlatformSet>,
-    mut props: Query<(&super::primitives::PropPresence, &mut Visibility)>,
+    mut props: Query<(&super::primitives::PropPresence, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>, &mut Visibility)>,
 ) {
-    for (presence, mut visibility) in &mut props {
-        let shown = presence.when.holds(&|flag| {
-            super::train_times::train_flag(flag, presence.x, rooms.iter())
-                .unwrap_or_else(|| save.as_ref().is_some_and(|save| save.data().flag(flag)))
+    for (presence, room, mut visibility) in &mut props {
+        use ambition_platformer2d_world::placements::PresenceFact;
+        let shown = presence.when.evaluate(|fact| match fact {
+            PresenceFact::Flag(flag) => super::train_times::train_flag(flag, presence.x, rooms.iter())
+                .unwrap_or_else(|| save.as_ref().is_some_and(|save| save.data().flag(flag))),
+            PresenceFact::Home(_) => room.is_some_and(|at| answers.iter()
+                .any(|(instance, memo)| *instance == at.0 && memo.0.get(fact) == Some(&true))),
         });
         visibility.set_if_neq(if shown { Visibility::Inherited } else { Visibility::Hidden });
     }

@@ -345,8 +345,8 @@ impl RoomConstructionPlan {
     }
 
     /// Check the world flags this destination's `present_when` records read.
-    pub fn matches_presence(&self, world_flags: Option<&dyn Fn(&str) -> bool>) -> bool {
-        self.features.matches_presence(world_flags)
+    pub fn matches_presence(&self, world_flags: Option<&dyn Fn(&str) -> bool>, party: Option<&ambition_characters::control::SessionParticipants>) -> bool {
+        self.features.matches_presence(world_flags, party)
     }
 
     /// The occurrence outlook read during preparation, for inspection.

@@ -948,3 +948,23 @@ fn dill_can_join_before_jem_and_keep_the_same_home_on_replay() {
         }
     }
 }
+
+#[test]
+fn a_join_in_the_assay_room_replaces_the_resident_until_the_room_is_built_again() {
+    fn residents(sim: &mut Platformer2dSimHarness) -> usize {
+        let world = sim.world_mut();
+        world.query::<&ambition_platformer2d::characters::actor::CharacterForm>()
+            .iter(world).filter(|form| form.id() == "npc_jem").count()
+    }
+    let mut sim = booted_in("science_mine_assay");
+    assert_eq!(residents(&mut sim), 1);
+    seat_one_joins(&mut sim);
+    sim.step_n(AgentAction::default(), 3);
+    assert_eq!(residents(&mut sim), 0);
+    sim.world_mut().write_message(ambition_platformer2d::session::leave::ParticipantLeaveRequested {
+        participant: PlayerSlot(SEAT),
+    });
+    sim.step_n(AgentAction::default(), 3);
+    assert!(bodies_of_the_seat(&mut sim).is_empty());
+    assert_eq!(residents(&mut sim), 0);
+}

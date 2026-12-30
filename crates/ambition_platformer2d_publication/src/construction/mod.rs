@@ -106,7 +106,7 @@ pub struct RoomFeatureConstructionPlan {
     /// The world flags this plan's `present_when` records were answered with,
     /// and each answer: a prefetched plan is reused only while the save still
     /// gives them ([`Self::matches_presence`]).
-    presence: BTreeMap<String, bool>,
+    presence: BTreeMap<ambition_platformer2d_world::placements::PresenceFact, bool>,
 }
 
 /// What the world remembers about its occurrences, and the definitions a room
@@ -240,6 +240,7 @@ pub struct ActorConstructionContext<'a> {
     /// flag is set (a new game's answer). A road that builds a room the
     /// session lives in states the save's ([`Self::with_world_flags`]).
     pub world_flags: Option<&'a dyn Fn(&str) -> bool>,
+    pub party: Option<&'a ambition_characters::control::SessionParticipants>,
 }
 
 impl<'a> ActorConstructionContext<'a> {
@@ -277,10 +278,16 @@ impl<'a> ActorConstructionContext<'a> {
             forced_brains: None,
             population_cap: None,
             world_flags: None,
+            party: None,
         }
     }
 
     /// Answer the room's `present_when` records from these world flags. See
+    pub fn with_party(mut self, party: Option<&'a ambition_characters::control::SessionParticipants>) -> Self {
+        self.party = party;
+        self
+    }
+
     /// [`Self::world_flags`].
     #[must_use]
     pub fn with_world_flags(mut self, flags: Option<&'a dyn Fn(&str) -> bool>) -> Self {
@@ -573,8 +580,13 @@ impl RoomFeatureConstructionPlan {
         // placement that is not in the room has no row, no root and no id, and
         // it does not spend the cap. The answers are kept on the plan so a
         // prefetched plan is not reused after a flag it read has changed.
+        use ambition_platformer2d_world::placements::{PresenceCondition, PresenceFact};
         let flag_set = |flag: &str| construction.world_flags.is_some_and(|flags| flags(flag));
         let mut presence = BTreeMap::new();
+        let present = |condition: &PresenceCondition, values: &mut BTreeMap<PresenceFact, bool>| {
+            condition.evaluate(|fact| *values.entry(fact.clone()).or_insert_with(||
+                read_presence(fact, construction.world_flags, construction.party)))
+        };
         let mut erasures = Vec::new();
         let admitted_records: Vec<_> = room
             .placements
@@ -582,10 +594,7 @@ impl RoomFeatureConstructionPlan {
             .filter(|record| match &record.present_when {
                 None => true,
                 Some(condition) => {
-                    for name in condition.flags() {
-                        presence.insert(name.to_owned(), flag_set(name));
-                    }
-                    condition.holds(&flag_set)
+                    present(condition, &mut presence)
                 }
             })
             // An erased placement is not in the room (story mechanics SM7):
@@ -594,7 +603,7 @@ impl RoomFeatureConstructionPlan {
             .filter(|record| {
                 let erased = ambition_platformer2d_construction::erased_flag(record.id.as_str());
                 let is_erased = flag_set(&erased);
-                erasures.push((erased, is_erased));
+                erasures.push((PresenceFact::Flag(erased), is_erased));
                 !is_erased
             })
             .filter(|record| {
@@ -685,10 +694,7 @@ impl RoomFeatureConstructionPlan {
             room.boss_spawns.retain(|boss| match &boss.payload.present_when {
                 None => true,
                 Some(condition) => {
-                    for name in condition.flags() {
-                        presence.insert(name.to_owned(), flag_set(name));
-                    }
-                    condition.holds(&flag_set)
+                    present(condition, &mut presence)
                 }
             });
             capped_room = room;
@@ -821,16 +827,13 @@ impl RoomFeatureConstructionPlan {
                     // An erased resident is in no room, its own or another's.
                     let erased = ambition_platformer2d_construction::erased_flag(record.id.as_str());
                     let is_erased = flag_set(&erased);
-                    presence.insert(erased, is_erased);
+                    presence.insert(PresenceFact::Flag(erased), is_erased);
                     if is_erased {
                         owed.remove(&id);
                         continue;
                     }
                     if let Some(condition) = &record.present_when {
-                        for name in condition.flags() {
-                            presence.insert(name.to_owned(), flag_set(name));
-                        }
-                        if !condition.holds(&flag_set) {
+                        if !present(condition, &mut presence) {
                             owed.remove(&id);
                             continue;
                         }
@@ -1044,10 +1047,10 @@ impl RoomFeatureConstructionPlan {
 
     /// Does the save still answer this plan's `present_when` flags as it did
     /// when the plan was prepared?
-    pub fn matches_presence(&self, world_flags: Option<&dyn Fn(&str) -> bool>) -> bool {
+    pub fn matches_presence(&self, world_flags: Option<&dyn Fn(&str) -> bool>, party: Option<&ambition_characters::control::SessionParticipants>) -> bool {
         self.presence
             .iter()
-            .all(|(flag, set)| world_flags.is_some_and(|flags| flags(flag)) == *set)
+            .all(|(fact, set)| read_presence(fact, world_flags, party) == *set)
     }
 
     pub fn continuity_change(&self,
@@ -1481,3 +1484,15 @@ impl bevy::prelude::Plugin for RoomConstructionPlugin {
 pub(crate) mod fixtures;
 #[cfg(test)]
 mod plan_tests;
+
+fn read_presence(
+    fact: &ambition_platformer2d_world::placements::PresenceFact,
+    flags: Option<&dyn Fn(&str) -> bool>,
+    party: Option<&ambition_characters::control::SessionParticipants>,
+) -> bool {
+    use ambition_platformer2d_world::placements::PresenceFact;
+    match fact {
+        PresenceFact::Flag(name) => flags.is_some_and(|read| read(name)),
+        PresenceFact::Home(id) => party.is_some_and(|seats| seats.has_home(id)),
+    }
+}

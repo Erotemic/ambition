@@ -18,20 +18,16 @@ use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomIns
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_platformer2d_world::placements::PresenceCondition;
 
-/// The `present_when` flags a live room reads, each with the answer the
-/// room last acted on. On the room root; rollback state, so a rewind of the
-/// room across an arrival takes back the answer with the body.
-#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
-pub struct RoomPresence(pub BTreeMap<String, bool>);
+pub use ambition_platformer2d_world::placements::RoomPresence;
+use ambition_platformer2d_world::placements::PresenceFact;
+use ambition_characters::control::SessionParticipants;
 
-impl RoomPresence {
-    pub fn probe(&self) -> u64 {
-        let mut bytes = Vec::new();
-        for (flag, set) in &self.0 {
-            ambition_platformer2d_core::snapshot::put_str(&mut bytes, flag);
-            bytes.push(u8::from(*set));
-        }
-        ambition_platformer2d_core::snapshot::checksum_bytes(&bytes)
+// A resident leaves when the seat joins. Keep the note until the next room build.
+fn answer(fact: &PresenceFact, flag: impl Fn(&str) -> bool, party: Option<&SessionParticipants>, memo: Option<&RoomPresence>) -> bool {
+    match fact {
+        PresenceFact::Flag(key) => flag(key),
+        PresenceFact::Home(id) => memo.is_some_and(|m| m.0.get(fact) == Some(&true))
+            || party.is_some_and(|members| members.has_home(id)),
     }
 }
 
@@ -40,9 +36,9 @@ struct Change {
     root: Entity,
     room: LiveRoomInstance,
     spec: ambition_platformer2d_world::rooms::RoomSpec,
-    answers: BTreeMap<String, bool>,
+    answers: BTreeMap<PresenceFact, bool>,
     /// Flags whose answer changed.
-    changed: Vec<String>,
+    changed: Vec<PresenceFact>,
 }
 
 /// What [`answer_live_presence`] reads, kept between ticks: a new query looks
@@ -50,6 +46,7 @@ struct Change {
 type PresenceReads<'w, 's> = (
     ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>,
     Query<'w, 's, (Entity, &'static LiveRoomInstance, Option<&'static RoomPresence>), With<RoomInstanceRoot>>,
+    Query<'w, 's, &'static SessionParticipants>,
     Option<Res<'w, ambition_persistence::save::AmbitionGameSave>>,
 );
 
@@ -57,7 +54,7 @@ type PresenceReads<'w, 's> = (
 /// placements whose flag changed.
 pub fn answer_live_presence(world: &mut World, state: &mut bevy::ecs::system::SystemState<PresenceReads>) {
     let changes = {
-        let Ok((specs, roots, save)) = state.get(world) else {
+        let Ok((specs, roots, seats, save)) = state.get(world) else {
             return;
         };
         let flag = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
@@ -65,18 +62,19 @@ pub fn answer_live_presence(world: &mut World, state: &mut bevy::ecs::system::Sy
         for (root, room, memo) in &roots {
             let Some(definition) = specs.definition_in(*room) else { continue };
             let spec = specs.rooms().spec(definition);
+            let read = |fact: &PresenceFact| answer(fact, flag, seats.single().ok(), memo);
             // Nearly every tick: no flag changed. Say so with no map to build.
-            if memo.is_some_and(|memo| conditions(spec).flat_map(PresenceCondition::flags)
-                .all(|name| memo.0.get(name).is_some_and(|set| *set == flag(name))))
+            if memo.is_some_and(|memo| conditions(spec).flat_map(PresenceCondition::facts)
+                .all(|name| memo.0.get(name).is_some_and(|set| *set == read(name))))
             {
                 continue;
             }
-            let answers: BTreeMap<String, bool> =
-                conditions(spec).flat_map(PresenceCondition::flags).map(|name| (name.to_owned(), flag(name))).collect();
+            let answers: BTreeMap<PresenceFact, bool> =
+                conditions(spec).flat_map(PresenceCondition::facts).map(|name| (name.to_owned(), read(name))).collect();
             if answers.is_empty() {
                 continue;
             }
-            let changed: Vec<String> = match memo {
+            let changed: Vec<PresenceFact> = match memo {
                 None => Vec::new(),
                 Some(memo) => answers.iter().filter(|(flag, set)| memo.0.get(*flag) != Some(set)).map(|(flag, _)| flag.clone()).collect(),
             };
@@ -93,8 +91,8 @@ pub fn answer_live_presence(world: &mut World, state: &mut bevy::ecs::system::Sy
         if changed.is_empty() {
             continue;
         }
-        let present = |condition: &PresenceCondition| condition.holds(&|name| answers.get(name).copied().unwrap_or(false));
-        let read_changed = |condition: &PresenceCondition| condition.flags().any(|name| changed.iter().any(|flag| flag == name));
+        let present = |condition: &PresenceCondition| condition.evaluate(|name| answers.get(name).copied().unwrap_or(false));
+        let read_changed = |condition: &PresenceCondition| condition.facts().any(|name| changed.iter().any(|flag| flag == name));
         // Each placement and boss that reads a changed flag: here now, or not.
         let mut arriving_records = Vec::new();
         let mut arriving_bosses = Vec::new();
@@ -147,6 +145,7 @@ fn conditions(spec: &ambition_platformer2d_world::rooms::RoomSpec) -> impl Itera
     spec.placements
         .iter()
         .filter_map(|record| record.present_when.as_ref())
+        .chain(spec.props.iter().filter_map(|prop| prop.present_when.as_ref()))
         .chain(spec.boss_spawns.iter().filter_map(|boss| boss.payload.present_when.as_ref()))
 }
 
@@ -265,16 +264,18 @@ pub fn materialize(
 /// first answer would be taken after it, and the placement that reads that
 /// flag would never arrive.
 pub fn seed_room_presence(
+    seats: Query<&SessionParticipants>,
     mut commands: Commands,
     specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     roots: Query<(Entity, &LiveRoomInstance), (With<RoomInstanceRoot>, Without<RoomPresence>)>,
     save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
 ) {
     let flag = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
+    let read = |fact: &PresenceFact| answer(fact, flag, seats.single().ok(), None);
     for (root, room) in &roots {
         let Some(definition) = specs.definition_in(*room) else { continue };
-        let answers: BTreeMap<String, bool> =
-            conditions(specs.rooms().spec(definition)).flat_map(PresenceCondition::flags).map(|name| (name.to_owned(), flag(name))).collect();
+        let answers: BTreeMap<PresenceFact, bool> =
+            conditions(specs.rooms().spec(definition)).flat_map(PresenceCondition::facts).map(|name| (name.to_owned(), read(name))).collect();
         if !answers.is_empty() {
             commands.entity(root).insert(RoomPresence(answers));
         }

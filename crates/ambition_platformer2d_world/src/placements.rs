@@ -132,25 +132,24 @@ impl PlacementRecord {
     }
 }
 
-/// When an authored placement is in its room: a question about world flags
-/// that a plan can answer from the save before the room exists. It is the
-/// `gated_by` grammar of a `LockWall`, narrowed to `world.flag_set`: each
-/// term is `world.flag_set <flag>` or `not world.flag_set <flag>`, and terms
-/// join with `and` and `or` (`and` binds first). So a story state that two
-/// facts make is written where the placement is:
-/// `world.flag_set intro_raid_ready and not world.flag_set bob_freed`.
+/// The room plan reads the save and the home characters of the seats.
+/// Each clause joins its terms with `and`. The clauses join with `or`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PresenceCondition {
     /// The `or` of these clauses; each clause is the `and` of its terms.
     pub any_of: Vec<Vec<PresenceTerm>>,
 }
 
-/// One flag a presence condition reads, and whether it asks for the flag's
-/// absence (`not`).
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PresenceTerm {
-    pub flag: String,
+    pub fact: PresenceFact,
     pub negated: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub enum PresenceFact {
+    Flag(String),
+    Home(String),
 }
 
 impl PresenceCondition {
@@ -168,16 +167,29 @@ impl PresenceCondition {
     /// The condition for one flag: present while `flag` is set, or (`negated`)
     /// while it is not.
     pub fn flag(flag: impl Into<String>, negated: bool) -> Self {
-        Self { any_of: vec![vec![PresenceTerm { flag: flag.into(), negated }]] }
+        Self { any_of: vec![vec![PresenceTerm { fact: PresenceFact::Flag(flag.into()), negated }]] }
     }
 
     pub fn holds(&self, flag_set: &dyn Fn(&str) -> bool) -> bool {
-        self.any_of.iter().any(|clause| clause.iter().all(|term| flag_set(&term.flag) != term.negated))
+        self.evaluate(|fact| match fact {
+            PresenceFact::Flag(flag) => flag_set(flag),
+            PresenceFact::Home(_) => false,
+        })
     }
 
-    /// Each flag the condition reads (a flag may be named more than once).
+    pub fn evaluate(&self, mut read: impl FnMut(&PresenceFact) -> bool) -> bool {
+        self.any_of.iter().any(|clause| clause.iter().all(|term| read(&term.fact) != term.negated))
+    }
+
+    pub fn facts(&self) -> impl Iterator<Item = &PresenceFact> {
+        self.any_of.iter().flatten().map(|term| &term.fact)
+    }
+
     pub fn flags(&self) -> impl Iterator<Item = &str> {
-        self.any_of.iter().flatten().map(|term| term.flag.as_str())
+        self.any_of.iter().flatten().filter_map(|term| match &term.fact {
+            PresenceFact::Flag(flag) => Some(flag.as_str()),
+            PresenceFact::Home(_) => None,
+        })
     }
 }
 
@@ -188,14 +200,13 @@ impl PresenceTerm {
             Some(rest) => (true, rest.trim()),
             None => (false, term),
         };
-        let flag = rest
-            .strip_prefix("world.flag_set ")
-            .map(str::trim)
-            .filter(|flag| !flag.is_empty() && !flag.contains(char::is_whitespace))
-            .ok_or_else(|| {
-                format!("`{term}` in `{whole}` is not `world.flag_set <flag>` or `not world.flag_set <flag>`")
-            })?;
-        Ok(Self { flag: flag.to_string(), negated })
+        let mut parts = rest.split_whitespace();
+        let fact = match (parts.next(), parts.next(), parts.next()) {
+            (Some("world.flag_set"), Some(name), None) => PresenceFact::Flag(name.into()),
+            (Some("party.has"), Some(id), None) => PresenceFact::Home(id.into()),
+            _ => return Err(format!("`{term}` in `{whole}` needs `world.flag_set <flag>` or `party.has <character>` with optional `not`")),
+        };
+        Ok(Self { fact, negated })
     }
 }
 
@@ -688,5 +699,26 @@ mod tests {
     fn missing_interpreter_panics_with_kind() {
         PlacementLoweringRegistry::<()>::default()
             .interpreter_for(&sample_record("haz_1"), "test_room");
+    }
+}
+
+/// The `present_when` flags a live room reads, each with the answer the
+/// room last acted on. On the room root; rollback state, so a rewind of the
+/// room across an arrival takes back the answer with the body.
+#[derive(bevy_ecs::prelude::Component, Clone, Debug, Default, PartialEq, Eq)]
+pub struct RoomPresence(pub std::collections::BTreeMap<PresenceFact, bool>);
+
+impl RoomPresence {
+    pub fn probe(&self) -> u64 {
+        let mut bytes = Vec::new();
+        for (flag, set) in &self.0 {
+            ambition_platformer2d_core::snapshot::put_str(&mut bytes, match flag {
+                PresenceFact::Flag(key) => key,
+                PresenceFact::Home(key) => key,
+            });
+            bytes.push(u8::from(matches!(flag, PresenceFact::Home(_))));
+            bytes.push(u8::from(*set));
+        }
+        ambition_platformer2d_core::snapshot::checksum_bytes(&bytes)
     }
 }

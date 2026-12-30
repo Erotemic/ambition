@@ -800,6 +800,7 @@ pub fn begin_room_transition_load_system(
         // The durable save: the room's `present_when` placements are answered
         // from its flags.
         Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+        bevy::prelude::Query<&ambition_characters::control::SessionParticipants>,
         // The boss catalog frozen with the cast.
         Option<Res<ambition_boss_encounter::ActiveSessionBosses>>,
     ),
@@ -827,6 +828,7 @@ pub fn begin_room_transition_load_system(
         generation,
         _session_gate,
         world_save,
+        party,
         frozen_bosses,
     ) = character_authorities;
     let save_flags = world_save.as_deref().map(|save| move |flag: &str| save.data().flag(flag));
@@ -1343,6 +1345,7 @@ pub fn begin_room_transition_load_system(
                 &occurrence_outlook,
                 selected_minted,
                 world_flags,
+                party.single().ok(),
             )
         });
         active.prefetch_hit = prefetched_construction.is_some();
@@ -1421,7 +1424,8 @@ pub fn begin_room_transition_load_system(
                         }
                     }),
                 )
-                .with_world_flags(world_flags),
+                .with_world_flags(world_flags)
+                .with_party(party.single().ok()),
             )
             .map(Arc::new),
         };

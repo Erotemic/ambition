@@ -425,7 +425,7 @@
           "name": "present_when",
           "presence": "optional",
           "patterns": [
-            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+            "^(not )?(world\\.flag_set|party\\.has) [^ ]+( (and|or) (not )?(world\\.flag_set|party\\.has) [^ ]+)*$"
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set region.rail_frontier_siding_line.closed",
@@ -908,7 +908,7 @@
           "name": "present_when",
           "presence": "optional",
           "patterns": [
-            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+            "^(not )?(world\\.flag_set|party\\.has) [^ ]+( (and|or) (not )?(world\\.flag_set|party\\.has) [^ ]+)*$"
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set region.rail_frontier_siding_line.closed",
@@ -948,7 +948,7 @@
           "name": "present_when",
           "presence": "optional",
           "patterns": [
-            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+            "^(not )?(world\\.flag_set|party\\.has) [^ ]+( (and|or) (not )?(world\\.flag_set|party\\.has) [^ ]+)*$"
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_goat_1",

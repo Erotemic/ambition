@@ -3,6 +3,18 @@
 A door is one thing (Jon, 2026-12-26). The game draws it, as a door skin or as a prop, and it opens when a body goes through.
 It is not painted into a wall or a building, and nothing is drawn over a painted door. A wall has a doorway, and the door stands in it.
 
+## Inspect the wall behind a door
+
+Run `scripts/regen/scenery.sh doors --world museum --room museum_first_gallery`.
+Omit `--room` to see all door zones in the world, including arrival pads.
+The left picture shows the scenery cards. The right picture adds the props.
+The yellow box shows the trigger. Magenta shows where there is no art in these layers.
+The preview omits the game door skin, portal effects and the distant backdrop.
+
+For a door with a skin, check that the wall and the props leave space for the frame.
+For a prop door, check that the prop covers the centre of the trigger and the zone uses `SceneArt`.
+If the wall contains a closed door, use `split_door` to separate it before publication.
+
 ## How a door opens
 
 - The passage (`rooms/passage.rs`) says how far each door is open. It holds the time, and the pictures only follow it.

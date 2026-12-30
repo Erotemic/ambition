@@ -8,6 +8,8 @@
 //! The simulation stays as it is: this reads the view's body and decides
 //! nothing.
 
+mod strip;
+
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::mesh::{Indices, PrimitiveTopology};
@@ -452,6 +454,9 @@ fn take_the_things(
     >,
     assets: Res<ambition_sprite_sheet::game_assets::GameAssets>,
     layouts: Res<Assets<TextureAtlasLayout>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    mut inks: Local<strip::Inks>,
     images: Res<Assets<Image>>,
     session: Option<Res<ActiveSessionScope>>,
 ) {
@@ -484,17 +489,23 @@ fn take_the_things(
                     up: at.y - (spec.world.size.y * 0.5 - GROUND_Y),
                     turned: transform.rotation,
                 };
-                commands.spawn_session_scoped(
+                let mut copy = commands.spawn_session_scoped(
                     scope.in_room(Some(room)),
-                    (
-                        Name::new("Sky: a thing of the country"),
-                        WorldSprite,
-                        frame.with_plane(),
-                        Transform::from_translation(at).with_scale(transform.scale),
-                        RoomVisual,
-                        stands,
-                    ),
+                    (Name::new("Sky: a thing of the country"), RoomVisual),
                 );
+                let origin = Transform::from_translation(at);
+                if let Some((strip, mesh)) = strip::Strip::new(&frame, transform, PLANETS[planet].radius(), &layouts, &images) {
+                    let material = inks.material(&frame.raster, &mut materials);
+                    copy.insert((
+                        PreparedPlanarMesh { mesh: meshes.add(mesh), material },
+                        NoFrustumCulling,
+                        origin,
+                        strip,
+                        Standing { turned: Quat::IDENTITY, ..stands },
+                    ));
+                } else {
+                    copy.insert((WorldSprite, frame.with_plane(), origin.with_scale(transform.scale), stands));
+                }
             };
             if let Some(card) = card {
                 let Some(pieces) = card.snapshot(&assets, &layouts, &images) else { continue };
@@ -526,7 +537,10 @@ fn bend_the_ground(
     rooms: LiveRoomSpecs,
     views: Query<&ResolvedCameraSnapshot>,
     mut parts: Query<(&InRoomInstance, &PreparedPlanarMesh<ColorMaterial>, &mut Bent)>,
-    mut things: Query<(&InRoomInstance, &Standing, &mut Transform)>,
+    mut things: Query<(
+        &InRoomInstance, &Standing, &mut Transform,
+        Option<(&mut strip::Strip, &PreparedPlanarMesh<ColorMaterial>)>,
+    )>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     // How a planet's ground bends in a room, and where the top of the curve is
@@ -559,9 +573,11 @@ fn bend_the_ground(
         mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, places);
         part.drawn = Some(bend);
     }
-    // A thing is small beside the planet: it stands straight on its place.
-    for (stamp, stands, mut transform) in &mut things {
+    for (stamp, stands, mut transform, strip) in &mut things {
         let Some((planet, bend, ground)) = under(stamp, stands.planet) else { continue };
+        if let Some((mut strip, mesh)) = strip {
+            strip.bend(bend.curvature, stands.up, &mesh.mesh, &mut meshes);
+        }
         let x = stands.x + nearest_turn(planet.ring, stands.x, bend.anchor);
         let [right, above] = bend.place(x, stands.up);
         let mut placed = *transform;

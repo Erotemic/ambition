@@ -313,8 +313,13 @@ nothing was run.
 (`bidwell17`, `trump11`, `gobel10`, `gobel5`; renderer
 `targets/props/math_packing_luggage.py`), and `prop_sheets/math.ron` has all
 eight rows. Only the Gate Authority's baggage hall uses them
-(`generators/authority/props.py`, `math_packing_case`). This is a map change
-only, in `generators/math_town/haunted_wing.py`.
+(`generators/authority/props.py`, `math_packing_case`). The places are a map
+change in `generators/math_town/haunted_wing.py`.
+
+**They break** (Jon, 2026-12-30: "We could even have them break into their
+cubes"). [What a broken thing leaves](../engine/what-a-broken-thing-leaves.md)
+has the art, the data and the rules. Its step 1 goes with this map change; its
+step 2 makes each cube a thing that can be broken too.
 
 1. In `builders`, next to `loaded_cart`, add the helper. The frame is 128 by
    104, the hinge is at x 50 and the feet are at y 100, so keep these numbers:
@@ -322,7 +327,9 @@ only, in `generators/math_town/haunted_wing.py`.
    ```python
    def packed_case(name, hinge, floor, packing, opened):
        state = "open" if opened else "closed"
-       return prop(name, f"math_luggage_{packing}_{state}", hinge - 50, floor - 100, 128, 104)
+       # The feet are at 100 of the 104, so the box ends 4 under the floor's line.
+       return kit.breakable_prop(name, f"math_luggage_{packing}_{state}", hinge - 50, floor + 4, 128, 104,
+                                 max_hp=1.0, respawn="OnRoomReload")
    ```
 
 2. Put six cases down. `floor` is the floor of the room. An open case covers
@@ -338,9 +345,7 @@ only, in `generators/math_town/haunted_wing.py`.
    | treasury | `bidwell17`, closed | 290 | An unclaimed deposit, between the staff door and the chest. |
    | treasury | `gobel10`, open | 660 | Right of the chest and the health pickup. |
 
-3. They are still props with no collision. Do not make them breakable as the
-   cart's cases are: the packing is the point, and a blow must not remove it.
-   Keep them out of the rooms with a lens puzzle's crystals (the gallery, the
+3. They have no collision, and are whole again at the next visit. Keep them out of the rooms with a lens puzzle's crystals (the gallery, the
    gap, and the suites east of the grille) and out of the Reaper's arena.
 4. Do not scale or mirror a case. The squares must stay square, and Bidwell's
    packing has the orientation of the reference drawing.

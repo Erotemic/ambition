@@ -283,13 +283,19 @@ fn geppetto_leads_both_wings_and_returns_to_the_register() {
     ] {
         talk_and_choose(&mut app, guide, choice);
         arrive_in(&mut app, destination);
+        // The guide waits if the visitor stays at the entrance or on the balcony.
+        let visitor = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+        let room = ambition_platformer2d::world::rooms::live_room_spec_of(app.world(), visitor).unwrap();
+        let stop = room.debug_labels.iter().find(|label| label.name == "tour_stop").unwrap().payload.position;
+        crate::common::world::stand_primary_at(&mut app, stop);
         for _ in 0..60 * 90 {
             if flag(&app, arrival) {
                 break;
             }
             app.update();
         }
-        assert!(flag(&app, arrival), "the guide did not reach {destination}");
+        assert!(flag(&app, arrival), "the guide did not reach {destination} at {stop:?}. Journey: {:?}",
+            app.world().resource::<ambition_platformer2d::actors::body::journey::Journeys>().records.get(&id));
         let body = npc(&mut app, guide);
         assert_eq!(app.world().get::<SimId>(body), Some(&id));
     }

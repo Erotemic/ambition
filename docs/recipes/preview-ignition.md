@@ -55,7 +55,7 @@ invalid change reports the source and leaves the previous generation in use.
 | Field | Default | Values |
 | --- | --- | --- |
 | `palette` | Orange | `edge`, `middle`, and `core` in linear RGB, each channel 0 to 1 |
-| `direction` | `GravityUp` | `GravityUp`, `WorldUp`, or `BodyUp` |
+| `direction` | `GravityUp` | `GravityUp`, `WorldUp`, `BodyUp`, or `Wake` (back along the flight of the body) |
 | `reach` | 0.42 | 0.05 to 0.6 body heights at intensity 1 |
 | `height` | None | 1 to 400 room units. It replaces `reach`, which changes with the size of the art |
 | `tongue` | 0.74 | 0.2 to 2: the width of one tongue divided by its height |
@@ -98,7 +98,8 @@ and name the animation row of the move:
 
 `until` is the frame where the fire goes out. A look with `form: Aura(..)` is
 drawn power in the look's own colours. `Surge` stands on the ground. `Soar` is
-the same flame for a body in the air. If no style is right, add one to
+full fire for a body that flies. Give it `direction: Wake`: it streams back
+along the flight, and rises when the body is slow. If no style is right, add one to
 `power_aura.py` in the sprite renderer, so that every character can use it.
 
 ## Put a fire in a hearth

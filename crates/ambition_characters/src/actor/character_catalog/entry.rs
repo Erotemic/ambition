@@ -1023,6 +1023,9 @@ pub struct CharacterCatalogEntry {
     /// the air). A look only.
     #[serde(default)]
     pub ground_ring: ambition_entity_catalog::ground_ring::RingShape,
+    /// The effect of a jump off the air, at the feet, and its size: the feathers of a wing beat. A look only.
+    #[serde(default)]
+    pub air_jump_vfx: Option<(String, f32)>,
     /// How heavy this body is against another body it rides or carries. `None`
     /// (the default): the engine's standard mass. Folded at preparation under a
     /// registered definition's own.

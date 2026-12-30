@@ -76,7 +76,7 @@
     move_knockback: {
         "max_tilt_forward": 1.6,
         "max_tilt_down": 1.6,
-        "max_dash_attack": 1.5,
+        "max_dash_attack": 1.478,
         "max_air_neutral": 1.5,
         "max_air_forward": 1.5,
         "max_air_back": 1.3,

@@ -53,7 +53,17 @@ pub(crate) fn emit_body_movement_feedback(
         };
         if movement_fx {
             let down = frames.get(entity).map_or(ambition_platformer2d_core::DEFAULT_GRAVITY_DIR, ResolvedMotionFrame::down);
-            let ring = worn.and_then(|worn| Some(cast.get()?.get(worn.id())?.ground_ring)).unwrap_or_default();
+            let character = worn.and_then(|worn| cast.get()?.get(worn.id()));
+            let ring = character.map(|character| character.ground_ring).unwrap_or_default();
+            let beats = events.operations.contains(&ambition_platformer2d_core::MovementOp::DoubleJump);
+            if let Some((fx, scale)) = character.and_then(|character| character.air_jump_vfx.as_ref()).filter(|_| beats) {
+                vfx.for_room(room.map(|room| room.0)).write(ambition_vfx::vfx::VfxMessage::Effect {
+                    pos: kin.pos + down * kin.half_extent().dot(down.abs()),
+                    fx: ambition_vfx::fx::FxId::new(fx),
+                    scale: *scale,
+                    pose: ambition_vfx::FxPose { mirror: kin.facing < 0.0, angle: ambition_platformer2d_core::Vec2::Y.angle_to(down) },
+                });
+            }
             emit_movement_fx(&mut sfx, &mut vfx.for_room(room.map(|room| room.0)),
                 events, *kin, down, source.map(BodyPresentationSource::id), ring);
         }

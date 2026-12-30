@@ -52,6 +52,9 @@ pub struct FlightTwin {
     /// The size of `vfx`.
     #[serde(default = "one")]
     pub vfx_scale: f32,
+    /// The part of its damage with which it repeats the fighter's next attack while it stays. `0.0` repeats nothing.
+    #[serde(default)]
+    pub echo: f32,
 }
 
 fn one() -> f32 {
@@ -113,6 +116,9 @@ pub struct FlightParams {
     /// The effect that starts when the body leaves early: what it rode flies on.
     #[serde(default)]
     pub left_behind: Option<EffectRef>,
+    /// What starts where the body is when a blow ends its flight: the rocket goes off early.
+    #[serde(default)]
+    pub on_struck: Option<EffectRef>,
     /// The middle of each leg's effect from the start of the leg, and its size.
     #[serde(default)]
     pub vfx_at: (f32, f32),
@@ -278,7 +284,7 @@ pub fn flight_character_refs(effect: &EffectRef) -> Vec<String> {
 
 /// The effect that a flight carries.
 pub fn flight_effect_refs(effect: &EffectRef) -> Vec<EffectRef> {
-    effect.params.hydrate::<FlightParams>().ok().map(|flight| flight.legs.into_iter().filter_map(|leg| leg.leaves).chain(flight.left_behind).collect()).unwrap_or_default()
+    effect.params.hydrate::<FlightParams>().ok().map(|flight| flight.legs.into_iter().filter_map(|leg| leg.leaves).chain(flight.left_behind).chain(flight.on_struck).collect()).unwrap_or_default()
 }
 
 #[cfg(test)]

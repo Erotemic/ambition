@@ -476,6 +476,9 @@ fn fly(
     }
     for (entity, mut flight, mut kin, facts, control, room, playback, (combat, mut motion, mut effects)) in &mut bodies {
         let Some(mut playback) = playback.filter(|playback| playback.instance == flight.instance && !facts.tumbling) else {
+            if let Some(effect) = flight.params.on_struck.as_ref().filter(|_| combat.is_in_hitstun() || facts.tumbling) {
+                actions.write(carried(entity, effect, flight.instance));
+            }
             commands.entity(entity).try_remove::<Flight>();
             continue;
         };

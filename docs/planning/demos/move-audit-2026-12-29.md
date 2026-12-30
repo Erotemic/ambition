@@ -101,7 +101,7 @@ All numbers are first guesses: **tune**.
 
 ### Wren: wing beats ("should have like 3 or 4 jumps")
 
-**Built** (2026-12-30): `air_jump_falloff` in the movement tuning, four air jumps and the gust of the up special. Open: a feather or a butterfly for each beat.
+**Built** (2026-12-30): `air_jump_falloff` in the movement tuning, four air jumps and the gust of the up special. Each beat throws feathers and butterflies (`air_jump_vfx`).
 
 - **Four air jumps**, each a wing beat, smaller each time: 100%, 85%, 70%, 55%. `air_jumps` in her body tuning gives the count; the falling height is new.
 - Up B is then one large beat with a gust: it pushes foes down and away, and she glides while B is held (fall speed 90).
@@ -114,8 +114,9 @@ All numbers are first guesses: **tune**.
 
 > Zorlack lighting himself on fire should like actually have him be surrounded by flames in like a Dragon Ball Z sort of way. And it should be red fire, not necessarily black fire. Maybe a little bit of black fire. [...] it has like no control over it and doesn't really get up to the edge if he's under it.
 
-- 0.16 s: he burns. The fire is red with a black edge and a hot middle, and it closes under his feet. It is the look `oni_fire`, of the one [fire system](../../recipes/preview-ignition.md), and no sheet of its own.
+- 0.16 s: he burns. The fire is full, red with a black edge and a yellow heart. It streams back along his flight, and rises when he is slow (`direction: Wake`; Jon, 2026-12-30). It is the look `oni_fire`, of the one [fire system](../../recipes/preview-ignition.md), and no sheet of its own.
 - What is on fire can fly (the lore of Pirates versus Ninjas). He flies at 510 px/s for 0.72 s, or to 0.95 s while B is held. The stick turns him in a curve (540° per second), and he rises with any stick but down. With his head against the underside of the stage he goes out round the edge, if it is within 120 px.
+- **Side B is the windmill star** (Jon, 2026-12-30): one motion, 8 damage on the way out and on the way back, one star at a time. His story fight keeps `iaijutsu` there.
 - He carries a foe who touches him: seven light hits, then one that sends the foe up. He can catch the ledge for the whole flight.
 
 ### Oiler: the Geyser stays, with new art
@@ -155,7 +156,7 @@ each from its first picture.
 
 ### Goblin: the Scrap Rocket (new)
 
-**Built** (2026-12-30). Open: the early bang when he is hit.
+**Built** (2026-12-30). It bangs early when a blow ends the flight (`on_struck`).
 
 (Jon on the first idea, running up walls and faces: "seems hard to make work".)
 
@@ -236,7 +237,7 @@ Jon: "otherwise these look pretty good". Give each a rule for the whole set, not
 | Ramen Nujan | He writes symbols. Each stays in the air 0.4 s and still hits |
 
 **Built** (2026-12-30). `smash.left_blow` is the echo and the sign, and `smash.slick` is the oil. Carl's planet is `carl_moon_fx`, and its three boxes are one swing.
-Open: GNU-ton's own effects; the Clerk's dash; to feel each of them in play. The numbers are first guesses.
+Open: to feel each of them in play. The numbers are first guesses.
 
 ## Better hits, for everyone
 

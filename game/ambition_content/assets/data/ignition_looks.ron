@@ -47,10 +47,10 @@
             palette: (edge: (0.92, 0.92, 0.95), middle: (0.004, 0.004, 0.006), core: (1.0, 1.0, 1.0)),
             spark: (1.0, 1.0, 1.0),
         ),
-        // Zorlack sets himself on fire to fly: red fire to a point over his head, with
-        // black at its edge.
+        // Zorlack sets himself on fire to fly: red fire with a black edge and a yellow heart.
+        // It streams back along his flight. When he is slow, it rises.
         "oni_fire": (
-            form: Aura(Soar), direction: WorldUp, reach: 0.6, body_glow: 0.3, flow_speed: 1.5, light: 1.2, embers: 1.6,
+            form: Aura(Soar), direction: Wake, reach: 0.6, body_glow: 0.0, flow_speed: 1.5, light: 1.2, embers: 1.6,
             rise_s: 0.1, fade_s: 0.2,
             palette: (edge: (0.05, 0.0, 0.005), middle: (0.95, 0.035, 0.012), core: (1.0, 0.66, 0.14)),
             spark: (1.0, 0.45, 0.08),

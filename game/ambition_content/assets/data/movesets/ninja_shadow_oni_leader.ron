@@ -154,6 +154,25 @@
                             ],
                             gates: (stance: Grounded, roots_steering: true),
                         ),
+                        // The same star for a match: one motion, and he can move while it flies. It hits once on
+                        // the way out and once on the way back. One star at a time.
+                        (
+                            id: "oni_windmill_quick",
+                            display_name: Some("Windmill Star"),
+                            clip: (clip: "windmill_quick", fallbacks: ["windmill_throw", "slash"]),
+                            duration_s: 0.62,
+                            shot_damage: Some(8),
+                            windows: [
+                                (start_s: 0.0, end_s: 0.25, tag: Startup, volumes: [], motion_scale: 0.5),
+                                (start_s: 0.25, end_s: 0.62, tag: Recovery, volumes: [], motion_scale: 0.7),
+                            ],
+                            events: [
+                                (at_s: 0.06, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.25, kind: Ranged),
+                                (at_s: 0.25, kind: Sfx(cue: "swing.heavy")),
+                            ],
+                            gates: (stance: Either),
+                        ),
                         (
                             id: "oni_cleaver",
                             display_name: Some("Cleaver"),

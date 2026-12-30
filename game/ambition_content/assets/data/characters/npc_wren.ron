@@ -15,6 +15,8 @@
             composition: None,
             default_action_set: "bare_hands",
             attack_vfx: Some("wren_strike_fx"),
+            // Feathers and butterflies for each beat of the wings.
+            air_jump_vfx: Some(("wren_wing_beat", 3.4)),
             // A row that states how its body moves is a character the game
             // builds: the Boss's summon needs a built character.
             locomotion: Some((run_speed: 320.0, move_style: Walk)),

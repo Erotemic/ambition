@@ -10,6 +10,9 @@
         "attack_air_forward": "air_forward",
         "attack_air_up": "air_up",
         "attack_dash": "ninja_shadow_oni_leader_dash_attack",
+        // The great star, thrown in one motion. It comes back to him.
+        "special_forward": "oni_windmill_quick",
+        "special_air_forward": "oni_windmill_quick",
     },
     knockback_weight: Some(0.86),
     // Moves like fast on the ground and in the air, a quick short initial dash, light.

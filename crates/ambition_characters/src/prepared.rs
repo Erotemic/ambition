@@ -1281,6 +1281,8 @@ pub struct PreparedCharacterDefinition {
     pub gesture_hand: crate::actor::GestureHand,
     /// The outline of this character's ground rings: the catalog row's.
     pub ground_ring: ambition_entity_catalog::ground_ring::RingShape,
+    /// The effect of this character's jump off the air, and its size: the catalog row's.
+    pub air_jump_vfx: Option<(String, f32)>,
     /// The character's sounds from the catalog generation prepared with this cast.
     pub cues: crate::actor::character_catalog::CharacterCues,
     /// Whether this character carries a nameplate.
@@ -2382,6 +2384,7 @@ fn finalize_character(
         sheet_sizing,
         gesture_hand: catalog_row.map(|row| row.gesture_hand).unwrap_or_default(),
         ground_ring: catalog_row.map(|row| row.ground_ring).unwrap_or_default(),
+        air_jump_vfx: catalog_row.and_then(|row| row.air_jump_vfx.clone()),
         cues: catalog_row.map(|row| row.cues.clone()).unwrap_or_default(),
         nameplate: catalog_row.is_none_or(|row| row.nameplate),
         petting: catalog_row.and_then(|row| row.petting.clone()),

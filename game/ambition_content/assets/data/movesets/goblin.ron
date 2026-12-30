@@ -2087,6 +2087,8 @@
                                     "legs": [{"way": [(15.0, -48.0), (-17.0, -100.0), (18.0, -154.0), (-10.0, -206.0), (6.0, -252.0)], "seconds": 0.6}],
                                     "bend_degrees": 30.0,
                                     "keeps": 0.15,
+                                    // Hit on the way, it bangs early.
+                                    "on_struck": Some({"key": "smash.left_blow", "params": ({"at": (0.0, 0.0), "half": (44.0, 44.0), "after_s": 0.05, "stays_s": 0.08, "damage": 9, "knockback": 1.6, "vfx": "goblin_rocket_bang", "vfx_scale": 2.2})}),
                                 })))),
                                 (at_s: 0.75, kind: Vfx(effect: "goblin_rocket_bang", at: (0.0, 0.0), scale: 2.2, sfx: Some("swing.heavy"))),
                             ],

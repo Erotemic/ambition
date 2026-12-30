@@ -465,7 +465,7 @@ pub(crate) fn send_twin(
         forward: 0.0,
         walk_speed: 0.0,
         walk_damage: 0,
-        echo: 0.0,
+        echo: twin.echo,
         break_holds_s: 0.0,
         rest_s: 0.0,
         vfx: twin.vfx.clone(),

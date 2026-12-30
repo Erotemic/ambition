@@ -1,7 +1,7 @@
 (
     characters: {
-        // The Neural dimension (gate address LATENT,
-        // `docs/planning/game/neural-dimension.md`): its residents.
+        // The Mind in Automaton (gate address LATENT,
+        // `docs/planning/game/automaton-dimension.md`): its residents.
         "npc_neural_grandmother_cell": (
             display_name: "the Grandmother Cell",
             // A neuron of the Cortex that fires for one person only; she is sure it is you.

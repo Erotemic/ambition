@@ -66,10 +66,6 @@
         // where everyone is doing business. Founders' Plaza, Records &
         // Processing, and the Business College.
         (id: "world.business_ldtk", file: "business.ldtk"),
-        // The Neural dimension, by the gate LATENT: the Callosum between the
-        // living half (the Neural Cathedral) and the built half (the Weights,
-        // and the Echo Chamber in it).
-        (id: "world.neural_ldtk", file: "neural.ldtk"),
         // The Central Hub, by the gate LEGAL: the Gate Authority's
         // capital. The Concourse (the baggage hall under it), Authority
         // Plaza, and the Manifest Office.
@@ -87,6 +83,7 @@
         (id: "world.voyage_ldtk", file: "voyage.ldtk", map_title: Some("The Voyage of the Beagle")),
         // The Automaton dimension, by the gate CELLS: clockwork and cells.
         // The Works, the Life field, and the Tape Room.
+        // The Mind is west of the Works. LATENT and CELLS are separate gates.
         (id: "world.automaton_ldtk", file: "automaton.ldtk"),
     ],
 )

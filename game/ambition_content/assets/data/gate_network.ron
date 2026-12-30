@@ -83,9 +83,9 @@
         // The Business dimension's city, Capital
         // (`docs/planning/game/business-dimension.md`).
         (id: "founders_plaza", name: "Founders' Plaza Gate", dimension: "business"),
-        // The Neural dimension's bridge between its two halves
-        // (`docs/planning/game/neural-dimension.md`).
-        (id: "neural_callosum", name: "Callosum Gate", dimension: "neural"),
+        // The Mind's bridge between its two halves
+        // (`docs/planning/game/automaton-dimension.md`).
+        (id: "neural_callosum", name: "Callosum Gate", dimension: "automaton"),
         // The Gate Administration's capital, the Central Hub: the Concourse
         // (`docs/planning/game/central-hub-dimension.md`).
         (id: "authority_concourse", name: "Concourse Gate", dimension: "authority"),
@@ -520,7 +520,7 @@
         ),
         // ── Neural (the Cortex and the Weights) ─────────────────────────
         // The Callosum, the bridge between the living half and the built
-        // half (`docs/planning/game/neural-dimension.md`).
+        // half (`docs/planning/game/automaton-dimension.md`).
         (
             zone: "neural_callosum_gate",
             name: "The Callosum",

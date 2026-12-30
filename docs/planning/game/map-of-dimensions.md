@@ -46,14 +46,14 @@ Source: the destination roster in `../ambition_story/docs/storylines/worlds/READ
 
 - The roster has 16 destinations. Each has a world file.
 - **History is cut as a release dimension** there. The page says to audit the game before anybody removes a route or an id.
-- Neural goes into Automaton: [ruled by Jon on 2026-12-29](automaton-dimension.md#neural-moves-in-open-jon-2026-12-29). Do that move first. Unfinished is "under review", so it stays on the map.
+- Neural goes into Automaton: [ruled by Jon on 2026-12-29](automaton-dimension.md#the-mind). Do that move first. Unfinished is "under review", so it stays on the map.
 
 ## Decisions
 
 1. **The root shows 17 cards:** 15 dimensions, then "Special Places", then "Development".
 2. A world file can stand **in** another world, or **under** a named card. The engine gets this mechanism. The game gives the data.
 3. History goes under "Special Places". It keeps its rooms, its ids, its tests and its two gate addresses. Its grid does not change.
-4. This work moves no room and merges no world file. Neural is the exception, and it has [its own plan](automaton-dimension.md#neural-moves-in-open-jon-2026-12-29).
+4. This work moves no room and merges no world file. Neural is the exception, and it has [its own plan](automaton-dimension.md#the-mind).
 5. A world can be **found**: its card is not on the map until the player has been in it. The developer map shows it always.
 6. The gate terminal gets authored names and an authored order. History is last but one there, with the name "Special place: History".
 

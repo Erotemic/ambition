@@ -1,6 +1,6 @@
 (
     characters: {
-        // The Neural dimension's enemies. The Intrusive Thought drifts at you
+        // The Mind's enemies. The Intrusive Thought drifts at you
         // through the Cathedral and barges in (an Aerial lunge); the Attention
         // Head hovers over the Weights, watches, and fires a bolt.
         "intrusive_thought": (

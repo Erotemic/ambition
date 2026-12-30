@@ -785,7 +785,7 @@ at the other side; a light shows the place half a second before.
 **Where and how.** The conductor is `game/ambition_content/rhai/overflow.rhai`,
 and the size of his register, his counts and his fall are at its head. The pattern is `overflow_boss` in
 `boss_profiles.ron`. The story fight is `neural.overflow`, in the Register
-(`neural_register`, [the Neural dimension](neural-dimension.md)); the Hall's
+(`neural_register`, [the Mind in Automaton](automaton-dimension.md#the-mind)); the Hall's
 is `hall.overflow`. The eight cells on the Register's wall show the same
 number in binary (`neural_register_cells`; the script lights the filaments).
 

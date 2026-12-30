@@ -530,7 +530,7 @@ mod tests {
     fn manifest_names_the_shipped_worlds_and_the_hub_entry() {
         let manifest = world_manifest();
         assert_eq!(manifest.entry_room, "central_hub_complex");
-        assert_eq!(manifest.worlds.len(), 25);
+        assert_eq!(manifest.worlds.len(), 24);
         for (id, what) in [
             ("world.alien_moon_ldtk", "the alien moon"),
             ("world.comet_ldtk", "the comet"),
@@ -548,7 +548,6 @@ mod tests {
             ("world.boss_ldtk", "the Boss dimension"),
             ("world.frontier_ldtk", "the Frontier dimension"),
             ("world.business_ldtk", "the Business dimension"),
-            ("world.neural_ldtk", "the Neural dimension"),
             ("world.authority_ldtk", "the Central Hub (the Gate Authority's capital)"),
             ("world.unfinished_ldtk", "the Unfinished dimension"),
             ("world.automaton_ldtk", "the Automaton dimension"),

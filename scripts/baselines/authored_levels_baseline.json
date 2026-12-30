@@ -31,7 +31,12 @@
     "automaton_arena",
     "automaton_life",
     "automaton_tape_room",
-    "automaton_works"
+    "automaton_works",
+    "neural_callosum",
+    "neural_cathedral",
+    "neural_echo_chamber",
+    "neural_register",
+    "neural_weights"
   ],
   "boss.ldtk": [
     "boss_green_room",
@@ -507,13 +512,6 @@
     "museum_orrery",
     "museum_steps",
     "museum_storeroom"
-  ],
-  "neural.ldtk": [
-    "neural_callosum",
-    "neural_cathedral",
-    "neural_echo_chamber",
-    "neural_register",
-    "neural_weights"
   ],
   "noodle.ldtk": [
     "noodle_durum_terraces",

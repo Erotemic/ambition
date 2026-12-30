@@ -42,7 +42,7 @@ with the 2.5D view; another build offers no instrument.
 9. **[Ways to start a system](../engine/ways-to-start-a-system.md).** (Jon, 2026-12-29.) A dialogue row that makes a band play, then the other systems.
 10. **[Rain on the sprites](../engine/rain-on-sprites.md).** (Jon, 2026-12-29.) Only at the highest quality. The cheap rain stays.
 11. **[One card for each dimension](../game/map-of-dimensions.md).** (Jon, 2026-12-29.) The moon and the comet go into Frontier, and History is a special place.
-12. **[Neural goes into Automaton](../game/automaton-dimension.md#neural-moves-in-open-jon-2026-12-29).** (Jon, 2026-12-29.) Five rooms move into `automaton.ldtk`, and the Weights join the Works. Do it before item 11.
+12. **[Neural goes into Automaton](../game/automaton-dimension.md#the-mind).** (Jon, 2026-12-29.) Five rooms move into `automaton.ldtk`, and the Weights join the Works. Do it before item 11.
 13. **Built.** [Leave a table](../game/poker-stakes-and-hobford-war.md#leave-a-table)
     (`9b62f1f715`, `f4c76a35ee`).
 14. **[How an overheard line and a bark look](../engine/lines-over-the-world.md).** Done in `ab321d14a0` and `1fd92f3bdc`. The caption and split-view tests cover both.

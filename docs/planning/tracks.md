@@ -741,13 +741,12 @@ its owner page; select it with the trigger named here.
   current selection is the tactical OBS1–OBS3 work, not AI dialogue.
   Trigger: a provider decision. Owner:
   [reactive characters](game/reactive-characters-and-dialogue.md).
-- ▢ **Begun dimensions.** The automaton, business, central-hub, neural and
+- ▢ **Begun dimensions.** The automaton, business, central-hub and
   unfinished dimensions each have a first few rooms; the history dimension
   has a proposed long-range roadmap. Content work after Hobford polish.
   Owners: [automaton](game/automaton-dimension.md),
   [business](game/business-dimension.md),
   [central hub](game/central-hub-dimension.md),
-  [neural](game/neural-dimension.md),
   [unfinished](game/unfinished-dimension.md),
   [history roadmap](game/history-dimension-long-range-roadmap.md).
 

@@ -1,6 +1,6 @@
 # The Automaton dimension: clockwork and cells (started 2026-11-25)
 
-**State:** BEGUN. Four rooms, three biomes, three new residents, Busy Beaver
+**State:** BEGUN. Nine rooms, five biomes, the residents of the Mind and the Works, Busy Beaver
 redrawn as an automaton, one enemy, glider lifts, the gate, the
 Perfect Cellular Automaton's arena with its fight music, and live cells
 (the Life field's sky and the Sierpinski panel) are in the game.
@@ -72,64 +72,91 @@ machine, the busy beaver that writes the most ones before it halts.
   cells. A screen on chains shows Gosper's glider gun and the two gliders
   it has fired by generation 120.
 
-## Neural moves in (open; Jon, 2026-12-29)
+## The Mind
 
-> We need to collapse neural into the automata dimension.
+The five rooms of the Mind are in the west of Automaton. The east rack in
+the Weights meets the west edge of the Works. The floor of the rack is at
+768 in the Weights and at 640 in the Works. Both stand at 640 on the map.
+Keep the ids of these rooms. The two halves of Automaton keep their own
+music. LATENT and CELLS are separate facilities.
 
-This is a ruling. The [Neural dimension](neural-dimension.md) becomes the west half of this one: five rooms, their people, Overflow and the gate LATENT. No room is cut and no art is redrawn.
-Read from source and from the pinned maps (`ae5bae408c`); nothing was built or run.
+| | |
+| --- | --- |
+| world file | `automaton.ldtk` |
+| biomes | `neural` (the Cortex, living), `neural_circuit` (the Weights, built) |
+| gate address | `LATENT`, on the Callosum (`data/gate_network.ron`, posted `LEGAL`) |
+| generator | `game/ambition_map_assets/ambition_content/generators/neural/make_specs.py` |
+| dialogue | `dialogue/sandbox/neural.yarn`; the Hall's nodes in `hall.yarn` |
+| art | renderer `backgrounds/neural.py`, `targets/props/neural_props.py`, `targets/characters/neural_*.py`, `data/townsfolk/neural_*.chargen.yaml` |
+| music | `the_algorithm_knows_youre_lonely` |
 
-**The idea:** the clockwork and the cells are machines that follow a rule. The mind is a machine that learned its rule. The built half, the Weights, is next to the Works, and the living half is farthest away.
+The Mind has two halves. The living half grew; the built
+half was trained. The gate stands on the bridge between them, the Callosum
+(the corpus callosum is the bundle of fibres that joins the two halves of a
+brain).
 
 ```
-                                  [Echo Chamber] [Register]        [the Tape Room]
-                                            |      |                    |
- [Neural Cathedral] == [Callosum: LATENT] == [the Weights] == [the Works: CELLS] == [the Life field] == [the Arena]
+                                          door                door
+                                  [the Echo Chamber]    [the Register]
+                                                  |       |
+ [ the Neural Cathedral ] ==== [ the Callosum ] ==== [ the Weights ]
 ```
 
-**Decisions**
+- **The Callosum** (`neural_callosum`): the gate and terminal on a bridge of
+  fibre over the dark, the signpost (MEMORY west, ATTENTION up, BIASES
+  east), and the Grandmother Cell, who recognizes exactly one person.
+  The bridge leads to both halves. Three synapse caps lead up to the
+  arch from the west. A bundle of fibres gives visitors a way up and
+  down at the east end of the arch.
+- **The Neural Cathedral** (`neural_cathedral`), west: living arches and
+  dendrite branches, synapse caps to climb, a gallery of memories, pools of
+  fluid. Intrusive Thoughts drift in. Donna Hebb wires together the
+  neurons that fire together. Visitors can cross the pool at floor level
+  or go through the gallery above it. The dendrite branches lead to
+  the east end of the gallery. A lift beside Donna reaches the west end.
+- **The Weights** (`neural_weights`), east: racks of memory and the
+  classifier's board. Logic gates cross the training spikes. Ladders at
+  both ends lead to a maintenance tunnel under the spikes. The circuit
+  walk leads from the OR gate past the classifier to the Echo Chamber
+  deck. Attention Heads watch from the air. Percy the Perceptron is on
+  the floor.
+- **The Echo Chamber** (`neural_echo_chamber`), by a door in the Weights: a
+  round room of screens. Echo speaks from the floor. Two sets of steps
+  lead to a viewing balcony between the rows of screens.
+- **The Register** (`neural_register`), by a second door on the Weights'
+  deck: Overflow's room. Eight glass cells on the wall show his count in
+  binary. The room is flat and one view wide, with four
+  floating ledges. It joins the
+  dimension by one door only, so it can move if Neural and Automaton
+  become one dimension (Jon, 2026-12-23: "we may merge neural with
+  automaton").
 
-1. **Join the Weights to the Works,** with an open edge. Both ends are walls now.
-2. **Keep the room ids** (`neural_*`), the biomes, the prop names, the character ids and the tags. A new id changes nothing that a player sees.
-3. **Keep the gate LATENT** as a second address of the dimension, as Science and Frontier have. Its facility is its own, so it can dial CELLS.
-4. **Keep the music of each half.** `busy_beaver` is the theme of the machine rooms, and `the_algorithm_knows_youre_lonely` stays in the mind.
-5. The name is **Automaton**. In the mind the subtitle of the area card is "The Mind".
+### Residents and enemies in the Mind
 
-**Steps**
+| Id | Name | Where | Note |
+| --- | --- | --- | --- |
+| `npc_neural_grandmother_cell` | the Grandmother Cell | Callosum | A neuron that fires for one person only. She is sure it is you. |
+| `npc_neural_hebb` | Donna Hebb | Cathedral | A matchmaker: cells that fire together, she wires together. |
+| `npc_neural_perceptron` | Percy the Perceptron | Weights | An old machine of one layer. It answers yes or no, and it cannot do XOR. |
+| `npc_neural_echo` | Echo | Echo Chamber | Says what you said, louder. |
+| `intrusive_thought` | Intrusive Thought | Cathedral | A purple cloud of talk that drifts at you and will not leave. |
+| `sunk_cost_fallacy` | Sunk Cost Fallacy | Cathedral | A diver beside the pool who swings his salvage chest. |
+| `halo_horns_effect` | Halo and Horns Effect | Cathedral | It charges with its horns after the halo splits. |
+| `anchoring_bias` | Anchoring Bias | Cathedral | It swings an anchor across the memory gallery. |
+| `motor_neuron` | Motor Neuron | Cathedral | It winds up its motor and charges along the floor. |
+| `brainstorm` | Brainstorm | Cathedral | It fires lightning near the top dendrite branch. |
+| `attention_head` | Attention Head | Weights | An eye on rotors that watches and fires at what it looks at. |
+| `overflow_boss` | Overflow | Register | A counter that cannot stop counting ([bosses](bosses.md)). |
+| `stereotyping` | Stereotyping | Weights | It types and shoots paper labels beside the classifier's board. |
 
-1. **Move the rooms** (map repository, one commit). In `generators/neural/make_specs.py` set `WORLD` to `automaton.ldtk`. Move each `at`:
+### Next in the Mind
 
-   | Room | Now | New |
-   |---|---|---|
-   | `neural_cathedral` | -2400, -384 | -7200, -128 |
-   | `neural_callosum` | 0, 0 | -4800, 256 |
-   | `neural_weights` | 2400, -384 | -2400, -128 |
-   | `neural_echo_chamber` | 3200, -1104 | -1680, -848 |
-   | `neural_register` | 4640, -1168 | -376, -912 |
-
-   These put the floor of the Weights' east end (768) level with the floor of the Works (640), and no two rooms overlap. A plain shift would put the Register over the Tape Room.
-   Two generators now write one world file: each must keep the rooms of the other, and `automaton.generated.json` must list all nine. Look at how another world with two generators does it (Fantasy), and copy that.
-   Then delete `neural.ldtk` and `neural.generated.json`.
-2. **Open the join.** Weights: the east wall ends at 672, with `edge(...)` to `automaton_works` at x 2384, y 672, 16 x 96. The one-way deck at 640 is above it. Works: the west wall ends at `FLOOR - 96`, with an edge to `neural_weights`
-   at x 0, y 544, 16 x 96. The gate ring starts at x 96, as in the Callosum, so there is room beside it.
-   Put one signpost of the Works' own art there: "WEST: THE WEIGHTS. EAST: THE CELLS."
-3. **The game** (one commit with the map pin):
-   - `worlds.ron`: remove `world.neural_ldtk`. `worlds.rs`: remove its line in the list near line 528.
-   - `gate_network.ron`: the facility `neural_callosum` gets `dimension: "automaton"`.
-   - `area_cards.ron`: Callosum "The Mind", Cathedral "The Cortex", Weights "The Mind". Echo Chamber and Register stay "The Weights". Move the five rows below the four of Automaton.
-   - `scripts/baselines/authored_levels_baseline.json`: move the five rooms under `automaton.ldtk`.
-   - Search for the text "Neural Dimension" in dialogue and in the Hall, and say "the Automaton dimension" where it is the place that is meant. The Neural Link is an item and keeps its name.
-4. **The map page:** one card less. The [map of the dimensions](map-of-dimensions.md) has the new table. Do this move first if both are open: then that work has no Neural row.
-5. **The documents:** bring the rooms, the people and "Next" of `neural-dimension.md` into this page and delete it. Correct the links, and the row of LATENT in [the gate network](gate-network.md).
-
-**Traps**
-
-- The parallax theme of each half is by room, so the seam changes it at once. The Weights are dark racks and the Works a bright town: look at a frame on each side. If it jars, end the Weights with 200 px of clockwork props.
-- An enemy or a thrown thing can cross the new edge. The Weights' last Attention Head is at x 2032: check that it does not fire at people who stand at the gate.
-- The Register's door is on the deck over the new exit. A jump from the floor must still reach the deck.
-- The story's list of destinations is in the private story repository. It says only that this move is "favored". Jon's note of 2026-12-29 decides it. Its page is for Jon or an agent with the right to write there.
-
-**Tests:** walk from the Arena to the Cathedral and back with the player's inputs; dial CELLS from LATENT and back; the map shows one Automaton card with nine rooms and no Neural card; Overflow still fights and stays beaten.
+- The Memory Bank (MEMORY BANK A on the concept sheet) and the gallery of
+  memories as a place to walk through.
+- Biases as rooms: pattern recognition that sees a cat in everything, the
+  red herring the classifier is sure of.
+- Training: a room where the floor is learned, wrong at first.
+- Its own music.
 
 ## The people and the things that fight
 

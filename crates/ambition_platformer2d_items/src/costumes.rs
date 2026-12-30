@@ -23,34 +23,58 @@ use ambition_authored_logic::{
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };
 use bevy::prelude::*;
+use ambition_characters::actor::PartDye;
+use ambition_items::Dyes;
 
 /// The costume each participant wears, by item id. An id, not a catalog index,
 /// so a content reload and a save keep it.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
-pub struct ParticipantCostumes(BTreeMap<PlayerSlot, String>);
+pub struct ParticipantCostumes {
+    worn: BTreeMap<PlayerSlot, String>,
+    colors: BTreeMap<PlayerSlot, BTreeMap<String, String>>,
+}
 
 impl ParticipantCostumes {
     /// The id of the costume `participant` wears.
     pub fn worn_by(&self, participant: PlayerSlot) -> Option<&str> {
-        self.0.get(&participant).map(String::as_str)
+        self.worn.get(&participant).map(String::as_str)
     }
 
     /// `participant` wears the costume `id`, or none.
     pub fn set(&mut self, participant: PlayerSlot, id: Option<String>) {
         match id {
-            Some(id) => self.0.insert(participant, id),
-            None => self.0.remove(&participant),
+            Some(id) => self.worn.insert(participant, id),
+            None => self.worn.remove(&participant),
         };
+    }
+
+    fn dye(&mut self, seat: PlayerSlot, item: &str, color: &str) {
+        self.colors.entry(seat).or_default().insert(item.into(), color.into());
+    }
+
+    fn color<'a>(&'a self, seat: PlayerSlot, item: &'a ambition_items::ItemMeta) -> Option<&'a str> {
+        let default = item.dye.as_deref()?;
+        Some(self.colors.get(&seat).and_then(|colors| colors.get(&item.id)).map_or(default, String::as_str))
     }
 
     /// Entity-free value projection.
     pub fn checksum(&self) -> u64 {
         use ambition_platformer2d_core::snapshot::{checksum_bytes, put_u64};
         let mut bytes = Vec::new();
-        for (participant, id) in &self.0 {
+        put_u64(&mut bytes, self.worn.len() as u64);
+        for (participant, id) in &self.worn {
             put_u64(&mut bytes, u64::from(participant.0));
             put_u64(&mut bytes, id.len() as u64);
             bytes.extend_from_slice(id.as_bytes());
+        }
+        for (seat, colors) in &self.colors {
+            for (item, dye) in colors {
+                put_u64(&mut bytes, u64::from(seat.0));
+                for text in [item, dye] {
+                    put_u64(&mut bytes, text.len() as u64);
+                    bytes.extend_from_slice(text.as_bytes());
+                }
+            }
         }
         checksum_bytes(&bytes)
     }
@@ -106,18 +130,30 @@ pub fn dress_participants(
     mut commands: Commands,
     costumes: Res<ParticipantCostumes>,
     items: ambition_items::ItemCatalogRead,
-    bodies: Query<(Entity, &DrivingParticipant, &CharacterForm, Option<&WornSkin>)>,
+    dyes: Option<Res<Dyes>>,
+    bodies: Query<(Entity, &DrivingParticipant, &CharacterForm, Option<&WornSkin>, Option<&PartDye>)>,
 ) {
     let catalog = items.get();
-    for (body, driver, form, skin) in &bodies {
+    for (body, driver, form, skin, dye) in &bodies {
         let worn = skin.map(WornSkin::id);
-        if worn.is_some_and(|look| !catalog.is_costume_look(look)) {
-            continue;
+        let other = worn.is_some_and(|look| !catalog.is_costume_look(look));
+        let item = costumes.worn_by(driver.0).and_then(|id| catalog.item(id));
+        let due = item.and_then(|item| catalog.costume_look(item, form.id()));
+        let tint = item.filter(|_| !other && due.is_some()).and_then(|item| {
+            let meta = catalog.meta(item)?;
+            let palette = dyes.as_deref()?;
+            let color = palette.get(costumes.color(driver.0, meta)?)
+                .or_else(|| palette.get(meta.dye.as_deref()?))?;
+            Some((&meta.dyed_parts, color.color))
+        });
+        match tint {
+            Some((parts, color)) if dye.is_none_or(|old| old.color != color || &old.parts != parts) => {
+                commands.entity(body).try_insert(PartDye { parts: parts.clone(), color });
+            }
+            None if dye.is_some() => { commands.entity(body).try_remove::<PartDye>(); }
+            _ => {}
         }
-        let due = costumes
-            .worn_by(driver.0)
-            .and_then(|id| catalog.item(id))
-            .and_then(|item| catalog.costume_look(item, form.id()));
+        if other { continue; }
         if due == worn {
             continue;
         }
@@ -131,23 +167,37 @@ pub fn dress_participants(
 /// The costumes in the durable save, by seat number.
 pub struct CostumesSection;
 
+type SavedCostumes = BTreeMap<u8, (Option<String>, BTreeMap<String, String>)>;
+
 impl DurableSection for CostumesSection {
     const KEY: &'static str = "items.costumes";
-    type Value = BTreeMap<u8, String>;
+    type Value = SavedCostumes;
 }
 
-fn mirror(In(saved): In<Option<BTreeMap<u8, String>>>, costumes: Res<ParticipantCostumes>) -> Option<BTreeMap<u8, String>> {
-    if saved.is_none() && costumes.0.is_empty() {
+fn mirror(In(saved): In<Option<SavedCostumes>>, costumes: Res<ParticipantCostumes>) -> Option<SavedCostumes> {
+    if saved.is_none() && costumes.worn.is_empty() && costumes.colors.is_empty() {
         return None;
     }
-    let now = costumes.0.iter().map(|(participant, id)| (participant.0, id.clone())).collect();
+    let mut now = SavedCostumes::new();
+    for (seat, item) in &costumes.worn {
+        now.entry(seat.0).or_default().0 = Some(item.clone());
+    }
+    for (seat, colors) in &costumes.colors {
+        now.entry(seat.0).or_default().1 = colors.clone();
+    }
     (saved.as_ref() != Some(&now)).then_some(now)
 }
 
-fn restore(In(saved): In<SectionRead<BTreeMap<u8, String>>>, mut costumes: ResMut<ParticipantCostumes>) {
+fn restore(In(saved): In<SectionRead<SavedCostumes>>, mut costumes: ResMut<ParticipantCostumes>) {
     let SectionRead::Read(saved) = saved else { return };
-    let saved = ParticipantCostumes(saved.into_iter().map(|(seat, id)| (PlayerSlot(seat), id)).collect());
-    costumes.set_if_neq(saved);
+    let mut next = ParticipantCostumes::default();
+    for (seat, (item, colors)) in saved {
+        next.set(PlayerSlot(seat), item);
+        if !colors.is_empty() {
+            next.colors.insert(PlayerSlot(seat), colors);
+        }
+    }
+    costumes.set_if_neq(next);
 }
 
 const DOMAIN: &str = "costume";
@@ -200,13 +250,56 @@ fn take_off_line(world: &mut World, _args: &[AuthoredArg], context: &CommandCont
     CommandOutcome::Done
 }
 
+const DYE: ParamSpec = ParamSpec { name: "dye", kind: ParamKind::Name, summary: "the dye id" };
+
+fn color_request<'a>(world: &'a World, args: &'a [AuthoredArg]) -> Result<(&'a ambition_items::ItemMeta, &'a str), String> {
+    let item = costume_named(world, &args[0])?;
+    let meta = ambition_items::item_catalog(world).meta(item).ok_or("No such costume.")?;
+    if meta.dye.is_none() { return Err(format!("{} takes no dye.", meta.display_name)); }
+    let id = args[1].as_name().ok_or("Supply a dye id.")?;
+    let dye = world.get_resource::<Dyes>().and_then(|dyes| dyes.get(id))
+        .ok_or_else(|| format!("Unknown dye {id}."))?;
+    Ok((meta, &dye.id))
+}
+
+fn dye_line(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
+    let (item, color) = match color_request(world, args) {
+        Ok((meta, dye)) => (meta.id.clone(), dye.to_string()),
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let seats = if let Some(who) = args.get(2).and_then(AuthoredArg::as_reference) {
+        use ambition_platformer2d_shared_tangle::{lifecycle::InRoomInstance, sim_id::SimId};
+        let mut players = world.query::<(&SimId, &DrivingParticipant, Option<&InRoomInstance>)>();
+        let Some((_, driver, _)) = players.iter(world).find(|(id, _, room)| {
+            *id == who && context.room.is_none_or(|here| room.is_some_and(|room| room.0 == here))
+        }) else { return CommandOutcome::refused("The customer must be a player in this room."); };
+        vec![driver.0]
+    } else {
+        participants(world, context)
+    };
+    let mut costumes = world.resource_mut::<ParticipantCostumes>();
+    for seat in seats { costumes.dye(seat, &item, &color); }
+    CommandOutcome::Done
+}
+
+fn dyed_line(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let (meta, color) = match color_request(world, args) {
+        Ok(request) => request,
+        Err(why) => return ConditionOutcome::unanswerable(why),
+    };
+    let costumes = world.resource::<ParticipantCostumes>();
+    let matches = world.iter_entities().filter_map(|entity| entity.get::<DrivingParticipant>())
+        .any(|driver| costumes.color(driver.0, meta) == Some(color));
+    ConditionOutcome::from_bool(matches, || WhyNot::new("costume.dyed", meta.id.clone(), "no participant has this colour"))
+}
+
 fn worn_line(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let item = match costume_named(world, &args[0]) {
         Ok(item) => item,
         Err(why) => return ConditionOutcome::unanswerable(why),
     };
     let id = ambition_items::item_catalog(world).id(item);
-    let worn = world.get_resource::<ParticipantCostumes>().is_some_and(|costumes| costumes.0.values().any(|worn| Some(worn.as_str()) == id));
+    let worn = world.get_resource::<ParticipantCostumes>().is_some_and(|costumes| costumes.worn.values().any(|worn| Some(worn.as_str()) == id));
     ConditionOutcome::from_bool(worn, || WhyNot::new("costume.worn", id.unwrap_or_default(), "no participant wears it"))
 }
 
@@ -217,6 +310,21 @@ pub struct CostumesPlugin;
 impl Plugin for CostumesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ParticipantCostumes>();
+        app.publish_command(CommandDescriptor {
+            id: CommandId::new(DOMAIN, "dye"),
+            summary: "Dye a costume for each player in the asking room.",
+            params: &[COSTUME, DYE],
+        }, dye_line);
+        app.publish_command(CommandDescriptor {
+            id: CommandId::new(DOMAIN, "dye_for"),
+            summary: "Dye a costume for the player who uses the press.",
+            params: &[COSTUME, DYE, ParamSpec { name: "who", kind: ParamKind::Reference, summary: "the customer" }],
+        }, dye_line);
+        app.publish_condition(ConditionDescriptor {
+            id: ConditionId::new(DOMAIN, "dyed"),
+            summary: "True if a player has this colour on the costume.",
+            params: &[COSTUME, DYE],
+        }, dyed_line);
         ambition_durable_sections::DurableSectionApp::durable_section::<CostumesSection, _, _>(app, mirror, restore);
         app.publish_command(
             CommandDescriptor {
@@ -278,6 +386,43 @@ mod tests {
         let item = app.world().resource::<ItemCatalog>().item(id).unwrap();
         app.world_mut().write_message(ItemEquipRequested { participant: PlayerSlot(0), item });
         app.update();
+    }
+
+    #[test]
+    fn a_dye_stays_with_the_seat_and_costume_across_a_restore() {
+        let (mut app, scout) = app();
+        let mut tie = costume("tie", &[("scout", "scout_tie")]);
+        tie.dye = Some("rose".into());
+        tie.dyed_parts.push("knot".into());
+        let mut bow = costume("bow", &[("scout", "scout_bow")]);
+        bow.dye = Some("rose".into());
+        bow.dyed_parts.push("ribbon".into());
+        let rose = [255, 63, 116];
+        let blue = [63, 125, 255];
+        app.insert_resource(ItemCatalog::from_rows(vec![tie, bow]));
+        app.insert_resource(Dyes([("rose", rose), ("blue", blue)].into_iter()
+            .map(|(name, color)| ambition_items::Dye { id: name.into(), name: name.into(), color }).collect()));
+        let friend = app.world_mut().spawn((CharacterForm::new("scout"), DrivingParticipant(PlayerSlot(1)))).id();
+        let mut wardrobe = app.world_mut().resource_mut::<ParticipantCostumes>();
+        wardrobe.set(PlayerSlot(0), Some("tie".into()));
+        wardrobe.set(PlayerSlot(1), Some("bow".into()));
+        let plain = wardrobe.checksum();
+        wardrobe.dye(PlayerSlot(0), "tie", "blue");
+        assert_ne!(wardrobe.checksum(), plain);
+        drop(wardrobe);
+        use bevy::ecs::system::RunSystemOnce;
+        let saved = app.world_mut().run_system_once_with(mirror, None).unwrap();
+        app.update();
+        assert_eq!(app.world().get::<PartDye>(scout).unwrap().color, blue);
+        assert_eq!(app.world().get::<PartDye>(friend).unwrap().color, rose);
+        app.world_mut().despawn(scout);
+        let replacement = app.world_mut().spawn((CharacterForm::new("scout"), DrivingParticipant(PlayerSlot(0)))).id();
+        app.insert_resource(ParticipantCostumes::default());
+        app.world_mut().run_system_once_with(restore, SectionRead::Read(saved.unwrap())).unwrap();
+        app.update();
+        let dye = app.world().get::<PartDye>(replacement).unwrap();
+        assert_eq!(dye.parts, ["knot"]);
+        assert_eq!(dye.color, blue);
     }
 
     #[test]

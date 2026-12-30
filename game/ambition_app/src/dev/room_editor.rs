@@ -40,6 +40,7 @@ use bevy::window::PrimaryWindow;
 use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext};
 
 mod camera;
+mod notes;
 
 
 /// Depth bands a developer hides or shows as one, far to near.
@@ -126,6 +127,7 @@ struct Drag {
 /// What the room editor shows and holds.
 #[derive(Resource)]
 pub(crate) struct RoomEditor {
+    notes: notes::Notes,
     room: String,
     objects: Vec<Object>,
     hovered: Option<usize>,
@@ -197,6 +199,7 @@ struct Reply {
 
 /// What the editor asked the server for, and got.
 enum Fetched {
+    Notes(String, bool, Result<serde_json::Value, String>),
     /// The kinds, characters and cell values a room can be given.
     Palette(String, serde_json::Value),
     /// One entity's fields, for the selection named.
@@ -276,6 +279,7 @@ impl Default for RoomEditor {
             new_room_field: (String::new(), String::new()),
             fields_asked: None,
             selection_revision: 0,
+            notes: notes::Notes::default(),
             fetched_tx,
             fetched_rx: Mutex::new(fetched_rx),
         }
@@ -402,8 +406,9 @@ impl RoomEditor {
 
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<RoomEditor>()
-        .add_systems(Last, (open_at_start, report_open_and_close).chain())
-        .add_systems(Update, (survey, point, camera::resolve, show_bands, read_replies).chain().run_if(editor_open_or_closing))
+        .add_systems(PreUpdate, notes::open.after(bevy::input::InputSystems))
+        .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
+        .add_systems(Update, (survey, notes::observe, point, notes::capture, camera::resolve, show_bands, read_replies).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
 }
@@ -427,6 +432,7 @@ fn report_open_and_close(mut editor: ResMut<RoomEditor>, tools: Option<ResMut<De
         editor.close_after_save = editor.pending.is_some();
         tools.room_editor_visible = true;
     }
+    if editor.notes.draft.is_some() { tools.room_editor_visible = true; }
     let open = tools.room_editor_visible;
     if open && !*was && !editor.dirty() && editor.pending.is_none() { editor.refresh(); }
     if !open && *was {
@@ -675,7 +681,7 @@ fn point(
         _ => "Pointer outside the window".into(),
     };
     let editor = &mut *editor;
-    if editor.camera.on {
+    if editor.camera.on && !editor.notes.quick {
         camera::point(editor, &mut tools, &mouse, &keys, typing);
         return;
     }
@@ -699,6 +705,8 @@ fn point(
         editor.cycle = 0;
     }
     editor.hovered = (!hits.is_empty()).then(|| hits[editor.cycle % hits.len()]);
+
+    if notes::point(editor, &mut tools, &keys, &mouse, typing) { return; }
 
     // A click that adds, or a drag that paints, instead of one that selects.
     if !typing && keys.just_pressed(KeyCode::Escape) && editor.mode != Mode::Select {
@@ -954,6 +962,8 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
     let replies: Vec<Reply> = editor.inbox.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for reply in replies {
         let sent = editor.pending.take();
+        let transfer = sent.as_ref().is_some_and(|v| v["ops"][0]["op"] == "send_to_mara");
+        if transfer { notes::sent(&mut editor, &mut tools, &reply); }
         if reply.ok {
             // Show what was written: the world reload the developer controls' Apply Reload does.
             actions.write(DeveloperAction::ApplyLdtkReload);
@@ -966,7 +976,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             editor.status = reply.text;
         } else {
             // Keep editable text on failure. A direct operation needs its original request.
-            if editor.changed_fields().is_empty() {
+            if !transfer && editor.changed_fields().is_empty() {
                 editor.failed = sent;
             }
             editor.status = format!("Save unconfirmed for {}. {}", editor.room, reply.text);
@@ -1021,6 +1031,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                 });
             }
             Fetched::Entity(..) => {}
+            Fetched::Notes(room, writing, result) => notes::receive(&mut editor, &mut tools, room, writing, result),
             Fetched::Failed(error) => editor.status = error,
         }
     }
@@ -1062,6 +1073,14 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
         if editor.camera.on {
             camera::draw(&editor, g);
             return;
+        }
+        if editor.notes.shot == 1 { return; }
+        if let Some(rect) = notes::bounds(&editor) {
+            outline(g, rect, Color::srgb(1.0, 0.8, 0.2));
+            return;
+        }
+        if let Some((a, b)) = editor.notes.start.zip(editor.pointer) {
+            outline(g, Rect::from_corners(a, b), Color::srgb(1.0, 0.8, 0.2));
         }
         // The cells a paint drag covers, and where a new thing would go.
         if let (Mode::Paint, Some(start), Some(end)) = (&editor.mode, editor.paint_start, editor.pointer) {
@@ -1105,6 +1124,7 @@ fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<Developer
     let Ok(mut context) = contexts.single_mut() else { return };
     let context = context.get_mut();
     let editor = &mut *editor;
+    if notes::panel(editor, &mut tools, context) { return; }
     // The name of what is under the pointer, beside it.
     if let (Some(object), Some(pos)) = (editor.hovered.and_then(|i| editor.objects.get(i)), context.pointer_latest_pos()) {
         let under = editor.pointer.map_or(0, |at| editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band) && o.hit(at)).count());
@@ -1127,6 +1147,7 @@ fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<Developer
         .default_width(330.0)
         .order(egui::Order::Foreground)
         .show(context, |ui| {
+            if !editor.dirty() && editor.pending.is_none() { notes::button(editor, ui); }
             let dirty = editor.dirty();
             let busy = editor.pending.is_some();
             let shortcut = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));

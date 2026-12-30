@@ -31,7 +31,18 @@ def show(note):
             camera.get("resolution") or "1280x720", "--at-tick", "28"]
     if camera.get("zoom"):
         args.extend(["--camera-zoom", camera["zoom"]])
-    pos = (note.get("player") or {}).get("position")
+    player = note.get("player") or {}
+    if player.get("character"):
+        args.extend(["--character", player["character"]])
+    hour = (note.get("clock") or {}).get("hour")
+    if hour is not None:
+        args.extend(["--hour", hour])
+    weather = note.get("weather")
+    if isinstance(weather, dict) and weather.get("preset"):
+        args.extend(["--weather", weather["preset"]])
+    for flag in note.get("flags") or []:
+        args.extend(["--save-flag", flag])
+    pos = player.get("position")
     if pos:
         args.extend(["--player-at", f"{pos[0]},{pos[1]}@1"])
     print(shlex.join(map(str, args)))

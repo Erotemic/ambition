@@ -493,6 +493,7 @@
         // They notice a foe across the salt mine's cavern: at 320 the party
         // lost sight of its slug and stood still while one of them fought it.
         "hobford_knight_defender": (
+            navigates: true,
             template: MeleeBrute,
             aggro_radius: 320.0,
             attack_range: 52.0,
@@ -504,6 +505,7 @@
             tactics: (notice_s: 0.18, backs_out_of_melee_gap: true),
         ),
         "hobford_front_defender": (
+            navigates: true,
             template: MeleeBrute,
             aggro_radius: 320.0,
             attack_range: 30.0,
@@ -515,6 +517,7 @@
             tactics: (notice_s: 0.24, backs_out_of_melee_gap: true),
         ),
         "hobford_back_defender": (
+            navigates: true,
             template: MeleeBrute,
             aggro_radius: 320.0,
             attack_range: 30.0,

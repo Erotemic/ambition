@@ -42,6 +42,7 @@ use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, 
 mod camera;
 mod layers;
 mod source;
+mod content;
 mod lighting;
 
 
@@ -161,6 +162,9 @@ pub(crate) struct RoomEditor {
     /// A new card's depth: negative is behind the play plane.
     card_depth: f32,
     sky: Option<ambition_platformer2d::time::weather::Sky>,
+    content: Option<content::Document>,
+    content_key: String,
+    content_serial: u64,
     focus: source::Focus,
     instances: Vec<source::Instance>,
     resize: Option<(String, [i64; 2])>,
@@ -209,6 +213,7 @@ enum Fetched {
     /// The kinds, characters and cell values a room can be given.
     Palette(String, serde_json::Value),
     Cells(String, serde_json::Value),
+    Content(u64, serde_json::Value),
     /// One entity's fields, for the selection named.
     Entity(u64, (Kind, String), serde_json::Value),
     Failed(String),
@@ -277,6 +282,9 @@ impl Default for RoomEditor {
             add_filter: String::new(),
             card_depth: -60.0,
             sky: None,
+            content: None,
+            content_key: String::new(),
+            content_serial: 0,
             focus: Default::default(),
             instances: Vec::new(),
             resize: None,
@@ -346,6 +354,7 @@ impl RoomEditor {
         if let Some((id, size)) = &self.resize {
             ops.push(serde_json::json!({"op":"move_prop", "iid":id, "size":size}));
         }
+        ops.extend(self.content.as_ref().and_then(content::Document::op));
         ops.extend(self.camera.ops());
         ops
     }
@@ -373,6 +382,7 @@ impl RoomEditor {
         let (tx, rx) = channel();
         self.fetched_tx = tx;
         self.fetched_rx = Mutex::new(rx);
+        self.content = None;
         self.instances.clear();
         self.resize = None;
         self.layers.clear();
@@ -1059,6 +1069,14 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                 layers::load(&mut editor, &mut value);
                 editor.palette = Some(value);
             }
+            Fetched::Content(serial, value) => {
+                if editor.content_serial == serial {
+                    match content::Document::load(value) {
+                        Ok(document) => editor.content = Some(document),
+                        Err(error) => editor.status = error.to_string(),
+                    }
+                }
+            }
             Fetched::Cells(iid, value) => {
                 if let Some(palette) = &editor.palette {
                     let revision = palette["revision"].clone();
@@ -1133,6 +1151,7 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
             return;
         }
         lighting::draw(&editor,g);
+        content::draw(&editor,g);
         // The cells a paint drag covers, and where a new thing would go.
         let stroke = editor.paint_start.zip(editor.pointer).filter(|_| editor.mode == Mode::Paint)
             .and_then(|(start, end)| editor.stroke(start, end));
@@ -1327,6 +1346,7 @@ fn panel(day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>,
             add_section(ui, editor);
             layers::panel(ui, editor);
             });
+            content::panel(ui, editor);
             lighting::atmosphere(ui, editor);
             room_section(ui, editor);
             ui.separator();

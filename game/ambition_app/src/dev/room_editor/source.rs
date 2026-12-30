@@ -46,6 +46,13 @@ pub(super) struct Instance {
     sweep: Option<f32>,
 }
 impl Instance {
+    pub(super) fn mark(&self) -> Option<&str> {
+        (self.kind == "DebugLabel" && !self.name.is_empty()).then_some(&self.name)
+    }
+    pub(super) fn center(&self, half: Vec2) -> Vec2 {
+        self.object(half).rect.center()
+    }
+
     fn movable(&self) -> bool {
         self.offset == [0, 0]
             && matches!(

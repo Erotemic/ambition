@@ -128,3 +128,25 @@ See the [editor plan](../planning/engine/in-game-room-editing.md).
 - `git -C game/ambition_map_assets diff --stat` names the files an edit wrote.
 - A generator room keeps the edit through `level regenerate` (it is an
   override); `level ownership status` still reads it as generated.
+
+## Edit a schedule, a conversation or a wave
+
+Open **NPC routines · Dialogue · Encounter waves**. Select an NPC or an
+encounter trigger to see its links. You can also enter a character ID,
+a Yarn node title or an encounter ID. Choose the applicable button.
+
+- **Routine** shows local roles, the marks in the current room, integer
+  schedule hours and authored hour facts. Blue lines connect the selected
+  resident to marks in this room. They show destinations. The simulation
+  chooses the route. Check the list of residents that use the same schedule.
+- **Dialogue** shows the lines and choices in source order. **Follow**
+  opens a jump target. Save or discard a draft before you follow a link.
+  Edit commands, tags and substitutions in the Yarn source.
+- **Waves** shows each mob in the wave file. Move its spawn point with the
+  X and Y controls. Blue crosses show the points. Delay uses seconds.
+  Use the LDtk enemy markers for an encounter without a wave file.
+
+These controls edit the Ambition pack. Check the source path above the
+fields. **Save** writes the content and any pending room fields in one
+room revision. **Undo last edit** restores the files. Enable reload with
+F12 to take content changes. A save alone does not confirm a reload.

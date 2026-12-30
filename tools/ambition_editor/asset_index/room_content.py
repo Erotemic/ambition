@@ -1,0 +1,194 @@
+"""Edit the source values of a resident, conversation or encounter in a room."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+
+from .ron_spans import Document
+
+
+@dataclass
+class Edit:
+    label: str
+    kind: str
+    start: int
+    end: int
+    value: str
+    choices: tuple = ()
+
+    def render(self, value):
+        if not isinstance(value, str) or not value.strip() or any(ord(c) < 32 for c in value):
+            raise ValueError(f"{self.label} needs a value on one line")
+        if self.kind == "jump":
+            if value not in self.choices:
+                raise ValueError(f"Unknown conversation {value!r}")
+            return value
+        if self.kind == "line":
+            if any(mark in value for mark in ("<<", ">>", "->", "//", "#", "{", "}", "===", "---")):
+                raise ValueError("Edit Yarn commands, tags and variables in the Yarn source")
+            return value
+        if self.kind in ("place", "activity"):
+            return json.dumps(value, ensure_ascii=False)
+        if self.kind == "hour":
+            if not value.isdecimal() or not 0 <= int(value) <= 24:
+                raise ValueError("Use an hour from 0 to 24")
+            return str(int(value))
+        if self.kind in ("x", "y", "delay"):
+            number = float(value)
+            if not math.isfinite(number) or abs(number) > 3.4e38 or self.kind == "delay" and number < 0:
+                raise ValueError(f"Invalid {self.label}")
+            return repr(number)
+        raise ValueError(f"{self.label} is read only")
+
+
+def _rows(doc, opening):
+    return (i for i in doc.children(opening + 1, doc.ends[opening]) if doc[i] != ",")
+
+
+def _field(doc, label, kind, start, end):
+    return Edit(label, kind, doc.tokens[start].start(), doc.tokens[end].end(), str(doc.value(start)))
+
+
+def _routine(text, person):
+    doc = Document(text)
+    root = doc.entries(doc.root())
+    lives = doc.entries(root["lives"][0])
+    if person not in lives:
+        return [], []
+    life = doc.entries(lives[person][0])
+    domain = doc.value(life["domain"][0])
+    fields = []
+    for key, (start, end) in doc.entries(life["places"][0]).items() if "places" in life else ():
+        if start == end and isinstance(doc.value(start), str):
+            fields.append(_field(doc, key, "place", start, end))
+    if "authored" in life:
+        for key, (start, end) in doc.entries(life["authored"][0]).items():
+            if key.endswith("_hour") and doc[start] == "Int":
+                fields.append(_field(doc, key, "hour", start + 2, end - 1))
+    shared = []
+    schedules = doc.entries(root["schedules"][0])
+    if domain in schedules:
+        for name, (start, _) in lives.items():
+            record = doc.entries(start)
+            if "domain" in record and doc.value(record["domain"][0]) == domain:
+                shared.append(name)
+        schedule = doc.entries(schedules[domain][0])
+        for window in _rows(doc, schedule["windows"][0]):
+            record = doc.entries(window)
+            if "hours" not in record:
+                continue
+            title = doc.value(record["id"][0]) if "id" in record else domain
+            if "at" in record:
+                title += " " + str(doc.value(record["at"][0]))
+            start, end = record["hours"]
+            comma = next(i for i in doc.children(start+1, end) if doc[i] == ",")
+            for label, a, b in [("start", start+1, comma-1), ("end", comma+1, end-1)]:
+                if type(doc.value(a)) is int:
+                    fields.append(_field(doc, f"{title} {label}", "hour", a, b))
+    return fields, shared
+
+
+def _waves(text, trigger):
+    doc = Document(text)
+    entries = doc.entries(0)
+    if trigger not in entries:
+        return [], []
+    fields = []
+    for n, wave in enumerate(_rows(doc, entries[trigger][0]), 1):
+        row = doc.entries(wave)
+        for m, mob in enumerate(_rows(doc, row["mobs"][0]), 1):
+            props = doc.entries(mob)
+            name = doc.value(props["character"][0]) if "character" in props else doc.value(props["kind"][0])
+            label = f"Wave {n} · {m} {name}"
+            start, end = props["spawn"]
+            comma = next(i for i in doc.children(start + 1, end) if doc[i] == ",")
+            fields.extend([_field(doc, label+" x", "x", start+1, comma-1),
+                           _field(doc, label+" y", "y", comma+1, end-1)])
+            if "delay" in props:
+                fields.append(_field(doc, label+" delay", "delay", *props["delay"]))
+    return fields, []
+
+
+def _dialogue(text, node, titles):
+    match = re.search(r"^title:[ \t]*" + re.escape(node) + r"[ \t]*\r?\n(?:[^\n]*\n)*?^---[ \t]*\r?\n", text, re.M)
+    if not match:
+        return [], []
+    fields = []
+    pos = match.end()
+    for line in text[pos:].splitlines(keepends=True):
+        body = line.strip()
+        if body == "===":
+            break
+        jump = re.fullmatch(r"<<jump\s+([\w.-]+)>>", body)
+        if jump:
+            start = pos + line.index(body) + jump.start(1)
+            fields.append(Edit("Jump", "jump", start, start+len(jump[1]), jump[1], titles))
+        elif body and not body.startswith("//"):
+            prose = re.fullmatch(r"(->|[^:<>]+:)\s+(.+?)(\s+(?:#|<<|//).*)?", body)
+            if prose and not any(c in prose[2] for c in "{}<>"):
+                start = pos + line.index(body) + prose.start(2)
+                fields.append(Edit(prose[1], "line", start, start+len(prose[2]), prose[2]))
+                if prose[3]:
+                    fields.append(Edit("", "context", 0, 0, prose[3]))
+            else:
+                fields.append(Edit("", "context", 0, 0, body))
+        pos += len(line)
+    return fields, []
+
+
+def sources(repo: Path, kind, key, stage=None):
+    """Resolve the file on the server. A request cannot name a path or a text range."""
+    assets = repo / "game/ambition_content/assets"
+    if kind == "routine":
+        paths = [assets / "data/npc_lives.ron"]
+        read = _routine
+    elif kind == "waves":
+        paths = sorted((assets / "data/encounters").glob("*.ron"))
+        read = _waves
+    elif kind == "dialogue":
+        paths = sorted((assets / "dialogue/sandbox").glob("*.yarn"))
+        titles = {}
+        for path in paths:
+            for title in re.findall(r"^title:[ \t]*([^\s]+)", path.read_text(), re.M):
+                titles[title] = path
+        paths = [titles[key]] if key in titles else []
+        read = lambda text, key: _dialogue(text, key, tuple(titles))
+    else:
+        raise ValueError("Choose routine, dialogue or waves")
+    for path in paths:
+        if not path.is_file() or not path.resolve().is_relative_to(assets.resolve()):
+            continue
+        data = (stage.take(path) if stage else path).read_bytes()
+        text = data.decode()
+        fields, shared = read(text, key)
+        if fields:
+            yield path, text, fields, shared, hashlib.sha256(data).hexdigest()
+
+
+def inspect(repo, kind, key):
+    for path, _, fields, shared, revision in sources(repo, kind, key):
+        return dict(kind=kind, key=key, file=str(path.relative_to(repo)), revision=revision, shared=shared,
+                    fields=[dict(label=f.label, kind=f.kind, value=f.value) for f in fields])
+    raise ValueError(f"No editable {kind} for {key!r}")
+
+
+def stage_edits(repo, stage, op):
+    kind, key = op["kind"], op["key"]
+    for path, text, fields, _, revision in sources(repo, kind, key, stage):
+        if revision != op["revision"]:
+            raise ValueError(f"{path.name} changed. Read the source again before saving.")
+        edits = []
+        for index, value in op["changes"].items():
+            if not index.isdecimal() or int(index) >= len(fields):
+                raise ValueError("Unknown source field")
+            field = fields[int(index)]
+            edits.append((field.start, field.end, field.render(value)))
+        for start, end, value in sorted(edits, reverse=True):
+            text = text[:start] + value + text[end:]
+        stage.now(path).write_bytes(text.encode())
+        return f"{kind} {key} in {path.name} ({len(edits)} changes)"
+    raise ValueError(f"No editable {kind} for {key!r}")

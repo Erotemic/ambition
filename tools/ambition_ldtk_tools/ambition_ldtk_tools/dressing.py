@@ -370,15 +370,33 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
     return rooms_to_dress, scenes
 
 
+def _stage_content(stage, ops, lines):
+    """Keep the selected conversation, routine or waves in the room revision."""
+    layout = []
+    for op in ops:
+        if op["op"] != "edit_content":
+            layout.append(op)
+            continue
+        editor = Path(__file__).resolve().parents[3] / "tools/ambition_editor"
+        if str(editor) not in sys.path:
+            sys.path.insert(0, str(editor))
+        from asset_index.room_content import stage_edits
+        try:
+            lines.append(stage_edits(REPO, stage, op))
+        except (KeyError, TypeError, ValueError) as error:
+            raise SystemExit(f"Content edit failed. {error}") from None
+    return layout
+
+
 def prepare(room: str, ops: list[dict]) -> dict:
     """Stage every output of `ops` on `room`; return the report and the stage."""
     stage = Stage()
     table_doc, rows = _table()
     row = next((r for r in rows if r["room"] == room), None)
     world = find_world(room)
-    ops = resolve_targets(room_model.level(world, room), ops)
-    card_ops = [op for op in ops if op["op"] in CARD_OPS]
     lines: list[str] = []
+    ops = resolve_targets(room_model.level(world, room), _stage_content(stage, ops, lines))
+    card_ops = [op for op in ops if op["op"] in CARD_OPS]
     touched_cards: set[str] = set()
     touched_props: set[str] = set()
 
@@ -994,8 +1012,11 @@ def main(argv=None) -> int:
     if not args.ops:
         raise SystemExit("--ops names a JSON list of operations")
     ops = load_ops(args.ops)
-    if args.action == "apply" and not args.capture and len(areas.levels_in(room_model.project(areas.world_of(args.room)), args.room)) > 1:
-        # Of several levels: written as the editor server writes it, with no pictures.
+    if args.action == "apply" and not args.capture and (
+        any(op["op"] == "edit_content" for op in ops)
+        or len(areas.levels_in(room_model.project(areas.world_of(args.room)), args.room)) > 1
+    ):
+        # The script and the server publish through the same writer.
         print(json.dumps(fast_apply(args.room, ops), indent=1))
         return 0
     args.room, ops = areas.one_level(args.room, ops, _table()[1])
@@ -1134,6 +1155,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
     touched_cards: set[str] = set()
     worlds: dict[Path, list[str]] = {}  # real world -> rooms to write
     try:
+        ops = _stage_content(stage, ops, lines)
         project = held(world)
         levels = areas.levels_in(project, room)
         before_props, before_cards = _all(_props, levels), _all(_cards, levels)

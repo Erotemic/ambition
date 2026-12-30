@@ -130,6 +130,13 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     return self.reply(200, room_model(repo, query.get("world", ""), query.get("room", "")))
                 except (ValueError, OSError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
+            if path == "/api/room-content":
+                from . import room_content
+                try:
+                    query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    return self.reply(200, room_content.inspect(repo, query["kind"], query["key"]))
+                except (ValueError, OSError, KeyError) as error:
+                    return self.reply(400, {"error": str(error)})
             if path == "/api/dress-palette":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}

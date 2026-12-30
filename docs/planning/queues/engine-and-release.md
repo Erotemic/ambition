@@ -98,6 +98,7 @@ story that we can trust.
 12. **[Small demos for the web](../engine/small-demos.md).** (Jon, 2026-12-29.) A build with only Hylbert's Hotel, then one with Roo Badely. Steps 1 to 3 first:
    measure, find what the rooms need, cut the maps. Step 5 is the large gain.
    Do not advertise any of it: Jon decides when it is usable.
+13. **[A map that is good without a mouse](../engine/map-for-keys-and-gamepad.md).** (Jon, 2026-12-29.) Fast travel takes 11 presses with keys. Step 1 makes it 2, and is small: it can go before other items.
 
 ## Story route
 

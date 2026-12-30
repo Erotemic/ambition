@@ -123,6 +123,7 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 21. **[Blinks that go where you aim](../demos/blinks-that-go-where-you-aim.md).** (Jon, 2026-12-29.) The Director and Scout. Step 1 is two small faults: do it before item 20.
 22. **[The move audit](../demos/move-audit-2026-12-29.md).** (Jon, 2026-12-29.) Eight fighters share their attacks, and 17 up specials are one push. Jon has answered: build the up specials, one fighter at a time, PCA first. [Mallory's three specials](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29) are approved too, side B first. Do not design the other plain specials yet.
 23. **[Sybil joins Smash](../demos/sybil-fighter.md).** (Jon, 2026-12-29.) Approved. Step 1 is her fight pictures. Build the copy (step 4) as one part with Eve's image, item 20.
+24. **[The Director's pose in the intro card](../playtest-2026-12-29.md#the-directors-pose-in-the-intro-card).** (Jon, 2026-12-29.) Small. He must stand at ease, not ready to fight.
 
 Items 12 and 13 were seen again on 2026-12-29.
 

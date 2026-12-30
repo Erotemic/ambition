@@ -72,25 +72,12 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
 12. **Built.** Wolfenstein played his death on each return. His conductor now starts a body that was
     already dead on the headless row with the lights on (`a090d30377`). The guard is
     `only_a_death_in_this_room_plays_the_scene`.
-13. **The robot dogs: their turn and their pace.** (Jon, 2026-12-27.) Bolt, Fetch and Trek, and their `_booties` sheets. All are drawn by
-   `targets/characters/robot_dogs.py` in the sprite renderer. Read from source.
-   - **Pace (90%).** The sheets publish no `gait_cycle_px`, so the game plays `walk` at a fixed 1.35 s a cycle at any speed. One cycle covers
-     `2 * stride / stance`: 17 art px for Fetch, 27 for Bolt, 32 for Trek. That is about 5 to 8 px/s in the game (estimated from the drawn height). Fetch
-     roams at 54 and trots at 105 (`companion_dog_roam`); Bolt and Trek patrol at 28.
-     1. Publish the travel: `target(...)` in `_civic_nonhuman_rig.py` takes an optional `gait_cycle_px` and passes it to `publish_rig_flipbook`. The
-        dogs give `{'walk': 2 * r.stride / .75}`. The mirrored row needs it too. The game then ties the feet to the ground.
-     2. Lengthen the steps, or the legs will spin: `stride` 12 for Fetch, 18 for Bolt, 20 for Trek (tune). The leg must still reach: keep
-        `two_bone_ik_spatial` inside its length at both ends of the step.
-     3. Give Fetch a brain preset of its own, `robot_dog_roam`: a copy of `companion_dog_roam` with `speed: 30.0` and `trot_speed: 60.0` (tune). Do not
-        change the shared preset. Aim for at most 3 cycles a second at a trot.
-   - **Turn (85%).** `view_frame` makes the body and the head narrow, but draws the legs and the neck at full width (`c.turn = facing`) and moves the
-     far legs by a constant (`FAR`). At the middle frame the near and the far legs change places at once. The legs also leave the walk for a standing pose.
-     1. Give the turn a real middle: a front view (chest, two front legs, the face or the lens) for the 3 frames about yaw 0, in place of a body
-        24% wide.
-     2. Scale the legs and the neck with the body's `turn`, and `FAR[0]` with `facing * width`, so that the far pair slides across.
-     3. The game shows the row in 0.22 s (`TURN_SECS`), not in its 0.65 s. Judge it at that speed.
-   - Test: extend `tests/test_robot_dog_gait.py`: the published travel equals the stance travel, and no joint moves more than 12 art px between two frames of the
-     turn (tune). Film each dog on patrol through one turn, in the game. Publish the six sheets.
+13. **Robot dogs.** The walk had no travel and the legs changed sides at once.
+   Renderer `681e5fd9` gives all six sheets a measured stride and a front view.
+   `87ce6fde08` gives Fetch its own pace. Keep the shared dog preset.
+   `test_robot_dog_gait.py` checks joint travel, foot contact and the published
+   stride in both directions. The Medium capture shows each turn under control.
+   Check the turns on patrol and measure the trot rate.
 14. **[The great hall before Wolfenstein, and the look of the castle](../game/castle-godwin-walls-and-way-out.md#part-3-the-look-of-the-castle).** (Jon,
    2026-12-27.) Do it with item 9: both write the same rooms.
 15. **[The front of Sybil & Associates, and the desk bell of Surprise Supplies](../game/business-dimension.md#next).** (Jon, 2026-12-27.) Art only.

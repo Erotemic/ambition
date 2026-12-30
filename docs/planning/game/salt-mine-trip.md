@@ -307,20 +307,14 @@ fights that keep one health.
 
 > I think salt elementals need to go in the salt mine. I don't think we have those before the puppy slug.
 
-He is right: `salt_elemental` has its art, its attack and its row, and stands only in the Hall of Characters. The run has a rat, a ceiling spider and a plague rat before the slug.
-The elemental walks at 104, sees at 380 px, has 5 health, and strikes 48 px for 2 after 0.48 s (`salt_elemental_strike`).
+The road had no salt elemental. Map `1301be2` puts one before the pit and
+two after it. `01fc3e4e47` lets the defenders use the steps to reach them.
+Keep the cavern clear of elementals. The checks are
+`the_base_kit_can_beat_the_first_salt_elemental` and
+`the_mine_party_fights_the_vermin_and_the_boss`.
 
-- In `ambition_content/generators/intro/make_specs.py` (map repository), beside `salt_run_plague_rat`, with feet on the floor:
-  `enemy("salt_run_elemental_first", "salt_elemental", 2200, 352, 40, 64)`,
-  `enemy("salt_run_elemental_pair_a", "salt_elemental", 3520, 400, 40, 64)`,
-  `enemy("salt_run_elemental_pair_b", "salt_elemental", 3680, 400, 40, 64)`.
-- The first stands alone, so that a player learns its slow blow. The pair comes after the chimney pit (x 3200 to 3400) and before the plague rat at 3920. The cavern of the slug has none.
-- **Company costs no time:** the route test clears the vermin; add the three names to its list. Then play the run with the party: a player who runs past must not lose the party to this fight.
-- The party's members use the same rules as for the rat. Check that two of them do not stand in the 48 px blow of the pair.
-- If one blow of 2 is too much for the starting kit, lower `damage` for this strike to 1. Do not remove one of the pair.
-- Later, and only if the frames are good: one of them stands as a salt crystal until a body is within 120 px. It needs a `crystal` and a `rise` row. Then the pogo crystals of the cavern must look different from it.
-
-Test: in the headless trip, the party with the player beats each of the three, and a player alone with the starting kit can beat the first.
+Check the spacing of two defenders in a blow and the trip past live enemies
+without a stop. A crystal disguise still needs distinct art for the pogo crystal.
 
 ## Open: polish the slug's fight (Jon, 2026-12-29)
 
@@ -328,10 +322,9 @@ Jon likes the fight, and it "is kind of open-ended". Read from source; no frame 
 
 1. **Measure it.** Record the time from its howl to its death, and in each phase, for: the player alone; the player with five; the five with the player standing still. It has 22 health, and that number does not know that six people strike it.
    The aim is 40 to 70 s with company (**tune**). If the party alone wins faster than the player alone, lower the damage of a companion to this boss, not the health: health also sets the fight without them.
-2. **It answers a hit (90%).** Its sheet has a `hurt` row, but the script draws a row on each tick while it is awake, so `hurt` never shows. While `boss.struck_recently` is true (publish it to the conductor if it is not there) and no
-   warning or strike is on, draw `hurt` for its four frames, at most one time in 0.6 s. During a move keep the move.
-3. **The end of its rush has a reason (95%).** In the new cavern the walls are near, so most rushes end at a wall: a thump, a shake of the camera (4 px), and `dazed`. For a rush that stops in the open: It is dazed for 1.2 s after each rush, also when it only came to the limit of 330 px in open floor. That is the time to hit it, so it must be read. In the last 0.25 s ease the
-   speed down in place of the stop, throw a splash of slime ahead, and put the chin on the floor with one shake of the camera (3 px). Then `dazed`.
+2. A blow between moves now shows `hurt` (`193c3c7c48`). Check the row in combat.
+3. A rush now ends with one impact at a wall or in the open (`193c3c7c48`).
+   `it_wakes_with_a_howl_and_crawls_to_and_fro` checks the recovery.
 4. **It shakes itself like a wet dog.** Now nothing answers a crowd at its back: slam and rush go forward, and the globs go to one target. New move `slug_shake`: if two bodies are behind its middle and within 130 px, or one stands on it, it takes
    the place of the next slam, from the second phase on. Warning 0.8 s: it plants its feet and its skin ripples. Strike 0.6 s: drops fly to both sides, reach 110 px, damage 1, a short push away. One crouch under it is not safe; a jump or a step
    back is. Rows `shake_tell` and `shake`. The party's brains must step out of a marked box, as for the slam.
@@ -352,7 +345,17 @@ It uses one track for all its phases, and three other bosses use the same track.
 
 **The order that a player meets:** rat, first elemental, spider, chimney, two elementals, plague rat, **the big chest with the key**, **the chained door**, **a drop**, the slug, three carrots, **the bars rise**, the strongbox, the seam, the forest.
 
-Read from source and from the pinned map; nothing was built or run. Each step is one commit.
+The one long room is now a dungeon. `45e594e2a3` adds the three rooms,
+the key chest, the chain and the bars. The chest is at x 3936 so one press
+cannot reach both chest and door. See `the_mine_key_opens_the_chained_door_once`.
+`edf9c03f60` renews rooms after departure. See
+`room_renew_waits_for_departure_and_only_resets_its_own_rest_records`.
+`b91540d1d0` and `4661aacfdc` add the meals, the calm return and the wage.
+See `one_jump_and_an_up_strike_cut_a_carrot`,
+`it_eats_three_roots_yields_and_is_back_after_a_rest` and
+`a_rewind_over_a_meal_gives_one_meal_and_one_yield`.
+Check the full route with inputs and the pay in conversation.
+
 
 ### 1. Three rooms in place of one
 

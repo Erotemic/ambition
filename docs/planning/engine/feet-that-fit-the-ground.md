@@ -1,31 +1,18 @@
 # Feet that fit the ground
 
-**Status:** Plan. The rule is in the engine. Many sheets do not state their stride, and the limits are too high. From reading the source on 2026-12-29. Nothing was built or run.
+**Status.** The engine limits and the robot dog sheets are in use. Check the
+other rigs, publish their sheets and measure the result in the game.
 **Queue:** [cast and combat](../queues/cast-and-combat.md), item 16.
 
 Jon, 2026-12-29:
 
 > Gordon cricket and Sir Cumference have walk animations that are far too fast for how they are going. This is a problem for many characters. Why don't we have reliable walking animations that actually depend on how fast the characters are moving? Is that hard to do?
 
-## The answer
+## The clock
 
-It is not hard, and the engine does it. `BodyPoseClock` (`ambition_combat/src/hurtbox_resolution.rs`) moves the walk row by the distance that the body went. It needs one number from the art: `gait_cycle_px`, the ground
-that one cycle covers. Two things went wrong.
-
-1. **The number was missing or wrong.** On 2026-12-29, after most of Jon's play, `8d5b0220a4` and `7fb0a835ce` landed: legs have a highest cadence, a walk becomes a run, Sir Cumference has new steps, and the step of a person
-   with short legs is measured correctly. Look at Gordon, Cricket and Sir Cumference again on a build with these two and the published art. But a text search finds more than 200 art sources that have a walk row and state no
-   travel. (Some get it from a shared kit.) For those the engine guesses 0.6 of the height and never plays slower than 0.4 of the row's own clock.
-2. **The limits are higher than a person's legs.** (90%)
-
-| | Now, cycles a second | A person | New limit |
-|---|---|---|---|
-| Walk | 1.7 (204 steps a minute) | about 1.0 | 1.2 |
-| Run | 2.4 | about 1.5 | 1.7 |
-| Sprint | 2.8 | about 2.0 | 2.1 |
-
-These are for a body 80 px high. A shorter body goes faster by the square root: Gordon (47 px) may now walk at 2.2 cycles and run at 3.1, which is six steps a second.
-
-The speed itself is also high. `hall_walk` is 210 px/s with the style `Walk`. For a body 80 px high and 1.7 m tall that is 4.5 m/s, a run. No walk row can look right at it.
+`BodyPoseClock` advances the row by the distance the body moves.
+`gait_cycle_px` gives the distance for one cycle in sheet pixels.
+The same clock selects the hurt shapes.
 
 ## Step 1. Measure the stride of each sheet when it is published
 
@@ -41,15 +28,13 @@ Then publish all character sheets. The published `gait_cycle_px` of a sheet that
 
 Test: a figure with a known stride and no stated travel publishes that stride within 5%. A body with no feet publishes none.
 
-## Step 2. Lower the limits, and change to a run sooner
+## Step 2. Cadence limits
 
-- `WALK_CADENCE` 1.2, `RUN_CADENCE` 1.7, `SPRINT_CADENCE` 2.1 (tune). Limit the factor for height to 0.7 to 1.35.
-- `HURRIES` stays 1.15. With the lower walk limit, an 80 px body with a good stride (0.85 of its height) runs from about 94 px/s.
-- The guess for a sheet with no travel: use 0.8 of the height, let it go down to 0.15 of its own clock, and let it go up to the cadence limit. Now it cannot go faster than its own clock, so a fast body slides.
-- These numbers go in the platformer defaults (`GaitTuning`, beside the locomotion values), so that a game can state its own. The defaults are the numbers above. Do not put them in `game_look`: the simulation reads them.
-- Hurt shapes read the same clock. A strike must still meet the drawn leg: keep one clock, and do not add a second one for the picture.
-
-Tests: extend `legs_go_with_the_ground_and_do_not_whirl`. An 80 px body at 60 px/s walks at less than 1.2 cycles, at 210 it runs at less than 1.7, and at 0 its legs stop. The test of the mine party's legs (`hobford_expedition`) uses the new limits.
+The legs moved too fast. `9c11c204b3` puts the limits in `GaitTuning`.
+The walk, run and sprint limits are 1.2, 1.7 and 2.1 cycles per second
+before adjustment for height. A missing walk stride uses 0.8 of the height.
+The clock stops at rest. See `hurtbox_resolution::tests` and
+`the_partys_legs_go_with_the_ground_when_it_keeps_up`.
 
 ## Step 3. A run that covers the ground
 

@@ -365,6 +365,7 @@ pub struct LedgeGrabState {
     pub getup_kind: LedgeGetupKind,
     /// Seconds spent in the pull-up / roll transition.
     pub climb_elapsed: f32,
+    /// Side and down speeds in the frame of the catch.
     pub momentum_at_grab: Vec2,
     pub grab_quality: LedgeGrabQuality,
     /// Where the body is from the place it hangs. A hang eases it to zero
@@ -424,6 +425,12 @@ impl LedgeGrabState {
         }
     }
 
+    fn vault_speed(self, tuning: &AxisSweptParams) -> f32 {
+        let rules = tuning.abilities.ledge;
+        let toward = (self.momentum_at_grab.x * into_platform_axis(self.contact)).max(0.0);
+        tuning.locomotion.max_run_speed.max((toward * rules.vault_keep + rules.vault_boost).min(rules.vault_speed_cap))
+    }
+
     /// Duration of the active getup at this state's `getup_kind`.
     pub fn getup_duration(self, tuning: &AxisSweptParams) -> f32 {
         let rules = tuning.abilities.ledge;
@@ -431,7 +438,11 @@ impl LedgeGrabState {
             LedgeGetupKind::Climb => rules.climb_time * ledge_getup_duration_scale(self, tuning),
             LedgeGetupKind::Roll => rules.roll_time * ledge_getup_duration_scale(self, tuning),
             LedgeGetupKind::Attack => rules.attack_time * ledge_getup_duration_scale(self, tuning),
-            LedgeGetupKind::Vault => rules.vault_time,
+            LedgeGetupKind::Vault => {
+                let speed = self.vault_speed(tuning);
+                let ratio = if speed > 0.0 { tuning.locomotion.max_run_speed / speed } else { 1.0 };
+                rules.vault_time * ratio.clamp(0.35, 1.0)
+            }
         }
     }
 
@@ -644,7 +655,7 @@ pub struct LedgeRules {
     pub wait_for_hands: bool,
     /// THE VAULT: a body that reaches toward a lip, with its feet at most
     /// this far below it (canonical units), goes over the lip in one motion,
-    /// with no hang, and leaves it at its run speed. Holding toward the
+    /// with no hang, and leaves it at least at run speed. Holding toward the
     /// platform in a hang vaults too. `0.0`: no vault.
     pub vault_reach: f32,
     /// A body that falls faster than this (canonical units/s) is caught by
@@ -653,6 +664,12 @@ pub struct LedgeRules {
     /// Seconds of a vault. Its last speed is about twice the way across the
     /// lip divided by this, so choose it to meet the run speed.
     pub vault_time: f32,
+    /// Fraction of the incoming speed toward the lip to keep.
+    pub vault_keep: f32,
+    /// Extra speed toward the platform in units per second.
+    pub vault_boost: f32,
+    /// Maximum speed carried through a vault in units per second.
+    pub vault_speed_cap: f32,
     /// Seconds in which a caught body eases to where it hangs. `0.0`: it is
     /// there on the tick of the catch.
     pub settle_time: f32,
@@ -764,6 +781,9 @@ impl LedgeRules {
         vault_reach: 0.0,
         vault_max_fall: 0.0,
         vault_time: LEDGE_CLIMB_TIME,
+        vault_keep: 0.85,
+        vault_boost: 0.0,
+        vault_speed_cap: 420.0,
         settle_time: 0.0,
         act_delay: LEDGE_MIN_CLIMB_DELAY,
         toward_delay: LEDGE_MIN_CLIMB_DELAY,

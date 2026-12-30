@@ -126,6 +126,9 @@
             vault_reach: 76.0,
             vault_max_fall: 360.0,
             vault_time: 0.24,
+            vault_keep: 1.0,
+            vault_boost: 0.0,
+            vault_speed_cap: 900.0,
             // The hang: no wait before a press answers.
             settle_time: 0.06,
             act_delay: 0.0,

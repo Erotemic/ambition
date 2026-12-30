@@ -852,10 +852,8 @@ pub(super) fn integrate_velocity_clusters(
         }
     }
 
-    // End-of-integration: if the frame settled into airborne free
-    // flight, commit the pre-wall snapshot as the most recent valid
-    // `pre_wall_vel`.
-    if !clusters.ground.on_ground && !state.wall_hold.is_held() {
+    // Keep the impact speed on the first wall contact. A sustained hold must not replace it.
+    if !clusters.ground.on_ground && (!was_clinging || !state.wall_hold.is_held()) {
         state.pre_wall_vel = pre_wall_snapshot;
         state.pre_wall_vel_age = 0.0;
     }

@@ -18,6 +18,9 @@ fn flowing() -> LedgeRules {
         vault_reach: 76.0,
         vault_max_fall: 360.0,
         vault_time: 0.24,
+        vault_keep: 1.0,
+        vault_boost: 0.0,
+        vault_speed_cap: 900.0,
         settle_time: 0.06,
         act_delay: 0.0,
         toward_delay: 0.05,
@@ -208,4 +211,34 @@ fn a_walk_with_the_stick_a_little_up_stays_on_the_floor() {
     assert!(climbs(0.25, -0.4), "control: the lower threshold lifts the body");
     assert!(!climbs(0.5, -0.4));
     assert!(climbs(0.5, -0.9), "up still climbs");
+}
+
+#[test]
+fn a_vault_carries_the_speed_into_the_lip_only_while_the_stick_is_held() {
+    for (speed, fly, boost, held, expected) in [
+        (760.0, true, 0.0, true, 760.0),
+        (500.0, false, 0.0, true, 500.0),
+        (270.0, false, 0.0, true, 270.0),
+        (270.0, false, 40.0, true, 310.0),
+        (760.0, true, 0.0, false, 0.0),
+    ] {
+        let mut it = Approach::new(LedgeRules { vault_boost: boost, ..flowing() }, 200.0, LIP + Vec2::new(-16.0, 8.0));
+        it.tuning.max_run_speed = 270.0;
+        it.tuning.flight_terminal_speed = speed;
+        it.body.abilities.abilities.fly = fly;
+        it.body.flight.fly_enabled = fly;
+        it.body.kinematics.vel = Vec2::new(speed, 0.0);
+        let start = it.step(Pad { x: 1.0, ..Default::default() });
+        assert!(start.contains(&MovementOp::LedgeClimbStart), "at {speed}: {start:?}");
+        let ticks = (1..=30).find(|_| {
+            it.step(Pad { x: if held { 1.0 } else { 0.0 }, ..Default::default() }).contains(&MovementOp::LedgeClimbFinish)
+        }).expect("the body clears the lip");
+        if fly {
+            assert!(ticks <= 6, "a flyer spent {ticks} ticks on the lip");
+            assert!(it.body.flight.fly_enabled && !it.body.ground.on_ground);
+        } else {
+            assert!(it.body.ground.on_ground);
+        }
+        assert!((it.body.kinematics.vel.x - expected).abs() < 0.01, "at {speed}: {:?}", it.body.kinematics.vel);
+    }
 }

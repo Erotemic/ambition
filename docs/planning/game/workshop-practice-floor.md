@@ -1,6 +1,6 @@
 # Room to hit the practice bag
 
-**Status:** Plan. Read from the source and the map generator on 2026-12-29. Nothing was built or run.
+**Status**  The bag stands on a clear floor. The player can move during the lesson and hit the bag while Garrett speaks (`581635a374`, `0406264881`). The lesson and bag tests pass. Check each attack from both sides.
 **Queue:** [story spine](../queues/story-spine.md), item 19. Do it with [the workshop charger](workshop-charger.md) and [the dye press](bow-tie-and-dye-press.md): the three change one room.
 
 Jon, 2026-12-29: "The layout of the workshop and tutorial needs to change so hitting the sandbag isn't so annoying."

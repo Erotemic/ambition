@@ -1,6 +1,6 @@
 # The bow tie, and a machine that dyes bows
 
-**Status:** Steps 1 and 2 are complete. Steps 3 and 4 are open.
+**Status**  The bow, the tie, and the free press work. Garrett offers the tie if Scout declines the bow. The press changes only the ribbon of the player who uses it. The press test takes a blue tie through a door (`c5d417ca0f`, `f3155fb255`). The flat icon and portrait still show rose. Check the time of the puff.
 **Queue:** [story spine](../queues/story-spine.md), item 17. How costumes work: [costumes](../../systems/costumes.md).
 
 Jon, 2026-12-29:

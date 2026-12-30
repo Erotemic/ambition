@@ -34,6 +34,7 @@ keep their cursors. A milestone is a declared fact that they share.
    2026-12-25. Find the change that broke it.
 12. **[The salt mine trip](../game/salt-mine-trip.md).** (Jon, 2026-12-28.) The party keeps the player's pace, comes through doors with them, goes in when
    they go in, and fights as five people. Also the slug that turns too fast, and who can double jump. Built. Open: [the slug comes first](../game/salt-mine-trip.md#open-the-slug-comes-first-jon-2026-12-29), and the way out is shut until it is beaten.
+   **Start with [the mine is the first dungeon](../game/salt-mine-trip.md#open-the-mine-is-the-first-dungeon-jon-2026-12-29)** (Jon, 2026-12-29): a key in a big chest, a chained door, a drop, three carrots for the slug, and bars before the prize. It moves the rooms that the rest needs.
    Then [three salt elementals before it](../game/salt-mine-trip.md#open-salt-elementals-before-the-slug-jon-2026-12-29) (small), [it calms down and can be petted](../game/salt-mine-trip.md#open-the-slug-calms-down-jon-2026-12-29), and [polish its fight](../game/salt-mine-trip.md#open-polish-the-slugs-fight-jon-2026-12-29).
 13. **[Alice and Garrett at the desk](../game/alice-and-garrett-at-the-desk.md).** (Jon, 2026-12-29.) A script poses them both, so neither turns to the player, and Alice snaps, is stiff and does not speak.
    Seat them on their stools. Put the one who speaks into the talk. Alice's chair rows need a machine that publishes art.

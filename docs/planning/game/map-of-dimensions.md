@@ -46,14 +46,14 @@ Source: the destination roster in `../ambition_story/docs/storylines/worlds/READ
 
 - The roster has 16 destinations. Each has a world file.
 - **History is cut as a release dimension** there. The page says to audit the game before anybody removes a route or an id.
-- Neural is "favored" to go into Automaton. Unfinished is "under review". Neither is ruled, so both stay on the map.
+- Neural goes into Automaton: [ruled by Jon on 2026-12-29](automaton-dimension.md#neural-moves-in-open-jon-2026-12-29). Do that move first. Unfinished is "under review", so it stays on the map.
 
 ## Decisions
 
-1. **The root shows 18 cards:** 16 dimensions, then "Special Places", then "Development".
+1. **The root shows 17 cards:** 15 dimensions, then "Special Places", then "Development".
 2. A world file can stand **in** another world, or **under** a named card. The engine gets this mechanism. The game gives the data.
 3. History goes under "Special Places". It keeps its rooms, its ids, its tests and its two gate addresses. Its grid does not change.
-4. No room moves. No world file is merged. Each world keeps its own coordinates.
+4. This work moves no room and merges no world file. Neural is the exception, and it has [its own plan](automaton-dimension.md#neural-moves-in-open-jon-2026-12-29).
 5. A world can be **found**: its card is not on the map until the player has been in it. The developer map shows it always.
 6. The gate terminal gets authored names and an authored order. History is last but one there, with the name "Special place: History".
 
@@ -74,7 +74,7 @@ Source: the destination roster in `../ambition_story/docs/storylines/worlds/READ
 | `business` | Business | yes | Business | root | |
 | `authority` | Authority | yes | Central Hub | root | |
 | `automaton` | Automaton | yes | Automaton | root | |
-| `neural` | Neural | not ruled | Neural | root | |
+| `neural` | Neural | goes into Automaton | none: its rooms are in `automaton.ldtk` | - | |
 | `unfinished` | Unfinished | not ruled | Unfinished | root | |
 | `boss` | Boss | yes, secret | Boss | root | yes |
 | `alien_moon` | The Little Moon | a place | The Little Moon | in `frontier` | yes |
@@ -133,7 +133,7 @@ The network has 38 rings. It has 31 gates and 7 local arches. All are `Dialed`. 
 | SIDING | `frontier_siding_gate` | `frontier_siding_station` | triangle | Frontier | Frontier | LEGAL, LEADENSADDLE, SIDELINE |
 | SIDELINE | `frontier_capital_gate` | `frontier_capital_civic` | triangle | Frontier | Frontier | LEGAL, SIDING, LEADENSADDLE |
 | DEALINGS | `business_plaza_gate` | `business_founders_plaza` | triangle | Business | Business | LEGAL |
-| LATENT | `neural_callosum_gate` | `neural_callosum` | triangle | Neural | Neural | LEGAL |
+| LATENT | `neural_callosum_gate` | `neural_callosum` | triangle | Neural | **Automaton** | LEGAL |
 | INSTALLING | `unfinished_staging_gate` | `unfinished_staging` | triangle | Unfinished | Unfinished | LEGAL |
 | CELLS | `automaton_works_gate` | `automaton_works` | triangle | Automaton | Automaton | LEGAL |
 
@@ -211,7 +211,7 @@ Run: `cargo test -p ambition_app --test app_it -- the_map_page`.
   `lower` puts it in `GateWords` as `dimensions: Vec<(String, String)>`. `GateWords` is already an argument of each function that needs a name.
 - `gate_terminal.rs`: `list` puts the dimension rows in the authored order. An id with no row comes last, with the name that `dimension_name` makes now.
   `model` uses the same name in its heading.
-- `gate_network.ron`: write the names of the table above. Order: Central Hub, Fantasy, Frontier, Math, Science, Art, Business, Automaton, Neural, Magical, Noodle,
+- `gate_network.ron`: write the names of the table above. Order: Central Hub, Fantasy, Frontier, Math, Science, Art, Business, Automaton, Magical, Noodle,
   Pirates and Ninjas, Dinosaur, Evil, Unfinished, Boss, "Special place: History", Sandbox.
 - Correct the two old facilities: `home_gate_stack` is `sandbox`, `military_gate_annex` is `authority`.
 
@@ -240,12 +240,12 @@ Run: `cargo test -p ambition_content gate_`.
 ## Out of scope
 
 - A picture of the multiverse, or a star chart, in place of cards.
-- To merge Neural into Automaton. To remove Unfinished. To delete History or its art.
+- To remove Unfinished. To delete History or its art.
 - The time travel idea of the old History page in the story repo.
 
 ## Done when
 
-- The root of the Map page has 18 cards in the developer map, and no moon, comet, voyage, museum or hall is on it.
+- The root of the Map page has 17 cards in the developer map, and no moon, comet, voyage, museum or hall is on it.
 - Each of those five places opens from its parent. Up returns to the parent.
 - History is under "Special Places" on the map and is a special place in the terminal.
 - The tests of steps 1 to 3 pass.

@@ -3,6 +3,8 @@
 **State:** BEGUN. Five rooms, two biomes, four residents, one boss, the gate,
 and the enemies listed below are in the game. What is under "Next" is not built.
 
+**It goes into Automaton** (Jon, 2026-12-29). The plan is in [the Automaton dimension](automaton-dimension.md#neural-moves-in-open-jon-2026-12-29). Until it is built, this page states what is in the game.
+
 Jon (2026-11-24): "The Neural Dimension (both biological and artificial)".
 The roster note (the story repo's `story_and_world_directions_2026-11-18.md`)
 puts Neural with the worlds that emphasize encounters while still holding a

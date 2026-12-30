@@ -276,8 +276,9 @@ Open questions belong in
 | 2026-12-28 | **The double jump is a big unlock.** It can be shown early, but most characters do not have it. Alice and Bob do. The player keeps it while the game is in development. |
 | 2026-12-29 | The main map has one card for each dimension. A world that is not one stands in the dimension that it belongs to: the little moon and the comet are in Frontier. History is a special place. | High |
 | 2026-12-29 | Triangle gates replace the circle gates everywhere, the Jungle too. The later access decision puts two working rings in Geppetto’s restricted gallery. Both use the normal network and require Scout’s pass to dial. | High |
+| 2026-12-29 | The Neural dimension goes into the Automaton dimension. Its rooms, people and gate stay. | High |
 | 2026-12-29 | Jem and Dill are the second and third co-op characters. People who speak to the player use the name of the robot who is there. | High |
-| 2026-12-29 | The Great Puppy Slug does not die. Beaten, it calms down and can be petted. It can be fought many times, and that is how the adventurers earn their living. | High |
+| 2026-12-29 | The Great Puppy Slug does not die. It is beaten when it has eaten three carrots, which the player cuts from the roof. Then it calms down and can be petted. The salt mine teaches a dungeon: key, boss door, fight, prize. It is new each day and at each trip. It can be fought many times, and that is how the adventurers earn their living. | High |
 | 2026-12-29 | A mantle does not slow a body in the direction it goes. A boost is a number in data. | High |
 | 2026-12-29 | Each system of the game has a way for a developer to start it that can also be put in play, such as a dialogue row. | High |
 | 2026-10-11 | **Falling sand is removed.** It distracted, and it needed a reimplementation to be what Jon wanted. Do not restore the code or fix it unless Jon asks; a new one is a new design. A new one must be rollback-owned state from the start (`bevy_falling_sand` runs private, frame-driven systems and cannot step with the simulation), keep matter in one representation, conserve it, and place its spouts as authored content. | High |

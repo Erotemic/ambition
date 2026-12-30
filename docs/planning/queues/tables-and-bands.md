@@ -42,6 +42,7 @@ with the 2.5D view; another build offers no instrument.
 9. **[Ways to start a system](../engine/ways-to-start-a-system.md).** (Jon, 2026-12-29.) A dialogue row that makes a band play, then the other systems.
 10. **[Rain on the sprites](../engine/rain-on-sprites.md).** (Jon, 2026-12-29.) Only at the highest quality. The cheap rain stays.
 11. **[One card for each dimension](../game/map-of-dimensions.md).** (Jon, 2026-12-29.) The moon and the comet go into Frontier, and History is a special place.
+12. **[Neural goes into Automaton](../game/automaton-dimension.md#neural-moves-in-open-jon-2026-12-29).** (Jon, 2026-12-29.) Five rooms move into `automaton.ldtk`, and the Weights join the Works. Do it before item 11.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

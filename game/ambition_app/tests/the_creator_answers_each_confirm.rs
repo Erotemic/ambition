@@ -361,3 +361,40 @@ fn alice_comes_in_during_the_first_conversation() {
         assert_eq!(flag(&app, "intro_greeting_started"), !waits);
     }
 }
+
+#[test]
+fn the_press_dyes_the_worn_tie_and_the_colour_crosses_the_door() {
+    use ambition_platformer2d::{
+        characters::{actor::PartDye, control::PlayerSlot},
+        engine_core::CenteredAabb,
+        interaction_runtime::PropTalk,
+    };
+    use crate::alices_reading_reaches_bob::{answer as choose, tap};
+    use crate::common::walk::{walk_to, Keys};
+    use crate::neighbor_prefetch_prepares_rooms::{alice, cross};
+
+    let mut app = opening(60.0);
+    finish_the_scene(&mut app);
+    answer_the_first_questions(&mut app, "I'm a robot.", "No.", "Yes.");
+    answer(&mut app, &["Ignore Garrett.", "Ignore Garrett again."]);
+    let body = alice(&mut app);
+    let rose = app.world().get::<PartDye>(body).unwrap().color;
+    let world = app.world_mut();
+    let press = world.query::<(&PropTalk, &CenteredAabb)>().iter(world)
+        .find(|(talk, _)| talk.node == "workshop_dye").unwrap().1.center;
+    walk_to(&mut Keys::new(&mut app), press).expect("reach the press");
+    tap(&mut app, KeyCode::KeyF);
+    for _ in 0..60 {
+        app.update();
+        if app.world().resource::<DialogView>().active { break; }
+    }
+    choose(&mut app, "workshop_dye", &["Bow Tie", "Blue"], &[]);
+    wait(&mut app, 50);
+    let dye = app.world().get::<PartDye>(body).unwrap().clone();
+    assert_ne!(dye.color, rose);
+    assert!(dye.color[2] > dye.color[0]);
+    cross(&mut app, body, PlayerSlot(0), "intro_woods");
+    wait(&mut app, 20);
+    let arrived = alice(&mut app);
+    assert_eq!(app.world().get::<PartDye>(arrived), Some(&dye));
+}

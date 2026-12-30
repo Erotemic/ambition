@@ -4,6 +4,7 @@
     "workshop_rear_wall": (backdrop: true),
     // The workshop's slates, one per width of words.
     "workshop_charge_station": (),
+    "workshop_dye_press": (),
     "workshop_manuscript_desk": (),
     "workshop_assembly_plan": (),
     "workshop_slate_96": (sign_ink: Some(Chalk)),

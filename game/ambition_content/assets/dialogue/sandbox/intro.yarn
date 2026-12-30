@@ -2,6 +2,12 @@ title: creator_intro
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
+<<if not condition("world.flag_set", "intro_colour_seen") and condition("story.now", "act0.day")>>
+    <<if (condition("costume.worn", "scoutbow") and not condition_pair("costume.dyed", "scoutbow", "rose")) or (condition("costume.worn", "scoutbowtie") and not condition_pair("costume.dyed", "scoutbowtie", "rose"))>>
+        Garrett: That's a good colour on you.
+        <<command "world.set_flag" "intro_colour_seen" true>>
+    <<endif>>
+<<endif>>
 <<if verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
     Garrett: Scout. Over here. Give me a minute, I have to sit down.
     -> ‹go›
@@ -322,6 +328,69 @@ Garrett: The charger is on the left, past the sandbag. This ends the day. Anythi
     Garrett: Goodnight, Scout.
     <<command "world.set_flag" "intro_rest_requested" true>>
 <<checkpoint>>
+===
+
+title: workshop_dye
+---
+<<if condition("inventory.holds", "scoutbow") or condition("inventory.holds", "scoutbowtie")>>
+    Which one?
+    -> Bow <<if condition("inventory.holds", "scoutbow")>>
+        <<jump workshop_dye__scoutbow>>
+    -> Bow Tie <<if condition("inventory.holds", "scoutbowtie")>>
+        <<jump workshop_dye__scoutbowtie>>
+    -> Leave it as it is.
+        <<stop>>
+<<else>>
+    The clip fits a bow or a bow tie.
+<<endif>>
+===
+
+title: workshop_dye__scoutbow
+---
+Which colour?
+-> Leave it as it is.
+    <<stop>>
+-> Rose
+    <<command "costume.dye_for" "scoutbow" "rose" "@initiator">>
+-> Blue
+    <<command "costume.dye_for" "scoutbow" "blue" "@initiator">>
+-> Teal
+    <<command "costume.dye_for" "scoutbow" "teal" "@initiator">>
+-> Gold
+    <<command "costume.dye_for" "scoutbow" "gold" "@initiator">>
+-> Violet
+    <<command "costume.dye_for" "scoutbow" "violet" "@initiator">>
+-> Green
+    <<command "costume.dye_for" "scoutbow" "green" "@initiator">>
+-> White
+    <<command "costume.dye_for" "scoutbow" "white" "@initiator">>
+-> Black
+    <<command "costume.dye_for" "scoutbow" "black" "@initiator">>
+<<command "set_piece.play" "dye_press" "work" 0.64>>
+===
+
+title: workshop_dye__scoutbowtie
+---
+Which colour?
+-> Leave it as it is.
+    <<stop>>
+-> Rose
+    <<command "costume.dye_for" "scoutbowtie" "rose" "@initiator">>
+-> Blue
+    <<command "costume.dye_for" "scoutbowtie" "blue" "@initiator">>
+-> Teal
+    <<command "costume.dye_for" "scoutbowtie" "teal" "@initiator">>
+-> Gold
+    <<command "costume.dye_for" "scoutbowtie" "gold" "@initiator">>
+-> Violet
+    <<command "costume.dye_for" "scoutbowtie" "violet" "@initiator">>
+-> Green
+    <<command "costume.dye_for" "scoutbowtie" "green" "@initiator">>
+-> White
+    <<command "costume.dye_for" "scoutbowtie" "white" "@initiator">>
+-> Black
+    <<command "costume.dye_for" "scoutbowtie" "black" "@initiator">>
+<<command "set_piece.play" "dye_press" "work" 0.64>>
 ===
 
 title: intro_charger

@@ -267,13 +267,22 @@ fn dye_line(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -
         Ok((meta, dye)) => (meta.id.clone(), dye.to_string()),
         Err(why) => return CommandOutcome::refused(why),
     };
-    let seats = if let Some(who) = args.get(2).and_then(AuthoredArg::as_reference) {
+    let seats = if let Some(who) = args.get(2) {
         use ambition_platformer2d_shared_tangle::{lifecycle::InRoomInstance, sim_id::SimId};
-        let mut players = world.query::<(&SimId, &DrivingParticipant, Option<&InRoomInstance>)>();
-        let Some((_, driver, _)) = players.iter(world).find(|(id, _, room)| {
-            *id == who && context.room.is_none_or(|here| room.is_some_and(|room| room.0 == here))
-        }) else { return CommandOutcome::refused("The customer must be a player in this room."); };
-        vec![driver.0]
+        let mut players = world.query::<(&SimId, &CharacterForm, &DrivingParticipant, Option<&InRoomInstance>)>();
+        let mut matches = players.iter(world).filter_map(|(id, form, driver, room)| {
+            let here = room.map(|room| room.0);
+            let named = who.as_reference() == Some(id) || who.as_name() == Some(form.id());
+            (named && who.occupant_room().is_none_or(|target| Some(target) == here)
+                && context.room.is_none_or(|target| Some(target) == here)).then_some(driver.0)
+        });
+        let Some(seat) = matches.next() else {
+            return CommandOutcome::refused("The customer must be a player in this room.");
+        };
+        if matches.next().is_some() {
+            return CommandOutcome::refused("Name one customer with a role such as @initiator.");
+        }
+        vec![seat]
     } else {
         participants(world, context)
     };
@@ -318,7 +327,7 @@ impl Plugin for CostumesPlugin {
         app.publish_command(CommandDescriptor {
             id: CommandId::new(DOMAIN, "dye_for"),
             summary: "Dye a costume for the player who uses the press.",
-            params: &[COSTUME, DYE, ParamSpec { name: "who", kind: ParamKind::Reference, summary: "the customer" }],
+            params: &[COSTUME, DYE, ParamSpec { name: "who", kind: ParamKind::Individual, summary: "the customer, usually @initiator" }],
         }, dye_line);
         app.publish_condition(ConditionDescriptor {
             id: ConditionId::new(DOMAIN, "dyed"),

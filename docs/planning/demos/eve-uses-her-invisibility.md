@@ -1,6 +1,6 @@
 # Eve uses her invisibility
 
-**Status:** OPEN. (Jon, 2026-12-29.) Read from source; nothing was run.
+**Status:** steps 1 to 3 and *High Step* are built (2026-12-29): `smash.conceal`, *Slip Past*, and a hidden body that a CPU loses from sight past 60 px. Open: the image (step 4), *Prism*, the CPU's use (step 6) and the art (step 7). A hidden blow has no damage bonus yet, and Eve has no protection while she is hidden. (Jon, 2026-12-29.)
 
 > Eve needs to incorporate her invisibility into moves. A down b that turns invisible does nothing in a smash game. Some variant of the clause side-b would be good.
 

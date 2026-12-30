@@ -8,6 +8,7 @@
 |---|---|
 | [`bolt`](src/bolt.rs) | The steered bolt: a thing you fly with the same stick you walk with. |
 | [`bomb`](src/bomb.rs) | The bomb: a ground item with a fuse. |
+| [`conceal`](src/conceal.rs) | A fighter goes out of sight for a moment. |
 | [`counter`](src/counter.rs) | The counter stance: while it is live, its fighter parries. |
 | [`dilation`](src/dilation.rs) | Time dilation: a body runs on a slower clock for a while. |
 | [`form`](src/form.rs) | A move that changes its fighter's form. |
@@ -26,7 +27,7 @@
 | [`spring`](src/spring.rs) | A plate on the floor that throws whoever steps on it. |
 | [`tether`](src/tether.rs) | The tether reel: she throws a line at a ledge and it pulls her to it. |
 
-_19 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_20 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

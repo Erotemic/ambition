@@ -80,6 +80,7 @@ fn the_shipped_composition_declares_the_techniques_it_installs() {
         ambition_platformer2d::entity_catalog::smash_limit::FILL_METER,
         ambition_platformer2d::entity_catalog::smash_mark::MARK_BODY,
         ambition_platformer2d::entity_catalog::smash_time_dilation::TIME_DILATION,
+        ambition_platformer2d::entity_catalog::smash_conceal::CONCEAL,
         // Module-handled: each module declares its key when it installs.
         ambition_platformer2d::entity_catalog::smash_hit_grab::HIT_GRAB,
         ambition_platformer2d::entity_catalog::smash_lifesteal::LIFESTEAL,

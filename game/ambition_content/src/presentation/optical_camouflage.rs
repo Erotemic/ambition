@@ -25,6 +25,8 @@ use bevy::{
 
 const EVE_LOOK: &str = "npc_eve_camouflage";
 const FADE_SECONDS: f32 = 0.38;
+/// A hiding that is part of a move is short, so it comes and goes faster.
+const MOVE_FADE_SECONDS: f32 = 0.12;
 const BODY_RESIDUAL: f32 = 0.085;
 const OVERLAY_DEPTH: f32 = 0.8;
 
@@ -34,6 +36,8 @@ const OVERLAY_DEPTH: f32 = 0.8;
 struct OpticalCamouflage {
     amount: f32,
     phase: f32,
+    /// It came with a move, so it goes as fast.
+    quick: bool,
 }
 
 fn residual(amount: f32) -> f32 {
@@ -111,6 +115,9 @@ fn advance_camouflage(
     anims: Option<Res<ActorAnimIndex>>,
     rooms: LiveRooms,
     mut demand: ResMut<ComposedBodyDemand>,
+    // A body that holds the engine's status `ambition.concealed`: the look
+    // follows the state, so it cannot stay on after it.
+    statuses: Query<&ambition_combat::extension::status::BodyStatuses>,
     mut bodies: Query<(
         Entity, Option<&FeatureVisual>, Has<PlayerVisual>, Option<&WornSkin>,
         Option<&mut OpticalCamouflage>, WorldSpriteRaster,
@@ -118,7 +125,13 @@ fn advance_camouflage(
 ) {
     let dt = time.wall_dt().clamp(0.0, 0.10);
     for (entity, visual, player, skin, state, mut raster) in &mut bodies {
-        let wanted = if player {
+        let body = match visual {
+            Some(visual) if !player => anims.as_ref().and_then(|index| index.source_in(&visual.id, rooms.of(entity))),
+            _ => Some(entity),
+        };
+        let hides = body.and_then(|body| statuses.get(body).ok())
+            .is_some_and(|held| held.holds(ambition_combat::extension::status::CONCEALED));
+        let wanted = hides || if player {
             skin.is_some_and(|skin| skin.id() == EVE_LOOK)
         } else {
             let Some(visual) = visual else { continue };
@@ -132,10 +145,12 @@ fn advance_camouflage(
         };
         let mut next = match state.as_deref() {
             Some(state) => *state,
-            None if wanted => OpticalCamouflage { amount: 0.0, phase: 0.0 },
+            None if wanted => OpticalCamouflage { amount: 0.0, phase: 0.0, quick: false },
             None => continue,
         };
-        next.amount = (next.amount + if wanted { dt / FADE_SECONDS } else { -dt / FADE_SECONDS }).clamp(0.0, 1.0);
+        next.quick = hides || (next.quick && !wanted);
+        let fade = dt / if next.quick { MOVE_FADE_SECONDS } else { FADE_SECONDS };
+        next.amount = (next.amount + if wanted { fade } else { -fade }).clamp(0.0, 1.0);
         next.phase = (next.phase + dt) % 1000.0;
         if !wanted && next.amount <= 0.0 {
             commands.entity(entity).try_remove::<OpticalCamouflage>();

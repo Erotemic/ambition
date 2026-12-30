@@ -22,6 +22,7 @@
 | [`smash_bolt`](src/smash_bolt.rs) | Authored payload for the steerable bolt technique. |
 | [`smash_bomb`](src/smash_bomb.rs) | Authored payload for dropping a bomb. |
 | [`smash_capture`](src/smash_capture.rs) | Platform-fighter capture vocabulary: grab, pummel, and throw. |
+| [`smash_conceal`](src/smash_conceal.rs) | Authored payload for hiding a body for a moment. |
 | [`smash_counter`](src/smash_counter.rs) | Authored payload for a counter stance. |
 | [`smash_flyline`](src/smash_flyline.rs) | Authored payload for a flyline recovery. |
 | [`smash_form`](src/smash_form.rs) | Authored payload for a special that changes its fighter's form: a fighter with two looks, each with its own kit and body (Oiler and his max-power form), swaps between them with a move, as a platform fighter's transforming character does. |
@@ -47,7 +48,7 @@
 | [`verbs`](src/verbs.rs) | The verb ids of a moveset, and how an aim direction picks one of them. |
 | [`wind_and_hold`](src/wind_and_hold.rs) | The volumes that move a victim and do not launch it: a gust and a hold. |
 
-_40 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_41 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

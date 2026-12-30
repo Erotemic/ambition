@@ -579,7 +579,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // getup that was asked for (`queued`); a getup may be a `Vault`. The ledge rules
 // hold their vault, delays, times and reaches, and the tuning holds
 // `wall_climb_deadzone`.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 623;
+// 623 -> 624: A move's playback remembers the stick of its last six ticks
+// (`recent_sticks`) and the point of a held aim (`held_aim`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 624;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

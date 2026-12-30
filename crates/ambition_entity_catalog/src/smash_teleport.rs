@@ -20,10 +20,19 @@ pub struct TeleportParams {
     /// Gap between the target edge and arrival edge for a nearest-foe teleport. Ignored for aimed teleports.
     #[serde(default)]
     pub behind_gap: f32,
+    /// With `behind_nearest_foe` and no foe in range, go this far forward. `0.0` stays put.
+    #[serde(default)]
+    pub else_forward: f32,
+    /// With `behind_nearest_foe`, a stick held back arrives in front of the foe and not behind.
+    #[serde(default)]
+    pub side_by_stick: bool,
     /// Travel distance for aimed teleports and maximum acquisition range for nearest-foe teleports.
     pub distance: f32,
     /// Maximum upward snap distance to a supported ledge near the resolved destination. `0.0` disables ledge assist.
     pub ledge_assist: f32,
+    /// The largest turn, in degrees, that a tapped aim gets if only the turned way comes to stand on a ledge. `0.0` disables it.
+    #[serde(default)]
+    pub aim_assist_degrees: f32,
     /// Move-clock seconds of intangibility starting at transit. `0.0` disables it. The helper clamps the window to the move duration.
     #[serde(default)]
     pub intangible_s: f32,

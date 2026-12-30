@@ -1,6 +1,6 @@
 # Blinks that go where you aim
 
-**Status:** OPEN. (Jon, 2026-12-29.) Read from source; nothing was run.
+**Status:** steps 1 to 5 are built and tested (2026-12-29). Step 6, the Director's look, is open. Jon has not felt them yet. The mark is the ring of Scout's blink and a pale picture of the fighter.
 
 > At least for the two blinks, the Director's and Scout's, the controls are really wonky. We need to make those blinks much better in terms of the feel and controllability of where they go and sort of how far they go, and if they will snap to the ledge if you're a little bit off.
 

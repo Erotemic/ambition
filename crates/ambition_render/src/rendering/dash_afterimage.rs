@@ -38,6 +38,10 @@ const AFTERIMAGE_TINT: (f32, f32, f32) = (0.74, 0.5, 1.0);
 const AFTERIMAGE_ALPHA: f32 = 0.55;
 /// How long a copy takes to fade out (seconds).
 const AFTERIMAGE_LIFE: f32 = 0.22;
+/// The picture of a body at the mark of its held aim: pale, and gone at once
+/// when it is not left again, so it follows the mark with a short smear.
+const MARK_ALPHA: f32 = 0.6;
+const MARK_LIFE: f32 = 0.07;
 /// Sim ticks between two copies of one body.
 const AFTERIMAGE_EVERY: u64 = 2;
 /// The width and separation of the part stack behind the body.
@@ -48,6 +52,7 @@ const AFTERIMAGE_DEPTH: f32 = 0.01;
 #[require(WorldSprite)]
 pub struct DashAfterimage {
     age: f32,
+    life: f32,
     alpha: f32,
 }
 
@@ -70,6 +75,7 @@ pub(super) fn leave_dash_afterimages(
     ), Or<(With<PreparedSpriteFrame>, With<Sprite>, With<RiggedPresentedBy>)>>,
     // An actor is drawn by the visual with its feature id, not by its body.
     actors: Option<Res<ActorAnimIndex>>,
+    aims: Option<Res<ambition_sim_view::BlinkPreviewFact>>,
     motions: Query<&BodyMotionFacts>,
     owners: Query<(&RiggedPresentation, &RiggedLocalSample)>,
     transforms: TransformHelper,
@@ -86,14 +92,19 @@ pub(super) fn leave_dash_afterimages(
         return;
     };
     for (entity, (facts, visual), prepared, sprite, anchor, presented, placeholder, visibility, inherited, parented, layers) in &bodies {
-        let facts = facts.or_else(|| {
-            let body = actors.as_deref()?.source_in(&visual?.id, rooms.of(entity))?;
-            motions.get(body).ok()
+        let body = match (facts, visual) {
+            (None, Some(visual)) => actors.as_deref().and_then(|actors| actors.source_in(&visual.id, rooms.of(entity))),
+            _ => Some(entity),
+        };
+        let facts = facts.or_else(|| motions.get(body?).ok());
+        let mark = aims.as_deref().filter(|aims| !aims.reticles.is_empty()).and_then(|aims| {
+            aims.reticles.iter().find(|reticle| Some(reticle.owner) == body)?.ghost
         });
-        if !facts.is_some_and(|facts| facts.dashing) || !root_shows((visibility, inherited, parented)) {
+        let dashing = facts.is_some_and(|facts| facts.dashing);
+        if !(dashing || mark.is_some()) || !root_shows((visibility, inherited, parented)) {
             continue;
         }
-        if memory.left.get(&entity).is_some_and(|at| now.saturating_sub(*at) < AFTERIMAGE_EVERY) {
+        if mark.is_none() && memory.left.get(&entity).is_some_and(|at| now.saturating_sub(*at) < AFTERIMAGE_EVERY) {
             continue;
         }
         let Ok(root) = transforms.compute_global_transform(entity) else { continue };
@@ -103,7 +114,15 @@ pub(super) fn leave_dash_afterimages(
         let mut copied = false;
         for (sprite, anchor, mut pose) in picture_of(root, whole, rigged) {
             pose.translation.z -= AFTERIMAGE_DEPTH;
-            copied |= leave_copy(&mut commands, scope, layers, sprite, anchor, pose);
+            let (alpha, life) = match mark {
+                // The world of the simulation has +y down.
+                Some(to) => {
+                    pose.translation += Vec3::new(to.x, -to.y, 0.0);
+                    (MARK_ALPHA, MARK_LIFE)
+                }
+                None => (AFTERIMAGE_ALPHA, AFTERIMAGE_LIFE),
+            };
+            copied |= leave_copy(&mut commands, scope, layers, sprite, anchor, pose, (alpha, life));
         }
         if copied {
             memory.left.insert(entity, now);
@@ -160,12 +179,13 @@ fn leave_copy(
     mut sprite: Sprite,
     anchor: Anchor,
     transform: Transform,
+    (alpha, life): (f32, f32),
 ) -> bool {
     if sprite.image == Handle::default() || sprite.image == NO_BAKED_IMAGE || sprite.color.alpha() <= 0.0 {
         return false;
     }
     let (r, g, b) = AFTERIMAGE_TINT;
-    let tint = Color::srgba(r, g, b, AFTERIMAGE_ALPHA).to_linear();
+    let tint = Color::srgba(r, g, b, alpha).to_linear();
     let ink = sprite.color.to_linear();
     let alpha = tint.alpha * ink.alpha;
     sprite.color = Color::LinearRgba(LinearRgba::new(
@@ -175,7 +195,7 @@ fn leave_copy(
         Name::new("dash afterimage"),
         PreparedSpriteFrame { raster: sprite, anchor },
         transform,
-        DashAfterimage { age: 0.0, alpha },
+        DashAfterimage { age: 0.0, life, alpha },
     ));
     if let Some(layers) = layers {
         spawned.insert(layers.clone());
@@ -192,7 +212,7 @@ pub fn fade_dash_afterimages(
     let dt = time.delta_secs();
     for (entity, mut ghost, mut art) in &mut ghosts {
         ghost.age += dt;
-        let left = 1.0 - ghost.age / AFTERIMAGE_LIFE;
+        let left = 1.0 - ghost.age / ghost.life;
         if left <= 0.0 {
             commands.entity(entity).despawn();
             continue;

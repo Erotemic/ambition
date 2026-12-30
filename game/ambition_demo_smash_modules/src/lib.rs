@@ -17,6 +17,7 @@
 
 pub mod bolt;
 pub mod bomb;
+pub mod conceal;
 pub mod counter;
 pub mod dilation;
 pub mod form;
@@ -42,6 +43,7 @@ pub const PROVIDER: &str = "smash";
 pub const MODULES: &[fn() -> ambition_extension_sdk::ModuleDescriptor] = &[
     bolt::module,
     bomb::module,
+    conceal::module,
     counter::module,
     dilation::module,
     form::module,

@@ -234,6 +234,7 @@ fn peer(id: &str, pos: ae::Vec2, faction: ActorFaction) -> PerceptionPeer {
             ..Default::default()
         },
         team: None,
+        concealed: false,
         entity: bevy::prelude::Entity::PLACEHOLDER,
         room: None,
     }

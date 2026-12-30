@@ -943,11 +943,16 @@
         "gherkin_stall": (arrival: "@gherkin_stall"),
         "drovers_rest": (arrival: "@inn_common_arrival", seats: ["inn_common_stool_left", "inn_common_stool_right"]),
     },
+    calls: {
+        "hobford_inn": (members: ["npc_hobford_bard_mara", "npc_hobford_bard_roan", "npc_hobford_bard_sable"], hours: 3),
+        "wet_whistle": (members: ["npc_frontier_pianist", "npc_frontier_drummer", "npc_frontier_bassist"], hours: 3),
+        "eureka_quine": (members: ["npc_quine_freddy", "npc_quine_brian_maybe", "npc_quine_roger_tailor", "npc_quine_john_beacon"], hours: 3),
+    },
     schedules: {
         "inn_bard_mara": (
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
-                 activity: Play(["inn_stage_piano"]),
+                 when_called: Some("hobford_inn"), activity: Play(["inn_stage_piano"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -955,7 +960,7 @@
         "inn_bard_roan": (
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
-                 activity: Play(["inn_stage_drums"]),
+                 when_called: Some("hobford_inn"), activity: Play(["inn_stage_drums"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -963,7 +968,7 @@
         "inn_bard_sable": (
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
-                 activity: Play(["inn_stage_guitar", "inn_stage_triangle"]),
+                 when_called: Some("hobford_inn"), activity: Play(["inn_stage_guitar", "inn_stage_triangle"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -972,7 +977,7 @@
         "whistle_pianist": (
             windows: [
                 (id: "the_set", hours: (12, 24), at: Some("$stage"),
-                 activity: Play(["whistle_stage_piano"]),
+                 when_called: Some("wet_whistle"), activity: Play(["whistle_stage_piano"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -980,7 +985,7 @@
         "whistle_drummer": (
             windows: [
                 (id: "the_set", hours: (12, 24), at: Some("$stage"),
-                 activity: Play(["whistle_stage_drums"]),
+                 when_called: Some("wet_whistle"), activity: Play(["whistle_stage_drums"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -988,7 +993,7 @@
         "whistle_bassist": (
             windows: [
                 (id: "the_set", hours: (12, 24), at: Some("$stage"),
-                 activity: Play(["whistle_stage_bass"]),
+                 when_called: Some("wet_whistle"), activity: Play(["whistle_stage_bass"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -1032,7 +1037,7 @@
         "quine_freddy_day": (
             windows: [
                 (id: "evening_set", hours: (19, 22), at: Some("$stage"),
-                 activity: Play(["quine_stage_microphone"]),
+                 when_called: Some("eureka_quine"), activity: Play(["quine_stage_microphone"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -1040,7 +1045,7 @@
         "quine_brian_maybe_day": (
             windows: [
                 (id: "evening_set", hours: (19, 22), at: Some("$stage"),
-                 activity: Play(["quine_stage_guitar"]),
+                 when_called: Some("eureka_quine"), activity: Play(["quine_stage_guitar"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -1048,7 +1053,7 @@
         "quine_roger_tailor_day": (
             windows: [
                 (id: "evening_set", hours: (19, 22), at: Some("$stage"),
-                 activity: Play(["quine_stage_drums"]),
+                 when_called: Some("eureka_quine"), activity: Play(["quine_stage_drums"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -1056,7 +1061,7 @@
         "quine_john_beacon_day": (
             windows: [
                 (id: "evening_set", hours: (19, 22), at: Some("$stage"),
-                 activity: Play(["quine_stage_bass"]),
+                 when_called: Some("eureka_quine"), activity: Play(["quine_stage_bass"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),

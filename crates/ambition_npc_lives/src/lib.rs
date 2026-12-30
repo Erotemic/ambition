@@ -72,6 +72,7 @@ impl Plugin for NpcLivesPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
         );
         crate::property::publish(app);
+        crate::performance::publish(app);
         ambition_durable_sections::DurableSectionApp::durable_section::<
             crate::property::BillsSection, _, _,
         >(app, crate::property::mirror, crate::property::restore);

@@ -65,6 +65,8 @@ pub struct LifeRow {
     /// from its windows, and a domain written by hand states it here.
     #[serde(default)]
     pub activity_ends: BTreeMap<String, i64>,
+    #[serde(skip)]
+    pub activity_calls: BTreeMap<String, String>,
     /// The look the character wears while it lives this life: a catalog row
     /// that is a `form_of` the character.
     #[serde(default)]
@@ -86,6 +88,7 @@ pub enum Observation {
     WitnessedHarm(String),
     /// It rains in this climate (`day.weather` in the game's rules).
     Raining(String),
+    Called(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -256,7 +259,16 @@ pub struct PerformanceScore {
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct BandCall {
+    pub members: BTreeSet<String>,
+    pub hours: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NpcLives {
+    #[serde(default)]
+    pub calls: BTreeMap<String, BandCall>,
     /// Planning domains by name.
     pub domains: BTreeMap<String, Domain>,
     #[serde(default)]
@@ -506,6 +518,17 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             problems.push(format!("offices.{name} has an empty line, or more than eight"));
         }
     }
+    for (stage, call) in &authored.calls {
+        if call.hours == 0 || call.members.is_empty() {
+            problems.push(format!("calls.{stage} needs a duration and musicians"));
+        }
+        for member in &call.members {
+            let schedule = authored.lives.get(member).and_then(|life| authored.schedules.get(&life.domain));
+            if !schedule.is_some_and(|day| day.windows.iter().any(|w| w.when_called.as_ref() == Some(stage))) {
+                problems.push(format!("calls.{stage} has no performance for {member}"));
+            }
+        }
+    }
     for (name, schedule) in &authored.schedules {
         if authored.domains.contains_key(name) {
             problems.push(format!("`schedules.{name}` and `domains.{name}` use the same name"));
@@ -516,6 +539,19 @@ fn problems(authored: &NpcLives) -> Vec<String> {
         }
         let mut ids = std::collections::BTreeSet::new();
         for window in &schedule.windows {
+            if let Some(stage) = &window.when_called {
+                if !matches!(&window.activity, Activity::Play(slots) if !slots.is_empty()) {
+                    problems.push(format!("schedules.{name}.{} needs instruments for a call", window.id));
+                }
+                if !authored.calls.contains_key(stage) {
+                    problems.push(format!("schedules.{name}.{} calls unknown band {stage}", window.id));
+                }
+                for (member, life) in &authored.lives {
+                    if life.domain == *name && authored.calls.get(stage).is_some_and(|call| !call.members.contains(member)) {
+                        problems.push(format!("{member} answers a call for {stage} but is not a member"));
+                    }
+                }
+            }
             if window.id.trim().is_empty() || !ids.insert(&window.id) {
                 problems.push(format!("`schedules.{name}` needs a unique id for each window"));
             }

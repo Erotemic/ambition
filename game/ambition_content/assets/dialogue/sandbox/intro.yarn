@@ -1935,6 +1935,13 @@ title: hobford_bard_mara
 ---
 <<present_speaker "npc_hobford_bard_mara">>
 The piano took six of us and a cart from the Gate. Worth it when the room sings back.
+-> Would you play something? <<if condition("band.can_play", "hobford_inn")>>
+    Mara: Now? With nobody in? ...That's the best time. Roan! Sable!
+    <<command "band.play" "hobford_inn">>
+-> That's enough for now. <<if condition("band.called", "hobford_inn")>>
+    Mara: You're the first person ever to ask us to stop politely.
+    <<command "band.stop" "hobford_inn">>
+-> ‹go›
 ===
 
 
@@ -1942,6 +1949,10 @@ title: hobford_bard_roan
 ---
 <<present_speaker "npc_hobford_bard_roan">>
 Mara can tell when I rush, even with her back to me. Especially with her back to me.
+-> Would you play something? <<if condition("band.can_play", "hobford_inn")>>
+    Roan: If Mara's playing, I'm playing. Mara! They want it fast!
+    <<command "band.play" "hobford_inn">>
+-> ‹go›
 ===
 
 
@@ -1950,6 +1961,10 @@ title: hobford_bard_sable
 <<present_speaker "npc_hobford_bard_sable">>
 I brought a spare triangle. It fits through doors a lot better than the piano.
 Someone in a purple hood borrows it, some evenings. Never misses. Never says where they learned.
+-> Would you play something? <<if condition("band.can_play", "hobford_inn")>>
+    Sable: Give me a moment. I'll get the one that isn't the triangle.
+    <<command "band.play" "hobford_inn">>
+-> ‹go›
 ===
 
 title: hobford_wren

@@ -174,3 +174,46 @@ fn wren_sits_in_on_the_triangle_two_evenings_a_week() {
         }
     }
 }
+
+#[test]
+fn a_morning_request_brings_the_band_to_the_stage_once() {
+    use ambition_platformer2d::{
+        authored_logic::{AuthoredArg, AuthoredAsk, CommandId, RunAuthoredCommand},
+        lives::life::LifeLedger,
+    };
+
+    let request = |world: &mut World, verb| {
+        world.write_message(RunAuthoredCommand::new(
+            CommandId::new("band", verb),
+            vec![AuthoredArg::Name("hobford_inn".into())],
+            AuthoredAsk::new("dialogue", "morning set"),
+        ));
+    };
+    let mut sim = fixed_60hz_room_sim("hobford_plough");
+    let cycle = *sim.world().resource::<DayCycle>();
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 8.0);
+    sim.step(base());
+    let players = MUSICIANS.map(|name| musician(sim.world_mut(), name));
+    request(sim.world_mut(), "play");
+    sim.step(base());
+    let call = sim.world().resource::<LifeLedger>().calls["hobford_inn"].clone();
+    let performing = |world: &World| players.iter().any(|body|
+        row(world, *body).is_some_and(|name| name.starts_with("band_")));
+    for _ in 0..1200 {
+        sim.step(base());
+        if performing(sim.world()) {
+            break;
+        }
+    }
+    assert!(performing(sim.world()), "a musician must reach an instrument");
+    request(sim.world_mut(), "play");
+    sim.step(base());
+    assert_eq!(sim.world().resource::<LifeLedger>().calls["hobford_inn"], call);
+    request(sim.world_mut(), "stop");
+    sim.step(base());
+    assert!(!sim.world().resource::<LifeLedger>().calls.contains_key("hobford_inn"));
+    for _ in 0..300 {
+        sim.step(base());
+    }
+    assert!(!performing(sim.world()));
+}

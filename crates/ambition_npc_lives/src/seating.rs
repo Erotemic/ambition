@@ -171,7 +171,7 @@ pub(crate) fn take_instruments(
         }
         let Some((_, room, ..)) = instruments.seats.on_offer(body) else { continue };
         let Some(slot) = instruments.book.instruments.keys().nth(index).cloned() else { continue };
-        commands.entity(body).insert(SittingIn { room, slot });
+        commands.entity(body).insert(SittingIn { room, slot, stage: None });
         acting.consume_interact(body);
     }
 }

@@ -108,6 +108,8 @@ pub const ENGINE_VERBS: [&str; 4] = [GO_TO, CLAIM, RELEASE, SAY];
 /// tick. Lives are keyed by the character id of the body that lives them.
 #[derive(Resource, Clone, Debug, Default)]
 pub struct LifeBook {
+    /// The members and the duration in hours of each request.
+    pub calls: BTreeMap<String, (BTreeSet<String>, u32)>,
     /// The speed for a resident with time to walk to the next task.
     pub stroll: Option<f32>,
     /// The planners lives plan with, by domain name.
@@ -155,6 +157,7 @@ pub struct LifeSpec {
     pub activity_rows: BTreeMap<String, String>,
     /// The end hour for tasks that must finish at the close of their window.
     pub activity_ends: BTreeMap<String, i64>,
+    pub activity_calls: BTreeMap<String, String>,
     /// The look the resident wears (a catalog row that is a form of the
     /// character). `None` keeps the character's own look.
     pub wears: Option<String>,
@@ -254,6 +257,7 @@ pub enum Observation {
     WitnessedHarm(String),
     /// It rains in this climate in the hour that the body plans.
     Raining(String),
+    Called(String),
 }
 
 /// Whether it rains in `climate` in the hour `at` (day * 24 + hour). Rain
@@ -278,6 +282,9 @@ fn raining(
 /// hour it last planned in. Session state, and rollback state.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct LifeLedger {
+    pub calls: crate::performance::Calls,
+    pub(crate) musicians: BTreeSet<String>,
+    pub(crate) on_stage: BTreeSet<String>,
     pub rows: BTreeMap<String, LedgerRow>,
     pub(crate) dormant_hour: Option<(u32, i64)>,
     /// Residents that were still traveling when this hour started.
@@ -583,6 +590,7 @@ pub fn put_returning_lives(
 /// is updated as each body claims or lets go, so a later body sees an earlier
 /// one's claim on the same tick.
 struct RoomFacts<'a> {
+    called: &'a dyn Fn(&str, i64) -> Option<i64>,
     claims: BTreeMap<(Option<LiveRoomInstance>, String), Entity>,
     present: &'a dyn Fn(Option<LiveRoomInstance>, &str) -> bool,
     /// Whether it rains in a climate in an hour (day * 24 + hour).
@@ -677,6 +685,7 @@ impl RoomFacts<'_> {
                 .is_some_and(|room| look.place.as_deref() == Some(room))),
             Observation::Knows(fact) => Value::Bool(look.social.is_some_and(|(book, _, resident)| book.knows(resident, fact))),
             Observation::WitnessedHarm(person) => Value::Bool(look.social.is_some_and(|(_, memory, resident)| memory.witnessed(resident, person, false))),
+            Observation::Called(stage) => Value::Bool((self.called)(stage, self.hour).is_some()),
             Observation::Raining(climate) => Value::Bool((self.raining)(climate, self.hour)),
         }
     }
@@ -715,6 +724,7 @@ pub fn start_dormant_lives(world: &mut World) {
         return;
     }
     let hour = clock.hour(cycle).floor() as i64;
+    let minute = crate::performance::minute(clock, cycle);
     let now = (clock.day, hour);
     let new_hour = ledger.dormant_hour != Some(now);
     let candidates: Vec<_> = if new_hour {
@@ -783,6 +793,7 @@ pub fn start_dormant_lives(world: &mut World) {
                 Observation::WitnessedHarm(person) => world
                     .get_resource::<ambition_platformer2d_actor::body::witnesses::ResidentWitnesses>()
                     .is_some_and(|witnesses| witnesses.witnessed(&name, person, false)),
+                Observation::Called(stage) => world.resource::<LifeLedger>().calls.get(stage).is_some_and(|call| call.active(minute)),
                 Observation::Raining(climate) => raining(
                     world.get_resource(), world.resource(), world.get_resource(), climate, i64::from(now.0) * 24 + hour,
                 ),
@@ -903,7 +914,7 @@ pub(crate) fn live_lives(
                 match observation {
                     Observation::Present(character) => Some(character.clone()),
                     Observation::Free(_) | Observation::InRoom(_) | Observation::AtPlace(_)
-                    | Observation::Knows(_) | Observation::WitnessedHarm(_) | Observation::Raining(_) => None,
+                    | Observation::Knows(_) | Observation::WitnessedHarm(_) | Observation::Raining(_) | Observation::Called(_) => None,
                 }
             }),
         );
@@ -931,7 +942,23 @@ pub(crate) fn live_lives(
             .contains(&(room, character))
     };
     let raining = |climate: &str, at: i64| raining(climates.as_deref(), &cycle, save.as_deref(), climate, at);
+    let minute = crate::performance::minute(&clock, &cycle);
+    // Hold a request across its deadline only for a song already in progress.
+    if ledger.calls.values().any(|call| call.until <= minute) {
+        ledger.calls.retain(|stage, call| {
+            call.until > minute || sitters.iter().any(|(_, part)| part.stage.as_ref() == Some(stage))
+        });
+    }
+    let calls = ledger.calls.clone();
+    let called = |stage: &str, at: i64| {
+        let when = if at == minute.div_euclid(60) { minute } else { at * 60 };
+        calls.get(stage).filter(|call| call.active(when) || (when == minute && call.until <= minute))
+            .map(|call| call.until)
+    };
+    let mut musicians = BTreeSet::new();
+    let mut on_stage = BTreeSet::new();
     let mut facts = RoomFacts {
+        called: &called,
         raining: &raining,
         hour: i64::from(clock.day) * 24 + hour,
         claims: chairs.iter().map(|(body, chair)| ((Some(chair.room), chair.slot.clone()), body))
@@ -1000,6 +1027,9 @@ pub(crate) fn live_lives(
                 continue;
             }
         }
+        if playing.is_some_and(|item| item.started.is_some()) || chair.is_some_and(|chair| chair.performance_row.is_some()) {
+            on_stage.insert(character.clone());
+        }
         if binding.is_some_and(|binding| binding.is_provoked()) {
             if !life.steps.is_empty() || life.claim.is_some() {
                 facts.release(body, look.room, &mut life);
@@ -1016,11 +1046,32 @@ pub(crate) fn live_lives(
         if directed(visit, errand || posed || leaving || journeying || committed) {
             continue;
         }
+        if !chair.is_some_and(|seat| seat.posture == Posture::Bed) && !falls
+            && look.spec.is_some_and(|spec| !spec.activity_calls.is_empty())
+        {
+            musicians.insert(character.clone());
+        }
         // A conversation holds the body (`interrupt_talked_to_lives` stopped
         // its plan): it waits.
         #[cfg(feature = "dialogue")]
         if conversation.as_ref().is_some_and(|conversation| conversation.holds(body)) {
             continue;
+        }
+        // A request can start or end between two changes of the hour.
+        let changed = look.spec.is_some_and(|spec| !spec.activity_calls.is_empty() &&
+            spec.observes.iter().any(|(name, observation)| {
+                matches!(observation, Observation::Called(_))
+                    && life.facts.get(name).is_some_and(|value| *value != facts.observe(&look, observation))
+            }));
+        if changed && musicians.contains(&character) {
+            facts.release(body, look.room, &mut life);
+            if visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
+                commands.entity(body).remove::<Visit>();
+            }
+            if chair.is_some_and(|chair| chair.performance_row.is_some()) {
+                commands.entity(body).remove::<FurnitureUse>();
+            }
+            stop(&mut life, LifeStop::Interrupted("called".into()));
         }
         // A player sits in at the instrument this body has: the body gives it
         // up, and plans again from what is free.
@@ -1115,6 +1166,8 @@ pub(crate) fn live_lives(
     // The bookings this tick's catch-ups made, kept for the bodies that come
     // back later; hours no catch-up can reach any longer are forgotten.
     let bookings = bookings_to_keep(&facts, i64::from(clock.day) * 24 + hour);
+    if ledger.musicians != musicians { ledger.musicians = musicians; }
+    if ledger.on_stage != on_stage { ledger.on_stage = on_stage; }
     if ledger.bookings != bookings {
         ledger.bookings = bookings;
     }
@@ -1654,7 +1707,7 @@ fn carry_out(
                     if life.uses_slot(PLAY, &target) && ready.is_some_and(|(_, (_, still))| still)
                         && look.playing.is_some_and(|play| instruments.has(body, &play.item))
                     {
-                        if now < until {
+                        if now < until || look.spec.is_some_and(|spec| spec.activity_calls.contains_key(&step.task)) {
                             return Carried::Waits;
                         }
                         finish_step(life, book);
@@ -1669,7 +1722,7 @@ fn carry_out(
                             ambition_combat::body_landmarks::LandmarkPose::Row { chain: &[row], elapsed_s: 0.0, looping: true })
                             .is_some()
                     });
-                    let length = activity_length(book, cycle, now, look, &step.task, PLAY);
+                    let length = activity_length(book, cycle, now, facts, look, &step.task, PLAY);
                     if let Some((room, length)) = look.room.zip(length).filter(|_| supported) {
                         let carried = look.playing.filter(|play| play.started.is_none() && instruments.has(body, &play.item));
                         let item = match (carried, look.playing) {
@@ -1734,7 +1787,7 @@ fn carry_out(
                         seating::bed_place(contacts, room, seat)
                     }
                 });
-                let length = activity_length(book, cycle, now, look, &step.task, verb);
+                let length = activity_length(book, cycle, now, facts, look, &step.task, verb);
                 let contact = points.zip(look.ready)
                     .filter(|(seat, (feet, _))| supported && in_reach(*feet, seat.floor));
                 let (Some((points, (_, still))), Some(room), Some(seat), Some(length)) = (contact, look.room, seat, length) else {
@@ -1746,7 +1799,10 @@ fn carry_out(
                 if !still {
                     return Carried::Waits;
                 }
-                seating::begin(commands, body, room, seat, posture, points, seating::Holder::Routine, Some(length as f32), performance.cloned());
+                // A change of the call releases all parts together, including a song extension.
+                let duration = (!look.spec.is_some_and(|spec| spec.activity_calls.contains_key(&step.task)))
+                    .then_some(length as f32);
+                seating::begin(commands, body, room, seat, posture, points, seating::Holder::Routine, duration, performance.cloned());
                 life.doing = Doing::Sitting;
                 return Carried::Waits;
             }
@@ -1779,7 +1835,7 @@ fn carry_out(
                     }
                 } else {
                     face_point(commands, body, floor, work);
-                    if let Some(length) = activity_length(book, cycle, now, look, &step.task, WORK).filter(|length| *length > 0.0) {
+                    if let Some(length) = activity_length(book, cycle, now, facts, look, &step.task, WORK).filter(|length| *length > 0.0) {
                         life.doing = Doing::Holding { until: now + length };
                         return Carried::Waits;
                     }
@@ -1864,9 +1920,13 @@ fn carry_out(
 /// How long a task lasts: to the end of its window if it has one, or for the
 /// hours that the book gives the verb.
 fn activity_length(
-    book: &LifeBook, cycle: &ambition_time::DayCycle, now: f64, look: &Look, task: &str, verb: &str,
+    book: &LifeBook, cycle: &ambition_time::DayCycle, now: f64, facts: &RoomFacts, look: &Look, task: &str, verb: &str,
 ) -> Option<f64> {
     let hours = book.holds.get(verb).copied().filter(|length| length.is_finite() && *length > 0.0)?;
+    if let Some(stage) = look.spec.and_then(|spec| spec.activity_calls.get(task)) {
+        let end = (facts.called)(stage, facts.hour)?;
+        return Some((end as f64 * f64::from(cycle.day_length_s) / 1440.0 - now).max(0.0));
+    }
     let Some(end) = look.spec.and_then(|spec| spec.activity_ends.get(task)) else { return Some(hold_seconds(hours, cycle)) };
     let day = f64::from(cycle.day_length_s);
     Some((hold_seconds(*end as f32, cycle) - now.rem_euclid(day)).rem_euclid(day))
@@ -2138,6 +2198,7 @@ mod tests {
             observes: [("bench_free".to_string(), Observation::Free("bench".into()))].into(),
             activity_rows: BTreeMap::new(),
             activity_ends: BTreeMap::new(),
+            activity_calls: BTreeMap::new(),
             wears: None,
         }
     }
@@ -2241,7 +2302,7 @@ mod tests {
         let book = LifeBook { holds: [("use".to_string(), use_hours), ("read".to_string(), 0.25)].into(), ..Default::default() };
         let spec = spec();
         let mut facts =
-            RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
+            RoomFacts { called: &|_, _| None, claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
         let look = Look {
             body: Entity::PLACEHOLDER,
             room: None,
@@ -2335,7 +2396,7 @@ mod tests {
     fn a_plan_that_would_overrun_a_thing_is_never_booked() {
         let book = LifeBook { holds: [("use".to_string(), 1.0)].into(), ..Default::default() };
         let mut facts =
-            RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
+            RoomFacts { called: &|_, _| None, claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
         let observing = spec();
         let blind = LifeSpec { observes: BTreeMap::new(), ..spec() };
         fn plan(planner: &dyn LifePlanner, spec: &LifeSpec, book: &LifeBook, facts: &mut RoomFacts) -> Option<String> {
@@ -2468,7 +2529,7 @@ mod tests {
         let at = 24 + 9;
         let catch_up_on_a_tick = |bookings: &BTreeMap<(String, String, i64), f32>| {
             let mut facts =
-                RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: booked_from(bookings), added: Vec::new() };
+                RoomFacts { called: &|_, _| None, claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: booked_from(bookings), added: Vec::new() };
             let plan = plan_an_hour_away(&Bench, &mut Life::new(&spec), &book, &mut facts, &look, at).expect("a plan");
             (plan[0].task.clone(), bookings_to_keep(&facts, at + 1))
         };
@@ -2481,7 +2542,7 @@ mod tests {
         assert_eq!(control, "claim", "control: with no ledger the second body double-books");
         // An hour no catch-up can reach is forgotten.
         assert!(bookings_to_keep(
-            &RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: booked_from(&kept), added: Vec::new() },
+            &RoomFacts { called: &|_, _| None, claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: booked_from(&kept), added: Vec::new() },
             at + CATCH_UP_HOURS + 2
         )
         .is_empty());

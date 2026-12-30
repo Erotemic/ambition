@@ -129,6 +129,12 @@ title: frontier_pianist
     Bea: Four lanes, and hit the note when it gets to you. If you miss, the whole room hears it, so don't.
 -> What are the keys made of?
     Bea: Celluloid. I asked before I took the job. I asked twice.
+-> Play something for me? <<if condition("band.can_play", "wet_whistle")>>
+    Bea: Before noon? The piano isn't awake. Then again, it's never in tune either. Tom! Hattie!
+    <<command "band.play" "wet_whistle">>
+-> That's enough for now. <<if condition("band.called", "wet_whistle")>>
+    Bea: Good. My feet hurt.
+    <<command "band.stop" "wet_whistle">>
 -> ‹go›
 ===
 title: frontier_bassist
@@ -139,6 +145,9 @@ Low Tom: The piano's been flat since spring. I tune down to it every week.
     Low Tom: There's one string I can only feel in the floor. Mae says it shakes the coffee.
 -> Can't somebody tune it?
     Low Tom: There's a tuner on the train. She gets as far as the yard, and then the train goes back.
+-> Play something for me? <<if condition("band.can_play", "wet_whistle")>>
+    Low Tom: All right. If you can't hear me, put your hand on the floor.
+    <<command "band.play" "wet_whistle">>
 -> ‹go›
 ===
 title: frontier_drummer
@@ -149,6 +158,9 @@ Hattie: Hattie! High Hattie. Watch the hat, it's holding up the ears.
     Hattie: I was in a magic act. Twice nightly, out by the ears. One night I stayed in the hat and kept time on the brim.
 -> Does anyone ever shoot at the stage?
     Hattie: They used to. Then Mae put the sign up, and now they shoot at the sign.
+-> Play something for me? <<if condition("band.can_play", "wet_whistle")>>
+    Hattie: I thought you'd never ask. Watch the hat.
+    <<command "band.play" "wet_whistle">>
 -> ‹go›
 ===
 title: frontier_mechanical_bull

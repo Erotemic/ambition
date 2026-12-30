@@ -362,6 +362,13 @@ Freddy: Darling! You find me at room temperature. It's my best side.
     Freddy: My cousin. We don't discuss it. One of us went into mining, and one of us went into music. We both still hit the walls.
 -> Break a leg.
     Freddy: I haven't got one. That's the marvellous thing.
+-> Will you play one now? <<if condition("band.can_play", "eureka_quine")>>
+    Freddy: 'Will you play one now' is a fine thing to say, and we shall.
+    <<command "band.play" "eureka_quine">>
+-> That's enough for now. <<if condition("band.called", "eureka_quine")>>
+    Freddy: A short set. How very considerate of my jacket.
+    <<command "band.stop" "eureka_quine">>
+-> ‹go›
 ===
 
 title: quine_brian_maybe

@@ -1,5 +1,8 @@
 //! Instrument activities use the body's furniture contacts and item custody.
 
+mod calls;
+pub use calls::{Call, Calls};
+pub(crate) use calls::{minute, publish};
 use crate::life::{Doing, Life, LifeBook, PLAY};
 use ambition_platformer2d_actor::body::prop_contacts::PropContacts;
 use ambition_platformer2d_actor::body::attention::Turning;
@@ -163,11 +166,17 @@ pub struct SitInSlots(pub BTreeSet<String>);
 /// The owner of the stage's song removes it.
 #[derive(Component, Clone, Debug, PartialEq)]
 pub struct SittingIn {
+    pub(crate) stage: Option<String>,
     pub(crate) room: LiveRoomInstance,
     pub(crate) slot: String,
 }
 
 impl SittingIn {
+    /// Keep the residents on stage until the song releases this instrument.
+    pub fn join_song(&mut self, stage: &str) {
+        self.stage = Some(stage.into());
+    }
+
     pub fn slot(&self) -> &str {
         &self.slot
     }

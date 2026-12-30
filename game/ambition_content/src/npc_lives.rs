@@ -42,6 +42,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                             Authored::AtPlace(anchor) => Observation::AtPlace(anchor.clone()),
                             Authored::Knows(fact) => Observation::Knows(fact.clone()),
                             Authored::WitnessedHarm(person) => Observation::WitnessedHarm(person.clone()),
+                            Authored::Called(stage) => Observation::Called(stage.clone()),
                             Authored::Raining(climate) => Observation::Raining(climate.clone()),
                         };
                         (name.clone(), observation)
@@ -60,6 +61,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                         observes,
                         activity_rows: row.activity_rows.clone(),
                         activity_ends: row.activity_ends.clone(),
+                        activity_calls: row.activity_calls.clone(),
                         wears: row.wears.clone(),
                     })
             })
@@ -122,6 +124,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             lasts: gesture.lasts, every: gesture.every, loops: gesture.loops, company: gesture.company,
         })).collect(),
         seats: lives.seats.clone(),
+        calls: lives.calls.iter().map(|(id, call)| (id.clone(), (call.members.clone(), call.hours))).collect(),
         instruments: lives.instruments.iter().map(|(name, instrument)| {
             use ambition_content_schemas::npc_lives::Instrument as Authored;
             use ambition_platformer2d::lives::performance::Instrument;

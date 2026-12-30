@@ -27,6 +27,7 @@ pub struct InRain {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Window {
+    pub when_called: Option<String>,
     pub id: String,
     pub hours: (i64, i64),
     /// The days of the week it is open, 0 to 6. Empty: every day.
@@ -126,6 +127,14 @@ impl Schedule {
             primitive: Default::default(),
         };
         let mut choices = Vec::new();
+        for (stage, called) in self.windows.iter().filter_map(Window::called) {
+            called.lower(&mut domain, self.otherwise.as_deref());
+            choices.push(method(
+                &called.id,
+                vec![Condition::Eq(format!("called:{stage}"), bool_value(true))],
+                vec![format!("{}.activity", called.id)],
+            ));
+        }
         if let Some(rain) = &self.in_rain {
             let (start, end) = rain.hours;
             let mut when = available(&rain.go_to);
@@ -189,6 +198,15 @@ impl Schedule {
             life.observes.insert(RAINING.into(), Observation::Raining(rain.climate.clone()));
         }
         for window in &self.windows {
+            if let Some((stage, called)) = window.called() {
+                life.observes.insert(format!("called:{stage}"), Observation::Called(stage.into()));
+                if let Some(anchor) = &called.at {
+                    life.observes.insert(called.here_fact(), Observation::AtPlace(anchor.trim_start_matches('@').into()));
+                }
+                for (index, (_, verb)) in called.slots().into_iter().enumerate() {
+                    life.activity_calls.insert(called.slot_task(index, verb), stage.into());
+                }
+            }
             life.daily.insert(window.id.clone(), Value::Bool(false));
             if let Some(anchor) = &window.at {
                 life.observes.insert(
@@ -219,6 +237,14 @@ impl Schedule {
 }
 
 impl Window {
+    fn called(&self) -> Option<(&str, Self)> {
+        let stage = self.when_called.as_deref()?;
+        let mut window = self.clone();
+        window.id.push_str(".called");
+        window.when_called = None;
+        Some((stage, window))
+    }
+
     fn slot_task(&self, index: usize, verb: &str) -> String {
         format!("{}.{index}.{verb}", self.id)
     }

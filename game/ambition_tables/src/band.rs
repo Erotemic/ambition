@@ -235,11 +235,11 @@ pub(crate) fn join(
     mut stages: Query<(&LiveRoomInstance, &mut BandSongs)>,
     rooms: LiveRooms,
     specs: LiveRoomSpecs,
-    sitting: Query<(Entity, &SimId, &SittingIn, &ambition_platformer2d::engine_core::BodyKinematics), (With<DrivingParticipant>, Without<AtActivity>)>,
+    mut sitting: Query<(Entity, &SimId, &mut SittingIn, &ambition_platformer2d::engine_core::BodyKinematics), (With<DrivingParticipant>, Without<AtActivity>)>,
 ) {
-    let mut order: Vec<_> = sitting.iter().collect();
+    let mut order: Vec<_> = sitting.iter_mut().collect();
     order.sort_by(|a, b| a.1.cmp(b.1));
-    for (body, id, instrument, kin) in order {
+    for (body, id, mut instrument, kin) in order {
         let def = specs.spec_of(body).and_then(|room| bands.defs.iter().find(|def| def.room == room.id && def.parts.contains_key(instrument.slot())));
         let Some((def, chart)) = def.and_then(|def| Some((def, bands.chart(def, instrument.slot(), Level::default())?))) else { continue };
         let room = rooms.of(body);
@@ -255,6 +255,7 @@ pub(crate) fn join(
         let song = Arc::make_mut(song);
         let seat = (0..=u8::MAX).find(|seat| song.players.iter().all(|player| player.seat != *seat)).unwrap_or(u8::MAX);
         let from = song.next_bar(&chart);
+        instrument.join_song(&def.id);
         song.players.push(BandPlayer {
             body: id.clone(),
             seat,

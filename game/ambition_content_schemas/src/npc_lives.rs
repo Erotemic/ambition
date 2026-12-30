@@ -131,6 +131,9 @@ pub struct Expedition {
     pub open_road: Option<OpenRoad>,
     /// Pass through this room on the way to the site. The return can use a shortcut.
     pub outbound_via: Option<String>,
+    /// Renew these rooms on departure.
+    #[serde(default)]
+    pub renews: Vec<String>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: Option<u16>,

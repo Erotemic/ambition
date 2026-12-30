@@ -286,9 +286,11 @@ fn the_mine_party_fights_the_vermin_and_the_boss() {
     let mut saw_ceiling = false;
     let mut longest = 0;
     let mut in_cavern = false;
+    let mut elementals = std::collections::BTreeSet::new();
+    let mut still_fighting = true;
     for tick in 0..9000 {
         // Follow the party past the last rat. Watch the slug from the gallery.
-        if !in_cavern && hurt.contains("plague_rat") {
+        if !in_cavern && !still_fighting && hurt.contains("plague_rat") {
             crate::neighbor_prefetch_prepares_rooms::cross(
                 sim.app_mut(), scout, ambition_platformer2d::characters::control::PlayerSlot(0), CAVERN,
             );
@@ -297,6 +299,15 @@ fn the_mine_party_fights_the_vermin_and_the_boss() {
         sim.teleport_player(if in_cavern { (108.0, 280.0) } else { (224.0, 168.0) });
         sim.step(base());
         let world = sim.world_mut();
+        if !in_cavern {
+            still_fighting = false;
+            for (id, form, health) in world.query::<(&SimId, &CharacterForm, &BodyHealth)>().iter(world) {
+                if form.id() == "salt_elemental" {
+                    elementals.insert(id.clone());
+                    still_fighting |= health.alive();
+                }
+            }
+        }
         let mut bodies = world.query::<(&CharacterForm, &BodyKinematics, &MotionModel, Option<&ActorPolicy>)>();
         let rat = bodies.iter(world).find(|(form, ..)| form.id() == "giant_rat").map(|(_, kin, ..)| (kin.pos, kin.size()));
         let spider = bodies.iter(world).find(|(form, _, model, _)| {
@@ -341,6 +352,8 @@ fn the_mine_party_fights_the_vermin_and_the_boss() {
     eprintln!("Mine combat: entered range at {first_contact:?}, first blow at {first_hit:?}, beneath the spider {saw_ceiling}, longest stop {longest} ticks");
     assert!(first_contact.zip(first_hit).is_some_and(|(start, hit)| hit <= start + 120),
         "expected a hit within two seconds of melee range, contact {first_contact:?}, hit {first_hit:?}");
+    assert_eq!(elementals.len(), 3);
+    assert!(!still_fighting, "a salt elemental still blocks the road: {places:?}");
     assert!(saw_ceiling && longest <= 60);
     assert!(hurt.contains("giant_rat"), "the party hurts a rat: {hurt:?}, {places:?}");
     assert!(hurt.contains("great_puppy_slug"), "the party hurts the slug: {hurt:?}, {places:?}");
@@ -506,7 +519,6 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
         let mut save = scene.sim.world_mut().resource_mut::<AmbitionGameSave>();
         save.data_mut().set_flag("intro_wake_seen", true);
         save.data_mut().set_flag("door_lock_open.salt_run_boss_door", true);
-        save.data_mut().set_boss("intro_salt_run_great_slug", PersistedEncounterState::Cleared);
         if with_party {
             if std::env::var_os("AMBITION_TRIP_RECORDING").is_some() {
                 scene.sim.world_mut().resource_mut::<ambition_platformer2d::runtime::InputStreamRecorder>().arm_single_player(60);
@@ -517,13 +529,21 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
             scene.run(&format!("expedition.join salt_mine_check {who}")).unwrap();
             scene.until("expedition.approaching salt_mine_check", 10.0).unwrap();
         }
+        if !with_party {
+            // Apply the change to day three before the solo walk.
+            scene.sim.step_n(base(), 3);
+        }
+        // Departure renews the route. Clear the fight after admission
+        // so both runs measure the same walk.
+        scene.sim.world_mut().resource_mut::<AmbitionGameSave>()
+            .data_mut().set_boss("intro_salt_run_great_slug", PersistedEncounterState::Cleared);
         scene.sim
     }
 
     fn clear_vermin(world: &mut World) {
         let mut bodies = world.query::<(&CharacterForm, &mut BodyHealth)>();
         for (form, mut health) in bodies.iter_mut(world) {
-            if matches!(form.id(), "giant_rat" | "plague_rat" | "giant_spider") {
+            if matches!(form.id(), "giant_rat" | "plague_rat" | "giant_spider" | "salt_elemental") {
                 let hp = health.current();
                 health.damage(hp);
             }
@@ -688,4 +708,58 @@ fn the_partys_legs_go_with_the_ground_when_it_keeps_up() {
     }
     assert!(told.len() >= 3, "premise: they walk: {told:?}");
     assert!(quickest < 2.6, "legs whirl: {quickest} cycles/s in a walk");
+}
+
+#[test]
+fn room_renew_waits_for_departure_and_only_resets_its_own_rest_records() {
+    use crate::breakable_respawn_across_rooms::cross_to;
+    use crate::common::scenario::Scenario;
+    use ambition_platformer2d::persistence::{
+        save::AmbitionGameSave, save_data::{PersistedEncounterState, renew_room_flag},
+    };
+    let mut scene = Scenario::in_room(CAVERN);
+    let boss = "intro_salt_run_great_slug";
+    let lock = "door_lock_open.salt_run_boss_door";
+    let mut state = scene.sim.world_mut().resource_mut::<AmbitionGameSave>();
+    state.data_mut().set_boss(boss, PersistedEncounterState::Cleared);
+    state.data_mut().set_flag(lock, true);
+    scene.run("room.renew intro_salt_run").unwrap();
+    scene.run("room.renew intro_salt_cavern").unwrap();
+    scene.sim.step_n(base(), 5);
+    let before = save(&mut scene.sim);
+    assert!(before.boss_is_cleared(boss));
+    assert!(!before.flag(&renew_room_flag(MINE)));
+    assert!(before.flag(&renew_room_flag(CAVERN)));
+    assert_eq!(cross_to(&mut scene.sim, MINE), MINE);
+    scene.sim.step_n(base(), 5);
+    let after = save(&mut scene.sim);
+    assert!(!after.flag(&renew_room_flag(CAVERN)));
+    assert!(!after.boss_is_cleared(boss));
+    assert!(after.flag(lock));
+}
+
+#[test]
+fn the_base_kit_can_beat_the_first_salt_elemental() {
+    use crate::common::walk::{the_base_kit, the_player, Pad};
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let mut sim = fixed_60hz_room_sim(MINE);
+    the_base_kit(&mut Pad::new(&mut sim));
+    sim.step(base());
+    sim.teleport_player((2136.0, 327.0));
+    let world = sim.world_mut();
+    let scout = the_player(world);
+    let foe = world.query::<(bevy::prelude::Entity, &CharacterForm, &BodyKinematics)>()
+        .iter(world).find(|(_, form, kin)| form.id() == "salt_elemental" && kin.pos.x < 2500.0)
+        .expect("the first elemental stands before the chimney").0;
+    for tick in 0..600 {
+        let world = sim.world();
+        assert!(world.get::<BodyHealth>(scout).is_some_and(|h| h.alive()));
+        if world.get::<BodyHealth>(foe).is_none_or(|h| !h.alive()) { return; }
+        let dx = world.get::<BodyKinematics>(foe).unwrap().pos.x - world.get::<BodyKinematics>(scout).unwrap().pos.x;
+        let mut press = base();
+        if dx.abs() > 36.0 { press.move_x = dx.signum(); }
+        press.attack = dx.abs() <= 65.0 && tick % 14 == 0;
+        sim.step(press);
+    }
+    panic!("the first elemental survived ten seconds of close attacks");
 }

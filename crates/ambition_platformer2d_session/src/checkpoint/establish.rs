@@ -97,15 +97,7 @@ impl RestCheckpoints<'_, '_> {
             }
             return RestCheckpoint::Held;
         }
-        renew_chests(&mut self.save, self.occurrences.as_deref_mut());
-        renew_bosses(self.room_set.as_ref(), &mut self.save);
-        let revived = self.save.data_mut().clear_dead_until_rest_flags();
-        if revived > 0 {
-            bevy::log::info!(
-                target: "ambition_platformer2d::checkpoint",
-                "rest revived {revived} body/bodies whose policy is OnRest"
-            );
-        }
+        renew(self.room_set.as_ref(), None, &mut self.save, self.occurrences.as_deref_mut());
         record_checkpoint_at(self.room_set.as_ref(), &mut self.save, subject, kin);
         // Raised also when the place did not change: a second rest at the same
         // point is a real checkpoint, at which the body may carry what it did
@@ -120,47 +112,62 @@ impl RestCheckpoints<'_, '_> {
     }
 }
 
-/// Renew the chests that renew on a rest (`ChestSpec::renews`): each opened
-/// one left a flag naming its sim id; its spent row goes back, so the next
-/// build of its room builds it closed and full. A chest in a live room stays
-/// open until its room is built again.
-fn renew_chests(
+/// A rest includes all rooms. A trip includes only the specified rooms.
+/// Leave permanent rewards and door locks in the save.
+fn renew(
+    rooms: Option<&ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    only: Option<&ambition_platformer2d_world::rooms::RoomSpec>,
     save: &mut ambition_persistence::save::AmbitionGameSave,
     occurrences: Option<&mut ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>,
 ) {
-    let renewed = save.data_mut().take_chests_renewed_by_rest();
-    if renewed.is_empty() {
-        return;
-    }
-    if let Some(occurrences) = occurrences {
+    use ambition_entity_catalog::placements::DeathRecord;
+    use ambition_persistence::save_data::{PersistedEncounterState, RENEW_ROOM_PREFIX};
+    let data = save.data_mut();
+    let includes = |id: &str| only.is_none_or(|room|
+        room.enemy_spawns.iter().any(|e| e.id == id) ||
+        room.placements.iter().any(|p| p.id.as_str() == id));
+    data.clear_deaths_where(includes);
+    let renewed = data.take_renewing_chests_where(includes);
+    if let Some(occurrences) = occurrences.filter(|_| !renewed.is_empty()) {
         let ids = renewed.iter().map(|id| ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id)).collect();
         occurrences.retract(&ids);
     }
-    bevy::log::info!(target: "ambition_platformer2d::checkpoint", "rest renewed {} chest(s)", renewed.len());
+    // A rest also consumes requests for occupied rooms. Do not reset
+    // those rooms a second time after the next fight.
+    let requests: Vec<_> = data.flags().iter().filter(|f|
+        f.id.strip_prefix(RENEW_ROOM_PREFIX).is_some_and(|id| only.is_none_or(|r| r.id == id))
+    ).map(|f| f.id.clone()).collect();
+    for key in requests {
+        data.set_flag(key, false);
+    }
+    let targets: &[ambition_platformer2d_world::rooms::RoomSpec] = match (rooms, only) {
+        (_, Some(room)) => std::slice::from_ref(room),
+        (Some(rooms), None) => rooms.rooms().rooms(),
+        _ => return,
+    };
+    for boss in targets.iter().flat_map(|room| &room.boss_spawns) {
+        if boss.payload.respawn.death_record() == Some(DeathRecord::UntilRest) && data.boss_is_cleared(&boss.id) {
+            data.set_boss(boss.id.clone(), PersistedEncounterState::Untouched);
+        }
+    }
 }
 
-/// Bring back the bosses that come back on a rest (`BossSpawnSpec::respawn`):
-/// the save forgets each one's defeat, so the next build of its room builds it
-/// asleep. What its defeat gave (a quest step, a flag) stays. A boss in a live
-/// room stays down until its room is built again.
-fn renew_bosses(
-    room_set: Option<&ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    save: &mut ambition_persistence::save::AmbitionGameSave,
+fn renew_empty_rooms(
+    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
+    mut closed: RemovedComponents<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+    mut occurrences: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
 ) {
-    use ambition_entity_catalog::placements::DeathRecord;
-    let Some(rooms) = room_set else { return };
-    let back: Vec<_> = rooms
-        .rooms()
-        .rooms()
-        .iter()
-        .flat_map(|room| &room.boss_spawns)
-        .filter(|boss| boss.payload.respawn.death_record() == Some(DeathRecord::UntilRest))
-        .filter(|boss| save.data().boss_is_cleared(&boss.id))
-        .map(|boss| boss.id.clone())
+    let Some(rooms) = rooms else { return };
+    if closed.is_empty() && !save.is_changed() { return; }
+    closed.clear();
+    let pending: Vec<_> = save.data().flags().iter().filter(|f| f.on)
+        .filter_map(|f| f.id.strip_prefix(ambition_persistence::save_data::RENEW_ROOM_PREFIX))
+        .filter(|id| !rooms.is_live(id))
+        .filter_map(|id| rooms.rooms().definition_by_id(id))
         .collect();
-    for id in back {
-        bevy::log::info!(target: "ambition_platformer2d::checkpoint", "rest brought back the boss {id}");
-        save.data_mut().set_boss(id, ambition_persistence::save_data::PersistedEncounterState::Untouched);
+    for definition in pending {
+        renew(Some(&rooms), Some(definition.spec()), &mut save, occurrences.as_deref_mut());
     }
 }
 
@@ -233,8 +240,7 @@ pub fn commit_authored_checkpoint(
     };
     let rest = std::mem::take(&mut pending.rest);
     if rest {
-        renew_chests(&mut save, occurrences.as_deref_mut());
-        save.data_mut().clear_dead_until_rest_flags();
+        renew(room_set.as_ref(), None, &mut save, occurrences.as_deref_mut());
     }
     let subject = match seat {
         Some(seat) => bodies
@@ -276,7 +282,7 @@ pub(super) fn install(app: &mut App) {
         .add_message::<CheckpointEstablishRequested>()
         .add_systems(
             sim,
-            commit_authored_checkpoint
+            (renew_empty_rooms, commit_authored_checkpoint).chain()
                 .in_set(GameplayGated)
                 .run_if(not(resource_exists::<RoomReplay>))
                 .in_set(CheckpointEstablish)

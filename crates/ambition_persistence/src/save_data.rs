@@ -17,6 +17,13 @@ use serde::{Deserialize, Serialize};
 /// The suffix every `OnRest` death flag ends with.
 pub const DEAD_UNTIL_REST_SUFFIX: &str = "_dead_until_rest";
 
+/// A room keeps its renewal request until its last live instance closes.
+pub const RENEW_ROOM_PREFIX: &str = "room.renew:";
+
+pub fn renew_room_flag(room: &str) -> String {
+    format!("{RENEW_ROOM_PREFIX}{room}")
+}
+
 /// The prefix of the flag an opened chest that renews on a rest writes
 /// ([`chest_renews_on_rest_flag`]); the rest takes them all
 /// ([`AmbitionGameSaveData::take_chests_renewed_by_rest`]).
@@ -1106,24 +1113,32 @@ impl AmbitionGameSaveData {
     /// This is the rest mechanic for `OnRest`. Without a caller, `OnRest`
     /// behaves the same as `DeadStaysDead`.
     pub fn clear_dead_until_rest_flags(&mut self) -> usize {
+        self.clear_deaths_where(|_| true)
+    }
+
+    pub fn clear_deaths_where(&mut self, includes: impl Fn(&str) -> bool) -> usize {
         let before = self.flags.len();
         self.flags
-            .retain(|f| !f.id.ends_with(DEAD_UNTIL_REST_SUFFIX));
+            .retain(|f| !f.id.strip_suffix(DEAD_UNTIL_REST_SUFFIX).is_some_and(|key| includes(key.strip_prefix("enemy_").unwrap_or(key))));
         before - self.flags.len()
     }
 
     /// Take every [`chest_renews_on_rest_flag`] that is set, and return the
     /// authored ids of their chests: the rest renews them.
     pub fn take_chests_renewed_by_rest(&mut self) -> Vec<String> {
+        self.take_renewing_chests_where(|_| true)
+    }
+
+    pub fn take_renewing_chests_where(&mut self, includes: impl Fn(&str) -> bool) -> Vec<String> {
         let mut renewed = Vec::new();
         self.flags.retain(|f| match f.id.strip_prefix(CHEST_RENEWS_ON_REST_PREFIX) {
-            Some(sim_id) => {
+            Some(sim_id) if includes(sim_id) => {
                 if f.on {
                     renewed.push(sim_id.to_owned());
                 }
                 false
             }
-            None => true,
+            _ => true,
         });
         renewed
     }

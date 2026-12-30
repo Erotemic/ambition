@@ -99,11 +99,19 @@ fn weekday_changes(day: u32, is_set: impl Fn(&str) -> bool) -> Vec<(String, bool
 }
 
 /// Keep the weekday flags at the clock's day.
-fn keep_the_weekday(clock: Res<DayClock>, save: Res<AmbitionGameSave>, mut flags: MessageWriter<SetFlagsRequested>) {
+fn keep_the_weekday(book: Option<Res<ambition_platformer2d::lives::life::LifeBook>>, clock: Res<DayClock>, save: Res<AmbitionGameSave>, mut flags: MessageWriter<SetFlagsRequested>) {
     if clock.day == 0 {
         return;
     }
-    let changes = weekday_changes(clock.day, |flag| save.data().flag(flag));
+    let mut changes = weekday_changes(clock.day, |flag| save.data().flag(flag));
+    // The first clock sample sets the weekday. Only a change from a known
+    // day starts a new day in a saved game.
+    if let Some(book) = book.filter(|_| changes.iter().any(|(_, on)| !on)) {
+        let rooms: std::collections::BTreeSet<_> = book.expeditions.values()
+            .flat_map(|trip| &trip.renews).collect();
+        changes.extend(rooms.into_iter().map(|room|
+            (ambition_persistence::save_data::renew_room_flag(room), true)));
+    }
     if !changes.is_empty() {
         flags.write(SetFlagsRequested { changes, reply: None, written: None });
     }

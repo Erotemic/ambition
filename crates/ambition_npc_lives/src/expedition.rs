@@ -59,6 +59,8 @@ pub struct Expedition {
     pub open_road: Option<OpenRoad>,
     /// Pass through this room on the way to the site. The return can use a shortcut.
     pub outbound_via: Option<String>,
+    /// Renew these rooms on departure.
+    pub renews: Vec<String>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: u16,
@@ -618,6 +620,7 @@ fn request(world: &mut World, name: &str, requester: Option<&SimId>) -> CommandO
     let Some(trip) = admit(world, &rooms, &live, name, &spec, day, minute, requester) else {
         return CommandOutcome::refused("the party or its route is unavailable");
     };
+    renew_route(world, &spec);
     world.resource_mut::<LifeLedger>().expeditions.0.insert(name.to_owned(), trip);
     CommandOutcome::Done
 }
@@ -697,6 +700,14 @@ fn willing_guard(
         }
         next * 1440 + u64::from(other.hours.0) * 60 <= back
     })
+}
+
+fn renew_route(world: &mut World, spec: &Expedition) {
+    if spec.renews.is_empty() { return; }
+    let changes = spec.renews.iter()
+        .map(|id| (ambition_persistence::save_data::renew_room_flag(id), true))
+        .collect();
+    world.write_message(ambition_combat::events::SetFlagsRequested { changes, reply: None, written: None });
 }
 
 fn admit(
@@ -1120,6 +1131,7 @@ pub fn advance_expeditions(world: &mut World) {
     }
     for (name, spec) in open {
         if let Some(trip) = admit(world, &rooms, &live, &name, &spec, day, minute, None) {
+            renew_route(world, &spec);
             world
                 .resource_mut::<LifeLedger>()
                 .expeditions

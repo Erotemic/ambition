@@ -694,11 +694,32 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_condition(switch_on_descriptor(), switch_on);
         app.publish_condition(crate::world_values::value_is_descriptor(), crate::world_values::value_is);
         app.publish_condition(crate::world_values::count_at_least_descriptor(), crate::world_values::count_at_least);
-        app.publish_deferred_command(set_flag_descriptor(), set_flag, ambition_authored_logic::Deferred {
+        let flag_write = ambition_authored_logic::Deferred {
             outcomes: FLAGS_WRITTEN,
             // The effect bus checks the ticket before it writes.
             cancel: ambition_authored_logic::DeferredCancel::PendingTicket,
-        });
+        };
+        app.publish_deferred_command(set_flag_descriptor(), set_flag, flag_write);
+        app.publish_deferred_command(
+            CommandDescriptor {
+                id: CommandId::new("room", "renew"),
+                summary: "renew the room's rest records when the room is empty",
+                params: &[ParamSpec { name: "room", kind: ParamKind::Name, summary: "the room id" }],
+            },
+            |world, args, context| {
+                let Some(id) = args.first().and_then(AuthoredArg::as_name) else {
+                    return CommandOutcome::refused("expected a room id");
+                };
+                if ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<
+                    ambition_platformer2d_world::rooms::RoomSet
+                >(world).is_none_or(|rooms| rooms.room_index_by_id(id).is_none()) {
+                    return CommandOutcome::refused(format!("unknown room {id}"));
+                }
+                let key = ambition_persistence::save_data::renew_room_flag(id);
+                set_flag(world, &[AuthoredArg::Name(key), AuthoredArg::Truth(true)], context)
+            },
+            flag_write,
+        );
         app.publish_command(sound_descriptor(), sound);
         app.publish_command(advance_clock_descriptor(), advance_clock);
         app.publish_command(wait_descriptor(), wait);

@@ -654,6 +654,7 @@ fn curated_options(id: SystemMenuEntryId) -> &'static [SettingsOptionId] {
     match id {
         SystemMenuEntryId::Video => &[
             SettingsOptionId::VisualQuality,
+            SettingsOptionId::RainOnCharacters,
             SettingsOptionId::DisplayMode,
             SettingsOptionId::CameraZoom,
             SettingsOptionId::CameraAspect,

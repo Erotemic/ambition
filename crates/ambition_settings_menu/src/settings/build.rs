@@ -139,6 +139,13 @@ pub fn settings_menu_model(settings: &UserSettings) -> SettingsMenuModel {
         ],
     };
 
+    video.options.push(toggle(
+        SettingsOptionId::RainOnCharacters,
+        if v.quality.profile == VisualQualityProfile::Custom { "Rain on characters" } else { "Rain on characters (Custom)" },
+        v.quality.custom.rain_on_bodies == ambition_persistence::settings::RainOnBodies::Drawn,
+        "Set splashes and drops on characters and small objects for the Custom profile.",
+    ));
+
     // Shaders: every SHADER_ROWS entry, appended to the Video category (shaders
     // live UNDER Video, not as a sibling). `apply.rs` mutates the same rows, so
     // the (field, step, min/max) shape is declared exactly once.

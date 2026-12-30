@@ -89,6 +89,14 @@ pub fn apply_settings_option(id: SettingsOptionId, dir: i32, settings: &mut User
         SettingsOptionId::ShowFps => tog!(settings.video.show_fps),
         SettingsOptionId::FramePacing => VideoMenuOption::FramePacing.adjust(&mut settings.video, dir),
         SettingsOptionId::Vsync => VideoMenuOption::Vsync.adjust(&mut settings.video, dir),
+        SettingsOptionId::RainOnCharacters => {
+            use ambition_persistence::settings::RainOnBodies;
+            let rain = &mut settings.video.quality.custom.rain_on_bodies;
+            *rain = match rain {
+                RainOnBodies::Off => RainOnBodies::Drawn,
+                RainOnBodies::Drawn => RainOnBodies::Off,
+            };
+        }
         SettingsOptionId::VisualQuality => {
             cyc!(settings.video.quality.profile, VisualQualityProfile)
         }

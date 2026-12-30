@@ -35,6 +35,8 @@ use crate::folded_mesh::{mesh_of, Tris};
 use crate::lines::strands;
 
 pub mod cover;
+#[cfg(not(target_os = "android"))]
+pub(crate) mod on_bodies;
 pub mod sheets;
 mod sound;
 
@@ -242,7 +244,7 @@ fn gust(t: f64) -> f32 {
 }
 
 /// Draw the weather of each view's room.
-pub fn draw_the_weather(
+fn draw_the_weather(
     mut commands: Commands,
     time: ambition_time::PresentationTime,
     quality: Option<Res<ResolvedVisualQuality>>,
@@ -254,6 +256,7 @@ pub fn draw_the_weather(
     drawn: Query<(), With<RainDrawing>>,
     (subjects, poses, mut dry): (Query<&ResolvedViewSubject>, Query<&BodyPoseView>, ResMut<DryViews>),
     mut kept: Local<ViewRains>,
+    #[cfg(not(target_os = "android"))] mut wet: Option<ResMut<on_bodies::Wet>>,
 ) {
     let (Some(mut meshes), Some(mut colors)) = (meshes, colors) else { return };
     let ViewRains(rains, material) = &mut *kept;
@@ -268,7 +271,7 @@ pub fn draw_the_weather(
         }
         keep
     });
-    let full = drops_for(quality.map_or(VisualQualityProfile::High, |quality| quality.profile));
+    let full = drops_for(quality.as_ref().map_or(VisualQualityProfile::High, |quality| quality.profile));
     let dt = time.scaled_dt();
     let mut now_dry = HashSet::new();
     for (view, (frame, bounds)) in views {
@@ -297,7 +300,10 @@ pub fn draw_the_weather(
             }
         });
         rain.seconds += f64::from(dt);
-        let drawing = Weather::over(room, over, bounds, rain, dt, full, &scene);
+        let drawing = Weather::over(room, over, bounds, rain, dt, full, &scene,
+            #[cfg(not(target_os = "android"))]
+            wet.as_deref_mut().filter(|_| on_bodies::enabled(quality.as_deref())),
+        );
         let body = subjects.get(view).ok().and_then(|subject| poses.get(subject.0?).ok());
         if body.is_some_and(|body| !drawing.ground.as_ref().is_some_and(|ground| ground.open_at(body.pos))) {
             now_dry.insert(view);
@@ -334,7 +340,9 @@ struct Eave {
 }
 
 impl Weather {
-    fn over(room: &RoomWorld, over: &RoomSky, bounds: Rect, rain: &mut ViewRain, dt: f32, full: f32, scene: &InTheRain) -> Self {
+    fn over(room: &RoomWorld, over: &RoomSky, bounds: Rect, rain: &mut ViewRain, dt: f32, full: f32, scene: &InTheRain,
+        #[cfg(not(target_os = "android"))] wet: Option<&mut on_bodies::Wet>,
+    ) -> Self {
         let RoomSky { sky, wind, flash, night, .. } = *over;
         let to_world = |p: Vec2| Vec2::new(p.x + room.size.x * 0.5, room.size.y * 0.5 - p.y);
         let view = Rect::from_corners(to_world(bounds.min), to_world(bounds.max));
@@ -401,6 +409,8 @@ impl Weather {
         }
         let mut street = ground.clone();
         for body in scene.bodies.iter().filter(|body| body.room == Some(rain.room) && body.visible && !body.submerged).take(16) {
+            #[cfg(not(target_os = "android"))]
+            if wet.as_ref().is_some_and(|wet| wet.draws(body.visual)) { continue; }
             let half = body.size * 0.5;
             street.add_body(body.pos - half, body.pos + half);
         }
@@ -415,6 +425,30 @@ impl Weather {
         let drops = sky.rain.powf(0.7) * full;
         // The light of the hour falls on the rain too, and at night it would hide it.
         let bright = (0.5 + 0.5 * sky.rain) * (1.0 + 1.6 * flash) * (1.0 + 0.7 * night);
+        #[cfg(not(target_os = "android"))]
+        if let Some(wet) = wet {
+            let mut expose = |id, pos: Vec2, height: f32, prop, submerged| {
+                if !field.contains(pos) { return; }
+                let top = pos - Vec2::Y * (height * 0.5);
+                let fall = if ground.open_at(top) { sky.rain } else { 0.0 };
+                wet.see(id, pos.distance_squared(view.center()), prop, fall, submerged, slant, bright, dt);
+            };
+            for body in scene.bodies.iter().filter(|b| b.room == Some(rain.room) && b.visible) {
+                expose(body.visual, body.pos, body.size.y, false, body.submerged);
+            }
+            for (entity, prop, animator, place, shown) in &scene.props {
+                if !shown.get() || scene.live.of(entity) != Some(rain.room)
+                    || scene.rooflines.as_ref().is_some_and(|kinds| kinds.0.contains_key(&prop.kind)) {
+                    continue;
+                }
+                let Some(basis) = animator.render_basis else { continue };
+                let height = basis.render_size.y * place.scale.y.abs();
+                if height > 320.0 { continue; }
+                let offset = -basis.feet_anchor * basis.render_size;
+                let pos = to_world(place.transform_point(offset.extend(0.0)).truncate());
+                expose(entity, pos, height, true, false);
+            }
+        }
         let layers: [(&Sheet, &Cover); 3] = [(&FAR, &ground), (&ROOF, &roofs), (&STREET, &street)];
         for (n, (sheet, cover)) in layers.into_iter().enumerate() {
             rain.come[n].on(sheet, k, slant, dt);

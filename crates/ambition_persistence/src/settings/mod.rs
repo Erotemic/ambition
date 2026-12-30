@@ -25,7 +25,7 @@ pub use controls::{
 pub use gameplay::{AssistMode, GameplaySettings};
 pub use video::{
     FlashIntensity,
-    profile_override_from_env, seed_profile_for_gpu, ActorGlowQuality, BackgroundTextureBudget, DarknessQuality, CameraAspectPolicy, GlowBudget,
+    profile_override_from_env, seed_profile_for_gpu, ActorGlowQuality, RainOnBodies, BackgroundTextureBudget, DarknessQuality, CameraAspectPolicy, GlowBudget,
     DetectedGpuClass, GameplayViewShape, ParallaxBudget, ParticleBudget, ParticleDetail, PortalCaptureBudget, RasterBudget,
     ResolvedVisualQuality, ScreenShaderSettings, ShaderBudget, SpriteTextureBudget,
     TextureResolutionScale, VideoSettings, VisualQualityBudget, VisualQualityProfile,

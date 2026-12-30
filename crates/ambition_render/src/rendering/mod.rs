@@ -732,6 +732,8 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
             app.init_resource::<planar_mesh::PlanarUnitQuad>();
         }
         hit_flash::add_hit_flash_material_plugin(app);
+        #[cfg(not(target_os = "android"))]
+        rain::on_bodies::install(app);
         ignition::install(app);
         actor_glow::add_actor_glow_material_plugin(app);
         // The live layer of the bubble shield: a shader, on Android as the hit

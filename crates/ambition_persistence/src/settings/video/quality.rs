@@ -429,6 +429,14 @@ impl RasterBudget {
     }
 }
 
+/// Water on the outlines of characters and small props.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RainOnBodies {
+    #[default]
+    Off,
+    Drawn,
+}
+
 /// How a glowing body's light is drawn ([`GlowBudget`]).
 ///
 /// The light is a wide, faint gradient (the player's highlight is 1.6 body
@@ -504,6 +512,8 @@ pub struct VisualQualityBudget {
     /// The light about a glowing body. `serde(default)` for the reason above.
     #[serde(default)]
     pub glow: GlowBudget,
+    #[serde(default)]
+    pub rain_on_bodies: RainOnBodies,
 }
 
 impl VisualQualityBudget {
@@ -565,6 +575,7 @@ impl VisualQualityBudget {
                     spawn_rate_scale: 0.1,
                     detail: ParticleDetail::Flat,
                 },
+                rain_on_bodies: RainOnBodies::Off,
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Off, darkness: DarknessQuality::Flat },
                 raster: RasterBudget {
                     max_scale_factor: Some(1.0),
@@ -600,6 +611,7 @@ impl VisualQualityBudget {
                     spawn_rate_scale: 0.5,
                     detail: ParticleDetail::Flat,
                 },
+                rain_on_bodies: RainOnBodies::Off,
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Mask, darkness: DarknessQuality::AroundThePlayer },
                 raster: RasterBudget {
                     max_scale_factor: Some(1.0),
@@ -635,6 +647,7 @@ impl VisualQualityBudget {
                     spawn_rate_scale: 0.75,
                     detail: ParticleDetail::Drawn,
                 },
+                rain_on_bodies: RainOnBodies::Off,
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Mask, darkness: DarknessQuality::AroundThePlayer },
                 raster: RasterBudget {
                     max_scale_factor: Some(1.0),
@@ -670,6 +683,7 @@ impl VisualQualityBudget {
                     spawn_rate_scale: 1.0,
                     detail: ParticleDetail::Rich,
                 },
+                rain_on_bodies: RainOnBodies::Off,
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Smooth, darkness: DarknessQuality::LightMap },
                 raster: RasterBudget {
                     max_scale_factor: None,
@@ -705,6 +719,7 @@ impl VisualQualityBudget {
                     spawn_rate_scale: 1.0,
                     detail: ParticleDetail::Rich,
                 },
+                rain_on_bodies: RainOnBodies::Drawn,
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Light, darkness: DarknessQuality::LightMap },
                 raster: RasterBudget {
                     max_scale_factor: None,

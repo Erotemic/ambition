@@ -5,7 +5,7 @@
 //! body; a conversation takes control. An overheard scene is an exchange
 //! between characters standing near each other, played line by line when a
 //! player comes within earshot of every speaker, each alive. Each line is shown in the
-//! dialogue box itself (portrait, name, typed-out words: [`OverheardView`]),
+//! caption strip with a portrait and the name of the speaker ([`OverheardView`]),
 //! without a hold. A speaker can offer a way to join through Interact. Walk away and
 //! the scene stops; come back and it starts again. A scene heard to the end is
 //! not played again this session, unless it states `repeat_after`: idle talk
@@ -227,7 +227,15 @@ fn next_scene(
 
 /// The line and whether Interact selects a speaker who can continue it.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
-pub struct OverheardView(pub ambition_sim_view::DialogView, pub bool);
+pub struct OverheardView(pub ambition_sim_view::DialogView, pub bool, pub SpeakerCue);
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpeakerCue {
+    /// Size the caption before the first letter appears.
+    pub letters: usize,
+    pub right: bool,
+    pub mark: Option<Entity>,
+}
 
 /// How long a line stays up after it is typed out: long enough to read it.
 fn reading_seconds(words: &str) -> f32 {
@@ -411,7 +419,12 @@ pub(crate) fn show_overheard_line(
             conversation_label: name,
             body: text,
             ..Default::default()
-        }, can_join))
+        }, can_join, SpeakerCue {
+            letters: words.chars().count(),
+            right: talk.cast.iter().filter_map(member).filter(|(other, ..)| *other != body)
+                .any(|(_, _, other, _)| kin.pos.x > other.pos.x),
+            mark: (elapsed < 0.6).then_some(body),
+        }))
     })();
     view.set_if_neq(line.unwrap_or_default());
 }

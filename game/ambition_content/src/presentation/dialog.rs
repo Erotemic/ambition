@@ -114,12 +114,13 @@ impl Plugin for AmbitionDialogUiPlugin {
             .init_resource::<AmbitionOverheardBox>()
             .add_systems(
                 Update,
-                (sync_ambition_dialog_ui, sync_ambition_overheard_ui, advance_ambition_dialog_portrait)
+                (sync_ambition_dialog_ui, sync_ambition_overheard_ui, strip::follow_speaker, advance_ambition_dialog_portrait)
                     .chain()
                     .in_set(DialogPresentationSet)
                     .after(crate::overheard::show_overheard_line)
                     .run_if(ambition_render::dialog_ui::a_dialogue_is_shown_or_changed
-                        .or_eager(|view: Option<Res<crate::overheard::OverheardView>>| {
+                        .or_eager(|view: Option<Res<crate::overheard::OverheardView>>, state: Res<AmbitionOverheardBox>| {
+                            state.exposure > 0.0 ||
                             view.is_some_and(|view| view.0.active || view.is_changed())
                         })),
             );
@@ -190,14 +191,9 @@ struct AmbitionDialogBoxes(std::collections::HashMap<DialogBoxSource, AmbitionDi
 struct AmbitionOverheardBox {
     drawn: AmbitionDialogBox,
     shown: bool,
-}
-
-/// Which box a pass draws.
-#[derive(Clone, Copy)]
-enum BoxRole {
-    /// A conversation's: it names its seat and the controls that advance it.
-    Dialog(DialogBoxSource),
-    Overheard { can_join: bool },
+    exposure: f32,
+    last: Option<crate::overheard::OverheardView>,
+    touch: bool,
 }
 
 #[derive(Default)]
@@ -565,113 +561,29 @@ fn sync_ambition_dialog_ui(
         }
         match rect {
             Some(rect) if dialogue.active => {
-                spawn_ambition_box(&mut commands, &inputs, &surface, BoxRole::Dialog(source), dialogue, rect, state);
+                spawn_ambition_box(&mut commands, &inputs, &surface, source, dialogue, rect, state);
             }
             _ => state.playback.clear(),
         }
     }
 }
 
-/// Draw the overheard line ([`crate::overheard::OverheardView`]) in the
-/// dialogue box's panel, over the primary player's view, while no
-/// conversation's box is up.
-fn sync_ambition_overheard_ui(
-    mut commands: Commands,
-    overheard: Option<Res<crate::overheard::OverheardView>>,
-    views: DialogViews,
-    roots: Query<Entity, With<AmbitionOverheardRoot>>,
-    surface: ParticipantSurface,
-    mut state: ResMut<AmbitionOverheardBox>,
-    inputs: BoxInputs,
-) {
-    let Some(overheard) = overheard else {
-        return;
-    };
-    let shown = overheard.0.active && !views.iter().any(|(_, view, _)| view.active);
-    let rect = surface.rect(Some(ambition_input::InputOwner::Primary));
-    let layout_changed = state.drawn.viewport != rect;
-    if layout_changed {
-        state.drawn.viewport = rect;
-    }
-    if !(overheard.is_changed() || layout_changed || shown != state.shown || inputs.changed()) {
-        return;
-    }
-    state.shown = shown;
-    for entity in &roots {
-        commands.entity(entity).despawn();
-    }
-    match rect {
-        Some(rect) if shown => {
-            spawn_ambition_box(&mut commands, &inputs, &surface, BoxRole::Overheard { can_join: overheard.1 }, &overheard.0, rect, &mut state.drawn);
-        }
-        _ => state.drawn.playback.clear(),
-    }
+mod strip;
+use strip::sync_ambition_overheard_ui;
+
+struct SpeakerPortrait {
+    portrait_image: Option<Handle<Image>>,
+    portrait_source_rect: Option<Rect>,
+    sick: bool,
+    monogram: String,
+    accent: Color,
 }
 
-/// Spawn one box: the panel, its portrait and name, the words, and for a
-/// conversation its choices and input hint.
-fn spawn_ambition_box(
-    commands: &mut Commands,
-    inputs: &BoxInputs,
-    surface: &ParticipantSurface,
-    role: BoxRole,
-    dialogue: &DialogView,
-    rect: Rect,
-    state: &mut AmbitionDialogBox,
-) {
-    let BoxInputs {
-        save, gates, glyphs,
-        sprite_content,
-        ui_fonts,
-        character_catalog,
-        portrait_catalog,
-        declared_characters,
-        asset_server,
-        asset_catalog,
-        quality,
-        tuning,
-        pack,
-    } = inputs;
-    let interactive = matches!(role, BoxRole::Dialog(_));
+fn speaker_portrait(inputs: &BoxInputs, dialogue: &DialogView, speaker_label: &str, portrait_playback: &mut AmbitionDialogPortraitPlayback) -> SpeakerPortrait {
+    let BoxInputs { save, sprite_content, character_catalog, portrait_catalog, declared_characters, asset_server, quality, tuning, .. } = inputs;
+    let look = &tuning.0.dialog_look;
     let portrait_registry =
         ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(sprite_content).portraits();
-    let portrait_playback = &mut state.playback;
-    let choice_window_start = &mut state.choice_window_start;
-
-    let profile = DialogLayoutProfile::for_viewport(rect.size())
-        .fitting(
-            rect.size(),
-            dialogue.body.chars().count(),
-            dialogue.option_labels.iter().map(|label| label.chars().count()).max(),
-        );
-    let look = &tuning.0.dialog_look;
-    let text = lowered_ambition_text(pack.get())
-        .expect("Ambition's pack states its dialogue words (`data/ambition_text.ron`)");
-    // the window used to RECENTER on every selection change, which on a phone is a moving
-    // target: touching a row selects it, the list rebuilds around it, and the row you touched
-    // is now somewhere else — so the second press Android's tap-mode needs lands on a
-    // NEIGHBOUR.
-    //
-    // Scrolling only as far as it must keeps a row's screen position stable for
-    // as long as the selection stays visible, which is what makes touching one
-    // mean what it looked like it meant.
-    *choice_window_start = ambition_ui_nav::scroll_into_view(
-        *choice_window_start,
-        dialogue.selected_option,
-        dialogue.option_labels.len(),
-        profile.option_capacity,
-    );
-    let choice_window = DialogChoiceWindow::at(
-        *choice_window_start,
-        dialogue.option_labels.len(),
-        profile.option_capacity,
-    );
-    let unknown_speaker = text.line("dialog.unknown_speaker");
-    let speaker_label = if dialogue.speaker_label.trim().is_empty() {
-        unknown_speaker
-    } else {
-        dialogue.speaker_label.trim()
-    };
     let character_id = (!dialogue.speaker_character_id.trim().is_empty())
         .then_some(dialogue.speaker_character_id.trim());
     let portrait_override = character_id.and_then(|id| portrait_catalog.get(id));
@@ -721,6 +633,57 @@ fn spawn_ambition_box(
             )
         });
 
+    SpeakerPortrait { portrait_image, portrait_source_rect, sick, monogram, accent }
+}
+
+fn spawn_ambition_box(
+    commands: &mut Commands,
+    inputs: &BoxInputs,
+    surface: &ParticipantSurface,
+    source: DialogBoxSource,
+    dialogue: &DialogView,
+    rect: Rect,
+    state: &mut AmbitionDialogBox,
+) {
+    let BoxInputs { gates, glyphs, sprite_content, ui_fonts, asset_server, asset_catalog, tuning, pack, .. } = inputs;
+    let choice_window_start = &mut state.choice_window_start;
+
+    let profile = DialogLayoutProfile::for_viewport(rect.size())
+        .fitting(
+            rect.size(),
+            dialogue.body.chars().count(),
+            dialogue.option_labels.iter().map(|label| label.chars().count()).max(),
+        );
+    let look = &tuning.0.dialog_look;
+    let text = lowered_ambition_text(pack.get())
+        .expect("Ambition's pack states its dialogue words (`data/ambition_text.ron`)");
+    // the window used to RECENTER on every selection change, which on a phone is a moving
+    // target: touching a row selects it, the list rebuilds around it, and the row you touched
+    // is now somewhere else — so the second press Android's tap-mode needs lands on a
+    // NEIGHBOUR.
+    //
+    // Scrolling only as far as it must keeps a row's screen position stable for
+    // as long as the selection stays visible, which is what makes touching one
+    // mean what it looked like it meant.
+    *choice_window_start = ambition_ui_nav::scroll_into_view(
+        *choice_window_start,
+        dialogue.selected_option,
+        dialogue.option_labels.len(),
+        profile.option_capacity,
+    );
+    let choice_window = DialogChoiceWindow::at(
+        *choice_window_start,
+        dialogue.option_labels.len(),
+        profile.option_capacity,
+    );
+    let unknown_speaker = text.line("dialog.unknown_speaker");
+    let speaker_label = if dialogue.speaker_label.trim().is_empty() {
+        unknown_speaker
+    } else {
+        dialogue.speaker_label.trim()
+    };
+    let SpeakerPortrait { portrait_image, portrait_source_rect, sick, monogram, accent } =
+        speaker_portrait(inputs, dialogue, speaker_label, &mut state.playback);
     let selected_marker = ui_fonts
         .as_deref()
         .map(UiFonts::selected_marker)
@@ -767,10 +730,7 @@ fn spawn_ambition_box(
             ZIndex(45),
             Name::new("Ambition Dialogue Overlay Root"),
         ));
-    match role {
-        BoxRole::Dialog(source) => overlay.insert((DialogOverlayRoot, AmbitionDialogOverlayRoot, source)),
-        BoxRole::Overheard { .. } => overlay.insert(AmbitionOverheardRoot),
-    };
+    overlay.insert((DialogOverlayRoot, AmbitionDialogOverlayRoot, source));
     overlay
         .with_children(|root| {
             root.spawn((
@@ -802,14 +762,7 @@ fn spawn_ambition_box(
                     sick,
                     &monogram,
                     accent,
-                    &match role {
-                        BoxRole::Dialog(_) => format!(
-                            "{} · {}",
-                            speaker_label,
-                            dialog_owner_label(dialogue.input_owner)
-                        ),
-                        BoxRole::Overheard { .. } => speaker_label.to_owned(),
-                    },
+                    &format!("{} · {}", speaker_label, dialog_owner_label(dialogue.input_owner)),
                     &profile,
                     &dialog_font,
                     look,
@@ -877,12 +830,8 @@ fn spawn_ambition_box(
                     );
                 }
 
-                if interactive || matches!(role, BoxRole::Overheard { can_join: true }) {
-                    let pieces = if interactive {
-                        input_hint_pieces(&dialogue, &text)
-                    } else {
-                        vec![HintPiece::Words(text.line("dialog.join").to_owned())]
-                    };
+                {
+                    let pieces = input_hint_pieces(dialogue, &text);
                     // Each control the seat presses, as its picture when one is
                     // published here.
                     let glyphs: Vec<Option<(Handle<Image>, String)>> = pieces
@@ -1128,6 +1077,7 @@ fn spawn_dialog_header(
                 profile,
                 dialog_font,
                 look,
+                BorderRadius::all(Val::Px(3.0)),
             );
             header.spawn((
                 Text::new(speaker_label.to_string()),
@@ -1155,6 +1105,7 @@ fn spawn_portrait(
     profile: &DialogLayoutProfile,
     dialog_font: &impl Fn(f32, UiFontWeight) -> TextFont,
     look: &DialogLook,
+    radius: BorderRadius,
 ) {
     parent
         .spawn((
@@ -1166,7 +1117,7 @@ fn spawn_portrait(
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 border: UiRect::all(Val::Px(profile.portrait_border)),
-                border_radius: BorderRadius::all(Val::Px(3.0)),
+                border_radius: radius,
                 ..default()
             },
             BackgroundColor(accent),
@@ -1179,11 +1130,13 @@ fn spawn_portrait(
                 let mut image_node = ImageNode::new(handle);
                 image_node.rect = source_rect;
                 if sick { image_node.color = super::gate_sickness::pallor(Color::WHITE); }
+                image_node.color.set_alpha(accent.alpha());
                 portrait.spawn((
                     image_node,
                     Node {
                         width: Val::Percent(100.0),
                         height: Val::Percent(100.0),
+                        border_radius: radius,
                         ..default()
                     },
                     AmbitionDialogPortraitImage,
@@ -1193,7 +1146,7 @@ fn spawn_portrait(
                 portrait.spawn((
                     Text::new(monogram.to_string()),
                     dialog_font(profile.speaker_font_size + 12.0, UiFontWeight::Semibold),
-                    TextColor(rgb(look.monogram_ink)),
+                    TextColor(rgb(look.monogram_ink).with_alpha(accent.alpha())),
                     TextLayout::justify(Justify::Center),
                     AmbitionDialogPortraitMonogram,
                     Name::new("Dialogue Portrait Placeholder"),
@@ -1867,14 +1820,12 @@ mod tests {
         assert_eq!(monogram.0, "AL");
     }
 
-    /// An overheard line is the dialogue box itself (panel, portrait, name,
-    /// words) without its controls, and gives way to a conversation's box.
     #[test]
-    fn an_overheard_line_is_the_dialogue_box_without_its_controls() {
+    fn a_caption_has_no_dialogue_panel_and_yields_to_a_conversation() {
         let mut app = App::new();
         app.insert_resource(DialogView::default());
         app.insert_resource(portrait_catalog_fixture());
-        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }, false));
+        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }, false, Default::default()));
         app.add_plugins(AmbitionDialogUiPlugin);
         app.update();
 
@@ -1885,15 +1836,15 @@ mod tests {
         let footers = |world: &mut World| world.query_filtered::<(), With<AmbitionDialogFooter>>().iter(world).count();
         assert_eq!(count(&mut app, overheard), 1);
         assert_eq!(count(&mut app, conversation), 0, "no conversation runs behind an overheard line");
-        assert_eq!(count(&mut app, panels), 1, "it is the dialogue box's panel");
+        assert_eq!(count(&mut app, panels), 0, "the caption has no dialogue panel");
         assert_eq!(count(&mut app, footers), 0, "it asks nothing of the player");
         let mut monograms = app.world_mut().query_filtered::<&Text, With<AmbitionDialogPortraitMonogram>>();
         assert_eq!(monograms.single(app.world()).expect("one portrait").0, "AL");
 
-        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }, true));
+        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }, true, Default::default()));
         app.update();
         let mut hints = app.world_mut().query_filtered::<&Text, With<AmbitionDialogContinueHint>>();
-        assert_eq!(hints.single(app.world()).unwrap().0, "Interact to join");
+        assert_eq!(hints.single(app.world()).unwrap().0, "Interact  Join in");
 
         // A conversation opens: its box takes the place.
         app.insert_resource(active_view());

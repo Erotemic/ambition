@@ -32,6 +32,7 @@ pub struct AmbitionRules {
     pub cut_rope_trap: CutRopeTrap,
     pub duel: Duel,
     pub dialog_look: DialogLook,
+    pub overheard_look: OverheardLook,
     #[serde(default)]
     pub fia_aura: FiaAuraRules,
     /// The live energy field a look stands in, by the name of its sheet. The
@@ -163,6 +164,22 @@ impl PowerFieldLook {
         (self.wisps_per_side > 12 || self.crown_rays > 24 || self.sparks > 64 || self.attractor.packets > 12 || self.rings.len() > 6)
             .then_some("too many wisps, rays, sparks, packets or rings to draw each frame")
     }
+}
+
+/// The caption of a conversation that the listener can pass.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OverheardLook {
+    pub panel: [f32; 3],
+    pub ink: [f32; 3],
+    pub opacity: f32,
+    pub width_fraction: f32,
+    pub max_width: f32,
+    pub portrait: f32,
+    pub font_scale: f32,
+    pub bracket: f32,
+    pub fade_s: f32,
+    pub slide: f32,
 }
 
 /// The colours of Ambition's dialogue box. Each is red, green and blue, each
@@ -699,6 +716,15 @@ impl AmbitionRules {
         }
         trap.effects.problems(&mut problems);
         self.dialog_look.problems(&mut problems);
+        let strip = &self.overheard_look;
+        if strip.panel.iter().chain(&strip.ink).chain([&strip.opacity, &strip.width_fraction])
+            .any(|c| !(0.0..=1.0).contains(c)) {
+            problems.push("Use values from 0 to 1 for the caption colours, opacity and width fraction.".into());
+        }
+        if [strip.width_fraction, strip.max_width, strip.portrait, strip.font_scale, strip.bracket, strip.fade_s]
+            .iter().any(|n| !n.is_finite() || *n <= 0.0) || !strip.slide.is_finite() {
+            problems.push("Use positive dimensions and fade time for the caption and a finite slide distance.".into());
+        }
         let payout = self.quest_payout.banner_seconds;
         if !(payout.is_finite() && payout > 0.0) {
             problems.push(format!("`quest_payout.banner_seconds` is {payout}; a banner stays a while"));
@@ -906,6 +932,10 @@ mod tests {
                 dialogue: "smirking_behemoth_victory_npc".to_string(),
                 width: 28.0,
                 height: 48.0,
+            },
+            overheard_look: OverheardLook {
+                panel: [0.1; 3], ink: [1.0; 3], opacity: 0.72, width_fraction: 0.62, max_width: 760.0,
+                portrait: 56.0, font_scale: 0.9, bracket: 3.0, fade_s: 0.15, slide: 12.0,
             },
             dialog_look: DialogLook {
                 panel: [0.035, 0.025, 0.045],

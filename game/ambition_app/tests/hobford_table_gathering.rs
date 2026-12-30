@@ -264,3 +264,36 @@ fn scout_uses_the_bed(room: &str, bed: &str) {
     sim.step_n(base(), 42);
     assert!(!sim.world().entity(scout).contains::<FurnitureUse>());
 }
+
+#[test]
+fn a_table_request_lets_the_seated_guests_talk_before_their_hour() {
+    use ambition_content::hotel::{number::RoomNumber, source::guest_address};
+    use ambition_platformer2d::{
+        authored_logic::{AskedLine, AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome},
+        platformer::host_intents::write_host_intent,
+        vfx::vfx::{VfxInRoom, VfxMessage},
+    };
+    use bevy::prelude::Messages;
+    let mut sim = crate::the_gate_network::room(&guest_address(&RoomNumber::from_u64(58008).unwrap()));
+    for _ in 0..1800 {
+        sim.step(base());
+        let ready = sim.world().resource::<ConditionCatalog>().evaluate(
+            sim.world(), &ConditionId::new("gathering", "can_start"),
+            &[AuthoredArg::Name("calculator_1".into())], &AuthoredAsk::new("test", "guests"),
+        );
+        if matches!(ready, ConditionOutcome::Satisfied) {
+            write_host_intent(sim.world_mut(), AskedLine("gathering.start calculator_1".into()));
+            let mut heard = Vec::new();
+            for _ in 0..12 {
+                sim.step(base());
+                heard.extend(sim.world_mut().resource_mut::<Messages<VfxInRoom>>().drain().filter_map(|message| match message.vfx {
+                    VfxMessage::SpeechBubble {text,..} => Some(text),
+                    _ => None,
+                }));
+            }
+            assert!(!heard.is_empty(), "the table stayed silent");
+            return;
+        }
+    }
+    panic!("the guests did not sit at the table");
+}

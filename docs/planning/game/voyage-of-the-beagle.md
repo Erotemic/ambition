@@ -10,6 +10,8 @@ Charlie Beagle, a naturalist, and Cam Canary, who holds the camera, charter
 Captain Roo Badely's ship to film stochastic parrots for QED TV. Another crew
 attacks. The film that comes out is not the film that they came to make.
 
+**Changing (Jon, 2026-12-29):** [Badely's ship flies](badelys-ship-flies.md). Both fights move to one room with both ships, and the trip starts at sea.
+
 ## The quest
 
 It is optional, and nothing else depends on it. Quest id: `beagle_voyage`.

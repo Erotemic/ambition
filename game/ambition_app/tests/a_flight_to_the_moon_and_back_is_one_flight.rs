@@ -181,3 +181,47 @@ fn guided_trip(mut manual: bool) {
     }
     assert_eq!(route.len(), 9, "{route:?}");
 }
+
+#[test]
+fn the_air_slows_the_ship_and_the_same_climb_rewinds() {
+    let climb = |distance| {
+        // Keep the input delay and the session clock the same in both runs.
+        let options = crate::common::sandbox_options()
+            .with_timestep(TimestepMode::fixed_60hz())
+            .with_required_start_room("frontier_belt")
+            .with_sync_test_rollback_settings(distance, 10);
+        let mut sim = Platformer2dSimHarness::new_with_options(options).unwrap();
+        for _ in 0..60 {
+            sim.try_step(base()).unwrap();
+        }
+        board_the_ship(&mut sim);
+        let mut path = Vec::new();
+        let mut speeds = [0.0f32; 3];
+        for _ in 0..720 {
+            let seen = sim.try_step(AgentAction { move_y: -1.0, ..base() }).unwrap();
+            let tick = ship(&mut sim, &seen.active_room);
+            // The room loader can wait at either boundary. Compare the
+            // simulation steps inside the atmosphere from the first arrival.
+            if tick.room == PLANETS[0].sky && path.last() != Some(&tick.pos) {
+                path.push(tick.pos);
+            }
+            if tick.room == SPACE {
+                assert!(speeds[0] > 400.0 && speeds[0] < 500.0, "{speeds:?}");
+                assert!(speeds[1] > speeds[0] && speeds[1] < speeds[2], "{speeds:?}");
+                assert!(speeds[2] > 780.0, "{speeds:?}");
+                sim.rollback_health().unwrap();
+                return path;
+            }
+            let band = if tick.room != PLANETS[0].sky { 0 } else if tick.pos.y > 1150.0 { 1 } else { 2 };
+            speeds[band] = speeds[band].max(tick.seen(false).length());
+        }
+        panic!("no arrival in space at {speeds:?}");
+    };
+    let straight = climb(0);
+    let replayed = climb(4);
+    assert!(straight.len() > 100);
+    for (step, (a, b)) in straight.iter().zip(&replayed).enumerate() {
+        assert_eq!(a, b, "climb tick {step}");
+    }
+    assert_eq!(straight.len(), replayed.len());
+}

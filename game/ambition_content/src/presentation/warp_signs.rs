@@ -61,6 +61,8 @@ struct Streak {
 
 pub fn install(app: &mut App) {
     instruments::install(app);
+    // Run once more after the last ship leaves so that the wind stops.
+    app.add_systems(Update, wind.after(ViewCameraSet));
     let mut a_ship_or_a_sign = bevy_system_sleep::any::<Or<(With<EnclosesRider>, With<Sign>)>>();
     let mut in_space = super::in_a_room(|room| space_at(&room.id).is_some());
     let in_use = move |world: &World| a_ship_or_a_sign(world) || in_space(world);
@@ -70,6 +72,28 @@ pub fn install(app: &mut App) {
             (hang_the_signs, pose_the_signs, pose_the_streaks, instruments::pose).chain().after(ViewCameraSet),
         );
     });
+}
+
+fn wind(
+    pilots: Pilots,
+    rooms: LiveRoomSpecs,
+    loops: Option<ambition_sfx::SfxLoopWriter>,
+    mut blowing: Local<bool>,
+) {
+    let Some(mut loops) = loops else { return };
+    let key = ambition_sfx::SfxLoopKey(u64::from_be_bytes(*b"SHIPWIND"));
+    let audible = pilots.views.iter().filter_map(|(view, _)| view.frame()).any(|frame| {
+        let Some((_, Some(ship))) = pilots.view_of(InRoomInstance(frame.room)) else { return false };
+        let Some(room) = rooms.definition_in(frame.room) else { return false };
+        let Ok((_, _, body, _)) = pilots.ships.get(ship.entity) else { return false };
+        crate::sky::warp::buffeting(room.id(), body.pos, body.vel) > 0.1
+    });
+    if audible {
+        loops.hold(key, ambition_sfx::ids::HAZARD_WIND_GUST_LOOP, ambition_sfx::SfxEmitter::Global, 0.45);
+        *blowing = true;
+    } else if std::mem::take(&mut *blowing) {
+        loops.stop(key, 0.6);
+    }
 }
 
 fn dice(index: u32, salt: u32) -> f32 {

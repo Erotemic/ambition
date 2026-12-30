@@ -99,6 +99,17 @@ impl Plugin for PlayerSchedulePlugin {
                 .after(ambition_platformer2d_shared_tangle::host_intents::release_every_host_intent)
                 .before(Platformer2dSimulationPhase::CoreSimulation),
         );
+        app.add_plugins(ambition_platformer2d_shared_tangle::host_intents::HostIntentPlugin::<
+            ambition_authored_logic::AskedLine,
+        >::default());
+        app.add_systems(
+            sim,
+            crate::story_requests::apply
+                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_authored_logic::AskedLine>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot)
+                .after(ambition_platformer2d_shared_tangle::host_intents::release_every_host_intent)
+                .before(Platformer2dSimulationPhase::CoreSimulation),
+        );
 
         // Consume clock requests after every producer in the frame. `WorldTime` is still
         // refreshed at the next frame head, while requests produced this frame are not

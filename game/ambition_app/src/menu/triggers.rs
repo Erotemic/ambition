@@ -46,36 +46,10 @@ mod enabled {
     use super::*;
     use ambition_content::developer_triggers::DeveloperLines;
     use ambition_platformer2d::{
-        authored_logic::{
-            AuthoredAsk, CommandCatalog, ConditionCatalog, ConditionOutcome, PreparedCondition,
-            RoleBindings, RunAuthoredCommand,
-        },
-        characters::control::{DrivingParticipant, PlayerSlot},
+        authored_logic::{AuthoredAsk, CommandCatalog, ConditionCatalog, ConditionOutcome, PreparedCondition},
         inventory_ui::InventoryUiState,
-        platformer::{
-            host_intents::{release_every_host_intent, HostIntentPlugin},
-            lifecycle::{InRoomInstance, LiveRoomInstance},
-            schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt as _},
-            sim_id::SimId,
-        },
+        runtime::story_requests::initiator,
     };
-
-    fn initiator(world: &mut World) -> (RoleBindings, Option<LiveRoomInstance>) {
-        let mut query = world.query::<(&DrivingParticipant, &SimId, Option<&InRoomInstance>)>();
-        let Some((_, id, room)) = query
-            .iter(world)
-            .find(|(who, ..)| who.0 == PlayerSlot::PRIMARY)
-        else {
-            return (RoleBindings::default(), None);
-        };
-        let room = room.map(|room| room.0);
-        (
-            RoleBindings::default()
-                .in_room(room)
-                .bind("initiator", id.clone()),
-            room,
-        )
-    }
 
     #[derive(Resource, Default)]
     struct List(Vec<(TriggerRow, Option<PreparedCondition>)>);
@@ -180,44 +154,6 @@ mod enabled {
         }
     }
 
-    fn apply(
-        world: &mut World,
-        asked: &mut bevy::ecs::system::SystemState<
-            ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<AskedLine>,
-        >,
-    ) {
-        let Ok(mut reader) = asked.get_mut(world) else {
-            return;
-        };
-        let lines: Vec<_> = reader.read().map(|line| line.0.clone()).collect();
-        if lines.is_empty() {
-            return;
-        }
-        let (roles, room) = initiator(world);
-        if world
-            .get_resource::<ambition_platformer2d::platformer::lifecycle::RoomReplay>()
-            .is_some_and(|replay| !replay.allows(room))
-        {
-            return;
-        }
-        for line in lines {
-            let command = world
-                .resource::<CommandCatalog>()
-                .prepare_line(&line)
-                .map_err(|error| error.to_string())
-                .and_then(|command| command.bound(&roles));
-            match command {
-                Ok(command) => {
-                    world.write_message(
-                        RunAuthoredCommand::prepared(&command, AuthoredAsk::new("developer", line))
-                            .in_room(room),
-                    );
-                }
-                Err(reason) => warn!("Cannot run {line}: {reason}"),
-            }
-        }
-    }
-
     fn request(
         time: Res<Time<Real>>,
         dir: Res<crate::dev::DevRequestDir>,
@@ -245,9 +181,7 @@ mod enabled {
     }
 
     pub(crate) fn install(app: &mut App) {
-        let sim = app.sim_schedule();
-        app.add_plugins(HostIntentPlugin::<AskedLine>::default())
-            .init_resource::<List>()
+        app.init_resource::<List>()
             .init_resource::<DeveloperTriggers>()
             .add_systems(
                 Update,
@@ -258,13 +192,6 @@ mod enabled {
                         .run_if(|ui: Query<&InventoryUiState>| ui.iter().any(|menu| menu.visible)),
                 )
                     .chain(),
-            )
-            .add_systems(
-                sim,
-                apply
-                    .in_set(GameplaySimulationRoot)
-                    .after(release_every_host_intent)
-                    .before(Platformer2dSimulationPhase::CoreSimulation),
             );
     }
 }

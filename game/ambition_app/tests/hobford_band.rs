@@ -194,7 +194,10 @@ fn a_morning_request_brings_the_band_to_the_stage_once() {
     *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 8.0);
     sim.step(base());
     let players = MUSICIANS.map(|name| musician(sim.world_mut(), name));
-    request(sim.world_mut(), "play");
+    ambition_platformer2d::platformer::host_intents::write_host_intent(
+        sim.world_mut(),
+        ambition_platformer2d::authored_logic::AskedLine("band.play hobford_inn".into()),
+    );
     sim.step(base());
     let call = sim.world().resource::<LifeLedger>().calls["hobford_inn"].clone();
     let performing = |world: &World| players.iter().any(|body|

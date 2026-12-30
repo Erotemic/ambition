@@ -822,6 +822,7 @@ mod gated_lock_wall_tests;
 pub mod activities;
 pub mod milestones;
 pub mod world_facts;
+pub mod story_requests;
 pub mod live_presence;
 pub mod journey_dormancy;
 

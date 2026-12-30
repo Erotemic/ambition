@@ -419,3 +419,10 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 - Rays through portals, and `strike` in `hit_reaction`: when a game asks.
 
 **Order:** 4 before 5 and 6. 7 and 8 need no other step. 9 last. **Confidence:** the decisions 90%; the size of step 4 and step 6 70%.
+
+## Start a system on request
+
+If a clock or condition starts a system, publish a command that can start it
+and a condition that tells when it can start. Use the same start function
+for both paths. Add the command and condition to `developer_triggers.ron`.
+A dialogue choice can use the same pair. See [Ways to start a system](ways-to-start-a-system.md).

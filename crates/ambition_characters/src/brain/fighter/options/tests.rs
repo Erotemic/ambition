@@ -9,6 +9,7 @@ pub(crate) fn frames(startup_s: f32, reach: f32, recovery_s: f32) -> MoveFrameDa
     MoveFrameData {
         total_s: startup_s + 0.1 + recovery_s,
         self_benefit: None,
+        opening: None,
         charge_hold_at_s: None,
         startup_s,
         active_spans: vec![(startup_s, startup_s + 0.1)],
@@ -4353,4 +4354,41 @@ fn a_climb_and_a_drive_with_equal_reach_close_different_gaps() {
     assert_eq!(best(-300.0, 0.0).as_deref(), Some("drive"));
     assert_eq!(best(300.0, 0.0).as_deref(), Some("drive"));
     assert_eq!(best(0.0, 300.0), None);
+}
+
+/// Each move that is made for one moment is worth more at that moment, and less or the same at others.
+#[test]
+fn a_move_that_is_made_for_a_moment_waits_for_it() {
+    use ambition_entity_catalog::opening::Opening;
+    let value = |view: &WorldView, opening| {
+        let view = Perceived::cheating(view);
+        opening_value(&view, &view.actors[0], opening, 0.3)
+    };
+    let mut view = view_with(0.0, 60.0);
+    let idle = value(&view, Opening::FoeOpen);
+    view.actors[0].phase = BodyPhase::AttackRecovery;
+    assert!(value(&view, Opening::FoeOpen) > idle, "a foe who missed cannot turn");
+
+    let image = Opening::FoeRushes { beyond_px: 150.0 };
+    let mut far = view_with(0.0, 260.0);
+    let stands = value(&far, image);
+    far.actors[0].vel = ae::Vec2::new(-260.0, 0.0);
+    assert!(stands < 0.0 && value(&far, image) > 0.0, "the image is for a foe who runs in");
+    far.actors[0].vel = ae::Vec2::new(260.0, 0.0);
+    assert!(value(&far, image) < 0.0, "and not for one who runs away");
+
+    let count = Opening::Votes { within_px: 130.0 };
+    let mut group = view_with(0.0, 60.0);
+    let alone = value(&group, count);
+    for place in [90.0, 30.0] {
+        let mut copy = group.actors[0].clone();
+        copy.id = format!("copy_{place}");
+        copy.ally = true;
+        copy.pos.x = place;
+        copy.damage_to_defeat = std::num::NonZeroI32::new(1);
+        let before = value(&group, count);
+        group.actors.push(copy);
+        assert!(value(&group, count) > before, "each vote is worth more");
+    }
+    assert!(alone < 0.0, "one vote is a weak blow");
 }

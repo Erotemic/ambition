@@ -32,6 +32,10 @@ pub struct TeamChoice {
     pub label: String,
     /// Its colour (sRGB): its button, and its fighters' percents.
     pub color: [f32; 3],
+    /// The palettes that are in its colour. A fighter on the team who chose no look wears the
+    /// first of them that it has (`<fighter>_<palette>`).
+    #[serde(default)]
+    pub palettes: Vec<String>,
 }
 
 /// The demo's match flow and summon tuning, as its pack states them.
@@ -94,6 +98,9 @@ pub struct SmashRules {
     /// of Gold). Most fighters have none.
     #[serde(default)]
     pub ascents: Vec<crate::ascent::FormAscent>,
+    /// The effect of each fighter's heavy hit (`crate::strong_hits`), by fighter id.
+    #[serde(default)]
+    pub strong_hits: std::collections::BTreeMap<String, String>,
     /// Looks offered as a fighter's skins beyond the catalog's own looks of it
     /// (`smash_skin`): another character's sheet drawn on this fighter's body
     /// and kit. By fighter id.

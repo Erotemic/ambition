@@ -98,6 +98,35 @@ impl FighterCfg {
     }
 }
 
+/// What a fighter pressed last, so that it does not press one special all the time.
+///
+/// Each entry is a digest of a move id. `0` is a press that is no special.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RecentPresses(pub [u32; 5]);
+
+impl RecentPresses {
+    /// A fighter with fewer attacks than this has nothing else to do.
+    pub const SMALL_KIT: usize = 8;
+    /// So many times in the last five presses is enough.
+    const ENOUGH: usize = 2;
+
+    fn digest(move_id: &str) -> u32 {
+        move_id.bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)).max(1)
+    }
+
+    /// Record a press. `special` is the id of the move if it is one.
+    pub fn press(&mut self, special: Option<&str>) {
+        self.0.rotate_right(1);
+        self.0[0] = special.map_or(0, Self::digest);
+    }
+
+    /// It pressed this special often enough for now.
+    pub fn tired_of(&self, move_id: &str) -> bool {
+        let digest = Self::digest(move_id);
+        self.0.iter().filter(|pressed| **pressed == digest).count() >= Self::ENOUGH
+    }
+}
+
 /// The APM ledger: a RATE, not a log.
 ///
 /// Two integers, because the question is "presses per minute so far" and a
@@ -244,6 +273,8 @@ pub struct FighterState {
     /// Ticks until the next decision. Counts DOWN.
     pub ticks_until_decision: u32,
     pub apm: ApmLedger,
+    /// The specials among its last presses, the newest first ([`RecentPresses`]).
+    pub recent: RecentPresses,
     /// A press the brain has committed to, `Some(ticks_until_press)`. The delay
     /// is the execution noise: a human who decides to jab does not jab on the
     /// same frame every time.
@@ -309,6 +340,7 @@ impl FighterState {
             held: ActorControlFrame::neutral(),
             ticks_until_decision: 0,
             apm: ApmLedger::default(),
+            recent: RecentPresses::default(),
             pending_press: None,
             noise: seed,
             last_foe: None,
@@ -470,5 +502,25 @@ impl ShadowTuning {
             assumed_foe_startup_s: 0.0,
             assumed_foe_active_s: 0.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod recent_presses {
+    use super::RecentPresses;
+
+    #[test]
+    fn two_of_the_last_five_presses_are_enough_of_one_special() {
+        let mut recent = RecentPresses::default();
+        recent.press(Some("guns"));
+        assert!(!recent.tired_of("guns"));
+        recent.press(None);
+        recent.press(Some("guns"));
+        assert!(recent.tired_of("guns") && !recent.tired_of("shark"));
+        // The first of the two is forgotten after three more presses.
+        for _ in 0..3 {
+            recent.press(None);
+        }
+        assert!(!recent.tired_of("guns"));
     }
 }

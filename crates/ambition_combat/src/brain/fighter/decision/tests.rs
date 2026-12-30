@@ -68,6 +68,7 @@ fn armed_snapshot() -> BrainSnapshot {
             frames: ambition_entity_catalog::MoveFrameData {
                 total_s: 0.35,
                 self_benefit: None,
+                opening: None,
                 charge_hold_at_s: None,
                 startup_s: 0.05,
                 active_spans: vec![(0.05, 0.15)],

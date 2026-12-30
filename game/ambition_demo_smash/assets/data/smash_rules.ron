@@ -168,8 +168,8 @@
     // The teams each card's team button offers after "Solo": what the team is
     // called, and the colour of its button and of its fighters' percents.
     teams: [
-        (label: "Red Team", color: (0.98, 0.36, 0.36)),
-        (label: "Blue Team", color: (0.36, 0.62, 0.99)),
+        (label: "Red Team", color: (0.98, 0.36, 0.36), palettes: ["rose", "ember", "crimson", "wine", "brick"]),
+        (label: "Blue Team", color: (0.36, 0.62, 0.99), palettes: ["sapphire", "arctic", "sea", "navy", "royal", "azure"]),
     ],
     // The fighter-brain levels a CPU card's level button walks: every rung of
     // the ladder, each a published `duelist_l{level}` policy. A CPU card
@@ -278,6 +278,40 @@
             full_limit_seconds: 12.0,
         ),
     ],
+    // What flies off a fighter's heavy hit (12% or more): a row of `strong_hits_fx`.
+    strong_hits: {
+        "player_robot_v3": "strong_hit_scout",
+        "smash_george_booul": "strong_hit_george",
+        "mary_o_tall": "strong_hit_mary_o",
+        "avecicicic_runner": "strong_hit_avec",
+        "npc_pirate_admiral": "strong_hit_admiral",
+        "npc_ninja_shadow_oni_leader": "strong_hit_oni",
+        "npc_alice": "strong_hit_alice",
+        "npc_bob": "strong_hit_bob",
+        "npc_oiler": "strong_hit_oiler",
+        "npc_fia": "strong_hit_fia",
+        "npc_galwah": "strong_hit_galwah",
+        "npc_mallory": "strong_hit_mallory",
+        "npc_eve": "strong_hit_eve",
+        "perfect_cellular_automaton": "strong_hit_pca",
+        "goblin": "strong_hit_goblin",
+        "npc_emmy_noether": "strong_hit_emmy",
+        "npc_carl_stargan": "strong_hit_carl",
+        "special_patent_clerk": "strong_hit_clerk",
+        "npc_gnu_ton": "strong_hit_gnu_ton",
+        "npc_ramen_nujan": "strong_hit_ramen",
+        "npc_clause": "strong_hit_clause",
+        "npc_geppetto": "strong_hit_geppetto",
+        "npc_wren": "strong_hit_wren",
+        "npc_sybil": "strong_hit_sybil",
+        "pointed_polygon": "strong_hit_pointed",
+        "projectile_polygon": "strong_hit_projectile",
+        "pugnacious_polygon": "strong_hit_pugnacious",
+        "director": "strong_hit_director",
+        "performer": "strong_hit_performer",
+        "officer": "strong_hit_officer",
+        "medic": "strong_hit_medic",
+    },
     // Skins beyond the catalog's own looks of a fighter: another character's
     // sheet drawn on this fighter's body and kit. The void polygons are their
     // own enemies in the adventure, and here the polygons' void skins.

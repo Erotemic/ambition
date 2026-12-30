@@ -168,6 +168,10 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.25, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.25, end_s: 0.3333, tag: Active, motion_scale: 0.35, volumes: [(
+                                shape: Rect(offset: (82.0, -3.8), half_extents: (14.5, 17.9)),
+                                damage: 4, knockback: 181.5, knockback_growth: Some(3.05),
+                                launch_dir: Some((1.00, -0.35)), depicted_by_owner: true,
+                            ), (
                                 shape: Rect(offset: (53.9, -3.8), half_extents: (42.6, 28.8)),
                                 damage: 3, knockback: 165.0, knockback_growth: Some(3.05),
                                 launch_dir: Some((1.00, -0.35)), depicted_by_owner: true,

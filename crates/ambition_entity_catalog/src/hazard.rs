@@ -515,6 +515,15 @@ pub(crate) fn hazard_of(effect: &EffectRef) -> Option<MoveHazard> {
                 None
             }
         }),
+        // The image that a trade leaves when there is nobody to trade with.
+        crate::smash_stand_in::TRADE_PLACES => effect.params.hydrate::<crate::smash_stand_in::TradePlacesParams>().ok().and_then(|p| {
+            let image = p.or_leave.filter(|image| image.break_holds_s > 0.0)?;
+            Some(MoveHazard::Spawned {
+                travel: ThreatTravel::Placed { at: (image.forward, 0.0), radius: 36.0, detonates_by_s: image.seconds },
+                damage: 1,
+                launch: None,
+            })
+        }),
         // One vote is sure: her own. The count is at once and on all sides.
         crate::smash_stand_in::QUORUM => effect.params.hydrate::<crate::smash_stand_in::QuorumParams>().ok().and_then(|p| {
             let damage = *p.damage.first()?;

@@ -33,6 +33,9 @@ pub struct FlightLeg {
     /// In the air it is taken one time before the body lands.
     #[serde(default)]
     pub up_way: Vec<(f32, f32)>,
+    /// What the body does at the start of the leg, where it is then.
+    #[serde(default)]
+    pub leaves: Option<EffectRef>,
 }
 
 /// Another body of the same look, on the way that the fighter did not take.
@@ -165,7 +168,7 @@ pub struct ThrustParams {
     pub speed: f32,
     /// A tap burns this long.
     pub least_s: f32,
-    /// The puff at the nozzle, its size, and the time between two.
+    /// The puff at the nozzle (empty for none: fire about the body is an ignition look), its size, and the time between two.
     pub vfx: String,
     pub vfx_scale: f32,
     pub every_s: f32,
@@ -176,11 +179,18 @@ pub struct ThrustParams {
     pub knockback: f32,
     pub half: f32,
     pub hits: u32,
+    /// How strongly it pulls up beside the stick: a stick to the side then flies up and to the side.
+    /// A stick that points down is not changed. `0.0` flies where the stick points.
+    #[serde(default)]
+    pub rises: f32,
+    /// How fast the way can turn, in degrees per second. `0.0` turns at once.
+    #[serde(default)]
+    pub turn_deg_per_s: f32,
 }
 
 pub fn check_thrust_params(params: &crate::ParamValue) -> Result<(), String> {
     let thrust: ThrustParams = params.hydrate().map_err(|error| error.to_string())?;
-    if !(thrust.fuel_s > 0.0 && thrust.speed > 0.0 && thrust.every_s > 0.0 && thrust.half > 0.0 && thrust.least_s <= thrust.fuel_s) {
+    if !(thrust.fuel_s > 0.0 && thrust.speed > 0.0 && thrust.every_s > 0.0 && thrust.half > 0.0 && thrust.least_s <= thrust.fuel_s && thrust.rises >= 0.0 && thrust.turn_deg_per_s >= 0.0) {
         return Err("a tank needs fuel, a speed, a time between puffs and a size above zero, and holds its least burn".into());
     }
     Ok(())
@@ -258,7 +268,7 @@ pub fn flight_character_refs(effect: &EffectRef) -> Vec<String> {
 
 /// The effect that a flight carries.
 pub fn flight_effect_refs(effect: &EffectRef) -> Vec<EffectRef> {
-    effect.params.hydrate::<FlightParams>().ok().and_then(|flight| flight.left_behind).into_iter().collect()
+    effect.params.hydrate::<FlightParams>().ok().map(|flight| flight.legs.into_iter().filter_map(|leg| leg.leaves).chain(flight.left_behind).collect()).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -276,11 +286,11 @@ mod tests {
 
     #[test]
     fn a_way_goes_through_its_points() {
-        let leg = FlightLeg { way: vec![(40.0, -60.0), (0.0, -120.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new() };
+        let leg = FlightLeg { way: vec![(40.0, -60.0), (0.0, -120.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new(), leaves: None };
         assert_eq!(leg.at(0.0), (0.0, 0.0));
         assert_eq!(leg.at(0.5), (40.0, -60.0));
         assert_eq!(leg.at(1.0), (0.0, -120.0));
-        let straight = FlightLeg { way: vec![(50.0, -100.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new() };
+        let straight = FlightLeg { way: vec![(50.0, -100.0)], seconds: 1.0, side_by_stick: false, else_behind: false, vfx: String::new(), needs_press: false, up_way: Vec::new(), leaves: None };
         assert_eq!(straight.at(0.25), (12.5, -25.0));
     }
 }

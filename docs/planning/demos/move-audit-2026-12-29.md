@@ -110,14 +110,13 @@ All numbers are first guesses: **tune**.
 
 ### Shadow Oni: he sets himself on fire
 
-**Built** (2026-12-30).
+**Built again** (2026-12-30), after Jon played the first one:
 
-(Jon: "he just lights himself on fire and sort of does almost a dragon dash sort of thing up to the stage".)
+> Zorlack lighting himself on fire should like actually have him be surrounded by flames in like a Dragon Ball Z sort of way. And it should be red fire, not necessarily black fire. Maybe a little bit of black fire. [...] it has like no control over it and doesn't really get up to the edge if he's under it.
 
-- 0.16 s: black fire with a violet edge closes round him. Then a dash of 0.32 s at 800 px/s, where the stick points; with no stick, up and forward at 70°.
-- Fia's Dragon Dash is the part to build from (`npc_fia_dragon_dash`: no gravity in the dash, a hit before him). His may point **any** way, and hits 4 times on the way (1 each) and 8 at the end.
-- He leaves a trail of flames for 0.6 s that burns lightly. The fire goes out as he falls, with smoke.
-- It must not look like Fia's: hers is pressure, his is an oni's mask of flame over his head.
+- 0.16 s: he burns. The fire is red with a black edge and a hot middle, and it closes under his feet. It is the look `oni_fire`, of the one [fire system](../../recipes/preview-ignition.md), and no sheet of its own.
+- What is on fire can fly (the lore of Pirates versus Ninjas). He flies at 480 px/s for 0.62 s, or to 0.86 s while B is held. The stick turns him in a curve (540° per second), and he rises with any stick but down.
+- He carries a foe who touches him: seven light hits, then one that sends the foe up. He can catch the ledge for the whole flight.
 
 ### Oiler: the Geyser stays, with new art
 

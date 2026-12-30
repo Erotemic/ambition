@@ -1,0 +1,41 @@
+// Oiler in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_oiler_brick": (
+            display_name: "Oiler (Brick)",
+            manifest: "sprites/full/oiler_v2_brick_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_oiler"),
+            generation: Some((lineage: "oiler", era: "palette_brick")),
+            tags: ["smash_skin"],
+        ),
+        "npc_oiler_jade": (
+            display_name: "Oiler (Jade)",
+            manifest: "sprites/full/oiler_v2_jade_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_oiler"),
+            generation: Some((lineage: "oiler", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_oiler_amber": (
+            display_name: "Oiler (Amber)",
+            manifest: "sprites/full/oiler_v2_amber_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_oiler"),
+            generation: Some((lineage: "oiler", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+        "npc_oiler_plum": (
+            display_name: "Oiler (Plum)",
+            manifest: "sprites/full/oiler_v2_plum_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_oiler"),
+            generation: Some((lineage: "oiler", era: "palette_plum")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

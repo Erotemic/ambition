@@ -39,6 +39,7 @@ pub mod hazard;
 /// The move family's artifact section: its kind, its own version, and the codec
 /// that turns a move table into a payload the content envelope can carry.
 pub mod launch;
+pub mod opening;
 /// The main game's Mana: identity, pool and rate. See the module doc.
 pub mod mana;
 pub mod move_section;
@@ -3611,6 +3612,7 @@ impl MoveSpec {
                     _ => None,
                 }
             }),
+            opening: opening::opening_of(&self.events),
             counter_stance,
             charge_hold_at_s: self.charge_policy().map(|policy| policy.hold_at_s),
             total_s: self.duration_s,
@@ -3809,6 +3811,8 @@ pub enum SelfBenefit {
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoveFrameData {
     pub self_benefit: Option<SelfBenefit>,
+    /// The moment the move is made for, if it has one.
+    pub opening: Option<opening::Opening>,
     /// Total move length.
     pub total_s: f32,
     /// Where on this move's timeline a smash-gesture use freezes, or `None`

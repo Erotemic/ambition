@@ -7,6 +7,8 @@
             // The name stays over the real one.
             nameplate: false,
             manifest: "sprites/full/sybil_v2_spritesheet.ron",
+            // A little paler, so that a player knows which of them is Sybil.
+            color_shift: Some((hue_degrees: 0.0, saturation: 0.72, value: 1.12)),
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(170.0),

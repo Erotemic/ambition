@@ -1,0 +1,50 @@
+// Mallory, Malice in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_mallory_malice_crimson": (
+            display_name: "Mallory, Malice (Crimson)",
+            manifest: "sprites/full/mallory_malice_v2_crimson_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_malice"),
+            generation: Some((lineage: "mallory_malice", era: "palette_crimson")),
+            tags: [],
+        ),
+        "npc_mallory_malice_azure": (
+            display_name: "Mallory, Malice (Azure)",
+            manifest: "sprites/full/mallory_malice_v2_azure_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_malice"),
+            generation: Some((lineage: "mallory_malice", era: "palette_azure")),
+            tags: [],
+        ),
+        "npc_mallory_malice_jade": (
+            display_name: "Mallory, Malice (Jade)",
+            manifest: "sprites/full/mallory_malice_v2_jade_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_malice"),
+            generation: Some((lineage: "mallory_malice", era: "palette_jade")),
+            tags: [],
+        ),
+        "npc_mallory_malice_amber": (
+            display_name: "Mallory, Malice (Amber)",
+            manifest: "sprites/full/mallory_malice_v2_amber_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_malice"),
+            generation: Some((lineage: "mallory_malice", era: "palette_amber")),
+            tags: [],
+        ),
+        "npc_mallory_malice_ivory": (
+            display_name: "Mallory, Malice (Ivory)",
+            manifest: "sprites/full/mallory_malice_v2_ivory_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_mallory_malice"),
+            generation: Some((lineage: "mallory_malice", era: "palette_ivory")),
+            tags: [],
+        ),
+    },
+)

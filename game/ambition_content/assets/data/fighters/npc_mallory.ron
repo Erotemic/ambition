@@ -16,7 +16,7 @@
         "npc_mallory_attack_up": [8],
         "npc_mallory_attack_down": [7],
         "npc_mallory_dash_attack": [10],
-        "npc_mallory_smash_forward": [16],
+        "npc_mallory_smash_forward": [19, 16],
         "npc_mallory_smash_up": [15],
         "npc_mallory_smash_down": [14, 14],
         "npc_mallory_air_neutral": [8, 8],

@@ -47,6 +47,14 @@
             palette: (edge: (0.92, 0.92, 0.95), middle: (0.004, 0.004, 0.006), core: (1.0, 1.0, 1.0)),
             spark: (1.0, 1.0, 1.0),
         ),
+        // Zorlack sets himself on fire to fly: red fire to a point over his head, with
+        // black at its edge.
+        "oni_fire": (
+            form: Aura(Soar), direction: WorldUp, reach: 0.6, body_glow: 0.3, flow_speed: 1.5, light: 1.2, embers: 1.6,
+            rise_s: 0.1, fade_s: 0.2,
+            palette: (edge: (0.05, 0.0, 0.005), middle: (0.95, 0.035, 0.012), core: (1.0, 0.66, 0.14)),
+            spark: (1.0, 0.45, 0.08),
+        ),
         // Sodium burns a pure yellow, with sparks and little red.
         "sodium_flame": (
             palette: (edge: (1.0, 0.50, 0.01), middle: (1.0, 0.74, 0.03), core: (1.0, 0.97, 0.60)),
@@ -180,6 +188,10 @@
         "npc_fia_partial_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
         "npc_fia_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
         "npc_fia_descent_void": (look: Some("dragon_dash_void"), intensity: 1.0, during: [(row: "fia_dragon_dash", until: Some(11))]),
+        // Zorlack burns while he flies.
+        "npc_ninja_shadow_oni_leader": (look: Some("oni_fire"), intensity: 1.0, during: [(row: "smoke_fold", until: None)]),
+        "npc_ninja_shadow_oni_leader_business": (look: Some("oni_fire"), intensity: 1.0, during: [(row: "smoke_fold", until: None)]),
+        "npc_ninja_shadow_oni_leader_conference": (look: Some("oni_fire"), intensity: 1.0, during: [(row: "smoke_fold", until: None)]),
         // The burst, up to the end of its recoil, and the death, up to the pop.
         // The sprite has no fire of its own.
         "sodium_elemental": (look: Some("sodium_flame"), intensity: 1.0, during: [(row: "attack_side", until: Some(28)), (row: "death", until: Some(35))]),

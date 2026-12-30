@@ -157,7 +157,7 @@
                         duration_s: 0.7,
                         windows: [
                                 (start_s: 0.0, end_s: 0.294, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.294, end_s: 0.42, tag: Active, motion_scale: 0.2, volumes: [(shape: Rect(offset: (23.327, -5.941), half_extents: (19.832, 8.0)), damage: 8, knockback: 160.0, knockback_growth: Some(2.95), launch_dir: Some((1.0, -0.28)))]),
+                                (start_s: 0.294, end_s: 0.42, tag: Active, motion_scale: 0.2, volumes: [(shape: Rect(offset: (36.4, -5.9), half_extents: (6.7, 5.0)), damage: 10, knockback: 176.0, knockback_growth: Some(2.95), launch_dir: Some((1.0, -0.28))), (shape: Rect(offset: (23.327, -5.941), half_extents: (19.832, 8.0)), damage: 8, knockback: 160.0, knockback_growth: Some(2.95), launch_dir: Some((1.0, -0.28)))]),
                                 (start_s: 0.42, end_s: 0.7, tag: Recovery, motion_scale: 0.5),
                         ],
                         events: [(at_s: 0.261, kind: Sfx(cue: "swing.heavy"))],

@@ -68,6 +68,7 @@ fn rig_kit() -> Vec<AttackCandidate> {
                        coverage: Option<ambition_entity_catalog::MoveCoverage>| ambition_entity_catalog::MoveFrameData {
         total_s: startup_s + 0.1 + 0.2,
         self_benefit: None,
+        opening: None,
         charge_hold_at_s: None,
         startup_s,
         active_spans: vec![(startup_s, startup_s + 0.1)],

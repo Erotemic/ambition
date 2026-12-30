@@ -13,7 +13,7 @@
     )),
     // Percent, where the moveset has health.
     move_damage: {
-        "npc_wren_smash_forward": [16],
+        "npc_wren_smash_forward": [19, 16],
         "npc_wren_torque": [2, 2, 7],
         "npc_wren_quick_fix": [9],
         "npc_wren_percussive": [11],

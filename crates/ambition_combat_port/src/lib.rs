@@ -73,6 +73,7 @@ pub use contact::{
 pub use hold::{BodyHold, BodyHoldPort};
 pub use ledge::{BodyLine, BodyLinePort, LedgeAhead, LedgeAheadPort, LedgeSight, OnGroundPort, LEDGE_SEARCH_REACH};
 pub use special::{
+    HELD_SHARE,
     AimedStick, AimedStickPort, BodyStrike, BodyStrikePort, ChangeForm, ChangeFormPort, MoveEffect, MoveEffectPort, Mend, MendPort, Recoil, RecoilPort, SeizeStruck, SeizeStruckPort, ParryWindow,
     ParryWindowPort, RefillResource, RefillResourcePort, SleepArea, SleepAreaPort, SpecialParam,
 };

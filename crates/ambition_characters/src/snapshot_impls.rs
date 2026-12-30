@@ -555,6 +555,9 @@ impl SnapshotCursor for crate::brain::Brain {
                 put_u32(out, state.perception.buffered() as u32);
                 put_u32(out, state.apm.presses);
                 put_u32(out, state.apm.elapsed_ticks);
+                for pressed in state.recent.0 {
+                    put_u32(out, pressed);
+                }
                 match &state.pending_press {
                     None => put_bool(out, false),
                     Some(pending) => {

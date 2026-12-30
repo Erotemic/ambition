@@ -27,6 +27,8 @@ pub fn app_on(road: Road, module: fn() -> ModuleDescriptor) -> App {
 pub fn app_with(road: Road, modules: &[fn() -> ModuleDescriptor]) -> App {
     let mut app = App::new();
     app.insert_resource(ambition_platformer2d::sprite_sheet::SpriteContent::default());
+    // The bomb and the mine are items of the game's pack.
+    app.insert_resource(ambition_platformer2d::characters::held_items::test_held_items().clone());
     app.add_message::<ActorActionMessage>();
     app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
     app.add_message::<ambition_platformer2d::combat::hitbox::ParriedBodyHit>();

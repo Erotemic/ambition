@@ -92,9 +92,11 @@ pub fn queue_move_effects(
         let mut params = special_params(params);
         fill_declared(&admitted.0, &TECHNIQUE_EXECUTION, &MoveEffectPort::KEY, key, &mut params);
         // The move that asked can be over: only its own playback names it.
-        let move_id = playback
-            .filter(|playback| Some(playback.instance) == message.move_instance)
-            .map_or_else(String::new, |playback| playback.spec.id.clone());
+        let own = playback.filter(|playback| Some(playback.instance) == message.move_instance);
+        let move_id = own.map_or_else(String::new, |playback| playback.spec.id.clone());
+        if let Some(share) = own.and_then(crate::moveset::MovePlayback::charge_fraction) {
+            params.push((ambition_combat_port::special::HELD_SHARE.into(), SpecialParam::Number(share)));
+        }
         invocations.trigger_over::<MoveEffectPort>(
             &TECHNIQUE_EXECUTION,
             key.clone(),

@@ -19,7 +19,7 @@
         "galwah_attack_up": [7],
         "galwah_attack_down": [6],
         "galwah_dash_attack": [9],
-        "galwah_smash_forward": [16],
+        "galwah_smash_forward": [19, 16],
         "galwah_smash_up": [14],
         "galwah_smash_down": [11, 11],
         "galwah_air_neutral": [8],

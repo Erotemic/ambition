@@ -112,7 +112,7 @@
                             duration_s: 0.816667,
                             windows: [
                                 (start_s: 0.0, end_s: 0.266667, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.266667, end_s: 0.35, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (41.4, -8.2), half_extents: (30.1, 30.6)), damage: 11, knockback: 164.0, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.22)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.266667, end_s: 0.35, tag: Active, motion_scale: 0.12, volumes: [(shape: Rect(offset: (61.3, -8.2), half_extents: (10.2, 19.0)), damage: 13, knockback: 180.4, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.22)), vfx: Some("slash_poke")), (shape: Rect(offset: (41.4, -8.2), half_extents: (30.1, 30.6)), damage: 11, knockback: 164.0, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.22)), vfx: None)]),
                                 (start_s: 0.35, end_s: 0.816667, tag: Recovery, motion_scale: 0.48),
                             ],
                             events: [(at_s: 0.233333, kind: Sfx(cue: "swing.heavy"))],
@@ -357,7 +357,7 @@
                         "npc_mallory_malice_attack_up": [7],
                         "npc_mallory_malice_attack_down": [7],
                         "npc_mallory_malice_dash_attack": [9],
-                        "npc_mallory_malice_smash_forward": [15],
+                        "npc_mallory_malice_smash_forward": [18, 15],
                         "npc_mallory_malice_smash_up": [14],
                         "npc_mallory_malice_smash_down": [13, 13],
                         "npc_mallory_malice_air_neutral": [7, 7],
@@ -388,8 +388,11 @@
                                 (at_s: 0.3, kind: Effect((key: "smash.diverging_seeds", params: ({
                                     "speed": 420.0, "lifetime_s": 1.1, "parts_s": 0.25, "growth": 5.0, "spread_deg": 1.5, "tilt_deg": 3.0, "turn_rate_deg": 400.0,
                                     "trail_vfx": "chaos_seed", "trail_every_s": 0.033, "damage": 4, "radius": 13.0, "knockback": 1.2, "offset": (34.0, -8.0), "hit_s": 0.06,
+                                    "held_damage": 3.0, "held_radius": 5.0, "held_parts_s": 0.15,
                                 })))),
                             ],
+                            move_charge: Some((hold_at_s: 0.25, max_hold_s: 0.6)),
+                            charge_gesture: Special,
                             gates: (while_held: Refused),
                         ),
                         (
@@ -529,7 +532,7 @@
                         "npc_mallory_heart_of_gold_attack_up": [10],
                         "npc_mallory_heart_of_gold_attack_down": [8],
                         "npc_mallory_heart_of_gold_dash_attack": [12],
-                        "npc_mallory_heart_of_gold_smash_forward": [19],
+                        "npc_mallory_heart_of_gold_smash_forward": [23, 19],
                         "npc_mallory_heart_of_gold_smash_up": [18],
                         "npc_mallory_heart_of_gold_smash_down": [17, 17],
                         "npc_mallory_heart_of_gold_air_neutral": [10, 10],
@@ -560,8 +563,11 @@
                                 (at_s: 0.3, kind: Effect((key: "smash.diverging_seeds", params: ({
                                     "speed": 420.0, "lifetime_s": 1.1, "parts_s": 0.25, "growth": 5.0, "spread_deg": 1.5, "tilt_deg": 3.0, "turn_rate_deg": 400.0,
                                     "trail_vfx": "heart_seed", "trail_every_s": 0.033, "damage": 5, "radius": 13.0, "knockback": 1.2, "offset": (34.0, -8.0), "hit_s": 0.06,
+                                    "held_damage": 3.0, "held_radius": 5.0, "held_parts_s": 0.15,
                                 })))),
                             ],
+                            move_charge: Some((hold_at_s: 0.25, max_hold_s: 0.6)),
+                            charge_gesture: Special,
                             gates: (while_held: Refused),
                         ),
                         (
@@ -582,7 +588,7 @@
                                 (at_s: 0.2, kind: Effect((key: "smash.flight", params: ({
                                     "legs": [{"way": [(210.0, 0.0)], "up_way": [(70.0, -64.0), (148.0, -92.0), (210.0, -90.0)], "seconds": 0.25}],
                                     "keeps": 0.12,
-                                    "twin": Some({"character": "npc_mallory_heart_of_gold_other", "part": 0.4, "lingers_s": 0.12, "vfx": "mallory_heart_burst"}),
+                                    "twin": Some({"character": "npc_mallory_heart_of_gold_other", "part": 1.0, "lingers_s": 0.5, "vfx": "mallory_heart_burst"}),
                                 })))),
                             ],
                             gates: (while_held: Refused, stops_at_ledge: true),

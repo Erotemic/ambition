@@ -1,0 +1,50 @@
+// Alice in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_alice_rose": (
+            display_name: "Alice (Rose)",
+            manifest: "sprites/full/alice_v3_rose_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_alice"),
+            generation: Some((lineage: "alice", era: "palette_rose")),
+            tags: ["smash_skin"],
+        ),
+        "npc_alice_sapphire": (
+            display_name: "Alice (Sapphire)",
+            manifest: "sprites/full/alice_v3_sapphire_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_alice"),
+            generation: Some((lineage: "alice", era: "palette_sapphire")),
+            tags: ["smash_skin"],
+        ),
+        "npc_alice_meadow": (
+            display_name: "Alice (Meadow)",
+            manifest: "sprites/full/alice_v3_meadow_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_alice"),
+            generation: Some((lineage: "alice", era: "palette_meadow")),
+            tags: ["smash_skin"],
+        ),
+        "npc_alice_honey": (
+            display_name: "Alice (Honey)",
+            manifest: "sprites/full/alice_v3_honey_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_alice"),
+            generation: Some((lineage: "alice", era: "palette_honey")),
+            tags: ["smash_skin"],
+        ),
+        "npc_alice_night": (
+            display_name: "Alice (Night)",
+            manifest: "sprites/full/alice_v3_night_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_alice"),
+            generation: Some((lineage: "alice", era: "palette_night")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

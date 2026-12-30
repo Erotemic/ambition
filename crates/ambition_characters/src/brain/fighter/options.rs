@@ -1328,7 +1328,7 @@ pub fn generate_options(
                 move_id: c.move_id.clone(),
                 frames: c.frames.clone(),
                 binding: c.binding,
-                score: features.dot(weights),
+                score: features.dot(weights) + c.frames.opening.map_or(0.0, |opening| opening_value(&view, foe, opening, connects_at)),
                 features,
             }
         })
@@ -1584,6 +1584,9 @@ pub fn generate_options(
             // Reaches through something it puts in the world: a bolt, a
             // bomb, the body's own shot. Priced against its own reach, the
             // same absolute question the hit arm asks.
+            if attack.frames.opening.is_some_and(|opening| foe_rushes(&view, foe, opening)) {
+                return true;
+            }
             if let Some(hazard) = attack.frames.hazard {
                 // A placed object answers with its own region (where it
                 // appears, and its blast), not a radius around the body.
@@ -1725,6 +1728,42 @@ pub fn generate_options(
         attacks,
         motions,
     }
+}
+
+/// What the right moment adds to a move that is made for one, and what the wrong moment takes away.
+const OPENING_WORTH: f32 = 0.5;
+
+/// How well this moment is the one that a move is made for.
+///
+/// - A strike from behind pays while the foe cannot turn. At any other time it is a guess.
+/// - An image pays when a foe runs in from far. A foe who stands there has time to see it.
+/// - A count pays with two votes or more. The fighter's own vote alone is a weak blow.
+pub fn opening_value(view: &Perceived<'_>, foe: &PerceivedActor, opening: ambition_entity_catalog::opening::Opening, connects_at: f32) -> f32 {
+    use ambition_entity_catalog::opening::Opening;
+    let me = &view.self_view;
+    match opening {
+        Opening::FoeOpen => {
+            let cannot_turn = foe.phase == BodyPhase::AttackRecovery || foe_commitment(view, foe) >= connects_at;
+            if cannot_turn { OPENING_WORTH } else { 0.0 }
+        }
+        Opening::FoeRushes { .. } => if foe_rushes(view, foe, opening) { OPENING_WORTH } else { -OPENING_WORTH },
+        Opening::Votes { within_px } => {
+            let own = (me.pos.distance(foe.pos) <= within_px) as i32;
+            let stand_ins = view.actors.iter()
+                .filter(|actor| actor.alive && actor.ally && actor.damage_to_defeat.is_some_and(|left| left.get() == 1))
+                .filter(|actor| actor.pos.distance(foe.pos) <= within_px)
+                .count() as i32;
+            (own + stand_ins - 1).min(2) as f32 * OPENING_WORTH - if own + stand_ins < 2 { OPENING_WORTH } else { 0.0 }
+        }
+    }
+}
+
+/// The foe comes in from beyond the distance that the move asks for, fast enough to be here soon.
+fn foe_rushes(view: &Perceived<'_>, foe: &PerceivedActor, opening: ambition_entity_catalog::opening::Opening) -> bool {
+    let ambition_entity_catalog::opening::Opening::FoeRushes { beyond_px } = opening else { return false };
+    let to_me = view.self_view.pos - foe.pos;
+    let gap = to_me.length();
+    gap > beyond_px && foe.vel.dot(to_me / gap) > 0.5 * gap
 }
 
 /// Score travel by the distance left at the end of the move.

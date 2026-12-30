@@ -73,13 +73,13 @@ Each step is one commit.
 
 1. **Her fight pictures. DONE.** Her new drawing, `sybil_v2`, has all the rows of a fighter: jumps, ledge, shield, smashes, aerials, grabs, throws, taunt and victory. The poses are Mallory's until step 3 needs others. The associates keep their old sheets (`sybil.py`), which have no fight rows.
 2. **She is in the grid. BUILT.** `fighters/npc_sybil.ron`, `movesets/sybil.ron` and the roster in `smash_rules.ron`, after Wren. Every button has a plain blow with its name from the tables above. The boxes are where an associate will strike. Not felt in play yet, and the four specials are only plain moves.
-3. **The associates of the attacks. BUILT** (2026-12-30), `sybil_associates_fx`, from the associates' own rigs and their one blow. Open: a pose for each job (the bell, the handshake, the slate), the throws. As effects: one short clip for each job from the associate's own rig, drawn beside her on the clock of the move (`Vfx` with `follows`). The gold mask before, gold flakes after.
+3. **The associates of the attacks. BUILT** (2026-12-30), `sybil_associates_fx`, from the associates' own rigs and their one blow. Each has her job now: the bell, the handshake, the flat hand, the clap, the slate, the moustache, the two who grab, and the four throws. As effects: one short clip for each job from the associate's own rig, drawn beside her on the clock of the move (`Vfx` with `follows`). The gold mask before, gold flakes after.
 4. **A copy that stays.** One part of the Smash rules, `smash.stand_in`: a made body of a look of the same character, with a life of one hit and a time. It is the same thing as the image of [Eve](eve-uses-her-invisibility.md) (her step 4). **Build it once.** Rollback state; at most two for each owner; it ends with
    its owner's stock and with the match.
 5. **Neutral and side B** on it: the walk, the wait, the echo, the change of places (`transit_body`, and keep each one's facing).
-6. **Up B:** the throw is a push; the thrower is a picture that falls and has a hit.
+6. **Up B. BUILT** (2026-12-30): two legs of `smash.flight`, each with a thrower (`sybil_thrower`) and a blow that falls (`smash.left_blow`). The plan was: the throw is a push; the thrower is a picture that falls and has a hit.
 7. **Down B:** the count reads the places of the owner and her stand-ins at the end of the rings, not at the press.
-8. **CPU** (a CPU knows now what a sent copy and *Quorum* reach, `hazard_of`; the choices below are open): keep one copy waiting behind the foe; use *Quorum* only with two votes or more on a foe; change places when a blow is coming and a copy is farther away. A foe's CPU must break a copy that stands within its reach, about half the time, and else go for her.
+8. **CPU** (built: *Quorum* with two votes or more, by its `Opening`; the other choices are open): keep one copy waiting behind the foe; use *Quorum* only with two votes or more on a foe; change places when a blow is coming and a copy is farther away. A foe's CPU must break a copy that stands within its reach, about half the time, and else go for her.
 
 **Traps:** which one is she? Her name tag and her percent stay over the real one. The copies are drawn 10% paler with a thin gold edge, or the player loses herself. Four Sybils in one match are 12 bodies: measure that match at step 5.
 

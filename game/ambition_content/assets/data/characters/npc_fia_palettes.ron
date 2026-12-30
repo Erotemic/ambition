@@ -1,0 +1,41 @@
+// Fia in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_fia_crimson": (
+            display_name: "Fia (Crimson)",
+            manifest: "sprites/full/fia_v4_crimson_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_fia"),
+            generation: Some((lineage: "fia", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "npc_fia_navy": (
+            display_name: "Fia (Navy)",
+            manifest: "sprites/full/fia_v4_navy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_fia"),
+            generation: Some((lineage: "fia", era: "palette_navy")),
+            tags: ["smash_skin"],
+        ),
+        "npc_fia_olive": (
+            display_name: "Fia (Olive)",
+            manifest: "sprites/full/fia_v4_olive_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_fia"),
+            generation: Some((lineage: "fia", era: "palette_olive")),
+            tags: ["smash_skin"],
+        ),
+        "npc_fia_gold": (
+            display_name: "Fia (Gold)",
+            manifest: "sprites/full/fia_v4_gold_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_fia"),
+            generation: Some((lineage: "fia", era: "palette_gold")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

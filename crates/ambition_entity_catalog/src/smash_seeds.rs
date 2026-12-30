@@ -30,6 +30,13 @@ pub struct DivergingSeedsParams {
     pub knockback: f32,
     pub offset: (f32, f32),
     pub hit_s: f32,
+    /// What a full hold adds to the damage, to the size and to the time as one shot.
+    #[serde(default)]
+    pub held_damage: f32,
+    #[serde(default)]
+    pub held_radius: f32,
+    #[serde(default)]
+    pub held_parts_s: f32,
 }
 
 pub fn check_diverging_seeds_params(params: &crate::ParamValue) -> Result<(), String> {

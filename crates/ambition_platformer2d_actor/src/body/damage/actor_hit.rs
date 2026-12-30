@@ -359,7 +359,7 @@ pub(crate) fn apply_actor_hit(
             ambition_characters::equipment::damage_scale(
                 writers.gear.get(actor_entity).ok(),
                 ambition_characters::equipment::body_param::DAMAGE_TAKEN,
-            ),
+            ) * writers.statuses.get(actor_entity).map_or(1.0, |held| held.damage_taken_scale()),
         );
         let damage = match floor {
             Some(floor) if mortality != ambition_damage::HitMortality::Kill => {

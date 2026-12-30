@@ -20,6 +20,14 @@ not reopen S0 or copy the engine work queues.
 
 ## Combat review
 
+**One special again and again (2026-12-30).** In a duel of each fighter
+against itself at rung 6, the two Admirals fired their guns 58 times and
+the two Eves slipped past 29 times in one minute of play. A brain now remembers its
+last five presses (`RecentPresses`). With a kit of eight attacks or more
+it does not press one special more than two times in those five. The kit
+of an enemy with few attacks does not change. The duels are
+`smash_cpus_damage_each_other` with `AMBITION_DUEL_FIGHTER`.
+
 **CPU decisions in a four-player free-for-all.** The
 [Medium match and controlled starts](../../../dev/ambition_dev_measurements/summaries/smash-cpu-2026-12-21.md)
 at `43a642c5e5` cover the first pass. The brain now checks openings,

@@ -97,8 +97,8 @@ fn mallory_flies_round_the_wing_that_the_stick_picks_and_ends_over_her_start() {
 #[test]
 fn a_plain_press_still_reaches_the_ledge() {
     for (fighter, least) in [
-        ("goblin", 230.0), ("npc_ninja_shadow_oni_leader", 220.0), ("npc_carl_stargan", 200.0), ("npc_emmy_noether", 200.0), ("npc_ramen_nujan", 300.0), ("special_patent_clerk", 240.0), ("npc_bob", 240.0), ("npc_oiler", 235.0), ("npc_wren", 235.0),
-        ("pointed_polygon", 200.0), ("pugnacious_polygon", 200.0), ("projectile_polygon", 220.0), ("npc_clause", 200.0), ("npc_galwah", 240.0)] {
+        ("goblin", 230.0), ("npc_ninja_shadow_oni_leader", 300.0), ("npc_carl_stargan", 200.0), ("npc_emmy_noether", 200.0), ("npc_ramen_nujan", 300.0), ("special_patent_clerk", 240.0), ("npc_bob", 240.0), ("npc_oiler", 235.0), ("npc_wren", 235.0),
+        ("pointed_polygon", 200.0), ("pugnacious_polygon", 200.0), ("projectile_polygon", 220.0), ("npc_clause", 200.0), ("npc_galwah", 240.0), ("npc_sybil", 215.0)] {
         let (mut app, body, _) = alone_on_the_stage(fighter);
         let way = up_special(&mut app, body);
         let top = way.iter().map(|at| -at.y).fold(0.0, f32::max);

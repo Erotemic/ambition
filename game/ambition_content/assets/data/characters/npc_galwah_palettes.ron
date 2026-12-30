@@ -1,0 +1,41 @@
+// Galwah in other colours: the palettes of `_cast/swaps.py` in the sprite renderer.
+(
+    characters: {
+        "npc_galwah_wine": (
+            display_name: "Galwah (Wine)",
+            manifest: "sprites/full/galwah_v2_wine_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_galwah"),
+            generation: Some((lineage: "galwah", era: "palette_wine")),
+            tags: ["smash_skin"],
+        ),
+        "npc_galwah_royal": (
+            display_name: "Galwah (Royal)",
+            manifest: "sprites/full/galwah_v2_royal_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_galwah"),
+            generation: Some((lineage: "galwah", era: "palette_royal")),
+            tags: ["smash_skin"],
+        ),
+        "npc_galwah_amber": (
+            display_name: "Galwah (Amber)",
+            manifest: "sprites/full/galwah_v2_amber_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_galwah"),
+            generation: Some((lineage: "galwah", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+        "npc_galwah_ink": (
+            display_name: "Galwah (Ink)",
+            manifest: "sprites/full/galwah_v2_ink_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_galwah"),
+            generation: Some((lineage: "galwah", era: "palette_ink")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

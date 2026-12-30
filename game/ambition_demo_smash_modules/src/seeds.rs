@@ -10,7 +10,7 @@
 use ambition_combat_port::{
     Blast, BlastPort, CreditPort, Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, MoveEffect, MoveEffectPort,
     ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, MoveModuleEntity, MoveModuleEntityPort, Place,
-    SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpecialParam, ToucherCreditsPort,
+    SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpecialParam, ToucherCreditsPort, HELD_SHARE,
 };
 use ambition_extension_sdk::{native_module, 
     phases::{MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION},
@@ -70,7 +70,19 @@ pub fn module() -> ModuleDescriptor {
 fn seed_of(special: &MoveEffect, side: f32) -> Result<ModuleEntitySpawn, Fault> {
     let number = |path: &'static str| special.need(path);
     let radius = number("radius")?;
+    let held = special.number(HELD_SHARE).unwrap_or(0.0);
+    let more = |path: &str| held * special.number(path).unwrap_or(0.0);
+    let radius = radius + more("held_radius");
     let mut params = special.params.clone();
+    for (path, value) in &mut params {
+        let SpecialParam::Number(value) = value else { continue };
+        match path.as_str() {
+            "damage" => *value = (*value + more("held_damage")).round(),
+            "radius" => *value = radius,
+            "parts_s" => *value += more("held_parts_s"),
+            _ => {}
+        }
+    }
     params.push((FACING.into(), SpecialParam::Number(special.facing)));
     params.push((SIDE.into(), SpecialParam::Number(side)));
     Ok(ModuleEntitySpawn {
@@ -189,6 +201,21 @@ mod tests {
             (at, seed) = (to, next);
         }
         at
+    }
+
+    #[test]
+    fn a_hold_makes_them_larger_and_stronger_and_later_to_part() {
+        let seed = |held: Option<f32>| {
+            let numbers = [("radius", 13.0), ("damage", 4.0), ("parts_s", 0.25), ("lifetime_s", 1.1), ("offset[0]", 0.0), ("offset[1]", 0.0),
+                ("held_damage", 3.0), ("held_radius", 5.0), ("held_parts_s", 0.15)];
+            let params = numbers.into_iter().chain(held.map(|share| (HELD_SHARE, share)))
+                .map(|(path, n)| (path.to_string(), SpecialParam::Number(n))).collect();
+            let spawn = seed_of(&MoveEffect { facing: 1.0, params, ..Default::default() }, 1.0).unwrap();
+            let number = |path: &str| ambition_combat_port::special::number_at(&spawn.params, path).unwrap();
+            (number("damage"), number("radius"), number("parts_s"), spawn.half_extents[0])
+        };
+        assert_eq!(seed(None), (4.0, 13.0, 0.25, 13.0));
+        assert_eq!(seed(Some(1.0)), (7.0, 18.0, 0.4, 18.0));
     }
 
     #[test]

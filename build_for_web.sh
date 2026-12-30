@@ -313,7 +313,7 @@ if [[ "$SERVE" == true ]]; then
 fi
 
 need_cmd "$CARGO_CMD" "Install Rust via rustup."
-if [[ "$BROTLI" == true ]]; then need_cmd brotli "Install the brotli command or omit --brotli."; fi
+if [[ "$BROTLI" == true ]]; then need_cmd brotli "On Debian or Ubuntu, run sudo apt-get install brotli. For gzip only, omit --brotli."; fi
 if [[ "$SKIP_BINDGEN" != true ]]; then
     need_cmd "$WASM_BINDGEN_CMD" "Run: ./scripts/setup/web_prereq.sh"
     if [[ -n "$WANT_BINDGEN_VERSION" ]]; then

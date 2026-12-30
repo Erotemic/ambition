@@ -11,8 +11,12 @@ asset persona.
 
 ## Small Ambition demos
 
-Use the same checkout and generated content as the full game. Each command
-builds an optimized program and copies the served assets into its own directory.
+Use the same checkout and generated content as the full game. On Debian
+or Ubuntu, `./scripts/setup/web_prereq.sh` installs Brotli. If you have
+the other tools, run `sudo apt-get install brotli` or omit `--brotli`
+for gzip only.
+
+Each command builds an optimized program and copies the served assets into its own directory.
 
 ```bash
 ./build_for_web.sh --slice hylberts_hotel --brotli

@@ -40,7 +40,8 @@ Options:
                         `AssetProfile::WebServedAssets` at runtime via the
                         `web_served` feature.
   --serve [PORT]        After building, serve the selected game's web output (default port 8000).
-  --host HOST           Server bind address (default: localhost). Use 'all' for 0.0.0.0.
+  --serve-only [PORT]   Serve the existing bundle without any build or packaging steps.
+  --host HOST           Bind all IPv4 interfaces by default. Use localhost for local access only.
                         Also accepts an IPv4 address, such as 192.168.1.10.
   --open                Open the served URL in the default browser. Implies --serve.
   --clean               Delete the wasm-bindgen output dir before building.
@@ -51,7 +52,7 @@ Environment overrides:
   CARGO                 Cargo command. Default: cargo
   WASM_BINDGEN          wasm-bindgen command. Default: wasm-bindgen
   AMBITION_WEB_PORT     Default port for --serve. Default: 8000
-  AMBITION_WEB_HOST     Default host for --serve. Default: localhost.
+  AMBITION_WEB_HOST     Server bind address. Default: all (0.0.0.0).
                         --host overrides this value.
 
 Examples:
@@ -141,8 +142,9 @@ OUT_DIR=""
 SKIP_BINDGEN=false
 SKIP_BUILD=false
 SERVE=false
+SERVE_ONLY=false
 SERVE_PORT=""
-SERVE_HOST=${AMBITION_WEB_HOST:-localhost}
+SERVE_HOST=${AMBITION_WEB_HOST:-all}
 OPEN_BROWSER=false
 CLEAN=false
 DOCTOR=false
@@ -167,8 +169,9 @@ while [[ $# -gt 0 ]]; do
         --skip-build) SKIP_BUILD=true ;;
         --served) SERVED_MODE=true ;;
         --slice) shift; [[ $# -gt 0 && "$1" =~ ^[a-zA-Z0-9_]+$ ]] || fatal "--slice needs a name"; SLICE=$1 ;;
-        --serve)
+        --serve|--serve-only)
             SERVE=true
+            if [[ "$1" == --serve-only ]]; then SERVE_ONLY=true; fi
             # --serve optionally takes a numeric port; only consume the next
             # arg if it parses as a port number.
             if [[ ${2:-} =~ ^[0-9]+$ ]]; then
@@ -256,12 +259,43 @@ if [[ -n "$SLICE" ]]; then
     WEB_DIR="$ROOT/target/web-demos/$SLICE"
     SLICE_FILE="$ROOT/game/ambition_content/slices/$SLICE.ron"
     [[ -f "$SLICE_FILE" ]] || fatal "no such slice: $SLICE_FILE"
-    mkdir -p "$WEB_DIR"
+    if [[ "$SERVE_ONLY" == false ]]; then mkdir -p "$WEB_DIR"; fi
 fi
 if [[ -z "$OUT_DIR" ]]; then
     OUT_DIR="$WEB_DIR/pkg"
 fi
 [[ -d "$WEB_DIR" ]] || fatal "$WEB_DIR not found; expected the web bootstrap directory"
+
+serve_bundle() {
+    if [[ "$OPEN_BROWSER" == true ]]; then
+        # xdg-open is best-effort; failure is non-fatal.
+        if command -v xdg-open >/dev/null 2>&1; then
+            ( sleep 1 && xdg-open "$SERVE_URL" >/dev/null 2>&1 ) &
+        elif command -v open >/dev/null 2>&1; then
+            ( sleep 1 && open "$SERVE_URL" >/dev/null 2>&1 ) &
+        else
+            warn "no xdg-open / open found; visit $SERVE_URL manually"
+        fi
+    fi
+
+    if command -v python3 >/dev/null 2>&1; then
+        log "serving $WEB_DIR at $SERVE_URL (Ctrl-C to stop)"
+        exec python3 "$ROOT/scripts/package/web_bundle.py" serve --root "$WEB_DIR" --port "$SERVE_PORT" --host "$SERVE_BIND_HOST"
+    elif command -v basic-http-server >/dev/null 2>&1; then
+        log "serving $WEB_DIR at $SERVE_URL via basic-http-server (Ctrl-C to stop)"
+        exec basic-http-server "$WEB_DIR" -a "$SERVE_BIND_HOST:$SERVE_PORT"
+    else
+        fatal "no static file server found. Install python3, or run: ./scripts/setup/web_prereq.sh --with-server"
+    fi
+}
+
+if [[ "$SERVE_ONLY" == true ]]; then
+    [[ -f "$WEB_DIR/index.html" && -f "$OUT_DIR/${OUT_NAME}_bg.wasm" && -f "$OUT_DIR/$OUT_NAME.js" ]] ||
+        fatal "No complete browser bundle in $WEB_DIR. Build it first without --serve-only."
+    log "using the existing bundle in $WEB_DIR (bind $SERVE_BIND_HOST:$SERVE_PORT)"
+    if [[ "$DOCTOR" == true ]]; then exit 0; fi
+    serve_bundle
+fi
 
 LOCK="$ROOT/Cargo.lock"
 WANT_BINDGEN_VERSION=$(detect_wasm_bindgen_version "$LOCK")
@@ -338,7 +372,6 @@ fi
 if [[ -n "$SLICE" ]]; then
     INPUTS="$ROOT/target/web-demos/$SLICE.inputs.json"
     "$CARGO_CMD" run --quiet -p ambition_content_check -- --slice "$SLICE_FILE" --slice-inputs "$INPUTS"
-    export AMBITION_SLICE="$SLICE" AMBITION_SLICE_INPUTS="$INPUTS" AMBITION_REDUCED_TEXTURES=1
     python3 - "$ROOT/game/$PACKAGE/web/index.html" "$WEB_DIR/index.html" "$INPUTS" <<'PYTHON'
 import html, json, pathlib, re, sys
 source, target, inputs = map(pathlib.Path, sys.argv[1:])
@@ -368,7 +401,13 @@ if [[ "$SKIP_BUILD" != true ]]; then
         CARGO_ARGS+=(--features "$FEATURES")
     fi
     log "building wasm artifact: $CARGO_CMD ${CARGO_ARGS[*]}"
-    CARGO_INCREMENTAL=0 "$CARGO_CMD" "${CARGO_ARGS[@]}"
+    (
+        # Keep the host compiler environment the same for selection and packaging.
+        if [[ -n "$SLICE" ]]; then
+            export AMBITION_SLICE="$SLICE" AMBITION_SLICE_INPUTS="$INPUTS" AMBITION_REDUCED_TEXTURES=1
+        fi
+        CARGO_INCREMENTAL=0 "$CARGO_CMD" "${CARGO_ARGS[@]}"
+    )
 fi
 
 [[ -f "$WASM_ARTIFACT" ]] || fatal "wasm artifact not found at $WASM_ARTIFACT after build; check cargo output"
@@ -461,25 +500,4 @@ if [[ "$SERVE" != true ]]; then
     exit 0
 fi
 
-URL=$SERVE_URL
-
-if [[ "$OPEN_BROWSER" == true ]]; then
-    # xdg-open is best-effort; failure is non-fatal.
-    if command -v xdg-open >/dev/null 2>&1; then
-        ( sleep 1 && xdg-open "$URL" >/dev/null 2>&1 ) &
-    elif command -v open >/dev/null 2>&1; then
-        ( sleep 1 && open "$URL" >/dev/null 2>&1 ) &
-    else
-        warn "no xdg-open / open found; visit $URL manually"
-    fi
-fi
-
-if command -v python3 >/dev/null 2>&1; then
-    log "serving $WEB_DIR at $URL (Ctrl-C to stop)"
-    exec python3 "$ROOT/scripts/package/web_bundle.py" serve --root "$WEB_DIR" --port "$SERVE_PORT" --host "$SERVE_BIND_HOST"
-elif command -v basic-http-server >/dev/null 2>&1; then
-    log "serving $WEB_DIR at $URL via basic-http-server (Ctrl-C to stop)"
-    exec basic-http-server "$WEB_DIR" -a "$SERVE_BIND_HOST:$SERVE_PORT"
-else
-    fatal "no static file server found. Install python3, or run: ./scripts/setup/web_prereq.sh --with-server"
-fi
+serve_bundle

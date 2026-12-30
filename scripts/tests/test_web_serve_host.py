@@ -61,7 +61,8 @@ def test_web_bundle_serve_host(tmp_path, host, expected_bind):
 @pytest.mark.parametrize(
     ("env_host", "flag_host", "expected_bind"),
     [
-        (None, None, "127.0.0.1"),
+        (None, None, "0.0.0.0"),
+        ("localhost", None, "127.0.0.1"),
         ("all", None, "0.0.0.0"),
         ("all", "localhost", "127.0.0.1"),
         ("localhost", "all", "0.0.0.0"),

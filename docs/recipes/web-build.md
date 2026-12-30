@@ -25,6 +25,18 @@ python3 scripts/package/web_bundle.py serve --root target/web-demos/hylberts_hot
 python3 scripts/package/web_bundle.py serve --root target/web-demos/roo_badely --port 8081
 ```
 
+To restart a server or change the bind address, reuse the existing build.
+
+```bash
+./build_for_web.sh --slice hylberts_hotel --serve-only 8080
+./build_for_web.sh --slice roo_badely --serve-only 8081 --host localhost
+```
+
+`--serve-only` skips Cargo, asset selection, packaging and compression.
+It serves the last build even if sources have changed. Use `--serve` to
+build from the current sources and then serve. Both options listen on all
+IPv4 interfaces by default. The standalone Python server defaults to localhost.
+
 Run the two servers in separate terminals. On a static host, keep the files
 of each directory together. Use the compression settings below. The file
 `bundle-report.json` gives the size of the code and the available assets.
@@ -89,9 +101,9 @@ transport modes.
 ./build_for_web.sh --game mary-o --copy-assets --brotli
 ```
 
-The server uses `localhost` (`127.0.0.1`) by default. Set `--host all` to
-listen on `0.0.0.0` (all IPv4 interfaces), or pass `--host 0.0.0.0` directly.
-You can also set `AMBITION_WEB_HOST=all`; the `--host` option takes priority.
+The build script listens on all IPv4 interfaces (`0.0.0.0`) by default.
+Use `--host localhost` or set `AMBITION_WEB_HOST=localhost` for local
+access only. The command line has priority.
 Use `http://<LAN-IP>:8000/` on other devices, with the actual IP address of
 the serving computer. A firewall must permit the connection. `--open` uses
 a local browser address even when the server listens on all interfaces.

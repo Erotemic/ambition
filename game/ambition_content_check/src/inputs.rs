@@ -41,7 +41,12 @@ pub fn run(mut args: Vec<String>) -> Result<(), String> {
     let selection = worlds::select(root, &spec, |_| {})?;
     let pack = invocation.run().map_err(|e| e.render())?;
     let report = report(&pack, &spec, &selection)?;
-    std::fs::write(&output, serde_json::to_vec_pretty(&report).unwrap())
+    // Both content build scripts watch this file. Preserve its time if the selection is unchanged.
+    let bytes = serde_json::to_vec_pretty(&report).unwrap();
+    if std::fs::read(&output).is_ok_and(|previous| previous == bytes) {
+        return Ok(());
+    }
+    std::fs::write(&output, bytes)
         .map_err(|e| format!("{}: {e}", output.display()))
 }
 

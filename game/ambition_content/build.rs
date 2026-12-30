@@ -16,6 +16,7 @@ mod slice_worlds;
 fn main() {
     shared_library::embed_pack("assets");
     println!("cargo:rerun-if-env-changed=AMBITION_SLICE");
+    println!("cargo:rerun-if-env-changed=AMBITION_SLICE_INPUTS");
     println!("cargo:rustc-check-cfg=cfg(ambition_slice)");
     if let Ok(name) = std::env::var("AMBITION_SLICE") {
         let path = slice::named(Path::new("slices"), &name).unwrap();
@@ -32,8 +33,14 @@ fn main() {
         }
         code.push_str("]\n");
         std::fs::write(out.join("../worlds_embedded.rs"), code).unwrap();
+        let items = std::env::var_os("AMBITION_SLICE_INPUTS").map(|inputs| {
+            println!("cargo:rerun-if-changed={}", Path::new(&inputs).display());
+            let report: serde_json::Value = serde_json::from_slice(&std::fs::read(inputs).unwrap()).unwrap();
+            assert_eq!(report["entry_room"], spec.entry_room);
+            report["items"].as_object().expect("slice items").keys().cloned().collect()
+        });
         let distribution = slice::Distribution {
-            spec, primary: selected.primary, rooms: selected.rooms,
+            items, spec, primary: selected.primary, rooms: selected.rooms,
             zones: selected.zones, closed: selected.closed,
         };
         std::fs::write(out.join("selection.ron"), ron::to_string(&distribution).unwrap()).unwrap();

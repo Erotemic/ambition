@@ -180,9 +180,15 @@ pub fn buildable_definitions(sprite_content: &ambition_platformer2d::sprite_shee
         let Some(sheet) = row.manifest_target() else {
             continue;
         };
-        let definition =
-            CharacterDefinition::new(id, row.display_name.clone(), crate::AMBITION_CONTENT_PROVIDER)
-                .with_sheet(sheet);
+        let mut definition =
+            CharacterDefinition::new(id, row.display_name.clone(), crate::AMBITION_CONTENT_PROVIDER);
+        // Keep the body and its catalog row. Report an omitted look only if a body wears it.
+        if crate::worlds::distribution().is_none()
+            || sheet.ends_with(".png")
+            || ambition_platformer2d::sprite_sheet::shared_baked_sheet_registry(sprite_content).get(sheet).is_some()
+        {
+            definition = definition.with_sheet(sheet);
+        }
         out.push(ambition_platformer2d::content::defined_from_the_sheets(
             sprite_content,
             pack,

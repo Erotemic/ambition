@@ -433,6 +433,9 @@ fn report(
         .into_iter()
         .flatten()
     {
+        if row.resident {
+            add(&mut input.sheets, row.target(kind), "resident prop");
+        }
         local.insert(row.target(kind).to_owned());
         if let Some(cover) = &row.cover {
             local.insert(cover.sheet.clone());

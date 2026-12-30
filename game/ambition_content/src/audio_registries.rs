@@ -47,7 +47,19 @@ pub fn register(app: &mut bevy::prelude::App) {
 /// `music_registry` schema declares every track's audio file as a requirement, so a strict asset
 /// check reports a track whose file was never rendered.
 pub fn music_registry_of(pack: &ambition_content_pack::PreparedContentPack) -> Option<MusicRegistry> {
-    ambition_audio::content_schema::lowered_music_registry(pack).cloned()
+    let mut music = ambition_audio::content_schema::lowered_music_registry(pack)?.clone();
+    if crate::worlds::distribution().is_some() {
+        let files = &pack.selected_libraries.as_ref()?.files;
+        music.tracks.retain_mut(|track| {
+            let Some(file) = files.get(&track.resolved_asset_path()) else { return false };
+            track.asset_path = Some(file.asset_path().to_owned());
+            true
+        });
+        if music.track(&music.default_track).is_none() {
+            music.default_track.clone_from(&music.tracks.first()?.id);
+        }
+    }
+    Some(music)
 }
 
 /// The music registry of Ambition's SHIPPED pack: for a validator or a test

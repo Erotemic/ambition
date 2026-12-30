@@ -993,6 +993,11 @@ def build_contract(
                 logical = item.logical_path.split("/", 2)[2]
                 if logical in keep:
                     found.add(logical)
+                    if logical in plan["assets"] and logical.endswith(".png"):
+                        # The held item loader requests the image at its exact path.
+                        origin = f"slice:{plan['assets'][logical]}"
+                        declarations.setdefault(path, set()).add(origin)
+                        entries[path].origins.add(origin)
                     if logical == "audio/sfx.bank":
                         from tools.ambition_sfx_pack.pack import select_bank
                         bank = repo / "target/web-demos/banks" / (sha256_path(slice_inputs) + ".bank")

@@ -36,6 +36,7 @@
 | [`smash_mine`](src/smash_mine.rs) | Authored payload for a remotely triggered mine. |
 | [`smash_places`](src/smash_places.rs) | Authored payloads of two places that a move leaves behind: a point that pulls foes (`smash.gravity_well`) and two doors (`smash.two_doors`). |
 | [`smash_portal`](src/smash_portal.rs) | Authored payload for placing a linked portal pair as a recovery. |
+| [`smash_prism`](src/smash_prism.rs) | Authored payload of a pane that bends a shot into three: `smash.prism`. |
 | [`smash_radical`](src/smash_radical.rs) | Authored payload of Radical Ascent: `smash.radical_ascent`. |
 | [`smash_recoil`](src/smash_recoil.rs) | Authored payload for recoil: a strike that costs the body that struck. |
 | [`smash_repertoire`](src/smash_repertoire.rs) | Standard Smash action grammar and repertoire bookkeeping. |
@@ -54,7 +55,7 @@
 | [`verbs`](src/verbs.rs) | The verb ids of a moveset, and how an aim direction picks one of them. |
 | [`wind_and_hold`](src/wind_and_hold.rs) | The volumes that move a victim and do not launch it: a gust and a hold. |
 
-_47 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_48 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

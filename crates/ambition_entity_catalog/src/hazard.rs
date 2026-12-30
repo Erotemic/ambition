@@ -473,6 +473,53 @@ pub(crate) fn hazard_of(effect: &EffectRef) -> Option<MoveHazard> {
                 }
             })
             .ok(),
+        // Two seeds that fly as one, and part. After that they do not hold the line.
+        crate::smash_seeds::DIVERGING_SEEDS => effect
+            .params
+            .hydrate::<crate::smash_seeds::DivergingSeedsParams>()
+            .map(|p| MoveHazard::Spawned {
+                travel: ThreatTravel::Straight {
+                    speed: p.speed,
+                    span: p.speed * (p.parts_s + 1.0 / p.growth).min(p.lifetime_s),
+                    free: p.offset.0.abs() + p.radius,
+                },
+                damage: p.damage,
+                launch: None,
+            })
+            .ok(),
+        // It waits where it was set until it is struck, called or out of time.
+        crate::smash_butterflies::BUTTERFLIES => effect
+            .params
+            .hydrate::<crate::smash_butterflies::ButterfliesParams>()
+            .map(|p| MoveHazard::Spawned {
+                travel: ThreatTravel::Placed { at: p.offset, radius: p.radius, detonates_by_s: p.seconds },
+                damage: p.damage,
+                launch: None,
+            })
+            .ok(),
+        // A copy that walks ahead and strikes, or an image that holds who breaks it.
+        crate::smash_stand_in::STAND_IN => effect.params.hydrate::<crate::smash_stand_in::StandInParams>().ok().and_then(|p| {
+            if p.walk_speed > 0.0 && p.walk_damage > 0 {
+                Some(MoveHazard::Spawned {
+                    travel: ThreatTravel::Straight { speed: p.walk_speed, span: (p.walk_speed * p.seconds).min(320.0), free: p.forward.abs() + 20.0 },
+                    damage: p.walk_damage,
+                    launch: None,
+                })
+            } else if p.break_holds_s > 0.0 {
+                Some(MoveHazard::Spawned {
+                    travel: ThreatTravel::Placed { at: (p.forward, 0.0), radius: 36.0, detonates_by_s: p.seconds },
+                    damage: 1,
+                    launch: None,
+                })
+            } else {
+                None
+            }
+        }),
+        // One vote is sure: her own. The count is at once and on all sides.
+        crate::smash_stand_in::QUORUM => effect.params.hydrate::<crate::smash_stand_in::QuorumParams>().ok().and_then(|p| {
+            let damage = *p.damage.first()?;
+            Some(MoveHazard::Spawned { travel: ThreatTravel::Straight { speed: 6000.0, span: p.radius, free: p.radius }, damage, launch: None })
+        }),
         _ => None,
     };
     // A non-positive reach is no hazard. The admission rule reads absence as

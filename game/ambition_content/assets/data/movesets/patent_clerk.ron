@@ -133,7 +133,7 @@
                                                 offset: (35.1, 0.0),
                                                 half_extents: (27.6, 22.6),
                                             ),
-                                            damage: 5,
+                                            damage: 2,
                                             knockback: 60.0,
                                             knockback_growth: Some(1.1),
                                             launch_dir: None,
@@ -166,6 +166,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.0800, kind: Effect((key: "smash.left_blow", params: ({"at": (35.1, 0.0), "half": (22.1, 18.1), "after_s": 0.3, "stays_s": 0.07, "damage": 4, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.08})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -223,7 +225,7 @@
                                                 offset: (42.6, -1.3),
                                                 half_extents: (30.1, 23.8),
                                             ),
-                                            damage: 7,
+                                            damage: 4,
                                             knockback: 82.0,
                                             knockback_growth: Some(1.35),
                                             launch_dir: Some((1.0, -0.3)),
@@ -256,6 +258,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.1200, kind: Effect((key: "smash.left_blow", params: ({"at": (42.6, -1.3), "half": (24.1, 19.0), "after_s": 0.3, "stays_s": 0.07, "damage": 5, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.18})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -312,7 +316,7 @@
                                                 offset: (10.0, -37.6),
                                                 half_extents: (27.6, 32.6),
                                             ),
-                                            damage: 6,
+                                            damage: 3,
                                             knockback: 77.0,
                                             knockback_growth: Some(2.78),
                                             launch_dir: Some((0.0, -1.0)),
@@ -345,6 +349,8 @@
                                         sfx: Some("vfx.patent_clerk.proper_time_tick.loop"),
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.1000, kind: Effect((key: "smash.left_blow", params: ({"at": (10.0, -37.6), "half": (22.1, 26.1), "after_s": 0.3, "stays_s": 0.07, "damage": 4, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.28})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -401,7 +407,7 @@
                                                 offset: (35.1, 17.6),
                                                 half_extents: (30.1, 12.5),
                                             ),
-                                            damage: 5,
+                                            damage: 2,
                                             knockback: 70.0,
                                             knockback_growth: Some(1.2),
                                             launch_dir: Some((1.0, -0.1)),
@@ -434,6 +440,8 @@
                                         sfx: Some("vfx.patent_clerk.simultaneity_slice.loop"),
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.0900, kind: Effect((key: "smash.left_blow", params: ({"at": (35.1, 17.6), "half": (24.1, 10.0), "after_s": 0.3, "stays_s": 0.07, "damage": 4, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.18})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -487,7 +495,7 @@
                                                 offset: (52.7, -5.0),
                                                 half_extents: (37.6, 30.1),
                                             ),
-                                            damage: 19,
+                                            damage: 10,
                                             knockback: 175.0,
                                             knockback_growth: Some(3.3),
                                             launch_dir: Some((1.0, -0.45)),
@@ -538,6 +546,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.3800, kind: Effect((key: "smash.left_blow", params: ({"at": (52.7, -5.0), "half": (30.1, 24.1), "after_s": 0.3, "stays_s": 0.07, "damage": 14, "knockback": 1.6, "vfx": "clock_sync", "vfx_scale": 1.48})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -591,7 +601,7 @@
                                                 offset: (7.5, -45.1),
                                                 half_extents: (32.6, 40.1),
                                             ),
-                                            damage: 17,
+                                            damage: 8,
                                             knockback: 170.0,
                                             knockback_growth: Some(6.1),
                                             launch_dir: Some((0.0, -1.0)),
@@ -624,6 +634,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.3400, kind: Effect((key: "smash.left_blow", params: ({"at": (7.5, -45.1), "half": (26.1, 32.1), "after_s": 0.3, "stays_s": 0.07, "damage": 10, "knockback": 1.6, "vfx": "clock_sync", "vfx_scale": 1.58})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -677,7 +689,7 @@
                                                 offset: (0.0, 20.1),
                                                 half_extents: (52.7, 16.3),
                                             ),
-                                            damage: 15,
+                                            damage: 8,
                                             knockback: 155.0,
                                             knockback_growth: Some(2.85),
                                             launch_dir: Some((0.95, -0.45)),
@@ -710,6 +722,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.3200, kind: Effect((key: "smash.left_blow", params: ({"at": (0.0, 20.1), "half": (42.2, 13.0), "after_s": 0.3, "stays_s": 0.07, "damage": 9, "knockback": 1.6, "vfx": "clock_sync", "vfx_scale": 2.07})))),
                             ],
                             gates: (
                                 stance: Grounded,
@@ -763,7 +777,7 @@
                                                 offset: (0.0, 0.0),
                                                 half_extents: (35.1, 32.6),
                                             ),
-                                            damage: 7,
+                                            damage: 4,
                                             knockback: 75.0,
                                             knockback_growth: Some(1.3),
                                             launch_dir: None,
@@ -796,6 +810,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.0900, kind: Effect((key: "smash.left_blow", params: ({"at": (0.0, 0.0), "half": (28.1, 26.1), "after_s": 0.3, "stays_s": 0.07, "damage": 5, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.38})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -848,7 +864,7 @@
                                                 offset: (40.1, -2.5),
                                                 half_extents: (32.6, 25.1),
                                             ),
-                                            damage: 10,
+                                            damage: 5,
                                             knockback: 105.0,
                                             knockback_growth: Some(1.95),
                                             launch_dir: Some((1.0, -0.28)),
@@ -881,6 +897,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.1300, kind: Effect((key: "smash.left_blow", params: ({"at": (40.1, -2.5), "half": (26.1, 20.1), "after_s": 0.3, "stays_s": 0.07, "damage": 7, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.28})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -933,7 +951,7 @@
                                                 offset: (-42.6, 0.0),
                                                 half_extents: (32.6, 25.1),
                                             ),
-                                            damage: 12,
+                                            damage: 6,
                                             knockback: 145.0,
                                             knockback_growth: Some(2.6),
                                             launch_dir: Some((1.0, -0.35)),
@@ -966,6 +984,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.1500, kind: Effect((key: "smash.left_blow", params: ({"at": (-42.6, 0.0), "half": (26.1, 20.1), "after_s": 0.3, "stays_s": 0.07, "damage": 8, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.28})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -1018,7 +1038,7 @@
                                                 offset: (2.5, -40.1),
                                                 half_extents: (27.6, 32.6),
                                             ),
-                                            damage: 8,
+                                            damage: 4,
                                             knockback: 95.0,
                                             knockback_growth: Some(1.9),
                                             launch_dir: Some((0.0, -1.0)),
@@ -1051,6 +1071,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.1000, kind: Effect((key: "smash.left_blow", params: ({"at": (2.5, -40.1), "half": (22.1, 26.1), "after_s": 0.3, "stays_s": 0.07, "damage": 6, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.28})))),
                             ],
                             gates: (
                                 stance: Airborne,
@@ -1106,7 +1128,7 @@
                                                 offset: (5.0, 37.6),
                                                 half_extents: (27.6, 27.6),
                                             ),
-                                            damage: 13,
+                                            damage: 6,
                                             knockback: 140.0,
                                             knockback_growth: Some(2.4),
                                             launch_dir: Some((0.0, 1.0)),
@@ -1139,6 +1161,8 @@
                                         sfx: None,
                                     ),
                                 ),
+                                // The same blow, late: it lands where he struck.
+                                (at_s: 0.1600, kind: Effect((key: "smash.left_blow", params: ({"at": (5.0, 37.6), "half": (22.1, 22.1), "after_s": 0.3, "stays_s": 0.07, "damage": 9, "knockback": 1.0, "vfx": "proper_time_tick", "vfx_scale": 1.08})))),
                             ],
                             gates: (
                                 stance: Airborne,

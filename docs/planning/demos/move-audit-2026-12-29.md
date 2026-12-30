@@ -236,9 +236,12 @@ Jon: "otherwise these look pretty good". Give each a rule for the whole set, not
 | GNU-ton | Weight. His hits send foes **down**; in the air that is a danger |
 | Ramen Nujan | He writes symbols. Each stays in the air 0.4 s and still hits |
 
+**Built** (2026-12-30). `smash.left_blow` is the echo and the sign, and `smash.slick` is the oil. Carl's planet is `carl_moon_fx`, and its three boxes are one swing.
+Open: GNU-ton's own effects; the Clerk's dash; to feel each of them in play. The numbers are first guesses.
+
 ## Better hits, for everyone
 
-- **A swing moves.** Give a swing three boxes that follow the drawing, one after the other. The format has this now: more windows in one move.
+- **A swing moves.** Give a swing three boxes that follow the drawing, one after the other. The format has this now: more windows in one move. **Built** for each move that has a clock in `fighters/*.ron` and takes its area from the drawing: `move_timing_over` gives it up to three keys, end to end.
 - **A good spot.** A second, smaller box with more damage, its own spark and sound: the tip of a blade, the end of a kick.
 - **A strong hit is seen and heard:** a longer pause, a small shake, its own effect and its own sound.
 - **Each fighter has one colour and one shape of effect.** No plain white arc for a scholar who writes symbols.

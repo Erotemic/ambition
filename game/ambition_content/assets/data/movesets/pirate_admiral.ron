@@ -226,11 +226,24 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (63.3, 1.2),
-                                                half_extents: (32.6, 23.7),
+                                                offset: (85.9, 1.2),
+                                                half_extents: (16.0, 21.3),
                                             ),
-                                            damage: 7,
+                                            damage: 9,
                                             knockback: 78.0,
+                                            knockback_growth: Some(1.3),
+                                            launch_dir: Some((1.0, -0.3)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            hit_sfx: Some("player.hit"),
+                                        ), (
+                                            shape: Rect(
+                                                offset: (50.3, 1.2),
+                                                half_extents: (19.6, 23.7),
+                                            ),
+                                            damage: 5,
+                                            knockback: 54.6,
                                             knockback_growth: Some(1.3),
                                             launch_dir: Some((1.0, -0.3)),
                                             reaction: None,
@@ -400,11 +413,24 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (53.3, 17.5),
-                                                half_extents: (30.1, 11.3),
+                                                offset: (74.4, 17.5),
+                                                half_extents: (15.0, 10.2),
                                             ),
-                                            damage: 5,
+                                            damage: 6,
                                             knockback: 60.0,
+                                            knockback_growth: Some(1.2),
+                                            launch_dir: Some((1.0, -0.18)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            hit_sfx: None,
+                                        ), (
+                                            shape: Rect(
+                                                offset: (41.3, 17.5),
+                                                half_extents: (18.1, 11.3),
+                                            ),
+                                            damage: 4,
+                                            knockback: 42.0,
                                             knockback_growth: Some(1.2),
                                             launch_dir: Some((1.0, -0.18)),
                                             reaction: None,
@@ -476,11 +502,24 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (70.8, -2.6),
-                                                half_extents: (37.6, 27.5),
+                                                offset: (96.4, -2.6),
+                                                half_extents: (18.0, 24.8),
                                             ),
-                                            damage: 17,
+                                            damage: 21,
                                             knockback: 160.0,
+                                            knockback_growth: Some(4.09),
+                                            launch_dir: Some((1.0, -0.42)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            hit_sfx: None,
+                                        ), (
+                                            shape: Rect(
+                                                offset: (55.8, -2.6),
+                                                half_extents: (22.6, 27.5),
+                                            ),
+                                            damage: 13,
+                                            knockback: 112.0,
                                             knockback_growth: Some(4.09),
                                             launch_dir: Some((1.0, -0.42)),
                                             reaction: None,
@@ -630,11 +669,24 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 20.1),
-                                                half_extents: (50.1, 15.0),
+                                                offset: (33.1, 20.1),
+                                                half_extents: (23.0, 13.5),
                                             ),
-                                            damage: 13,
+                                            damage: 16,
                                             knockback: 140.0,
+                                            knockback_growth: Some(3.55),
+                                            launch_dir: Some((0.9, -0.5)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            hit_sfx: None,
+                                        ), (
+                                            shape: Rect(
+                                                offset: (-20.0, 20.1),
+                                                half_extents: (30.1, 15.0),
+                                            ),
+                                            damage: 10,
+                                            knockback: 98.0,
                                             knockback_growth: Some(3.55),
                                             launch_dir: Some((0.9, -0.5)),
                                             reaction: None,
@@ -781,11 +833,24 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (55.8, -2.5),
-                                                half_extents: (30.1, 22.6),
+                                                offset: (76.9, -2.5),
+                                                half_extents: (15.0, 20.3),
                                             ),
-                                            damage: 9,
+                                            damage: 11,
                                             knockback: 100.0,
+                                            knockback_growth: Some(1.9),
+                                            launch_dir: Some((1.0, -0.3)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            hit_sfx: None,
+                                        ), (
+                                            shape: Rect(
+                                                offset: (43.8, -2.5),
+                                                half_extents: (18.1, 22.6),
+                                            ),
+                                            damage: 7,
+                                            knockback: 70.0,
                                             knockback_growth: Some(1.9),
                                             launch_dir: Some((1.0, -0.3)),
                                             reaction: None,
@@ -856,11 +921,24 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-36.0, 0.0),
-                                                half_extents: (30.1, 22.6),
+                                                offset: (-57.1, 0.0),
+                                                half_extents: (15.0, 20.3),
                                             ),
-                                            damage: 11,
+                                            damage: 14,
                                             knockback: 135.0,
+                                            knockback_growth: Some(2.55),
+                                            launch_dir: Some((1.0, -0.35)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            hit_sfx: None,
+                                        ), (
+                                            shape: Rect(
+                                                offset: (-24.0, 0.0),
+                                                half_extents: (18.1, 22.6),
+                                            ),
+                                            damage: 8,
+                                            knockback: 94.5,
                                             knockback_growth: Some(2.55),
                                             launch_dir: Some((1.0, -0.35)),
                                             reaction: None,
@@ -1152,11 +1230,24 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (58.3, -0.1),
-                                                half_extents: (30.1, 25.0),
+                                                offset: (79.4, -0.1),
+                                                half_extents: (15.0, 22.5),
                                             ),
-                                            damage: 9,
+                                            damage: 11,
                                             knockback: 97.5,
+                                            knockback_growth: Some(1.5),
+                                            launch_dir: Some((0.92, -0.39)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            hit_sfx: None,
+                                        ), (
+                                            shape: Rect(
+                                                offset: (46.3, -0.1),
+                                                half_extents: (18.1, 25.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 68.2,
                                             knockback_growth: Some(1.5),
                                             launch_dir: Some((0.92, -0.39)),
                                             reaction: None,

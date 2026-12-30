@@ -100,7 +100,13 @@ An interactable thing must be seen as one before the player touches it. The defa
 
 - **In the art:** each prop target in the sprite renderer states `role: interactable` or `role: scenery`, and the shared draw functions take the line and the range from it. The inspector shows a prop whose stated role and
   derived kind differ. Draw new props by the rule; draw the old ones again only when somebody works on them.
-- **A prop that is both** gets the interactable art. Its scenery cards need another sheet, or a player will strike a crystal that does not answer.
+- **A prop that is both** can use the same sheet in both places. Shade the
+  copy that does not respond. Keep the copy that a body can use at full
+  contrast. A named interaction selects its own prop, even across the room.
+  A pickup in front of a picture does not make the picture respond.
+  `3f2edc80da` checks this with two bells in
+  `a_remote_control_keeps_its_own_picture_bright`.
+
 The game uses `scenery_tint: (0.90, 0.90, 0.93)` in `data/game_look.ron`
 (`09eba5c8b4`). White turns it off. Keep the tint off terrain, lamps and doors.
 Jon accepted this setting for now after the Medium 2.5D comparison of Hobford,

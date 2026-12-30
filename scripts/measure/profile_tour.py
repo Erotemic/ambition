@@ -71,11 +71,22 @@ def run_case(case: Case, tour: str, args: argparse.Namespace, extra: dict[str, s
                "--uncapped", "--no-tracy", "--jobs", str(args.jobs), "--name", name]
     if case.start_room:
         command += ["--", "--", "--start-room", case.start_room]
+    # The profiler adds a UTC time and then a counter if the name is in use.
+    directory = re.compile(re.escape(f"desktop-{name}") + r"(?:-\d{8}T\d{6}Z(?:-\d+)?)?")
+
+    def captures() -> set[Path]:
+        return {p for p in PROFILES.glob("desktop-*") if directory.fullmatch(p.name) and p.is_dir()}
+
+    before = captures()
     status = subprocess.run(command, cwd=REPO, env=env).returncode
-    found = sorted(p for p in PROFILES.glob(f"*{name}*") if p.is_dir())
     if status != 0:
         print(f"[tour] {case.name}: the profiler stopped with status {status}", file=sys.stderr)
-    return found[-1] if found else None
+        return None
+    created = captures() - before
+    if len(created) != 1:
+        print(f"[tour] {name}: expected one new profile, found {len(created)}", file=sys.stderr)
+        return None
+    return created.pop()
 
 
 def rows(bundle: Path, name: str) -> list[dict[str, str]]:

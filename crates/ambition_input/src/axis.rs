@@ -29,8 +29,8 @@ impl AxisSource {
             Self::PadDirections => "D-pad",
             Self::LeftStick => "L-Stick",
             Self::RightStick => "R-Stick",
-            Self::LeftTrigger => "LT / L2",
-            Self::RightTrigger => "RT / R2",
+            Self::LeftTrigger => "LT / L2 / ZL",
+            Self::RightTrigger => "RT / R2 / ZR",
             Self::TouchStick => "Touch stick",
         }
     }

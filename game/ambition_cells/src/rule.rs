@@ -72,7 +72,7 @@ impl Rule {
             let Some(tag) = token.chars().next() else {
                 return Err(format!("`{trimmed}` has an empty part between two `/`"));
             };
-            let body = &token[1..];
+            let body = &token[tag.len_utf8()..];
             match tag {
                 'b' | 's' => {
                     let mut set = 0u16;
@@ -172,6 +172,7 @@ mod tests {
             ("B3/S23/T2", "threshold of a cyclic rule"),
             ("C8/T9", "1 to 8"),
             ("lif", "is not a rule"),
+            ("é3/s23", "is not a rule"),
         ] {
             let error = Rule::parse(text).unwrap_err();
             assert!(error.contains(says), "{text}: {error}");

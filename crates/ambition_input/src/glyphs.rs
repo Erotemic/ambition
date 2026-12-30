@@ -112,18 +112,22 @@ pub(crate) fn button_label(button: GamepadButton, style: GamepadStyle) -> &'stat
         },
         GamepadButton::LeftTrigger => match style {
             GamepadStyle::PlayStation => "L1",
+            GamepadStyle::Switch => "L",
             _ => "LB",
         },
         GamepadButton::RightTrigger => match style {
             GamepadStyle::PlayStation => "R1",
+            GamepadStyle::Switch => "R",
             _ => "RB",
         },
         GamepadButton::LeftTrigger2 => match style {
             GamepadStyle::PlayStation => "L2",
+            GamepadStyle::Switch => "ZL",
             _ => "LT",
         },
         GamepadButton::RightTrigger2 => match style {
             GamepadStyle::PlayStation => "R2",
+            GamepadStyle::Switch => "ZR",
             _ => "RT",
         },
         GamepadButton::Select => match style {

@@ -13,6 +13,7 @@ use bevy::prelude::Vec2;
 pub struct DragScrollState {
     last_pos: Option<Vec2>,
     accumulated_steps: f32,
+    dragging: bool,
 }
 
 impl DragScrollState {
@@ -35,15 +36,18 @@ impl DragScrollState {
         let mut steps = 0.0;
         if let Some(last) = self.last_pos {
             let dy = pos.y - last.y;
-            if dy.abs() >= deadzone_px {
-                self.accumulated_steps += dy / pixels_per_step.max(1.0);
-                steps = self
-                    .accumulated_steps
-                    .trunc()
-                    .clamp(-max_steps_per_frame.abs(), max_steps_per_frame.abs());
-                if steps != 0.0 {
-                    self.accumulated_steps -= steps;
-                }
+            if !self.dragging && dy.abs() < deadzone_px {
+                // Keep the start position until the gesture clears the dead zone.
+                return 0.0;
+            }
+            self.dragging = true;
+            self.accumulated_steps += dy / pixels_per_step.max(1.0);
+            steps = self
+                .accumulated_steps
+                .trunc()
+                .clamp(-max_steps_per_frame.abs(), max_steps_per_frame.abs());
+            if steps != 0.0 {
+                self.accumulated_steps -= steps;
             }
         }
         self.last_pos = Some(pos);
@@ -51,8 +55,7 @@ impl DragScrollState {
     }
 
     pub fn reset(&mut self) {
-        self.last_pos = None;
-        self.accumulated_steps = 0.0;
+        *self = Self::default();
     }
 }
 
@@ -72,6 +75,15 @@ mod tests {
             drag.update(Some(Vec2::new(0.0, 70.0)), 30.0, 3.0, 5.0),
             -1.0
         );
+    }
+
+    #[test]
+    fn the_dead_zone_applies_once_per_gesture() {
+        let mut drag = DragScrollState::default();
+        let rows: f32 = (0..=100)
+            .map(|frame| drag.update(Some(Vec2::new(0.0, -2.0 * frame as f32)), 30.0, 3.0, 5.0))
+            .sum();
+        assert_eq!(rows, -6.0);
     }
 
     #[test]

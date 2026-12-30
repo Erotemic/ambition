@@ -17,14 +17,10 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | --- | --- | --- | --- |
 | S123 | low | While a door is open, each prop of the room is looked up by name on each frame | 95% that it does; the cost was not measured |
 | S124 | medium | A walking pickup falls through one-way platforms, and walks on bricks that are gone | 90% |
-| S125 | medium, touch | A slow finger drag does not scroll a menu | 93% |
-| S126 | low | A Switch pad shows Xbox names for its shoulder buttons | 90% |
-| S127 | low, authors | A cell rule that starts with a non-ASCII letter panics | 97% |
 | S128 | low, developer record | The trace recorder counts its events again after a rewind | 88% |
 | S129 | low, developer setting | A portal seen in a portal disappears in the 3D card view | 85% |
 | S130 | medium | The yardmaster of Clinker Flats leaves on the first night and never comes back | 96% |
 | S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
-| S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
 
 ### S123. While a door is open, each prop of the room is looked up by name on each frame
 
@@ -54,31 +50,6 @@ removed: it must fall.
 **Fix:** read the composed world, as `pickup_toss.rs` does (`ComposedRooms::solids`), and ask
 `collision_semantics::{is_full_collision_surface, is_support_surface}` in place of the kind. A one-way holds only a pickup
 that falls and that was above its top before the step.
-
-### S125. A slow finger drag does not scroll a menu
-
-**Where:** `DragScrollState::update` (`crates/ambition_ui_nav/src/drag.rs`), called with a dead zone of 3 px by
-`crates/ambition_touch_input/src/menu_bridge.rs`.
-
-The dead zone is compared with the move of ONE frame, and `last_pos` is written on each frame, so small moves are lost and
-do not add up. At 60 frames per second a drag slower than 180 px/s scrolls nothing. At 120 the limit is 360 px/s. The
-comment on the function promises the opposite. It affects the dialogue, the gate terminal and the kaleidoscope menu.
-
-**Test:** 100 updates of -2 px with 30 px per step: the steps must add up to about -6. Now they add up to 0.
-**Fix:** compare the dead zone with the distance from the start of the gesture. When it is passed one time, add each move.
-
-### S126. A Switch pad shows Xbox names for its shoulder buttons
-
-**Where:** `button_label` (`crates/ambition_input/src/glyphs.rs`). The four shoulder arms have a PlayStation name and
-a default, so a Switch pad shows LB, RB, LT and RT. `AxisSource::label` has no Switch name either.
-
-**Fix and test:** L, R, ZL and ZR.
-
-### S127. A cell rule that starts with a non-ASCII letter panics
-
-**Where:** `Rule::parse` (`game/ambition_cells/src/rule.rs`), `&token[1..]`. A content author gets a panic and not a message.
-
-**Test:** `Rule::parse("é3/s23").is_err()`. **Fix:** `&token[tag.len_utf8()..]`.
 
 ### S128. The trace recorder counts its events again after a rewind
 
@@ -129,13 +100,6 @@ Each material in the map holds its two pages, and the map is emptied only above 
 change to a lower quality. The size was not measured; the plan gives 32.8 MiB for all pages of the four.
 
 **Test:** draw one painted slot, despawn it, drop the test's handles: the page must leave `Assets<Image>`. **Fix:** prune the map as `prune_card_cache` does.
-
-### S141. `profile_tour.py --compare` can give one value the profile of another
-
-**Where:** `run_case` (`scripts/measure/profile_tour.py`): `PROFILES.glob(f"*{name}*")` and `found[-1]`.
-
-A run `...-r2-1` also matches `...-r2-10`, which sorts last. So `--compare NAME=1,10` or `0.5,0.55` shows two values as nearly equal. A run that failed is hidden in the same way.
-**Fix:** use the exact directory `desktop-{name}`, with or without its time stamp.
 
 ## Structure
 

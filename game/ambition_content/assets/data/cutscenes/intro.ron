@@ -696,7 +696,7 @@
         roles: [("garrett", Character("npc_creator"))],
         holds: Cast,
         beats: [
-            Say(role: "garrett",
+            Say(role: "garrett", to: Some("player"),
                 text: "Good landing. Step up to the sandbag, face it and press Attack."),
         ],
     ),

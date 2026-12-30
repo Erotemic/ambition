@@ -63,6 +63,17 @@ impl Plugin for ConversationPlugin {
         // Narrative input is external to rollback state; the ledger replays the same stamped input
         // on resimulation. Conversation installs only payloads it owns.
         app.add_plugins(NarrativeInputPlugin::<ConversationEnded>::default());
+        #[cfg(feature = "ui")]
+        app.add_observer(super::membership::record_voice);
+        app.add_plugins(NarrativeInputPlugin::<super::membership::SelectVoice>::default());
+        app.add_systems(
+            sim,
+            super::membership::select_voice
+                .in_set(ConversationSimulation)
+                .run_if(ambition_platformer2d_core::a_message_waits::<super::membership::SelectVoice>)
+                .in_set(FeatureInteractionSet::NarrativeIntake)
+                .in_set(DIALOGUE),
+        );
 
         // Conversation owns the authored-command narrative writer; the lower execution layer cannot
         // depend upward on this ledger.

@@ -202,6 +202,7 @@ pub fn space_the_talkers(
 /// While the initiator steps, each looks at where it will stand: a step through
 /// the other body turns neither twice. A pet places its two bodies itself.
 pub fn claim_the_talkers(
+    identities: Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
     conversation: Res<ActiveConversation>,
     mut claims: ResMut<super::attention::AttentionClaims>,
     bodies: Query<(&BodyKinematics, Option<&TalkSpacing>)>,
@@ -210,6 +211,21 @@ pub fn claim_the_talkers(
 ) {
     let source = super::attention::AttentionSource::Conversation;
     for live in conversation.conversations() {
+        if let Some((voice, (speaker, _))) = live.voice.as_ref().and_then(|id|
+            live.bodies().find(|body| identities.get(*body).ok() == Some(id)))
+            .and_then(|voice| bodies.get(voice).ok().map(|body| (voice, body)))
+        {
+            for member in live.bodies().filter(|body| *body != voice) {
+                claims.claim(member, voice, speaker.pos, source);
+            }
+            let listener = live.initiator.filter(|body| *body != voice).or(live.talker);
+            if let Some(listener) = listener.filter(|body| *body != voice) {
+                if let Ok((other, _)) = bodies.get(listener) {
+                    claims.claim(voice, listener, other.pos, source);
+                }
+            }
+            continue;
+        }
         let Some(talker) = live.talker else { continue };
         let Ok((talker_kin, _)) = bodies.get(talker) else { continue };
         for joined in &live.joined {

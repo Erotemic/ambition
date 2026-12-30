@@ -59,10 +59,8 @@ fn visit(room, phase) {
         return 2;
     }
     if phase == 2 && sit {
-        this.command("actor.face npc_creator npc_alice");
-        this.command("actor.face npc_alice npc_creator");
-        this.command("actor.pose npc_creator sit loop");
-        this.command("actor.pose npc_alice sit loop");
+        this.command("actor.sit npc_creator garrett_seat");
+        this.command("actor.sit npc_alice alice_seat");
         return 3;
     }
     return phase;

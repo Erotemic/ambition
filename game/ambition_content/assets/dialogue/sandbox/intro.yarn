@@ -329,7 +329,6 @@ title: alice_workshop
     Alice: Hello there. Is Garrett still in the workshop? I'll catch up with you there.
     -> ‹go›
 <<else>>
-    <<command "actor.face" "npc_alice" "@initiator">>
     <<if verdict("world.flag_set", "intro_greeting_started") == "not_satisfied" and verdict("world.flag_set", "alice_met_scout") == "not_satisfied" and verdict("world.flag_set", "intro_started") == "satisfied">>
         <<if verdict("world.flag_set", "intro_training_active") == "satisfied">>
             Alice: Don't let me interrupt. I can wait.
@@ -353,7 +352,6 @@ title: alice_workshop
     <<if verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
         <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
             <<present_speaker "npc_creator">>
-            <<command "actor.face" "npc_creator" "@initiator">>
             Garrett: Scout, this is Alice.
             <<present_speaker "npc_alice">>
             Alice: Hello, Scout. Garrett's told me all about you.
@@ -439,7 +437,6 @@ title: alice_workshop__charge
 <<if verdict("world.flag_set", "intro_recharge_ready") == "not_satisfied">>
     <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
         <<present_speaker "npc_creator">>
-        <<command "actor.face" "npc_creator" "@initiator">>
         Garrett: Before I forget, Scout. The charger is at the far left, past the sandbag.
         Garrett: Plug in when you're done for the day. It'll see you through to morning.
     <<else>>

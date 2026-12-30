@@ -244,7 +244,7 @@ pub(crate) fn attend_sitters(
                 let key = (sitting.room, sitting.slot.clone());
                 let place = seated_place(&contacts, room, &sitting.slot).filter(|_| supported && !taken.contains(&key));
                 if let Some(place) = place {
-                    seating::begin(&mut commands, body, sitting.room, &sitting.slot, Posture::Chair, place, None, None);
+                    seating::begin(&mut commands, body, sitting.room, &sitting.slot, Posture::Chair, place, seating::Holder::Player, None, None);
                     taken.insert(key);
                 }
             }

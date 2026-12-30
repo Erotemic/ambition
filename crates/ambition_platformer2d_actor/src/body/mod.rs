@@ -529,6 +529,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         app.add_systems(
             sim,
             (
+                furniture::arrive.run_if(any_with_component::<furniture::ApproachSeat>),
                 furniture::advance.run_if(any_with_component::<furniture::FurnitureUse>),
                 furniture::press
                     .after(ambition_platformer2d_interaction::InteractSelectionSet)

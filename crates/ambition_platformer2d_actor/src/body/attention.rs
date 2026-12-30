@@ -64,7 +64,7 @@ impl AttentionClaims {
 /// A script turned this body (`actor.face`). It keeps that side until the
 /// conversation or the cutscene that holds it lets go. Rollback state.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FacedByScript;
+pub struct FacedByScript(pub(crate) ControlHold);
 
 /// Turn `body` for a script. In a conversation the body turns back after it, as
 /// for every talk; a cutscene leaves it as it stands.
@@ -76,7 +76,7 @@ pub fn face_by_script(world: &mut World, body: Entity, facing: f32, tick: u64) {
     let rest = std::mem::replace(&mut kin.facing, facing);
     let mut entity = world.entity_mut(body);
     if talks || staged {
-        entity.insert(FacedByScript);
+        entity.insert(FacedByScript(if staged { ControlHold::Cutscene } else { ControlHold::Conversation }));
     }
     if talks && !staged && rest != facing && !entity.contains::<TurnedAside>() {
         entity.insert(TurnedAside { rest, posture, since: Some(tick) });
@@ -147,7 +147,7 @@ pub fn turn_to_attention(
         &mut BodyKinematics,
         (Option<&BodyHealth>, Option<&BodyCombat>, Option<&ActorDisposition>),
         Option<&ResolvedMotionFrame>,
-        (Option<&Stance>, Option<&Posed>, Has<FacedByScript>, Option<&CharacterForm>),
+        (Option<&Stance>, Option<&Posed>, Option<&FacedByScript>, Option<&CharacterForm>),
         (Has<DrivingParticipant>, Option<&ControlHolds>),
         Option<&mut Attention>,
         Option<&mut TurnedAside>,
@@ -166,12 +166,13 @@ pub fn turn_to_attention(
             && !combat.is_some_and(|combat| combat.is_knocked() || combat.recently_struck())
             && !disposition.is_some_and(|disposition| disposition.is_hostile());
         let (talks, staged) = holds.map_or((false, false), |holds| (holds.holds(ControlHold::Conversation), holds.holds(ControlHold::Cutscene)));
-        if scripted && !talks && !staged {
+        let fixed = scripted.is_some_and(|face| holds.is_some_and(|holds| holds.holds(face.0)));
+        if scripted.is_some() && !fixed {
             commands.entity(body).remove::<FacedByScript>();
         }
         let mut stance = Stance::of(stance, posed);
         let keeps_side = || form.and_then(|form| Some(cast.get()?.get(form.id())?.in_talk == InTalk::KeepsSide)).unwrap_or(false);
-        if scripted && (talks || staged) || !driven && stance == Stance::STANDS && keeps_side() {
+        if fixed || !driven && stance == Stance::STANDS && keeps_side() {
             stance.turning = Turning::Fixed;
         }
         let still = kin.vel.length_squared() <= 1.0;
@@ -277,6 +278,46 @@ mod tests {
 
     /// Two who talk look at each other, look on for a moment after it, and then
     /// each turns back to where it looked before.
+    #[test]
+    fn a_scene_direction_ends_when_a_conversation_takes_over() {
+        let mut app = app();
+        let left = person(&mut app, 0.0);
+        let right = person(&mut app, 80.0);
+        app.world_mut().entity_mut(right).insert(ControlHolds::only(ControlHold::Cutscene));
+        face_by_script(app.world_mut(), right, 1.0, 0);
+        app.world_mut().entity_mut(right).insert(ControlHolds::only(ControlHold::Conversation));
+        step(&mut app, &[(right, left)]);
+        assert_eq!(facing(&app, right), -1.0);
+    }
+
+    #[cfg(feature = "dialogue")]
+    #[test]
+    fn when_the_guest_speaks_the_host_and_the_visitor_turn_to_her() {
+        use ambition_conversation::{ActiveConversation, LiveConversation};
+        use ambition_platformer2d_shared_tangle::sim_id::SimId;
+        let mut app = app();
+        let visitor = person(&mut app, 0.0);
+        let host = person(&mut app, 60.0);
+        let guest = person(&mut app, 120.0);
+        let voice = SimId::placement("guest");
+        app.world_mut().entity_mut(guest).insert(voice.clone());
+        let mut talk = LiveConversation::for_test(
+            Some(visitor), Some(host), "visit", ambition_input::InputOwner::Primary,
+        );
+        talk.voice = Some(voice);
+        talk.joined.push(guest);
+        let mut live = ActiveConversation::default();
+        live.open(talk);
+        app.insert_resource(live).add_systems(Update,
+            crate::body::talk_spacing::claim_the_talkers.before(turn_to_attention));
+        app.update();
+        for (body, to) in [(guest, visitor), (host, guest), (visitor, guest)] {
+            assert_eq!(app.world().get::<Attention>(body).unwrap().to, to);
+        }
+        assert_eq!(facing(&app, guest), -1.0);
+        assert_eq!(facing(&app, host), 1.0);
+    }
+
     #[test]
     fn a_pair_turns_and_turns_back() {
         let mut app = app();

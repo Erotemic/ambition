@@ -373,6 +373,10 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         let selected = app.world().get_resource::<ambition_platformer2d::interaction_runtime::InteractSelection>().map(|selection| selection.of(body));
         panic!("Interact beside `{npc_id}` ({npc:?}) did not open its dialogue: player {player:?} in {room:?}, `{npc_id}` at {speaker:?}; mode {mode:?}; selected {selected:?}; reach {reach:?}");
     }
+    answer(app, npc_id, choices, forbidden)
+}
+
+pub(crate) fn answer(app: &mut App, npc_id: &str, choices: &[&str], forbidden: &[&str]) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut next = choices.iter();
     let scene_plays = |app: &App| app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>()
@@ -516,7 +520,7 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     wait_for_the_greeting(&mut app);
     let garrett = npc(&mut app, "npc_creator");
     let alice = npc(&mut app, "npc_alice");
-    use ambition_platformer2d::actors::body::direction::Posed;
+    use ambition_platformer2d::actors::body::{direction::Posed, furniture::FurnitureUse};
     approach_exchange(&mut app, body, garrett, "workshop_crossing", "npc_creator");
     use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
     use bevy::ecs::message::Messages;
@@ -575,11 +579,13 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     assert!(flag(&app, "alice_met_scout"));
     for _ in 0..120 {
         app.update();
-        if app.world().get::<Posed>(alice).is_some() {
+        if [garrett, alice].iter().all(|&body| app.world().get::<FurnitureUse>(body).is_some()) {
             break;
         }
     }
-    assert_eq!(app.world().get::<Posed>(alice).map(|pose| pose.row.as_str()), Some("sit"),
+    assert!(app.world().get::<Posed>(alice).is_none());
+    assert_eq!(app.world().get::<FurnitureUse>(alice).map(|seat| seat.slot.as_str()), Some("Alice's seat"));
+    assert_eq!(app.world().get::<FurnitureUse>(garrett).map(|seat| seat.slot.as_str()), Some("Garrett's seat"),
         "Garrett at {:?}, Alice at {:?}", app.world().get::<BodyKinematics>(garrett).unwrap().pos,
         app.world().get::<BodyKinematics>(alice).unwrap().pos);
     assert!(!app.world().resource::<ambition_content::overheard::OverheardView>().0.active);

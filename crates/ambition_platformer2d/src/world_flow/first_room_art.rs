@@ -178,7 +178,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                 // the staged names so ONE list demands it, waits for its
                 // realization AND puts its pages in the manifest (a transition
                 // re-demands a worn sheet only when it retired one).
-                let worn: Vec<String> = match source.initial_body() {
+                let mut worn: Vec<String> = match source.initial_body() {
                     crate::session::initial_body::InitialBodyPolicy::SpawnCharacter(
                         starting,
                     ) => vec![starting
@@ -188,6 +188,9 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                         Vec::new()
                     }
                 };
+                if !worn.is_empty() {
+                    context.join_art.include_next_seat(&mut worn, true);
+                }
                 staged_actor_names.extend(worn.iter().cloned());
                 let waves = context.encounter_waves.as_deref();
                 staged_actor_names.extend(room_encounter_characters(room, waves));

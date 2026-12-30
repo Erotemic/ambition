@@ -157,10 +157,11 @@ pub fn simulation_world(sprite_content: &ambition_sprite_sheet::SpriteContent,
         ),
     );
 
-    crate::participants::admit_participant(
+    crate::participants::admit_with_home(
         commands,
         session_scope,
         ambition_characters::control::PlayerSlot::PRIMARY,
+        Some(starting_character.effective_id(default_character_id).into()),
     );
 
     // The player entity is returned to the caller (the provider session builder

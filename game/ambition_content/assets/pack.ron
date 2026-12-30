@@ -1038,6 +1038,8 @@
         (path: "data/characters/player_robot_fable.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/player_robot_v2.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/player_robot_v3.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/player_jem.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/player_dill.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/player_robot_v3_bow.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/player_robot_v3_bow_tie.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/player_robot_v3_ember.ron", schema: "character_catalog", version: 2),

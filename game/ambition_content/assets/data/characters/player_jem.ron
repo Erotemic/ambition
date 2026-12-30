@@ -1,0 +1,31 @@
+(
+    characters: {
+        "player_jem": (
+            display_name: "Jem on the road",
+            form_of: Some("npc_jem"),
+            manifest: "sprites/full/jem_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_brain: "",
+            default_action_set: "player_robot",
+            mount: Some((pilotable_classes: ["shark", "strandbeest", "bear", "imagination_ship"])),
+            tags: ["player"],
+            max_health: Some(60),
+            locomotion: Some((run_speed: 200.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            named_autonomous_profile: Some("robot_duelist"),
+            abilities: Some([
+                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash, BurstDash,
+                Blink, PrecisionBlink, BlinkThroughWalls, Flight, Attack, Pogo,
+                DirectionalPrimary, DirectionalSpecial, Rebound, LedgeGrab, Swim,
+                Glide, Dodge, Shield, Interact,
+            ]),
+            ranged_vfx: Some("hadouken"),
+            ranged_execution: Some(ChargedProjectile),
+            standing_height: Some(48.0),
+            posed_body: Some(OwnHeight),
+            hurtbox_insets: Some((left: 0.09, right: 0.21, top: 0.20, bottom: 0.01)),
+        ),
+    },
+)

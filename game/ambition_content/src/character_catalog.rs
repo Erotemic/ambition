@@ -43,10 +43,24 @@ pub fn register(app: &mut bevy::prelude::App) {
         app.add_systems(bevy::prelude::PostUpdate, report_missing_slice_art);
     }
     let catalog = catalog_of(&pack).data().clone();
+    let rules = ambition_content_schemas::rules::lowered_ambition_rules(&pack).expect("Ambition has rules");
+    validate_seats(&catalog, &rules.joining_characters).expect("each joining seat needs a character");
     app.register_character_catalog_fragment(
         catalog_fragment(catalog, &starting_character(&pack))
             .expect("the prepared catalog carries this provider's default character"),
     );
+}
+
+pub(crate) fn validate_seats(
+    catalog: &ambition_characters::actor::character_catalog::CharacterCatalogData,
+    ids: &[String],
+) -> Result<(), String> {
+    for (i, id) in ids.iter().enumerate() {
+        if !catalog.characters.contains_key(id) {
+            return Err(format!("joining_characters[{i}] names an unknown character `{id}`"));
+        }
+    }
+    Ok(())
 }
 
 /// Check the looks that bodies use. The catalog also has rows outside the distribution.

@@ -89,6 +89,11 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
 ) -> ContentValidationReport {
     let mut report = ContentValidationReport::default();
 
+    if let Some(rules) = ambition_content_schemas::rules::lowered_ambition_rules(pack) {
+        if let Err(problem) = crate::character_catalog::validate_seats(character_catalog.data(), &rules.joining_characters) {
+            report.push_error(problem);
+        }
+    }
     match music {
         Some(music) => {
             if let Err(error) = music.validate() {

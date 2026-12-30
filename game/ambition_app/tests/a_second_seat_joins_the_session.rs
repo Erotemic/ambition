@@ -152,6 +152,7 @@ fn a_seat_with_no_body_joins_beside_the_primary_on_a_start_press() {
     let at = place_of(&sim, body);
     let primary_box = sim.world().get::<BodyKinematics>(primary).unwrap()
         .aabb();
+    assert_eq!(sim.world().get::<ambition_platformer2d::characters::actor::CharacterForm>(body).unwrap().id(), "player_jem");
     let joined_box = sim.world().get::<BodyKinematics>(body).unwrap()
         .aabb();
     assert!(
@@ -925,4 +926,25 @@ fn a_replay_for_the_second_seat_clears_its_own_gestures() {
     let gestures = sim.world().resource::<SlotInteractionState>();
     assert_eq!(gestures.get(PlayerSlot(SEAT)).interact_buffer_timer, 0.0, "seat 1 kept a press from before its replay");
     assert!(gestures.get(PlayerSlot::PRIMARY).interact_buffer_timer > 4.0, "the replay of seat 1 took the primary's press");
+}
+
+#[test]
+fn dill_can_join_before_jem_and_keep_the_same_home_on_replay() {
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::sandbox_options()
+            .with_timestep(TimestepMode::fixed_60hz())
+            .with_sync_test_rollback_settings(4, 10)
+            .with_rollback_players(3),
+    ).unwrap();
+    for tick in 0..32 {
+        sim.drive_seat(2, if tick == 3 { start() } else { ControlFrame::default() });
+        sim.drive_seat(1, if tick == 14 { start() } else { ControlFrame::default() });
+        sim.step(AgentAction::default());
+        if tick == 12 || tick == 31 {
+            let world = sim.world_mut();
+            let members = world.query::<&SessionParticipants>().single(world).unwrap();
+            assert_eq!(members.home(PlayerSlot(2)), Some("player_dill"));
+            assert_eq!(members.home(PlayerSlot(1)), (tick == 31).then_some("player_jem"));
+        }
+    }
 }

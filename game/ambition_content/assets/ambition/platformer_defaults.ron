@@ -176,6 +176,8 @@
         ),
         bodies: {
             "player_robot_v3": (failure: Damage(per_px: 1.0, per_tick_cap: 4.0)),
+            "player_jem": (failure: Damage(per_px: 1.0, per_tick_cap: 4.0)),
+            "player_dill": (failure: Damage(per_px: 1.0, per_tick_cap: 4.0)),
             "npc_puppy_slug": (compress: Some((axes: Crush, min_scale: 0.3, recover_per_s: 1.5, survivable: true)), failure: Damage(per_px: 0.5, per_tick_cap: 2.0)),
             "npc_puppy_slug_variant2": (compress: Some((axes: Crush, min_scale: 0.3, recover_per_s: 1.5, survivable: true)), failure: Damage(per_px: 0.5, per_tick_cap: 2.0)),
             "npc_puppy_slug_velvet": (compress: Some((axes: Crush, min_scale: 0.3, recover_per_s: 1.5, survivable: true)), failure: Damage(per_px: 0.5, per_tick_cap: 2.0)),

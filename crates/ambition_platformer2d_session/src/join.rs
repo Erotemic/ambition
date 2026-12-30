@@ -18,6 +18,16 @@ use ambition_platformer2d_actor::avatar::{HomeBodyAbilities};
 use crate::initial_body::{HomeBodyResources, InitialBodyPolicy, StartingCharacter};
 use crate::setup::{spawn_home_body, HomeBody};
 
+/// The provider can assign a different character to each additional seat.
+#[derive(Resource, Clone, Default)]
+pub struct JoiningCharacters(pub Vec<String>);
+
+impl JoiningCharacters {
+    pub fn for_seat(&self, seat: PlayerSlot) -> Option<&str> {
+        self.0.get(usize::from(seat.0).checked_sub(1)?).map(String::as_str)
+    }
+}
+
 /// Build a home body when an unjoined participant presses Start.
 ///
 /// Only a session that builds a home body for its primary seat seats a second
@@ -27,6 +37,7 @@ use crate::setup::{spawn_home_body, HomeBody};
 pub fn seat_a_joining_participant(sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: SessionCommands,
     controls: Res<SlotControls>,
+    roster: Option<Res<JoiningCharacters>>,
     active: Option<Res<ActiveSessionScope>>,
     tuning: Res<ae::ActiveMovementTuning>,
     cast: Option<Res<ambition_characters::session_cast::ActiveSessionCast>>,
@@ -72,7 +83,6 @@ pub fn seat_a_joining_participant(sprite_content: Res<ambition_sprite_sheet::Spr
         return;
     };
     let scope = scope.in_room(room.map(|room| room.0));
-    let character = StartingCharacter::new(worn.id());
     let Some(walls) = collision.room(room).and_then(|room| room.solids()) else {
         return;
     };
@@ -87,13 +97,15 @@ pub fn seat_a_joining_participant(sprite_content: Res<ambition_sprite_sheet::Spr
         .map(|(kin, _, ..)| kin.aabb())
         .collect();
     for seat in joining {
+        let id = roster.as_ref().and_then(|roles| roles.for_seat(seat)).unwrap_or_else(|| worn.id());
+        let character = StartingCharacter::new(id);
         let mut body = HomeBody {
             seat,
             at: kin.pos,
             world,
             tuning: &tuning,
             character: &character,
-            default_character_id: worn.id(),
+            default_character_id: id,
             prepared_characters: cast.as_deref().and_then(|cast| cast.cast()),
             resources,
             abilities,
@@ -107,7 +119,7 @@ pub fn seat_a_joining_participant(sprite_content: Res<ambition_sprite_sheet::Spr
         };
         body.at = at;
         let body = spawn_home_body(&sprite_content, &mut commands, scope, body, ());
-        crate::participants::admit_participant(&mut commands, scope, seat);
+        crate::participants::admit_with_home(&mut commands, scope, seat, Some(character.character_id));
         occupied.push(ae::Aabb::new(at, shape.body_half));
         info!(target: "ambition_platformer2d::session", "seat {} joined as {body:?}", seat.0);
     }

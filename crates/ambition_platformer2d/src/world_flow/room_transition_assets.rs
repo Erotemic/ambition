@@ -177,6 +177,7 @@ pub(crate) struct RoomPreparationPrefetchState {
 /// absent.
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct RoomTransitionAssetContext<'w, 's> {
+    pub(crate) join_art: JoinArt<'w, 's>,
     pub(crate) props: crate::game_assets::RoomPropSheets<'w>,
     pub(crate) assets: Option<ResMut<'w, GameAssets>>,
     pub(crate) catalog: Option<Res<'w, Platformer2dAssetCatalog>>,
@@ -239,6 +240,30 @@ pub(crate) struct RoomTransitionAssetContext<'w, 's> {
     pub(crate) prefetch: Option<ResMut<'w, RoomPreparationPrefetchState>>,
     pub(crate) real_time: Option<Res<'w, Time<Real>>>,
 }
+
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct JoinArt<'w, 's> {
+    settings: Option<Res<'w, ambition_persistence::settings::UserSettings>>,
+    joiners: Option<Res<'w, crate::session::join::JoiningCharacters>>,
+    members: bevy::prelude::Query<'w, 's, &'static ambition_characters::control::SessionParticipants>,
+}
+
+impl JoinArt<'_, '_> {
+    /// Keep the next character ready before a local player presses Start.
+    pub(crate) fn include_next_seat(&self, worn: &mut Vec<String>, initial: bool) {
+        if !self.settings.as_ref().is_some_and(|s| s.gameplay.accept_local_joins) { return; }
+        let Some(joiners) = &self.joiners else { return };
+        let members = if initial { None } else { self.members.single().ok() };
+        for (index, id) in joiners.0.iter().enumerate() {
+            let Ok(slot) = u8::try_from(index + 1) else { break };
+            if !members.is_some_and(|m| m.contains(ambition_characters::control::PlayerSlot(slot))) {
+                worn.push(id.clone());
+                break;
+            }
+        }
+    }
+}
+
 
 #[derive(Clone, Debug, Default)]
 pub struct RoomAssetReadiness {
@@ -1069,11 +1094,12 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
     contributed.failed = false;
     contributed.pending.clear();
 
-    let worn: Vec<String> = context
+    let mut worn: Vec<String> = context
         .worn
         .iter()
         .map(|worn| worn.0.as_str().to_string())
         .collect();
+    context.join_art.include_next_seat(&mut worn, false);
     let (
         Some(assets),
         Some(catalog),

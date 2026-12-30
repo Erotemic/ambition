@@ -601,7 +601,7 @@ fn candidate_character_catalog(
     // The provider's default character is the fragment's too, so a candidate
     // that only starts the player as another row also states the catalog.
     let starting = |pack: &ambition_content_pack::PreparedContentPack| {
-        ambition_content_schemas::rules::lowered_ambition_rules(pack).map(|rules| rules.starting_character.clone())
+        ambition_content_schemas::rules::lowered_ambition_rules(pack).map(|rules| (rules.starting_character, rules.joining_characters))
     };
     let changes_catalog = crate::pack::selected(world).is_some_and(|active| {
         ambition_content_pack::changed_domains(active, pack)
@@ -613,10 +613,10 @@ fn candidate_character_catalog(
         return Ok(None);
     }
     let data = cc::lowered_catalog(pack).ok_or("the pack carries no lowered character catalog")?;
-    let starting = ambition_content_schemas::rules::lowered_ambition_rules(pack)
-        .ok_or("the pack carries no lowered `ambition_rules`")?
-        .starting_character
-        .clone();
+    let rules = ambition_content_schemas::rules::lowered_ambition_rules(pack)
+        .ok_or("the pack carries no lowered `ambition_rules`")?;
+    crate::character_catalog::validate_seats(data, &rules.joining_characters)?;
+    let starting = rules.starting_character;
     let fragment = crate::character_catalog::catalog_fragment(data.clone(), &starting).map_err(|e| e.to_string())?;
     let registry = world
         .get_resource::<cc::CharacterCatalogRegistry>()
@@ -1478,6 +1478,7 @@ fn publish_ambition_tuning(
                 ),
                 &rules.duel,
             );
+            world.insert_resource(ambition_platformer2d_session::join::JoiningCharacters(rules.joining_characters.clone()));
             world.insert_resource(crate::tuning::AmbitionTuning(rules));
         }
         None => bevy::log::error!("the candidate states no `ambition_rules`; the reload keeps Ambition's tuning"),

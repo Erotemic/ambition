@@ -19,6 +19,9 @@ pub struct AmbitionRules {
     pub day: Day,
     /// The character a player starts as: a row of the pack's catalog.
     pub starting_character: String,
+    /// The home character of each additional seat, in seat order.
+    #[serde(default)]
+    pub joining_characters: Vec<String>,
     /// The puzzles a room's switches complete by signal, by encounter id. A
     /// room's line starts one (`encounter.start encounter:<id>`); it
     /// completes when each of its signals came in (`encounter.signal
@@ -892,6 +895,7 @@ mod tests {
                 weather: Default::default(),
             },
             starting_character: "player_robot_v3".to_string(),
+            joining_characters: Vec::new(),
             signal_encounters: [(
                 "probe".to_string(),
                 SignalEncounter {

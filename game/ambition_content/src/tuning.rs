@@ -20,5 +20,6 @@ pub(crate) fn shipped() -> AmbitionRules {
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
     let rules = lowered_ambition_rules(&pack).expect("Ambition's pack states its tuning (`data/ambition_rules.ron`)");
+    app.insert_resource(ambition_platformer2d_session::join::JoiningCharacters(rules.joining_characters.clone()));
     app.insert_resource(AmbitionTuning(rules));
 }

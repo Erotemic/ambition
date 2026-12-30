@@ -34,6 +34,8 @@
             // (`offset`).
             "gnu_ton_scholar_fighter": (scale: 1.2, offset: (2.0, 30.0)),
             "player_robot_v3": (track: "head", scale: 1.0),
+            "player_jem": (track: "head", scale: 1.0),
+            "player_dill": (track: "head", scale: 1.0),
         },
     ),
     // Morinu's paper talismans, pasted on the Inugami when her spell breaks

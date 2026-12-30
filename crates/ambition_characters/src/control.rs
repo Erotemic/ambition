@@ -789,3 +789,6 @@ pub mod brain_binding;
 
 #[cfg(test)]
 mod gesture_tests;
+
+mod participants;
+pub use participants::SessionParticipants;

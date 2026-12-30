@@ -56,6 +56,7 @@
     // the current robot. Which row the game starts on is its choice, so it is
     // stated here and not on the row.
     starting_character: "player_robot_v3",
+    joining_characters: ["player_jem", "player_dill"],
     fia_aura: (
         touched: 0.32,
         powered: 0.60,

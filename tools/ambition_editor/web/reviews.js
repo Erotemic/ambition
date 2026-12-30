@@ -98,11 +98,44 @@
         <p class="controls"><button type="submit">${mine ? "Update review" : "Save review"}</button> <span class="save-state" role="status"></span></p></form>`;
     return `<section class="box" id="asset-reviews"><h2>Reviews (${rows.length})${work.length ? ` <span class="chip c-warn">${work.length} need work</span>` : ""}</h2>
       <p class="n">A review rates this exact version${version ? ` (<code title="${esc(version)}">${esc(version.slice(0, 12))}</code>)` : ""}. After the asset changes, the review stays with the version it rated. Below ${esc(report.polish_threshold)}, it is in the <a href="#reviews">work queue</a>.</p>
+      ${writable ? `<details><summary>Note</summary>
+        <form class="asset-note" data-id="${esc(id)}" data-kind="${esc(kind)}">
+          <textarea name="text" rows="3" required placeholder="What needs to change?"></textarea>
+          <div class="controls"><select name="tag" aria-label="Note tag">
+            <option value="">No tag</option><option value="looks_wrong">Looks wrong</option>
+            <option value="place">Place</option><option value="size">Size</option>
+            <option value="depth">Depth</option><option value="motion">Motion</option>
+            <option value="words">Words</option><option value="idea">Idea</option>
+            <option value="mara_town">Mara Town</option></select>
+            <button type="submit">Save note</button><output></output></div>
+        </form></details>` : ""}
       ${form}
       ${rows.length ? rows.map(reviewHtml).join("") : '<p class="empty">Never reviewed.</p>'}</section>`;
   }
 
   function wire(root = document.getElementById("app")) {
+    root.querySelectorAll("form.asset-note").forEach(form => {
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const {id, kind} = form.dataset;
+        const button = form.querySelector("button");
+        const output = form.querySelector("output");
+        button.disabled = true;
+        output.textContent = "Saving…";
+        try {
+          const response = await fetch("/api/notes", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({room: "assets", asset: {id, kind, version: report.versions[id]},
+              tag: form.elements.tag.value, text: form.elements.text.value})
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Could not save the note.");
+          output.textContent = "Saved " + result.saved.id;
+          form.reset();
+        } catch (error) { output.textContent = error.message; }
+        finally { button.disabled = false; }
+      };
+    });
     root.querySelectorAll("form.asset-review").forEach(form => {
       const id = form.dataset.id;
       const read = () => ({part: form.elements.part?.value ?? "", score: form.elements.score.value, notes: form.elements.notes.value,

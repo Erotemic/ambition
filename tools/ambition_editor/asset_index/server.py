@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
-from . import catalog_page, edit_content, page, paths, published_art, reference_art, reviews, sources, transform_gifs
+from . import catalog_page, edit_content, notes, page, paths, published_art, reference_art, reviews, sources, transform_gifs
 from .scan import listed_files
 from .services import SERVICES, Services
 
@@ -141,6 +141,12 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
                     return self.reply(200, room_entity(repo, query.get("room", ""), query.get("iid", "")))
                 except (ValueError, OSError, KeyError, SystemExit) as error:
+                    return self.reply(400, {"error": str(error)})
+            if path == "/api/notes":
+                try:
+                    room = parse_qs(url.query, max_num_fields=1).get("room", [None])[0]
+                    return self.reply(200, {"notes": notes.opened(repo, room)})
+                except (ValueError, OSError, KeyError) as error:
                     return self.reply(400, {"error": str(error)})
             if path == "/api/room-owners":
                 try:
@@ -312,6 +318,8 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     except (ValueError, OSError, TypeError, KeyError, IndexError, ImportError, AttributeError) as error:
                         return self.reply(400, {"error": str(error)})
                 with lock:
+                    if path == "/api/notes":
+                        return self.reply(200, {"saved": notes.save(repo, data)})
                     if path in edits:
                         return self.reply(200, edits[path](repo, pack, data, save=True))
                     if self.command == "POST" and path == "/api/asset-preflight":

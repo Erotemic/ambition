@@ -20,7 +20,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     registrar.rollback_resource_clone_checksum::<crate::costumes::ParticipantCostumes>(
         OWNER,
         "item.participant_costumes",
-        "the costume each participant wears, by seat and item id",
+        "the costume and dyes of each participant, by seat and item id",
         crate::costumes::ParticipantCostumes::checksum,
     );
     registrar.rollback_component_clone_probed::<crate::pickups::PickupCollectLock>(

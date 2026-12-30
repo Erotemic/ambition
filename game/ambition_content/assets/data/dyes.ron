@@ -1,0 +1,10 @@
+[
+    (id: "rose", name: "Rose", color: (255, 63, 116)),
+    (id: "blue", name: "Blue", color: (63, 125, 255)),
+    (id: "teal", name: "Teal", color: (34, 184, 168)),
+    (id: "gold", name: "Gold", color: (242, 182, 50)),
+    (id: "violet", name: "Violet", color: (154, 92, 255)),
+    (id: "green", name: "Green", color: (79, 184, 74)),
+    (id: "white", name: "White", color: (255, 255, 255)),
+    (id: "black", name: "Black", color: (58, 58, 70)),
+]

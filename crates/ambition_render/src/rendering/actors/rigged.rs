@@ -1624,6 +1624,18 @@ impl BoundParts {
     }
 }
 
+fn dye_parts(draws: &mut [PartDraw], tracks: &[String], dye: &ambition_characters::actor::PartDye) {
+    for draw in draws {
+        let Some(name) = draw.track.and_then(|index| tracks.get(usize::from(index))) else { continue };
+        let part = name.strip_suffix("~mirror").unwrap_or(name);
+        if dye.parts.iter().any(|id| id == part) {
+            for (channel, multiplier) in draw.color.iter_mut().zip(dye.color) {
+                *channel = ((u16::from(*channel) * u16::from(multiplier) + 127) / 255) as u8;
+            }
+        }
+    }
+}
+
 /// Make each drawn rigged body's [`RiggedLocalSample`] (RV1, PVS-2): the
 /// whole local interpretation of its animation, once, before any renderer
 /// reads it. The blend and follow-through clocks advance here, beside the one
@@ -1634,6 +1646,7 @@ fn sample_rigged_presentations(
         (
             &CharacterAnimator,
             Option<&PartPose>,
+            Option<&ambition_characters::actor::PartDye>,
             (Option<&RiggedTrackMask>, Option<&CoveredTracks>),
             BodyRasterSource,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
@@ -1656,7 +1669,7 @@ fn sample_rigged_presentations(
         sample.quad = None;
         sample.baked = None;
         sample.check_composite_extent = false;
-        let Ok((animator, pose, (mask, covered), raster, scale)) = roots.get(root) else {
+        let Ok((animator, pose, dye, (mask, covered), raster, scale)) = roots.get(root) else {
             continue;
         };
         if !presentation.sampling {
@@ -1695,7 +1708,7 @@ fn sample_rigged_presentations(
             Some(feet_in_root(&flipbook, size, anchor, cell, margin, quad.mirror()))
         };
 
-        let stepped = if pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
+        let stepped = if dye.is_none() && pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
             && animator.head_turn.is_none() && animator.expression.is_none() && animator.talk_face.is_none() && animator.layers.is_empty()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
             && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
@@ -1728,6 +1741,9 @@ fn sample_rigged_presentations(
                 &mut presentation, sample, &flipbook, animator, pose, mask, authored_row,
                 previous_feet.zip(feet), dt,
             );
+            if let Some(dye) = dye {
+                dye_parts(&mut sample.draws, flipbook.tracks(), dye);
+            }
             if let Some(covered) = covered {
                 covered.uncover(&flipbook, &mut sample.draws);
             }

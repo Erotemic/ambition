@@ -1172,6 +1172,7 @@
         (path: "data/characters/woolly_mammoth.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/wyvern.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/zeus_noodle.ron", schema: "character_catalog", version: 2),
+        (path: "data/dyes.ron", schema: "dyes", version: 1),
         (path: "data/items.ron", schema: "item_catalog", version: 1),
         (path: "data/inventory_grid.ron", schema: "inventory_grid", version: 1),
         (path: "data/quests.ron", schema: "quest_book", version: 1),

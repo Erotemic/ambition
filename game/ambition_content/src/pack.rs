@@ -120,8 +120,12 @@ pub(crate) fn source_text(declared_path: &str, embedded: Option<&'static str>) -
 
 /// The directory every declared source is read from when this build does not
 /// embed it: the root [`compile_pack_from`] takes to play the files on disk.
+///
+/// `AMBITION_CONTENT_ASSETS` names a copy of that directory. A trial of the
+/// room editor (`scripts/dev/editor_trial.sh`) plays the copy that it edits.
 pub fn source_root() -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets")
+    std::env::var_os("AMBITION_CONTENT_ASSETS")
+        .map_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets"), Into::into)
 }
 
 /// Every source path this build plays, relative to [`source_root`]: each one

@@ -61,7 +61,7 @@ pub fn distribution() -> Option<&'static ambition_content_schemas::slice::Distri
 }
 
 fn host_manifest(pack: &ambition_content_pack::PreparedContentPack) -> WorldManifest {
-    let worlds_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/worlds");
+    let worlds_dir = crate::pack::source_root().join("worlds");
     let mut manifest = manifest_from_pack(pack, &WorldRoots {
         loose_dir: &worlds_dir,
         asset_prefix: "game://worlds/",

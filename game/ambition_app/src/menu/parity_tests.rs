@@ -435,6 +435,7 @@ mod dispatch_parity {
     app.init_resource::<ambition_platformer2d::platformer::host_intents::HostIntentLedger<
         ambition_platformer2d::session::leave::ParticipantLeaveRequested,
     >>();
+    app.init_resource::<ambition_platformer2d::platformer::host_intents::HostIntentLedger<ambition_platformer2d::session::join::ChooseHome>>();
         app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
         app.add_message::<bevy::app::AppExit>();
         // Both picking paths publish the same menu action message.

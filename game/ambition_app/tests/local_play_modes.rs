@@ -2118,3 +2118,26 @@ fn terminal_presentation_retires_with_its_gameplay_session() {
     assert_eq!(world.query::<&TerminalUi>().iter(world).count(), 0);
     assert!(world.resource::<GateDialPreview>().by_ring.is_empty());
 }
+
+#[test]
+fn garrett_greets_the_robot_who_spoke_to_him() {
+    use ambition_platformer2d::dialog::RecentDialogue;
+    use ambition_platformer2d::input::ParticipantId;
+    use crate::alices_reading_reaches_bob::{npc, put_body_at};
+    use crate::neighbor_prefetch_prepares_rooms::cross;
+    let (mut app, pads) = session(2, true);
+    tap(&mut app, pads[1], GamepadButton::Start);
+    for _ in 0..6 { app.update(); }
+    let jem = seat_one_bodies(&mut app)[0];
+    cross(&mut app, jem, PlayerSlot(1), "intro_wake_room");
+    let maker = npc(&mut app, "npc_creator");
+    let at = app.world().get::<BodyKinematics>(maker).unwrap().pos;
+    put_body_at(&mut app, jem, at);
+    for _ in 0..10 { app.update(); }
+    tap(&mut app, pads[1], GamepadButton::North);
+    for _ in 0..45 { app.update(); }
+    let history = app.world().resource::<RecentDialogue>();
+    let lines: Vec<_> = history.lines(ParticipantId(1)).collect();
+    assert!(lines.iter().any(|s| s.contains("Jem")), "Garrett said {lines:?}");
+    assert!(!history.lines(ParticipantId(0)).any(|s| s.contains("Jem")));
+}

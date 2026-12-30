@@ -362,7 +362,7 @@ fn validate_npc_dialogue_ids(
             if !known.contains(law.talk.as_str()) {
                 report.push_error(format!("laws.{name}: unknown dialogue node {}", law.talk));
             }
-            for character in law.guards.iter().chain(law.cell.desk.iter().map(|(clerk, _)| clerk)) {
+            for character in law.guards.iter().chain(law.cell.iter().flat_map(|cell| &cell.desk).map(|(clerk, _)| clerk)) {
                 if catalog.get(character).is_none() {
                     report.push_error(format!("laws.{name}: unknown character {character}"));
                 }
@@ -372,7 +372,8 @@ fn validate_npc_dialogue_ids(
                     report.push_error(format!("laws.{name}: unknown room {id}"));
                 }
             }
-            let (room, exit) = &law.cell.out;
+            let Some(cell) = &law.cell else { continue };
+            let (room, exit) = &cell.out;
             if !rooms.iter().any(|r| r.id == *room && r.loading_zones.iter().any(|zone| zone.id == *exit)) {
                 report.push_error(format!("laws.{name}: no release zone {exit} in {room}"));
             }

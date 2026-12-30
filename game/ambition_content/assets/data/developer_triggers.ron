@@ -1,4 +1,9 @@
 [
+    (group: "Guards", label: "Report the broken fire bucket", line: "law.report dry_dock @initiator street_fire_bucket", when: Some("actor.listener_in frontier_main_street")),
+    (group: "Guards", label: "Report the broken cask", line: "law.report brackenford_watch @initiator brackenford_inn_cask", when: Some("actor.listener_in brackenford_inn")),
+    (group: "Guards", label: "Report the broken jug", line: "law.report castle_godwin @initiator kitchens_cream_jug", when: Some("actor.listener_in castle_godwin_gatehouse")),
+    (group: "Guards", label: "Report an unpaid bill to Crook", line: "law.report capital @initiator unpaid", when: Some("actor.listener_in frontier_capital_civic")),
+    (group: "Guards", label: "Alert the Authority", line: "law.report gate_authority @initiator resisting", when: Some("actor.listener_in authority_concourse")),
     (group: "Music", label: "The inn band", line: "band.play hobford_inn", when: Some("band.can_play hobford_inn")),
     (group: "Music", label: "End request for The inn band", line: "band.stop hobford_inn", when: Some("band.called hobford_inn")),
     (group: "Music", label: "The Whistle trio", line: "band.play wet_whistle", when: Some("band.can_play wet_whistle")),

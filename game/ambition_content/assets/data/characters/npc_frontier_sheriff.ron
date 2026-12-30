@@ -12,6 +12,12 @@
             default_action_set: "bare_hands",
             tags: ["townsfolk", "frontier", "peaceful"],
             barks: (
+                occasions: {
+                    "law.saw": ["Witness and time. I have both."],
+                    "law.warning": ["One more line and I have to turn the page."],
+                    "law.halt": ["Stop. You have violated ordinance eleven."],
+                    "law.yield": ["I shall have to finish this sitting down."],
+                },
                 idle: ["That form wants a second signature.", "I can wait. I'm good at it."],
                 hall: ["I can prove there are witnesses. I just can't produce them.", "Yes, a sheep called Crook. Get it out of your system."],
             ),

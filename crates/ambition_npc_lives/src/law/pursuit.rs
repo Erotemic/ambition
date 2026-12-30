@@ -3,7 +3,7 @@
 use super::commands::{close, direct};
 use super::*;
 use ambition_authored_logic::AuthoredArg::{Name, Number, Occupant};
-use ambition_combat::{components::HealthFloor, OutOfPlay};
+use ambition_combat::{OutOfPlay, components::HealthFloor};
 use ambition_platformer2d_actor::body::{address, direction::DirectedFrom, journey::Journey};
 use ambition_platformer2d_session::rooms::passage::ZonePassage;
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, SceneHold};
@@ -33,17 +33,30 @@ pub(crate) struct SparedByLaw;
 pub(crate) fn protect(
     mut commands: Commands,
     ledger: Res<LawLedger>,
-    bodies: Query<(Entity, &SimId, Has<DrivingParticipant>, Has<SparedByLaw>, Option<&HealthFloor>),
-        Or<(With<DrivingParticipant>, With<SparedByLaw>)>>,
+    bodies: Query<
+        (
+            Entity,
+            &SimId,
+            Has<DrivingParticipant>,
+            Has<SparedByLaw>,
+            Option<&HealthFloor>,
+        ),
+        Or<(With<DrivingParticipant>, With<SparedByLaw>)>,
+    >,
 ) {
     for (body, who, driven, marked, floor) in &bodies {
-        let spared = driven && ledger.pursuits.iter().any(|((_, offender), case)| {
-            offender == who && matches!(case.phase, Phase::Resisting | Phase::GuardStruck)
-        });
+        let spared = driven
+            && ledger.pursuits.iter().any(|((_, offender), case)| {
+                offender == who && matches!(case.phase, Phase::Resisting | Phase::GuardStruck)
+            });
         if spared && floor.is_none_or(|floor| floor.0 < 1) {
-            commands.entity(body).try_insert((SparedByLaw, HealthFloor(1)));
+            commands
+                .entity(body)
+                .try_insert((SparedByLaw, HealthFloor(1)));
         } else if !spared && marked {
-            commands.entity(body).try_remove::<(SparedByLaw, HealthFloor)>();
+            commands
+                .entity(body)
+                .try_remove::<(SparedByLaw, HealthFloor)>();
         }
     }
 }
@@ -134,9 +147,13 @@ fn step(
     let elapsed = tick.saturating_sub(p.since);
     match p.phase {
         Phase::Arrest => {
-            if here == &law.cell {
+            let Some(cell) = &law.cell else {
+                finish(world, p, tick, 600);
+                return;
+            };
+            if here == &cell.room {
                 p.phase = Phase::InCell;
-                if let Some((clerk, mark)) = &law.desk {
+                if let Some((clerk, mark)) = &cell.desk {
                     direct(
                         world,
                         room,
@@ -150,13 +167,13 @@ fn step(
                 }
                 p.since = tick;
             } else if elapsed >= 60 {
-                super::commands::arrest(world, case, body, at, &law.cell);
+                super::commands::arrest(world, case, body, at, &cell.room);
                 p.since = tick;
             }
             return;
         }
         Phase::InCell => {
-            if here != &law.cell {
+            if law.cell.as_ref().is_none_or(|cell| here != &cell.room) {
                 world.resource_mut::<LawLedger>().charge(
                     at,
                     case.clone(),
@@ -201,7 +218,9 @@ fn step(
             {
                 return;
             }
-            world.entity_mut(body).remove::<(SparedByLaw, HealthFloor)>();
+            world
+                .entity_mut(body)
+                .remove::<(SparedByLaw, HealthFloor)>();
             for (id, e) in fighters {
                 if world
                     .get::<Fighting>(e)
@@ -229,8 +248,10 @@ fn step(
                     let add = (health.max() / 2 - health.current()).max(0);
                     health.heal(add);
                 }
-                p.phase = Phase::Arrest;
-                super::commands::arrest(world, case, body, at, &law.cell);
+                if let Some(cell) = &law.cell {
+                    p.phase = Phase::Arrest;
+                    super::commands::arrest(world, case, body, at, &cell.room);
+                }
             }
             return;
         }
@@ -352,10 +373,11 @@ pub(crate) fn advance(world: &mut World) {
         let Some(mut p) = world.resource::<LawLedger>().pursuits.get(&case).cloned() else {
             continue;
         };
+        let suspended = law.excused(world.get_resource());
         let Some((body, room)) = world
             .query_filtered::<(Entity, &SimId, &InRoomInstance), With<DrivingParticipant>>()
             .iter(world)
-            .find(|(_, id, _)| *id == who)
+            .find(|(_, id, _)| !suspended && *id == who)
             .map(|(e, _, room)| (e, room.0))
         else {
             if matches!(
@@ -369,7 +391,9 @@ pub(crate) fn advance(world: &mut World) {
                         .find(|(_, id)| *id == who)
                         .map(|(body, _)| body)
                     {
-                        world.entity_mut(body).remove::<(SparedByLaw, HealthFloor)>();
+                        world
+                            .entity_mut(body)
+                            .remove::<(SparedByLaw, HealthFloor)>();
                     }
                     if let Some(room) = p.room {
                         for (id, e) in guards(world, &law, room) {

@@ -517,6 +517,7 @@
         (path: "data/characters/npc_frontier_schoolteacher.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_seed_salesman.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_shearer.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_frontier_deputy.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_sheriff.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_station_agent.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_telegraphist.ron", schema: "character_catalog", version: 2),

@@ -154,8 +154,6 @@ To save pixels, end the marches at the first hit, and do not draw the crowns whe
 
 Each step is one commit.
 
-1. **Repair S143.** It is also in the [static code review](../static-code-review.md). The agent that repairs it takes it out of both pages. `ViewRain` gets `drips: f64`. Each frame: `drips += (0.8 + 5.0 * wet) * dt`. In `run_from_the_eaves`, `own = 0.7 + 0.6 * dice(seed, 51)`, `turn = (drips * own + dice(seed, 52)).fract()`, and `rate = (0.8 + 5.0 * wet) * own` stays for the ages.
-   Test: with `wet` that falls from 1 to 0 in 20 s, sampled at 60 per second, no drop of an eave has a smaller `y` than in the last frame, except when it begins again.
 2. **The setting, `Soak`, and `DrawnWet`,** with no drawing. Tests: in the open, soak goes to 1; under a ledge it goes down and `fall` is 0; with two views it goes up as fast as with one; at High there is no row and the street mesh is the same as before.
 3. **The material in 2D,** with crowns and sheen. Test: a body with a test image (a T shape) at Ultra has one overlay with the rectangle of its frame; a new frame changes the rectangle; the tag changes and the material does not when only the rain changes.
 4. **Drips and runs.** Frames to look at: Scout, the hatted Hattie, a wide prop.

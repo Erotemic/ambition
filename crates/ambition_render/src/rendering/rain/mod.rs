@@ -556,10 +556,17 @@ impl Weather {
             let Some(Landing { y: land, what, .. }) = still.under(at + Vec2::new(eave.out * 6.0, 0.0)).filter(|land| land.y > at.y + 24.0) else { continue };
             shown += 1;
             let seed = (at.x as i32 as u32).wrapping_mul(31).wrapping_add(at.y as i32 as u32);
-            let rate = (0.8 + 5.0 * wet) * (0.7 + 0.6 * dice(seed, 51));
+            // Wetness selects drops. A change of speed would send a drop
+            // back up the wall as the roof dries.
+            let rate = 5.8 * (0.7 + 0.6 * dice(seed, 51));
             let falls = ((land - at.y) * 2.0 / PULL).sqrt();
-            let turn = (seconds * f64::from(rate) + f64::from(dice(seed, 52))).fract() as f32;
+            let clock = seconds * f64::from(rate) + f64::from(dice(seed, 52));
+            let turn = clock.fract() as f32;
             for n in 0..((falls + 0.14) * rate).ceil() as u32 {
+                let drop = (clock as u32).wrapping_sub(n);
+                let threshold = dice(seed.wrapping_add(drop), 53) * 0.9;
+                let shade = shade * smooth(threshold, threshold + 0.1, wet);
+                if shade < 0.01 { continue; }
                 let age = (turn + n as f32) / rate;
                 let y = at.y + 0.5 * PULL * age * age;
                 let water = |alpha: f32| [sheets::WATER[0], sheets::WATER[1], sheets::WATER[2], alpha];

@@ -209,10 +209,19 @@ pub struct PropSheets {
 }
 
 impl PropSheets {
-    /// Keep lamps, controls and signs at full contrast.
+    /// Keep light sources and the covers of rooms at full contrast.
     pub fn takes_scenery_tint(&self, kind: &str) -> bool {
-        self.rows.get(kind).is_some_and(|row| row.light.is_none()
-            && row.integrated_control.is_none() && self.sign_ink(kind).is_none())
+        self.rows.get(kind).is_some_and(|row| row.light.is_none() && row.cover.is_none())
+    }
+
+    /// A contact anchor lets a body use the prop without a separate switch.
+    pub fn has_body_contact(&self, content: &crate::SpriteContent, kind: &str) -> bool {
+        let Some(source) = self.rows.get(kind) else { return false };
+        let Some(sheet) = crate::character::sheets::record_for_sheet_key(content, &source.target)
+            else { return false };
+        sheet.rows.iter().find(|row| row.animation == "idle")
+            .and_then(|row| row.rects.first())
+            .is_some_and(|frame| frame.anchors.keys().any(|key| key.starts_with("contact:")))
     }
 
     /// The control drawn into the sheet of the first of these prop kinds that

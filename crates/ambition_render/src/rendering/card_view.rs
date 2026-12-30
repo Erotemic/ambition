@@ -2716,7 +2716,7 @@ mod tests {
                 room.metadata.visual_profile.parallax_theme = Some("cave".into());
                 super::super::world::spawn_room_visuals(
                     &mut commands, SessionSpawnScope::UNSCOPED, &room,
-                    &|_| ambition_platformer2d_world::rooms::ZoneWay::BothWays, None, None, Default::default(),
+                    &|_| ambition_platformer2d_world::rooms::ZoneWay::BothWays, None, None, None, Default::default(),
                 );
             })
             .add_systems(Update, super::super::terrain_skin::dress_themed_fixtures)

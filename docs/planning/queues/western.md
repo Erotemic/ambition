@@ -263,7 +263,7 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 17. **Each dimension has its own space.** **Built 2026-12-26:** a flight from the
     Western never reaches Science. More moons round the gas giant are content, and
     which ones is Jon's choice.
-21. **[The country goes round the planet](../engine/continuous-space-travel-spike.md#the-country-goes-round-the-planet-open-jon-2026-12-29).** (Jon, 2026-12-29.) From the sky, wide pictures of the land are flat boards on a round planet. Bend them, and give the ground the shape of the rooms.
+21. [The country goes round the planet](../engine/continuous-space-travel-spike.md#the-country-goes-round-the-planet). Done in `03c08b66dd`, `855d40406e` and `c3ad9a9051`.
 18. **[From the ground to another planet with no cut](../engine/continuous-space-travel-spike.md#one-flight-across-rooms).**
     The pilot could lose the course after launch. The ship now keeps its
     destination, turns with its velocity and can follow a course through

@@ -357,45 +357,14 @@ sky/space` or `sky/space_science`.
 | Lands that close | Eureka's two ends still need a road between them on the ground |
 | Cost in a release build | Not measured |
 
-### The country goes round the planet (open; Jon, 2026-12-29)
+### The country goes round the planet
 
-> The presentation of the map you are flying into needs to be wrapped on the circle of the planet.
-
-**Cause** (read from source, 97%; 80% that it is what Jon means). Only the ground and the air bend (`Bent` in `presentation/sky.rs`). Each picture of the country is one flat sprite, moved to its place on the rim and
-turned with it (`Standing`, and the comment "it stands straight on its place"). That is right for a house. It is wrong for a wide card. The planet's radius is about 1,300 units and the sky is 8 times smaller than the land, so a
-ridge 4,096 px wide is 512 units: 22 degrees of the circle. Its ends hang about 24 units off the ground, and two such cards meet in a corner. The land looks like a polygon of flat boards.
-The ground itself is a perfect circle: the hills and canyons of the rooms are not in it.
-
-Each step is one commit.
-
-**1. Bend the wide pictures.** In `take_the_things`, a piece whose width is more than 0.03 of the planet's radius (about 40 units) becomes a strip and not a sprite:
-
-- A `PreparedPlanarMesh` with `ColorMaterial { texture, color, alpha_mode: Blend }`. It draws in 2D and in 2.5D, as the ground does. Share one material for each picture and tint.
-- `columns = ceil(width / 40) + 1`, at most 33, and 2 rows. UVs from the sprite's rectangle, turned for a flip. A repeated picture (`Tiled`) becomes one strip for each repeat.
-- Vertices **in the frame of the piece**: with `c` the middle of the piece on the ring and `b = Bend { anchor: c, curvature }`, the vertex at `(x, up)` is `b.place(x, up) - b.place(c, stands.up)`.
-  Turning round the planet moves a bent strip as one body, so the present translation and `tilt` of `Standing` still place it, with no new vertices.
-- **So the vertices change only with the curvature.** Write them again when it differs by more than 1% from the drawn one, as `Bent.drawn` does. In space the curvature is constant and they are written one time.
-- `stands.turned` (a card that is turned in the room) is applied to the piece before the bend.
-- Keep the sprite's `z`. Two strips at one depth would fight, and the cards have depths of their own already.
-- A thing that is less wide stays a sprite: houses, trees and people's things must stay straight.
-
-**2. The real shape of the land.** The top row of the ground mesh follows the rooms:
-
-- A function on `Ring` in `sky.rs`: `profile(columns) -> Vec<f32>`: at each column, the height of the highest solid ground of the room that is seen there, over that room's `floor()`, divided by `scale()`, in the range -60 to 160.
-  Where no room is, 0. Smooth it over 3 columns. Leave out ceilings and platforms that nothing holds up: take the first solid that reaches the bottom of the room.
-- `picture` gives the feet of its things from the same floor, so they stay on the ground. Check a thing on a mesa: its feet must be on the profile.
-- `RING_PIECES` goes from 240 to 1,024 for the ground (8 units a piece, 64 px of land). The air keeps 240 and the smooth circle.
-- The second row follows at half the height, so that the crust does not get thin.
-- The picture reads the profile one time for each content generation. The presentation makes it from the live room set, with the same `Ring` that the room source makes. Do not put it in the simulation.
-
-**3. No holes.** After steps 1 and 2, look for parts of the ring with no cards. The limits in `picture` (18 cards and 12 props for each 4,096 px) take the largest first, so a part of the ring can lose its far ridge. Take at least one
-card of each depth band before the largest ones. A ring that has a gap between rooms gets a plain ground there, not a hole.
-
-**Cost:** about 300 strips of at most 66 vertices on a climb, and none in level flight at one height. Measure the climb. If it is over 0.5 ms, write the vertices for the strips within the view only.
-
-**Tests:** for a strip of 512 units at the round curvature, each lower vertex is on the circle within 0.5 units; at zero curvature the strip is the flat sprite; the strip made at its own anchor and turned is the strip made at the body's anchor, within
-0.1 units; the profile of a flat room is 0; a thing on a mesa stands on the profile.
-**Frames,** in both renderers: the Western at the bottom of the sky, at half height, at the top, and from space; the comet, which is small, so its curve is the strongest; Eureka, whose ring joins at two ends. The join must have no corner.
+Wide pictures formed corners on the rim. Strips now follow the bend of the
+planet. The ground follows the floors of the rooms. Small objects stay upright.
+See `03c08b66dd`, `855d40406e` and `c3ad9a9051`. The sky tests check the
+strip vertices, the height of the ground and the position of each object.
+Medium captures cover Western at three heights, orbit, Eureka and the Comet
+in perspective and in 2D. The cloud covers the exit to the ground.
 
 ### One flight across rooms
 

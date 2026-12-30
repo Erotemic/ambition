@@ -18,7 +18,7 @@ fn manifest_of(id: &str, file: &str, entry_room: &str) -> WorldManifest {
     WorldManifest {
         entry_room: entry_room.to_string(),
         ron_rooms: Vec::new(),
-        object_templates: Default::default(),
+        object_templates: ambition_content::worlds::world_manifest().object_templates,
         worlds: vec![WorldSource {
             id: AssetId::new(id),
             map_title: None, map_place: None, map_when_found: false,

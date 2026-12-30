@@ -30,10 +30,21 @@ pub struct IntegratedControl {
     pub cue: Option<String>,
 }
 
+/// The finish of text on a sign.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub enum SignInk {
+    Chalk,
+    DarkPaint,
+    LightPaint,
+}
+
 /// How one prop kind's sheet is drawn.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoredPropSheet {
+    /// Apply this ink to text with an anchor on this prop.
+    #[serde(default)]
+    pub sign_ink: Option<SignInk>,
     /// The art includes the control for a switch centered inside this prop.
     #[serde(default)]
     pub integrated_control: Option<IntegratedControl>,
@@ -160,6 +171,7 @@ pub type PropSheetRows = BTreeMap<String, AuthoredPropSheet>;
 /// quality tier of the game.
 #[derive(Clone, Debug)]
 pub struct PropSheetSource {
+    pub sign_ink: Option<SignInk>,
     /// This sheet supplies the switch art.
     pub integrated_control: Option<IntegratedControl>,
     /// World provider that owns this declaration. Shared declarations have no owner.
@@ -281,6 +293,10 @@ impl PropSheets {
             .filter(|width| width.is_finite() && *width >= 1.0)
     }
 
+    pub fn sign_ink(&self, kind: &str) -> Option<SignInk> {
+        self.rows.get(kind)?.sign_ink
+    }
+
     /// The lamp of a prop of `kind` ([`AuthoredPropSheet::light`]).
     pub fn light(&self, kind: &str) -> Option<PropLight> {
         self.rows.get(kind).and_then(|source| source.light)
@@ -365,6 +381,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         packed: row.packed,
         backdrop: row.backdrop,
         resident: row.resident,
+        sign_ink: row.sign_ink,
         integrated_control: row.integrated_control.clone(),
         over: row.over,
         repeat_width: row.repeat_width,
@@ -751,7 +768,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, light: None, cover: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, sign_ink: None, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, light: None, cover: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -804,7 +821,7 @@ fn a_prop_kind_has_one_sheet() {
         target: "a".to_string(),
         tuning: crate::character::SheetTuning::new(1.0, 0),
         packed: false,
-        resident: false, backdrop: false, integrated_control: None,
+        resident: false, backdrop: false, sign_ink: None, integrated_control: None,
         over: PropOver::Nothing,
         repeat_width: None, sways: 0.0, light: None, cover: None,
     };

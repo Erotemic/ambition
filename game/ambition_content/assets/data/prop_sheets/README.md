@@ -44,3 +44,8 @@ the outside:
   the wheels, the roof and the bridge show through from the row's own sheet.
 - It works for a room prop and for a moving platform that draws the sheet. A room needs
   no change.
+
+Set `sign_ink: Some(Chalk)`, `Some(DarkPaint)` or `Some(LightPaint)` to
+draw text on a board without an outline. Put the centre of the LDtk
+`DebugLabel` inside the prop. A sign keeps its position and opacity when
+a body passes in front of it.

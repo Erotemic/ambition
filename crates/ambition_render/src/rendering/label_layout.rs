@@ -12,9 +12,8 @@
 //! that can move without a visible jump: an actor plate already moves every
 //! frame with its actor.
 //!
-//! Label vs the controlled subject: fade, never displacement. A driven body
-//! walks under a static sign often; moving the sign would make it twitch.
-//! Dimming keeps the sign legible, keeps the body visible, and is stable.
+//! A sign is paint. It stays at its anchor and reserves space for its text.
+//! Other labels can fade when they cover a controlled body.
 //!
 //! The subject is whoever is driving, read from [`ControlledBodiesView`], not
 //! "the player". A possessed enemy and both fighters in a couch match get the
@@ -38,8 +37,7 @@ use crate::ui_fonts::{UiFontWeight, UiFonts};
 /// absorbs the displacement.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum WorldLabelFamily {
-    /// Authored room signage (an LDtk `DebugLabel`, a chest's name). Static
-    /// and hand-placed, so it is displaced only by another sign.
+    /// Text that stays on a board at its authored position.
     Signage,
     /// A plate naming a static world fixture — a door, a non-door loading
     /// zone. Static, so it yields only to signage.
@@ -192,8 +190,7 @@ pub struct WorldLabelOutline;
 
 /// Each view draws its own copy of a static label ([`super::per_view`]).
 ///
-/// Each view can dim a sign when its controlled body walks under it.
-/// Fixture plates also use the focus of each view. `sync_actor_nameplates`
+/// Fixture plates use the focus of each view. `sync_actor_nameplates`
 /// builds the actor plates for each view separately.
 ///
 /// The copy takes the text and the marker, not the sign's control legend
@@ -247,9 +244,7 @@ impl LabelBox {
 
     /// What fraction of `body`'s area this box covers.
     ///
-    /// The subject fade uses coverage, not bare intersection, so a pixel graze
-    /// does not dim a large sign. Walking under a sign grazes it often, so bare
-    /// intersection would flicker.
+    /// A small overlap must not make a plate flicker.
     ///
     /// The intersection is clamped per axis, not computed as
     /// `sumHalf - |delta|`. That penetration-depth form is wrong here: a 300px
@@ -314,17 +309,20 @@ pub(crate) fn resolve_label_layout(
     labels.sort_by(|a, b| {
         a.family
             .cmp(&b.family)
-            .then_with(|| match a.family {
-                // Place the bottom line first. Overlapping lines move up
-                // without swapping places when the camera follows a jump.
-                WorldLabelFamily::Signage => a.anchor.y.total_cmp(&b.anchor.y),
-                _ => a.order.total_cmp(&b.order),
-            })
+            .then_with(|| a.order.total_cmp(&b.order))
             .then_with(|| a.owner_id.cmp(&b.owner_id))
     });
 
     let mut occupied: Vec<LabelBox> = Vec::with_capacity(labels.len());
     for label in labels.iter_mut() {
+        if label.family == WorldLabelFamily::Signage {
+            label.placed = Some(label.anchor);
+            label.opacity = label.owner_opacity;
+            if label.opacity > 0.0 {
+                occupied.push(LabelBox { center: label.anchor, half: label.size * 0.5 });
+            }
+            continue;
+        }
         let anchor = bounded_anchor(label.anchor, label.size, label.bounds);
         label.placed = Some(anchor);
         label.opacity = label.owner_opacity;
@@ -594,7 +592,7 @@ pub fn layout_world_labels(
                     continue;
                 }
                 let mut translation = label.anchor;
-                if label.bounds.is_some() {
+                if label.family != WorldLabelFamily::Signage && label.bounds.is_some() {
                     let size = label_size(layout.map(|layout| layout.size), text.as_str(), label_font_px(font), &settings);
                     translation = bounded_anchor(label.anchor.truncate(), size, label.bounds).extend(label.anchor.z);
                 }
@@ -784,7 +782,7 @@ fn apply_view_layout(
         // Position snaps, opacity eases. A displaced label must be in place this
         // frame (its anchor moves with its actor); only a fade would pop.
         let opacity = label.rendered_opacity + (placement.opacity - label.rendered_opacity) * ease;
-        let opacity = if (opacity - placement.opacity).abs() < 1.0e-3 {
+        let opacity = if label.family == WorldLabelFamily::Signage || (opacity - placement.opacity).abs() < 1.0e-3 {
             placement.opacity
         } else {
             opacity
@@ -1101,7 +1099,7 @@ mod tests {
             lines.map(|line| line.placed.unwrap().y)
         };
         let [title, hours] = place(-50.0);
-        assert!(title > hours);
+        assert_eq!([title, hours], [24.0, 0.0]);
         assert_eq!(place(80.0), [title, hours]);
     }
 
@@ -1206,19 +1204,28 @@ mod tests {
         assert_eq!(plate.placed, None);
     }
 
-    /// A driven body is never pushed aside and never covered: the label dims
-    /// instead of moving, so a sign does not twitch when the subject walks
-    /// under it.
     #[test]
-    fn a_label_over_the_controlled_subject_fades_and_does_not_move() {
+    fn a_sign_keeps_its_ink_as_a_body_crosses_it() {
+        let mut sign = label("sign", WorldLabelFamily::Signage, Vec2::ZERO, Vec2::new(110.0, 16.0));
+        sign.owner_opacity = 0.8;
+        for x in [-120.0, -55.0, 0.0, 55.0, 120.0] {
+            let body = LabelBox { center: Vec2::X * x, half: Vec2::new(16.0, 24.0) };
+            resolve_label_layout(std::slice::from_mut(&mut sign), &[body], &settings());
+            assert_eq!(sign.placed, Some(sign.anchor));
+            assert_eq!(sign.opacity, sign.owner_opacity);
+        }
+    }
+
+    #[test]
+    fn a_fixture_over_the_controlled_subject_fades_and_does_not_move() {
         let cfg = settings();
         let subject = LabelBox {
             center: Vec2::new(0.0, 0.0),
             half: Vec2::new(16.0, 24.0),
         };
         let mut labels = vec![label(
-            "sign",
-            WorldLabelFamily::Signage,
+            "plate",
+            WorldLabelFamily::Fixture,
             Vec2::new(0.0, 4.0),
             Vec2::new(300.0, 16.0),
         )];
@@ -1229,7 +1236,7 @@ mod tests {
     }
 
     /// A label that barely clips the top of a body must not dim. Walking under
-    /// a sign gives this contact often, so bare intersection would strobe.
+    /// a plate gives this contact often, so bare intersection would strobe.
     #[test]
     fn a_grazing_overlap_does_not_dim_the_label() {
         let cfg = settings();
@@ -1239,8 +1246,8 @@ mod tests {
         };
         // Sits one pixel into the top edge of a 32x48 body: 32*1/1536 ≈ 2%.
         let mut labels = vec![label(
-            "sign",
-            WorldLabelFamily::Signage,
+            "plate",
+            WorldLabelFamily::Fixture,
             Vec2::new(0.0, 24.0 + 8.0 - 1.0),
             Vec2::new(300.0, 16.0),
         )];
@@ -1256,8 +1263,8 @@ mod tests {
             half: Vec2::new(16.0, 24.0),
         };
         let mut labels = vec![label(
-            "sign",
-            WorldLabelFamily::Signage,
+            "plate",
+            WorldLabelFamily::Fixture,
             Vec2::new(0.0, 400.0),
             Vec2::new(300.0, 16.0),
         )];

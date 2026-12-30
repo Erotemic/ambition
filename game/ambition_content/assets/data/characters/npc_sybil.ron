@@ -4,7 +4,8 @@
         // and all of its staff is her (docs/planning/game/business-dimension.md).
         "npc_sybil": (
             display_name: "Sybil",
-            manifest: "sprites/full/sybil_spritesheet.ron",
+            cast: (importance: Primary),
+            manifest: "sprites/full/sybil_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(170.0),

@@ -84,7 +84,7 @@
     // The woods: the tree down across the path.
     "hill_woods_fallen_trunk": (),
     // The surveyors' boards on stakes (the lane, the woods).
-    "hill_stake_board": (),
+    "hill_stake_board": (sign_ink: Some(LightPaint)),
     // The boards on the village smithy and on the inn.
     "hill_smithy_sign": (),
     "hill_inn_sign": (),

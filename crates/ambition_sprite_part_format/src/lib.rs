@@ -4,7 +4,7 @@ mod look;
 mod worn;
 pub mod parts;
 
-pub const SCHEMA_VERSION: u32 = 11;
+pub const SCHEMA_VERSION: u32 = 12;
 
 pub const SCHEMA_SOURCE: &str = include_str!("parts.rs");
 
@@ -12,7 +12,7 @@ pub const SCHEMA_SOURCE: &str = include_str!("parts.rs");
 /// the binary layout. The RON source can use an older schema.
 pub fn compiled_path(logical: &str) -> Option<String> {
     logical.strip_suffix("_parts.ron")
-        .map(|stem| format!("__prepared/sprite_parts/v11/{stem}_parts.bin"))
+        .map(|stem| format!("__prepared/sprite_parts/v12/{stem}_parts.bin"))
 }
 
 /// Compile a part table with the same wire format as the live reader.

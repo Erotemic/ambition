@@ -41,7 +41,7 @@ drawing, dull poses. That is most of the right column. Fun is Jon's.
 
 ## Up specials
 
-**Jon has read these (2026-12-29).** Build what is here. The Goblin's rocket is approved ("great"). Galwah's tower is explained to him and waits for his word: do not build it yet.
+**Jon has read these (2026-12-29).** Build what is here. The Goblin's rocket is approved ("great"), and so is Galwah's new one.
 
 Rules for all:
 
@@ -70,7 +70,7 @@ All numbers are first guesses: **tune**.
 - She leaves the line behind her for 0.8 s in two colours; it hurts a little (damage 2, up to 3 times), and the crossing hurts more (7).
 - With no stick: right wing, then left, and she ends straight over the start, 240 px up.
 - **Hers are the chaos butterflies** (Jon, 2026-12-29): the two-winged curve of the Lorenz attractor, drawn in thin bright lines. Never a living insect: those are Wren's.
-- **The butterfly effect is her theme.** Use it in the whole kit when the neutral, side and down specials are designed.
+- **The butterfly effect is her theme.** Her other three specials use it: [the three specials](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29), approved.
 
 ### Emmy: Conservation
 
@@ -142,14 +142,48 @@ each from its first picture.
 - It bangs at the end (damage 9, a small ring). The bang does not hurt him. If he is hit on the way, it bangs early.
 - Easy to build: pushes on the clock of the move, and one hit at the end.
 
-### Galwah: the Tower (new)
+### Galwah: Radical Ascent
 
-(Jon on the window: "no ... do something else for Galois".)
+**Approved in this form** (Jon, 2026-12-29, from a GPT review that he passed on). The first version had steps √2, √3 and i. That is a true tower, but no step needs the one below, so their order means nothing. In this one it does. "The mathematics determines what the player can do."
 
-- Galois found when an equation can be solved by a **tower** of fields, each built on the one below. He builds one and climbs it.
-- Three steps of light, one over the other, 85 px apart. Each has its number written on it: √2, √3, i. He leaps from one to the next by himself in 0.55 s. The stick at each step puts the next one 40 px to the left, straight, or right.
-- The steps stay for 1.2 s. He and foes can stand on them. They break from the bottom up, and a breaking step hurts who is on it (damage 4).
-- With no stick it goes straight up, 255 px.
+**The mathematics.** Start with 0. Each step is `x(n+1) = ±√(2 + x(n))`: √2, then √(2 ± √2), then √(2 ± √(2 ± √2)), each with a sign in front. Each root is made **from** the one before, and each has two values. **The player chooses the sign.** Three choices give eight ends, and those are exactly the eight
+roots of `((x² − 2)² − 2)² − 2 = 0`. They are also `2·cos(π/16)`, `2·cos(3π/16)` and so on, so all are real and none is farther than 2.
+
+**The value is the place.** The step stands at `x` times 60 px from where he began, and 85 px over the last one. Checked by calculation:
+
+| Choices | Steps at (px) | Use |
+|---|---|---|
+| + + + | 85, 111, **118** | The way back to the stage: hold toward it. It comes ever nearer to 120, never past |
+| + + − | 85, 111, **−118** | Back across at the last moment |
+| + − + | 85, −111, **23** | Nearly straight up, with one wide swing |
+| + − − | 85, −111, **−23** | The same, to the other side |
+| − + + | −85, 46, **100** | |
+| − + − | −85, 46, **−100** | |
+| − − + | −85, −46, **67** | |
+| − − − | −85, −46, **−67** | |
+
+So **the last choice picks the side, and the first two pick how far.**
+
+- **A trap in the controls.** If plus is always right, holding left ends at −67 and holding right at 118: he comes back to the stage well from one side only. So **plus is toward where the stick points at the press**, or where he faces if it is at rest. The other way is minus.
+- **With no stick: + − +.** Three quick vaults, and he ends nearly over the start, 255 px up. This is the plain version, and it must reach the ledge.
+- The widest vault is 196 px sideways (+ then −). If that looks like flying and not like a leap, make 60 px smaller. Do not change the ratios.
+- Each vault takes 0.18 s. The sign is read when his foot leaves a step.
+
+**What you see**
+
+- Before each vault **both** steps show as thin glowing lines, with + and −. The one that he takes becomes solid. The other goes out.
+- **The bar of the root sign is the platform**, 56 px wide. Its hook hangs at the left end. Do not write the whole expression: draw one more hook inside for each level (one, two, three), and only the sign that was chosen.
+- When he lands on the third step, the eight roots show for a moment as eight small points on a line, and his lights up.
+- **He is a runner of roofs.** Three different vaults: a hand vault, a twist, and a kick off the bar into the last leap. He looks pleased with himself. This is the best place in his kit for his character.
+
+**The steps**
+
+- They stay 1.2 s and go out from the bottom up. **They do no damage.** They hold anyone: a foe can follow him, a partner can use them, and a step can be a place to fight from. They are one-way: you can jump up through them.
+- The small hit of now (3) stays, on the kick into the last leap.
+- One tower at a time. If he is hit, the steps that he made stay for their time.
+- A step that would be inside a wall is not made: he leaps to the height without it.
+
+**To build:** a made one-way platform with a life in ticks, which any move can place. No move can do that now (75%): `smash.place_spring` is the nearest model. It is rollback state, and a CPU must see it as ground. **Test** the eight ends by number, the mirror of the two sides, a foe on a step as it goes out, and a return from both edges.
 
 ### The polygons
 
@@ -190,6 +224,6 @@ Jon: "otherwise these look pretty good". Give each a rule for the whole set, not
 1. [The blinks](blinks-that-go-where-you-aim.md), step 1: two small faults.
 2. [Eve](eve-uses-her-invisibility.md).
 3. **One fighter at a time, the whole kit:** the up special, the rule of the attacks, the effects. In this order: PCA (with his glider), Mallory, Carl, Emmy, Ramen Nujan, Oiler (new geyser), Shadow Oni, Wren. Then the others.
-4. The neutral, side and down specials of the plain ones. **Not designed yet, except PCA's: this is the talk with Jon.**
+4. The neutral, side and down specials of the plain ones. **Designed so far: PCA's and [Mallory's](../engine/mallory-probability-techniques.md#the-three-specials-jon-2026-12-29). The others are the talk with Jon.**
 
 For each fighter: film it before and after with the inspector, check that the recovery still comes back from the same places, and run 20 CPU matches to see that no one move wins them all.

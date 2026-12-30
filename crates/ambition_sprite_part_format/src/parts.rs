@@ -57,6 +57,9 @@ pub struct Published {
     /// Schema 2: the track names a draw's `track` indexes.
     #[serde(default)]
     pub tracks: Vec<String>,
+    /// Tracks on the head bone and its children. An empty set uses the track names.
+    #[serde(default)]
+    pub head_tracks: BTreeSet<String>,
     /// Schema 5: child track name to parent track name. Interpolate the
     /// rigid transform of a child in its parent's frame. Texture scale is
     /// not a joint scale. A missing table keeps the independent draw rule.
@@ -326,6 +329,14 @@ impl Published {
 
     /// Check the bindings in each frame and get the constant parent order.
     pub fn validate_hierarchy(&self) -> Result<HierarchyLayout, String> {
+        if !self.head_tracks.is_empty() {
+            if self.schema_version < 12 {
+                return Err("head_tracks requires part schema 12".into());
+            }
+            if let Some(name) = self.head_tracks.iter().find(|name| !self.tracks.contains(name)) {
+                return Err(format!("unknown head track {name:?}"));
+            }
+        }
         let mut pose_tracks = BTreeSet::new();
         for draw in self.clips.values().flat_map(|clip| clip.frames.iter().flatten()) {
             let Some(parent) = draw.parent else { continue };

@@ -1122,7 +1122,7 @@ fn the_blink_warp_is_for_a_row_that_draws_the_body_whole() {
 /// its first frame); its arm is the walk's.
 #[test]
 fn a_head_turns_up_over_the_walk_as_the_look_up_row_turns_it() {
-    let text = r#"(
+    const WALK: &str = r#"(
         schema_version: 2,
         target: "toy",
         pages: ["toy_parts.png"],
@@ -1147,6 +1147,7 @@ fn a_head_turns_up_over_the_walk_as_the_look_up_row_turns_it() {
             ]),
         },
     )"#;
+    let text = WALK;
     let asset = RiggedSpriteAsset::from_published_ron(text).expect("a schema-2 flipbook");
     let mut out = Vec::new();
     asset.tween_into("walk", 0, 0.0, &mut out).unwrap();
@@ -1163,6 +1164,23 @@ fn a_head_turns_up_over_the_walk_as_the_look_up_row_turns_it() {
     asset.tween_into("walk", 0, 0.0, &mut out).unwrap();
     asset.head_turned_as("idle_look_up", 0.0, &mut out);
     assert_eq!(out[1].rotation, 0.1);
+
+    // A helmet follows the head bone. A hat on the arm stays with the arm.
+    let helmet = WALK.replace("schema_version: 2", "schema_version: 12")
+        .replace("near_arm_u", "hat")
+        .replace("face_open", "helmet")
+        .replace("clips: {", r#"head_tracks: ["head", "helmet"], clips: {"#);
+    let asset = RiggedSpriteAsset::from_published_ron(&helmet).unwrap()
+        .with_tracks(vec!["hat".into(), "head".into(), "shell".into()]);
+    for fraction in [0.5_f32, 1.0] {
+        asset.tween_into("walk", 0, 0.0, &mut out).unwrap();
+        let arm = out[0];
+        let radius = out[2].at.distance(out[1].at);
+        assert!(asset.head_turned_as("idle_look_up", fraction, &mut out));
+        assert_eq!(out[0], arm);
+        assert!((out[2].at.distance(out[1].at) - radius).abs() < 1.0e-4);
+        assert!((out[2].rotation - (0.1 - 0.8 * fraction)).abs() < 1.0e-5);
+    }
 }
 
 /// A body hit mid-move winces in the pose it has: its eyes and its jaw take

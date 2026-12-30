@@ -328,7 +328,16 @@ pub(super) fn spawn_world_label(
     text: &str,
     font_size: f32,
     bounds: Option<Rect>,
+    ink: Option<ambition_sprite_sheet::prop_sheets::SignInk>,
 ) -> Entity {
+    use ambition_sprite_sheet::prop_sheets::SignInk;
+    use super::label_layout::WorldLabelStyle;
+    let style = match ink {
+        Some(SignInk::Chalk) => WorldLabelStyle::plain(Color::srgb(0.91, 0.94, 0.88)),
+        Some(SignInk::DarkPaint) => WorldLabelStyle::plain(Color::srgb(0.14, 0.09, 0.06)),
+        Some(SignInk::LightPaint) => WorldLabelStyle::plain(Color::srgb(1.0, 0.94, 0.76)),
+        None => WORLD_LABEL_STYLE,
+    };
     let z = match family {
         // Sign text is above the board face and below an actor that walks in front of it.
         super::label_layout::WorldLabelFamily::Signage => super::world::SCENERY_Z_FRONT + 0.05,
@@ -336,7 +345,7 @@ pub(super) fn spawn_world_label(
     };
     let anchor = world_to_bevy(world, pos, z);
     let mut label = super::label_layout::WorldLabel::new(owner_id, family, anchor)
-        .with_style(WORLD_LABEL_STYLE);
+        .with_style(style);
     label.bounds = bounds;
     commands.spawn_session_scoped(
         session_scope,
@@ -346,7 +355,7 @@ pub(super) fn spawn_world_label(
                 font_size: FontSize::Px(font_size),
                 ..default()
             },
-            TextColor(WORLD_LABEL_COLOR),
+            TextColor(style.text),
             Transform::from_translation(anchor),
             Name::new(format!("World label: {text}")),
             RoomVisual,
@@ -381,6 +390,7 @@ mod actor_band_tests {
                 ae::Vec2::splat(64.0),
                 "MIND THE TRIPOD",
                 14.0,
+                None,
                 None,
             );
         });

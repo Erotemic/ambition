@@ -95,7 +95,7 @@ links to.
 - [`game/hobford-polish.md`](game/hobford-polish.md) — Hobford: polish passes, routes and residents.
 - [The salt mine trip](game/salt-mine-trip.md) — a party that travels with the player and costs them no time; the slug; who can double jump.
 - [Alice and Garrett at the desk](game/alice-and-garrett-at-the-desk.md) — seats in place of poses, who looks at whom in a talk of three, Alice's chair rows and her pole.
-- [Jon's playtest notes of 2026-12-29](playtest-2026-12-29.md) — each note and its owner page; Scout's costume and sign text in full.
+- [Jon's playtest notes of 2026-12-29](playtest-2026-12-29.md) — open notes and their owner pages.
 - [`game/workshop-raid-simulation-and-staging.md`](game/workshop-raid-simulation-and-staging.md) — the workshop raid: simulation and staging.
 - [Act Zero playtest guide](game/act-zero-playtest.md) — observations, prior fixes and checks in the current build.
 - [`game/vision.md`](game/vision.md) — Ambition game vision.

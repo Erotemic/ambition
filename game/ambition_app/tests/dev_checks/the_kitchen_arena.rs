@@ -8,7 +8,7 @@
 #![cfg(feature = "rl_sim")]
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
 use ambition_platformer2d::{
-    characters::actor::{BodyHealth, CharacterForm},
+    breakables::BreakableFeature,
     engine_core as ae,
     extension::{sdk::{FieldRef, SchemaKey, Value}, BodyRecords},
     persistence::save::AmbitionGameSave,
@@ -62,12 +62,11 @@ fn contest(world: &mut World) -> Contest {
     }
 }
 
-fn bodies(world: &mut World) -> Vec<(String, Vec2)> {
-    world
-        .query::<(&CharacterForm, &ae::BodyKinematics, &BodyHealth)>()
+fn ingredients(world: &mut World) -> Vec<(String, Vec2)> {
+    world.query::<(&BreakableFeature, &ae::CenteredAabb)>()
         .iter(world)
-        .filter(|(.., health)| health.alive())
-        .map(|(form, body, _)| (form.id().to_owned(), Vec2::new(body.pos.x, body.pos.y)))
+        .filter(|(piece, _)| !piece.broken())
+        .filter_map(|(piece, bounds)| Some((piece.creation_key.clone()?, bounds.center)))
         .collect()
 }
 
@@ -93,7 +92,7 @@ fn play(call: &str, level: u32) -> (Vec<f32>, f32, f32, bool) {
     let mut played = false;
     for tick in 0..60 * 170 {
         let now = contest(sim.world_mut());
-        let all = bodies(sim.world_mut());
+        let all = ingredients(sim.world_mut());
         let world = sim.world_mut();
         let (me, grounded) = {
             let (body, ground) = world.query_filtered::<(&ae::BodyKinematics, &ae::BodyGroundState), PrimaryPlayerOnly>().single(world).unwrap();

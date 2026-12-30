@@ -754,32 +754,11 @@ pub fn apply_feature_hit_events(
                         }
                     }
                 }
-                // A shot, or a body it set running (a kicked shell), carried
-                // the hit for it: the attacker is not in the contact.
-                let carried = matches!(event.source, HitSource::Projectile)
-                    || event.origin.as_ref().is_some_and(|origin| origin.projectile.is_some());
-                // THE ATTACKER FREEZES FOR AS LONG AS ITS VICTIM, from the one
-                // hitlag law, scaled by the hit it just landed: its damage and
-                // its own `hitlag_scale`, as the victim's reaction scales it
-                // (`hit_reaction`). A gust freezes neither.
-                let gust = event.knockback.as_ref().is_some_and(|knockback| knockback.is_windbox());
-                let freeze = if gust { 0.0 } else {
-                    ambition_platformer2d_core::hit_response::hitlag_duration(
-                        event.damage,
-                        &ambition_combat::hit_reaction::hit_response_tuning(&feel, heavy_attacker),
-                    ) * event.properties.hitlag_scale
-                };
-                // The attacker freezes and flashes for its OWN contact only.
-                if carried {
-                } else if let Ok((_, mut combat)) = player_combat_q.get_mut(attacker) {
-                    combat.hitstop_timer = combat.hitstop_timer.max(freeze);
-                    combat.hit_flash = combat.hit_flash.max(0.10);
-                } else {
-                    // Any other body: a match seat, or an actor that struck
-                    // another actor.
-                    if let Ok((_, _, _, mut combat, ..)) = actors.get_mut(attacker) {
-                        combat.hitstop_timer = combat.hitstop_timer.max(freeze);
-                    }
+                use ambition_combat::hit_feel::hold_attacker;
+                if let Ok((_, mut combat)) = player_combat_q.get_mut(attacker) {
+                    hold_attacker(&mut combat, &event, &feel, heavy_attacker, true);
+                } else if let Ok((_, _, _, mut combat, ..)) = actors.get_mut(attacker) {
+                    hold_attacker(&mut combat, &event, &feel, heavy_attacker, false);
                 }
             }
             // CM8: the hit SOUND is no longer emitted here (this shared confirm

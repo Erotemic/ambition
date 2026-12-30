@@ -50,6 +50,21 @@ pub struct ImpactHitstop {
 }
 
 impl ImpactHitstop {
+    /// A final blow holds the room without an increase in attacker recoil.
+    pub fn finish(
+        &mut self,
+        tick: ambition_time::SimTick,
+        seconds: f32,
+        holds: &mut ambition_platformer2d_shared_tangle::lifecycle::RoomHolds,
+        rooms: impl IntoIterator<Item = (ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, f32)>,
+    ) {
+        let after = |duration: f32| tick.0.saturating_add((duration * TICKS_PER_SECOND).round().max(0.0) as u64);
+        let until = after(seconds);
+        self.until_tick = Some(self.until_tick.map_or(until, |held| held.max(until)));
+        holds.hold_until(rooms.into_iter().filter(|(_, duration)| *duration > 0.0)
+            .map(|(room, duration)| (room, after(duration))));
+    }
+
     /// Is the world frozen on this tick?
     pub fn is_freezing(&self, now: ambition_time::SimTick) -> bool {
         self.until_tick.is_some_and(|until| now.0 < until)

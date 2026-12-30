@@ -42,6 +42,9 @@ fn target_is_ignored(ignored_targets: &[String], prefix: &str, id: &str) -> bool
 pub struct BreakableHitWriters<'w, 's> {
     commands: Commands<'w, 's>,
     feel: Option<Res<'w, ambition_combat::feel::FeelTuning>>,
+    hold: Option<ResMut<'w, ambition_combat::impact_hitstop::ImpactHitstop>>,
+    holds: ambition_platformer2d_shared_tangle::lifecycle::RoomHolds<'w, 's>,
+    finish: ambition_platformer2d_world::governing_rules::RulesOf<'w, 's, ambition_combat::KillBeat>,
     connects: Option<MessageWriter<'w, ambition_combat::hitbox::ResolvedBodyHit>>,
     loose: Query<'w, 's, (&'static mut ambition_held_items::LooseProp, Has<ambition_held_items::SettledItem>)>,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx<'w, 's>,
@@ -92,6 +95,7 @@ impl BreakableHitWriters<'_, '_> {
 #[derive(SystemParam)]
 pub struct BreakableHitAttackers<'w, 's> {
     /// Driven bodies, whose hits take the human's outgoing scales.
+    combat: Query<'w, 's, (&'static mut ambition_characters::actor::BodyCombat, Has<ambition_combat::components::HitsHeavy>, Has<PlayerEntity>)>,
     driven: Query<'w, 's, (), With<PlayerEntity>>,
     damage_policy: Option<Res<'w, ambition_damage::PlayerDamagePolicy>>,
     powers: Option<Res<'w, ambition_platformer2d_core::DeveloperPowers>>,
@@ -295,12 +299,27 @@ pub fn apply_breakable_hits(
                         writers.commands.entity(entity).remove::<ambition_held_items::SettledItem>();
                     }
                 }
+                if confirms && matches!(event.source, HitSource::Melee) {
+                    if let Some((mut combat, heavy, flash)) = event.attacker.and_then(|id| attackers.combat.get_mut(id).ok()) {
+                        ambition_combat::hit_feel::hold_attacker(&mut combat, &event, &feel, heavy, flash);
+                    }
+                }
                 if let Some(connects) = writers.connects.as_mut().filter(|_| confirms) {
+                    // The last cut of a loose object holds the room for
+                    // the same interval as the last blow on a body.
+                    let hitlag = hitlag_duration(event.damage, &response) * event.properties.hitlag_scale;
+                    let finish = if outcome.broke() && feature.loose.is_some() {
+                        writers.finish.of(entity).map_or(0.0, |beat| beat.freeze_s)
+                    } else { 0.0 };
+                    if let (Some(tick), Some(hold)) = (writers.tick.as_deref().filter(|_| finish > 0.0), writers.hold.as_deref_mut())
+                    {
+                        hold.finish(*tick, finish, &mut writers.holds, event_room.map(|room| (room, finish)));
+                    }
                     connects.write(ambition_combat::hitbox::ResolvedBodyHit {
                         victim: entity, attacker: event.attacker, attacker_move_instance: event.attacker_move_instance,
                         damage: if feature.unbreakable || suspended { 0 } else { event.damage },
                         source: event.source.clone(), interrupted_move: None,
-                        hitlag_seconds: hitlag_duration(event.damage, &response) * event.properties.hitlag_scale,
+                        hitlag_seconds: hitlag,
                     });
                 }
             }

@@ -95,14 +95,7 @@ pub fn advance_death_beats(
         // impact freeze: an absolute tick, so a replayed frame holds the
         // same), and the screen shakes once.
         if let (Some(tick), Some(hold)) = (tick.as_deref(), hold.as_deref_mut()) {
-            let until = tick.0 + (kill.freeze_s * TICKS_PER_SECOND).round().max(0.0) as u64;
-            hold.until_tick = Some(hold.until_tick.map_or(until, |held| held.max(until)));
-            // And each room a kill landed in, for its own kill's freeze: the
-            // hold that stops it while other rooms are live.
-            let after = |seconds: f32| tick.0 + (seconds * TICKS_PER_SECOND).round().max(0.0) as u64;
-            paces.p1().hold_until(
-                freeze_of_rooms.iter().filter(|(_, seconds)| **seconds > 0.0).map(|(room, seconds)| (*room, after(*seconds))),
-            );
+            hold.finish(*tick, kill.freeze_s, &mut paces.p1(), freeze_of_rooms);
         }
         for (room, amplitude_px) in shake_of_rooms {
             if amplitude_px > 0.0 {
@@ -133,7 +126,3 @@ pub fn death_draw<'a>(
         None => ambition_characters::actor::mortality::heaviest(weights, path),
     }
 }
-
-/// The tick rate a kill beat's seconds are counted in: a constant, so a
-/// replayed frame counts the same.
-const TICKS_PER_SECOND: f32 = 60.0;

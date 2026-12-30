@@ -15,6 +15,30 @@
 use bevy::prelude::*;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 
+/// A direct strike stops the attacker for the contact time. A projectile
+/// or a kicked object carries the blow away from the attacker.
+pub fn hold_attacker(
+    combat: &mut ambition_characters::actor::BodyCombat,
+    event: &crate::events::HitEvent,
+    feel: &crate::feel::FeelTuning,
+    heavy: bool,
+    flash: bool,
+) {
+    if matches!(event.source, crate::HitSource::Projectile)
+        || event.origin.as_ref().is_some_and(|origin| origin.projectile.is_some())
+    {
+        return;
+    }
+    if !event.knockback.as_ref().is_some_and(|knockback| knockback.is_windbox()) {
+        let tuning = crate::hit_reaction::hit_response_tuning(feel, heavy);
+        let duration = ambition_platformer2d_core::hit_response::hitlag_duration(event.damage, &tuning);
+        combat.hitstop_timer = combat.hitstop_timer.max(duration * event.properties.hitlag_scale);
+    }
+    if flash {
+        combat.hit_flash = combat.hit_flash.max(0.10);
+    }
+}
+
 /// A game's hit feel for its own rooms.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -82,6 +106,7 @@ const RECOIL_HOLD_S: f32 = 0.12;
 pub fn recoil_attackers_on_connects(
     mut hits: ReplayMessageReader<crate::hitbox::ResolvedBodyHit>,
     rules: ambition_platformer2d_world::governing_rules::RulesOf<HitFeelRules>,
+    bounds: Query<&crate::components::CenteredAabb, With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>>,
     mut bodies: Query<(
         &mut ambition_platformer2d_core::BodyKinematics,
         &ambition_platformer2d_core::BodyGroundState,
@@ -90,11 +115,20 @@ pub fn recoil_attackers_on_connects(
 ) {
     for hit in hits.read() {
         let Some(attacker) = hit.attacker.filter(|attacker| *attacker != hit.victim) else { continue };
-        if !matches!(hit.source, crate::HitSource::Melee) || hit.damage <= 0 {
+        if !matches!(hit.source, crate::HitSource::Melee) {
             continue;
         }
         let Some(speed) = rules.of(attacker).map(|rules| rules.attacker_recoil).filter(|speed| *speed > 0.0) else { continue };
-        let Ok(victim) = bodies.get(hit.victim).map(|(kin, ..)| kin.pos) else { continue };
+        // A prop can resist a blow without damage. A guarded body cannot
+        // give recoil through the zero damage of a block.
+        let victim = if let Ok((kin, ..)) = bodies.get(hit.victim) {
+            if hit.damage <= 0 { continue; }
+            kin.pos
+        } else if let Ok(prop) = bounds.get(hit.victim) {
+            prop.center
+        } else {
+            continue;
+        };
         let Ok((mut kin, ground, flight)) = bodies.get_mut(attacker) else { continue };
         if ground.on_ground {
             continue;

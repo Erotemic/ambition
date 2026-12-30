@@ -56,6 +56,9 @@ const NOODLE = 8;
 // No food is called for.
 const NOTHING = 99;
 // The other things that the room makes, numbered after the food.
+// Widths at the standing height of the food and the tools, in slot order.
+const WIDTHS = [20.276, 39.103, 37.655, 26.793, 28.0, 36.522, 51.830, 34.759, 55.263,
+                52.5, 95.2, 114.605, 114.605, 114.605, 41.067];
 const DOUGH = 9;
 const BELLOWS = 10;
 const PAN = 11;
@@ -142,7 +145,7 @@ fn declare() {
             #{ key: "contest", phase: "actor_think",
                trigger: #{ port: "story_tick", selector: "noodle_village_kitchen_arena" },
                writes: ["kitchen_arena.contest"],
-               requests: ["story_command", "play_cutscene", "create_actors", "speech_bubble", "caption", "retire_creation"], limit: 96 },
+               requests: ["story_command", "play_cutscene", "create_breakables", "object_push", "speech_bubble", "caption", "retire_creation"], limit: 96 },
             #{ key: "made", phase: "actor_think", trigger: #{ port: "action_result", selector: "made" },
                writes: ["kitchen_arena.contest"] },
         ],
@@ -189,9 +192,16 @@ fn banner(text, seconds) { `Banner(text: "${text}", seconds: ${seconds})` }
 // Make the thing of number `k`.
 fn create(state, k, form, at) {
     state.ticket += 1;
-    this.requests.push(request("create_actors", #{
+    let food = form in global::FOODS;
+    let loose = food || k == global::DOUGH;
+    let height = if loose { 42.0 } else { 56.0 };
+    let piece = #{ key: form, look: form, at: [at[0], at[1] + 15.0 - height * 0.5], size: [global::WIDTHS[k], height],
+                   collision: "none", unbreakable: !food };
+    if loose { piece.loose = #{ gravity: 1450.0 / 1400.0, mass: if food { 1.0 } else { 0.6 } }; }
+    if food { piece.fracture = "sever"; }
+    this.requests.push(request("create_breakables", #{
         reply: #{ request: state.ticket * 16 + k, selector: "ambition::kitchen_arena/made" },
-        actors: [#{ key: form, character: form, at: at, half_extents: [15.0, 15.0], allegiance: "enemy" }],
+        objects: [piece],
     }));
     state
 }
@@ -221,8 +231,12 @@ fn without(bits, bit) { if (bits & bit) != 0 { bits - bit } else { bits } }
 
 fn tenth(x) { let v = (x * 10.0).round() / 10.0; `${v}` }
 
-fn body_of(bodies, form) {
-    let found = bodies.filter(|body| body.form == form);
+fn toss(piece, across, up) {
+    this.requests.push(request("object_push", #{ object: piece.object, velocity: [across, -up] }));
+}
+
+fn piece_of(props, key) {
+    let found = props.filter(|piece| piece.key == key);
     if found.is_empty() { () } else { found[0] }
 }
 
@@ -339,24 +353,22 @@ fn clear_food(state) {
 
 // The food that is in the air: throw what is new, find what was cut, and take
 // out what fell. `cut` has the numbers of the food that was cut on this tick.
-fn fly(state, bodies) {
+fn fly(state, props) {
     let cut = [];
     for k in 0..global::FOODS.len() {
         let bit = 1 << k;
         if (state.asked & bit) == 0 { continue; }
         let form = global::FOODS[k];
-        let food = body_of(bodies, form);
+        let food = piece_of(props, form);
         if (state.thrown & bit) == 0 {
             if food == () { continue; }
-            // It is there: throw it up, a little toward the middle.
+            // Throw it straight up. Each lane must stay clear of the others.
             state = roll(state);
-            // In the last round the three stay apart, so that a cut can choose.
-            let across = if state.kind == 9 { 0.0 } else { (780.0 - food.position[0]) * 0.3 };
             let up = 740.0 + drawn(state) * 170.0;
-            this.command(`actor.push ${form} ${across} ${-up}`);
+            this.toss(food, 0.0, up);
             state.thrown = state.thrown | bit;
         } else if food == () || !food.alive {
-            // Cut. The body stays until its halves have flown; then it goes, so
+            // Cut. The prop stays until its halves have flown; then it goes, so
             // that the same food can come again.
             if (state.thrown & (bit << 16)) == 0 {
                 state.thrown = state.thrown | (bit << 16);
@@ -383,8 +395,8 @@ fn noodle_cut() {
     this.command("world.sound show.crowd_aww");
 }
 
-fn board(state, bodies) {
-    let flown = this.fly(state, bodies);
+fn board(state, props) {
+    let flown = this.fly(state, props);
     state = flown.state;
     for k in flown.cut {
         if k == global::NOODLE {
@@ -403,7 +415,7 @@ fn board(state, bodies) {
             (drawn(state) * 8.0).to_int() % 8
         };
         let bit = 1 << k;
-        if (state.asked & bit) == 0 && body_of(bodies, global::FOODS[k]) == () {
+        if (state.asked & bit) == 0 && piece_of(props, global::FOODS[k]) == () {
             state = roll(state);
             state = this.create(state, k, global::FOODS[k], [540.0 + drawn(state) * 480.0, global::FLOOR - 40.0]);
             state.asked = state.asked | bit;
@@ -415,8 +427,8 @@ fn board(state, bodies) {
     state
 }
 
-fn dough(state, bodies) {
-    let ball = body_of(bodies, "arena_dough");
+fn dough(state, props, bodies) {
+    let ball = piece_of(props, "arena_dough");
     state.next -= this.dt;
     if ball == () {
         state.thrown = 0;
@@ -427,16 +439,24 @@ fn dough(state, bodies) {
         return state;
     }
     if state.thrown == 0 {
-        this.command("actor.push arena_dough 0 -420");
+        this.toss(ball, 0.0, 420.0);
         state.thrown = 1;
         state.was_struck = false;
         return state;
     }
     if ball.struck_recently && !state.was_struck {
-        // The blow sends it up, a little to one side, and back to the middle.
+        // Each blow uses one draw from the contest seed, including blows after full marks.
         state = roll(state);
-        let across = (780.0 - ball.position[0]) * 0.9 + (drawn(state) - 0.5) * (120.0 + 40.0 * state.level);
-        this.command(`actor.push arena_dough ${across} ${-(640.0 + 20.0 * state.level)}`);
+        // Let the dough travel a few pixels away from the nearest cook on each arc.
+        let offset = 0.0;
+        for cook in bodies {
+            if cook.driven && cook.alive {
+                let dx = ball.position[0] - cook.position[0];
+                if offset == 0.0 || abs(dx) < abs(offset) { offset = dx; }
+            }
+        }
+        let across = if offset >= 0.0 { 4.0 } else { -4.0 };
+        this.toss(ball, across, 640.0 + 20.0 * state.level);
         this.command("world.sound kitchen.dough");
         state.points = min(state.points + 10.0 / (12.0 + 2.0 * state.level), 10.0);
     } else if ball.on_ground {
@@ -450,8 +470,8 @@ fn dough(state, bodies) {
     state
 }
 
-fn fire(state, bodies) {
-    let bellows = body_of(bodies, "arena_bellows");
+fn fire(state, props) {
+    let bellows = piece_of(props, "arena_bellows");
     if bellows == () { return state; }
     if bellows.struck_recently && !state.was_struck {
         state.heat = min(state.heat + 0.36, 2.0);
@@ -515,10 +535,10 @@ fn service(state, bodies) {
 
 // Fe Lafel's. A pair for each pan: the seconds that the fritter is in the oil,
 // and the second at which it is golden. Below zero the pan is empty.
-fn oil(state, bodies) {
+fn oil(state, props) {
     let golden = 1.55 - 0.1 * state.level;
     for n in 0..3 {
-        let pan = body_of(bodies, `arena_pan_${n + 1}`);
+        let pan = piece_of(props, `arena_pan_${n + 1}`);
         let was = state.things[n][0];
         let ready = state.things[n][1];
         let now = was + this.dt;
@@ -675,8 +695,8 @@ fn gold(state, bodies) {
 // Ti Ramisu's. The first pair is the swing: its seconds, and the side that it
 // goes to. The second is the middle of the top layer, and the length of a swing.
 // `count` is the layers that dropped, and `served` the layers that stayed.
-fn layers(state, bodies) {
-    let bell = body_of(bodies, "arena_bell");
+fn layers(state, props) {
+    let bell = piece_of(props, "arena_bell");
     let struck = bell != () && bell.struck_recently;
     let blow = struck && !state.was_struck;
     state.was_struck = struck;
@@ -739,8 +759,8 @@ fn layers(state, bodies) {
 
 // Quison's. `want` is the food that he called, and `count` is 1 while its three
 // are in the air and 2 when the right one is cut.
-fn secret(state, bodies) {
-    let flown = this.fly(state, bodies);
+fn secret(state, props) {
+    let flown = this.fly(state, props);
     state = flown.state;
     for k in flown.cut {
         if k == state.want {
@@ -982,15 +1002,15 @@ fn contest() {
 
     if state.phase == global::PLAY {
         state = switch state.kind {
-            1 => this.board(state, bodies),
-            2 => this.dough(state, bodies),
-            3 => this.fire(state, bodies),
+            1 => this.board(state, room.props),
+            2 => this.dough(state, room.props, bodies),
+            3 => this.fire(state, room.props),
             4 => this.service(state, bodies),
-            5 => this.oil(state, bodies),
+            5 => this.oil(state, room.props),
             6 => this.pull(state, bodies),
             7 => this.gold(state, bodies),
-            8 => this.layers(state, bodies),
-            _ => this.secret(state, bodies),
+            8 => this.layers(state, room.props),
+            _ => this.secret(state, room.props),
         };
         if state.beat <= 0.0 {
             let done = 1.0 - max(state.left, 0.0) / global::SECONDS[index];

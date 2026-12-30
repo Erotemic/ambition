@@ -1,0 +1,17 @@
+{
+    "arena_bell": (scale: 1.87, frame_sample_inset: 1),
+    "arena_bellows": (scale: 1.87, frame_sample_inset: 1),
+    "arena_cabbage": (scale: 1.4, frame_sample_inset: 1),
+    "arena_carrot": (scale: 1.4, frame_sample_inset: 1),
+    "arena_cucumber": (scale: 1.4, frame_sample_inset: 1),
+    "arena_daikon": (scale: 1.4, frame_sample_inset: 1),
+    "arena_dough": (scale: 1.4, frame_sample_inset: 1),
+    "arena_eggplant": (scale: 1.4, frame_sample_inset: 1),
+    "arena_leek": (scale: 1.4, frame_sample_inset: 1),
+    "arena_onion": (scale: 1.4, frame_sample_inset: 1),
+    "arena_pan_1": (scale: 1.87, frame_sample_inset: 1),
+    "arena_pan_2": (scale: 1.87, frame_sample_inset: 1),
+    "arena_pan_3": (scale: 1.87, frame_sample_inset: 1),
+    "arena_pepper": (scale: 1.4, frame_sample_inset: 1),
+    "arena_udon_nest": (scale: 1.4, frame_sample_inset: 1),
+}

@@ -108,9 +108,12 @@ fn give_off(before: Option<EngineBeat>, now: EngineBeat, tick: u64) -> GivenOff 
     let Some(before) = before else { return GivenOff::default() };
     if now.doing != Doing::Rolls {
         return GivenOff {
+            whistle: now.doing == Doing::Stands && now.leaves && !before.leaves,
+            brake: before.doing == Doing::Flies && now.doing != Doing::Flies,
             stands: now.doing == Doing::Rises && before.doing != Doing::Rises,
             folds: now.doing == Doing::Folds && before.doing != Doing::Folds,
-            step: now.doing == Doing::Walks && now.beat != before.beat,
+            step: (now.doing == Doing::Walks && now.beat != before.beat)
+                || (before.doing == Doing::Flies && now.doing != Doing::Flies),
             jets: now.doing == Doing::Flies && (before.doing != Doing::Flies || tick % JET_TICKS == 0),
             ..GivenOff::default()
         };
@@ -161,15 +164,43 @@ pub fn run_the_engines(
                 beat: (platform.pos.x / beat_px).floor() as i64,
                 speed: platform.last_delta().x.abs() * TICKS_PER_SECOND,
                 // One that has just folded must whistle before it goes, so it is not said to leave while it stands.
-                leaves: doing == Doing::Rolls && platform.leaves_in(WHISTLE_SECONDS),
+                leaves: match doing {
+                    Doing::Rolls => platform.leaves_in(WHISTLE_SECONDS),
+                    Doing::Stands if look.flies.is_some() => platform.leaves_in(0.5),
+                    _ => false,
+                },
                 doing,
             };
             let given = give_off(before, state, tick.0);
             now.insert(key, state);
             let chimney = sheet_place(look, platform, platform.pos, engine.chimney_px);
             // Between its soles, for one on its feet.
-            let feet = platform.pos + ae::Vec2::new(0.0, FEET_DOWN - look.flies.zip(platform.walked(platform.pos.x))
+            let feet = platform.pos + ae::Vec2::new(0.0, FEET_DOWN - look.flies.as_ref().zip(platform.walked(platform.pos.x))
                 .map_or(0.0, |(flies, gone)| flies.lift(gone, sheet_scale(look, platform)) + flies.hover_px * sheet_scale(look, platform)));
+            if given.whistle && doing == Doing::Stands && (tick.0 / 60) % 3 == 0 {
+                if let Some(shoes) = look.flies.as_ref().and_then(|flight| flight.shoes.as_ref()) {
+                    vfx.for_room(Some(*room)).write(VfxMessage::SpeechBubble {
+                        speaker: None, mood: None, text: shoes.warning.clone(),
+                        pos: sheet_place(look, platform, platform.pos, [look.frame_px[0] * 0.5, 0.]),
+                    });
+                }
+            }
+            if let Some((shoes, gone)) = look.flies.as_ref().and_then(|flight| flight.shoes.as_ref())
+                .zip(platform.walked(platform.pos.x))
+            {
+                let power = (gone.min(1. - gone) * 20.).clamp(0., 1.);
+                for outlet in shoes.outlets(gone) {
+                    let pos = sheet_place(look, platform, platform.pos, outlet);
+                    vfx.for_room(Some(*room)).write(VfxMessage::Jet {
+                        pos, toward: ae::Vec2::Y, spread: 0.12, count: 3,
+                        speed: 240. * power, color: [1., 0.65, 0.16, 1.],
+                        kind: ambition_vfx::vfx::ParticleKind::Streak,
+                    });
+                }
+            }
+            if before.is_some_and(|b| b.doing == Doing::Flies) && doing != Doing::Flies {
+                vfx.for_room(Some(*room)).write(VfxMessage::Cue(CueAt::new(ParticleCue::FootLand, feet)));
+            }
             if let Some(strength) = given.puff {
                 vfx.for_room(Some(*room)).write(VfxMessage::Cue(CueAt::new(ParticleCue::ChimneyPuff, chimney).strength(strength)));
             }

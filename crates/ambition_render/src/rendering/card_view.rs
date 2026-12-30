@@ -1835,7 +1835,9 @@ fn source_room(source: Entity, rooms: &LiveRooms, parents: &Query<&ChildOf>) -> 
 }
 
 fn platform_card_depth(platform: &MovingPlatformVisual, looks: Option<&PlatformLooks>, source_z: f32) -> CardDepth {
-    if platform.front {
+    if source_z == super::moving_platforms::PASSING_LAYER_Z {
+        CardDepth::new(PLAY_PLANE_Z, -NEAR_PANEL_GAP * 0.5)
+    } else if platform.front {
         CardDepth::new(PLAY_PLANE_Z, -NEAR_PANEL_GAP)
     } else if platform.sheet.as_ref().and_then(|key| looks?.0.get(key)).is_some_and(|look| look.front_row.is_some()) {
         CardDepth::new(PLAY_PLANE_Z, -VESSEL_DEPTH)
@@ -2015,7 +2017,7 @@ mod tests {
         card_color(material, world.get(card).unwrap()).to_srgba().to_u8_array()
     }
 
-    /// All of a locomotive that walks past its train is behind the train.
+    /// The far track stays behind the near track.
     #[test]
     fn the_parts_of_a_platform_on_the_far_track_stay_behind_the_train() {
         use crate::rendering::moving_platforms::{BACK_LAYER_Z, SECOND_TRACK_Z};

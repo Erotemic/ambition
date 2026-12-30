@@ -226,7 +226,11 @@
         ]),
     // The locomotives that stand up at their stops (`rail_line.LOCO`). The cab
     // roof is the platform.
-    "frontier_loco_tomas": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76), walks_px: Some(266.67),
+    "frontier_loco_tomas": (row: "idle", frame_px: (660.0, 550.0), span_px: (223.0, 336.0), top_px: 294.0, rolls_px: Some(238.76),
+        flies: Some((hover_px: 22.0, rise: 330.0, shoes: Some((
+            launch: "jet_up", land: "jet_land", warning: "Mind your hats!",
+            closed: ((270., 484.), (406., 484.)), open: ((222., 484.), (392., 459.)),
+        )))),
         engine: Some((chimney_px: (458.0, 307.0), headlight_px: Some((581.0, 383.0)), faces_right: true, beat_px: 75.0,
             beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake",
             stands: "world.train.stand", folds: "world.train.fold", step: "world.train.step", jets: "world.train.jets"))),

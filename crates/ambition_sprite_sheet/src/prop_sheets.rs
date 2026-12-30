@@ -697,7 +697,7 @@ pub struct PlatformEngine {
 }
 
 /// A platform that goes to the other end of its train through the air.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlatformFlight {
     /// How far the row has its feet over the ground, in the pixels of the look's
@@ -705,6 +705,40 @@ pub struct PlatformFlight {
     pub hover_px: f32,
     /// How high its feet go over the rail, in world px.
     pub rise: f32,
+    #[serde(default)]
+    pub shoes: Option<JetShoes>,
+}
+
+/// Boot outlets in frame pixels at rest and in flight.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JetShoes {
+    pub warning: String,
+    pub launch: String,
+    pub land: String,
+    pub closed: [[f32; 2]; 2],
+    pub open: [[f32; 2]; 2],
+}
+
+impl JetShoes {
+    pub fn row<'a>(&'a self, cruise: &'a str, gone: f32) -> (&'a str, f32) {
+        if gone < 0.2 {
+            (&self.launch, 5. * gone)
+        } else if gone > 0.8 {
+            (&self.land, 5. * (gone - 0.8))
+        } else {
+            (cruise, ((gone - 0.2) * 10.).fract())
+        }
+    }
+
+    pub fn outlets(&self, gone: f32) -> [[f32; 2]; 2] {
+        let t = ((gone.min(1. - gone) * 5. - 0.25) / 0.75).clamp(0., 1.);
+        let reach = t * t * (3. - 2. * t);
+        std::array::from_fn(|foot| std::array::from_fn(|axis| {
+            let start = self.closed[foot][axis];
+            start + (self.open[foot][axis] - start) * reach
+        }))
+    }
 }
 
 impl PlatformFlight {
@@ -713,7 +747,7 @@ impl PlatformFlight {
     pub fn lift(&self, gone: f32, scale: f32) -> f32 {
         // It goes slowly at each end of its way, so it must go up at once there.
         let climb = |t: f32| { let left = 1.0 - t.clamp(0.0, 1.0); 1.0 - left * left * left };
-        let up = climb(gone / 0.24) * climb((1.0 - gone) / 0.24);
+        let up = climb(gone / 0.2) * climb((1.0 - gone) / 0.2);
         up * self.rise - self.hover_px * scale
     }
 }
@@ -866,7 +900,7 @@ mod registration_tests {
 
     #[test]
     fn a_flight_begins_and_ends_on_the_ground_and_is_level_between() {
-        let flight = PlatformFlight { hover_px: 64.0, rise: 330.0 };
+        let flight = PlatformFlight { hover_px: 64.0, rise: 330.0, shoes: None };
         // `lift` is of the picture, whose soles are `hover_px` over the ground.
         let soles = |gone| flight.lift(gone, 1.25) + 64.0 * 1.25;
         assert_eq!((soles(0.0), soles(1.0)), (0.0, 0.0));

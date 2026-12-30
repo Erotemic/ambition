@@ -431,3 +431,52 @@ fn a_locomotive_talks_only_while_they_stand() {
     train(&mut sim, |car| car.change_form(None));
     assert!(!offered(&mut sim), "he is a train again");
 }
+
+#[test]
+fn the_siding_engine_clears_the_roofs_and_folds_before_both_departures() {
+    use ambition_platformer2d::sprite_sheet::prop_sheets::lowered_platform_looks;
+    let mut sim = stage_at(DRY_DOCK);
+    sim.step_n(base(), 2);
+    let world = sim.world_mut();
+    let mut engine = world.query::<&MovingPlatformSet>().iter(world)
+        .flat_map(|set| set.0.iter()).find(|car| car.id == format!("{LINE}_loco")).unwrap().clone();
+    let look = &lowered_platform_looks(ambition_content::pack::shipped()).unwrap()["frontier_loco_tomas"];
+    let flight = look.flies.as_ref().unwrap();
+    let scale = engine.size.x / (look.span_px[1] - look.span_px[0]);
+    engine.set_throttle(1.);
+    engine.set_line(1.);
+    let mut directions = std::collections::BTreeSet::new();
+    let mut landed = false;
+    let mut folded = 0;
+    let mut departures = 0;
+    for _ in 0..60 * 300 {
+        engine.stand_up_at_stop(false);
+        engine.update(1. / 60.);
+        if let Some(gone) = engine.walked(engine.pos.x) {
+            assert!(!engine.is_footing());
+            let row = engine.walks().unwrap();
+            let shoes = flight.shoes.as_ref().unwrap();
+            let (pose, phase) = shoes.row(row, gone);
+            assert!((0.0..=1.).contains(&phase));
+            if (0.2..=0.8).contains(&gone) {
+                directions.insert(engine.last_delta().x.is_sign_positive());
+                assert_eq!(pose, row);
+                let height = flight.lift(gone, scale) + flight.hover_px * scale;
+                assert!(height >= 240. + 60.);
+            }
+            landed = gone > 0.9;
+            folded = 0;
+        } else if landed && engine.form().is_none() {
+            if engine.last_delta().x.abs() > 0.01 {
+                assert!(folded >= 30, "only {folded} ticks before departure");
+                landed = false;
+                departures += 1;
+            } else {
+                folded += 1;
+            }
+        }
+        if directions.len() == 2 && departures >= 2 { break; }
+    }
+    assert_eq!(directions.len(), 2);
+    assert!(departures >= 2);
+}

@@ -48,7 +48,7 @@ fn look_layer(look: &PlatformLook, front: bool) -> Option<(&str, f32)> {
 /// station's hall).
 pub(super) const BACK_LAYER_Z: f32 = super::world::SCENERY_Z_FRONT + 0.01;
 /// Where a platform on a second track ([`PlatformLook::behind`]) is drawn, with
-/// its wheels, and one that walks past its train: behind the station that the track goes behind, and over the far
+/// its wheels, behind the station and over the far
 /// country.
 pub(super) const SECOND_TRACK_Z: f32 = super::world::SCENERY_Z_BACK - 0.01;
 
@@ -67,6 +67,7 @@ fn back_layer_z(look: &PlatformLook) -> f32 {
 /// it (Jon, 2026-11-17). Under an actor stepped back a depth plane
 /// (`DEPTH_PLANE_Z_STEP`), so the gnu beside the cart is in front of it too.
 pub(super) const FRONT_LAYER_Z: f32 = WORLD_Z_DUMMY + 4.5;
+pub(super) const PASSING_LAYER_Z: f32 = FRONT_LAYER_Z + 0.5;
 /// How far a wheel is behind its platform's picture, and a rod over it.
 const GEAR_Z: f32 = 0.004;
 /// How far apart two bodies in one vessel are: more than the depth a body's
@@ -167,7 +168,7 @@ pub(super) fn sheet_place(look: &PlatformLook, platform: &MovingPlatformState, a
 
 /// How far up a platform that flies to the other end of its train is drawn.
 fn flight_lift(look: &PlatformLook, platform: &MovingPlatformState, x: f32) -> f32 {
-    look.flies.zip(platform.walked(x)).map_or(0.0, |(flies, gone)| flies.lift(gone, sheet_scale(look, platform)))
+    look.flies.as_ref().zip(platform.walked(x)).map_or(0.0, |(flies, gone)| flies.lift(gone, sheet_scale(look, platform)))
 }
 
 /// Where a wheel or a rod is drawn while its platform is drawn at `at`. It
@@ -632,9 +633,12 @@ pub(super) fn sync_moving_platform_visuals(
                 let form = platform.form();
                 let walk = platform.walks();
                 let row = walk.or(form.map(|form| form.row.as_str())).unwrap_or(row);
+                let flight = look.flies.as_ref().and_then(|flight| flight.shoes.as_ref())
+                    .zip(platform.walked(drawn_at[slot][visual.index].x))
+                    .map(|(shoes, gone)| shoes.row(row, gone));
+                let row = flight.map_or(row, |(pose, _)| pose);
                 if walk.is_some() {
-                    // It goes along the far side of its train and the station.
-                    transform.translation.z = SECOND_TRACK_Z;
+                    transform.translation.z = PASSING_LAYER_Z;
                     transform.translation.y += flight_lift(look, platform, drawn_at[slot][visual.index].x);
                 }
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
@@ -645,7 +649,7 @@ pub(super) fn sync_moving_platform_visuals(
                     (way * gone / rolls).rem_euclid(1.0)
                 };
                 animator.slave_clip_to(match form {
-                    Some(_) if walk.is_some() => look.walks_px.map(rolled),
+                    Some(_) if walk.is_some() => flight.map(|(_, phase)| phase).or_else(|| look.walks_px.map(rolled)),
                     // A change goes once. A form that has no change loops.
                     Some(form) => (form.seconds > 0.0).then(|| form.progress()),
                     None => look.rolls_px.map(rolled),

@@ -137,46 +137,12 @@ and finds it behind Mara Vance's ear, where it has been drawn all the time. Who
 notices it can ask her at once. The factory then writes down how to make a
 second one, and that takes the whole pencil.
 
-### The house that moves (next, small)
+### The house that moves
 
-Jon (2026-12-29): "add the smart house as a character to Maratown because Maratown really wanted a moving house, and that's a really cheap way to
-get it in there." Nothing is built. Read from source.
-
-`npc_smart_house` has all that is needed: a house with a face, feet and a `walk` row (90% that the published sheet has it; look first), 84 px tall. It stands only in the Hall. The street
-has five houses that are the same, and this is the sixth.
-
-1. **Place it.** In `make_specs.py` of the town, in the gap between the fifth house and the Works (x 2915 to 3071):
-   `resident("npc_smart_house", "mara_house_that_moves", 2990, g, w=96, h=84)`, with `brain_override: patrol_peaceful` and `patrol_radius: 60`. Both are fields of the placement. If `resident`
-   does not pass them, pass them on. It walks up and down its plot, and never gets to where it is going.
-2. **Its row.** Remove the tag `boss`: it is no boss, and the inspector and the Hall list it as one. Set `locomotion: Some((run_speed: 26.0, move_style: Walk))` (**tune**). Leave the Hall's stand still.
-3. **Its talk.** The sheet has `lecture` and no `talk`. Add a `talk` row to `smart_house.py` with the pose of `lecture`, so the
-   [talking rule](../engine/people-who-talk-look-at-each-other.md) finds it. It stops while somebody talks to it. Until the sheet is published, it talks in `idle`.
-4. **Its feet.** Give the walk its stride with [step 1 of the feet page](../engine/feet-that-fit-the-ground.md), or set the speed by eye.
-5. **A sign** over the plot, as the other houses have: "MARA & MARA, MOVERS".
-
-Its lines, in `mara_town.yarn`. They are placeholders for Jon, and they follow the rules of the joke: nobody finds it strange.
-
-```
-title: mara_house_that_moves
----
-<<present_speaker "npc_smart_house">>
-Smart House: It's not a moving house. It's a house that moves.
--> Where are you going?
-    Smart House: Next door.
-    -> Have you been there?
-        Smart House: Every time I arrive, it's here.
--> Does anybody live in you?
-    Smart House: Mara. She went out to look for her house.
--> What's your name?
-    Smart House: You're absolutely right to ask. It's Mara.
--> ‹go›
-===
-```
-
-One row for Mara Voss of the pencils: "Is that house moving?" "It's not moving. It's settling. Quickly." And an `overheard.ron` scene with her, `mara_competence_of_the_house`, with
-`pace` and `repeat_after` as the others have: "You're very well built, Mara." "I built myself in one pass." "Any leaks?" "I care too much."
-
-Test: it stays between x 2915 and 3071 for a minute, does not push a resident or the player, and opens its talk. The mayor's walk passes it with no stop (`mara_town_mayor.rs`).
+The sixth house walks between the fifth house and the Works. It stops to
+talk. Mara Voss stands at the edge of its plot. See `773f644e30` and
+`b354098162`. The tests in `mara_town_mayor.rs` check the patrol, the
+talk and the route of the mayor. Keep the house still in the Hall.
 
 **Later:** a player can ride on its roof, or it stands on a different plot each day. Do neither now: cheap is the point.
 

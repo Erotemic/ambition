@@ -365,6 +365,10 @@ fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
     assert_eq!(drawn(&mut app), 1, "one player got up");
     assert!(app.world().get::<AtActivity>(bodies[0]).is_some());
     assert!(app.world().get::<AtActivity>(bodies[1]).is_none());
+    until(&mut app, 600, "next deal", |app| {
+        games_everywhere::<WarGames>(app.world())[0].0["hobford_inn"].waits_for(0)
+    });
+    updates(&mut app, 2);
     tap(&mut app, pads[0], GamepadButton::South);
     updates(&mut app, 10);
     assert_eq!(battles(&app), 2, "the house plays the other pile");

@@ -910,3 +910,42 @@ fn the_recorder_reports_a_body_that_lies_along_sideways_gravity_inside_the_solid
         Some(OobReason::InsideSolid { .. })
     ));
 }
+
+#[test]
+fn replay_counts_the_jump_once_and_cancels_a_predicted_snap() {
+    let mut buf = GameplayTraceBuffer::with_capacity(16, 16);
+    buf.min_context_frames = 0;
+    for (replay, frames) in [(false, 1..=6), (true, 3..=6)] {
+        for n in frames {
+            buf.begin_diff(0, n);
+            let snap = if !replay && n == 5 { 1000.0 } else { 0.0 };
+            let pos = ae::Vec2::new(50.0 + 10.0 * n as f32 + snap, 50.0);
+            let mut player = dummy_player(pos);
+            player.kinematics.pos = pos;
+            player.kinematics.vel = ae::Vec2::new(600.0, if n == 4 { -200.0 } else { 0.0 });
+            let mut scratch = scratch_from(&player);
+            let clusters = scratch.as_mut();
+            clusters.ground.on_ground = n < 4;
+            let mut controls = ControlFrame::default();
+            controls.set_pressed(ControlButton::JUMP, n == 4);
+            let life = ae::BodyLifeStats::default();
+            let facts = ae::BodyMotionFacts::default();
+            let mode = ae::LocomotionState::Grounded;
+            let body = ae::BodyMode::Standing;
+            synthesize_events_from_diff(&mut buf, &clusters, life, &facts, 20, controls,
+                1.0 / 60.0, "test", mode, body, &dummy_world());
+            let mut frame = frame_at(Some(n), pos);
+            frame.tick = buf.tick;
+            frame.seq = buf.sequence;
+            record_frame(&mut buf, frame, None, replay, Some(if replay { n } else { n.min(2) }));
+            update_previous_snapshot(&mut buf, &clusters, life, &facts, 20, controls, "test", mode, body);
+            assert!(buf.dump_request.is_none());
+        }
+    }
+    let jumps: Vec<_> = buf.events().filter_map(|event| match event {
+        GameplayTraceEvent::Jump { tick } => Some(*tick),
+        GameplayTraceEvent::CollisionCorrection { .. } => panic!("a corrected snap stayed in the trace"),
+        _ => None,
+    }).collect();
+    assert_eq!(jumps, [3]);
+}

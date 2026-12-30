@@ -198,16 +198,8 @@ pub fn record_frame_system(
     >,
     #[cfg(feature = "portal")] mut teleported: ReplayMessageReader<ambition_portal2d::BodyTeleported>,
 ) {
-    // A portal jump is an intentional teleport — open a short suppression window
-    // so neither the position-delta snap nor the exit-side inside-solid check
-    // auto-dumps a trace for a normal crossing. Only the primary player emits
-    // `BodyTeleported`. The window (not a one-frame flag) covers the transfer plus
-    // the exit-side settle; it counts down in `record_frame`. With portal compiled
-    // out there are no teleports to expect.
     #[cfg(feature = "portal")]
-    if teleported.read().next().is_some() {
-        buffer.teleport_suppress_ticks = ambition_gameplay_trace::PORTAL_TELEPORT_SUPPRESS_FRAMES;
-    }
+    let crossed_portal = teleported.read().next().is_some();
     let Ok((player, mut cluster_item, model, facts, player_health, safety, combat, melee, life, motion_frame)) =
         player_q.single_mut()
     else {
@@ -240,6 +232,13 @@ pub fn record_frame_system(
         return;
     };
 
+    if let Some(pass) = boundary.as_deref() {
+        buffer.begin_diff(pass.session, pass.current);
+    }
+    #[cfg(feature = "portal")]
+    if crossed_portal {
+        buffer.teleport_suppress_ticks = ambition_gameplay_trace::PORTAL_TELEPORT_SUPPRESS_FRAMES;
+    }
     synthesize_events_from_diff(
         &mut buffer,
         &clusters,

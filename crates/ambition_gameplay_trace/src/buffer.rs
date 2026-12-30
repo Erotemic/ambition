@@ -10,7 +10,17 @@ use bevy::prelude::*;
 use std::collections::VecDeque;
 
 #[derive(Clone, Debug)]
+struct FrameDiff {
+    before: Option<PreviousFrameSnapshot>,
+    suppression: u32,
+    tick: u64,
+    events: Vec<GameplayTraceEvent>,
+    teleport: Option<String>,
+}
+
+#[derive(Clone, Debug)]
 struct PendingOobAssessment {
+    diff: Option<FrameDiff>,
     tick: u64,
     anomaly: Option<(String, crate::TracePoint)>,
     auto_dump_eligible: bool,
@@ -51,6 +61,7 @@ pub struct GameplayTraceBuffer {
     /// corrected pass replaces this entry exactly like it replaces the frame
     /// row, so a speculative OOB cannot arm a permanent dump and a corrected
     /// OOB cannot disappear merely because the first pass looked healthy.
+    diff: Option<FrameDiff>,
     pending_oob: crate::pending_frames::PendingFrames<PendingOobAssessment>,
 }
 
@@ -82,6 +93,7 @@ impl GameplayTraceBuffer {
             previous: None,
             teleport_suppress_ticks: 0,
             min_context_frames: crate::DEFAULT_MIN_CONTEXT_FRAMES,
+            diff: None,
             pending_oob: Default::default(),
         }
     }
@@ -101,10 +113,38 @@ impl GameplayTraceBuffer {
     }
 
     pub fn current_tick(&self) -> u64 {
-        self.tick
+        self.diff.as_ref().map_or(self.tick, |diff| diff.tick)
+    }
+
+    /// Hold events with the position check until the host confirms this frame.
+    pub fn begin_diff(&mut self, session: u64, frame: i32) {
+        if self.pending_oob.select_session(Some(session)) {
+            self.auto_dump_armed = true;
+            self.previous = None;
+            self.teleport_suppress_ticks = 0;
+        }
+        if let Some(diff) = self.pending_oob.rewind_from(frame).and_then(|pass| pass.diff) {
+            self.previous = diff.before;
+            self.teleport_suppress_ticks = diff.suppression;
+        }
+        let tick = self.frames.iter().rev()
+            .take_while(|row| row.simulation_identity().is_some_and(|(s, f)| s == session && f >= frame))
+            .find(|row| row.simulation_identity() == Some((session, frame)))
+            .map_or(self.tick, |row| row.tick);
+        self.diff = Some(FrameDiff {
+            before: self.previous.clone(),
+            suppression: self.teleport_suppress_ticks,
+            tick,
+            events: Vec::new(),
+            teleport: None,
+        });
     }
 
     pub fn request_dump(&mut self, reason: DumpReason) {
+        if let (Some(diff), DumpReason::TeleportAuto { reason }) = (&mut self.diff, &reason) {
+            diff.teleport = Some(reason.clone());
+            return;
+        }
         if self.dump_request.is_none() {
             self.dump_request = Some(reason);
         }
@@ -137,6 +177,7 @@ impl GameplayTraceBuffer {
         auto_dump_eligible: bool,
     ) {
         let assessment = PendingOobAssessment {
+            diff: self.diff.take(),
             tick,
             anomaly,
             auto_dump_eligible,
@@ -157,6 +198,12 @@ impl GameplayTraceBuffer {
     }
 
     fn apply_oob_assessment(&mut self, assessment: PendingOobAssessment) {
+        if let Some(diff) = assessment.diff {
+            self.extend_events(diff.events);
+            if let Some(reason) = diff.teleport {
+                self.request_dump(DumpReason::TeleportAuto { reason });
+            }
+        }
         if let Some((reason, pos)) = assessment.anomaly {
             self.push_event(GameplayTraceEvent::OobDetected {
                 tick: assessment.tick,
@@ -209,6 +256,10 @@ impl GameplayTraceBuffer {
     }
 
     pub fn push_event(&mut self, event: GameplayTraceEvent) {
+        if let Some(diff) = &mut self.diff {
+            diff.events.push(event);
+            return;
+        }
         if self.events.len() == self.capacity_events {
             self.events.pop_front();
         }

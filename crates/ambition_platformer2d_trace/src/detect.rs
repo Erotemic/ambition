@@ -358,7 +358,7 @@ pub(crate) fn synthesize_events_from_diff(
     let Some(prev) = buffer.previous.clone() else {
         return;
     };
-    let tick = buffer.tick;
+    let tick = buffer.current_tick();
     let cur_pos = clusters.kinematics.pos;
     let cur_vel = clusters.kinematics.vel;
 
@@ -552,9 +552,8 @@ pub fn record_frame(
 
     buffer.record_oob_assessment(identity, confirmed, tick, anomaly, auto_dump_eligible);
 
-    // A corrected pass describes an existing logical frame; do not consume a
-    // second tick of the portal suppression window merely because GGRS replayed it.
-    if !replaying {
+    // A replay with a frame identity starts from the original suppression count.
+    if !replaying || identity.is_some() {
         buffer.teleport_suppress_ticks = buffer.teleport_suppress_ticks.saturating_sub(1);
     }
     buffer.push_frame(frame);

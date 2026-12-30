@@ -34,6 +34,14 @@ impl<T> PendingFrames<T> {
         self.frames.insert(frame, result);
     }
 
+    /// A new pass replaces the prediction and all later predictions.
+    pub(super) fn rewind_from(&mut self, frame: i32) -> Option<T> {
+        if self.frames.last_key_value().is_some_and(|(last, _)| *last >= frame) {
+            return self.frames.split_off(&frame).remove(&frame);
+        }
+        None
+    }
+
     /// Remove confirmed results in frame order.
     pub(super) fn take_confirmed(&mut self, through: i32) -> Vec<T> {
         self.frames

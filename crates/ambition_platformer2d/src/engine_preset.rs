@@ -152,14 +152,14 @@ pub fn unoffered_content_capabilities(omitted: &[Capability]) -> Vec<&'static st
 /// drawing host's room preparation (`world_flow`).
 #[cfg(feature = "ambition_render")]
 #[allow(unused_variables)]
-pub(crate) fn room_wave_encounter(
+pub(crate) fn room_wave_encounters(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
     waves: Option<&ambition_encounter::EncounterWaveBook>,
-) -> Option<ambition_encounter::EncounterSpec> {
+) -> Vec<ambition_encounter::EncounterSpec> {
     #[cfg(feature = "ambition_encounter_features")]
-    return ambition_encounter_features::loading::prepare_room_encounter(room, waves);
+    return ambition_encounter_features::loading::prepare_room_encounters(room, waves);
     #[cfg(not(feature = "ambition_encounter_features"))]
-    None
+    Vec::new()
 }
 
 /// Declares domain `D`'s rollback rows with every registrar `app` has: the

@@ -342,6 +342,28 @@ fn load_encounter_specs_picks_up_goblin_encounter() {
     assert_eq!(goblin_encounter.2, PersistedEncounterState::Untouched);
 }
 
+/// Each trigger of a room is an encounter of its own, with its own saved outcome.
+#[test]
+fn a_room_with_two_triggers_has_two_encounters() {
+    let mut room = ambition_platformer2d_world::rooms::RoomSpec::new(
+        "deck",
+        ae::World::new("deck", ae::Vec2::new(1600.0, 600.0), ae::Vec2::new(16.0, 16.0), Vec::new()),
+    );
+    for id in ["first", "second"] {
+        room.encounter_triggers.push(ambition_platformer2d_world::rooms::EncounterTriggerSpec {
+            id: id.into(),
+            min: ae::Vec2::ZERO,
+            size: ae::Vec2::new(32.0, 32.0),
+            camera_zoom: None,
+            reward: None,
+        });
+    }
+    let mut save = ambition_persistence::save_data::AmbitionGameSaveData::default();
+    save.set_encounter("second", PersistedEncounterState::Cleared);
+    let found: Vec<_> = load_encounter_specs_from_rooms(&[room], &save, None).into_iter().map(|(id, _, state)| (id, state)).collect();
+    assert_eq!(found, [("first".to_string(), PersistedEncounterState::Untouched), ("second".to_string(), PersistedEncounterState::Cleared)]);
+}
+
 #[test]
 fn load_encounter_specs_respects_persisted_cleared() {
     let rooms = sandbox_rooms();
@@ -1725,7 +1747,7 @@ fn an_encounter_trigger_authors_what_its_chest_holds() {
             camera_zoom: None,
             reward,
         });
-        crate::loading::prepare_room_encounter(&room, None).expect("the room has a trigger").reward
+        crate::loading::prepare_room_encounters(&room, None).remove(0).reward
     };
     let star = PickupKind::Item { item_id: "shuriken".into() };
     assert_eq!(held(Some(star.clone())), star);

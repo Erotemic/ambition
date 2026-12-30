@@ -56,7 +56,7 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **People who know Scout too soon.** (T543, partly) Only Gordon is left:
+- **People who know Scout too soon.** (T543, partly) Only Caper is left:
   `intro.yarn:1008`.
 - **The ridge sign still says Dennis.** (T528) `make_specs.py:529` in the intro
   generator of the map repository, and the built map.

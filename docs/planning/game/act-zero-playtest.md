@@ -313,7 +313,7 @@ Civilian defense (the handoff's "each resident can defend themselves",
 2026-12-14): the Hobford and valley residents have a provoked mind
 (`hobford_civilian_defender`: a short, reluctant fight near home). Struck
 past their patience, they turn on the attacker and swing back. Residents
-whose look's kit had no strike of its own (Gordon, Purl, Kit, Jean-Claude,
+whose look's kit had no strike of its own (Caper, Purl, Kit, Jean-Claude,
 Goose, Widdershins, Cricket) swing with `bare_hands` or `striker_swipe`,
 existing kits, until they get their own (the handoff's pan, crook, hoe, cane
 and so on). The dev check `hobfords_residents_defend_themselves_when_struck`

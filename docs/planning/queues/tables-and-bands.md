@@ -2,7 +2,7 @@
 
 **In hand:** nothing.
 
-**Order:** 8 (`panels`, `ui_theme`, `looks`). Items 6 and 7 need people.
+**Order:** 13 first (small), then 8 (`panels`, `ui_theme`, `looks`). Items 6 and 7 need people.
 
 `panels` is started on the branch `wip/panels` of GitHub (2026-12-28). Its three shop tests pass. Rows that a script gives, and
 the drawing, are not tested. Next: merge main into it, run `a_panel_in_the_world`, and look at a panel.
@@ -43,6 +43,8 @@ with the 2.5D view; another build offers no instrument.
 10. **[Rain on the sprites](../engine/rain-on-sprites.md).** (Jon, 2026-12-29.) Only at the highest quality. The cheap rain stays.
 11. **[One card for each dimension](../game/map-of-dimensions.md).** (Jon, 2026-12-29.) The moon and the comet go into Frontier, and History is a special place.
 12. **[Neural goes into Automaton](../game/automaton-dimension.md#neural-moves-in-open-jon-2026-12-29).** (Jon, 2026-12-29.) Five rooms move into `automaton.ldtk`, and the Weights join the Works. Do it before item 11.
+13. **[A way out of War that a player can see](../game/poker-stakes-and-hobford-war.md#open-a-way-out-that-a-player-can-see-jon-2026-12-29).**
+    (Jon, 2026-12-29.) Small, do it first. A Leave button, L, Select and B, at every card table.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

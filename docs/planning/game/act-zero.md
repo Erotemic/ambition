@@ -291,7 +291,7 @@ generic lever or bright button if the prop already provides that control.
 
 | Current placement | Art and response to deliver |
 |---|---|
-| `workshop_overnight_rest` beside `workshop_recharge` | Make the control part of Garrett's charging dock. Connect the cable and cradle. Show unavailable, ready, charging and full. Give the first night a distinct confirmation. Keep the wake cart separate. |
+| `workshop_overnight_rest` beside `workshop_recharge` | Make the control part of Garrett's charging dock. Connect the cable and cradle. Show unavailable, ready, charging and full. Give the first night a distinct confirmation. Keep the wake cart separate. Plan: [the workshop charger](workshop-charger.md). |
 | `hobford_gate_reader` | Done (2026-12-23): the lever is gone. A GA reader (`ga_access_panel`) is a prop with an interaction on it. Its screen is red while the outpost is shut and green when it is open. |
 | `hobford_gate_terminal` | Use the triangular console's own press plate. Show intact, impact, damaged idle, freight selection and engaged states. Preserve the hand position and the working part after impact. |
 | `barrow_counterweight` and `barrow_sluice` | Inspect the existing gantry and handwheel art. Turn the correct wheel at its axle. Move the corresponding weight or water. Let the player see or hear what opened and trace it back. |
@@ -493,10 +493,10 @@ as you find them. Compare the results in motion on the return trip.
   hand of [War](poker-stakes-and-hobford-war.md). Keep the cartographers'
   sleeping arrangements private. Give residents useful work, reactions
   and distinct ways to defend themselves. Preserve free passage in crowds.
-- **The mine.** Join Sir Cumference, Gordon, Duckworth, Cricket and
+- **The mine.** Join Sir Cumference, Caper, Duckworth, Cricket and
   Jean-Claude, ask for one guard, meet the party late, leave or go alone.
   Show a pause for courage at the arch. Let the party attempt the dungeon
-  with their own moves, including Gordon's fear of spiders, Duckworth's
+  with their own moves, including Caper's fear of spiders, Duckworth's
   cover, Cricket's light and Jean-Claude's kicks. Let mistakes matter.
   Stage a few ordinary enemies, the large Puppy Slug, a sample and a
   modest renewable reward. Light helps. Keep the ground readable without

@@ -225,10 +225,12 @@ impl BarkDraw<'_, '_> {
     pub fn fates(
         &self,
         last_survivor: bool,
+        by_player: bool,
         victim: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
     ) -> HitFates {
         HitFates {
             last_survivor,
+            by_player,
             tick: self.tick.as_deref().copied(),
             context: self.context.as_deref().copied(),
             victim,
@@ -276,6 +278,8 @@ impl BarkDraw<'_, '_> {
 #[derive(Clone, Debug, Default)]
 pub struct HitFates {
     pub last_survivor: bool,
+    /// A player's body struck the blow (`mortality::tags::BY_PLAYER`).
+    pub by_player: bool,
     tick: Option<ambition_time::SimTick>,
     context: Option<ambition_platformer2d_core::sim_random::MatchRandomContext>,
     victim: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
@@ -605,6 +609,7 @@ pub fn apply_feature_hit_events(
                     && actors.get(other).is_ok_and(|(.., peer, _)| peer.health.alive())
             })
         });
+        let by_player = event.attacker.is_some_and(|attacker| driven_attackers.contains(attacker));
         let mut body_targets = actors.iter_many_mut(actor_target);
         while let Some((
             actor_entity,
@@ -651,7 +656,7 @@ pub fn apply_feature_hit_events(
             };
             if apply_actor_hit(
                 event_for_body,
-                bark_draw.fates(last_survivor, writers.identities.get(actor_entity).ok().cloned()),
+                bark_draw.fates(last_survivor, by_player, writers.identities.get(actor_entity).ok().cloned()),
                 catalogs.prepared.get(),
                 actor_entity,
                 *disposition,

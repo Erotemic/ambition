@@ -148,6 +148,20 @@ fn an_authored_start_line_asks_the_reducer_to_start_the_encounter() {
     assert_eq!(kinds, vec![(ATTUNEMENT.to_string(), EncounterCommandKind::Start)]);
 }
 
+/// A scene can end a fight without a blow, and set it up for one more time.
+#[test]
+fn an_authored_line_wins_or_resets_the_encounter() {
+    for (verb, kind) in [("complete", EncounterCommandKind::Complete), ("reset", EncounterCommandKind::Reset)] {
+        let mut app = app_with_one_encounter();
+        app.add_message::<RunAuthoredCommand>();
+        let call = prepare(&app, &format!("encounter.{verb} encounter:symmetry_attunement")).expect("the verb is published");
+        app.world_mut().write_message(RunAuthoredCommand::prepared(&call, ambition_authored_logic::AuthoredAsk::new("scene", "a farewell")));
+        ambition_authored_logic::commands::run_requested_authored_commands(app.world_mut());
+        let sent: Vec<_> = drain(&mut app).into_iter().map(|command| (command.encounter, command.kind)).collect();
+        assert_eq!(sent, vec![(ATTUNEMENT.to_string(), kind)]);
+    }
+}
+
 /// Two live rooms that each hold the encounter are told apart by the room the
 /// request was asked in (a switch's, a room's line). Asked in no room, the
 /// signal still refuses, because which of the two was meant is written nowhere.

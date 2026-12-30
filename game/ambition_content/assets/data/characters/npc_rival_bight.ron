@@ -1,0 +1,35 @@
+(
+    characters: {
+        // One of the many rivals of Roo Badely: the shark was his, and it was a Magnus hitch. The talk
+        // is in `cutscenes/roo_rivals.ron`. A plain pirate with a sword: the
+        // grudge is in the words and on the clothes.
+        "npc_rival_bight": (
+            display_name: "Captain Bight",
+            cast: (importance: Tertiary, roles: {"story": ["rival"], "encounter": ["boss"]}),
+            tumbles: true,
+            manifest: "sprites/full/rival_bight_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(186.0),
+            composition: None,
+            default_action_set: "bare_hands",
+            held_item: Some("cutlass"),
+            attack_vfx: Some("blade_strike_fx"),
+            locomotion: Some((run_speed: 190.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 1200.0, attack_range: 62.0,
+                patrol_effort: 0.4, chase_effort: 0.95,
+                attack_cooldown_s: 0.6,
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true, lurk_px: 80.0),
+            )),
+            max_health: Some(40),
+            tags: ["pirate", "enemy"],
+            cues: (notice: Some("enemy.pirate.notice")),
+            barks: (
+                on_hit: ["That'll want a whipping!", "Not the good arm!"],
+                hall: ["A Magnus hitch. NOT a rolling hitch.", "She likes her chin scratched. Somebody tell him that."],
+            ),
+        ),
+    },
+)

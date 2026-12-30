@@ -219,7 +219,7 @@ without the trace.
 **Next: [the salt mine trip](salt-mine-trip.md)** (Jon, 2026-12-28): the party keeps the player's pace, comes through doors with them, and
 does not wait for its own stragglers.
 
-Sir Cumference, Gordon, Duckworth, Cricket, and Jean-Claude can leave
+Sir Cumference, Caper, Duckworth, Cricket, and Jean-Claude can leave
 the Plough every third morning or on request. They meet at the cave
 mouth, inspect the salt seam, and return through the woods. Scout can
 join the party, leave, and join again through any member. Each traveler
@@ -245,7 +245,7 @@ Use the [shared activity and journey
 contract](../engine/radiant-npc-planning.md#shared-activities-and-expeditions)
 for the next steps.
 
-- Show preparations at the inn. Duckworth can check supplies and Gordon
+- Show preparations at the inn. Duckworth can check supplies and Caper
   can pack bandages. Let residents report the destination if they know it.
 - Give each member a useful task at the site. For example, Duckworth can
   guard the approach while Cricket checks the seam. Use the moves that

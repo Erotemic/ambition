@@ -436,6 +436,65 @@
             ],
         ),
     ],
+    // The rivals of Roo Badely, one visit each (`cutscenes/roo_rivals.ron`). The
+    // captain and the hands land on the main deck (y=832), which is flat: from the
+    // quarterdeck, a captain who fell on the crates could not get up again. To add a rival: a visit here, one row there, and an
+    // `EncounterTrigger` in the ship's room.
+    "roo.musgrave": [
+        (
+            label: "Captain Musgrave",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_musgrave"), spawn: (980.0, 788.5), size: (34.0, 87.0), delay: 0.0),
+                (kind: "combatant", character: Some("npc_pirate_raider"), spawn: (1120.0, 792.0), size: (30.0, 80.0), delay: 0.4),
+                (kind: "combatant", character: Some("sea_raider"), spawn: (1330.0, 796.0), size: (30.0, 72.0), delay: 0.8),
+            ],
+        ),
+    ],
+    "roo.caddick": [
+        (
+            label: "Captain Caddick",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_caddick"), spawn: (980.0, 791.5), size: (34.0, 81.0), delay: 0.0),
+                (kind: "combatant", character: Some("sea_raider"), spawn: (1180.0, 796.0), size: (30.0, 72.0), delay: 0.4),
+                (kind: "combatant", character: Some("sea_raider"), spawn: (1280.0, 796.0), size: (30.0, 72.0), delay: 0.8),
+            ],
+        ),
+    ],
+    "roo.cornett": [
+        (
+            label: "Captain Cornett, nobody else came",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_cornett"), spawn: (980.0, 786.5), size: (34.0, 91.0), delay: 0.0),
+            ],
+        ),
+    ],
+    "roo.bight": [
+        (
+            label: "Captain Bight",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_bight"), spawn: (980.0, 787.5), size: (34.0, 89.0), delay: 0.0),
+                (kind: "combatant", character: Some("npc_pirate_raider"), spawn: (1180.0, 792.0), size: (30.0, 80.0), delay: 0.4),
+            ],
+        ),
+    ],
+    "roo.neap": [
+        (
+            label: "Captain Neap",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_neap"), spawn: (980.0, 785.0), size: (34.0, 94.0), delay: 0.0),
+                (kind: "combatant", character: Some("sea_raider"), spawn: (1180.0, 796.0), size: (30.0, 72.0), delay: 0.4),
+                (kind: "combatant", character: Some("npc_pirate_raider"), spawn: (1440.0, 792.0), size: (30.0, 80.0), delay: 0.8),
+            ],
+        ),
+    ],
+    "roo.holdfast": [
+        (
+            label: "Captain Holdfast, he and his sword",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_holdfast"), spawn: (980.0, 787.0), size: (34.0, 90.0), delay: 0.0),
+            ],
+        ),
+    ],
     // The court of the Patent Office (`business_patent_office`; floor y=1024):
     // Sue Poena reads a summons, and what it summons comes.
     "business_patents.summons": [

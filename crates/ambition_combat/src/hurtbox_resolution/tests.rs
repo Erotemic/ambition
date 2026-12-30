@@ -72,6 +72,46 @@ fn a_walk_that_states_no_travel_goes_slower_with_a_slow_body_and_never_faster() 
     assert!((legs(walk, None, 5.0).0 - own * USUAL_SLOWEST).abs() < 0.05);
 }
 
+#[test]
+fn a_body_that_runs_is_drawn_in_its_run_when_the_art_states_no_travel() {
+    use ambition_characters::actor::landmarks::{BodyLandmarkTable, LandmarkClip};
+    let clip = |name: &str| {
+        let frames = vec![Default::default(); 8];
+        (name.to_string(), LandmarkClip { looping: true, frame_duration_s: 0.08, gait_cycle_px: None, frames })
+    };
+    let table = BodyLandmarkTable { clips: [clip("walk"), clip("run")].into_iter().collect(), frame_height: 256.0, ..Default::default() };
+    let mut clock = BodyPoseClock { gait_cycles: GaitCycles::from_landmarks(&table, Some(91.0)), ..BodyPoseClock::default() };
+    clock.advance_gait(Gait::Running, 200.0 / 60.0, Some(0.5), 1.0 / 60.0);
+    assert_eq!(clock.distance_gait().unwrap().0, "run");
+    clock.advance_gait(Gait::Walking, 1.0, Some(0.5), 1.0 / 60.0);
+    assert_eq!(clock.distance_gait().unwrap().0, "walk");
+}
+
+#[test]
+fn a_body_with_a_very_short_stride_walks_at_the_speed_of_a_walk() {
+    let walk = GaitCycle { distance_px: 40.0, duration_s: 0.8, guessed: false };
+    let faster = Some((GaitCycle { distance_px: 100.0, ..walk }, GaitCycle { distance_px: 120.0, ..walk }));
+    assert_eq!(legs(walk, faster, 80.0).1, "walk");
+    assert_ne!(legs(walk, faster, 130.0).1, "walk");
+}
+
+#[test]
+fn the_legs_of_a_mirrored_body_go_forward() {
+    use ambition_platformer2d_core::{frame::BodyMaterial, BodyKinematics, Vec2};
+    let mirror = bevy::math::Mat2::from_cols(-Vec2::X, Vec2::Y);
+    let over = bevy::math::Mat2::from_cols(-Vec2::X, -Vec2::Y);
+    let body = |turn, facing| BodyKinematics {
+        material: BodyMaterial::new(1.0, turn).unwrap(), facing, ..BodyKinematics::default()
+    };
+    // Each looks to the right of the world and goes there.
+    assert_eq!(travel_forward(5.0, &body(bevy::math::Mat2::IDENTITY, 1.0), Vec2::X), 5.0);
+    assert_eq!(travel_forward(5.0, &body(mirror, -1.0), Vec2::X), 5.0);
+    // On a ceiling, the side axis turns with the body.
+    assert_eq!(travel_forward(5.0, &body(over, 1.0), -Vec2::X), 5.0);
+    // One who is pushed back steps back, mirrored or not.
+    assert_eq!(travel_forward(-5.0, &body(mirror, -1.0), Vec2::X), -5.0);
+}
+
 fn boxes(half_w: f32, half_h: f32) -> Vec<HurtboxVolume> {
     vec![HurtboxVolume {
         shape: VolumeShape::Rect {

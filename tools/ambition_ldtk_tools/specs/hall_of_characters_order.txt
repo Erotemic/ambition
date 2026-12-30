@@ -194,7 +194,7 @@ npc_hobford_kit
 npc_hobford_agnes
 npc_hobford_goose
 npc_hobford_anvil
-npc_hobford_gordon
+npc_hobford_caper
 npc_hobford_duckworth
 npc_hobford_burdock
 npc_hobford_cricket
@@ -747,6 +747,12 @@ npc_pirate_heavy_iron_mary
 npc_pirate_heavy_broadside_bess
 npc_pirate_heavy_salt_annet
 npc_rival_captain
+npc_rival_musgrave
+npc_rival_caddick
+npc_rival_bight
+npc_rival_neap
+npc_rival_cornett
+npc_rival_holdfast
 npc_rival_deckhand
 npc_rival_deckhand_blue
 npc_rival_deckhand_tiger

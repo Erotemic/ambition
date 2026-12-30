@@ -20,6 +20,8 @@
             locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
             named_autonomous_profile: Some("pirate_brute"),
             max_health: Some(6),
+            // Of Roo's ship: a foe of the crew beats them down, and only a player can kill them.
+            death_traits: Some((mortality: Some(First([(when: Not(Tag("by.player")), then: Floor(at: 1))])))),
             tags: ["pirate", "heavy", "enemy"],
             cues: (notice: Some("enemy.pirate_heavy.notice"), tell: Some("enemy.pirate_heavy.tell"), swing: Some("enemy.pirate_heavy.swing")),
         barks: (

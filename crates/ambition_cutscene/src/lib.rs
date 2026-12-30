@@ -29,6 +29,7 @@ impl CutsceneSettings {
     }
 }
 
+pub mod callers;
 #[cfg(feature = "content_pack")]
 pub mod content_schema;
 
@@ -571,8 +572,15 @@ struct SceneSource {
     id: String,
     #[serde(default)]
     entrance: Option<Entrance>,
+    /// The scenes of each visit of a series are written out from this, in place
+    /// of `beats` ([`callers`]).
+    #[serde(default)]
+    callers: Option<callers::Callers>,
+    #[serde(default)]
     beats: Vec<CutsceneBeat>,
+    #[serde(default)]
     seen_flag: Option<String>,
+    #[serde(default)]
     starts_when: Option<String>,
     #[serde(default)]
     starts_in: Vec<String>,
@@ -588,9 +596,12 @@ impl TryFrom<SceneSource> for CutsceneScript {
     type Error = String;
 
     fn try_from(source: SceneSource) -> Result<Self, String> {
-        let SceneSource { id, entrance, mut beats, seen_flag, starts_when, starts_in, roles, holds, reserves } = source;
+        let SceneSource { id, entrance, callers, mut beats, seen_flag, starts_when, starts_in, roles, holds, reserves } = source;
         if id.trim().is_empty() {
             return Err("a scene needs an id".into());
+        }
+        if callers.is_some() {
+            return Err(format!("{id}: `callers` is a row of a cutscene file, and not one scene"));
         }
         if let Some(Entrance { role, title, cry, mut lead_in }) = entrance {
             if !roles.iter().any(|(name, _)| name == &role) || title.trim().is_empty() || cry.trim().is_empty() {
@@ -606,6 +617,27 @@ impl TryFrom<SceneSource> for CutsceneScript {
             beats = lead_in;
         }
         Ok(Self { id, beats, seen_flag, starts_when, starts_in, roles, holds, reserves })
+    }
+}
+
+/// One row of a cutscene file: a scene, or a series of callers and all its scenes.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(try_from = "SceneSource")]
+pub struct AuthoredRow(pub Vec<CutsceneScript>);
+
+impl TryFrom<SceneSource> for AuthoredRow {
+    type Error = String;
+
+    fn try_from(mut source: SceneSource) -> Result<Self, String> {
+        let Some(series) = source.callers.take() else {
+            return CutsceneScript::try_from(source).map(|scene| Self(vec![scene]));
+        };
+        let extra = !source.beats.is_empty() || source.entrance.is_some() || source.seen_flag.is_some()
+            || source.starts_when.is_some() || !source.roles.is_empty() || !source.reserves.is_empty();
+        if source.id.trim().is_empty() || extra {
+            return Err(format!("{:?}: a `callers` row has an id, `starts_in` and `callers`, and no more", source.id));
+        }
+        series.scenes(&source.id, &source.starts_in).map(Self)
     }
 }
 

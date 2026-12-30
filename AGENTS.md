@@ -127,10 +127,14 @@ python3 scripts/mirror_assets_for_worktree.py
 This also initializes `game/ambition_map_assets`.
 See `docs/recipes/adding-an-asset.md`.
 
-**Work in the checkout assigned by the user.** Do not create, switch to, or
-claim a worktree merely because other agents may be editing the same directory.
-The maintainer may intentionally choose shared-tree development. A coordinator
-may assign a numbered worktree explicitly; see `docs/tools/agent-worktrees.md`.
+**Work in the main checkout. Use a worktree, or any second checkout, only when
+Jon tells you to** (Jon, 2026-12-29). Another agent in the same directory is not
+a reason, and neither is a build that is in your way. A second checkout in
+`/tmp`, in a scratchpad or in `/home/agent/wt` is a worktree too. Each one brings
+a build tree of 25 to 50 GB: they filled the disk and wear the SSD. All agents use
+the one build tree of the main checkout, and Cargo's lock makes the builds take
+turns. A coordinator does not assign worktrees on its own. For the numbered ones
+that Jon asks for, see `docs/tools/agent-worktrees.md`.
 
 Before an authorized Cargo build, inspect the target storage:
 
@@ -452,8 +456,8 @@ Append-only ledgers are shared state. Commit your own appended rows and let repo
 ## Coordinating subagents and worktrees
 
 Use the user-assigned checkout even when agents share it. Creating or moving
-into a worktree requires explicit authorization. If a coordinator assigns a
-separate slot, follow `docs/tools/agent-worktrees.md` and
+into a worktree requires explicit authorization from Jon. When he gives it,
+follow `docs/tools/agent-worktrees.md` and
 `docs/recipes/coordinator-and-worker-sessions.md`. Inspect slots with
 `scripts/agent_worktree.sh list`; do not run `setup all` by default.
 

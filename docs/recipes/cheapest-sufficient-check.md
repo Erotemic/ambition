@@ -105,10 +105,8 @@ an engine defect that architecture work cannot see.
 
 ## Coordinated builds and assigned worktrees
 
-Use the checkout assigned by the maintainer, including a shared checkout when
-that is deliberate. Do not create or switch to a worktree simply to avoid
-concurrent edits or while another agent builds. A coordinator can explicitly
-assign a numbered worktree when isolation is useful; see
+Use the main checkout, also while another agent edits or builds there. Use a
+worktree only when Jon tells you to; see
 [`agent-worktrees.md`](../tools/agent-worktrees.md).
 
 Coordinate expensive builds so verification observes a coherent version of

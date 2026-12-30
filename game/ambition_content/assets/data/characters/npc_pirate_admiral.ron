@@ -28,6 +28,8 @@
             actor_default_grants: [Dodge, AirJump],
             provoked_profile: Some("pirate_admiral"),
             max_health: Some(6),
+            // Of Roo's ship: a foe of the crew beats them down, and only a player can kill them.
+            death_traits: Some((mortality: Some(First([(when: Not(Tag("by.player")), then: Floor(at: 1))])))),
             tags: ["pirate", "faction_leader"],
             // SCAFFOLD exemplar (catalog-first overrides the legacy npcs.rs
             // table). on_hit/provoked migrated from features::npcs.

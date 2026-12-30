@@ -19,7 +19,7 @@ use bevy::prelude::{Entity, World};
 use crate::common::{base, fixed_60hz_room_sim};
 use crate::the_gate_network::{room_with, save};
 
-const GORDON: &str = "npc_hobford_gordon";
+const CAPER: &str = "npc_hobford_caper";
 const DUCKWORTH: &str = "npc_hobford_duckworth";
 const CRICKET: &str = "npc_hobford_cricket";
 const INN: &str = "hobford_plough";
@@ -87,7 +87,7 @@ fn friends_remember_harm_by_a_non_player_body() {
     sim.step(base());
     let world = sim.world_mut();
     let victim = resident(world, DUCKWORTH);
-    let observer = resident(world, GORDON);
+    let observer = resident(world, CAPER);
     let distant = resident(world, CRICKET);
     world
         .entity_mut(victim)
@@ -117,7 +117,7 @@ fn friends_remember_harm_by_a_non_player_body() {
         sim.world().get::<BodyHealth>(victim).unwrap().current(),
         before
     );
-    assert!(!knows(sim.world(), "witnessed_harm", GORDON, duckworth()));
+    assert!(!knows(sim.world(), "witnessed_harm", CAPER, duckworth()));
     assert_eq!(
         sim.world().get::<ActorAggression>(observer).unwrap().grudge,
         Some(Grudge::Body(source))
@@ -130,13 +130,13 @@ fn friends_remember_harm_by_a_non_player_body() {
         .damage_invuln_timer = 0.0;
     strike(&mut sim, source, victim);
     assert!(sim.world().get::<BodyHealth>(victim).unwrap().current() < before);
-    assert!(knows(sim.world(), "witnessed_harm", GORDON, duckworth()));
-    assert!(!knows(sim.world(), "witnessed_death", GORDON, duckworth()));
+    assert!(knows(sim.world(), "witnessed_harm", CAPER, duckworth()));
+    assert!(!knows(sim.world(), "witnessed_death", CAPER, duckworth()));
     assert!(!knows(sim.world(), "witnessed_harm", CRICKET, duckworth()));
     assert!(knows(
         sim.world(),
         "distrusts",
-        GORDON,
+        CAPER,
         AuthoredArg::Reference(source_id.clone())
     ));
     assert_eq!(
@@ -158,21 +158,21 @@ fn friends_remember_harm_by_a_non_player_body() {
             .find(|(_, feature)| feature.as_str() == "second_witness_attacker").unwrap().0
     };
     strike(&mut sim, second, distant);
-    assert!(knows(sim.world(), "witnessed_harm", GORDON, AuthoredArg::Name(CRICKET.into())));
+    assert!(knows(sim.world(), "witnessed_harm", CAPER, AuthoredArg::Name(CRICKET.into())));
     assert_eq!(
         sim.world().get::<ActorAggression>(observer).unwrap().grudge,
         Some(Grudge::Body(source)),
-        "Gordon keeps defending against the body that struck him"
+        "Caper keeps defending against the body that struck her"
     );
 
     let saved = save(&mut sim);
     drop(sim);
     let sim = room_with(INN, saved);
-    assert!(knows(sim.world(), "witnessed_harm", GORDON, duckworth()));
+    assert!(knows(sim.world(), "witnessed_harm", CAPER, duckworth()));
     assert!(knows(
         sim.world(),
         "distrusts",
-        GORDON,
+        CAPER,
         AuthoredArg::Reference(source_id)
     ));
 }

@@ -76,6 +76,7 @@ The engine puts these tags on every hit:
 | --- | --- |
 | `source.melee`, `source.projectile`, `source.contact`, `source.hazard`, `source.pogo`, `source.left_world`, `source.drowned` | How the hit was made. |
 | `verb.attack`, `verb.smash`, `verb.special`, `verb.ranged`, `verb.taunt`, `verb.grab`, `verb.capture` | The verb family that binds the striking move in the attacker's moveset. A move bound under two families carries both. |
+| `by.player` | A body that a player drives struck the blow. `Not(Tag("by.player"))` with `Floor(at: 1)` is a friend whom the foes beat down and do not kill. |
 
 A hit also carries its `damage_types` (for example `ambition.electric` from
 `lightning.rhai`). Declare each game tag in the catalog's `hit_tags` list. The

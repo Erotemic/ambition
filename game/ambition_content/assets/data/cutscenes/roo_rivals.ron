@@ -1,0 +1,114 @@
+// The rivals of Roo Badely (story repo, `arcs/voyage-of-the-beagle.md`). They come
+// aboard his ship one at a time, and nobody explains who they are. The words are the
+// story's own.
+//
+// `callers` writes out the scenes of each visit: the hail, the talk, the fight with
+// Roo at the player's side, and the farewell (`ambition_cutscene::callers`). Iron Mary
+// takes the bookings (`voyage_mary__bookings`): she sets `roo_rival_called` for the
+// next one, or `roo_rivals.<id>.comes` for one by name. The fights are the encounters
+// `roo.<id>`.
+[
+    (
+        id: "roo_rivals",
+        starts_in: ["pvn_voyage_ship"],
+        callers: Some((
+            called_by: "roo_rival_called",
+            hail: [
+                Sound(cue: "hit.impact.heavy"),
+                Dialogue(speaker_character_id: "npc_pirate_heavy_salt_annet", text: "Ship alongside! Mind the rail, they're coming over!"),
+            ],
+            beside: [(who: "npc_pirate_admiral", meets_at: Some("roo_meets_a_rival"), home: Some("roo_at_the_wheel"))],
+            crew: ["npc_pirate_heavy_iron_mary", "npc_pirate_heavy_broadside_bess", "npc_pirate_heavy_salt_annet"],
+            list: [
+                (
+                    id: "musgrave", who: "npc_rival_musgrave", encounter: "roo.musgrave",
+                    talk: [
+                        ("npc_rival_musgrave", "Badely! You left me on that island with nothing but a spoon!"),
+                        ("npc_pirate_admiral", "Musgrave! It was a spatula, and I gave it to ye as a gift!"),
+                        ("npc_rival_musgrave", "It was a spoon! I was out there for ten years!"),
+                        ("npc_pirate_admiral", "Ten years? I saw ye last week!"),
+                        ("npc_rival_musgrave", "I was on the island last week!"),
+                        ("npc_pirate_admiral", "Ye were at Bess's birthday! Ye stood up on the table and gave a speech, all about her and the sea and yer poor mother, and there wasn't a dry eye on the ship. I had to go and stand by meself for a while."),
+                        ("npc_rival_musgrave", "I've never met Bess!"),
+                        ("npc_pirate_heavy_broadside_bess", "BEST SPEECH I EVER HEARD!"),
+                        ("npc_rival_musgrave", "That wasn't me!"),
+                        ("npc_pirate_admiral", "Ye did seem taller."),
+                    ],
+                ),
+                (
+                    id: "caddick", who: "npc_rival_caddick", encounter: "roo.caddick",
+                    talk: [
+                        ("npc_rival_caddick", "Badely! I went to prison because of you!"),
+                        ("npc_pirate_admiral", "Caddick! I was yer character witness!"),
+                        ("npc_rival_caddick", "You told the judge I burned down the harbor!"),
+                        ("npc_pirate_admiral", "I was proud of ye!"),
+                        ("npc_rival_caddick", "I was there for a docking fine!"),
+                        ("npc_pirate_admiral", "Modest, this one. Robot, ye should've seen it. She burned down every buildin' facin' the harbor. And then she came back for the Mudport Visitor Center!"),
+                        ("npc_rival_caddick", "Mudport doesn't have a visitor center!"),
+                        ("npc_pirate_admiral", "Not anymore!"),
+                    ],
+                ),
+                (
+                    id: "bight", who: "npc_rival_bight", encounter: "roo.bight",
+                    talk: [
+                        ("npc_rival_bight", "Badely! You stole my shark!"),
+                        ("npc_pirate_admiral", "YER shark?! I found her in the wild! She followed me home, the sweet darlin'!"),
+                        ("npc_rival_bight", "She was in a cage!"),
+                        ("npc_pirate_admiral", "She brought the cage with 'er!"),
+                        ("npc_rival_bight", "That cage was bolted to my ship!"),
+                        ("npc_pirate_admiral", "It was tied on! And it was the finest rolling hitch I ever saw!"),
+                        ("npc_rival_bight", "Thank you! But it was a MAGNUS hitch!"),
+                        ("npc_pirate_admiral", "YE TIE YER SHARK UP WITH A MAGNUS HITCH?! AVAST YE!"),
+                    ],
+                ),
+                (
+                    id: "neap", who: "npc_rival_neap", encounter: "roo.neap",
+                    talk: [
+                        ("npc_rival_neap", "Badely! You left me to drown!"),
+                        ("npc_pirate_admiral", "I tied ye up on dry land!"),
+                        ("npc_rival_neap", "At LOW TIDE!"),
+                        ("npc_pirate_admiral", "Ye can't have a tide without a moon!"),
+                        ("npc_rival_neap", "There IS a moon!"),
+                        ("npc_pirate_admiral", "(They both look up.)"),
+                        ("npc_pirate_admiral", "...Is that what that is?"),
+                    ],
+                ),
+                (
+                    id: "cornett", who: "npc_rival_cornett", encounter: "roo.cornett",
+                    talk: [
+                        ("npc_rival_cornett", "Badely! You stole my crew!"),
+                        ("npc_pirate_admiral", "I never! I borrowed one of 'em, for an afternoon!"),
+                        ("npc_rival_cornett", "All sixty of them left!"),
+                        ("npc_pirate_admiral", "He had a lot of friends."),
+                        ("npc_rival_cornett", "I had to sail here by myself!"),
+                        ("npc_pirate_admiral", "That great big ship? Robot, look at the size of that ship! How long did it take ye?"),
+                        ("npc_rival_cornett", "Nine months!"),
+                        ("npc_pirate_admiral", "From where?"),
+                        ("npc_rival_cornett", "From over THERE!"),
+                    ],
+                ),
+                // He goes home happy, and the cutlass goes with him.
+                (
+                    id: "holdfast", who: "npc_rival_holdfast", encounter: "roo.holdfast",
+                    talk: [
+                        ("npc_rival_holdfast", "Badely! You sold me a cursed sword!"),
+                        ("npc_pirate_admiral", "It was a cutlass! And there was nothin' wrong with it!"),
+                        ("npc_rival_holdfast", "I can't let GO of it!"),
+                        ("npc_pirate_admiral", "Then ye must really like it!"),
+                    ],
+                    gives_in: Some((
+                        at: 0.45,
+                        talk: [
+                            ("npc_pirate_admiral", "Yield! Drop yer weapon!"),
+                            ("npc_rival_holdfast", "I CAN'T!"),
+                            ("npc_pirate_admiral", "Why won't ye DROP it?!"),
+                            ("npc_rival_holdfast", "(He stops, and looks at his hand.)"),
+                            ("npc_rival_holdfast", "...This is a really good cutlass."),
+                            ("npc_pirate_admiral", "I TOLD ye!"),
+                        ],
+                    )),
+                ),
+            ],
+        )),
+    ),
+]

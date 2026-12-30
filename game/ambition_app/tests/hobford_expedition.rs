@@ -273,7 +273,7 @@ fn the_mine_party_fights_the_vermin_and_the_boss() {
             .map(|(_, health, _)| (health.current(), health.max()))
     };
     let mut hurt = std::collections::BTreeSet::new();
-    let members = ["npc_hobford_duckworth", "npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_jean_claude"];
+    let members = ["npc_hobford_duckworth", "npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_caper", "npc_hobford_jean_claude"];
     use ambition_platformer2d::engine_core::{BodyKinematics, MotionModel};
     use ambition_platformer2d::combat::actor_tuning::ActorPolicy;
     let mut first_contact = None;
@@ -364,15 +364,15 @@ fn a_request_sends_the_party_to_the_arch() {
         .count();
     assert_eq!(travelers, 5, "{lines:?}");
 
-    let gordon = crate::alices_reading_reaches_bob::npc(&mut app, "npc_hobford_gordon");
+    let caper = crate::alices_reading_reaches_bob::npc(&mut app, "npc_hobford_caper");
     for _ in 0..60 {
         app.update();
-        if let Some(company) = app.world().get::<ambition_platformer2d::actors::body::lead::Company>(gordon) {
+        if let Some(company) = app.world().get::<ambition_platformer2d::actors::body::lead::Company>(caper) {
             assert!(!company.catching);
             return;
         }
     }
-    panic!("Gordon did not take his place in the party");
+    panic!("Caper did not take her place in the party");
 }
 
 #[test]
@@ -544,7 +544,7 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
         let pos = kin.pos;
         let world = pad.world_mut();
         let count = world.query::<(&CharacterForm, &BodyKinematics)>().iter(world)
-            .filter(|(form, body)| matches!(form.id(), "npc_hobford_cricket" | "npc_hobford_gordon" | "npc_hobford_duckworth" | "npc_fantasy_knight" | "npc_hobford_jean_claude")
+            .filter(|(form, body)| matches!(form.id(), "npc_hobford_cricket" | "npc_hobford_caper" | "npc_hobford_duckworth" | "npc_fantasy_knight" | "npc_hobford_jean_claude")
                 && (body.pos.x - pos.x).abs() < 480.0 && (body.pos.y - pos.y).abs() < 270.0)
             .count();
         visible += usize::from(count >= 3);
@@ -577,7 +577,7 @@ fn the_party_and_a_follower_come_through_the_inn_door_with_scout() {
     scene.until("expedition.approaching salt_mine_check", 10.0).unwrap();
     scene.run("actor.follow dwarf_wayfarer player keeps_to_its_tasks").unwrap();
     scene.sim.step_n(base(), 3);
-    let travelers = ["npc_hobford_gordon", "npc_hobford_cricket", "npc_fantasy_knight",
+    let travelers = ["npc_hobford_caper", "npc_hobford_cricket", "npc_fantasy_knight",
         "npc_hobford_jean_claude", "npc_hobford_duckworth", "dwarf_wayfarer"];
     let mut arrivals = std::collections::BTreeMap::new();
     let mut cast = scene.sim.world_mut().query::<(bevy::prelude::Entity, &CharacterForm)>();
@@ -606,11 +606,11 @@ fn the_party_goes_on_and_the_late_member_follows() {
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     set_hour(sim.world_mut(), 10.45);
     until(&mut sim, 90, |world| trip_condition(world, "approaching"));
-    let gordon = sim.world().resource::<Journeys>().records.iter()
+    let caper = sim.world().resource::<Journeys>().records.iter()
         .find(|(_, j)| j.place == "@salt_mine_rally_3").unwrap().0.clone();
-    // Keep Gordon at the start of his first leg until the others leave the sign.
+    // Keep Caper at the start of her first leg until the others leave the sign.
     for _ in 0..600 {
-        if let Some(leg) = &mut sim.world_mut().resource_mut::<Journeys>().records.get_mut(&gordon).unwrap().dormant {
+        if let Some(leg) = &mut sim.world_mut().resource_mut::<Journeys>().records.get_mut(&caper).unwrap().dormant {
             assert_eq!(leg.room, INN);
             leg.walked = 0;
             leg.ticks = 3600;
@@ -621,9 +621,9 @@ fn the_party_goes_on_and_the_late_member_follows() {
     assert!(trip_condition(sim.world(), "gathering"), "{}", party_state(&mut sim));
     set_hour(sim.world_mut(), 11.2);
     until(&mut sim, 45, |world| trip_condition(world, "outbound"));
-    until(&mut sim, 45, |world| world.resource::<Journeys>().records.get(&gordon)
+    until(&mut sim, 45, |world| world.resource::<Journeys>().records.get(&caper)
         .is_some_and(|j| j.place == "@salt_mine_supply_stop"));
-    until(&mut sim, 150, |world| world.resource::<Journeys>().records.get(&gordon)
+    until(&mut sim, 150, |world| world.resource::<Journeys>().records.get(&caper)
         .and_then(|j| j.dormant.as_ref()).is_some_and(|leg| leg.room == MINE));
 }
 
@@ -641,7 +641,7 @@ fn the_partys_legs_go_with_the_ground_when_it_keeps_up() {
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     until(&mut sim, 90, |world| trip_condition(world, "preparing"));
     set_hour(sim.world_mut(), 10.45);
-    let members = ["npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_gordon"];
+    let members = ["npc_hobford_cricket", "npc_fantasy_knight", "npc_hobford_caper"];
     // For each member: its phase before, and by gait the ticks, the cycles and the distance.
     let mut before: BTreeMap<String, f32> = BTreeMap::new();
     let mut told: BTreeMap<(String, String), (u32, f32, f32)> = BTreeMap::new();

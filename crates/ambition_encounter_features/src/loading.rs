@@ -62,19 +62,27 @@ pub fn load_encounter_specs_from_rooms(
     // markers exactly as an unrecognised trigger id always did.
     waves: Option<&ambition_encounter::EncounterWaveBook>,
 ) -> Vec<(String, EncounterSpec, PersistedEncounterState)> {
-    rooms.iter().filter_map(|room| {
-        let spec = prepare_room_encounter(room, waves)?;
+    rooms.iter().flat_map(|room| prepare_room_encounters(room, waves)).map(|spec| {
         let persisted = save.encounter(&spec.id);
-        Some((spec.id.clone(), spec, persisted))
+        (spec.id.clone(), spec, persisted)
     }).collect()
 }
 
-/// Resolve the encounter that this room will construct, without spawning it.
-pub fn prepare_room_encounter(
+/// Resolve the encounters that this room will construct, without spawning them: one
+/// for each trigger. A room can hold several fights, such as one for each captain who
+/// comes aboard a ship.
+pub fn prepare_room_encounters(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
     waves: Option<&ambition_encounter::EncounterWaveBook>,
-) -> Option<EncounterSpec> {
-    let trigger = room.encounter_triggers.first()?;
+) -> Vec<EncounterSpec> {
+    room.encounter_triggers.iter().map(|trigger| prepare_encounter(room, trigger, waves)).collect()
+}
+
+fn prepare_encounter(
+    room: &ambition_platformer2d_world::rooms::RoomSpec,
+    trigger: &ambition_platformer2d_world::rooms::EncounterTriggerSpec,
+    waves: Option<&ambition_encounter::EncounterWaveBook>,
+) -> EncounterSpec {
     // An unset `id` means "name it after the area", which is a fact the room
     // has and the IR deliberately does not.
     let trigger_id = if trigger.id.trim().is_empty() {
@@ -99,7 +107,7 @@ pub fn prepare_room_encounter(
         .clone()
         .unwrap_or_else(|| fallback_waves_from_enemy_spawns(room));
 
-    Some(EncounterSpec {
+    EncounterSpec {
         id: trigger_id.clone(),
         room_id: room.id.clone(),
         waves,
@@ -117,8 +125,8 @@ pub fn prepare_room_encounter(
             "pulse_drift_voyage".into()
         },
         reward: trigger.reward.clone().unwrap_or_else(ambition_encounter::spec::default_encounter_reward),
-    })
- }
+    }
+}
 
 /// The mob `kind` string for an authored brain — the inverse of the map
 /// reader's `parse_enemy_brain`.

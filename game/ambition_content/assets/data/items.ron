@@ -422,6 +422,47 @@
         icon: Some("sprites/full/flashlight_spritesheet.png"),
         starting: 1,
     ),
+    // The swords of the rival captains. Nothing gives them to the player yet.
+    (
+        id: "cutlass",
+        display_name: "Cutlass",
+        description: "Short, broad, and made for a crowded deck.",
+        category: Held,
+        held_item_id: Some("cutlass"),
+        icon: Some("sprites/full/cutlass_spritesheet.png"),
+    ),
+    (
+        id: "rapier",
+        display_name: "Rapier",
+        description: "It has a long reach and a high opinion of itself.",
+        category: Held,
+        held_item_id: Some("rapier"),
+        icon: Some("sprites/full/rapier_spritesheet.png"),
+    ),
+    (
+        id: "sabre",
+        display_name: "Sabre",
+        description: "A curved blade for somebody who used to give orders.",
+        category: Held,
+        held_item_id: Some("sabre"),
+        icon: Some("sprites/full/sabre_spritesheet.png"),
+    ),
+    (
+        id: "boardingaxe",
+        display_name: "Boarding Axe",
+        description: "It opens rails, ropes and conversations.",
+        category: Held,
+        held_item_id: Some("boarding_axe"),
+        icon: Some("sprites/full/boarding_axe_spritesheet.png"),
+    ),
+    (
+        id: "cursedcutlass",
+        display_name: "Cursed Cutlass",
+        description: "There is nothing wrong with it. You just can't let go of it.",
+        category: Held,
+        held_item_id: Some("cursed_cutlass"),
+        icon: Some("sprites/full/cursed_cutlass_spritesheet.png"),
+    ),
     // What the people of the Art dimension carry. Nothing gives them to the
     // player yet.
     (

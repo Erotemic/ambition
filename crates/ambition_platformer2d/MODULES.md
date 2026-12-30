@@ -14,6 +14,7 @@
 | [`engine_preset`](src/engine_preset.rs) | The engine group a game composes: the core simulation and the optional domains this build selects. |
 | [`game`](src/game.rs) | What a game says about itself: its name, and where a play of it begins. |
 | [`game_assets`](src/game_assets/mod.rs) | Install the asset resources required by generic platformer presentation. |
+| [`libraries`](src/libraries.rs) | Host library selections and provider imports. |
 | [`object_creation`](src/object_creation.rs) | One checked batch of actors and props: every object is built, or none is. |
 | [`object_template_creation`](src/object_template_creation.rs) | `create_object`: the parts of an object template, made while a room runs. |
 | [`prelude`](src/prelude.rs) | Curated imports for games built on the Ambition engine facade. |
@@ -23,7 +24,7 @@
 | [`title_screen`](src/title_screen/mod.rs) | The title screen: the launcher's menu over a scene that drifts. |
 | [`world_flow`](src/world_flow/mod.rs) | Prepare room assets and covers for visible platformer hosts. |
 
-_16 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_17 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

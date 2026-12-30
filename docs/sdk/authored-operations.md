@@ -246,6 +246,17 @@ knock a body clean out: it flies and spins through the room's solids, then leave
 - `<vy>` (Number): the speed down, in room pixels a second (negative is up)
 - `<seconds>` (Number): how long it flies before it leaves the world
 
+### `actor.lead <character> <room> <place> <brain> <fact>`
+
+travel to a named place in a room with the player behind: it keeps a little ahead at the player's pace, and waits for a player who falls behind before it goes on or leaves the room
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<room>` (Name): the authored id of the destination room
+- `<place>` (Name): an authored sign, placement, prop, or zone in the destination room
+- `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
+- `<fact>` (Name): the world flag the arrival sets, or `-` for none
+
 ### `actor.leave_through <character> <zone> <brain>`
 
 send each body of a character in the asking room out through a loading zone; asked for a result (one body), it answers at the crossing
@@ -470,6 +481,26 @@ send an object that a body of the carrier holds in the caller's room to a placed
 - `<occurrence>` (Reference): the carried object (`placement:<id>`)
 - `<carrier>` (Name): the character whose body must hold it, in the caller's room
 - `<anchor>` (Name): the placed anchor it goes to, in whichever room places it
+
+### `encounter.complete <encounter>`
+
+win a live encounter that is in progress: the scene ended the fight and not a blow
+
+- answers: later; cancel: stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing
+- `encounter_applied` (Applied): the encounter took the command
+- `encounter_phase_refused` (Rejected): the encounter's phase refuses the command
+- `encounter_gone` (Failed): the encounter left before the command was applied
+- `<encounter>` (Reference): the encounter occurrence to win, as `encounter:<id>`
+
+### `encounter.reset <encounter>`
+
+make a live encounter inactive again, so that it can start one more time
+
+- answers: later; cancel: stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing
+- `encounter_applied` (Applied): the encounter took the command
+- `encounter_phase_refused` (Rejected): the encounter's phase refuses the command
+- `encounter_gone` (Failed): the encounter left before the command was applied
+- `<encounter>` (Reference): the encounter occurrence to make inactive, as `encounter:<id>`
 
 ### `encounter.signal <encounter> <key>`
 

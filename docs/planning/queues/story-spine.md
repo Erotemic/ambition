@@ -41,6 +41,8 @@ keep their cursors. A milestone is a declared fact that they share.
 14. **[The house that moves, in Mara Town](../game/unfinished-dimension.md#the-house-that-moves-next-small).** (Jon, 2026-12-29.) Place `npc_smart_house` in the gap by the Works, on a short patrol. Small.
 15. **[Jem and Dill, the second and third player](../game/jem-and-dill-co-op.md).** (Jon, 2026-12-29.) A second player is a copy of Scout now. Steps 1 to 3 need no art: the seat's robot, `{player()}` in the lines, and the resident who steps out.
 16. **[Badely's ship flies](../game/badelys-ship-flies.md).** (Jon, 2026-12-29.) From the sea to the clouds to the stars, and both ships of a raid in one room with a plank. Step 1 first.
+17. **[The bow tie, and a machine that dyes bows](../game/bow-tie-and-dye-press.md).** (Jon, 2026-12-29.) Garrett offers a bow tie after a no to the bow, and Scout gets both. Steps 1 and 2 are small. The dye press comes after.
+18. **[The workshop charger](../game/workshop-charger.md).** (Jon, 2026-12-29.) One press ends the first day with no question. It must charge and save, then ask, and be a normal station after the raid.
 
 ## Acceptance
 

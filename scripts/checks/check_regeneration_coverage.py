@@ -170,15 +170,16 @@ def check_backgrounds(read_product: ProductReader, sources, plans_only: bool) ->
 import os
 from ambition_sprite2d_renderer.backgrounds.scenes import THEMES, output_layers
 from ambition_sprite2d_renderer.backgrounds.sky_parts import PARTS
+from ambition_sprite2d_renderer.content_library import owns_scenery
 from ambition_sprite2d_renderer.terrain import skins, motes, decor, doors, shimmer, water_backdrops, liquid_motion, liquid_hazards
-paths = [f'backgrounds/parallax_layers/full/{theme}_{layer}.png' for theme in THEMES for layer in output_layers(theme)]
-paths += [f'backgrounds/sky_parts/{part}.png' for part in PARTS]
-paths += [f'room_dressing/{skin.key}_{part}.png' for skin in skins.SKINS for part in skins.PARTS]
-paths += [f'room_dressing/{theme}_water_backdrop.png' for theme in water_backdrops.BACKDROPS]
+paths = [f'backgrounds/parallax_layers/full/{theme}_{layer}.png' for theme in THEMES if owns_scenery(theme) for layer in output_layers(theme)]
+paths += [f'backgrounds/sky_parts/{part}.png' for part in PARTS if owns_scenery(part)]
+paths += [f'room_dressing/{skin.key}_{part}.png' for skin in skins.SKINS if owns_scenery(skin.key) for part in skins.PARTS]
+paths += [f'room_dressing/{theme}_water_backdrop.png' for theme in water_backdrops.BACKDROPS if owns_scenery(theme)]
 paths += [f'room_dressing/liquid_{part}.png' for part in liquid_motion.PAINTERS]
 paths += [f'room_dressing/{source}_{part}.png' for source, painters in liquid_hazards.THEMED_PAINTERS.items() for part in painters]
 for registry, parts in [(motes.MOTES, ['motes']), (motes.SHADOWS, ['shadow']), (decor.DECOR, ['decor', 'decor_glow']), (doors.DOORS, ['door', 'door_opening']), (shimmer.SHIMMERS, ['shimmer'])]:
-    paths += [f'room_dressing/{key}_{part}.png' for key in registry for part in parts]
+    paths += [f'room_dressing/{key}_{part}.png' for key in registry if owns_scenery(key) for part in parts]
 print(json.dumps(paths))
 """,
     ))

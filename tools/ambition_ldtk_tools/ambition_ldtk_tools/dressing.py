@@ -1251,10 +1251,6 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
 # -- the fast path: one room's layout edit, in a long-lived process ------------
 
 import threading
@@ -1500,3 +1496,8 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
             _WORKING.pop(str(real), None)
         shutil.rmtree(stage.root, ignore_errors=True)
         raise
+
+
+# Last: a command must find every name of this module.
+if __name__ == "__main__":
+    raise SystemExit(main())

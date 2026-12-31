@@ -130,6 +130,24 @@ def test_a_card_is_added_by_its_kind_and_named_for_it():
         dressing.prepare("intro_woods", [{"op": "move_card", "dx": 4}])
 
 
+def test_a_copy_has_all_of_the_original_but_its_name():
+    room = "intro_hobford"
+    shown = {e["iid"]: e for e in dressing.room_model.room(dressing.areas.world_of(room), room)["layers"]["entities"]}
+    pot = next(iid for iid, e in shown.items() if e["fields"].get("kind") == "hill_battery_crate")
+    report = dressing.prepare(room, [
+        {"op": "copy_prop", "iid": pot, "dx": 48, "dy": 0}, {"op": "move_prop", "iid": pot, "dx": 16},
+        {"op": "copy_card", "id": "farm-near-tree-2", "new_id": "farm-near-tree-copy", "dx": 64}])
+    level = next(l for l in next(iter(report["edited"].values()))[0]["levels"] if l["identifier"] == room)
+    new = [e for li in level["layerInstances"] for e in li["entityInstances"] if e["iid"] in report["changes"]["entities_added"]]
+    fields = lambda e: {f["__identifier"]: f["__value"] for f in e["fieldInstances"] if f["__identifier"] != "id" and f["__value"] is not None}
+    old = shown[pot]
+    assert [e["px"] for e in new] == [[old["px"][0] + 48, old["px"][1]]]
+    assert fields(new[0]).items() >= {k: v for k, v in old["fields"].items() if k != "id" and v is not None}.items()
+    cards = dressing._cards(level)
+    one, two = (next(c for c in cards.values() if c["fields"]["id"] == name) for name in ("farm-near-tree-2", "farm-near-tree-copy"))
+    assert (two["px"][0] - one["px"][0], one["px"][1] - two["px"][1]) == (64, 0)
+
+
 def _staged(tmp_path, monkeypatch):
     monkeypatch.setattr(dressing, "REPO", tmp_path)
     monkeypatch.setattr(dressing, "STATE", tmp_path / "state")

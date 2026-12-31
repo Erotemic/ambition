@@ -21,7 +21,7 @@ from .ldtk.locate import display, world_files
 
 #: Fields that hold places in the pixels of their own level.
 LEVEL_PLACES = {"points", "route", "path", "loop_min_x", "loop_min_y", "box"}
-ENTITY_OPS = {"move_prop", "set_prop", "remove_prop", "move_exit"}
+ENTITY_OPS = {"copy_prop", "move_prop", "set_prop", "remove_prop", "move_exit"}
 
 
 def _fields(instances) -> dict:
@@ -182,7 +182,7 @@ class _Room:
 
     def card(self, op: dict) -> None:
         def key(value):
-            return str(value) if op["op"] == "move_local_card" else str(value).split("@")[0]
+            return str(value) if op["op"] in ("move_local_card", "copy_card") else str(value).split("@")[0]
         card_id = key(op["id"])
         at = op.get("at")
         found: list[tuple[float, int]] = []
@@ -199,7 +199,7 @@ class _Room:
         if not found:
             raise SystemExit(f"{self.room} has no card {card_id!r}")
         owners = {index for _, index in found}
-        if op["op"] in ("hide_card", "show_card", "move_local_card") and not at and len(owners) > 1:
+        if op["op"] in ("hide_card", "show_card", "move_local_card", "copy_card") and not at and len(owners) > 1:
             raise SystemExit(f"{op['op']}: {len(owners)} levels of {self.room} have the card {card_id!r}; "
                              "give `at`: [x, y], its middle in the room")
         self.give(min(found)[1], {k: v for k, v in op.items() if k != "at"})
@@ -223,7 +223,7 @@ class _Room:
             if "room_px" not in op:
                 raise SystemExit(f"add_card needs `room_px`: {json.dumps(op)}")
             self.add_card(op)
-        elif kind in ("move_local_card", "move_card", "set_card", "remove_card", "hide_card", "show_card"):
+        elif kind in ("move_local_card", "copy_card", "move_card", "set_card", "remove_card", "hide_card", "show_card"):
             self.card(op)
         elif kind == "backdrop":
             for index, level in enumerate(self.levels):

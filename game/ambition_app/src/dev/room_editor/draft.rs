@@ -5,6 +5,8 @@
 //! any place, compares it with the room as it was, and then saves all of it as
 //! one revision or throws it away.
 use super::*;
+use ambition_platformer2d::render::rendering::spatial_scenery::{SceneryBatch, SceneryBatched};
+use ambition_platformer2d::render::rendering::FeatureVisual;
 use std::collections::BTreeMap;
 
 pub(super) type Key = (Kind, String);
@@ -15,6 +17,8 @@ pub(super) struct Change {
     /// Room pixels, y down. z is the depth of a card.
     pub by: Vec3,
     pub gone: bool,
+    /// A copy, which no file has yet.
+    pub born: bool,
 }
 
 pub(super) type Changes = BTreeMap<Key, Change>;
@@ -22,6 +26,8 @@ pub(super) type Changes = BTreeMap<Key, Change>;
 /// An object as it was when the author first touched it.
 struct Home {
     object: Object,
+    /// What this is a copy of.
+    of: Option<Key>,
     /// The painted ground that goes with it.
     ground: Vec<layers::Run>,
     /// It rested on a floor.
@@ -109,11 +115,18 @@ impl Draft {
 
     /// What the screen shows of an object now.
     fn shown(&self, key: &Key) -> Change {
-        if self.before { Change::default() } else { self.now.get(key).copied().unwrap_or_default() }
+        let change = self.now.get(key).filter(|_| !self.before).copied();
+        // A copy that is taken back, or not yet made in the room as saved.
+        let absent = Change { gone: self.is_copy(key), ..default() };
+        change.unwrap_or(absent)
     }
 
     pub(super) fn gone(&self, kind: Kind, id: &str) -> bool {
-        !self.now.is_empty() && self.shown(&(kind, id.to_owned())).gone
+        !self.homes.is_empty() && self.shown(&(kind, id.to_owned())).gone
+    }
+
+    pub(super) fn is_copy(&self, key: &Key) -> bool {
+        self.homes.get(key).is_some_and(|home| home.of.is_some())
     }
 
     pub(super) fn is_removed(&self, key: &Key) -> bool {
@@ -128,8 +141,9 @@ impl Draft {
     /// "3 moved, 1 removed".
     pub(super) fn summary(&self) -> String {
         let gone = self.now.values().filter(|change| change.gone).count();
-        let moved = self.now.len() - gone;
-        [(moved, "moved"), (gone, "removed")].iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
+        let copied = self.now.values().filter(|change| change.born).count();
+        let moved = self.now.len() - gone - copied;
+        [(moved, "moved"), (copied, "copied"), (gone, "removed")].iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
     }
 }
 
@@ -191,9 +205,9 @@ impl RoomEditor {
         let Some(object) = self.find(key).cloned() else { return false };
         let ground = if key.0 == Kind::Prop { self.ground(&key.1) } else { Vec::new() };
         let (top_left, size) = self.box_of(&object);
-        let stood = key.0 == Kind::Prop && ground.is_empty()
+        let stood = matches!(key.0, Kind::Prop | Kind::Placement) && ground.is_empty()
             && self.layers.floor(top_left, size).is_some_and(|top| (top - top_left.y).abs() <= 4.0);
-        self.draft.homes.insert(key.clone(), Home { object, ground, stood, picture: None, shown: Change::default() });
+        self.draft.homes.insert(key.clone(), Home { object, of: None, ground, stood, picture: None, shown: Change::default() });
         true
     }
 
@@ -254,7 +268,9 @@ impl RoomEditor {
         keys.retain(|(kind, id)| matches!(kind, Kind::Card | Kind::Prop) || (*kind == Kind::Source && self.can_copy(id)));
         let back = !keys.is_empty() && keys.iter().all(|key| self.draft.is_removed(key));
         for key in &keys {
-            if self.remember(key) {
+            if self.draft.is_copy(key) {
+                self.draft.now.remove(key);
+            } else if self.remember(key) {
                 self.draft.now.entry(key.clone()).or_default().gone = !back;
             }
         }
@@ -265,7 +281,49 @@ impl RoomEditor {
         }
     }
 
+    /// Copy all that is selected, a little to the right, and select the copies.
+    pub(super) fn copy(&mut self) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |time| time.as_secs() % 10_000_000);
+        let (keys, was) = (self.chosen(), self.draft.now());
+        let mut copies = Vec::new();
+        for key in &keys {
+            let may = matches!(key.0, Kind::Card | Kind::Prop) || (key.0 == Kind::Source && self.can_copy(&key.1));
+            if !may || self.draft.is_removed(key) || !self.remember(key) {
+                continue;
+            }
+            let from = &self.draft.homes[key];
+            let id = format!("{}-{stamp}{}", from.object.art, NEXT.fetch_add(1, Ordering::Relaxed));
+            let copy = (key.0, id.clone());
+            let object = Object { label: format!("{id} · a copy, not saved"), id, entity: None, ..from.object.clone() };
+            let home = Home {
+                object, of: Some(from.of.clone().unwrap_or_else(|| key.clone())), ground: from.ground.clone(), stood: from.stood,
+                picture: None, shown: Change::default(),
+            };
+            self.draft.homes.insert(copy.clone(), home);
+            let by = was.get(key).map_or(Vec3::ZERO, |change| change.by);
+            self.draft.now.insert(copy.clone(), Change { by, born: true, gone: false });
+            copies.push(copy);
+        }
+        let step = self.step_of(&copies).map_or(32.0, |grid| (32.0 / grid).ceil() * grid);
+        let from = self.draft.now();
+        self.shift(&copies, &from, Vec3::new(step, 0.0, 0.0));
+        self.draft.step(was);
+        self.tell_draft();
+        if copies.len() < keys.len() {
+            self.status = format!("{} of them have no copy: copy a door or a resident in LDtk.", keys.len() - copies.len());
+        }
+        self.select(None);
+        self.add(copies);
+    }
+
     pub(super) fn tell_draft(&mut self) {
+        // A copy that was taken back can not stay selected.
+        let kept: Vec<Key> = self.selected.iter().chain(&self.also)
+            .filter(|key| !self.draft.is_copy(key) || self.draft.now.contains_key(*key)).cloned().collect();
+        self.select(None);
+        self.add(kept);
         self.status = if self.draft.is_empty() { "As saved.".into() } else { format!("{}, not saved. Hold B to see it as it was.", self.draft.summary()) };
     }
 
@@ -279,7 +337,10 @@ impl RoomEditor {
             let Some(home) = self.draft.homes.get(key) else { continue };
             let (kind, id) = (key.0, key.1.as_str());
             let [dx, dy, dz] = change.by.to_array();
+            let of = home.of.as_ref().map(|(_, of)| of.as_str());
             let mut op = match kind {
+                Kind::Card if of.is_some() => self.card_op("copy_card", of.unwrap_or_default(), json!({"new_id": id, "dx": tenth(dx), "dy": tenth(dy), "dz": tenth(dz)})),
+                _ if of.is_some() => json!({"op": "copy_prop", "iid": of, "dx": dx as i64, "dy": dy as i64}),
                 Kind::Card if change.gone => self.card_op("hide_card", id, json!({})),
                 Kind::Card => self.card_op("move_local_card", id, json!({"dx": tenth(dx), "dy": tenth(dy), "dz": tenth(dz)})),
                 _ if change.gone => json!({"op": "remove_prop", "iid": id, "check_links": true}),
@@ -292,7 +353,7 @@ impl RoomEditor {
                 op["at"] = json!([at.x, at.y]);
             } else if change.by.truncate() != Vec2::ZERO || change.gone {
                 let to = (!change.gone).then_some([dx as i64, dy as i64]);
-                ground.extend(home.ground.iter().map(|run| (*run, to)));
+                ground.extend(home.ground.iter().map(|run| layers::Carry { run: *run, leaves: of.is_none(), to }));
             }
             // The copies of a card in one level are hidden by one name.
             let copy = kind == Kind::Card && change.gone && !hidden.insert((recipe_id(id), level_of(id)));
@@ -300,6 +361,8 @@ impl RoomEditor {
                 ops.push(op);
             }
         }
+        // A copy is of the thing where the file has it, so before that moves.
+        ops.sort_by_key(|op| !op["op"].as_str().is_some_and(|name| name.starts_with("copy_")));
         ops.extend(self.layers.carry(&ground));
         ops
     }
@@ -317,10 +380,18 @@ fn tenth(value: f32) -> f64 {
 /// The survey reads the room as the files have it. Put its boxes where the
 /// draft has them. A card's box already follows its picture.
 pub(super) fn place(mut editor: ResMut<RoomEditor>) {
-    if editor.draft.now.is_empty() || editor.draft.before {
+    if editor.draft.homes.is_empty() {
         return;
     }
     let editor = &mut *editor;
+    // The survey finds the picture of a copied card. The rest have no source yet.
+    let draft = &editor.draft;
+    editor.objects.retain(|object| !draft.gone(object.kind, &object.id) || draft.now.contains_key(&(object.kind, object.id.clone())));
+    if draft.before {
+        return;
+    }
+    let copies = draft.now.iter().filter(|(key, change)| change.born && key.0 != Kind::Card).filter_map(|(key, _)| Some(draft.homes.get(key)?.object.clone()));
+    editor.objects.splice(0..0, copies);
     for object in editor.objects.iter_mut().filter(|object| object.kind != Kind::Card) {
         if let Some(change) = editor.draft.now.get(&(object.kind, object.id.clone())) {
             object.rect = Rect::from_center_size(object.rect.center() + change.by.truncate() * Vec2::new(1.0, -1.0), object.rect.size());
@@ -330,9 +401,10 @@ pub(super) fn place(mut editor: ResMut<RoomEditor>) {
 
 /// Show the draft on the pictures of the room.
 pub(super) fn show(
+    mut commands: Commands,
     mut editor: ResMut<RoomEditor>,
     mut cards: Query<&mut SpatialSceneryCard>,
-    mut props: Query<(&mut Transform, &mut Visibility), (With<PropVisual>, Without<SpatialSceneryCard>)>,
+    mut props: Query<(&mut Transform, &mut Visibility, &PropVisual), Without<SpatialSceneryCard>>,
 ) {
     if editor.draft.homes.is_empty() {
         return;
@@ -344,8 +416,44 @@ pub(super) fn show(
     for key in keys {
         let want = editor.draft.shown(&key);
         let kept = editor.draft.now.contains_key(&key) || editor.draft.can_undo() || editor.draft.can_redo();
+        // The picture of a copy is a copy of the picture.
+        if let Some(of) = editor.draft.homes[&key].of.clone() {
+            let picture = editor.draft.homes[&key].picture;
+            if !kept {
+                if let Some(picture) = picture { commands.entity(picture.entity()).try_despawn(); }
+                editor.draft.homes.remove(&key);
+                continue;
+            }
+            if picture.is_none_or(|picture| !cards.contains(picture.entity()) && !props.contains(picture.entity())) {
+                let original = editor.draft.homes.get(&of).and_then(|home| home.picture)
+                    .filter(|original| entities.get(&of) == Some(&original.entity()));
+                let made = original.map(|original| {
+                    let entity = commands.entity(original.entity()).clone_and_spawn().id();
+                    match original {
+                        Picture::Card(from, min, depth) => {
+                            if let Ok(card) = cards.get(from) {
+                                let mut card = card.clone();
+                                (card.spec.id, card.spec.min, card.spec.depth) = (key.1.clone(), min, depth);
+                                commands.entity(entity).insert(card).remove::<(SceneryBatch, SceneryBatched)>();
+                            }
+                            Picture::Card(entity, min, depth)
+                        }
+                        Picture::Prop(from, at) => {
+                            if let Ok((_, _, prop)) = props.get(from) {
+                                commands.entity(entity).insert((PropVisual { id: key.1.clone(), ..prop.clone() }, Transform::from_translation(at), Visibility::Inherited));
+                            }
+                            Picture::Prop(entity, at)
+                        }
+                    }
+                });
+                let home = editor.draft.homes.get_mut(&key).expect("a key of the map");
+                (home.picture, home.shown) = (made, Change::default());
+                // It is in the world from the next frame.
+                continue;
+            }
+        }
         let home = editor.draft.homes.get_mut(&key).expect("a key of the map");
-        let entity = entities.get(&key).copied();
+        let entity = if home.of.is_some() { home.picture.map(|picture| picture.entity()) } else { entities.get(&key).copied() };
         if home.picture.map(|picture| picture.entity()) != entity {
             // New, or drawn again by a reload: it stands where the file has it.
             home.shown = Change::default();
@@ -353,7 +461,7 @@ pub(super) fn show(
                 if let Ok(card) = cards.get(entity) {
                     return Some(Picture::Card(entity, card.spec.min, card.spec.depth));
                 }
-                props.get(entity).ok().map(|(at, _)| Picture::Prop(entity, at.translation))
+                props.get(entity).ok().map(|(at, ..)| Picture::Prop(entity, at.translation))
             });
         }
         if home.shown != want {
@@ -362,7 +470,7 @@ pub(super) fn show(
                     card.spec.min = ae::Vec2::new(min.x + want.by.x, min.y + want.by.y);
                     card.spec.depth = depth + want.by.z;
                 },
-                Some(Picture::Prop(entity, at)) => if let Ok((mut transform, mut visibility)) = props.get_mut(entity) {
+                Some(Picture::Prop(entity, at)) => if let Ok((mut transform, mut visibility, _)) = props.get_mut(entity) {
                     transform.translation = at + Vec3::new(want.by.x, -want.by.y, 0.0);
                     if home.shown.gone != want.gone {
                         *visibility = if want.gone { Visibility::Hidden } else { Visibility::Inherited };
@@ -376,6 +484,32 @@ pub(super) fn show(
             editor.draft.homes.remove(&key);
         }
     }
+}
+
+/// Show the draft on the residents, pots and pickups. The simulation places
+/// their pictures, some of them each frame, so the move is added to what it
+/// wrote last.
+pub(super) fn show_placements(
+    editor: Res<RoomEditor>,
+    mut pictures: Query<(Entity, &FeatureVisual, &mut Transform)>,
+    mut moved: Local<std::collections::HashMap<Entity, (Vec3, Vec3)>>,
+) {
+    if moved.is_empty() && !editor.draft.now.keys().any(|key| key.0 == Kind::Placement) {
+        return;
+    }
+    let mut next = std::collections::HashMap::new();
+    for (entity, picture, mut transform) in &mut pictures {
+        let by = editor.draft.shown(&(Kind::Placement, picture.id.clone())).by;
+        let was = moved.get(&entity).filter(|(_, written)| *written == transform.translation).map(|(home, _)| *home);
+        if by == Vec3::ZERO && was.is_none() {
+            continue;
+        }
+        let home = was.unwrap_or(transform.translation);
+        let to = home + Vec3::new(by.x, -by.y, 0.0);
+        if transform.translation != to { transform.translation = to; }
+        if by != Vec3::ZERO { next.insert(entity, (home, to)); }
+    }
+    *moved = next;
 }
 
 /// The state of the draft and its buttons, at the top of the panel.
@@ -435,6 +569,22 @@ mod tests {
         assert_eq!(editor.draft_ops()[1]["dx"], 20);
         editor.nudge(Vec3::new(-20.0, 4.0, 0.0));
         assert!(editor.draft.is_empty() && !editor.dirty(), "back where it was: there is nothing to save");
+    }
+
+    #[test]
+    fn a_copy_is_made_from_the_file_and_undone_as_a_step() {
+        let mut editor = editor();
+        editor.select(Some((Kind::Prop, "pot".into())));
+        editor.nudge(Vec3::new(8.0, 0.0, 0.0));
+        editor.copy();
+        let ops = editor.draft_ops();
+        assert_eq!(ops[0], serde_json::json!({"op": "copy_prop", "iid": "pot", "dx": 40, "dy": 0}));
+        assert_eq!(ops[1]["op"], "move_prop");
+        editor.copy();
+        assert_eq!(editor.draft_ops()[1]["iid"], "pot", "a copy of a copy is of the original");
+        editor.draft.undo();
+        editor.draft.undo();
+        assert_eq!(editor.draft_ops().len(), 1);
     }
 
     #[test]

@@ -46,8 +46,9 @@ once, and no file changes. The panel says how many things are not saved.
 5. **Save** (Ctrl+S) writes all of it as one edit, and one Undo takes that
    back. **Discard** puts everything back.
 
-A resident and a door have no picture that the draft can move: their box shows
-the new place. Save or discard the draft before you paint, add or duplicate.
+**Ctrl+D** copies all that is selected and selects the copies. A resident, a
+pot and a door have no copy. A door has no picture of its own that moves: its
+box shows the new place. Paint and **Add** write at once, and leave the draft as it is.
 
 ## Change
 
@@ -59,7 +60,7 @@ the new place. Save or discard the draft before you paint, add or duplicate.
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
 | Add | "Add a prop, character, card or mark": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. A mark is a named place on the floor that a resident's routine sends them to (`"@name"` in `npc_lives.ron`). |
 | Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. The brush stays active after a stroke. Press Escape to put it down. |
-| Duplicate | Ctrl+D or Duplicate: a copy a little to the right. |
+| Duplicate | Ctrl+D or Duplicate: copies a little to the right, in the draft. A copy of a card is a card of the recipe, so the review says which other rooms get it. |
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 

@@ -32,6 +32,9 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
     {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe;
      `kind` is accepted for `target`, and without `id` it is named `<art>-<n>`)
+    {"op": "copy_card", "id": "bush-9", "new_id": "bush-10", "dx": 40}   (as `move_card` counts; its size, mirror and
+     tint too, and its offset in this room)
+    {"op": "copy_prop", "iid": "Prop-12", "dx": 40, "dy": 0}   (all its fields but `id`)
     {"op": "remove_card", "id": "bush-9"}                                 (from the recipe: every room it dresses)
     {"op": "hide_card", "id": "bush-9"}     (this room only: its row's `exclude_ids`; the recipe is untouched;
      "at": [x, y], its middle, says which one in a room of several levels)
@@ -96,7 +99,7 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
                 if e.get("__identifier") != "SceneryCard"]
     out = []
     for op in ops:
-        if op.get("op") in ("move_prop", "set_prop", "remove_prop", "move_exit") and op.get("iid") and not any(
+        if op.get("op") in ("move_prop", "copy_prop", "set_prop", "remove_prop", "move_exit") and op.get("iid") and not any(
                 e["iid"] == op["iid"] for e in entities):
             # Not an iid of this room: perhaps the entity's `id` field (the id
             # the game knows a placement by), a kind or a name.
@@ -106,7 +109,7 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
                 op = {**op, "iid": by_id[0]["iid"]}
             else:
                 op = {**{k: v for k, v in op.items() if k != "iid"}, "kind": op["iid"]}
-        if op.get("op") in ("move_prop", "set_prop", "remove_prop", "move_exit") and not op.get("iid"):
+        if op.get("op") in ("move_prop", "copy_prop", "set_prop", "remove_prop", "move_exit") and not op.get("iid"):
             want = {k: op[k] for k in ("kind", "name", "id") if k in op}
             if not want:
                 raise SystemExit(f"{op['op']} needs `iid`, or `kind`, `name` or `id` naming one entity")
@@ -346,6 +349,26 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
                 continue
             if card_id not in by_id:
                 raise SystemExit(f"recipe {row['recipe']} has no card {card_id!r}")
+            if op["op"] == "copy_card":
+                new = str(op.get("new_id") or "")
+                if not new or new in by_id or "@" in new:
+                    raise SystemExit(f"copy_card needs a `new_id` that recipe {row['recipe']} does not have, not {new!r}")
+                card = by_id[new] = copy.deepcopy(by_id[card_id])
+                x, y, z = card["pos"]
+                card.update(id=new, pos=[x + float(op.get("dx", 0)), y - float(op.get("dy", 0)), z + float(op.get("dz", 0))])
+                # `place` finds what comes from the art again.
+                translated.append({"op": "place", **{k: v for k, v in card.items() if k not in ("module", "category", "image")}})
+                offset = (row.get("card_offsets") or {}).get(str(op["id"]))
+                if offset:
+                    staged_table = stage.take(scenery.TABLE)
+                    table = json.loads(staged_table.read_text())
+                    target = next(r for r in table["rooms"] if r["room"] == room)
+                    target["card_offsets"][new] = offset
+                    staged_table.write_text(json.dumps(table, indent=1, ensure_ascii=False) + "\n")
+                    row["card_offsets"][new] = offset
+                lines.append(f"card {new}: a copy of {card_id} in recipe {row['recipe']}")
+                touched_cards.add(new)
+                continue
             if op["op"] == "remove_card":
                 translated.append({"op": "remove", "id": card_id})
                 lines.append(f"card {card_id}: removed from recipe {row['recipe']}")
@@ -596,8 +619,8 @@ def _sound_source(project, fields):
         project["defs"]["entities"].append(build_entity_def(SOUND_SOURCE, project))
 
 
-LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint", "set_room"}
-CARD_OPS = {"move_card", "set_card", "add_card", "remove_card"}
+LAYOUT_OPS = {"move_prop", "copy_prop", "set_prop", "remove_prop", "add_prop", "paint", "set_room"}
+CARD_OPS = {"move_card", "copy_card", "set_card", "add_card", "remove_card"}
 #: Edits of the room's own `room_scenery.json` row.
 ROW_OPS = {"backdrop", "hide_card", "show_card"}
 
@@ -659,6 +682,16 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
         if op["op"] == "set_room" else [op])]
     for op in ops:
         kind = op["op"]
+        if kind == "copy_prop":
+            hit = room_overrides.find(level, {"iid": op["iid"]})
+            if hit is None:
+                raise SystemExit(f"{room} has no entity {op['iid']!r}; list them with `room owners --level {room}`")
+            source = hit[1]
+            kind, op = "add_prop", {"op": "add_prop", "entity": {
+                "type": source["__identifier"], "size": [source["width"], source["height"]],
+                "px": [source["px"][0] + int(op.get("dx", 0)), source["px"][1] + int(op.get("dy", 0))],
+                "fields": {f["__identifier"]: copy.deepcopy(f["__value"]) for f in source["fieldInstances"]
+                           if f["__identifier"] != "id" and f.get("__value") is not None}}}
         if kind == "set_room_field":
             edit = {"op": "field", "name": op["name"], "value": op["value"]}
         elif kind == "paint":

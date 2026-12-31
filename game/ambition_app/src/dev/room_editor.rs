@@ -476,11 +476,12 @@ impl RoomEditor {
     }
 
     fn send(&mut self, action: &str, ops: serde_json::Value) {
-        if self.pending.is_some() || self.dirty() {
-            self.status = if self.draft.is_empty() { "Finish the current edit first." } else { "Save or discard what you moved first." }.into();
+        if self.pending.is_some() || self.locked() || (action == "undo" && !self.draft.is_empty()) {
+            self.status = if self.locked() { "Finish the current edit first." } else { "Save or discard what you moved first." }.into();
             return;
         }
-        self.propose(serde_json::json!({"action":action, "room":self.room, "ops":ops, "reload":false}));
+        // `beside`: the draft is not in it, and goes on after the save.
+        self.propose(serde_json::json!({"action":action, "room":self.room, "ops":ops, "reload":false, "beside":!self.draft.is_empty()}));
     }
 
     fn submit(&mut self, mut body: serde_json::Value) {
@@ -510,6 +511,7 @@ pub(crate) fn install(app: &mut App) {
         .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
         .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
+        .add_systems(PostUpdate, draft::show_placements.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
 }
 
@@ -912,7 +914,7 @@ fn point(
             if area.size().max_element() > 4.0 {
                 let inside: Vec<draft::Key> = editor.objects.iter()
                     // Only what can be seen: a building takes its door along.
-                    .filter(|o| matches!(o.kind, Kind::Card | Kind::Prop | Kind::Source) && !editor.hidden.contains(&o.band)
+                    .filter(|o| matches!(o.kind, Kind::Card | Kind::Prop | Kind::Placement | Kind::Source) && !editor.hidden.contains(&o.band)
                         && area.contains(o.rect.min) && area.contains(o.rect.max))
                     .map(|o| (o.kind, o.id.clone())).filter(|key| editor.draftable(key) && !editor.draft.is_removed(key)).collect();
                 editor.status = format!("{} objects in the box.", inside.len());
@@ -977,6 +979,9 @@ fn point(
         if editor.draft.can_undo() {
             editor.draft.undo();
             editor.tell_draft();
+        } else if editor.draft.can_redo() {
+            // One press too many must not take back a save.
+            editor.status = "All steps are taken back. \"Undo last edit\" takes back the last save.".into();
         } else {
             editor.send("undo", serde_json::json!([]));
         }
@@ -992,7 +997,7 @@ fn point(
         return;
     }
     if ctrl && keys.just_pressed(KeyCode::KeyD) {
-        duplicate(editor);
+        editor.copy();
         return;
     }
     let keys_moved = editor.chosen();
@@ -1040,36 +1045,6 @@ fn name_each_card(objects: &mut [Object]) {
     }
 }
 
-/// A copy of the selection, a little to its right: a card of the same art
-/// at the same depth, or an entity of the same type with the same fields
-/// (but its own id).
-fn duplicate(editor: &mut RoomEditor) {
-    let Some(object) = editor.selected.clone().and_then(|key| editor.find(&key).cloned()) else { return };
-    if !matches!(object.kind,Kind::Card|Kind::Prop) && !editor.can_copy(&object.id) { return; }
-    let top_left = editor.room_point(Vec2::new(object.rect.min.x, object.rect.max.y));
-    let size = object.rect.size() / object.scale.max(1e-3);
-    let op = if object.kind == Kind::Card {
-        let foot = object.at + Vec2::new(32.0, size.y * 0.5);
-        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
-        serde_json::json!({"op": "add_card", "id": format!("{}-{stamp}", recipe_id(&object.id)), "target": object.art,
-            "room_px": [foot.x.round(), foot.y.round()], "z": object.depth})
-    } else {
-        let Some(view) = editor.fields.as_ref().filter(|view| view.key.1 == object.id) else {
-            editor.status = "Its fields are still being read; try again in a moment.".into();
-            return;
-        };
-        let fields: serde_json::Map<String, serde_json::Value> = view
-            .rows
-            .iter()
-            .filter(|(name, value, _)| name != "id" && !value.is_null())
-            .map(|(name, value, _)| (name.clone(), value.clone()))
-            .collect();
-        serde_json::json!({"op": "add_prop", "entity": {"type": view.kind, "px": [(top_left.x + 32.0).round(), top_left.y.round()],
-            "size": [size.x.round(), size.y.round()], "fields": fields}})
-    };
-    editor.send("apply", serde_json::json!([op]));
-}
-
 /// Take a card out of its recipe, and so out of every room the recipe dresses.
 fn remove_from_recipe(editor: &mut RoomEditor, id: &str) {
     let op = editor.card_op("remove_card", id, serde_json::json!({}));
@@ -1107,13 +1082,15 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
         if reply.ok {
             // Show what was written: the world reload the developer controls' Apply Reload does.
             actions.write(DeveloperAction::ApplyLdtkReload);
-            // What was taken out is no longer there to be selected.
-            let kept: Vec<draft::Key> = editor.selected.iter().chain(&editor.also).filter(|key| !editor.draft.is_removed(key)).cloned().collect();
+            // What was taken out is no longer there to be selected, and a copy has another name.
+            let kept: Vec<draft::Key> = editor.selected.iter().chain(&editor.also).filter(|key| !editor.draft.is_removed(key) && !editor.draft.is_copy(key)).cloned().collect();
             editor.select(None);
             editor.add(kept);
+            let beside = (sent["beside"] == true).then(|| std::mem::take(&mut editor.draft));
             editor.draft.saved();
             // The selection's fields and the room's may have changed: ask again.
             editor.refresh();
+            if let Some(draft) = beside { editor.draft = draft; }
             if editor.close_after_save {
                 tools.room_editor_visible = false;
                 editor.confirm_close = false;
@@ -1141,7 +1118,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
         editor.fetch(format!("/api/dress-palette?room={}", query_text(&room)), move |value| Fetched::Palette(for_room, value));
     }
     // The selected entity's fields, once per selection.
-    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card && editor.also.is_empty());
+    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card && editor.also.is_empty()).filter(|key| !editor.draft.is_copy(key));
     if want != editor.fields_asked {
         editor.selection_revision += 1;
         let revision = editor.selection_revision;
@@ -1440,8 +1417,8 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     ui.add_enabled_ui(!editor.locked(), |ui| ui.horizontal(|ui| {
                         if object.kind == Kind::Card { depth_buttons(ui, editor); }
                         let editable = matches!(object.kind,Kind::Prop|Kind::Card) || editor.can_copy(&object.id);
-                        if ui.add_enabled(editable && !dirty, egui::Button::new("Duplicate")).clicked() {
-                            duplicate(editor);
+                        if ui.add_enabled(editable, egui::Button::new("Duplicate")).on_hover_text("Ctrl+D").clicked() {
+                            editor.copy();
                         }
                         let (label, tip) = if editor.draft.is_removed(&(object.kind, object.id.clone())) {
                             ("Put back", "It is removed only when you save (Delete)")
@@ -1468,9 +1445,9 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     ui.weak("Nothing selected. Shift+click takes more than one, Shift+drag takes all in a box.");
                 }
             } }
-            ui.add_enabled_ui(!editor.dirty(), |ui| {
+            ui.add_enabled_ui(!editor.locked(), |ui| {
             ui.horizontal(|ui| {
-                if ui.button("Review scenery").clicked() {
+                if ui.add_enabled(!editor.dirty(), egui::Button::new("Review scenery")).clicked() {
                     editor.send("apply",serde_json::json!([{"op":"refit"}]));
                 }
                 ui.checkbox(&mut editor.snap_props, "Standing props stay on the floor");
@@ -1579,7 +1556,7 @@ const KEYS: [(&str, &str); 17] = [
     ("Tab", "the next object under the pointer"),
     ("Arrows", "nudge 1 px (Shift: 16 px)"),
     ("PgUp / PgDn", "a card nearer / deeper"),
-    ("Ctrl+D", "duplicate"),
+    ("Ctrl+D", "copy all that is selected"),
     ("Delete", "remove"),
     ("Ctrl+S", "save all of it as one edit"),
     ("Ctrl+Z / Ctrl+Y", "step back / forward; then undo the last save"),
@@ -1602,6 +1579,7 @@ fn selection_panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
         if chosen.iter().any(|(kind, _)| *kind == Kind::Card) { depth_buttons(ui, editor); }
         let out = chosen.iter().all(|key| editor.draft.is_removed(key));
         if ui.button(if out { "Put back" } else { "Remove" }).on_hover_text("Delete").clicked() { editor.drop_or_restore(); }
+        if ui.button("Duplicate").on_hover_text("Ctrl+D").clicked() { editor.copy(); }
         if ui.button("Deselect").on_hover_text("Esc").clicked() { editor.select(None); }
     }));
 }
@@ -1616,7 +1594,9 @@ fn depth_buttons(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     let writable = editor.selected.as_ref().is_some_and(|(kind,id)| *kind != Kind::Source || editor.can_move(id));
     let Some(view) = editor.fields.as_mut() else {
-        if editor.selected.as_ref().is_some_and(|(kind, _)| *kind != Kind::Card) {
+        if editor.selected.as_ref().is_some_and(|key| editor.draft.is_copy(key)) {
+            ui.weak("Its fields can be changed after the save.");
+        } else if editor.selected.as_ref().is_some_and(|(kind, _)| *kind != Kind::Card) {
             ui.weak("Reading its fields…");
         }
         return;

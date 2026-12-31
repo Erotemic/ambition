@@ -143,6 +143,14 @@ impl RoomEditor {
     }
 }
 
+/// Ground that an object takes along.
+pub(super) struct Carry {
+    pub run: Run,
+    /// It is no longer at its old place: a copy leaves it there.
+    pub leaves: bool,
+    pub to: Option<[i64; 2]>,
+}
+
 /// A run of cells of one value: its rectangle in the room, and the value.
 pub(super) type Run = ([i64; 4], i64);
 
@@ -190,12 +198,12 @@ impl Layers {
 
     /// The operations that take each run from its place to one that far away,
     /// or take it out.
-    pub(super) fn carry(&self, runs: &[(Run, Option<[i64; 2]>)]) -> Vec<serde_json::Value> {
+    pub(super) fn carry(&self, runs: &[Carry]) -> Vec<serde_json::Value> {
         let Some(l) = self.current() else { return Vec::new() };
         let paint = |rect: [i64; 4], value: i64| serde_json::json!({"op": "paint", "layer": l.layer, "layer_iid": l.iid, "value": value, "rect": rect});
         // All of them leave before one arrives: two shelves can change places.
-        let away = runs.iter().map(|((rect, _), _)| paint(*rect, 0));
-        let back = runs.iter().filter_map(|(([x, y, w, h], value), to)| to.map(|[dx, dy]| paint([x + dx, y + dy, *w, *h], *value)));
+        let away = runs.iter().filter(|carry| carry.leaves).map(|carry| paint(carry.run.0, 0));
+        let back = runs.iter().filter_map(|Carry { run: ([x, y, w, h], value), to, .. }| to.map(|[dx, dy]| paint([x + dx, y + dy, *w, *h], *value)));
         away.chain(back).collect()
     }
 
@@ -331,7 +339,7 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             editor.mode = if painting { Mode::Select } else { Mode::Paint };
             editor.paint_start = None;
         }
-        ui.weak("Each stroke saves. It asks first when it would move scenery. Esc puts the brush down.");
+        ui.weak("Each stroke saves, and leaves what you moved unsaved. It asks first when it would move scenery. Esc puts the brush down.");
         ui.checkbox(&mut editor.layers.show, "Show the cells with every tool");
     });
 }
@@ -358,7 +366,7 @@ mod tests {
         let shelf = layers.ground_of(Vec2::new(16.0, -5.0), Vec2::new(48.0, 30.0));
         assert_eq!(shelf, [([16, 0, 32, 16], 2)]);
         assert!(layers.ground_of(Vec2::new(16.0, 20.0), Vec2::new(48.0, 48.0)).is_empty(), "the floor goes on past the box");
-        let ops = layers.carry(&[(shelf[0], Some([16, 16]))]);
+        let ops = layers.carry(&[Carry { run: shelf[0], leaves: true, to: Some([16, 16]) }]);
         assert_eq!((&ops[0]["value"], &ops[1]["value"]), (&0.into(), &2.into()));
         assert_eq!(ops[1]["rect"], serde_json::json!([32, 16, 32, 16]));
         assert_eq!(layers.floor(Vec2::new(64.0, 3.0), Vec2::new(20.0, 20.0)), Some(12.0));

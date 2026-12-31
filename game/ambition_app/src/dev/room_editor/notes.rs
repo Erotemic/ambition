@@ -277,6 +277,7 @@ pub(super) fn point(editor: &mut RoomEditor, tools: &mut DeveloperTools, keys: &
         note["point"] = json!(editor.room_point(at).to_array());
         if let Some(o) = editor.hovered.and_then(|i| editor.objects.get(i)) {
             editor.selected = Some((o.kind, o.id.clone()));
+            editor.also.clear();
             things.push(o);
         }
     }

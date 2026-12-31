@@ -13,7 +13,7 @@ How an author paints a room now: [the LDtk recipe](../../recipes/ldtk-authoring.
 
 1. In LDtk, add a tileset from a PNG in the game's folder.
 2. Paint: on a `Tiles` layer by hand, or with auto-layer rules on the `Collision` layer.
-3. Save. The game shows it: at the next start, or at once with the map reload key (F11).
+3. Save. The game shows it: at the next start, or at once with the map reload key (Shift+F11).
 
 No line of RON or Rust. The defaults:
 
@@ -75,7 +75,7 @@ it. In a room of several levels the game uses the middle of the room, and the ed
 | Two peers, one with newer paint | They play: paint is not in the fingerprint. If the collision differs, admission refuses, as now |
 | Several live rooms | One root for each room instance, with its stamp. The atlas is shared |
 | A possessed body, a remote player | Nothing: paint reads no body |
-| Map reload (F11) | A published room is a new instance, and `present_live_room_visuals` builds it again. **Check:** an edit of paint only gives the same content fingerprint. `prepare_world_reload_transaction` handles equal fingerprints, and I saw no "nothing changed" exit, but I did not run it |
+| Map reload (Shift+F11) | A published room is a new instance, and `present_live_room_visuals` builds it again. **Check:** an edit of paint only gives the same content fingerprint. `prepare_world_reload_transaction` handles equal fingerprints, and I saw no "nothing changed" exit, but I did not run it |
 | Hosted Sanic with its own `game://` | `asset_path` has the source of the world file, so the path is right for each provider |
 | Portals | The portal views draw world layers, as they do for the skin. A far layer is where the camera of the player has it, and not where an eye at the far portal would: as a crossing ends it can jump. Not looked at |
 

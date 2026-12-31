@@ -12,7 +12,7 @@
 #
 #   scripts/dev/editor_trial.sh /tmp/trial target/debug/capture_scene \
 #     intro_high_meadow player out.png 1600x900 --include-ui \
-#     --press 'key:shift+f11,until:Saved'
+#     --press 'key:f11,until:Saved'
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 dir=${1:?usage: editor_trial.sh DIR [COMMAND...]}

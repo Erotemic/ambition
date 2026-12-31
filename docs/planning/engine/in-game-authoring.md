@@ -1,4 +1,4 @@
-# Author in the running game with Shift+F11
+# Author in the running game with F11
 
 Use the room editor to change what an author sees and hears. Keep the
 camera, selection and room when the author changes tools. Return to play
@@ -29,7 +29,7 @@ source separate.
 
 ## Implementation and next checks
 
-Use the [room work order](in-game-room-editing.md#resume-the-shiftf11-work)
+Use the [room work order](in-game-room-editing.md#resume-the-f11-work)
 for the shared writer and the [recipe](../../recipes/editing-a-room-in-the-game.md)
 for startup. The table above describes the target. Use this list to
 continue the implementation.

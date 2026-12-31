@@ -56,11 +56,22 @@ impl RoomEditor {
     }
 }
 
-/// Whether a change that the fit reports is the edit itself (`~ entity IID`):
-/// a prop that the author moves is not scenery that moves because of it.
+/// Whether a change that the fit reports is the edit itself (`~ entity IID`,
+/// `- card ID`): what the author moves or takes out is not scenery that
+/// changes because of it.
 fn is_the_edit(request: &Value, change: &str) -> bool {
-    let Some(iid) = change.split_once(" entity ").and_then(|(_, rest)| rest.split(' ').next()) else { return false };
-    request["ops"].as_array().into_iter().flatten().any(|op| op["iid"].as_str().is_some_and(|own| own == iid))
+    let named = |word: &str| change.split_once(word).and_then(|(_, rest)| rest.split(' ').next());
+    let mut ops = request["ops"].as_array().into_iter().flatten();
+    if let Some(iid) = named(" entity ") {
+        return ops.any(|op| op["iid"].as_str().is_some_and(|own| own == iid));
+    }
+    let Some(card) = named(" card ") else { return false };
+    ops.any(|op| match (op["op"].as_str(), op["id"].as_str()) {
+        (Some("move_local_card"), Some(own)) => own == card,
+        // It hides each copy.
+        (Some("hide_card"), Some(own)) => own == recipe_id(card),
+        _ => false,
+    })
 }
 
 /// The save of an edit that changes no scenery but its own: there is nothing
@@ -93,9 +104,9 @@ fn without_a_question(request: &Value, report: &Value) -> Option<Value> {
             op["pending"] = json!("unaffected");
         }
     } else {
-        // Only a card that this room moves by itself: a recipe edit reaches other rooms.
-        let local = ops.iter().filter(|op| op["op"] == "move_local_card").count();
-        if local != cards || count("drift") > 0 || count("effect") > cards {
+        // Only cards that this room moves or hides by itself: a recipe edit reaches other rooms.
+        let local = ops.iter().filter(|op| op["op"] == "move_local_card" || op["op"] == "hide_card").count();
+        if local != cards || count("drift") > 0 || count("effect") > 0 {
             return None;
         }
     }
@@ -191,8 +202,13 @@ pub(super) fn panel(
     if cancel {
         e.proposal = None;
         e.confirm_close = false;
-        e.status = "Proposal cancelled.".into();
-        actions.write(DeveloperAction::ApplyLdtkReload);
+        if e.draft.is_empty() {
+            e.status = "Proposal cancelled.".into();
+            actions.write(DeveloperAction::ApplyLdtkReload);
+        } else {
+            // What was moved stays on the screen, to be changed further.
+            e.tell_draft();
+        }
     } else if let Some(body) = send {
         e.proposal = None;
         e.submit(body);
@@ -220,7 +236,10 @@ mod tests {
         assert!(asked(shelf, json!({"drift": [], "effect": ["~ entity Prop-2"]})).is_none());
         let card = json!([{"op": "move_local_card", "id": "a"}]);
         assert!(asked(card.clone(), json!({"drift": [], "effect": ["~ card a"]})).is_some());
+        assert!(asked(card.clone(), json!({"drift": [], "effect": ["~ card a", "~ card b"]})).is_none());
         assert!(asked(card, json!({"drift": ["~ card b"], "effect": ["~ card a"]})).is_none());
+        let hidden = json!([{"op": "hide_card", "id": "a"}]);
+        assert!(asked(hidden, json!({"drift": [], "effect": ["- card a", "- card a@1"]})).is_some());
         assert!(asked(json!([{"op": "refit"}]), json!({"drift": [], "effect": []})).is_none());
     }
 }

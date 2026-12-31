@@ -163,7 +163,7 @@ entity. A game's own glowing thing adds `CastsLight`, and a carried light sets
 makes a beam, for a flashlight or a headlight. No light casts a shadow: it goes
 through the ground and fades, because an edge of shadow does not suit the art.
 
-In a build with `dev_hot_reload`, save the LDtk file and press F11 to apply the
+In a build with `dev_hot_reload`, save the LDtk file and press Shift+F11 to apply the
 edit in the game. See [LDtk hot reload](ldtk-hot-reload.md).
 
 **Scenery theme selection is explicit.**

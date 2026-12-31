@@ -28,9 +28,9 @@ OPTIONS:
                         (`hold:up` / `release:up` / `wait:30` also work).
                         `touch:AxB>CxD` drags a finger from A,B to C,D.
                         A mouse and keys for the developer panels, as in
-                        `key:shift+f11,until:Saved,click:Platforms`: `click:P`,
+                        `key:f11,until:Saved,click:Platforms`: `click:P`,
                         `point:P`, `pull:P>P` (left drag), `pan:P>P` (right
-                        drag), `wheel:N`, `key:ctrl+s`, `type:TEXT` and
+                        drag), `wheel:N`, `key:ctrl+s`, `down:shift`, `up:shift`, `type:TEXT` and
                         `until:TEXT`. P is a pixel `640x360`, a place in the
                         room `@1200x900`, or a text that a panel shows. Focus
                         `player` lets the editor move the camera. The text of

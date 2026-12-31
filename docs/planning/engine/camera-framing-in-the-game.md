@@ -1,6 +1,6 @@
 # Frame the camera in the game
 
-**Status:** built (the **Camera** switch of Shift+F11: [recipe](../../recipes/editing-a-room-in-the-game.md#frame-the-camera)). One step is left, and a person
+**Status:** built (the **Camera** switch of F11: [recipe](../../recipes/editing-a-room-in-the-game.md#frame-the-camera)). One step is left, and a person
 must use it once.
 
 **Owners:** [camera zones](../../systems/camera-and-visual-profiles.md) for what a zone means, [the room editor](in-game-room-editing.md) for the tool.

@@ -1,6 +1,6 @@
-# Edit LDtk layout and scenery together with Shift+F11
+# Edit LDtk layout and scenery together with F11
 
-See [the other Shift+F11 tools](in-game-authoring.md) for lighting, atmosphere,
+See [the other F11 tools](in-game-authoring.md) for lighting, atmosphere,
 routines, encounters, sound, dialogue and playtests.
 
 **Open.** Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
@@ -9,7 +9,7 @@ The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second
 room format, a Rust world writer or a model benchmark.
 
-## Resume the Shift+F11 work
+## Resume the F11 work
 
 Start with the [controls and startup procedure](../../recipes/editing-a-room-in-the-game.md).
 Read [the other seven tools](in-game-authoring.md#implementation-and-next-checks)
@@ -20,6 +20,7 @@ criteria. The first changes are in the game. The full extension is open.
 | --- | --- | --- |
 | Layers and paint | `895051a2b` and `1784554ad` expose source boxes, layer values and bounds. The brush uses the selected grid. It shows the cells and stays active. A paint failed in each generated room that had another override. This is corrected. | Check erase under pan and zoom. Check Water and Collision at the same location. Keep layers with offsets read-only. |
 | Platform group | `729047afc` moves a ledge with selected props and individual card copies. The binding stores the residual offset after the fit. A shelf that is a prop over painted cells takes the cells along. | Draw the authored path and loop anchors. Show explicit support links before distance suggestions. Keep linked motion read-only until the path can move with the platform. |
+| Draft | Moves, depth and removals of any selection are shown in the game and saved as one edit (`room_editor/draft.rs`). The box of a scenery card is where the perspective view shows it. | Show a resident at its new place before the save. Let a copy, a new object and a paint stroke join the draft. |
 | Review and Undo | `eb2427322` stages a layout and refit together. `0ea0ad96d` checks source revisions and request IDs. | Check a lost reply, a room switch, and a failed reload. Confirm which revision the game loaded. Check an external save between preview and publication. Show unchecked cues and missing art in review. |
 | Entities | `1784554ad` and `0ea0ad96d` use source IIDs, scalar definitions, size limits and inbound links. | Check nonzero pivots, clear a nullable field, and regenerate a generated room. Add enum controls and resolve indirect gameplay links before extending clone, rename or deletion. Test a door move and both directions of a paired exit. |
 
@@ -52,9 +53,9 @@ for derived tiles. A manual art brush still needs the round trip below.
 
 ## Save and unsaved changes
 
-**Delivered in `1fbef78ea6`.** Shift+F11 shows Saved, Unsaved changes
+**Delivered in `1fbef78ea6`.** F11 shows Saved, Unsaved changes
 or Saving. Save and Ctrl+S send the current entity fields and room fields
-in one request. A move, paint stroke or scenery operation writes on release.
+in one request. A move or a removal is a draft until Save. A paint stroke and a new object write at once.
 Keep one writer in flight. A failed write must not leave a move in the
 server cache. The paired exit test in `test_dressing.py` retries the same
 move after a refusal. Undo checks for external changes first.
@@ -133,7 +134,7 @@ tile set painting, free rotation, a new renderer or replacing LDtk.
   a fitted floor, support under individual cards, clipping, exclusions
   and room dimensions. A refit can change the number of cards. A fixed
   origin does not exclude all terrain effects. The resolver decides.
-- [Shift+F11](../../../game/ambition_app/src/dev/room_editor.rs) already
+- [F11](../../../game/ambition_app/src/dev/room_editor.rs) already
   moves objects, edits fields, duplicates and deletes, adjusts card
   depth, paints Collision and supports undo. Building moves can carry
   doors. Side exits can move their partners. These are specific relations.

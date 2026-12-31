@@ -14,7 +14,7 @@ cargo run -p ambition_app --bin ambition_game_bin --features dev_hot_reload --re
 
 The canonical developer deck provides:
 
-- `F11`: validate and apply the on-disk LDtk file;
+- `Shift+F11`: validate and apply the on-disk LDtk file;
 - `F12`: take saved edits, on or off. The same switch governs the content, dialogue, tuning and sprite watches; `./run_game.sh hot` starts with it on;
 - `F5`: overview camera for large or stitched spaces.
 

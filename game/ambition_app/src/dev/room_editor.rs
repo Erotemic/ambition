@@ -1,4 +1,4 @@
-//! Edit the room on screen, in the game (Shift+F11).
+//! Edit the room on screen, in the game (F11).
 //!
 //! The game is the only picture of a room that is right: its art, parallax,
 //! backdrop and draw order. So the editing happens here. Hover names what is
@@ -30,7 +30,7 @@ use ambition_platformer2d::platformer::developer_hotkeys::DeveloperAction;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
 use ambition_platformer2d::render::rendering::retained_drawings::{DrawingScope, RetainedDrawings};
-use ambition_platformer2d::render::rendering::spatial_scenery::{plane_z, SpatialSceneryCard};
+use ambition_platformer2d::render::rendering::spatial_scenery::{plane_z, point_at_depth, SpatialSceneryCard};
 use ambition_platformer2d::render::rendering::{PropVisual, ViewSights};
 use ambition_platformer2d::sim_view::camera_snapshot::ResolvedCameraSnapshot;
 use ambition_platformer2d::sim_view::local_view::PartyLeaderFocus;
@@ -40,6 +40,7 @@ use bevy::window::PrimaryWindow;
 use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext};
 
 mod camera;
+mod draft;
 mod notes;
 mod layers;
 mod source;
@@ -68,7 +69,7 @@ const BANDS: [(Band, &str); 4] =
 /// A card deeper than this is in the far band.
 const FAR: f32 = -1000.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Kind {
     Source,
     Card,
@@ -96,6 +97,9 @@ struct Object {
     cover: Vec<[f32; 4]>,
     flip: bool,
     entity: Option<Entity>,
+    /// The middle of a card in the room, where the file has it. `rect` is where
+    /// the view shows it.
+    at: Vec2,
     /// A card's art (its prop sheet kind) and depth, for a copy of it.
     art: String,
     depth: f32,
@@ -119,19 +123,17 @@ impl Object {
     }
 }
 
+/// A drag of all that is selected. The draft shows it ([`draft`]).
 struct Drag {
-    id: String,
-    kind: Kind,
     start: Vec2,
-    /// The render-space offset so far.
-    offset: Vec2,
+    /// Render units per room unit of what the pointer holds.
     scale: f32,
+    /// The draft before the drag.
+    from: draft::Changes,
+    keys: Vec<draft::Key>,
     moved: bool,
     /// The grid that the move keeps to, when it takes painted ground along.
     step: Option<f32>,
-    /// What to put back if the edit is refused.
-    card_min: Option<Vec2>,
-    entity_at: Option<(Entity, Vec3)>,
 }
 
 /// What the room editor shows and holds.
@@ -144,6 +146,11 @@ pub(crate) struct RoomEditor {
     /// Which of the objects under the pointer Tab has reached.
     cycle: usize,
     selected: Option<(Kind, String)>,
+    /// The rest of the selection. The panel shows the fields of `selected`.
+    also: Vec<draft::Key>,
+    /// A corner of the box that a Shift drag selects with.
+    boxed: Option<Vec2>,
+    draft: draft::Draft,
     listed: Option<(Kind, String)>,
     drag: Option<Drag>,
     hidden: Vec<Band>,
@@ -278,6 +285,9 @@ impl Default for RoomEditor {
             hovered: None,
             cycle: 0,
             selected: None,
+            also: Vec::new(),
+            boxed: None,
+            draft: Default::default(),
             listed: None,
             drag: None,
             hidden: Vec::new(),
@@ -285,7 +295,7 @@ impl Default for RoomEditor {
             snap_props: true,
             carry_ground: true,
             filter: String::new(),
-            status: "Click to select; drag to move.".into(),
+            status: "Click to select, Shift for more. Drag to move.".into(),
             proposal: None,
             pending: None,
             failed: None,
@@ -364,6 +374,13 @@ impl RoomEditor {
         self.layers.ground_of(a.min(b), a.max(b))
     }
 
+    /// Every edit that is not saved: the draft, and the fields.
+    fn changed(&self) -> Vec<serde_json::Value> {
+        let mut ops = self.draft_ops();
+        ops.extend(self.changed_fields());
+        ops
+    }
+
     fn changed_fields(&self) -> Vec<serde_json::Value> {
         let changed = |rows: &[(String, serde_json::Value, String)]| {
             rows.iter().filter(|(_, old, text)| field_text(old) != *text)
@@ -395,6 +412,12 @@ impl RoomEditor {
     }
 
     fn dirty(&self) -> bool {
+        !self.draft.is_empty() || self.locked()
+    }
+
+    /// An edit of the fields, or one that waits for an answer: the author ends
+    /// it before the next. A draft goes on.
+    fn locked(&self) -> bool {
         self.proposal.is_some() || self.failed.is_some() || !self.new_room_field.1.is_empty() || !self.changed_fields().is_empty()
     }
 
@@ -405,7 +428,7 @@ impl RoomEditor {
         } else if self.new_room_field.0.trim().is_empty() && !self.new_room_field.1.is_empty() {
             self.status = "Name the new room field before saving.".into();
         } else {
-            let ops = self.changed_fields();
+            let ops = self.changed();
             if !ops.is_empty() {
                 self.propose(serde_json::json!({"action":"apply", "room":self.room, "ops":ops, "reload":false}));
             }
@@ -418,6 +441,9 @@ impl RoomEditor {
         self.fetched_tx = tx;
         self.fetched_rx = Mutex::new(rx);
         self.content = None;
+        self.draft.discard();
+        self.drag = None;
+        self.boxed = None;
         self.group = default();
         self.haze = None;
         self.instances.clear();
@@ -444,15 +470,14 @@ impl RoomEditor {
         edit["op"] = op.into();
         edit["id"] = if op=="move_local_card" { id.split("@#").next().unwrap_or(id) } else { recipe_id(id) }.into();
         if let Some(object) = self.objects.iter().find(|object| object.kind == Kind::Card && object.id == id) {
-            let at = self.room_point(object.rect.center());
-            edit["at"] = serde_json::json!([at.x.round(), at.y.round()]);
+            edit["at"] = serde_json::json!([object.at.x.round(), object.at.y.round()]);
         }
         edit
     }
 
     fn send(&mut self, action: &str, ops: serde_json::Value) {
         if self.pending.is_some() || self.dirty() {
-            self.status = "Finish the current edit first.".into();
+            self.status = if self.draft.is_empty() { "Finish the current edit first." } else { "Save or discard what you moved first." }.into();
             return;
         }
         self.propose(serde_json::json!({"action":action, "room":self.room, "ops":ops, "reload":false}));
@@ -483,7 +508,7 @@ pub(crate) fn install(app: &mut App) {
         .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
         .add_systems(PreUpdate, notes::open.after(bevy::input::InputSystems))
         .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
-        .add_systems(Update, (survey, notes::observe, point, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
+        .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
 }
@@ -518,7 +543,7 @@ fn report_open_and_close(mut editor: ResMut<RoomEditor>, tools: Option<ResMut<De
         editor.motes = 1.; editor.haze = None;
     }
     if open != *was {
-        eprintln!("[room-editor] {}", if open { "open (Shift+F11 closes)" } else { "closed" });
+        eprintln!("[room-editor] {}", if open { "open (F11 closes)" } else { "closed" });
         *was = open;
     }
 }
@@ -541,7 +566,8 @@ fn survey(
     mut editor: ResMut<RoomEditor>,
     tools: Res<DeveloperTools>,
     primary: PrimaryLiveRoomSpec,
-    cards: Query<(Entity, &SpatialSceneryCard, &GlobalTransform, Option<&InRoomInstance>)>,
+    cards: Query<(Entity, &SpatialSceneryCard, Option<&InRoomInstance>), Without<ambition_platformer2d::render::rendering::per_view::ViewCopy>>,
+    sights: Res<ViewSights>,
     props: Query<(Entity, &PropVisual, &GlobalTransform)>,
     pictures: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
 ) {
@@ -557,7 +583,7 @@ fn survey(
         editor.refresh();
         editor.mode = Mode::Select;
         editor.confirm_close = false;
-        editor.selected = None;
+        editor.select(None);
         let on = editor.camera.on;
         editor.camera = Default::default();
         editor.camera.on = on;
@@ -578,16 +604,12 @@ fn survey(
     let room_rect = |min: ae::Vec2, max: ae::Vec2| Rect::from_corners(to_render(min), to_render(max));
     let order: std::collections::HashMap<&str, usize> =
         spec.scenery.iter().enumerate().map(|(index, card)| (card.id.as_str(), index)).collect();
-    for (entity, card, at, stamp) in &cards {
+    let sight = sights.sight_for(None, None);
+    for (entity, card, stamp) in &cards {
         if stamp.is_some_and(|stamp| stamp.0 != room) || card.spec.plane != SceneryPlane::Xy {
             continue;
         }
-        let center = at.translation();
-        let scale = at.scale().x;
-        if scale <= 0.0 {
-            continue;
-        }
-        let half = Vec2::new(card.spec.size.x, card.spec.size.y) * scale * 0.5;
+        let Some((rect, scale)) = sight.and_then(|sight| card.seen_in(sight)) else { continue };
         let depth = card.spec.depth;
         editor.objects.push(Object {
             kind: Kind::Card,
@@ -595,7 +617,8 @@ fn survey(
             label: format!("{} · {} · depth {}", card.spec.id, card.spec.kind, depth),
             band: if depth < FAR { Band::Far } else if depth < 0.0 { Band::Behind } else { Band::Front },
             rank: (plane_z(depth), card.spec.paint, order.get(card.spec.id.as_str()).copied().unwrap_or(0)),
-            rect: Rect::from_center_half_size(center.truncate(), half),
+            rect,
+            at: Vec2::new(card.spec.min.x + card.spec.size.x * 0.5, card.spec.min.y + card.spec.size.y * 0.5),
             scale,
             cover: pictures.scenery_shapes().get(&card.spec.kind, card.spec.frame).map_or_else(Vec::new, |shape| shape.cover.clone()),
             flip: card.spec.flip_x,
@@ -622,6 +645,7 @@ fn survey(
             cover: Vec::new(),
             flip: false,
             entity,
+            at: Vec2::ZERO,
             art: prop.kind.clone(),
             depth: 0.0,
         });
@@ -643,6 +667,7 @@ fn survey(
             cover: Vec::new(),
             flip: false,
             entity: None,
+            at: Vec2::ZERO,
             // A side exit moves with its pair in the room it leads to.
             art: if door.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::EdgeExit {
                 EDGE_EXIT.to_owned()
@@ -666,6 +691,7 @@ fn survey(
             cover: Vec::new(),
             flip: false,
             entity: None,
+            at: Vec2::ZERO,
             art: String::new(),
             depth: 0.0,
         });
@@ -691,8 +717,6 @@ fn point(
     mut egui: Query<&mut EguiContext, With<PrimaryEguiContext>>,
     mouse: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
-    mut cards: Query<&mut SpatialSceneryCard>,
-    mut transforms: Query<&mut Transform>,
     views: Query<&ResolvedCameraSnapshot, With<PartyLeaderFocus>>,
 ) {
     if !tools.room_editor_visible {
@@ -770,8 +794,9 @@ fn point(
         (Some(cursor), None) => format!("Pointer at screen ({:.0}, {:.0}); no view to map it", cursor.x, cursor.y),
         _ => "Pointer outside the window".into(),
     };
+    editor.draft.before = !editor.draft.is_empty() && (editor.draft.before_button || (!typing && keys.pressed(KeyCode::KeyB)));
     // An author looks around to judge a review, but edits wait for its answer.
-    if editor.pending.is_some() || editor.confirm_close || (editor.dirty() && !editor.camera.on) {
+    if editor.pending.is_some() || editor.confirm_close || editor.draft.before || (editor.locked() && !editor.camera.on) {
         editor.hovered = None;
         return;
     }
@@ -787,7 +812,10 @@ fn point(
     // usually on the small thing it means, and Tab reaches the rest.
     let mut hits: Vec<usize> = match editor.pointer {
         Some(at) => (0..editor.objects.len())
-            .filter(|&i| !editor.hidden.contains(&editor.objects[i].band) && editor.objects[i].hit(at))
+            .filter(|&i| {
+                let object = &editor.objects[i];
+                !editor.hidden.contains(&object.band) && object.hit(at) && !editor.draft.gone(object.kind, &object.id)
+            })
             .collect(),
         None => Vec::new(),
     };
@@ -845,6 +873,9 @@ fn point(
                         "size": [1, 1], "fields": {"name": what, "text": ""}}}),
                     AddKind::Card => {
                         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
+                        // The point of its plane that the view shows under the pointer.
+                        let foot = sight.and_then(|sight| point_at_depth(sight, at, editor.card_depth))
+                            .map_or(foot, |at| editor.room_point(at).round());
                         serde_json::json!({"op": "add_card", "id": format!("{what}-{stamp}"), "target": what,
                             "room_px": [foot.x, foot.y], "z": editor.card_depth})
                     }
@@ -867,41 +898,68 @@ fn point(
         }
     }
 
-    // Drag.
+    // Shift selects more: a click takes one object in or out, a drag takes
+    // what is inside the box.
+    let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+    if let Some(at) = editor.pointer.filter(|_| shift && mouse.just_pressed(MouseButton::Left)) {
+        editor.boxed = Some(at);
+        return;
+    }
+    if let Some(start) = editor.boxed {
+        if !mouse.pressed(MouseButton::Left) {
+            editor.boxed = None;
+            let area = Rect::from_corners(start, editor.pointer.unwrap_or(start));
+            if area.size().max_element() > 4.0 {
+                let inside: Vec<draft::Key> = editor.objects.iter()
+                    // Only what can be seen: a building takes its door along.
+                    .filter(|o| matches!(o.kind, Kind::Card | Kind::Prop | Kind::Source) && !editor.hidden.contains(&o.band)
+                        && area.contains(o.rect.min) && area.contains(o.rect.max))
+                    .map(|o| (o.kind, o.id.clone())).filter(|key| editor.draftable(key) && !editor.draft.is_removed(key)).collect();
+                editor.status = format!("{} objects in the box.", inside.len());
+                editor.add(inside);
+            } else if let Some(i) = editor.hovered {
+                editor.toggle((editor.objects[i].kind, editor.objects[i].id.clone()));
+            }
+        }
+        return;
+    }
+
+    // Drag. A press on something that is selected holds all of the selection.
     if let Some(at) = editor.pointer {
         if mouse.just_pressed(MouseButton::Left) && editor.drag.is_none() {
-            match editor.hovered.map(|i| editor.objects[i].clone()) {
-                Some(object) => {
-                    editor.selected = Some((object.kind, object.id.clone()));
-                    if object.kind == Kind::Source && !editor.can_move(&object.id) { return; }
-                    let card_min = object.entity.filter(|_| object.kind == Kind::Card).and_then(|entity| cards.get(entity).ok()).map(|card| Vec2::new(card.spec.min.x, card.spec.min.y));
-                    let entity_at = object.entity.filter(|_| object.kind == Kind::Prop).and_then(|entity| transforms.get(entity).ok().map(|t| (entity, t.translation)));
-                    let step = (object.kind == Kind::Prop && !editor.ground(&object.id).is_empty()).then(|| editor.layers.grid());
-                    editor.drag = Some(Drag { step, id: object.id, kind: object.kind, start: at, offset: Vec2::ZERO, scale: object.scale, moved: false, card_min, entity_at });
+            // Something selected under the pointer comes before what is over it.
+            let held = hits.iter().copied().find(|&i| editor.is_chosen(&editor.objects[i]) && (!editor.also.is_empty() || Some(i) == editor.hovered));
+            match held.or(editor.hovered) {
+                Some(i) => {
+                    let object = &editor.objects[i];
+                    let (key, scale) = ((object.kind, object.id.clone()), object.scale.max(1e-3));
+                    if held.is_none() { editor.select(Some(key.clone())); }
+                    if !editor.draftable(&key) { return; }
+                    let keys = editor.chosen();
+                    let step = editor.step_of(&keys);
+                    editor.drag = Some(Drag { start: at, scale, from: editor.draft.now(), keys, moved: false, step });
                 }
-                None => editor.selected = None,
+                None => editor.select(None),
             }
         }
-        if let Some(drag) = editor.drag.as_mut() {
+        if let Some(mut drag) = editor.drag.take() {
             if mouse.pressed(MouseButton::Left) {
-                drag.offset = at - drag.start;
-                if let Some(step) = drag.step {
-                    drag.offset = (drag.offset / step).round() * step;
-                }
-                drag.moved |= drag.offset.length() > 2.0;
+                drag.moved |= (at - drag.start).length() > 2.0;
                 if drag.moved {
-                    preview_move(drag, &mut cards, &mut transforms, &editor.objects);
+                    let mut by = (at - drag.start) / drag.scale * Vec2::new(1.0, -1.0);
+                    if let Some(step) = drag.step {
+                        by = (by / step).round() * step;
+                    }
+                    editor.shift(&drag.keys, &drag.from, by.round().extend(0.0));
                 }
             }
+            editor.drag = Some(drag);
         }
     }
-    if editor.drag.as_ref().is_some_and(|_| !mouse.pressed(MouseButton::Left)) {
-        let mut drag = editor.drag.take().expect("checked above");
-        if drag.moved {
-            let room = drag.offset / drag.scale.max(1e-3);
-            drag.offset = Vec2::ZERO;
-            preview_move(&drag, &mut cards, &mut transforms, &editor.objects);
-            send_move(editor, &drag.id, drag.kind, room.x, -room.y);
+    if !mouse.pressed(MouseButton::Left) {
+        if let Some(drag) = editor.drag.take().filter(|drag| drag.moved) {
+            editor.draft.step(drag.from);
+            editor.tell_draft();
         }
     }
 
@@ -909,56 +967,43 @@ fn point(
         return;
     }
     let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
-    if ctrl && keys.just_pressed(KeyCode::KeyZ) {
-        editor.send("undo", serde_json::json!([]));
+    if ctrl && (keys.just_pressed(KeyCode::KeyY) || (shift && keys.just_pressed(KeyCode::KeyZ))) {
+        editor.draft.redo();
+        editor.tell_draft();
         return;
     }
-    let Some((kind, id)) = editor.selected.clone() else { return };
+    if ctrl && keys.just_pressed(KeyCode::KeyZ) {
+        // First what is not saved, then the last save.
+        if editor.draft.can_undo() {
+            editor.draft.undo();
+            editor.tell_draft();
+        } else {
+            editor.send("undo", serde_json::json!([]));
+        }
+        return;
+    }
+    if editor.selected.is_none() { return; }
     if keys.just_pressed(KeyCode::Escape) {
-        editor.selected = None;
+        editor.select(None);
         return;
     }
     if keys.just_pressed(KeyCode::Delete) {
-        remove(editor, kind, &id);
+        editor.drop_or_restore();
         return;
     }
     if ctrl && keys.just_pressed(KeyCode::KeyD) {
         duplicate(editor);
         return;
     }
-    let grounded = kind == Kind::Prop && !editor.ground(&id).is_empty();
-    let step = if grounded { editor.layers.grid() } else if keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) { 16.0 } else { 1.0 };
-    let nudge = [(KeyCode::ArrowLeft, -step, 0.0), (KeyCode::ArrowRight, step, 0.0), (KeyCode::ArrowUp, 0.0, -step), (KeyCode::ArrowDown, 0.0, step)];
-    for (key, dx, dy) in nudge {
-        if keys.just_pressed(key) {
-            send_move(editor, &id, kind, dx, dy);
-            return;
-        }
-    }
-    if kind == Kind::Card {
-        for (key, dz) in [(KeyCode::PageUp, 50.0), (KeyCode::PageDown, -50.0)] {
-            if keys.just_pressed(key) {
-                let op = editor.card_op("move_local_card", &id, serde_json::json!({"dz": dz}));
-                editor.send("apply", serde_json::json!([op]));
-                return;
-            }
-        }
-    }
-}
-
-/// Show the dragged object at its new place before anything is written.
-fn preview_move(drag: &Drag, cards: &mut Query<&mut SpatialSceneryCard>, transforms: &mut Query<&mut Transform>, objects: &[Object]) {
-    let entity = objects.iter().find(|o| o.kind == drag.kind && o.id == drag.id).and_then(|o| o.entity);
-    if let (Some(min), Some(entity)) = (drag.card_min, entity) {
-        if let Ok(mut card) = cards.get_mut(entity) {
-            let room = drag.offset / drag.scale.max(1e-3);
-            card.spec.min = ae::Vec2::new(min.x + room.x, min.y - room.y);
-        }
-    }
-    if let Some((entity, start)) = drag.entity_at {
-        if let Ok(mut transform) = transforms.get_mut(entity) {
-            transform.translation = start + drag.offset.extend(0.0);
-        }
+    let keys_moved = editor.chosen();
+    let step = editor.step_of(&keys_moved).unwrap_or(if shift { 16.0 } else { 1.0 });
+    let nudge = [
+        (KeyCode::ArrowLeft, Vec3::new(-step, 0.0, 0.0)), (KeyCode::ArrowRight, Vec3::new(step, 0.0, 0.0)),
+        (KeyCode::ArrowUp, Vec3::new(0.0, -step, 0.0)), (KeyCode::ArrowDown, Vec3::new(0.0, step, 0.0)),
+        (KeyCode::PageUp, Vec3::new(0.0, 0.0, 50.0)), (KeyCode::PageDown, Vec3::new(0.0, 0.0, -50.0)),
+    ];
+    if let Some((_, delta)) = nudge.into_iter().find(|(key, _)| keys.just_pressed(*key)) {
+        editor.nudge(delta);
     }
 }
 
@@ -995,37 +1040,6 @@ fn name_each_card(objects: &mut [Object]) {
     }
 }
 
-fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
-    if kind == Kind::Source && !editor.can_move(id) { return; }
-    let round = |v: f32| (v * 10.0).round() / 10.0;
-    let edge = kind == Kind::Door && editor.objects.iter().any(|object| object.id == id && object.art == EDGE_EXIT);
-    let ground = if kind == Kind::Prop { editor.ground(id) } else { Vec::new() };
-    let op = match kind {
-        Kind::Card => editor.card_op("move_local_card", id, serde_json::json!({"dx": round(dx), "dy": round(dy)})),
-        Kind::Door if edge => serde_json::json!({"op": "move_exit", "id": id, "dx": dx.round(), "dy": dy.round()}),
-        _ => {
-            let mut op = serde_json::json!({"op": "move_prop", "iid": id, "dx": dx.round(), "dy": dy.round()});
-            if kind == Kind::Prop && editor.snap_props && ground.is_empty() {
-                op["snap_to_floor"] = "keep".into();
-            }
-            op
-        }
-    };
-    let mut ops = vec![op];
-    ops.extend(editor.layers.carry(&ground, [dx.round() as i64, dy.round() as i64]));
-    if kind == Kind::Source && editor.focus == source::Focus::Platforms {
-        for (member, key) in editor.group.members(id) {
-            let shift = serde_json::json!({"dx":dx.round(),"dy":dy.round()});
-            ops.push(if *member == Kind::Card {
-                editor.card_op("move_local_card",key,shift)
-            } else {
-                serde_json::json!({"op":"move_prop","iid":key,"dx":dx.round(),"dy":dy.round()})
-            });
-        }
-    }
-    editor.send("apply", serde_json::Value::Array(ops));
-}
-
 /// A copy of the selection, a little to its right: a card of the same art
 /// at the same depth, or an entity of the same type with the same fields
 /// (but its own id).
@@ -1035,7 +1049,7 @@ fn duplicate(editor: &mut RoomEditor) {
     let top_left = editor.room_point(Vec2::new(object.rect.min.x, object.rect.max.y));
     let size = object.rect.size() / object.scale.max(1e-3);
     let op = if object.kind == Kind::Card {
-        let foot = editor.room_point(Vec2::new(object.rect.center().x, object.rect.min.y)) + Vec2::new(32.0, 0.0);
+        let foot = object.at + Vec2::new(32.0, size.y * 0.5);
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
         serde_json::json!({"op": "add_card", "id": format!("{}-{stamp}", recipe_id(&object.id)), "target": object.art,
             "room_px": [foot.x.round(), foot.y.round()], "z": object.depth})
@@ -1056,39 +1070,19 @@ fn duplicate(editor: &mut RoomEditor) {
     editor.send("apply", serde_json::json!([op]));
 }
 
-/// Take the object out. A card is hidden in this room only (its row's
-/// `exclude_ids`): its recipe dresses other rooms, which keep it.
-/// [`remove_from_recipe`] is the edit that reaches them.
-fn removable(editor:&RoomEditor,kind:Kind,id:&str)->bool{
-    kind==Kind::Card || (matches!(kind,Kind::Prop|Kind::Source)
-        && (kind!=Kind::Source || editor.can_copy(id))
-        && editor.fields.as_ref().is_some_and(|v|v.key.1==id && v.inbound.is_empty()))
-}
-
-fn remove(editor: &mut RoomEditor, kind: Kind, id: &str) {
-    if !removable(editor,kind,id){editor.status="Read the references before removal. Use LDtk for linked objects.".into();return;}
-    if kind == Kind::Source && !editor.can_copy(id) { return; }
-    let op = match kind {
-        Kind::Card => editor.card_op("hide_card", id, serde_json::json!({})),
-        _ => serde_json::json!({"op": "remove_prop", "iid": id,"check_links":true}),
-    };
-    editor.selected = None;
-    editor.send("apply", serde_json::json!([op]));
-}
-
 /// Take a card out of its recipe, and so out of every room the recipe dresses.
 fn remove_from_recipe(editor: &mut RoomEditor, id: &str) {
     let op = editor.card_op("remove_card", id, serde_json::json!({}));
-    editor.selected = None;
+    editor.select(None);
     editor.send("apply", serde_json::json!([op]));
 }
 
-/// Hide the cards of the hidden bands; show them all again on close.
-fn show_bands(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, mut cards: Query<(&SpatialSceneryCard, &mut Visibility)>) {
-    for (card, mut visibility) in &mut cards {
+/// Hide the cards of the hidden bands and those that the draft takes out; show them all again on close.
+fn show_bands(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, mut cards: Query<(Entity, &SpatialSceneryCard, &mut Visibility)>) {
+    for (entity, card, mut visibility) in &mut cards {
         let depth = card.spec.depth;
         let band = if depth < FAR { Band::Far } else if depth < 0.0 { Band::Behind } else { Band::Front };
-        let wanted = if tools.room_editor_visible && editor.hidden.contains(&band) { Visibility::Hidden } else { Visibility::Inherited };
+        let wanted = if tools.room_editor_visible && (editor.hidden.contains(&band) || editor.draft.hides(entity)) { Visibility::Hidden } else { Visibility::Inherited };
         if *visibility != wanted && (wanted == Visibility::Hidden || *visibility == Visibility::Hidden) {
             *visibility = wanted;
         }
@@ -1113,6 +1107,11 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
         if reply.ok {
             // Show what was written: the world reload the developer controls' Apply Reload does.
             actions.write(DeveloperAction::ApplyLdtkReload);
+            // What was taken out is no longer there to be selected.
+            let kept: Vec<draft::Key> = editor.selected.iter().chain(&editor.also).filter(|key| !editor.draft.is_removed(key)).cloned().collect();
+            editor.select(None);
+            editor.add(kept);
+            editor.draft.saved();
             // The selection's fields and the room's may have changed: ask again.
             editor.refresh();
             if editor.close_after_save {
@@ -1127,7 +1126,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                 request["base"] = serde_json::Value::Null;
                 request["action"] = "review".into();
                 editor.proposal = Some(review::Proposal {request,report:serde_json::Value::Null});
-            } else if !transfer && editor.changed_fields().is_empty() {
+            } else if !transfer && editor.changed().is_empty() {
                 editor.failed = Some(sent);
             }
             editor.status = format!("Save unconfirmed for {}. {}", editor.room, reply.text);
@@ -1142,7 +1141,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
         editor.fetch(format!("/api/dress-palette?room={}", query_text(&room)), move |value| Fetched::Palette(for_room, value));
     }
     // The selected entity's fields, once per selection.
-    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card);
+    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card && editor.also.is_empty());
     if want != editor.fields_asked {
         editor.selection_revision += 1;
         let revision = editor.selection_revision;
@@ -1260,7 +1259,6 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
         g.line_2d(b, Vec2::new(a.x, b.y), color);
         g.line_2d(Vec2::new(a.x, b.y), a, color);
     };
-    let key = |o: &Object| (o.kind, o.id.clone());
     drawings.draw(DrawingScope::Room(room.expect("checked above")), |g| {
         if editor.camera.on {
             camera::draw(&editor, g);
@@ -1313,31 +1311,21 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
         if let Some(object) = editor.hovered.and_then(|i| editor.objects.get(i)) {
             outline(g, object.rect, Color::srgb(1.0, 0.86, 0.3));
         }
-        if let Some(object) = editor.selected.as_ref().and_then(|k| editor.find(k)) {
+        if let Some((a, b)) = editor.boxed.zip(editor.pointer) {
+            outline(g, Rect::from_corners(a, b), Color::srgb(0.4, 0.8, 1.0));
+        }
+        // The outlines go while the author compares, and with the selection:
+        // the picture alone says whether it is right.
+        if editor.draft.before { return; }
+        for key in editor.chosen() {
+            let Some(object) = editor.find(&key) else { continue };
             let mut rect = object.rect;
-            if let Some((_,size)) = editor.resize.as_ref().filter(|(id,_)| *id == object.id) {
-                let top = Vec2::new(rect.min.x,rect.max.y);
-                rect = Rect::from_corners(top,top + Vec2::new(size[0] as f32,-(size[1] as f32)));
+            if let Some((_, size)) = editor.resize.as_ref().filter(|(id, _)| *id == object.id) {
+                let top = Vec2::new(rect.min.x, rect.max.y);
+                rect = Rect::from_corners(top, top + Vec2::new(size[0] as f32, -(size[1] as f32)));
             }
-            // A card's place follows its edited spec; the others are surveyed
-            // from the room's spec, so their drag is added here.
-            if let Some(drag) = editor.drag.as_ref().filter(|d| d.moved && d.kind != Kind::Card && (d.kind, d.id.clone()) == key(object)) {
-                rect = Rect::from_center_size(rect.center() + drag.offset, rect.size());
-            }
-            let shift = editor.proposal.as_ref().map(|p| &p.request).or(editor.pending.as_ref())
-                .and_then(|p| p["ops"].as_array()).and_then(|ops| ops.first())
-                .filter(|op| op["iid"] == object.id || (object.kind == Kind::Card && op["id"] == object.id))
-                .map(|op| Vec2::new(op["dx"].as_f64().unwrap_or_default() as f32,-(op["dy"].as_f64().unwrap_or_default() as f32)))
-                .unwrap_or_default();
-            rect = Rect::from_center_size(rect.center()+shift*object.scale,rect.size());
-            if object.kind == Kind::Source && editor.focus == source::Focus::Platforms {
-                for child in editor.group.members(&object.id).filter_map(|k|editor.find(k)) {
-                    let delta = editor.drag.as_ref().filter(|d| d.moved && d.id==object.id)
-                        .map_or(shift,|d|d.offset.round())*child.scale;
-                    outline(g,Rect::from_center_size(child.rect.center()+delta,child.rect.size()),Color::srgb(0.12,0.92,0.82));
-                }
-            }
-            outline(g, rect.inflate(2.0), Color::srgb(1.0, 0.3, 0.45));
+            let color = if editor.is_chosen(object) { Color::srgb(1.0, 0.3, 0.45) } else { Color::srgb(0.12, 0.92, 0.82) };
+            outline(g, rect.inflate(2.0), color);
         }
     });
     drawings.finish();
@@ -1381,9 +1369,9 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
             let busy = editor.pending.is_some();
             let shortcut = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
             ui.horizontal(|ui| {
-                let label = if busy { "Saving…" } else if dirty { "Unsaved changes" } else { "Saved" };
-                if dirty { ui.colored_label(ui.visuals().warn_fg_color, label); }
-                else { ui.strong(label); }
+                let label = if busy { "Saving…".to_owned() } else if !editor.draft.is_empty() { format!("Not saved: {}", editor.draft.summary()) } else if dirty { "Unsaved changes".into() } else { "Saved".into() };
+                if dirty { ui.colored_label(ui.visuals().warn_fg_color, &label); }
+                else { ui.strong(&label); }
                 if ui.add_enabled(dirty && !busy, egui::Button::new("Save")).on_hover_text("Ctrl+S").clicked()
                     || (shortcut && dirty && !busy) {
                     editor.save();
@@ -1403,6 +1391,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     notes::button(editor, ui);
                 }
             });
+            if !busy { draft::panel(ui, editor); }
             if editor.confirm_close && !dirty && !busy { editor.confirm_close = false; }
             if editor.confirm_close {
                 ui.label("Close this room? Save or discard its edits first.");
@@ -1418,7 +1407,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
             // The state and its buttons stay in sight over the tools.
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if ui.add_enabled(!dirty || editor.camera.on, egui::Checkbox::new(&mut editor.camera.on, "Camera")).on_hover_text("Edit the zones that frame this room").changed() {
-                editor.selected = None;
+                editor.select(None);
                 editor.drag = None;
             }
             if editor.camera.on {
@@ -1426,7 +1415,9 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                 return;
             }
             ui.add_enabled_ui(!dirty, |ui| source::panel(ui, editor));
-            match editor.selected.clone().and_then(|key| editor.find(&key).cloned()) {
+            if !editor.also.is_empty() {
+                selection_panel(ui, editor);
+            } else { match editor.selected.clone().and_then(|key| editor.find(&key).cloned()) {
                 Some(object) => {
                     ui.label(egui::RichText::new(&object.label).strong());
                     if object.kind == Kind::Source {
@@ -1446,44 +1437,37 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     if object.kind == Kind::Card {
                         ui.weak("Move this copy locally. Removing it from the recipe affects every room that uses the recipe.");
                     }
-                    ui.add_enabled_ui(!dirty, |ui| ui.horizontal(|ui| {
-                        if object.kind == Kind::Card {
-                            if ui.button("Nearer").clicked() {
-                                let op = editor.card_op("move_local_card", &object.id, serde_json::json!({"dz": 50}));
-                                editor.send("apply", serde_json::json!([op]));
-                            }
-                            if ui.button("Deeper").clicked() {
-                                let op = editor.card_op("move_local_card", &object.id, serde_json::json!({"dz": -50}));
-                                editor.send("apply", serde_json::json!([op]));
-                            }
-                        }
+                    ui.add_enabled_ui(!editor.locked(), |ui| ui.horizontal(|ui| {
+                        if object.kind == Kind::Card { depth_buttons(ui, editor); }
                         let editable = matches!(object.kind,Kind::Prop|Kind::Card) || editor.can_copy(&object.id);
-                        if ui.add_enabled(editable, egui::Button::new("Duplicate")).clicked() {
+                        if ui.add_enabled(editable && !dirty, egui::Button::new("Duplicate")).clicked() {
                             duplicate(editor);
                         }
-                        let (label, tip) = if object.kind == Kind::Card {
+                        let (label, tip) = if editor.draft.is_removed(&(object.kind, object.id.clone())) {
+                            ("Put back", "It is removed only when you save (Delete)")
+                        } else if object.kind == Kind::Card {
                             ("Hide here", "Take the card out of this room only; the recipe's other rooms keep it (Delete)")
                         } else {
                             ("Remove", "Take it out of the room (Delete)")
                         };
-                        if ui.add_enabled(removable(editor,object.kind,&object.id), egui::Button::new(label)).on_hover_text(tip).clicked() {
-                            remove(editor, object.kind, &object.id);
+                        if ui.add_enabled(editable, egui::Button::new(label)).on_hover_text(tip).clicked() {
+                            editor.drop_or_restore();
                         }
                         if object.kind == Kind::Card
-                            && ui.button("Remove from recipe").on_hover_text("Every room the recipe dresses loses it").clicked()
+                            && ui.add_enabled(!dirty, egui::Button::new("Remove from recipe")).on_hover_text("Every room the recipe dresses loses it").clicked()
                         {
                             remove_from_recipe(editor, &object.id);
                         }
                         if ui.button("Deselect").clicked() {
-                            editor.selected = None;
+                            editor.select(None);
                         }
                     }));
                     fields_editor(ui, editor);
                 }
                 None => {
-                    ui.weak("Nothing selected.");
+                    ui.weak("Nothing selected. Shift+click takes more than one, Shift+drag takes all in a box.");
                 }
-            }
+            } }
             ui.add_enabled_ui(!editor.dirty(), |ui| {
             ui.horizontal(|ui| {
                 if ui.button("Review scenery").clicked() {
@@ -1519,9 +1503,9 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
             let mut chosen = None;
             egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                 for object in editor.objects.iter().filter(|o| filter.is_empty() || o.label.to_lowercase().contains(&filter)) {
-                    let selected = editor.selected.as_ref().is_some_and(|(k, id)| *k == object.kind && *id == object.id);
+                    let selected = editor.is_chosen(object);
                     let hidden = editor.hidden.contains(&object.band);
-                    let text = if hidden { egui::RichText::new(&object.label).weak() } else { egui::RichText::new(&object.label) };
+                    let text = if editor.draft.is_removed(&(object.kind, object.id.clone())) { egui::RichText::new(&object.label).strikethrough().weak() } else if hidden { egui::RichText::new(&object.label).weak() } else { egui::RichText::new(&object.label) };
                     let row = ui.selectable_label(selected, text);
                     if row.hovered() {
                         listed = Some((object.kind, object.id.clone()));
@@ -1532,8 +1516,14 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                 }
             });
             if listed.is_some() {editor.listed = listed;}
-            if chosen.is_some() && !editor.dirty() && editor.pending.is_none() {
-                editor.selected = chosen;
+            if let Some(key) = chosen.filter(|_| !editor.locked() && editor.pending.is_none()) {
+                if ui.input(|i| i.modifiers.shift || i.modifiers.command) { editor.toggle(key); } else { editor.select(Some(key)); }
+            }
+            if !filter.is_empty() && ui.add_enabled(!editor.locked(), egui::Button::new("Select all that Find shows")).clicked() {
+                let found = editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band) && o.label.to_lowercase().contains(&filter))
+                    .map(|o| (o.kind, o.id.clone())).filter(|key| editor.draftable(key)).collect();
+                editor.select(None);
+                editor.add(found);
             }
             ui.weak(format!("{} objects, top of the draw order first", editor.objects.len()));
             ui.separator();
@@ -1580,21 +1570,47 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
         });
 }
 
-const KEYS: [(&str, &str); 13] = [
+const KEYS: [(&str, &str); 17] = [
     ("Click", "select"),
-    ("Drag", "move"),
+    ("Shift+click", "select one more, or one less"),
+    ("Shift+drag", "select all in a box"),
+    ("Drag", "move all that is selected"),
+    ("B (hold)", "see the room as saved"),
     ("Tab", "the next object under the pointer"),
     ("Arrows", "nudge 1 px (Shift: 16 px)"),
     ("PgUp / PgDn", "a card nearer / deeper"),
     ("Ctrl+D", "duplicate"),
     ("Delete", "remove"),
-    ("Ctrl+S / Ctrl+Z", "save fields / undo"),
+    ("Ctrl+S", "save all of it as one edit"),
+    ("Ctrl+Z / Ctrl+Y", "step back / forward; then undo the last save"),
     ("Esc", "put the tool down, deselect"),
     ("Right drag", "look around"),
     ("Wheel", "zoom"),
     ("Home", "follow the player again"),
-    ("Shift+F11", "close"),
+    ("F11", "close"),
 ];
+
+/// Several objects: what they are, and what can be done with all of them.
+fn selection_panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    let chosen = editor.chosen();
+    ui.label(egui::RichText::new(format!("{} objects selected", chosen.len())).strong());
+    let names: Vec<String> = chosen.iter().filter_map(|key| editor.find(key)).map(|object| object.label.clone()).collect();
+    egui::CollapsingHeader::new("What they are").id_salt("room_editor_chosen").show(ui, |ui| {
+        for name in &names { ui.weak(name); }
+    });
+    ui.add_enabled_ui(!editor.locked(), |ui| ui.horizontal(|ui| {
+        if chosen.iter().any(|(kind, _)| *kind == Kind::Card) { depth_buttons(ui, editor); }
+        let out = chosen.iter().all(|key| editor.draft.is_removed(key));
+        if ui.button(if out { "Put back" } else { "Remove" }).on_hover_text("Delete").clicked() { editor.drop_or_restore(); }
+        if ui.button("Deselect").on_hover_text("Esc").clicked() { editor.select(None); }
+    }));
+}
+
+fn depth_buttons(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    for (name, key, dz) in [("Nearer", "PgUp", 50.0), ("Deeper", "PgDn", -50.0)] {
+        if ui.button(name).on_hover_text(key).clicked() { editor.nudge(Vec3::new(0.0, 0.0, dz)); }
+    }
+}
 
 /// Save submits the room and entity fields together.
 fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
@@ -1759,12 +1775,47 @@ fn post_dress(body: &serde_json::Value) -> Result<Reply, String> {
     Ok(describe(ok, &json))
 }
 
+/// Start the editor server for this game, unless one was started a moment ago.
+/// It stops with the game. An address that somebody named is theirs to serve.
+fn start_server() -> Result<(), String> {
+    static STARTED: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+    if std::env::var_os("AMBITION_EDITOR_ADDR").is_some() {
+        return Err("nothing answers at AMBITION_EDITOR_ADDR".into());
+    }
+    let mut started = STARTED.lock().map_err(|e| e.to_string())?;
+    if started.is_some_and(|at| at.elapsed() < Duration::from_secs(60)) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(".agent").map_err(|e| e.to_string())?;
+    let log = std::fs::File::create(".agent/editor_server.log").map_err(|e| e.to_string())?;
+    let errors = log.try_clone().map_err(|e| e.to_string())?;
+    std::process::Command::new("python3")
+        .args(["scripts/asset_inspector.py", "serve", "--no-refresh", "--host", "localhost", "--while-pid", &std::process::id().to_string()])
+        .stdin(std::process::Stdio::null()).stdout(log).stderr(errors)
+        .spawn().map_err(|e| format!("the editor server does not start: {e}"))?;
+    eprintln!("[room-editor] started the editor server (.agent/editor_server.log)");
+    *started = Some(std::time::Instant::now());
+    Ok(())
+}
+
 /// One request to the editor server: whether it answered 200, and the body.
 /// `Err` when the server is not there.
 fn http(method: &str, path: &str, body: Option<&str>) -> Result<(bool, String), String> {
     let addr = std::env::var("AMBITION_EDITOR_ADDR").unwrap_or_else(|_| "127.0.0.1:8767".into());
     let socket = addr.to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("no address")?;
-    let mut stream = TcpStream::connect_timeout(&socket, Duration::from_millis(400)).map_err(|e| e.to_string())?;
+    let connect = || TcpStream::connect_timeout(&socket, Duration::from_millis(400)).map_err(|e| e.to_string());
+    let mut stream = connect().or_else(|why| {
+        start_server().map_err(|error| format!("{why}; {error}"))?;
+        let mut last = why;
+        for _ in 0..100 {
+            std::thread::sleep(Duration::from_millis(200));
+            match connect() {
+                Ok(stream) => return Ok(stream),
+                Err(why) => last = why,
+            }
+        }
+        Err(last)
+    })?;
     let _ = stream.set_read_timeout(Some(Duration::from_secs(120)));
     let text = body.unwrap_or("");
     // Only a connection failure permits a second writer. A lost reply can follow a saved edit.
@@ -1823,7 +1874,7 @@ fn run_dress_script(body: &serde_json::Value, why: &str) -> Reply {
     }
     if action == "review" {return Reply {ok:true,text:String::from_utf8_lossy(&output.stdout).to_string()};}
     let mut reply = describe(true, &String::from_utf8_lossy(&output.stdout));
-    reply.text = format!("{} (through dress.sh: start the editor server for faster saves)", reply.text);
+    reply.text = format!("{} (through dress.sh, without the editor server: see .agent/editor_server.log)", reply.text);
     reply
 }
 
@@ -1852,6 +1903,7 @@ mod tests {
             cover,
             flip,
             entity: None,
+            at: Vec2::ZERO,
             art: "fantasy_forest_oak".into(),
             depth: -100.0,
         }
@@ -1881,6 +1933,7 @@ mod tests {
     fn two_cards_of_one_id_are_two_objects() {
         let mut far = card(Vec::new(), false);
         far.rect = Rect::new(400.0, 0.0, 500.0, 100.0);
+        far.at = Vec2::new(950.0, 50.0);
         let mut editor = RoomEditor { room_size: Vec2::new(1000.0, 200.0), objects: vec![far, card(Vec::new(), false)], ..Default::default() };
         name_each_card(&mut editor.objects);
         assert_eq!(editor.objects.iter().map(|object| object.id.as_str()).collect::<Vec<_>>(), ["tree-1@2@#2", "tree-1@2"]);

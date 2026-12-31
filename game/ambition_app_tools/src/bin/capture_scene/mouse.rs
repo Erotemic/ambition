@@ -69,6 +69,8 @@ fn chord(text: &str) -> Result<Vec<Act>, String> {
             "home" => (KeyCode::Home, Key::Home),
             "pageup" => (KeyCode::PageUp, Key::PageUp),
             "pagedown" => (KeyCode::PageDown, Key::PageDown),
+            "b" => (KeyCode::KeyB, Key::Character("b".into())),
+            "y" => (KeyCode::KeyY, Key::Character("y".into())),
             "n" => (KeyCode::KeyN, Key::Character("n".into())),
             "v" => (KeyCode::KeyV, Key::Character("v".into())),
             "1" => (KeyCode::Digit1, Key::Character("1".into())),
@@ -113,6 +115,7 @@ pub(super) fn parse(step: &str) -> Option<Result<Vec<Act>, String>> {
         "pan" => drag(MouseButton::Right),
         "wheel" => rest.parse().map(|lines| vec![Act::Wheel(lines)]).map_err(|_| format!("--press wheel: needs a number, got '{rest}'")),
         "key" => chord(rest),
+        "down" | "up" => chord(rest).map(|acts| acts.into_iter().filter(|act| matches!(act, Act::Key(.., down) if *down == name.eq_ignore_ascii_case("down"))).collect()),
         "until" => Ok(vec![Act::Until(rest.to_owned())]),
         "type" => Ok(rest
             .chars()

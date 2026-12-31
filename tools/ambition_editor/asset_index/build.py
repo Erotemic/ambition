@@ -392,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--host", default="all",
                    help="IPv4 bind address, localhost, or all (0.0.0.0, the default: the whole network can read and edit)")
     s.add_argument("--kill", action="store_true", help="stop an asset inspector already serving this port, then serve")
+    s.add_argument("--while-pid", type=int, metavar="PID", help="stop when this process ends (the game that started the server)")
     s.add_argument("--no-refresh", action="store_true", help="serve the saved index without background rebuilds (build once if absent)")
     for page in (b, s):
         page.add_argument("--out", type=Path, default=None, help="default: <repo>/.agent/asset_inspector")
@@ -583,7 +584,7 @@ def main(argv: list[str] | None = None) -> int:
         options = [o for o in options if o not in ("--open", "--kill")
                    and o != "--no-refresh" and not o.startswith(("--port=", "--host="))]
         command = [sys.executable, str(repo / "scripts" / "asset_inspector.py"), "build", *options]
-        return serve(repo, out, host=args.host, port=args.port, open_browser=args.open, build=run,
+        return serve(repo, out, while_pid=args.while_pid, host=args.host, port=args.port, open_browser=args.open, build=run,
                      refresh_command=None if args.no_refresh else command, kill=args.kill, profile=args.profile, binary=args.content_binary,
                      manifest=args.library, python=args.renderer_python)
     run()

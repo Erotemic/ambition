@@ -543,10 +543,10 @@ links to.
 
 - [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md)
 - [Room inspection and relocation](engine/room-inspection-and-relocation.md) — room dependencies, move preparation and route checks.
-- [`engine/in-game-room-editing.md`](engine/in-game-room-editing.md) — edit layout and scenery with Shift+F11.
+- [`engine/in-game-room-editing.md`](engine/in-game-room-editing.md) — edit layout and scenery with F11.
 - [`engine/leading-the-player.md`](engine/leading-the-player.md) —
   a character you follow keeps your pace and waits for you.
-- [`engine/camera-framing-in-the-game.md`](engine/camera-framing-in-the-game.md) — see and edit the camera zones with Shift+F11.
+- [`engine/camera-framing-in-the-game.md`](engine/camera-framing-in-the-game.md) — see and edit the camera zones with F11.
 
 
 - [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md)

@@ -578,6 +578,20 @@ def redress_rooms(repo: Path, recipe: str) -> list[str]:
     return rooms
 
 
+def _stop_with(pid: int) -> None:
+    """Stop this server when the process `pid` ends."""
+    import signal
+    import time
+
+    while True:
+        time.sleep(2)
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            os.kill(os.getpid(), signal.SIGTERM)
+            return
+
+
 def _warm_the_scene_art(repo: Path) -> None:
     """Import the art that a scenery refit places, so that the first edit of
     an author does not wait for it."""
@@ -772,7 +786,7 @@ def kill_server(port: int, log=print) -> bool:
 
 
 def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, build=None,
-          refresh_command=None, kill=False, profile="ambition", binary=None, manifest=None, python=None):
+          refresh_command=None, kill=False, profile="ambition", binary=None, manifest=None, python=None, while_pid=None):
     """Serve the last index while a refresh runs in a separate process.
 
     Refresh on startup and when an open page sees an input change.
@@ -928,6 +942,8 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
     handler = make_handler(repo, current_catalog, refresh_status, landing, out, preflight_context=context,
                            services=services)
     threading.Thread(target=_warm_the_scene_art, args=(repo,), daemon=True).start()
+    if while_pid:
+        threading.Thread(target=_stop_with, args=(while_pid,), daemon=True).start()
     with ThreadingHTTPServer((bind, port), handler) as server:
         url_host = "localhost" if bind in {"127.0.0.1", "0.0.0.0"} else bind
         url = f"http://{url_host}:{server.server_port}/"

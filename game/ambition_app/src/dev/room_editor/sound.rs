@@ -77,7 +77,7 @@ fn draft(e: &RoomEditor) -> Option<(String, Vec2, SoundSource)> {
         return None;
     }
     let o = e.find(&view.key)?;
-    let at = e.room_point(o.rect.center() + e.drag.as_ref().map_or(Vec2::ZERO, |d| d.offset));
+    let at = e.room_point(o.rect.center());
     let field = |key: &str| {
         view.rows
             .iter()

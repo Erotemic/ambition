@@ -13,11 +13,13 @@ its generator keeps, or a card's Scene Composer recipe).
 ## Start
 
 ```bash
-python3 scripts/asset_inspector.py serve          # the editor server (port 8767)
-AMBITION_WORLD_AUTO_APPLY=1 ./run_game.sh hot -- --start-room intro_hobford
+./run_game.sh hot -- --start-room intro_hobford
 ```
 
-In the game press **Shift+F11** (or start it with `AMBITION_ROOM_EDITOR=1`).
+In the game press **F11** (or start it with `AMBITION_ROOM_EDITOR=1`).
+The game starts the editor server when none answers on port 8767, and stops it
+at the end. Its log is `.agent/editor_server.log`. To keep one server for
+several games, run `python3 scripts/asset_inspector.py serve`.
 The player is held while the editor is open.
 
 ## Look
@@ -28,13 +30,32 @@ The player is held while the editor is open.
   cards, cards behind the play plane, props and placements, cards in front.
 - The panel shows the pointer's room coordinates.
 
+## Arrange, look, then save
+
+A move, a change of depth and a removal are a **draft**. The game shows them at
+once, and no file changes. The panel says how many things are not saved.
+
+1. Select. A click takes one object. **Shift+click** takes one more, or one
+   less. **Shift+drag** takes all the scenery and props inside a box. Type in
+   **Find**, then use **Select all that Find shows**.
+2. Drag one of them, or use the arrows. All that is selected moves by the same
+   distance in the room. A far card thus moves less on the screen.
+3. Judge it. Pan and zoom. Press Esc to take the outlines away. Hold **B** to
+   see the room as saved.
+4. **Ctrl+Z** takes back one step and **Ctrl+Y** does it again.
+5. **Save** (Ctrl+S) writes all of it as one edit, and one Undo takes that
+   back. **Discard** puts everything back.
+
+A resident and a door have no picture that the draft can move: their box shows
+the new place. Save or discard the draft before you paint, add or duplicate.
+
 ## Change
 
 | Do | How |
 |---|---|
-| Move | Drag it, or arrows (Shift: 16 px). A prop that stands on a floor stays on it ("Standing props stay on the floor"). A prop in the air stays at its height. A shelf takes the painted ground inside it along, on the grid ("Take its ground along"). A side exit moves with its pair in the next room, along the seam only (`move_exit`); validation warns when a pair no longer meets. A building takes its doors with it: each Door zone inside the moved prop moves by what the prop moved. |
+| Move | Drag what is selected, or arrows (Shift: 16 px). A prop that stands on a floor stays on it ("Standing props stay on the floor"). A prop in the air stays at its height. A shelf takes the painted ground inside it along, on the grid ("Take its ground along"). A side exit moves with its pair in the next room, along the seam only (`move_exit`); validation warns when a pair no longer meets. A building takes its doors with it: each Door zone inside the moved prop moves by what the prop moved. |
 | Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
-| Remove | Delete, or the panel's Remove. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
+| Remove | Delete, or the panel's Remove. Delete again puts it back until you save. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
 | Add | "Add a prop, character, card or mark": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. A mark is a named place on the floor that a resident's routine sends them to (`"@name"` in `npc_lives.ron`). |
 | Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. The brush stays active after a stroke. Press Escape to put it down. |
@@ -42,9 +63,9 @@ The player is held while the editor is open.
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 
-**Unsaved changes** means that an edit needs a write. **Save** sends
-the room fields and entity fields together. Other edits start a write on
-release. An edit that would move other scenery asks for a review first. You can
+**Save** sends the draft, the room fields and the entity fields together. A
+paint stroke and a new object are written at once. A save that would move
+other scenery asks for a review first. **Cancel** there keeps the draft. You can
 pan and zoom during the review. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 
@@ -123,7 +144,7 @@ a trial writes no source file.
 cargo build -p ambition_app_tools --features capture --bin capture_scene
 scripts/dev/editor_trial.sh /tmp/trial $PWD/target/debug/capture_scene \
   intro_high_meadow player /tmp/editor.png 1600x900 --include-ui \
-  --press 'key:shift+f11,until:Saved,click:Platforms,wait:20'
+  --press 'key:f11,until:Saved,click:Platforms,wait:20'
 ```
 
 A step names a text of the panel (`click:Platforms`), a place in the room

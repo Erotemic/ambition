@@ -88,7 +88,7 @@ it is another thing. The subjects of `object_created` have the names of the part
 - The content check names a parameter that nothing uses, a name that is not there, and a default outside its range, with the template, the part and the field.
 - A map with an object that cannot be placed is refused, with each reason. One bad value refuses the whole object.
 - A template that no map uses is not converted, so a wrong `noun` shows when you place it.
-- An edit of the file while the game runs is used by `create_object` at once. The rooms get it as an edit of the map: press Apply Reload (F11).
+- An edit of the file while the game runs is used by `create_object` at once. The rooms get it as an edit of the map: press Apply Reload (Shift+F11).
 
 A game that reads its map from a text and has no pack states the templates itself:
 `LdtkProject::from_json_str(MAP)?.with_objects(&ObjectTemplates::from_ron(TEMPLATES)?)`.

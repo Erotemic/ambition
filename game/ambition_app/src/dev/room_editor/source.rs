@@ -85,6 +85,7 @@ impl Instance {
             cover: Vec::new(),
             flip: false,
             entity: None,
+            at: Vec2::ZERO,
             art: self.kind.clone(),
             depth: 0.,
         }
@@ -150,7 +151,7 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
         }
     });
     if was != e.focus {
-        e.selected = None;
+        (e.selected, e.also) = (None, Vec::new());
         e.drag = None;
         e.hovered = None;
         e.mode = Mode::Select;

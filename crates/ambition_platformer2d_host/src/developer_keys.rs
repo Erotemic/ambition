@@ -91,10 +91,10 @@ impl Default for DeveloperHotkeyBindings {
             bind(A::DumpPortalViewCones, C::shift(KeyCode::F8)),
             bind(A::RequestRollbackProof, C::key(KeyCode::F9)),
             bind(A::QuitToHome, C::key(KeyCode::F10)),
-            bind(A::ApplyLdtkReload, C::key(KeyCode::F11)),
+            bind(A::ToggleRoomEditor, C::key(KeyCode::F11)),
             bind(A::ToggleLdtkAutoApply, C::key(KeyCode::F12)),
-            // Beside the world reload it feeds: Shift+F11 edits the room on screen.
-            bind(A::ToggleRoomEditor, C::shift(KeyCode::F11)),
+            // Beside the editor: it loads what the editor or LDtk wrote.
+            bind(A::ApplyLdtkReload, C::shift(KeyCode::F11)),
             // Beside slow motion: the other keys that change how time passes.
             bind(A::AdvanceHour, C::shift(KeyCode::F2)),
             bind(A::AdvanceDayPhase, C::shift(KeyCode::F3)),

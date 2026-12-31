@@ -133,10 +133,7 @@ fn lamp(editor: &RoomEditor) -> Option<(String, Lamp)> {
         return None;
     }
     let object = editor.find(&view.key)?;
-    let mut at = object.rect.center();
-    if let Some(drag) = &editor.drag {
-        at += drag.offset;
-    }
+    let at = object.rect.center();
     let field = |key: &str| {
         view.rows
             .iter()

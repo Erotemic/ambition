@@ -30,7 +30,7 @@ engine-owned defaults or reopen finished reload families to improve a count.
 
 - `pack.ron` is the one list of a pack's sources. A development build reads the
   list from disk. A build with `static_content` embeds the same list.
-- Each world provider states its files and a reader (`WorldReloadSources`). F11
+- Each world provider states its files and a reader (`WorldReloadSources`). Shift+F11
   and F12 reload the world of the session that runs. A world that cannot be
   built fails its preparation, and the game keeps running.
 - The LDtk entity contract and the test boss catalog are intentional compiled

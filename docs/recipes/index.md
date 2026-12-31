@@ -19,7 +19,7 @@ When a command changes, update or delete the recipe in the same patch.
 - [`headless-room-verification.md`](headless-room-verification.md) — prove a
   gameplay/world change through the real headless composition.
 - [`editing-a-room-in-the-game.md`](editing-a-room-in-the-game.md) — move, add,
-  remove and repaint a room's objects in the running game (Shift+F11).
+  remove and repaint a room's objects in the running game (F11).
 - [`ldtk-authoring.md`](ldtk-authoring.md) — safe world edits and tool-assisted
   spatial authoring.
 

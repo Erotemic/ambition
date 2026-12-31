@@ -188,13 +188,34 @@ impl Layers {
         out
     }
 
-    /// The operations that take `runs` from their place to one `shift` away.
-    pub(super) fn carry(&self, runs: &[Run], shift: [i64; 2]) -> Vec<serde_json::Value> {
+    /// The operations that take each run from its place to one that far away,
+    /// or take it out.
+    pub(super) fn carry(&self, runs: &[(Run, Option<[i64; 2]>)]) -> Vec<serde_json::Value> {
         let Some(l) = self.current() else { return Vec::new() };
         let paint = |rect: [i64; 4], value: i64| serde_json::json!({"op": "paint", "layer": l.layer, "layer_iid": l.iid, "value": value, "rect": rect});
-        let away = runs.iter().map(|(rect, _)| paint(*rect, 0));
-        let back = runs.iter().map(|([x, y, w, h], value)| paint([x + shift[0], y + shift[1], *w, *h], *value));
+        // All of them leave before one arrives: two shelves can change places.
+        let away = runs.iter().map(|((rect, _), _)| paint(*rect, 0));
+        let back = runs.iter().filter_map(|(([x, y, w, h], value), to)| to.map(|[dx, dy]| paint([x + dx, y + dy, *w, *h], *value)));
         away.chain(back).collect()
+    }
+
+    /// The top (room pixels) that a box rests at on the floor nearest to it:
+    /// ground under all of its width, and none inside it. The rule of
+    /// `snap_entity_to_surface` in the writer.
+    pub(super) fn floor(&self, top_left: Vec2, size: Vec2) -> Option<f32> {
+        let l = self.readable().filter(|l| l.layer == "Collision")?;
+        let g = l.grid as f32;
+        let at = top_left - Vec2::new(l.origin[0] as f32, l.origin[1] as f32);
+        let (x0, x1) = ((at.x / g).floor(), ((at.x + size.x) / g).ceil());
+        if x0 < 0.0 || x1 > l.size[0] as f32 || x1 <= x0 {
+            return None;
+        }
+        let row = |y: usize| &self.cells[y * l.size[0]..][x0 as usize..x1 as usize];
+        let body = (size.y / g).ceil().max(1.0) as usize;
+        (body..l.size[1])
+            .filter(|&y| row(y).iter().all(|value| matches!(value, 1 | 2)) && (y - body..y).all(|y| row(y).iter().all(|value| *value == 0)))
+            .map(|y| y as f32 * g - size.y + l.origin[1] as f32)
+            .min_by(|a, b| (a - top_left.y).abs().total_cmp(&(b - top_left.y).abs()))
     }
 
     pub(super) fn grid(&self) -> f32 {
@@ -337,8 +358,10 @@ mod tests {
         let shelf = layers.ground_of(Vec2::new(16.0, -5.0), Vec2::new(48.0, 30.0));
         assert_eq!(shelf, [([16, 0, 32, 16], 2)]);
         assert!(layers.ground_of(Vec2::new(16.0, 20.0), Vec2::new(48.0, 48.0)).is_empty(), "the floor goes on past the box");
-        let ops = layers.carry(&shelf, [16, 16]);
+        let ops = layers.carry(&[(shelf[0], Some([16, 16]))]);
         assert_eq!((&ops[0]["value"], &ops[1]["value"]), (&0.into(), &2.into()));
         assert_eq!(ops[1]["rect"], serde_json::json!([32, 16, 32, 16]));
+        assert_eq!(layers.floor(Vec2::new(64.0, 3.0), Vec2::new(20.0, 20.0)), Some(12.0));
+        assert_eq!(layers.floor(Vec2::new(16.0, 3.0), Vec2::new(20.0, 20.0)), None, "the shelf is in its way");
     }
 }

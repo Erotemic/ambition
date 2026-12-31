@@ -59,6 +59,17 @@ impl SpatialSceneryCard {
         ae::config::world_size_to_bevy(self.room_size, ae::Vec2::new(x, y), z)
     }
 
+    /// Where a view shows an upright card, on the play plane of render space,
+    /// and how large it shows it: the head-on law, which is that of the
+    /// perspective camera too. `None` for a card at the eye or behind it.
+    pub fn seen_in(&self, sight: &super::per_view::ViewSight) -> Option<(Rect, f32)> {
+        let center = self.render_point(0.5, 0.5);
+        let eye = HeadOnEye::new(sight.center, sight.size.y);
+        let size = Vec2::new(self.spec.size.x, self.spec.size.y);
+        let seen = eye.place(Rect::from_center_size(center.truncate(), size), -center.z)?;
+        Some((seen, eye.scale(-center.z)?))
+    }
+
     /// What an upright card covers of its plane, its skirt too.
     pub(super) fn plane_box(&self) -> Rect {
         let foot = 1.0 + self.spec.skirt / self.spec.size.y.max(1.0);
@@ -75,6 +86,13 @@ impl SpatialSceneryCard {
             SceneryPlane::Zy => Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2),
         }
     }
+}
+
+/// The point at `depth` (negative is behind the play plane) that `sight` shows
+/// at the point `seen` of the play plane, in render space.
+pub fn point_at_depth(sight: &super::per_view::ViewSight, seen: Vec2, depth: f32) -> Option<Vec2> {
+    let scale = HeadOnEye::new(sight.center, sight.size.y).scale(-depth)?;
+    Some(sight.center + (seen - sight.center) / scale)
 }
 
 /// The 2D view places a card against its view's camera, so in a split each

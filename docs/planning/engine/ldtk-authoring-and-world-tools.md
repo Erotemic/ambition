@@ -16,7 +16,7 @@ in-game editor by [in-game room editing](in-game-room-editing.md).
 | Commands: rooms, entities, cells, validation, diff | `tools/ambition_ldtk_tools` ([README](../../../tools/ambition_ldtk_tools/README.md)) |
 | One read-only room model for the tools | `room_model.py` (`room show`) |
 | Owner and edit route of each object | `room owners` (`room_owners.py`) |
-| A batch of edits with validation, render and diff | `room edit`; `dress` in the web editor ([Scene Composer](../../../tools/ambition_editor/SCENE_AUTHORING.md)) and Shift+F11 in the game |
+| A batch of edits with validation, render and diff | `room edit`; `dress` in the web editor ([Scene Composer](../../../tools/ambition_editor/SCENE_AUTHORING.md)) and F11 in the game |
 | Edits that survive the regeneration of a generated room | `<world>.overrides.json` (`room_overrides.py`) |
 | Field contract between the editor and the converters | `ldtk_entity_contract.json`, pinned in both directions |
 | Level roster survival | `scripts/checks/check_authored_levels_survive.py` |

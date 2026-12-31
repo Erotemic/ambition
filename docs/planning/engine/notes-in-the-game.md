@@ -10,7 +10,7 @@ Press **N** during play or a conversation. The editor opens a note at
 the pointer. A local game pauses until the note closes. In a session with
 remote players, the game continues.
 
-In the room editor (Shift+F11), use Tab to select a thing under the pointer
+In the room editor (F11), use Tab to select a thing under the pointer
 and press **N**. Or select **Note** and click a thing or drag over an area.
 The editor lists the things in the area.
 

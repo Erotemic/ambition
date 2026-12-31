@@ -139,7 +139,7 @@ remain unconfirmed. These counts do not cover the full workspace or a new
 build after the regional changes.
 
 The final run for `05767d7169` passed six app tests before the merge of
-the Shift+F11 changes. They cover the four regions above, the choice of
+the F11 changes. They cover the four regions above, the choice of
 offender with a closer listener and preparation of developer requests.
 The regional tests send a hit and use commands after the challenge.
 They do not exercise the dialogue menu. A separate Authority test passed

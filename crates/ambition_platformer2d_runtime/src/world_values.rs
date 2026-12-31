@@ -242,6 +242,12 @@ fn apply(world: &mut World, key: &str, op: &Write) -> Result<Outcome, Outcome> {
     Ok(match op { Write::Set { .. } => &outcomes::SET, Write::Add(_) => &outcomes::ADDED })
 }
 
+/// Add `delta` to the count `key` for `scope`, as `add_world_count` does. The
+/// error is the code of its refusal.
+pub fn add_count(world: &mut World, scope: Entity, key: &str, delta: i32) -> Result<(), &'static str> {
+    admit(world, scope, key, Write::Add(delta), None).map(|_| ()).map_err(|refused| refused.code)
+}
+
 /// Check a write, then apply it now, or hold it when its room rewinds alone.
 fn admit(world: &mut World, scope: Entity, key: &str, op: Write,
     reply: Option<&ambition_platformer2d_shared_tangle::action_results::ActionReply>) -> Result<Outcome, Outcome> {

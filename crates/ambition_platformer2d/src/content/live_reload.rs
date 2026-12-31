@@ -139,6 +139,32 @@ impl EmbeddedPackReloadPlugin {
         }
     }
 
+    /// The pack's `panels`, stated for `scope` once at start
+    /// (`state_panels`), stated again at each publication that changes them.
+    /// A file that names an item, a condition or a command that this game does
+    /// not have is refused.
+    pub fn panels(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::panels::{PanelFile, PANELS_SCHEMA};
+        use crate::world::scoped_rules::DeclaredRules;
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater {
+                schemas: vec![PANELS_SCHEMA],
+                prepare: std::sync::Arc::new(move |world, pack| {
+                    let file = ambition_content_pack::lowered_rules::<PanelFile>(pack, PANELS_SCHEMA).cloned();
+                    let problems = file.as_ref().map(|file| crate::runtime::panels::panel_problems(world, file)).unwrap_or_default();
+                    if !problems.is_empty() {
+                        return Err(problems.join("; "));
+                    }
+                    Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| {
+                        world.get_resource_or_init::<DeclaredRules<PanelFile>>().restate(scope, file);
+                    }))
+                }),
+            }],
+        }
+    }
+
     /// The pack's `ui_theme`, stated for `scope` once at start
     /// (`state_ui_theme`), stated again at each publication that changes it.
     pub fn ui_theme(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {

@@ -70,22 +70,34 @@ pub fn end(world: &mut World, args: &[AuthoredArg], context: &CommandContext) ->
     if activity.starts_with(FIGHT) {
         return CommandOutcome::refused("a fight's own record says how it ended");
     }
-    let Some(save) = world.get_resource::<AmbitionGameSave>() else {
-        return CommandOutcome::refused("no save layer is installed");
-    };
+    match record_end(world, activity, result, context.room, context.reply.clone()) {
+        Ok(()) => CommandOutcome::Queued,
+        Err(why) => CommandOutcome::refused(why),
+    }
+}
+
+/// Record that `activity` ended with `result`, in place of its last result.
+pub fn record_end(
+    world: &mut World,
+    activity: &str,
+    result: &str,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
+) -> Result<(), &'static str> {
+    let save = world.get_resource::<AmbitionGameSave>().ok_or("no save layer is installed")?;
     let changes = activity_ended(save.data(), activity, result);
     if !world.contains_resource::<Messages<SetFlagsRequested>>() {
-        return CommandOutcome::refused("no world-fact channel is installed, so nothing would record the result");
+        return Err("no world-fact channel is installed, so nothing would record the result");
     }
     // Asked in a room, it is that room's write, which a rewind of the room
     // takes back. A write that changes nothing has no date.
     let differs = changes.iter().any(|(fact, on)| save.data().flag(fact) != *on);
-    let written = context.room
+    let written = room
         .filter(|_| differs)
         .zip(world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0))
         .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick });
-    world.write_message(SetFlagsRequested { changes, reply: context.reply.clone(), written });
-    CommandOutcome::Queued
+    world.write_message(SetFlagsRequested { changes, reply, written });
+    Ok(())
 }
 
 pub struct ActivitiesPlugin;

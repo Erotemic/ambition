@@ -8,6 +8,7 @@ ability.observer_slow	component-clone	ObserverSlowAsked	bevy_ggrs clone snapshot
 ability.pending_transit	component-clone	PendingTransit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.player_mark	component-clone	PlayerMark	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actions.mailbox	component-canonical	ActionMailbox	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+activity.seat	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.action_set	component-clone	ActionSet	bevy_ggrs clone snapshot; not in the session checksum
 actor.active_combatant	component-canonical	ActiveCombatant	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.aggression	component-clone-cursor	ActorAggression	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
@@ -603,6 +604,8 @@ mount.slot	component-clone	MountSlot	bevy_ggrs clone snapshot; entity SET remapp
 objects.occurrence	component-canonical	ObjectOccurrence	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 objects.occurrence_sequence	component-canonical	ObjectOccurrenceSequence	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 objects.scope_owner	component-canonical	ObjectScopeOwner	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+panel.choices	component-canonical	PanelChoices	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+panel.open	component-canonical	OpenPanel	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 player.blink_camera_state	component-clone	PlayerBlinkCameraState	bevy_ggrs clone snapshot; not in the session checksum
 player.projectile_state	component-canonical	PlayerProjectileState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 player.safety_state	component-canonical	PlayerSafetyState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -744,7 +747,6 @@ specials.stand_in	component-clone-custom-checksum	StandIn	bevy_ggrs clone snapsh
 specials.stand_in_rest	component-clone-custom-checksum	StandInRest	bevy_ggrs clone snapshot + the time before a fighter can make its next stand-in
 specials.thrust	component-clone-custom-checksum	Thrust	bevy_ggrs clone snapshot + a tank that a body burns in its move: how long it has burned, and its hits
 specials.two_doors	component-clone-custom-checksum	TwoDoors	bevy_ggrs clone snapshot + two doors: where each is, their age and who has gone through
-tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 tables.band_songs	component-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
 tables.poker_games	component-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals
 tables.rummy_games	component-clone-custom-checksum	RummyGames	bevy_ggrs clone snapshot + each room's games of rummy in progress: the hands, the stock, the scores and who holds them

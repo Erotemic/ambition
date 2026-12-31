@@ -29,7 +29,7 @@ pub const EQUIP_DOMAIN: &str = "inventory.equip";
 pub const STOW_DOMAIN: &str = "inventory.stow";
 
 /// The body a seat drives whose identity is `id`, in the invocation's room.
-fn party_body(world: &mut World, scope: Entity, id: &str) -> Result<Entity, &'static str> {
+pub fn party_body(world: &mut World, scope: Entity, id: &str) -> Result<Entity, &'static str> {
     world.run_system_cached_with(find_party_body, (scope, id.to_owned())).map_err(|_| "inventory_unavailable")?
 }
 

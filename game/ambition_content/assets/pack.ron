@@ -1541,6 +1541,7 @@
         // Its areas: the card shown on entering each, and the rooms it holds.
         (path: "data/area_cards.ron", schema: "area_cards", version: 1),
         (path: "data/break_remains.ron", schema: "break_remains", version: 1),
+        (path: "data/panels.ron", schema: "panels", version: 1),
         // Its cellular automata: the live cells on panels and in skies.
         (path: "data/cell_fields.ron", schema: "cell_fields", version: 1),
         // Its startup card: the gifts the robot hands the Director.

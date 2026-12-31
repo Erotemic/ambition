@@ -678,6 +678,8 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(crate::world_facts::WorldFactConditionsPlugin)
             .add(crate::milestones::MilestonesPlugin)
             .add(crate::activities::ActivitiesPlugin)
+            .add(crate::activity_seat::ActivitySeatsPlugin)
+            .add(crate::panels::PanelsPlugin)
             // The inventory domain's provider, added for the same reason and in
             // the same way. it is the THIRD provider and it cost one line of
             // composition — which is the acceptance clause, restated as code.
@@ -822,6 +824,8 @@ const ROOM_DOOR_CAMERA_SNAP_TIME: f32 = 0.08;
 mod gated_lock_wall_tests;
 
 pub mod activities;
+pub mod activity_seat;
+pub mod panels;
 pub mod milestones;
 pub mod world_facts;
 pub mod story_requests;

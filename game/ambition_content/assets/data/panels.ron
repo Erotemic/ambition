@@ -1,0 +1,32 @@
+// Ambition's panels (schema `panels`): the shops that a talk opens with
+// `panel.open @initiator <id>`. The words of a row are what the player reads.
+{
+    // The merchant of the hub (kernel.yarn, `merchant_seed`).
+    "hub_shop": (
+        title: "Merchant Prototype",
+        purse: true,
+        portrait: "npc_merchant_prototype",
+        rows: [
+            ( key: "healthcell", text: "Health Cell", detail: "Restores some health.", trade: ( pay_coins: 8, grants: { "healthcell": 1 } ) ),
+            ( key: "manacell", text: "Mana Cell", detail: "Restores some mana.", trade: ( pay_coins: 8, grants: { "manacell": 1 } ) ),
+            ( key: "bomb", text: "Bomb", detail: "Throw it, then stand back.", trade: ( pay_coins: 6, grants: { "bomb": 1 } ) ),
+            ( key: "gunsword", text: "Gun-Sword", detail: "A sword at one end.", trade: ( pay_coins: 35, grants: { "gunsword": 1 } ) ),
+            ( key: "puppysluggun", text: "Puppy-Slug Gun", detail: "It fires puppy slugs.", trade: ( pay_coins: 30, grants: { "puppysluggun": 1 } ) ),
+            ( key: "fireball", text: "Fireball", detail: "An ability. Hold to charge it.", trade: ( pay_coins: 40, grants: { "fireball": 1 } ) ),
+            ( key: "grapple", text: "Grapple", detail: "A line for the ledges you can't jump to.", trade: ( pay_coins: 45, grants: { "grapple": 1 } ) ),
+            ( key: "markrecall", text: "Mark/Recall", detail: "Leave a mark, and come back to it.", trade: ( pay_coins: 45, grants: { "markrecall": 1 } ) ),
+            ( key: "sell_gunsword", text: "Sell a Gun-Sword", icon: "item.gunsword", when: "inventory.holds gunsword", trade: ( receive_coins: 17, costs: { "gunsword": 1 } ) ),
+            ( key: "sell_cell", text: "Sell a Health Cell", icon: "item.healthcell", when: "inventory.holds healthcell", trade: ( receive_coins: 4, costs: { "healthcell": 1 } ) ),
+        ],
+    ),
+    // Temper's forge in Hobford (fantasy.yarn, `fantasy_goods_smith`).
+    "temper_forge": (
+        title: "Temper's forge",
+        purse: true,
+        portrait: "dwarf_smith",
+        rows: [
+            ( key: "lantern", text: "A lantern for the salt mine", detail: "Iron frame, glass you can drop once.", when: "not inventory.holds lantern", trade: ( pay_coins: 15, grants: { "lantern": 1 } ) ),
+            ( key: "healthplate", text: "A health plate", detail: "You'll take a knock better. Three fit before you clank.", trade: ( pay_coins: 40, grants: { "healthplate": 1 } ) ),
+        ],
+    ),
+}

@@ -45,6 +45,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         game_look_schema(),
         ui_theme_schema(),
         hud_schema(),
+        panels_schema(),
         door_locks_schema(),
         world_manifest_schema(),
         object_templates_schema(),
@@ -229,6 +230,21 @@ pub fn hud_schema() -> ambition_content_pack::SchemaRegistration {
         "The readouts of a game: what each one shows, where it stands and when \
          it is up. With no slot, the game has no HUD.",
         HudFile::problems,
+    )
+}
+
+/// The `panels` schema: the shops, lists and questions of a game
+/// (`ambition_platformer2d_world::panels::PanelFile`).
+pub fn panels_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::panels::{PanelFile, PANELS_SCHEMA};
+    use ambition_platformer2d_world::rooms::WORLD_CAPABILITY;
+    ambition_content_pack::rules_schema::<PanelFile>(
+        PANELS_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "Panels that a game opens over play: a shop, a list, a question. Each \
+         row says what it shows, what it exchanges and what it runs.",
+        PanelFile::problems,
     )
 }
 

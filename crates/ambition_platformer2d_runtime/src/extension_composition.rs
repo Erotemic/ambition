@@ -102,6 +102,7 @@ pub fn install_ports(app: &mut App) {
     crate::world_posts::install(app);
     crate::world_values::install(app);
     crate::hud_values::install(app);
+    crate::panels::install_ports(app);
     crate::actor_creation::install(app);
     crate::mechanism_creation::install(app);
     ambition_platformer2d_items::inventory::install(app);
@@ -401,6 +402,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::SpeechBubblePort>("speech_bubble")
         .add::<ambition_combat_port::CaptionPort>("caption")
         .add::<ambition_combat_port::hud::HudValuePort>("hud_value")
+        .add::<ambition_world_port::panel::OpenPanelPort>("open_panel")
         .add::<ambition_combat_port::HeldRayPort>("held_ray")
         .add::<ambition_combat_port::LightningPort>("lightning")
         .add::<ambition_combat_port::LightningAuraPort>("lightning_aura")
@@ -467,6 +469,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_world_port::behavior::AddWorldCountPort>("add_world_count")
         .add::<ambition_world_port::behavior::WorldValuesPort>("world_values")
         .add::<ambition_world_port::behavior::WorldValueChangedPort>("world_value_changed")
+        .add::<ambition_world_port::panel::PanelChosenPort>("panel_chosen")
         .add::<ambition_world_port::behavior::LockWallsPort>("lock_walls")
         .add::<ambition_world_port::behavior::BehaviorEventsPort>("behavior_events")
         .add::<ambition_world_port::behavior::CompleteObjectCallPort>("complete_object_call")

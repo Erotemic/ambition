@@ -1,6 +1,6 @@
 # Panels, HUD and looks that a game declares
 
-**Status:** design (2026-12-27), read from the code. The colours of A, and B, are built. Items R8 and R10 of the
+**Status:** design (2026-12-27), read from the code. The colours of A, B, and C but for two customers, are built. Items R8 and R10 of the
 [architecture review](architecture-review-2026-12-27.md).
 
 **Rulings (Jon, 2026-12-27).** Games declare simple panels. Defaults look good, and presentation can always be replaced.
@@ -55,76 +55,17 @@ so there is no `body.breath`.
 The hand-made screens are the largest group of Rust in our games: the gate terminal (884 lines of model and 1,181 of drawing), Smash's select screen
 (about 5,200), the choice of a card game (373), the lift's keypad. A shop exists only as dialogue lines.
 
-### What an author writes
+### Built
 
-```ron
-// data/panels.ron
-{
-    "smithy": (
-        title: "Smithy",
-        kind: List,                         // List, Grid(columns: 3), Cards or Ask
-        beside: Some(Portrait("npc_smith")),
-        purse: true,
-        rows: [
-            ( key: "sword",  text: "Bone sword", detail: "Light. Cuts up.", icon: Item("bone_sword"),
-              trade: ( pay_coins: 12, grants: [(id: "bone_sword", count: 1)] ), stock: Some(1) ),
-            ( key: "mend",   text: "Mend my shield", when: "inventory.holds broken_shield",
-              trade: ( pay_coins: 3, costs: [(id: "broken_shield", count: 1)], grants: [(id: "shield", count: 1)] ) ),
-            ( key: "gossip", text: "What's new?", run: "dialogue.start smith_gossip", closes: true ),
-        ],
-    ),
-}
-```
+[The guide for an author](../../sdk/panels.md): `panels.ron` with `List`, `Ask`, `Grid` and `Cards`, trades, stock, conditions, commands, portraits, two
+players at one counter, and rows that a script gives (`open_panel`, `panel_chosen`). The shop of the hub and Temper's forge use it.
+The simulation is `ambition_platformer2d_runtime::panels`, and the drawing `ambition_render::panel_ui`. Buttons, keys, a mouse and a finger press by
+`SeatActivityPresses`, so `ControlFrame` needed no new field. The tests are `a_panel_in_the_world`.
 
-`panel.open smithy` is a command, so a dialogue line, a door, a lever, a quest and a script (`story_command`) can all open it. A yes or no:
-`kind: Ask` with two rows. When it closes, `activity.ended panel.smithy <key>` answers for the last row that was taken, or `left`, as for a card table.
+### Left
 
-### Design
-
-**The panel is simulation state, not a UI screen.** The seat that opens it must see the same rows on each peer, and a purchase must rewind.
-
-```rust
-/// A panel that one seat has open. Rollback state, on an entity of its own in the seat's live room.
-pub struct OpenPanel {
-    pub panel: PanelId, pub seat: ParticipantId, pub body: LiveBodyId,
-    pub cursor: u16, pub opened: u64,
-    /// Rows that a script gave; empty when the file's rows are used.
-    pub given: Vec<PanelRow>,
-    pub last: Option<String>,
-}
-```
-
-- **Rows are worked out, not stored.** Each tick: the file's rows (or `given`), their `when`, the purse and the stock give a `PanelView` for the seat: title, rows with
-  text, icon, price, `state: Open | Off(reason)`, cursor. That is the public read model. Each drawer, ours or a game's, uses only this.
-- **Input.** Declare a `PANEL_CONTEXT` claim for the seat, above dialogue and below pause, as the gate terminal does. Then the body stands still and its buttons are the
-  panel's. The cursor moves in the simulation from the seat's `ControlFrame`: up, down, left, right, jump accepts, the back button leaves.
-- **Mouse and touch.** The host ledger (`HostIntentWriter`) is local: its own page says that an intent that peers must agree on rides the
-  `ControlFrame`. So add `pick: u8` to `ControlFrame`: 0 is nothing, n is "row n was tapped on this seat's open surface". A tap moves the cursor to n
-  and accepts. A hover is drawn only and never sent. Dialogue choices can use the same field later.
-- **`trade`** is `InventoryTerms`, the record of `inventory_exchange`: coins and items change together or not at all. The row is `Off` when the exchange
-  would be refused, with the reason that the owner gives ("needs 4 more coins", "the bag is full"). `ambition_items::shop` has the rules of a price and
-  the request `ShopTransactionRequested`, and its page already expects a shop screen to use them.
-- **`stock`** counts down in the save under `panel.<id>.<key>`. The count is written by the same exchange, so a rewind returns both.
-- **`run`** is one command line, admitted when the pack is. It runs as the body that opened the panel, so `@initiator` is that body.
-- **It closes** when the player leaves it, when a row with `closes` is taken, when the body dies, is hit or leaves the room, or after
-  `stands_within` (96 px, or none) from the place it was opened at. A conversation breaks on the same facts; use its rule.
-- **Two players** at one counter have two panels, and one stock.
-- **A script** gives rows with `open_panel { panel, rows }` and hears `panel_chosen { panel, key }`. That is how a list that changes is made (the
-  addresses of a gate). It is at most 64 rows of at most 200 bytes of text.
-
-**The drawing.** `DefaultPanelPlugin` in `Part::Panels` lowers `PanelView` to `MenuPageModel` and uses `BevyUiMenuPageBodies::update`, so the rows hold still and scroll as
-in the pause menu. `Cards` uses tiles of a picture, a title and two lines. It draws in the view of its seat, and the world goes on behind it.
-
-### Steps
-
-1. `PanelId`, `PanelRow`, `OpenPanel`, `panel.open`, `panel.close`, the schema with `List` and `Ask`, `run`, `when`. A drawer for lists. The
-   simulation is headless-testable: open, move, accept, read `activity.ended`. **M.**
-2. `trade`, `stock`, `purse` and the reasons. Test: two seats buy the last sword on one tick; one gets it, the other's row is `Off`; a rewind over the
-   purchase gives the coins and the stock back. **M.**
-3. `pick` in `ControlFrame`: the wire form, the capture from a click and a tap, and the replay file. **M.**
-4. **First customer:** the Surprise Supplies counter, or the smith of Hobford if Jon has no wish; both sell in dialogue lines now. **S.**
-5. `Grid`, `Cards`, `Portrait`. Second customer: the choice of a card game, and `choice.rs` goes. **M.**
-6. `open_panel` with rows from a script, and `panel_chosen`. Third customer: the list page of the gate terminal. Its wheel stays Rust. **M.**
+1. **The choice of a card game** as `Cards`; then `choice.rs` goes. **M.**
+2. **The list page of the gate terminal**, with rows from its script. Its wheel stays Rust. **M.**
 
 Smash's select screen is **not** a customer. It is a cursor of each player on a shared board. Do not bend this format to it.
 

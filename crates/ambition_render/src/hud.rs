@@ -17,7 +17,7 @@
 
 /// The declared-HUD renderer: whatever the active route's game declared.
 pub mod declared;
-mod pictures;
+pub(crate) mod pictures;
 mod results_card;
 
 use bevy::prelude::*;

@@ -677,17 +677,17 @@ pub fn offer_seats(
     driven: Query<Entity, With<DrivingParticipant>>,
     mut offers: ResMut<SeatOffers>,
 ) {
-    let mut now: std::collections::HashMap<Entity, SeatOffer> =
+    let mut offers_by_body: std::collections::HashMap<Entity, SeatOffer> =
         chairs.iter().map(|body| (body, SeatOffer::Seated(seats.selection(body)))).collect();
     for body in &driven {
-        if !now.contains_key(&body) {
+        if !offers_by_body.contains_key(&body) {
             if let Some(sit) = seats.nearest_seat(body) {
-                now.insert(body, sit);
+                offers_by_body.insert(body, sit);
             }
         }
     }
-    if offers.0 != now {
-        offers.0 = now;
+    if offers.0 != offers_by_body {
+        offers.0 = offers_by_body;
     }
 }
 

@@ -4751,13 +4751,13 @@ impl EntityCatalogDoc {
                 }
                 continue;
             };
-            let declared: HashSet<&str> = moveset.moves.iter().map(|m| m.id.as_str()).collect();
+            let declared_moves: HashSet<&str> = moveset.moves.iter().map(|m| m.id.as_str()).collect();
             if let Some(hurtboxes) = entity.contracts.hurtboxes.as_ref() {
                 errors.extend(
                     hurtboxes
                         .moves
                         .keys()
-                        .filter(|move_id| !declared.contains(move_id.as_str()))
+                        .filter(|move_id| !declared_moves.contains(move_id.as_str()))
                         .cloned()
                         .map(|move_id| CatalogError::UnknownHurtboxMove {
                             entity: entity.id.clone(),
@@ -4849,7 +4849,7 @@ impl EntityCatalogDoc {
                     }
                     if let WindowTag::Cancelable { into, .. } = &w.tag {
                         for target in into {
-                            if !declared.contains(target.as_str())
+                            if !declared_moves.contains(target.as_str())
                                 && !cancel_class_names().contains(&target.as_str())
                             {
                                 errors.push(CatalogError::UnknownCancelTarget {
@@ -4886,7 +4886,7 @@ impl EntityCatalogDoc {
                 }
             }
             for (verb, target) in &moveset.verbs {
-                if !declared.contains(target.as_str()) {
+                if !declared_moves.contains(target.as_str()) {
                     errors.push(CatalogError::UnknownVerbMove {
                         entity: entity.id.clone(),
                         verb: verb.clone(),

@@ -51,10 +51,10 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **Outdoor room edges.** (T549, partly) Pine Ridge (`hobford_ga_viaduct`) has a
-  solid column above both side zones. Review the outdoor rooms in Noodle, Math
-  Town, the Pirate Port, Dinosaur and History. Owner for Act Zero only:
-  ACT0-EDGES.
+- **Outdoor room edges.** (T549) Review the Pirate Port, Math Town, Dinosaur
+  and History. Pine Ridge ends at the limits of the shared paths. In Noodle,
+  seven rooms now use the open sky above each path (maps `490377d`).
+  See ACT0-EDGES for the checks.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
 - **The first salt mine gallery is not dark.** (T605, partly) It is part of
@@ -76,8 +76,6 @@ None open.
 - **Choose between overlapping targets.** (T250, partly) The nearest target in front
   wins. No key steps through them. A ruling of 2026-07-29 asks for a design
   discussion before a redesign.
-- **Slopes left in Hobford.** (T710, partly) `hobford_east_farm`,
-  `hobford_iron_mine`, `intro_moor` and `intro_barrow_cairnfield`.
 
 ### Bosses, enemies and NPCs
 

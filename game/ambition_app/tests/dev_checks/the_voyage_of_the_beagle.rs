@@ -173,6 +173,7 @@ fn voyage(booty: bool) {
     assert!(flag(&app, "beagle_signed_on"));
 
     go(&mut app, SHIP);
+    says(&watch(&mut app, "voyage_cast_off"), "Cast off!");
     let tale = converse(&mut app, ROO, &["It's on. Go ahead, Admiral.", "Is this about parrots?", "How many guns?"]);
     says(&tale, "I swung across on a rope");
     says(&tale, "That never happened.");
@@ -190,9 +191,10 @@ fn voyage(booty: bool) {
     assert!(flag(&app, "beagle_filmed_all"));
 
     go(&mut app, SHIP);
+    says(&watch(&mut app, "voyage_take_her_up"), "Take her up!");
     let hail = watch(&mut app, "beagle_boarders");
     says(&hail, "I swung across on HIM!");
-    says(&hail, "Commodore Thermidor");
+    says(&watch(&mut app, "voyage_rival_comes"), "Commodore Thermidor");
     for _ in 0..180 {
         if crate::common::world::live_room(&mut app) == RAID { break; }
         app.update();
@@ -203,13 +205,23 @@ fn voyage(booty: bool) {
         the_crew_is_in(&app, RAID);
     }
 
+    let world = app.world_mut();
+    let mut stage = world.query::<&ambition_platformer2d::world::rooms::RoomSetPieces>();
+    assert!(stage.iter(world).any(|pieces| pieces.sky.theme.as_deref() == Some("pirate_upper_air")));
+
     // The plank is down.
     crate::common::world::go_to(&mut app, Vec2::new(2224., 652.), "the plank");
     assert!(!flag(&app, "beagle_thermidor_met"));
-    for _ in 0..120 {
-        if app.world().resource::<ActiveCutscene>().plays("beagle_thermidor") { break; }
-        Keys::new(&mut app).step(Press { axis: -1., ..Press::default() });
+    let mut keys = Keys::new(&mut app);
+    for _ in 0..240 {
+        if keys.app.world().resource::<ActiveCutscene>().plays("beagle_thermidor") { break; }
+        keys.step(Press { axis: -1., ..Press::default() });
     }
+    drop(keys);
+    let body = primary_body(&mut app);
+    let at = app.world().get::<BodyKinematics>(body).unwrap().pos;
+    assert!(app.world().resource::<ActiveCutscene>().plays("beagle_thermidor"),
+        "crossing the plank at {at:?}, boarders cleared {}, captain met {}", cleared(app.world(), BOARDERS), flag(&app, "beagle_thermidor_met"));
     says(&watch(&mut app, "beagle_thermidor"), "SCOURGE OF THE SAUCEPAN!");
     win(&mut app, CAPTAIN, Vec2::new(1500.0, 716.0));
     says(&watch(&mut app, "beagle_thermidor_falls"), "I have fallen in the sea!");
@@ -219,10 +231,12 @@ fn voyage(booty: bool) {
     assert_eq!(flag(&app, "beagle_took_booty"), booty);
 
     crate::common::world::go_to(&mut app, Vec2::new(2224., 652.), "the plank on the way home");
-    for _ in 0..180 {
-        if crate::common::world::live_room(&mut app) == SHIP { break; }
-        Keys::new(&mut app).step(Press { axis: 1., ..Press::default() });
+    let mut keys = Keys::new(&mut app);
+    for _ in 0..320 {
+        if crate::common::world::live_room(keys.app) == SHIP { break; }
+        keys.step(Press { axis: 1., ..Press::default() });
     }
+    drop(keys);
     assert_eq!(crate::common::world::live_room(&mut app), SHIP);
     crate::common::world::settle(&mut app);
     converse(&mut app, CHARLIE, &["You have a pirate film."]);

@@ -9,29 +9,41 @@ use crate::sprite_sheet::game_assets::{GameAssets, ParallaxTheme};
 
 /// Keep each live room's theme plus its one-hop neighbours'; drop the rest.
 ///
-/// Runs when that keep-set changes: "which rooms are live" is the only input
-/// this policy has. It read the sole live room, so while two rooms were live
+/// Run when the live rooms or the selected skies change. It read the sole live room, so while two rooms were live
 /// it did not run and no theme was retired (OW1).
 pub(crate) fn retire_departed_parallax_themes(
     rooms: crate::world::rooms::LiveRoomSpecs,
+    stages: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<crate::world::rooms::RoomSetPieces>,
     mut assets: ResMut<GameAssets>,
     // The keep-set of the last run.
     mut kept: Local<Vec<ParallaxTheme>>,
     // The live rooms of the last run: the keep-set is a function of them and
     // the room set, so it is built only when either changes. Building it each
     // frame looked up every live room's neighbours and their themes.
-    mut last_live: Local<Vec<String>>,
+    mut last_live: Local<Vec<(String, Option<String>)>>,
     mut last_themes: Local<crate::sprite_sheet::game_assets::RoomThemes>,
 ) {
-    let live_unchanged = rooms.live_rooms().map(|(_, definition)| definition.id()).eq(last_live.iter().map(String::as_str));
+    let selections = || rooms.live_rooms().map(|(room, definition)| {
+        (definition.id(), stages.in_room(room).and_then(|stage| stage.sky.theme.as_deref()))
+    });
+    let live_unchanged = selections().eq(last_live.iter().map(|(id, theme)| (id.as_str(), theme.as_deref())));
     // The theme tables are large: they are compared only when they can differ.
     if live_unchanged && !rooms.set_is_changed() && (!assets.is_changed() || *last_themes == assets.room_themes) {
         return;
     }
     let live: Vec<crate::world::rooms::LiveRoomDefinition> = rooms.live_rooms().map(|(_, definition)| definition.clone()).collect();
-    *last_live = live.iter().map(|definition| definition.id().to_string()).collect();
+    *last_live = selections().map(|(id, theme)| (id.to_owned(), theme.map(str::to_owned))).collect();
     last_themes.clone_from(&assets.room_themes);
-    let keep = parallax_keep_set(&assets.room_themes, rooms.rooms(), &live);
+    let mut keep = parallax_keep_set(&assets.room_themes, rooms.rooms(), &live);
+    for (room, definition) in rooms.live_rooms() {
+        let Some(stage) = stages.in_room(room).filter(|stage| stage.sky.theme.is_some()) else { continue };
+        let metadata = stage.sky.metadata(&definition.spec().metadata);
+        for (theme, composition) in assets.room_themes.backdrops_for_room(&metadata) {
+            for source in std::iter::once(theme).chain(composition.source_layers().map(|(source, _)| source)) {
+                if !keep.contains(&source) { keep.push(source); }
+            }
+        }
+    }
     // ⛔ Only on a change. Running every frame would call `retain` on a map that
     // has not moved, and would fight `ensure_parallax_layers_for_room` on the
     // frame a new theme is being loaded.

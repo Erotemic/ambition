@@ -2,12 +2,41 @@
 // `intro.ron` for the beat list). The talk, and the plan of the joke, are in
 // `dialogue/sandbox/voyage.yarn`; the quest is `beagle_voyage`.
 [
+    (
+        id: "voyage_cast_off",
+        starts_in: ["pvn_voyage_ship"],
+        starts_when: Some("world.flag_set beagle_signed_on and not world.flag_set beagle_tale_told"),
+        seen_flag: Some("voyage_cast_off"),
+        beats: [
+            SetFlag(id: "voyage_moored", on: true),
+            CameraPan(target: (774.0, 552.0), seconds: 0.4),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "Cast off! Mind the line, Charlie. It bites."),
+            Command(line: "set_piece.slide cast_off -1232 0 1.8"),
+            Wait(seconds: 1.8),
+            SetFlag(id: "voyage_moored", on: false),
+            CameraRelease(seconds: 0.35),
+        ],
+    ),
+    (
+        id: "voyage_take_her_up",
+        starts_in: ["pvn_voyage_ship"],
+        starts_when: Some("world.flag_set beagle_filmed_all and not world.flag_set beagle_hailed"),
+        seen_flag: Some("voyage_aloft"),
+        beats: [
+            CameraPan(target: (462.0, 502.0), seconds: 0.6),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "All hands aboard? Good. Give the sharks their heads. Take her up!"),
+            Command(line: "room.backdrop pirate_high_sea 1.8"),
+            Command(line: "room.sky_scroll -90"),
+            CameraPan(target: (462.0, 364.0), seconds: 1.8),
+            CameraRelease(seconds: 0.4),
+        ],
+    ),
     // The third parrot is filmed. The Admiral hears the tape, and likes the
     // parrots' tale better than his own. The Commodore has heard it too.
     (
         id: "beagle_boarders",
         starts_in: ["pvn_voyage_ship"],
-        starts_when: Some("world.flag_set beagle_filmed_all and not encounter.cleared beagle.boarders"),
+        starts_when: Some("world.flag_set voyage_aloft and not encounter.cleared beagle.boarders"),
         beats: [
             Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "You GOT them! What did they say? What did they SAY?"),
             Dialogue(speaker_character_id: "npc_carmen_canary", text: "Egg, mostly. (Cam plays the tape.)"),
@@ -16,7 +45,27 @@
             Dialogue(speaker_character_id: "stochastic_parrot", text: "...and I swung across on a Commodore."),
             Dialogue(speaker_character_id: "npc_pirate_admiral", text: "I DID! I swung across on HIM! How did I forget that? Big lad. Good strong braces."),
             Dialogue(speaker_character_id: "npc_pirate_heavy_iron_mary", text: "That never happened."),
+        ],
+        seen_flag: Some("beagle_tape_played"),
+    ),
+    (
+        id: "voyage_rival_comes",
+        starts_in: ["pvn_voyage_ship"],
+        starts_when: Some("world.flag_set beagle_tape_played and not encounter.cleared beagle.boarders"),
+        beats: [
+            CameraPan(target: (396.0, 460.0), seconds: 0.45),
+            Command(line: "set_piece.slide rival_far 40 360 0"),
+            SetFlag(id: "rival_far", on: true),
+            Command(line: "set_piece.slide rival_far 94 -78 1.15"),
+            Wait(seconds: 1.35),
+            Command(line: "set_piece.slide rival_near -220 220 0"),
+            SetFlag(id: "rival_far", on: false),
+            SetFlag(id: "rival_near", on: true),
+            Command(line: "set_piece.slide rival_near 0 -54 0.75"),
+            Wait(seconds: 0.75),
             Sound(cue: "hit.impact.heavy"),
+            CameraPan(target: (396.0, 465.0), seconds: 0.05),
+            CameraPan(target: (396.0, 460.0), seconds: 0.1),
             Dialogue(speaker_character_id: "npc_rival_captain", text: "BADELY! You are alongside Commodore Thermidor! Terror of the Tideline! Scourge of the Saucepan! Thrice boiled, and never once SERVED!"),
             Dialogue(speaker_character_id: "npc_pirate_admiral", text: "Who?"),
             Dialogue(speaker_character_id: "npc_rival_captain", text: "This morning, sir, a parrot landed in my breakfast. It told me that you boiled me, and swung on me."),
@@ -36,8 +85,9 @@
         id: "beagle_alongside",
         starts_in: ["pvn_voyage_ship"],
         starts_when: Some("world.flag_set beagle_hailed and not encounter.cleared beagle.rival_captain"),
-        holds: Cast,
         beats: [
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.25),
+            SetFlag(id: "rival_near", on: false),
             SetFlag(id: "beagle_alongside", on: true),
             Command(line: "world.shift_room pvn_voyage_raid 2304 0"),
             Wait(seconds: 0.5),
@@ -51,6 +101,28 @@
         beats: [
             Attempt(line: "encounter.start encounter:beagle.boarders", seconds_at_most: 1.0),
             Wait(seconds: 0.5),
+        ],
+    ),
+    (
+        id: "voyage_upper_air",
+        starts_in: ["pvn_voyage_raid"],
+        starts_when: Some("encounter.wave beagle.boarders 2 and not room.backdrop_is pirate_upper_air"),
+        holds: Cast,
+        beats: [
+            Command(line: "room.backdrop pirate_upper_air 1.6"),
+            Command(line: "room.sky_scroll -140"),
+            SetFlag(id: "voyage_frost", on: true),
+        ],
+    ),
+    (
+        id: "voyage_resume_aloft",
+        starts_in: ["pvn_voyage_raid"],
+        starts_when: Some("encounter.cleared beagle.boarders and not encounter.cleared beagle.rival_captain and not room.backdrop_is pirate_upper_air"),
+        holds: Cast,
+        beats: [
+            Command(line: "room.backdrop pirate_upper_air 0"),
+            Command(line: "room.sky_scroll -140"),
+            SetFlag(id: "voyage_frost", on: true),
         ],
     ),
     (
@@ -93,6 +165,11 @@
         id: "beagle_part",
         seen_flag: Some("beagle_back_aboard"),
         beats: [
+            Command(line: "room.backdrop pirate_island_passage 1.5"),
+            Command(line: "room.sky_scroll -60"),
+            SetFlag(id: "voyage_frost", on: false),
+            Wait(seconds: 1.5),
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.25),
             SetFlag(id: "beagle_alongside", on: false),
             Command(line: "world.shift_room pvn_voyage_ship -2304 0"),
         ],

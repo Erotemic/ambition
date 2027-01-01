@@ -3421,6 +3421,17 @@
         "foreground": "none"
       }
     },
+    "pirate_upper_air": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "voyage_upper_air",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "at_infinity": ["sky"]
+    },
     "pirate_parrot_isle": {
       "base": "pirate_port",
       "layers": {

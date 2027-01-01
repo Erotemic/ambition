@@ -104,9 +104,39 @@ impl bevy::prelude::Plugin for EncounterConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         use ambition_authored_logic::PublishCondition;
         app.publish_condition(cleared_descriptor(), cleared);
+        app.publish_room_condition(
+            ConditionDescriptor {
+                id: ConditionId::new(DOMAIN, "wave"),
+                summary: "the named fight is active and has reached this wave",
+                params: &[ENCOUNTER, ParamSpec {
+                    name: "number", kind: ParamKind::Number, summary: "the first wave is 1",
+                }],
+            },
+            |world, args| wave(world, None, args),
+            |world, room, args| wave(world, Some(room), args),
+        );
     }
 }
 
 #[cfg(test)]
 #[path = "conditions_tests.rs"]
 mod conditions_tests;
+
+fn wave(world: &World, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, args: &[AuthoredArg]) -> ConditionOutcome {
+    use ambition_encounter::{Encounter, EncounterLifecycle, EncounterWaves};
+    use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+    let (Some(id), Some(number)) = (args[0].as_name(), args[1].as_number()) else {
+        return ConditionOutcome::unanswerable("encounter.wave needs an encounter and a wave number");
+    };
+    if number < 1. || number.fract() != 0. {
+        return ConditionOutcome::unanswerable("wave numbers start at 1 and must be integers");
+    }
+    let reached = world.try_query::<(&Encounter, &EncounterLifecycle, &EncounterWaves, &InRoomInstance)>()
+        .is_some_and(|mut fights| fights.iter(world).any(|(encounter, lifecycle, waves, owner)| {
+            room.is_none_or(|local| owner.0 == local) && encounter.id == id && lifecycle.phase().in_flight()
+                && waves.run.wave_index.is_some_and(|index| index + 1 >= number as usize)
+        }));
+    ConditionOutcome::from_bool(reached, || {
+        WhyNot::new("encounter.wave", id, "no active run has reached this wave")
+    })
+}

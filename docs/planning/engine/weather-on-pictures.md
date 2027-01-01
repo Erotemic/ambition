@@ -17,6 +17,9 @@ under glass.
 - It uses the presentation clock and the open sky of the room. A roof has no effect on it. The
   pigment has no save or rewind state: a new room starts the picture again.
 
+- The camera shows both pictures and the three controls at walking distance. The test
+  `only_the_exposed_lines_wash_off` checks the two finishes and the new start.
+
 ## Open: second use
 
 Put a temporary route sign on an upright wall. Give the player time to read it. In light rain,

@@ -137,6 +137,9 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     return self.reply(200, room_content.inspect(repo, query["kind"], query["key"]))
                 except (ValueError, OSError, KeyError) as error:
                     return self.reply(400, {"error": str(error)})
+            if path == "/api/condition-names":
+                from .flag_names import flag_names
+                return self.reply(200, {"flags": flag_names(repo)})
             if path == "/api/dress-palette":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}

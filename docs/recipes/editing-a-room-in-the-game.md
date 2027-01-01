@@ -106,6 +106,16 @@ Use the same panel to advance the day clock, toggle slow motion, inspect
 combat or save a trace. A clock change affects the saved game. See
 [developer controls](../systems/developer-hotkeys.md) for session limits.
 
+## Conditions
+
+`present_when`, `wakes_when`, `prompt_when`, `gated_by` and `requires` hold a condition line. The
+panel shows a row for each question: **not**, the question, and what it asks
+about. It lists the flags that the content names as you type, and warns of a name that the
+content does not have. The game answers each question while you look, so you see
+why a resident is not there or a gate is shut. `present_when` and `wakes_when` know
+only `world.flag_set` and `party.has`. A line in `gated_by` or `requires` joins its questions with
+`and` or with `or`, not with both.
+
 ## Rooms that are made from a template
 
 A room of Hylbert's hotel or of the shifting wing is a copy of a room of the map. The editor opens

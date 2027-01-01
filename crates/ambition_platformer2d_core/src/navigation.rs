@@ -761,6 +761,36 @@ impl RouteFollower {
                 self.misses = self.misses.saturating_add(1);
                 return going(None);
             }
+            // A slope has no takeoff. Keep the walk when the approach
+            // and the slope go the same way on continuous ground.
+            if leg.kind == NavLegKind::Slope && facts.leg.on_ground {
+                let side = facts.leg.side;
+                let direction = (leg.land - leg.start).dot(side).signum();
+                let ahead = |p: Vec2| (p - facts.leg.feet).dot(side) * direction;
+                let clearance = facts.leg.approach.map_or(32.0, |law| {
+                    let speed = facts.leg.vel.dot(side);
+                    law.creep_band.max(speed * speed / (2.0 * law.braking.max(1.0))) + ARRIVE_TOLERANCE
+                });
+                if self.phase == LegPhase::Approach
+                    && (-ARRIVE_TOLERANCE..=clearance).contains(&ahead(leg.start))
+                    && (leg.start - facts.leg.feet).dot(facts.leg.down).abs() <= LAND_TOLERANCE
+                {
+                    self.phase = LegPhase::Commit;
+                }
+                // Ask for the next leg on the landing. Keep room to
+                // stop on a short ledge or at the destination.
+                if self.phase == LegPhase::Commit
+                    && ahead(leg.land) <= ARRIVE_TOLERANCE
+                    && (leg.land - facts.leg.feet).dot(facts.leg.down).abs() <= LAND_TOLERANCE
+                    && leg.lands_at(facts.leg.feet.dot(side))
+                    && leg.lands_at(facts.leg.feet.dot(side) + direction * clearance)
+                    && self.goal.is_some_and(|goal| ahead(goal) > clearance)
+                {
+                    self.leg = None;
+                    self.misses = 0;
+                    return going(None);
+                }
+            }
             let (input, progress) = follow_leg(&leg, self.phase, &facts.leg);
             match progress {
                 LegProgress::Going(phase) => self.phase = phase,

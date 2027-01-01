@@ -362,7 +362,11 @@ impl Brain {
             Brain::StateMachine(StateMachineCfg::MeleeBrute { state, .. }) => &state.nav,
             Brain::StateMachine(_) => return None,
         };
-        nav.leg.as_ref().filter(|_| nav.phase == ae::navigation::LegPhase::Approach).map(ae::navigation::approach_point)
+        let leg = nav.leg.as_ref()?;
+        if leg.kind == ae::navigation::NavLegKind::Slope && nav.phase == ae::navigation::LegPhase::Commit {
+            return Some(leg.land);
+        }
+        (nav.phase == ae::navigation::LegPhase::Approach).then(|| ae::navigation::approach_point(leg))
     }
 
     /// Short label for this brain backend — useful in debug overlays

@@ -128,7 +128,7 @@ pub(crate) fn see_what_broke(
     mut breaks: ReplayMessageReader<BrokenCommitted>,
     laws: Res<crate::law::LawBook>,
     mut ledger: ResMut<crate::law::LawLedger>,
-    (clock, cycle): (Res<ambition_time::DayClock>, Res<ambition_time::DayCycle>),
+    (clock, cycle): (Res<ambition_time::DayClock>, Option<Res<ambition_time::DayCycle>>),
     book: Res<PropertyBook>,
     mut witnesses: ResMut<ResidentWitnesses>,
     save: Option<Res<AmbitionGameSave>>,
@@ -202,7 +202,7 @@ pub(crate) fn see_what_broke(
                 let _ = ledger.report(
                     RoomWrite { room: broken.room, tick: now },
                     (name.clone(), source.clone()), law, "unpaid", save.as_deref(),
-                    crate::performance::minute(&clock, &cycle),
+                    crate::law::report_minute(&clock, cycle.as_deref()),
                 );
             }
         }

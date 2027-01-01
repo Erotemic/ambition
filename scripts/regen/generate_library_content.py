@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "tools/ambition_sprite2d_renderer"))
 from ambition_sprite2d_renderer.build_selection import BuildMode
 from ambition_sprite2d_renderer.content_library import parallax_dir, quality_role
 from ambition_sprite2d_renderer.publication_store import Store, changed_members, copy_digest
-from ambition_sprite2d_renderer.products import Digests, generation
+from ambition_sprite2d_renderer.products import Digests, generation, same_generation
 
 OWNER = "ambition.library_producer.v1"
 TOOLS = {"backgrounds": "ambition_sprite2d_renderer", "variants": "ambition_sprite2d_renderer",
@@ -211,7 +211,7 @@ def published_status(key, family, selected, store, hashes, selection, *, source_
             return "stale", "direct"
         parents = recorded_parents
     expected = evidence(family, selected, hashes, parents, params.get("scope"))
-    if previous["key"] == expected["key"]:
+    if same_generation(previous, expected):
         return "current", None
     if family == "sfx":
         # The bank is one unit, but each recipe is one product in it: a

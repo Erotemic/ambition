@@ -20,6 +20,7 @@ This is the repository operating guide for coding agents. Keep it short, session
 * **Usage is not worth.** Never delete an engine concept only because it has no current customer, and never keep one only because it is heavily used. Keep, redesign or delete on semantics, elegance, plausible expressive value and maintenance cost (maintainer ruling Q74; `docs/reviewer-guide.md#keep-redesign-or-delete-usage-is-not-worth`).
 * Unified actors. Player / Enemy / Boss / NPC are controller, capabilities, and authored data—not separate engine types.
 * **ONE BODY, ONE PATH.** The controlled actor shares body and capability systems with NPCs and bosses. If behavior already exists for another controller kind, use the common seam instead of adding a second implementation. See `docs/concepts/one-body-one-path.md`.
+* **A CHECK MUST PAY FOR ITS TIME.** Do not add validation, provenance or stale keys because you can. Multiply the time by all the assets it runs on, and name the real defect that it finds. Another machine, Python, package or font never makes an asset stale. See `docs/concepts/testing-and-validation.md#a-check-must-pay-for-its-time`.
 * All new comments and documentation must be written in ASD-STE100 Simplified Technical English.
 
 ## Commit attribution

@@ -165,7 +165,10 @@ def test_font_replacement_retires_old_paths_and_a_failure_keeps_accepted_bytes(t
     key = accepted["bundles"][unit]
     bundle = store.bundle(key)
     recipe = bundle["recipe"]
-    recipe["generation"]["key"] = "previous-toolchain"
+    # A shared input changed. (The key covers the inputs.)
+    recipe["generation"]["key"] = "previous"
+    recipe["generation"]["inputs"] = [dict(row, sha256="0" * 64) if row["path"].endswith("content_libraries.py") else row
+                                      for row in recipe["generation"]["inputs"]]
     files = {logical: (store.root / "bundles" / key / item["path"], item["role"], item["tier"])
              for logical, item in bundle["files"].items()}
     store.publish({unit: store.accept(unit, files, recipe, roots=bundle["roots"])}, accepted)

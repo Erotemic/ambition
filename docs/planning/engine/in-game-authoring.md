@@ -72,8 +72,9 @@ continue the implementation.
   fixed-step test moves the player and restores position and tick twice.
   A retry brings an opponent back once, and a reload or another room clears
   the points (`retry_brings_an_opponent_back_and_a_reload_ends_the_point`). A shared
-  session has no points. Check a local rollback session. Check that a trace has the input
-  needed for replay. Disk saves and external effects stay outside Undo.
+  session has no points. It works under the rollback session that the game keeps for one
+  player (`retry_works_under_the_rollback_session_of_the_game`). A trace has the whole input of each
+  tick (`GameplayTraceFrame::input`), and `trace_replay` uses it. Disk saves and external effects stay outside Undo.
 
 Run `cargo test -p ambition_app --lib room_editor::playtest` for the
 checkpoint. Use the LDtk tool tests in the room plan. Native LDtk and

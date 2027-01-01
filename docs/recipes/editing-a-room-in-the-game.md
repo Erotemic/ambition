@@ -62,7 +62,7 @@ pots, pickups, shrines and most other LDtk entities can be moved, copied and
 removed in the draft. A copy does not keep the `id`. A door, a moving platform, its path and
 the player start have no copy. The save refuses to remove an object that another
 object names. Residents, pots, pickups and shrines show their new place at once.
-A door, a portal and other objects without a live picture show a box.
+A portal and other objects without a live picture show a box.
 A charging station is a picture and a `ShrineSpawn`: they move together.
 A new resident, a copy of one and painted ground show as the game draws them.
 New lights and sounds light and sound at once, and their fields can be changed

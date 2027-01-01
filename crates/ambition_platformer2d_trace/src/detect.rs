@@ -277,6 +277,7 @@ pub fn build_frame(
             attack_ability_enabled: clusters.abilities.abilities.attack,
         },
         controls: controls.into(),
+        input: controls,
         nearby_collision: nearby_collision(world, clusters.kinematics.pos),
         moving_platforms: build_moving_platform_states(clusters, moving_platforms, feet_dir),
     }

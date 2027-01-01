@@ -21,6 +21,9 @@ do not drive gameplay authority.
   portal, and session observations and detects out-of-bounds/correction events.
 - `game/ambition_app_tools/src/bin/headless.rs` can write a larger capture after
   stepping the simulator. `trace_replay` reads its JSON dump.
+- Each frame has the common controls by name (`controls`) and the whole input
+  (`input`). `trace_replay` uses `input`. An older trace has only `controls`,
+  which has no shield, no special and no aim.
 - `F8` requests a gameplay trace dump in a developer-visible host.
 - Set `AMBITION_TRACE_AUTO_DUMP=1` to collect all-body history and dump it
   when a body leaves its room bounds. A test app can initialize

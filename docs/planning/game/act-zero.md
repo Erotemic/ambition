@@ -804,15 +804,14 @@ and direct Scout past the last cot (`652681b66d`, `5863e32a37`,
 `ab764e3334`). The arrival check now restores both travelers, heals
 Scout and checks the new save point (`cccd5ca09d`).
 
-**Gate sickness.** Give affected travelers a readable world pose and
-gait. Try a hand against the wall, an unsteady first step and a pause
-before walking. Give Alice and Bob sick portrait expressions for the
-arrival and recovery lines. Preserve their individual expressions and
-mouth motion. Use the same recovery state in the world and dialogue.
-Each has a `sick` portrait, and one check of the save selects it and the
-pale world tint (`presentation/gate_sickness.rs`).
-Check both travelers apart, seated and after reload. Clear the signs
-when each recovers. Keep unaffected Scout responsive.
+**Gate sickness (T638).** Each traveler's saved arrival and recovery
+flags select the sick portrait, pale tint and forward lean. A heavy
+step changes the lean through each stride. The pose turns at the hips
+and keeps the feet in place. Scout has no sickness row (`ec9ea3f0e5`).
+A checkpoint restore ends scenes in the rooms it replaces. This keeps
+the old station scene from asking Bob to sit after his room closes
+(`ec842f65e6`). The arrival test reached the inn. Four station starts
+in Medium perspective showed both sick, each sick alone and both well.
 
 At `frontier_siding_station`, establish a remote Western rail halt through
 the view, materials, sound and signage. Keep all three identities and

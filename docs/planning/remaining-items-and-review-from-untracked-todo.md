@@ -49,8 +49,6 @@ None open.
   who follows; only a group trip does.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
-- **Sick people.** (T638, partly) No sick portrait expression, pose or gait. The
-  tint names two characters in code.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,
   freight store, lower meadow, eastern pass, western falls, narrows, mill race,
   clam banks, viaduct, cairnfield and mountain pass.
@@ -135,6 +133,7 @@ when he plays. They block nothing.
   injured and death poses (T563); salt mine as a dungeon (T488); Mutton's house
   (T557); general layout polish (T557); Western Falls foreground (T607); sheep
   animation (T463); following Bob to the inn (T586); Bob's walk (T588, T888).
+- **Gate sickness (T638).** See the [arrival checks](game/act-zero.md) for `ec9ea3f0e5` and `ec842f65e6`.
 - **Bear and gate:** his fall, impact, music and timing (T593, T630); his part-based
   motion (T595); the damaged dial (T598); Alice and Bob at the rock (T598).
 - **Vanity card:** Scout's parts (T609).

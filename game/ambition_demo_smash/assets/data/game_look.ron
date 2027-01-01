@@ -1,0 +1,7 @@
+// How Smash looks (docs/sdk/game-look.md).
+(
+    // A match has no one player that a window could follow, and a camera that
+    // goes through a portal needs one camera for one body.
+    portal_view: Static,
+    portal_camera: Pop,
+)

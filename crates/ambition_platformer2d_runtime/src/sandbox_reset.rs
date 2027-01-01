@@ -287,7 +287,7 @@ pub fn return_the_replay_subject_to_spawn(
     // so while two rooms were live nobody went back to spawn.
     world: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<RoomGeometry>,
     active_tuning: Res<ae::ActiveMovementTuning>,
-    feel_tuning: Res<FeelTuning>,
+    feels: ambition_combat::feel::Feels,
     mut sim_state: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<RoomTransitionCooldown>,
     mut clock_resets: MessageWriter<ClockResetRequest>,
     mut sfx_writer: SfxWriter,
@@ -375,7 +375,7 @@ pub fn return_the_replay_subject_to_spawn(
         gestures,
         blink_cam.map(|c| c.into_inner()),
         active_tuning.0,
-        *feel_tuning,
+        feels.in_the_room_of(Some(entity)),
     );
 }
 
@@ -416,7 +416,7 @@ pub fn return_a_fallen_participant(
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
     active_tuning: Res<ae::ActiveMovementTuning>,
-    feel_tuning: Res<FeelTuning>,
+    feels: ambition_combat::feel::Feels,
     live_roots: Query<
         &ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
         With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
@@ -572,8 +572,9 @@ pub fn return_a_fallen_participant(
             safety.last_safe_pos = at;
         }
         anim.reset();
-        combat.grant_protection(feel_tuning.hazard_respawn_invulnerability_time);
-        combat.hit_flash = feel_tuning.reset_flash_time;
+        let feel = feels.in_the_room_of(Some(body));
+        combat.grant_protection(feel.hazard_respawn_invulnerability_time);
+        combat.hit_flash = feel.reset_flash_time;
         if let Some(mut health) = health {
             health.reset();
         }

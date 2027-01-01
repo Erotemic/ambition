@@ -586,6 +586,7 @@ impl Plugin for SanicRulesPlugin {
             crate::pack::PACK.declare_room_rules(app, scope);
             crate::pack::PACK.declare_particle_looks(app, scope);
             crate::pack::PACK.state_ui_theme(app, scope);
+            crate::pack::PACK.state_game_look(app, scope);
             // In Sanic's rooms: no named boss encounters (his badniks are
             // enemy bodies), no dialogue, no held items, no fighter
             // specials (his spin dash is his own rule), no mounts, no wave
@@ -613,15 +614,6 @@ impl Plugin for SanicRulesPlugin {
             app.declare_rules(
                 scope,
                 ambition_platformer2d::damage::wallet_shield::WalletShieldRule,
-            );
-            // Sanic's portal windows are the small authored cone. The
-            // viewer-dependent cone misdraws at Sanic's speed. This is Sanic's
-            // choice for its own rooms: the engine default stays `Dynamic`,
-            // and a host's rooms keep the host's cones.
-            #[cfg(feature = "render")]
-            app.declare_rules(
-                scope,
-                ambition_platformer2d::portal_presentation::PortalViewConeMode::Static,
             );
         }
         use bevy::prelude::IntoScheduleConfigs;

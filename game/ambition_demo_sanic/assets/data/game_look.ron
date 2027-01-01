@@ -1,0 +1,5 @@
+// How Sanic looks (docs/sdk/game-look.md).
+(
+    // The small window. One that follows the player misdraws at Sanic's speed.
+    portal_view: Static,
+)

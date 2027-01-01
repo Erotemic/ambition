@@ -10,7 +10,6 @@ use ambition_platformer2d_publication as publication;
 use ambition_platformer2d_shared_tangle::lifecycle::RoomResident;
 use ambition_platformer2d_world::rooms as world_rooms;
 
-use ambition_combat::feel::FeelTuning;
 use ambition_platformer2d_core::{self as ae, AabbExt};
 use ambition_sfx::{SfxMessage, SfxWriter};
 use ambition_time::time_control::ClockResetRequest;
@@ -727,7 +726,7 @@ pub struct RoomTransitionFinalize<'w, 's> {
     /// The live rooms AFTER publication: the arrival effect is drawn in the
     /// live room the body arrived in.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms<'w, 's>,
-    feel: Res<'w, FeelTuning>,
+    feels: ambition_combat::feel::Feels<'w, 's>,
     /// A body that came through a passage comes out of its door or gate: it
     /// is not flashed in.
     passages: Query<'w, 's, &'static mut ambition_platformer2d_session::rooms::passage::ZonePassage>,
@@ -739,7 +738,6 @@ impl RoomTransitionFinalize<'_, '_> {
         &mut self,
         staged: &StagedRoomTransition,
     ) {
-        let feel = *self.feel;
         self.carryover.clear_carryover(&staged.scope);
         if let Some((cue, pos)) = &staged.door_sfx {
             self.effects.sfx.write(SfxMessage::Play {
@@ -756,6 +754,7 @@ impl RoomTransitionFinalize<'_, '_> {
         for member in &staged.members {
             let subject = member.subject;
             let arrival_pos = member.arrival_pos;
+            let feel = self.feels.in_the_room_of(Some(subject));
             if let Some(seat) = member.participant {
                 self.clock.sim_state.hold(usize::from(seat.0), if staged.edge_exit {
                     feel.edge_transition_cooldown

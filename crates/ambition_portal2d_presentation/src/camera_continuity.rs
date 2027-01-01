@@ -12,29 +12,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-/// How the host camera behaves around a portal transit.
-#[derive(Clone, Copy, Debug, Reflect, PartialEq, Eq)]
-pub enum PortalCameraTransitMode {
-    /// The host camera behaves normally. If its focus teleports, the camera
-    /// pops/snaps/lerps exactly as the host camera system normally would.
-    Pop,
-    /// Any roll is immediate and clears as soon as normal camera policy resumes.
-    Continuous,
-}
-
-impl PortalCameraTransitMode {
-    /// Every mode in debug-menu cycle order. `Pop` stays first for a stable UI
-    /// order, even while the live resource default is temporarily Continuous.
-    pub const ALL: &'static [Self] = &[Self::Pop, Self::Continuous];
-
-    /// Display label for dev menus / logs.
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Pop => "Pop",
-            Self::Continuous => "Continuous",
-        }
-    }
-}
+pub use ambition_platformer2d_shared_tangle::gameplay_presentation::PortalCameraTransitMode;
 
 /// Single source of truth for portal camera continuity.
 #[derive(Resource, Clone, Copy, Debug, Reflect, PartialEq, Eq)]

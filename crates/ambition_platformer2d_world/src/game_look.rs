@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use ambition_platformer2d_shared_tangle::camera_ease::{CameraEaseTuning, CameraShakeTuning, FinishZoomTuning};
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
-pub use ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook;
+pub use ambition_platformer2d_shared_tangle::gameplay_presentation::{PortalCameraTransitMode, PortalLineLook, PortalViewConeMode};
 use bevy_ecs::prelude::*;
 use serde::{Deserialize, Deserializer};
 
@@ -50,12 +50,22 @@ pub struct GameLook {
     /// The line of light of a portal.
     #[serde(deserialize_with = "stated")]
     pub portal_line: Option<PortalLineLook>,
+    /// What is seen through a portal. Absent: the player's setting.
+    #[serde(deserialize_with = "stated")]
+    pub portal_view: Option<PortalViewConeMode>,
+    /// What the camera does when its body goes through a portal. Absent: the
+    /// setting of the program.
+    #[serde(deserialize_with = "stated")]
+    pub portal_camera: Option<PortalCameraTransitMode>,
     /// The colour of background art relative to usable objects.
     #[serde(deserialize_with = "stated")]
     pub scenery_tint: Option<SceneryTint>,
     /// The light of the hour, over the rooms that are under the sky.
     #[serde(deserialize_with = "stated")]
     pub daylight: Option<Daylight>,
+    /// What the engine does not draw in the rooms of this game: a plugin of
+    /// the game draws it, or nothing does.
+    pub left_out: Vec<EnginePart>,
     /// The parts that one room has in place of the game's, by room id.
     pub rooms: BTreeMap<String, RoomLook>,
 }
@@ -82,6 +92,51 @@ pub struct RoomLooks<T>(BTreeMap<String, T>);
 /// The ids that a game's `rooms` names.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoomsWithALook(Vec<String>);
+
+/// A part of the screen that a game can leave out in its own rooms. A program
+/// with one game can leave out more (`Part` of the facade).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum EnginePart {
+    /// The box that talk is read in. A game's own reads `DialogView`.
+    Dialogue,
+    /// The panels of `panels.ron`. A game's own reads `panels::PanelViews`.
+    Panels,
+    /// The name of a boss, as its fight starts. A game's own reads
+    /// `BossRenderIndex`.
+    BossCard,
+    /// The pause menu. A game's own sends `ShellCommand`.
+    Pause,
+}
+
+/// The parts that the game of a scope leaves out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeftOut(pub Vec<EnginePart>);
+
+/// Which parts the engine draws, for the game of each room.
+#[derive(bevy_ecs::system::SystemParam)]
+pub struct EngineParts<'w, 's> {
+    left_out: Option<Res<'w, DeclaredRules<LeftOut>>>,
+    here: CurrentRoom<'w, 's>,
+    rooms: LiveRuleRooms<'w, 's>,
+}
+
+impl EngineParts<'_, '_> {
+    /// For a part with one place on the screen: the game of the live room.
+    /// While the rooms of several games are live, the engine draws it.
+    pub fn draws_here(&self, part: EnginePart) -> bool {
+        self.draws(part, self.here.get())
+    }
+
+    /// For a part that belongs to one live room.
+    pub fn draws_in(&self, part: EnginePart, room: LiveRoomInstance) -> bool {
+        self.draws(part, self.rooms.of(room))
+    }
+
+    fn draws(&self, part: EnginePart, room: ActiveRoom<'_>) -> bool {
+        let stated = self.left_out.as_deref().and_then(|stated| stated.governing(room));
+        !stated.is_some_and(|stated| stated.0.contains(&part))
+    }
+}
 
 /// The light of the time of day. The hour comes from the game's clock
 /// (`ambition_time::DayCycle`).
@@ -415,8 +470,11 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
         nameplates,
         labels,
         portal_line,
+        portal_view,
+        portal_camera,
         scenery_tint,
         daylight,
+        left_out,
         rooms,
     } = look.cloned().unwrap_or_default();
     fn by_room<T: std::fmt::Debug + Send + Sync + 'static>(
@@ -443,8 +501,11 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     state(world, scope, nameplates);
     state(world, scope, labels);
     state(world, scope, portal_line);
+    state(world, scope, portal_view);
+    state(world, scope, portal_camera);
     state(world, scope, scenery_tint);
     state(world, scope, daylight);
+    state(world, scope, (!left_out.is_empty()).then_some(LeftOut(left_out)));
 }
 
 /// Say which rooms have a look and are in no world of the game.

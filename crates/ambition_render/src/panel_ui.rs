@@ -9,6 +9,7 @@ use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::control::{PlayerSlot, SeatActivityPresses};
 use ambition_input::ParticipantId;
 use ambition_platformer2d_world::panels::{PanelKind, PanelPress, PanelRowState, PanelRowView, PanelView, PanelViews};
+use ambition_platformer2d_world::game_look::{EnginePart, EngineParts};
 use ambition_platformer2d_world::ui_theme::{Ink, UiColors, UiThemes};
 use bevy::prelude::*;
 
@@ -178,15 +179,20 @@ impl Brush<'_> {
 fn draw_panels(
     mut commands: Commands,
     views: Res<PanelViews>,
+    parts: EngineParts,
     roots: Query<(Entity, &PanelRoot, &Drawn)>,
     surface: ParticipantSurface,
     painter: PanelPainter,
     catalog: Res<CharacterCatalog>,
 ) {
+    let drawn = parts.draws_here(EnginePart::Panels);
     for (root, seat, _) in &roots {
-        if !views.0.iter().any(|(other, _)| *other == seat.0) {
+        if !drawn || !views.0.iter().any(|(other, _)| *other == seat.0) {
             commands.entity(root).despawn();
         }
+    }
+    if !drawn {
+        return;
     }
     let colors = painter.themes.here().colors;
     let peers: Vec<ParticipantId> = views.0.iter().map(|(seat, _)| ParticipantId(*seat)).collect();

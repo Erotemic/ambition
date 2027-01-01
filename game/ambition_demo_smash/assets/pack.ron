@@ -66,6 +66,7 @@
         (path: "data/room_rules.ron", schema: "room_rules", version: 1),
         // The colours of its menus and readouts.
         (path: "data/ui_theme.ron", schema: "ui_theme", version: 1),
+        (path: "data/game_look.ron", schema: "game_look", version: 1),
         // How its events look as particles, where that is not the shared look.
         (path: "data/particle_looks.ron", schema: "particle_looks", version: 1),
         // The rules of its matches: stocks, clocks, the fighter body, the kit.

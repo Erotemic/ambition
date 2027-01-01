@@ -138,39 +138,7 @@ impl Default for PortalApertureLosQuality {
     }
 }
 
-/// High-level mode for portal view windows.
-#[derive(Clone, Copy, Debug, Reflect, PartialEq, Eq)]
-pub enum PortalViewConeMode {
-    /// No portal view window is drawn or captured. Portal rims/body pieces still render.
-    Off,
-    /// Always draw the authored/static `view_cone`; no viewer LOS is required.
-    Static,
-    /// Draw a viewer-dependent window when dynamic visibility admits the portal.
-    Dynamic,
-}
-
-impl PortalViewConeMode {
-    pub const ALL: [Self; 3] = [Self::Off, Self::Static, Self::Dynamic];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::Static => "Static",
-            Self::Dynamic => "Dynamic",
-        }
-    }
-}
-
-/// `Dynamic` by default: the engine does not choose a game's look. A game
-/// that wants the small authored cone states `Static` for its own rooms, as a
-/// declared rule (`PortalViewConeRule`); Sanic and Smash do. A default is
-/// read by every game that composes this crate, so a choice for one game
-/// made here changed Ambition's cones too.
-impl Default for PortalViewConeMode {
-    fn default() -> Self {
-        Self::Dynamic
-    }
-}
+pub use ambition_platformer2d_shared_tangle::gameplay_presentation::PortalViewConeMode;
 
 /// Host-supplied quality budget for portal capture rigs.
 ///

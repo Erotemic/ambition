@@ -19,7 +19,8 @@ use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
 };
-use ambition_platformer2d_world::rooms::RoomMetadata;
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf;
+use ambition_platformer2d_world::rooms::{RoomMetadata, RoomSetPieces};
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::PortalViewRig;
 use ambition_sprite_sheet::game_assets::{BackdropPlacement, GameAssets, ParallaxLayerAsset, ParallaxTheme, ParallaxThemeLayers};
@@ -209,6 +210,7 @@ impl super::per_view::FollowsEachView for ParallaxLayerVisual {
 /// the replacement can draw in each view.
 #[derive(Component, Debug, PartialEq)]
 pub struct PresentedRoomParallax {
+    scroll: Option<i32>,
     theme: ParallaxTheme,
     layers: ParallaxThemeLayers,
     alternate: Option<(ParallaxTheme, ParallaxThemeLayers)>,
@@ -351,6 +353,7 @@ fn spawn_parallax_layers(
     world: &ae::World,
     metadata: &RoomMetadata,
     backdrop: &PresentedRoomParallax,
+    opacity: f32,
 ) {
     let theme = backdrop.theme;
     if backdrop.flat && backdrop.layers.get(ParallaxLayerAsset::Flat).is_some() {
@@ -398,7 +401,7 @@ fn spawn_parallax_layers(
         let mut layer = commands.spawn_session_scoped(
             session_scope,
             (
-                ParallaxPanel { image: image.clone(), flip_x, ..default() },
+                ParallaxPanel { image: image.clone(), flip_x, color: Color::WHITE.with_alpha(opacity), ..default() },
                 Transform::from_translation(Vec3::new(0.0, 0.0, spec.z)),
                 Visibility::Inherited,
                 visual,
@@ -485,7 +488,9 @@ pub fn present_live_room_parallax(
     mut commands: Commands,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     presented: Query<(Entity, &InRoomInstance, &PresentedRoomParallax)>,
-    panels: Query<(Entity, &InRoomInstance), (With<BoundParallaxLayer>, Without<super::per_view::ViewCopy>)>,
+    mut panels: Query<(Entity, &InRoomInstance, &BoundParallaxLayer, &mut ParallaxPanel, Has<super::per_view::ViewCopy>)>,
+    stages: LiveRoomOf<RoomSetPieces>,
+    mut fading: Local<std::collections::BTreeMap<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, ParallaxTheme>>,
     assets: Option<Res<GameAssets>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     render_world: Option<Res<RenderWorldPresent>>,
@@ -502,9 +507,13 @@ pub fn present_live_room_parallax(
     let renders = RenderWorldPresent::from_option(render_world.as_deref()).is_present();
     let parallax = &assets.parallax_layers;
 
+    fading.retain(|room, _| rooms.definition_in(*room).is_some());
     for (room, definition) in rooms.live_rooms() {
         let spec = rooms.rooms().spec(definition);
-        let compositions = assets.room_themes.backdrops_for_room(&spec.metadata);
+        let sky = stages.in_room(room).map(|stage| &stage.sky);
+        let metadata = sky.map(|sky| sky.metadata(&spec.metadata));
+        let metadata = metadata.as_deref().unwrap_or(&spec.metadata);
+        let compositions = assets.room_themes.backdrops_for_room(metadata);
         let (theme, composition) = compositions[0];
         let Some(layers) = parallax.requested_composition(composition, budget) else {
             continue;
@@ -518,6 +527,7 @@ pub fn present_live_room_parallax(
             None
         };
         let replacement = PresentedRoomParallax {
+            scroll: metadata.visual_profile.sky_scroll_px_s,
             theme,
             layers: layers.clone(),
             alternate,
@@ -532,20 +542,50 @@ pub fn present_live_room_parallax(
             }),
         };
         let previous = presented.iter().find(|(_, stamp, _)| stamp.0 == room);
-        if previous.is_some_and(|(_, _, selected)| *selected == replacement) {
+        let changed = previous.is_none_or(|(_, _, selected)| *selected != replacement);
+        if !changed && !fading.contains_key(&room) {
             continue;
         }
-        if renders && replacement.images().any(|image| {
+        if changed && renders && replacement.images().any(|image| {
             !prepared.as_ref().is_some_and(|gpu| gpu.is_prepared(image.id().untyped()))
         }) {
             continue;
         }
-        let scope = session_scope.in_room(Some(room));
-        spawn_parallax_layers(&mut commands, scope, &spec.world, &spec.metadata, &replacement);
-        if let Some((entity, _, _)) = previous {
-            for (panel, _) in panels.iter().filter(|(_, stamp)| stamp.0 == room) {
-                commands.entity(panel).try_despawn();
+        let progress = sky.map_or(1., |sky| sky.progress());
+        use ambition_persistence::settings::VisualQualityProfile;
+        let cut = replacement.flat || quality.as_ref().is_some_and(|q| {
+            matches!(q.profile, VisualQualityProfile::Low | VisualQualityProfile::Potato)
+        });
+        if changed {
+            fading.remove(&room);
+            if let Some((_, _, old)) = previous.filter(|(_, _, old)| old.theme != theme && progress < 1.) {
+                if cut && progress < 0.5 { continue; }
+                if !cut { fading.insert(room, old.theme); }
             }
+        }
+        let old = fading.get(&room).copied();
+        let opacity = if old.is_some() { progress } else { 1. };
+        // Keep the outgoing panels until the incoming images can draw in
+        // every view. The view copier retires copies with their source.
+        for (panel, stamp, layer, mut image, copy) in &mut panels {
+            if stamp.0 != room { continue; }
+            let alpha = if Some(layer.theme) == old && progress < 1. {
+                1. - progress
+            } else if !changed && layer.theme == theme {
+                opacity
+            } else {
+                if !copy { commands.entity(panel).try_despawn(); }
+                continue;
+            };
+            if image.color.alpha() != alpha {
+                image.color.set_alpha(alpha);
+            }
+        }
+        if progress >= 1. { fading.remove(&room); }
+        if !changed { continue; }
+        let scope = session_scope.in_room(Some(room));
+        spawn_parallax_layers(&mut commands, scope, &spec.world, metadata, &replacement, opacity);
+        if let Some((entity, _, _)) = previous {
             commands.entity(entity).try_insert(replacement);
         } else {
             commands.spawn_session_scoped(
@@ -558,6 +598,7 @@ pub fn present_live_room_parallax(
 
 /// Demand each live room's backdrop for the current quality.
 pub fn ensure_active_room_parallax_theme(
+    stages: LiveRoomOf<RoomSetPieces>,
     sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     assets: Option<ResMut<GameAssets>>,
     catalog: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
@@ -578,8 +619,10 @@ pub fn ensure_active_room_parallax_theme(
             assets.room_themes = themes.clone();
         }
     }
-    for (_, definition) in rooms.live_rooms() {
-        let metadata = &rooms.rooms().spec(definition).metadata;
+    for (room, definition) in rooms.live_rooms() {
+        let source = &rooms.rooms().spec(definition).metadata;
+        let sky = stages.in_room(room).map(|stage| stage.sky.metadata(source));
+        let metadata = sky.as_deref().unwrap_or(source);
         let requested = assets.room_themes.backdrops_for_room(metadata).into_iter().all(|(_, composition)| {
             assets.parallax_layers.requested_composition(composition, budget).is_some()
         });

@@ -178,33 +178,84 @@ impl SetPiece {
 
 /// The set pieces of one live room, on its root, sorted by name.
 #[derive(bevy_ecs::component::Component, Clone, Debug, Default, PartialEq)]
-pub struct RoomSetPieces(pub Vec<SetPiece>);
+pub struct RoomSetPieces {
+    props: Vec<SetPiece>,
+    pub sky: RoomSky,
+}
+
+/// Only the changes a scene asks for. The room retains its authored terrain.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RoomSky {
+    pub theme: Option<String>,
+    pub scroll: Option<i32>,
+    fade: Motion<1>,
+}
+
+impl RoomSky {
+    pub fn progress(&self) -> f32 {
+        if self.fade.moving() { self.fade.sample()[0] } else { 1.0 }
+    }
+
+    pub fn select(&mut self, theme: &str, seconds: f32) {
+        if self.theme.as_deref() != Some(theme) {
+            self.theme = Some(theme.to_owned());
+            self.fade.start([0.0], [1.0], seconds);
+        }
+    }
+
+    pub fn metadata<'a>(&self, source: &'a super::RoomMetadata) -> std::borrow::Cow<'a, super::RoomMetadata> {
+        let mut metadata = std::borrow::Cow::Borrowed(source);
+        if let Some(theme) = &self.theme {
+            let profile = &mut metadata.to_mut().visual_profile;
+            profile.backdrop = Some(theme.clone());
+            profile.backdrop_variant_index = None;
+            profile.backdrop_layers = Default::default();
+        }
+        if let Some(scroll) = self.scroll {
+            metadata.to_mut().visual_profile.sky_scroll_px_s = (scroll != 0).then_some(scroll);
+        }
+        metadata
+    }
+}
 
 impl RoomSetPieces {
     /// The set piece of `name`, made at its authored place if it is new.
     pub fn piece_mut(&mut self, name: &str) -> &mut SetPiece {
-        let at = match self.0.binary_search_by(|piece| piece.name.as_str().cmp(name)) {
+        let at = match self.props.binary_search_by(|piece| piece.name.as_str().cmp(name)) {
             Ok(at) => at,
             Err(at) => {
-                self.0.insert(at, SetPiece::new(name));
+                self.props.insert(at, SetPiece::new(name));
                 at
             }
         };
-        &mut self.0[at]
+        &mut self.props[at]
     }
 
     pub fn get(&self, name: &str) -> Option<&SetPiece> {
-        self.0.binary_search_by(|piece| piece.name.as_str().cmp(name)).ok().map(|at| &self.0[at])
+        self.props.binary_search_by(|piece| piece.name.as_str().cmp(name)).ok().map(|at| &self.props[at])
     }
 
     /// Advance every clock by `dt`. False when nothing moves or blinks.
     pub fn advance(&mut self, dt: f32) -> bool {
-        self.0.iter_mut().fold(false, |moving, piece| piece.advance(dt) | moving)
+        let changing = self.sky.fade.moving();
+        self.sky.fade.advance(dt);
+        self.props.iter_mut().fold(changing, |moving, piece| piece.advance(dt) | moving)
     }
 
     pub fn probe(&self) -> u64 {
         let mut bytes = Vec::new();
-        for piece in &self.0 {
+        if let Some(theme) = &self.sky.theme {
+            bytes.push(1);
+            ambition_platformer2d_core::snapshot::put_str(&mut bytes, theme);
+            for value in self.sky.fade.values() {
+                bytes.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        if let Some(speed) = self.sky.scroll {
+            bytes.push(2);
+            bytes.extend_from_slice(&speed.to_le_bytes());
+        }
+        for piece in &self.props {
             bytes.extend_from_slice(&piece.probe().to_le_bytes());
         }
         ambition_platformer2d_core::snapshot::checksum_bytes(&bytes)
@@ -214,6 +265,26 @@ impl RoomSetPieces {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_restored_room_continues_its_own_sky_change() {
+        let mut room = RoomSetPieces::default();
+        room.sky.select("high", 2.);
+        room.sky.scroll = Some(-90);
+        room.advance(1.);
+        let saved = room.clone();
+        room.advance(1.);
+        assert_ne!(saved.probe(), room.probe());
+        assert_eq!(saved.sky.progress(), 0.5);
+        let mut restored = saved;
+        restored.advance(1.);
+        assert_eq!(restored, room);
+        let source = super::super::RoomMetadata::default();
+        let view = restored.sky.metadata(&source);
+        assert_eq!(view.visual_profile.backdrop.as_deref(), Some("high"));
+        assert_eq!(view.visual_profile.sky_scroll_px_s, Some(-90));
+        assert!(source.visual_profile.backdrop.is_none());
+    }
 
     #[test]
     fn a_reversing_belt_starts_at_its_current_phase() {
@@ -274,7 +345,55 @@ const SHOWN: ParamSpec = ParamSpec { name: "shown", kind: ParamKind::Truth, summ
 
 /// Publish the `set_piece` commands.
 pub fn publish_set_piece_commands(app: &mut bevy_app::App) {
-    use ambition_authored_logic::PublishCommand as _;
+    use ambition_authored_logic::{
+        ConditionDescriptor, ConditionId, ConditionOutcome, PublishCommand as _, PublishCondition as _, WhyNot,
+    };
+    app.publish_room_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("room", "backdrop_is"),
+            summary: "the current room has the specified backdrop",
+            params: &[ParamSpec { name: "theme", kind: ParamKind::Name, summary: "backdrop recipe" }],
+        },
+        |_, _| ConditionOutcome::unanswerable("room.backdrop_is needs a live room"),
+        |world, local, args| {
+            let Some(theme) = args[0].as_name() else {
+                return ConditionOutcome::unanswerable("room.backdrop_is needs a theme");
+            };
+            let selected = world.try_query_filtered::<(&LiveRoomInstance, &super::LiveRoomDefinition, Option<&RoomSetPieces>), With<RoomInstanceRoot>>()
+                .is_some_and(|mut rooms| rooms.iter(world).any(|(room, definition, pieces)| {
+                    let profile = &definition.spec().metadata.visual_profile;
+                    *room == local && pieces.and_then(|pieces| pieces.sky.theme.as_deref())
+                        .or(profile.backdrop.as_deref()).or(profile.parallax_theme.as_deref()) == Some(theme)
+                }));
+            ConditionOutcome::from_bool(selected, || WhyNot::new("room.backdrop_is", theme, "the room has a different backdrop"))
+        },
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("room", "backdrop"),
+            summary: "change the sky of this room over the given time",
+            params: &[ParamSpec { name: "theme", kind: ParamKind::Name, summary: "backdrop recipe" }, SECONDS],
+        },
+        |world, args, context| {
+            let (Some(theme), Some(seconds)) = (args[0].as_name(), number(&args[1])) else {
+                return CommandOutcome::refused("room.backdrop needs a theme and a duration");
+            };
+            with_sky(world, context, |sky| sky.select(theme, seconds))
+        },
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("room", "sky_scroll"),
+            summary: "set the horizontal speed of the sky in this room",
+            params: &[ParamSpec { name: "speed", kind: ParamKind::Number, summary: "pixels per second, positive to the right" }],
+        },
+        |world, args, context| {
+            let Some(speed) = number(&args[0]) else {
+                return CommandOutcome::refused("room.sky_scroll needs a finite speed");
+            };
+            with_sky(world, context, |sky| sky.scroll = Some(speed.round() as i32))
+        },
+    );
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("set_piece", "play"),
@@ -323,6 +442,18 @@ pub fn publish_set_piece_commands(app: &mut bevy_app::App) {
         },
         show,
     );
+}
+
+fn with_sky(world: &mut World, context: &CommandContext, change: impl FnOnce(&mut RoomSky)) -> CommandOutcome {
+    let Some(root) = world.query_filtered::<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>()
+        .iter(world).find_map(|(entity, room)| (Some(*room) == context.room).then_some(entity))
+    else {
+        return CommandOutcome::refused("the scene needs a live room");
+    };
+    let mut entity = world.entity_mut(root);
+    let mut pieces = entity.entry::<RoomSetPieces>().or_default().into_mut();
+    change(&mut pieces.sky);
+    CommandOutcome::Done
 }
 
 /// The asking room's root, and whether its spec has props named `name`.
@@ -433,7 +564,7 @@ pub fn advance_set_pieces(
         let dt = time.sim_dt() * freeze.scale_in(Some(*room));
         // Written only while something moves, so a still stage is not a
         // change each tick.
-        if dt > 0.0 && pieces.0.iter().any(SetPiece::changing) {
+        if dt > 0.0 && (pieces.sky.fade.moving() || pieces.props.iter().any(SetPiece::changing)) {
             pieces.advance(dt);
         }
     }

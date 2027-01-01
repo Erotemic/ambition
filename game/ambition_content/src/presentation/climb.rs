@@ -83,6 +83,7 @@ fn climb(
     time: Res<Time>,
     rooms: LiveRoomSpecs,
     live: LiveRooms,
+    stages: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ambition_platformer2d_world::rooms::RoomSetPieces>,
     controlled: Res<ControlledSubject>,
     (fliers, rides): (ambition_mount::Fliers, ambition_mount::ActiveRides),
     bodies: Query<(&BodyKinematics, Option<&PresentedPose>, Option<&SweepSample>)>,
@@ -96,6 +97,19 @@ fn climb(
             let (kinematics, pose, step) = bodies.get(body).ok()?;
             let room = live.of(body)?;
             let spec = rooms.rooms().spec(rooms.definition_in(room)?);
+            if let Some(stage) = stages.in_room(room) {
+                let t = stage.sky.progress();
+                if t < 1. {
+                    let amount = smoothstep([0., 0.45], t.min(1. - t));
+                    let climb = Climb { cloud: amount, view: None };
+                    return Some((climb, ViewHaze {
+                        colour: LinearRgba::rgb(0.78, 0.88, 0.96),
+                        amount,
+                        over_actors: true,
+                        drift: Vec2::new(-420. * t, 760. * t),
+                    }));
+                }
+            }
             let sky = Planet::with_sky(&spec.id);
             let planet = sky.or_else(|| Planet::over(spec))?;
             let at = kinematics.pos + pose.map_or(AeVec2::ZERO, |pose| pose.delta());

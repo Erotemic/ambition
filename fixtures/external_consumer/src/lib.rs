@@ -4,6 +4,8 @@
 //! construction, and an in-room transition using only the public facade. Any
 //! engine-internal assumption required here is an SDK boundary defect.
 
+pub mod movement;
+
 use bevy::prelude::*;
 
 #[cfg(feature = "visible")]
@@ -373,6 +375,8 @@ pub struct OutlanderModule;
 
 impl ambition_platformer2d::app::GameModule for OutlanderModule {
     fn define(&self, module: &mut ambition_platformer2d::app::ModuleDraft) {
+        module.motion_kernel::<movement::WallRunner>();
+        module.motion_kernel::<movement::TopDown>();
         use ambition_platformer2d::app::prelude::{GameDescription, RoomLink};
         module
             .game(

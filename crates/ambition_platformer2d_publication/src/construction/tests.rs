@@ -616,6 +616,7 @@ fn a_body_forced_hostile_swings_when_its_kit_can() {
         // canonical movement table.
         movement_tuning: None,
         motion_model: None,
+        custom_motion: None,
         abilities: None,
         attack_cooldown_remaining: 0.0,
         attack_windup_remaining: 0.0,

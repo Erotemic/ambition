@@ -74,7 +74,10 @@ Consumers share the maps and the cuts, not one shape or one selection rule:
 | Teleport | A new admitted place with no path between |
 
 An authored portal is anchored to its wall face by the LDtk adapter when a
-matching face exists. A shot portal is placed on the surface it hit. Portal
+matching face exists. Shots and cuts use `seat_on_surface` when they hit a
+surface. The opening slides to the nearest center that fits. Adjacent
+flat tiles form one face. A gap, a projecting ledge or the end of a
+slope limits the space. A short face rejects the opening. Portal
 IDs are authored/content identities; Bevy entities are runtime handles.
 
 ## Connections, channels and held pairs

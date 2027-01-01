@@ -52,7 +52,7 @@ pub use generator::{
 };
 pub use generator_lifecycle::despawn_orphaned_portals;
 pub use gun_projectile::{
-    is_portal_placeable, open_gun_portals, portal_fire_system, seat_on_segment, step_portal_shot, GunPlacement,
+    is_portal_placeable, open_gun_portals, portal_fire_system, step_portal_shot, GunPlacement,
     GunPortalOutcome, PortalShot, PortalShotStep, PortalShotWorld,
 };
 pub use lifecycle::clear_portals_on_reset;
@@ -64,6 +64,7 @@ pub use messages::{
     PortalToggleOutcome, TogglePortalGenerator, TogglePortalGeneratorsActive,
 };
 pub use placement::{
+    seat_on_surface,
     first_portal_crossing, first_portal_crossing_through, host_material_depth, measure_host_depth, portal_fits,
     held_side_travel_flips,
     raycast_through_portals, raycast_through_portals_tuned,

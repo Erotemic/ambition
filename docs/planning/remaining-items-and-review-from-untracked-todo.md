@@ -70,9 +70,6 @@ None open.
 
 ### Movement, portals and controls
 
-- **Fit a portal to a flat wall.** (T37, open) Only a slope hit fits the opening.
-  On a flat wall a shot close to the floor opens a portal that runs into it.
-  `gun_projectile.rs:146` and `cut_adapter.rs:44` need one shared fit.
 - **Feet on the ground.** (T692, open) No foot planting or tilt to the slope exists
   for walk and run. Measure the sole height of each frame first.
 - **Long bodies on a sliver of floor.** (T1, partly) `Balance` fixes this and is

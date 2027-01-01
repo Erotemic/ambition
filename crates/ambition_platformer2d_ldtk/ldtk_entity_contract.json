@@ -1185,6 +1185,26 @@
       "fields": []
     },
     {
+      "identifier": "Cabin",
+      "probe_size": [
+        560,
+        112
+      ],
+      "fields": [
+        {
+          "name": "doors",
+          "presence": "optional",
+          "values": [
+            "Left",
+            "Right",
+            "Both"
+          ],
+          "on_invalid": "refused",
+          "sample": "Right"
+        }
+      ]
+    },
+    {
       "identifier": "GravityZone",
       "probe_size": [
         64,

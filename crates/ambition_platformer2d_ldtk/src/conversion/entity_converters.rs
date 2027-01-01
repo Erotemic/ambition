@@ -1100,6 +1100,30 @@ pub(super) fn convert_gravity_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissi
     ))
 }
 
+pub(super) fn convert_cabin(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
+    use ambition_platformer2d_world::cabins::{Cabin, Doors};
+    let (entity, _, min, size) = ctx.parts();
+    let text = |field| field_string(entity, field)
+        .map(|value| value.trim().to_owned()).filter(|s| !s.is_empty());
+    let doors = match text("doors").as_deref() {
+        Some("Left") => Doors::Left,
+        Some("Right") => Doors::Right,
+        Some("Both") | None => Doors::Both,
+        Some(other) => return Err(format!("Cabin doors must be Left, Right or Both, got '{other}'")),
+    };
+    Ok(RoomEmission {
+        cabins: vec![Cabin {
+            id: authored_id(entity),
+            bounds: ae::aabb_from_min_size(min, size),
+            rides: text("rides"),
+            doors,
+            floor: text("floor"),
+            roof: text("roof"),
+        }],
+        ..Default::default()
+    })
+}
+
 pub(super) fn convert_chest_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
     let mut chest = ambition_platformer2d_world::rooms::ChestSpec::new(

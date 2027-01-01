@@ -198,6 +198,7 @@ impl LdtkProject {
         let mut loading_zones = Vec::new();
         let mut water_regions = Vec::new();
         let mut climbable_regions = Vec::new();
+        let mut cabins = Vec::new();
         let mut moving_platforms: Vec<ambition_platformer2d_world::platforms::MovingPlatformSpec> =
             Vec::new();
         let mut camera_zones: Vec<CameraZoneSpec> = Vec::new();
@@ -325,6 +326,7 @@ impl LdtkProject {
                         blocks.extend(emission.blocks);
                         loading_zones.extend(emission.zones);
                         water_regions.extend(emission.water_regions);
+                        cabins.extend(emission.cabins);
                         moving_platforms.extend(emission.moving_platforms);
                         camera_zones.extend(emission.camera_zones);
                         look_zones.extend(emission.look_zones);
@@ -496,6 +498,20 @@ impl LdtkProject {
                 .into_iter()
                 .map(|problem| format!("area '{area_id}' Switch {problem}")),
         );
+        let mut cabin_ids = std::collections::HashSet::new();
+        for cabin in &mut cabins {
+            if !cabin_ids.insert(&cabin.id) {
+                errors.push(format!("area '{area_id}' has two cabins named '{}'", cabin.id));
+            }
+            if let Some(id) = &cabin.rides {
+                if let Some(car) = moving_platforms.iter().find(|p| &p.id == id) {
+                    use ae::AabbExt as _;
+                    cabin.bounds = cabin.bounds.translated(-car.start_pos);
+                } else {
+                    errors.push(format!("area '{area_id}' cabin '{}' rides missing platform '{id}'", cabin.id));
+                }
+            }
+        }
         let mut resolved_moving_platforms = Vec::new();
         for platform in moving_platforms {
             match platform.resolve(&kinematic_paths) {
@@ -575,6 +591,7 @@ impl LdtkProject {
             camera_zones,
             look_zones,
             kinematic_paths,
+            cabins,
             moving_platforms: resolved_moving_platforms,
             props,
             scenery,
@@ -638,6 +655,7 @@ pub struct RoomEmission {
     pub blocks: Vec<ae::Block>,
     pub zones: Vec<LoadingZone>,
     pub water_regions: Vec<ae::WaterRegion>,
+    pub cabins: Vec<ambition_platformer2d_world::cabins::Cabin>,
     /// LDtk-authored moving platforms. `MovingPlatform` emits one; most emit zero.
     pub moving_platforms: Vec<ambition_platformer2d_world::platforms::MovingPlatformSpec>,
     pub camera_zones: Vec<CameraZoneSpec>,
@@ -1095,6 +1113,7 @@ fn standard_converters() -> &'static BTreeMap<&'static str, LdtkEntityConverter>
         map.insert("SoundSource", convert_sound_source);
         map.insert("LightSource", convert_light_source);
         map.insert("WaterVolume", convert_water_volume);
+        map.insert("Cabin", convert_cabin);
         map.insert("MovingPlatform", convert_moving_platform);
         map.insert("CameraZone", convert_camera_zone);
         map.insert("LookZone", convert_look_zone);

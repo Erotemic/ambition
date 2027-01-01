@@ -48,7 +48,7 @@ use ambition_platformer2d_core::BodyKinematics;
 use ambition_platformer2d_core::{self as ae, AabbExt};
 use ambition_platformer2d_shared_tangle::lifecycle::{SessionCommands, SpawnSessionScopedExt};
 use ambition_platformer2d_shared_tangle::schedule::{HeldItemStep, ItemPickupSet, SimScheduleExt};
-use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms};
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRooms};
 
 /// The pressed-collectible domain's plugin: the schedule it owns and the
 /// systems that fill it. See the module doc for what the kernel keeps.
@@ -587,9 +587,9 @@ pub fn carry_or_wake_settled_items(
     let shared_dt = time.sim_dt();
     if shared_dt <= 0.0 { return; }
     let geometry = portals.geometry.as_deref();
-    let solids = SolidsByRoom::build(&collision, settled.iter().map(|(entity, ..)| live.of(entity)));
+    let mut solids = ambition_platformer2d_world::collision::ComposedRooms::default();
     #[cfg(feature = "portal")]
-    let placed = if solids.0.is_empty() {
+    let placed = if settled.is_empty() {
         ambition_portal2d::PortalsByRoom::default()
     } else {
         ambition_portal2d::PortalsByRoom::collect(portals.placed.iter(), &portals.rooms)
@@ -614,7 +614,8 @@ pub fn carry_or_wake_settled_items(
             // Ripe: from this tick it is a settled item like any other.
             commands.entity(entity).remove::<HangingItem>();
         }
-        let Some(world) = solids.raw(room) else { continue; };
+        let Some(walls) = solids.physical_for(&collision, room.map(InRoomInstance).as_ref(), entity) else { continue; };
+        let world = walls.as_ref();
         let down = gravity.dir_for(room, item.aabb());
         // Portal rates are published per shared second; the item spends its
         // room's pace of each one (portal R2).
@@ -696,34 +697,6 @@ pub fn carry_or_wake_settled_items(
                 bevy::log::trace!(?entity, ?refusal, "item support refused");
             }
         }
-    }
-}
-
-/// The composed solids of each live room the items of one system are in,
-/// built once per room. With one live room it is the one world `solids()`
-/// gave.
-struct SolidsByRoom<'a>(Vec<(Option<LiveRoomInstance>, Option<std::borrow::Cow<'a, ae::World>>)>);
-
-impl<'a> SolidsByRoom<'a> {
-    fn build(
-        collision: &'a ambition_platformer2d_world::collision::CollisionWorld,
-        rooms: impl IntoIterator<Item = Option<LiveRoomInstance>>,
-    ) -> Self {
-        let mut built: Vec<(Option<LiveRoomInstance>, Option<std::borrow::Cow<'a, ae::World>>)> = Vec::new();
-        for room in rooms {
-            if built.iter().any(|(seen, _)| *seen == room) {
-                continue;
-            }
-            let solids = collision
-                .room(room.map(InRoomInstance).as_ref())
-                .and_then(|collision| collision.solids());
-            built.push((room, solids));
-        }
-        Self(built)
-    }
-
-    fn raw(&self, room: Option<LiveRoomInstance>) -> Option<&ae::World> {
-        self.0.iter().find(|(seen, _)| *seen == room).and_then(|(_, solids)| solids.as_deref())
     }
 }
 
@@ -1506,6 +1479,7 @@ fn lies_where_placed(
 ///
 /// it does not DESTROY the item. See [`ItemCustody`].
 pub fn pickup_held_item_system(
+    cabins: ambition_platformer2d_world::cabins::CabinAccess,
     mut commands: Commands,
     driven: ambition_platformer2d_interaction::DrivenBodies,
     locks: ambition_combat::attack_support::ActionLocks,
@@ -1551,6 +1525,7 @@ pub fn pickup_held_item_system(
                 // be grabbed.
                 custody.in_world()
                     && rooms.of(*item) == rooms.of(player)
+                    && cabins.together(player, *item)
                     && !(*kept && lies_where_placed(*origin, rooms.of(*item), specs.as_ref()))
                     && player_aabb.strict_intersects(item_body.aabb())
             })
@@ -1992,6 +1967,7 @@ pub fn spawn_let_go(
         ),
     );
     thrown.insert((body, ae::SweepSample::at_tick_end(body, Vec2::ZERO)));
+    if let Some(place) = released.place { thrown.insert(place); }
     if let Some((sim_id, origin)) = minted {
         thrown.insert((sim_id, origin));
     }

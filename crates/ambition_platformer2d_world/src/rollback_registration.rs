@@ -6,6 +6,7 @@ const OWNER: &str = env!("CARGO_PKG_NAME");
 
 pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     crate::rooms::register_rollback_state(registrar);
+    registrar.rollback_component_canonical::<crate::cabins::InCabin>(OWNER, "body.in_cabin");
     // A shrine's box is authored and never written; the anchor is what makes a
     // rewind rebuild the entity that carries its identity.
     registrar.rollback_component_clone::<crate::rest_points::AlternatePrompt>(OWNER, "feature.station_prompt");

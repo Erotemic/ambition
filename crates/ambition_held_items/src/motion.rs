@@ -8,11 +8,11 @@ use ambition_platformer2d_core::{self as ae, AabbExt, BodyKinematics, Vec2};
 use ae::frame::{NumericFault, Sim2, material_cast::MaterialCast,
     thread::{MaterialPrimitive, MotionAdmission, Refusal, RefusalReason}};
 use ambition_platformer2d_shared_tangle::{body::geometry::BodyGeometry,
-    lifecycle::LiveRoomInstance, sim_id::SimId};
+    lifecycle::{InRoomInstance, LiveRoomInstance}, sim_id::SimId};
 #[cfg(test)]
 use super::GroundItem;
 use super::{ItemBody, ItemCustody, ItemStruckBody, ItemStruckSurface,
-    SettledItem, SolidsByRoom, GROUND_ITEM_GRAVITY};
+    SettledItem, GROUND_ITEM_GRAVITY};
 
 fn numeric(reason: NumericFault) -> Refusal {
     Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) }
@@ -79,6 +79,7 @@ struct Flight {
 
 /// Stage the complete flight before motion, portal events or impact facts change.
 pub fn ground_item_physics(
+    cabins: ambition_platformer2d_world::cabins::CabinAccess,
     time: Res<ambition_time::WorldTime>,
     world: ambition_platformer2d_world::collision::CollisionWorld,
     // Each item flies at its room's pace (ISL-1b): a held room's items wait.
@@ -102,27 +103,30 @@ pub fn ground_item_physics(
     #[cfg(not(feature = "portal"))]
     let _ = &portals.marker;
     // A held item has no flight. Copy recipient state only for rooms with loose items.
-    let solids = {
-        let items = populations.p0();
-        SolidsByRoom::build(&world, items.iter()
-            .filter(|(_, _, _, custody, ..)| custody.is_none_or(|item| item.in_world()))
-            .map(|(entity, ..)| live.of(entity)))
-    };
+    let mut solids = ambition_platformer2d_world::collision::ComposedRooms::default();
+    let mut active_rooms = Vec::new();
+    for (entity, _, _, custody, ..) in populations.p0().iter() {
+        if custody.is_some_and(|item| !item.in_world()) { continue; }
+        let room = live.of(entity);
+        if !active_rooms.contains(&room) && solids.solids(&world, room.map(InRoomInstance).as_ref()).is_some() {
+            active_rooms.push(room);
+        }
+    }
     #[cfg(feature = "portal")]
-    let placed = if solids.0.is_empty() {
+    let placed = if active_rooms.is_empty() {
         ambition_portal2d::PortalsByRoom::default()
     } else {
         ambition_portal2d::PortalsByRoom::collect(portals.placed.iter(), &portals.rooms)
     };
     let mut recipients = HashMap::<Option<LiveRoomInstance>, Vec<Recipient>>::new();
-    if !solids.0.is_empty() {
+    if !active_rooms.is_empty() {
         let tick = tick.map(|tick| tick.get());
         for (entity, bounds, health, out, plane, body, hurt, id, motion, frame_out) in populations.p1().iter() {
             if ambition_combat::util::body_is_untouchable(Some(health), out, plane) {
                 continue;
             }
             let room = live.of(entity);
-            if solids.raw(room).is_none() {
+            if !active_rooms.contains(&room) {
                 continue;
             }
             // The kernel's crossings of the step this tick ran, read where it
@@ -155,7 +159,8 @@ pub fn ground_item_physics(
         *sweep = ae::SweepSample::at_tick_end(before, Vec2::ZERO);
         if custody.is_some_and(|item| !item.in_world()) { continue; }
         let room = live.of(entity);
-        let Some(world) = solids.raw(room) else { continue; };
+        let Some(walls) = solids.physical_for(&world, room.map(InRoomInstance).as_ref(), entity) else { continue; };
+        let world = walls.as_ref();
         let down = gravity.dir_for(room, ae::Aabb::new(before.pos, before.half_extent()));
         // Portal rates are published per shared second; the item spends its
         // room's pace of each one (portal R2).
@@ -213,7 +218,7 @@ pub fn ground_item_physics(
                 .unwrap_or_else(|| ae::SweepSample::at_tick_end(flight.body, down)) }
                 else { ae::SweepSample::at_tick_end(flight.body, down) };
             let room_targets = recipients.get(&room).map_or(&[][..], Vec::as_slice);
-            let targets = || room_targets.iter().filter(|recipient| recipient.entity != entity);
+            let targets = || room_targets.iter().filter(|recipient| recipient.entity != entity && cabins.together(entity, recipient.entity));
             let mut contacts: Vec<(f64, &Recipient, f32)> = Vec::new();
             for leg in &flight.legs {
                 if targets().all(|target| contacts.iter().any(|(_, hit, _)| hit.entity == target.entity)) {

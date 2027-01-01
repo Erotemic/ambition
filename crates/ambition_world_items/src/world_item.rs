@@ -148,6 +148,7 @@ pub fn spawn_moving_world_item(
 /// instances instead preserve identity through `ItemCustody` (which stays with the kernel's held-item pickup).
 /// Each body collects at most one world item per frame.
 pub fn collect_world_items(
+    cabins: ambition_platformer2d_world::cabins::CabinAccess,
     mut commands: Commands,
     mut bodies: Query<
         (
@@ -209,6 +210,7 @@ pub fn collect_world_items(
             collectors.iter().filter(|(body, aabb)| {
                 !spent.contains(body)
                     && rooms.of(*body) == rooms.of(item_entity)
+                    && cabins.together(*body, item_entity)
                     && aabb.strict_intersects(item.aabb())
             }),
             |(_, aabb)| aabb.center().distance_squared(item.aabb().center()),

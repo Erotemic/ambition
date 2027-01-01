@@ -21,6 +21,8 @@ pub struct RoomSpec {
     /// complete platform set for gameplay: empty means the room has
     /// no moving platforms.
     pub moving_platforms: Vec<crate::platforms::MovingPlatformState>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cabins: Vec<crate::cabins::Cabin>,
     /// LDtk-authored decorative props. Render-only — see [`PropSpec`].
     pub props: Vec<PropSpec>,
     /// LDtk-authored spatial scenery cards. Render-only — see [`SceneryCardSpec`].
@@ -125,6 +127,7 @@ impl RoomSpec {
             ground_items: Vec::new(),
             shrines: Vec::new(),
             gravity_zones: Vec::new(),
+            cabins: Vec::new(),
             enemy_spawns: Vec::new(),
             boss_spawns: Vec::new(),
             debug_labels: Vec::new(),

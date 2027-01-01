@@ -2149,6 +2149,7 @@ pub fn reinstatable_authored_requests(
         structures: _,
         shrines: _,
         gravity_zones: _,
+        cabins: _,
         debug_labels: _,
         lights: _,
         sounds: _,

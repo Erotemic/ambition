@@ -127,6 +127,7 @@ pub struct PickupMagnetize;
 /// [`collect_ecs_pickups`], which still does the actual overlap grant — a pickup
 /// pulled into overlap is collected the same frame.
 pub fn magnetize_pickups(
+    cabins: ambition_platformer2d_world::cabins::CabinAccess,
     time: Res<ambition_time::WorldTime>,
     // The SAME population `collect_ecs_pickups` claims with, so a pickup cannot
     // be pulled toward a body that is not allowed to pick it up. Now spelled
@@ -173,6 +174,7 @@ pub fn magnetize_pickups(
                     .iter()
                     .filter(|(collector, _, is_player, control, _)| {
                         body_collects_on_touch(*is_player, *control) && rooms.of(*collector) == room
+                            && cabins.together(*collector, pickup)
                     })
                     .map(|(_, body, _, _, id)| {
                         let delta = body.pos - aabb.center;
@@ -256,9 +258,10 @@ pub fn collect_ecs_pickups(
     // participants in its room is spared (Q151).
     // And the tick it is taken on, with its room: a rewind of the room takes
     // the grant back (ISL-2d).
-    (mut reward_grants, tick): (
+    (mut reward_grants, tick, cabins): (
         Option<ResMut<crate::pickup::RewardGrantsSinceCheckpoint>>,
         Option<Res<ambition_time::SimTick>>,
+        ambition_platformer2d_world::cabins::CabinAccess,
     ),
     participants: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
 ) {
@@ -289,6 +292,7 @@ pub fn collect_ecs_pickups(
                 .filter(|(collector, kin, is_player, control)| {
                     body_collects_on_touch(*is_player, *control)
                         && rooms.of(*collector) == rooms.of(entity)
+                        && cabins.together(*collector, entity)
                         && aabb.aabb().strict_intersects(kin.aabb())
                 }),
             |(_, kin, _, _)| kin.pos.distance_squared(aabb.center),

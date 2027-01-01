@@ -131,6 +131,7 @@ fn input_owner_of(slot: Option<ambition_characters::control::PlayerSlot>) -> amb
 /// another seat, is not offered, and does not take a door's press.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct TalkableBodies<'w, 's> {
+    cabins: ambition_platformer2d_world::cabins::CabinAccess<'w, 's>,
     bodies: Query<
         'w,
         's,
@@ -204,6 +205,7 @@ impl TalkableBodies<'_, '_> {
         worn: Option<&CharacterForm>,
         speaker: Option<&(String, ambition_input::InputOwner)>,
     ) -> bool {
+        if !self.cabins.together(subject, entity) { return false; }
         if interaction_bark(self.cast.get(), worn, interaction, 0).is_some() {
             return true;
         }

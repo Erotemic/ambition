@@ -303,17 +303,18 @@ no hotel behaviour changed):
    composition on return.
 7. **Visual acceptance** of every hotel place, then the regression gates.
 
-### Packed suitcases in the spectral wing (open, Jon, 2026-12-30)
+### Packed suitcases in the spectral wing
 
 Six cases stand in the spectral wing (`935efb70f1`). The landing has
 Bidwell's open 17. The suites have a closed 10 and an open 11. The chute
 has the open 5. The treasury has a closed 17 and an open 10. See
 [what a broken thing leaves](../engine/what-a-broken-thing-leaves.md).
 
-Keep the cases clear of the crystals, the grille and the Reaper's arena.
-Keep the original scale and orientation. Check all four rooms in Medium
-2.5D perspective. The cases must stand on the floor, clear of walls and
-ledges. If the player cannot count the 17 squares, report it to Jon.
+The four Medium 2.5D perspective views on 2027-01-01 show all six
+cases on their feet. The landing tray has ten squares along the edges
+and seven tilted squares in the middle. Keep the scale and orientation.
+Keep the cases clear of ledges, walls, crystals, the grille and the
+Reaper's arena.
 
 ## Placeholders and known shortcomings
 

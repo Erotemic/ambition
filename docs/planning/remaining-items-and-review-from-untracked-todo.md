@@ -141,8 +141,6 @@ None open.
   look has them all the time.
 - **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
   now gets the generic pale crescent.
-- **The Multi-Armed Bandit's words are mirrored.** (T885, open) It does not publish
-  left-facing rows. `one_armed_bandit.py` has the same defect.
 - **Victor looks like Ramen Nujan.** (T100, open) Change at least his coat and scarf.
 - **The song id `liberated_dinosaur_libertarians`.** (T879, partly) The title is new
   and the id is not. Rename it in the score, its script and the map together.
@@ -175,8 +173,6 @@ None open.
 - **A tool that finds wrong draw order.** (T378, partly) The general rules exist.
   Wrong cases are still found by looking.
 - **The Monte Carlo player who stays.** (T21, open) Not started.
-- **The packing of 17 squares.** (T31, partly) The suitcases are drawn and stand in
-  the Gate Authority's baggage hall. Open: [the spectral wing](game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing-open-jon-2026-12-30).
 - **Math downtown, left of the Towers of Hanoi.** (T738, open) Jon wrote
   "eventually".
 
@@ -238,6 +234,10 @@ None of these stops other work.
 10. **T611:** should the whole canyon be deep, or only the fell?
 
 ## 5. Replaced or not an ask
+
+- **Bandit lettering (T885).** Both slot cabinets have separate facing
+  rows in renderer `6928c78b` and game `1ae120614e`. The left-facing
+  One-Armed Bandit reads JACKPOT on the sorting car.
 
 - **Replaced by a later decision:** helmets on GNU-ton and the giant (T2; the space
   phase is gone); the gnu's armored transform (T54; Gnu2 is a second giant); two

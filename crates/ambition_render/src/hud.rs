@@ -17,6 +17,7 @@
 
 /// The declared-HUD renderer: whatever the active route's game declared.
 pub mod declared;
+pub mod keys;
 pub(crate) mod pictures;
 mod results_card;
 
@@ -269,6 +270,20 @@ fn spawn_hud_of_view(
                 // The dark of the bars behind it: gold on a bright sky does
                 // not read.
                 Node { padding: UiRect::axes(Val::Px(6.0), Val::Px(1.0)), align_self: AlignSelf::FlexStart, ..default() },
+                BackgroundColor(track),
+            )));
+            tag(&mut root.spawn((
+                keys::KeysLabel,
+                of,
+                Text::default(),
+                TextFont { font_size: FontSize::Px(15.0), ..default() },
+                TextColor(Color::srgb(1.0, 0.94, 0.74)),
+                Node {
+                    display: Display::None,
+                    padding: UiRect::axes(Val::Px(6.0), Val::Px(3.0)),
+                    align_self: AlignSelf::FlexStart,
+                    ..default()
+                },
                 BackgroundColor(track),
             )));
         });

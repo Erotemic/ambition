@@ -532,7 +532,11 @@ fn mana_of(sim: &Platformer2dSimHarness, body: Entity) -> Option<f32> {
 fn a_wielded_shockwave_runs_on_the_extension_host() {
     use ambition_platformer2d::combat::strike::Hitbox;
     let mut sim = sync_test_sandbox();
+    // An item with an id of its own names the script.
     let player = arm_the_player(&mut sim, "shockwave");
+    let mut held = sim.world_mut().get_mut::<ambition_platformer2d::combat::held_items::HeldItem>(player).unwrap();
+    held.spec.id = "quake_ring".into();
+    held.spec.script = Some("shockwave".into());
     for _ in 0..5 {
         sim.step(AgentAction::default());
     }

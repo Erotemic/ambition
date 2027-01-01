@@ -303,6 +303,7 @@ mod tests {
     /// ordinary gravity (+Y down).
     fn user(pressed: bool, aim: [f32; 2]) -> Wielder {
         Wielder {
+            item: String::new(),
             pressed,
             driven: true,
             position: [0.0, 0.0],

@@ -1257,6 +1257,7 @@ mod tests {
     fn ground(spec_id: &str) -> impl Bundle {
         GroundItem::at_rest(
             ambition_characters::brain::HeldItemSpec {
+                script: None,
                 id: spec_id.into(),
                 melee: None,
                 ranged: None,
@@ -1349,6 +1350,7 @@ mod tests {
         let coconut = SimId::spawned(&tree, 3);
         let holder = app.world_mut().spawn_empty().id();
         let spec = ambition_characters::brain::HeldItemSpec {
+            script: None,
             id: "coconut".into(), melee: None, ranged: None,
             use_behavior: ambition_characters::brain::HeldUseBehavior::ThrowOnUse,
             rebinds: Default::default(),

@@ -1,6 +1,6 @@
 # Held items as data
 
-**Status:** built (2026-12-27), item C1 of the [architecture review](architecture-review-2026-12-27.md). A game adds a held item as one row of `held_items.ron`. One step is left.
+**Status:** built (2026-12-27), item C1 of the [architecture review](architecture-review-2026-12-27.md). A game adds a held item as one row of `held_items.ron`.
 The code is [`held_items.rs`](../../../crates/ambition_characters/src/held_items.rs), Ambition's rows are
 [`held_items.ron`](../../../game/ambition_content/assets/data/held_items.ron), and the guide for an author is
 [held items](../../sdk/held-items.md).
@@ -11,15 +11,9 @@ The code is [`held_items.rs`](../../../crates/ambition_characters/src/held_items
 - One `HeldItemCatalog` for the process. Two providers with one id are refused.
 - The rows are part of the identity of the prepared content (`items.held`), and a session is built from the rows that were prepared with it.
 - After a reload, a changed row acts at the next pick up. An item in a hand keeps what it was picked up with.
+- A script takes the use of an item by its `script`, or by its id. The numbers of each item are rows of a [table](../../sdk/script-tables.md), not
+  parameters of the item: a table has a shape that is checked, and a live edit.
 - The bombs of the Projectile Polygon are in Ambition's file, because that fighter is in Ambition's pack. The Smash demo alone has no item.
-
-## Steps
-
-### 1. An item with a script
-
-`scripts: [( module: "my_game", behavior: "boomerang", params: { .. } )]` binds the phase `wielded_use` to the item, on the road that wielded abilities use
-now. Then `use_behavior: System` is for the engine's own systems only, and the pack check can warn when nothing takes the attack of such an item.
-**S**, after the [script ports](script-ports.md) give that phase its feedback.
 
 ## Rejected
 

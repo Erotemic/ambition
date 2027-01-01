@@ -4969,6 +4969,7 @@ fn a_melee_weapon_in_hand_answers_with_its_own_swing() {
     let mut app = trigger_app();
     let armed = spawn_pressing_body(&mut app);
     let axe = ambition_characters::brain::HeldItemSpec {
+        script: None,
         id: "test_axe".into(),
         melee: Some(ambition_characters::brain::MeleeActionSpec::Swipe(
             ambition_characters::brain::SwipeSpec::STRIKER_DEFAULT,

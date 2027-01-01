@@ -9,8 +9,8 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 /// Port card (`docs/planning/engine/extension-domain-contracts.md`):
 ///
 /// * **Operation** — a body holds an item and may use it. The entry's
-///   selector is the held item's id (`HeldItemSpec::id`, for example
-///   `shockwave`).
+///   selector is the `script` of the held item, or its id when it has none
+///   (`HeldItemSpec::script_selector`, for example `shockwave`).
 /// * **Owner** — `ambition_abilities::extension`, which reads the body's
 ///   resolved control frame (`ActorControl`, written alike by a player's input
 ///   and by an NPC brain), its kinematics, gravity frame and resource bank.
@@ -32,6 +32,8 @@ pub struct WieldedUsePort;
 /// The body that holds the item, at the read cut.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Wielder {
+    /// The id of the item. Empty for a technique, which is no item.
+    pub item: String,
     /// Attack pressed this tick, and not as the throw gesture (Shield held).
     pub pressed: bool,
     /// True when a seat drives the body (a player), not a brain.
@@ -90,7 +92,7 @@ impl Wielder {
 }
 
 impl Port for WieldedUsePort {
-    const KEY: PortKey = PortKey::new("ambition.items.wielded_use", 5);
+    const KEY: PortKey = PortKey::new("ambition.items.wielded_use", 6);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = Wielder;
 
@@ -105,6 +107,9 @@ impl Port for WieldedUsePort {
 
 ambition_extension_sdk::port_record! {
     Wielder {
+        /// The id of the held item: many items can have one script, which then
+        /// reads the row of this one in a table. Empty for `technique_use`.
+        item: String,
         /// Attack was pressed this tick. For `technique_use`, this is the
         /// technique's slot. The alternate-use trigger still reports Attack.
         pressed: bool,
@@ -154,7 +159,7 @@ ambition_extension_sdk::script_port!(WieldedUsePort);
 pub struct WieldedAlternatePort;
 
 impl Port for WieldedAlternatePort {
-    const KEY: PortKey = PortKey::new("ambition.items.wielded_alternate", 2);
+    const KEY: PortKey = PortKey::new("ambition.items.wielded_alternate", 3);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = Wielder;
 
@@ -461,6 +466,7 @@ mod tests {
     #[test]
     fn a_wielder_survives_the_wire() {
         let w = Wielder {
+            item: "grapple".into(),
             pressed: true,
             driven: false,
             position: [1.0, 2.0],
@@ -478,6 +484,7 @@ mod tests {
         let mut out = Vec::new();
         WieldedUsePort::encode(&w, &mut out);
         let mut expected = Vec::new();
+        wire::put_str(&mut expected, &w.item);
         wire::put_bool(&mut expected, w.pressed);
         wire::put_bool(&mut expected, w.driven);
         wire::put_vec2(&mut expected, w.position);

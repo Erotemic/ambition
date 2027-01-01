@@ -1678,6 +1678,7 @@ mod held_item_view_tests {
 
     fn holder(app: &mut App, sim: &str, x: f32, item: &str, slot: u8) {
         let spec = ambition_characters::brain::HeldItemSpec {
+            script: None,
             id: item.to_owned(),
             melee: None,
             ranged: None,

@@ -678,6 +678,7 @@ fn the_possession_projection_leaves_item_custody_alone() {
         .spawn((
             ambition_held_items::GroundItem::at_rest(
                 ambition_characters::brain::HeldItemSpec {
+                    script: None,
                     id: "axe".into(),
                     melee: None,
                     ranged: None,

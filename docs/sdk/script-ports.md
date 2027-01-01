@@ -486,7 +486,7 @@ Offered in: `boss_conduct`, `technique_execution`.
 
 ## `technique_use`
 
-Port `ambition.body.technique@2`, trigger: read as `this.trigger`.
+Port `ambition.body.technique@3`, trigger: read as `this.trigger`.
 
 Offered in: `technique_execution`.
 
@@ -494,7 +494,7 @@ Offered in: `technique_execution`.
 |---|---|---|
 | `held` | bool | The technique's control slot is held this tick. |
 | `released` | bool | The technique's control slot was released this tick. |
-| `user` | { pressed: bool, driven: bool, position: [x, y], size: [x, y], facing: number, frame_side: [x, y], frame_down: [x, y], aim_local: [x, y], mana: number or (), names_spawns: bool, cooldown_ready: bool, swept: bool, on_rope: bool } | The body that uses the technique, at this tick's read cut. |
+| `user` | { item: text, pressed: bool, driven: bool, position: [x, y], size: [x, y], facing: number, frame_side: [x, y], frame_down: [x, y], aim_local: [x, y], mana: number or (), names_spawns: bool, cooldown_ready: bool, swept: bool, on_rope: bool } | The body that uses the technique, at this tick's read cut. |
 
 ## `move_effect`
 
@@ -514,12 +514,13 @@ Offered in: `technique_execution`.
 
 ## `wielded_use`
 
-Port `ambition.items.wielded_use@5`, trigger: read as `this.trigger`.
+Port `ambition.items.wielded_use@6`, trigger: read as `this.trigger`.
 
 Offered in: `wielded_use`.
 
 | field | value | meaning |
 |---|---|---|
+| `item` | text | The id of the held item: many items can have one script, which then reads the row of this one in a table. Empty for `technique_use`. |
 | `pressed` | bool | Attack was pressed this tick. For `technique_use`, this is the technique's slot. The alternate-use trigger still reports Attack. |
 | `driven` | bool | A participant drives this body. |
 | `position` | [x, y] | The body's centre in world units, +Y down. |
@@ -536,12 +537,13 @@ Offered in: `wielded_use`.
 
 ## `wielded_alternate`
 
-Port `ambition.items.wielded_alternate@2`, trigger: read as `this.trigger`.
+Port `ambition.items.wielded_alternate@3`, trigger: read as `this.trigger`.
 
 Offered in: `wielded_use`.
 
 | field | value | meaning |
 |---|---|---|
+| `item` | text | The id of the held item: many items can have one script, which then reads the row of this one in a table. Empty for `technique_use`. |
 | `pressed` | bool | Attack was pressed this tick. For `technique_use`, this is the technique's slot. The alternate-use trigger still reports Attack. |
 | `driven` | bool | A participant drives this body. |
 | `position` | [x, y] | The body's centre in world units, +Y down. |

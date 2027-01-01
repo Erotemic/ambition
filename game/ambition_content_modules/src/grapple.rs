@@ -215,6 +215,7 @@ mod tests {
     #[test]
     fn only_a_bite_above_hangs_the_body() {
         let w = Wielder {
+            item: String::new(),
             pressed: true,
             driven: true,
             position: [0.0, 0.0],

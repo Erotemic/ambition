@@ -48,7 +48,7 @@ impl TechniqueUse {
 }
 
 impl Port for TechniqueUsePort {
-    const KEY: PortKey = PortKey::new("ambition.body.technique", 2);
+    const KEY: PortKey = PortKey::new("ambition.body.technique", 3);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = TechniqueUse;
 
@@ -84,6 +84,7 @@ mod tests {
             held: true,
             released: false,
             user: Wielder {
+                item: String::new(),
                 pressed: false,
                 driven: true,
                 position: [10.0, -4.0],

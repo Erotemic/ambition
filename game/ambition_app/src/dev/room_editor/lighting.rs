@@ -36,6 +36,46 @@ pub(super) fn light_field(ui: &mut egui::Ui, name: &str, text: &mut String) {
     }
 }
 
+fn blank(text: &str) -> bool {
+    matches!(text, "" | "null")
+}
+
+/// The rings of the light or the sound whose fields the panel shows: the
+/// middle in the room, and each field that is a radius.
+fn rings(editor: &RoomEditor) -> Option<(Vec2, Vec<(&'static str, f32)>)> {
+    if let Some((_, lamp)) = lamp(editor) {
+        return Some((editor.room_point(lamp.at), vec![("radius", lamp.radius)]));
+    }
+    let (_, at, sound) = sound::draft(editor)?;
+    Some((at, vec![("full", sound.full), ("silent", sound.silent)]))
+}
+
+/// Drag a ring of a light or a sound. Returns whether the pointer is busy with it.
+pub(super) fn point(editor: &mut RoomEditor, mouse: &ButtonInput<MouseButton>) -> bool {
+    if !mouse.pressed(MouseButton::Left) { editor.ring = None; }
+    let Some(pointer) = editor.pointer.map(|at| editor.room_point(at)) else { return editor.ring.is_some() };
+    let Some((centre, rings)) = rings(editor) else { return false };
+    let reach = pointer.distance(centre);
+    if mouse.just_pressed(MouseButton::Left) {
+        let near = 7.0 * editor.screen.map_or(1.0, |screen| screen.per_pixel.x).max(0.5);
+        editor.ring = rings.iter().filter(|(_, radius)| (radius - reach).abs() <= near)
+            .min_by(|a, b| (a.1 - reach).abs().total_cmp(&(b.1 - reach).abs())).map(|(name, _)| *name);
+    }
+    let Some(name) = editor.ring else { return false };
+    let of = |name: &str| rings.iter().find(|(key, _)| *key == name).map(|(_, radius)| *radius);
+    // The silence of a sound is outside its full volume.
+    let to = match name {
+        "full" => reach.min(of("silent").unwrap_or(f32::MAX) - 1.0),
+        "silent" => reach.max(of("full").unwrap_or_default() + 1.0),
+        _ => reach.max(1.0),
+    }.round();
+    if let Some(row) = editor.fields.as_mut().and_then(|view| view.rows.iter_mut().find(|row| row.0 == name)) {
+        if row.2.parse() != Ok(to) { row.2 = to.to_string(); }
+    }
+    editor.status = format!("{name}: {to} px");
+    true
+}
+
 pub(super) fn atmosphere(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     ui.collapsing("Atmosphere", |ui| {
         use ambition_platformer2d::time::weather::Sky;
@@ -87,6 +127,7 @@ pub(super) fn atmosphere(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                 ui.weak("Save to review the new haze on cards with distance fog.");
             }
         }
+        let theme = editor.room_rows.iter().find(|(name, ..)| name == "parallax_theme").map(|(.., text)| text.clone()).filter(|text| !blank(text));
         egui::Grid::new("atmosphere").num_columns(2).show(ui, |ui| {
             for (name, _, text) in &mut editor.room_rows {
                 match name.as_str() {
@@ -107,10 +148,23 @@ pub(super) fn atmosphere(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                     "visual_profile" | "parallax_theme" | "backdrop" | "lighting_hint"
                     | "visual_theme" | "palette" => {
                         ui.label(name.as_str());
-                        ui.add(egui::TextEdit::singleline(text).desired_width(150.));
+                        // No value is an empty box.
+                        let mut shown = if text == "null" { String::new() } else { text.clone() };
+                        if ui.add(egui::TextEdit::singleline(&mut shown).desired_width(150.)).changed() {
+                            *text = if shown.is_empty() { "null".into() } else { shown };
+                        }
                     }
                     _ => continue,
                 }
+                let whose = match (name.as_str(), blank(text), &theme) {
+                    (_, false, _) => "this room",
+                    ("darkness", ..) => "none: full light",
+                    ("ambient", ..) => "none: the usual tint",
+                    ("parallax_theme", ..) => "none: no theme",
+                    ("backdrop", _, Some(_)) => "from the theme",
+                    _ => "none",
+                };
+                ui.weak(whose);
                 ui.end_row();
             }
         });
@@ -155,13 +209,17 @@ pub(super) fn preview(
         *preview = default();
         return;
     }
-    preview.room.clone_from(&editor.room);
+    preview.room.clone_from(&editor.address);
     preview.lamps = editor.draft.sources("LightSource", editor.room_size, |fields, size| {
         Some(light(|key| fields.get(key).map(field_text).unwrap_or_default(), size, Vec2::ZERO))
     });
     if let Some((id, lamp)) = lamp(&editor).filter(|(id, _)| !editor.draft.before && !editor.draft.is_removed(&(Kind::Source, id.clone()))) {
         preview.lamps.retain(|draft| draft.id != id);
         preview.lamps.push(SourceDraft { id, of: None, by: Vec2::ZERO, gone: false, value: Some((editor.room_point(lamp.at), lamp)) });
+    }
+    for draft in &mut preview.lamps {
+        draft.id = editor.live_id(&draft.id);
+        draft.of = draft.of.as_deref().map(|of| editor.live_id(of));
     }
     preview.sky = editor.sky;
     preview.mote_opacity = (editor.motes != 1.).then_some(editor.motes);

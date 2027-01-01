@@ -128,6 +128,7 @@ impl Instance {
             rect: Rect::from_center_size(center, size),
             scale: 1.,
             cover: Vec::new(),
+            live: None,
             flip: false,
             entity: None,
             at: Vec2::ZERO,

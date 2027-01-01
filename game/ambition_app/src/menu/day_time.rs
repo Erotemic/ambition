@@ -21,6 +21,14 @@ impl DayTime<'_> {
         let (clock, cycle) = (self.clock.as_ref()?, self.cycle.as_ref()?);
         (clock.day > 0).then(|| (MapTime::at(clock.day, clock.hour(cycle)), clock.phase(cycle)))
     }
+
+    /// The hour and minute of a time that is a count of the clock's seconds
+    /// since day 0.
+    pub(crate) fn hour_at(&self, seconds: f64) -> Option<(u32, u32)> {
+        let day = f64::from(self.cycle.as_ref()?.day_length_s);
+        let minutes = (day > 0.0).then(|| seconds.rem_euclid(day) / day * 24.0 * 60.0)? as u32;
+        Some((minutes / 60, minutes % 60))
+    }
 }
 
 /// The developer's hand on the day clock: a host intent, which the simulation

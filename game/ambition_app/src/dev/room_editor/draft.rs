@@ -261,7 +261,7 @@ impl Draft {
         }).collect()
     }
 
-    /// What the draft does to the lights or the sounds of the room, by the name
+    /// What the draft does to the lights or the sounds of the map, by the name
     /// of the entity. `value` reads one from its place and its fields.
     pub(super) fn sources<T>(
         &self, art: &str, room_size: Vec2, value: impl Fn(&serde_json::Map<String, serde_json::Value>, Vec2) -> Option<T>,
@@ -510,7 +510,7 @@ impl RoomEditor {
             let id = new_id(&from.object.art);
             let copy = (key.0, id.clone());
             let of_what = from.object.label.split(" · ").next().unwrap_or_default();
-            let object = Object { label: format!("{of_what} · a copy, not saved"), id, entity: None, ..from.object.clone() };
+            let object = Object { label: format!("{of_what} · a copy, not saved"), id, entity: None, live: None, ..from.object.clone() };
             let home = Home {
                 object, of: from.made.is_none().then(|| from.of.clone().unwrap_or_else(|| key.clone())), made: from.made.clone(),
                 ground: from.ground.clone(), after: from.after, stood: from.stood,
@@ -542,7 +542,7 @@ impl RoomEditor {
         let object = Object {
             kind, label: format!("{art} · new, not saved"), id, band: Band::Play, rank: (3.0, 0, 0),
             rect: Rect::from_center_size(Vec2::new(at.x - half.x, half.y - at.y + size.y * 0.5), size),
-            scale: 1.0, cover: Vec::new(), flip: false, entity: None, at: at - Vec2::Y * size.y * 0.5, art: art.to_owned(), depth,
+            scale: 1.0, cover: Vec::new(), live: None, flip: false, entity: None, at: at - Vec2::Y * size.y * 0.5, art: art.to_owned(), depth,
         };
         let top = at - Vec2::new(size.x * 0.5, size.y);
         // A click close to a floor is for that floor.
@@ -644,7 +644,8 @@ pub(super) fn place(mut editor: ResMut<RoomEditor>) {
     editor.objects.splice(0..0, copies);
     for object in editor.objects.iter_mut().filter(|object| object.kind != Kind::Card) {
         if let Some(change) = editor.draft.now.get(&(object.kind, object.id.clone())) {
-            object.rect = Rect::from_center_size(object.rect.center() + change.by.truncate() * Vec2::new(1.0, -1.0), object.rect.size());
+            let moved = |rect: Rect| Rect::from_center_size(rect.center() + change.by.truncate() * Vec2::new(1.0, -1.0), rect.size());
+            (object.rect, object.live) = (moved(object.rect), object.live.map(moved));
         }
     }
 }
@@ -880,7 +881,7 @@ mod tests {
         Object {
             kind, id: id.into(), label: id.into(), band: Band::Play, rank: (0.0, 0, 0),
             rect: Rect::from_center_size(Vec2::new(x, 0.0), Vec2::splat(20.0)),
-            scale: 1.0, cover: Vec::new(), flip: false, entity: None, at: Vec2::new(x + 200.0, 200.0), art: String::new(), depth: 0.0,
+            scale: 1.0, cover: Vec::new(), live: None, flip: false, entity: None, at: Vec2::new(x + 200.0, 200.0), art: String::new(), depth: 0.0,
         }
     }
 

@@ -576,6 +576,17 @@ impl RoomSource for HylbertHotel {
         Some(template.to_owned())
     }
 
+    fn is_sole_copy(&self, address: &str) -> bool {
+        match HotelAddress::parse(address) {
+            Some(HotelAddress::Floor(floor)) => floor.is_ground(),
+            Some(HotelAddress::Guest(room)) => {
+                let template = self.guest_template(&room);
+                template == authored::GIRDLE_APARTMENT || authored::RESIDENTS.iter().any(|(_, id)| *id == template)
+            }
+            _ => false,
+        }
+    }
+
     /// The algorithm's version (a deliberate compatibility decision), its
     /// configuration and seed, the digest of the code `resolve` runs (this
     /// file, the numbers, and the engine's seeding and instantiation) and the

@@ -264,6 +264,11 @@ impl RoomSet {
         self.sources.owner_of(address).and_then(|source| source.template_of(address)).map_or(address.into(), Into::into)
     }
 
+    /// Whether an edit of the template of the room at `address` is of that room alone.
+    pub fn is_sole_copy(&self, address: &str) -> bool {
+        self.sources.owner_of(address).is_none_or(|source| source.is_sole_copy(address))
+    }
+
     /// The room at `address`: a catalog room by its authored id, or a room the
     /// source that owns the address resolves. The one road from an address
     /// to a definition.

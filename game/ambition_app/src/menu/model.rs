@@ -1955,6 +1955,7 @@ impl QuestScroll {
                             rect: MenuRect::new(left + width * index as f32, y, width, 5.5),
                             image: sheet.path.clone(),
                             column: Some((key.into(), sheet.catalog.symbols() as u32, sheet.size)),
+                            layer: None,
                         });
                     }
                     y += 6.0;

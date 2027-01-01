@@ -86,6 +86,11 @@ pub struct MapEntryView {
     pub id: MapEntryId,
     pub kind: MapEntryKind,
     pub title: String,
+    /// The playable room id. None for a group.
+    pub room: Option<String>,
+    /// The picture of the place and its colour. The host sets them
+    /// ([`MapBrowserView::dress`]).
+    pub look: MapEntryLook,
     /// Visible pieces in viewport fractions, with Y down.
     pub pieces: Vec<Rect>,
     pub here: bool,
@@ -93,8 +98,31 @@ pub struct MapEntryView {
     pub selected: bool,
 }
 
+/// What a game adds to the tile of a place.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MapEntryLook {
+    /// An asset path.
+    pub picture: Option<String>,
+    /// Red, green and blue, mixed into the colour of the tile.
+    pub tint: Option<(u8, u8, u8)>,
+}
+
+impl MapBrowserView {
+    /// Give each room that the player has seen its look. A place not visited
+    /// yet keeps a plain tile: its picture would tell what is there.
+    pub fn dress(&mut self, look: impl Fn(&str) -> Option<MapEntryLook>) {
+        for entry in self.entries.iter_mut().filter(|entry| entry.visited) {
+            if let Some(look) = entry.room.as_deref().and_then(&look) {
+                entry.look = look;
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct MapBrowserView {
+    /// Width over height of the frame that the fractions are of.
+    pub aspect: f32,
     pub shortcuts: String,
     pub title: String,
     pub parent_title: Option<String>,
@@ -777,6 +805,8 @@ impl MapBrowser {
                         MapEntryKind::Group
                     },
                     title: item.title.clone(),
+                    room: item.room().map(|room| room_id(room).to_owned()),
+                    look: MapEntryLook::default(),
                     pieces,
                     here: atlas.is_here(id, level.current),
                     visited,
@@ -785,6 +815,7 @@ impl MapBrowser {
             })
             .collect();
         MapBrowserView {
+            aspect,
             shortcuts: self.shortcuts.clone(),
             title: entry.title.clone(),
             parent_title: (level.id != ROOT).then(|| atlas.entries[entry.parent.0].title.clone()),

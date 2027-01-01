@@ -157,6 +157,8 @@ pub enum MenuNode<Action> {
         image: String,
         /// Column index, column count and square cell width in pixels.
         column: Option<(u32, u32, u32)>,
+        /// Its place among the layered panels, as in [`MenuNode::Panel`].
+        layer: Option<f32>,
     },
     Control {
         rect: MenuRect,
@@ -351,6 +353,8 @@ pub struct MenuPageModel<PageId, Action> {
     pub title: String,
     pub background: MenuColor,
     pub nodes: Vec<MenuNode<Action>>,
+    /// Where each cover starts in `nodes` ([`Self::cover`]).
+    pub covers: Vec<usize>,
 }
 
 impl<PageId, Action> MenuPageModel<PageId, Action> {
@@ -360,7 +364,25 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
             title: title.into(),
             background,
             nodes: Vec::new(),
+            covers: Vec::new(),
         }
+    }
+
+    /// Draw each node that comes after this in front of each node that came
+    /// before it, text and controls too. A popup starts with a cover.
+    ///
+    /// Inside one sheet a renderer orders nodes by their kind: panels by their
+    /// layer, then controls, then text. That order cannot put a control over a
+    /// label, so a thing that opens over the page needs a sheet of its own.
+    pub fn cover(&mut self) {
+        if self.covers.last() != Some(&self.nodes.len()) {
+            self.covers.push(self.nodes.len());
+        }
+    }
+
+    /// How many covers are under the node at `index`.
+    pub fn sheet_of(&self, index: usize) -> usize {
+        self.covers.partition_point(|&start| start <= index)
     }
 
     pub fn panel(&mut self, rect: MenuRect, color: MenuColor, action: Option<Action>) {
@@ -397,6 +419,17 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
             rect,
             image: image.into(),
             column: None,
+            layer: None,
+        });
+    }
+
+    /// A picture among the layered panels (see [`Self::layered_panel`]).
+    pub fn layered_image(&mut self, rect: MenuRect, image: impl Into<String>, layer: f32) {
+        self.nodes.push(MenuNode::Image {
+            rect,
+            image: image.into(),
+            column: None,
+            layer: Some(layer.clamp(0.0, 1.0)),
         });
     }
 

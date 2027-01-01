@@ -133,6 +133,7 @@ links to.
 - [`game/railway-car-insides.md`](game/railway-car-insides.md) — a car is entered by its door, and a drop from its roof falls in front.
 - [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
   the train's motion, and the engine leads.
+- [`engine/map-pictures.md`](engine/map-pictures.md) — a picture and a colour for each place on the map page.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
 - [`engine/rain-and-thunderstorms.md`](engine/rain-and-thunderstorms.md) — rain that lands on
   roofs and streets, and storms with lightning.

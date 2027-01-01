@@ -1992,6 +1992,22 @@ pub const EXIT_CELL_UNITS: f32 = 16.0;
 /// its size ([`fit_tiled_block_tiles`]).
 const EXIT_CELL_PX: u32 = 128;
 
+/// Draw a block that is not in the room's list, as [`spawn_room_visuals`]
+/// draws one that is: in the look of the place where it stands.
+pub fn spawn_added_block(
+    commands: &mut Commands,
+    session_scope: SessionSpawnScope,
+    spec: &ambition_platformer2d_world::rooms::RoomSpec,
+    block: &ae::Block,
+    assets: Option<&GameAssets>,
+) -> Entity {
+    let centre = block.aabb.center();
+    let theme = ambition_platformer2d_world::rooms::look_pieces(&spec.look_zones, centre, centre + ae::Vec2::ONE)[0].0
+        .and_then(|zone| game_assets::ParallaxTheme::from_key(&spec.look_zones[zone].terrain))
+        .or_else(|| game_assets::ParallaxTheme::named_by_room_metadata(&spec.metadata));
+    spawn_block(commands, session_scope, &spec.world, block, assets, theme)
+}
+
 /// The turn that points the exit cell (drawn pointing right) out of the room,
 /// and the size the turned mark is laid at: its first axis goes out through
 /// the opening and its second goes along it. A tall zone is a way out to the

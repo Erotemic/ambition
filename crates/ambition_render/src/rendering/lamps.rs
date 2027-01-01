@@ -51,11 +51,40 @@ impl Lamp {
     }
 }
 
+/// What an editor changed of one light or sound of a room, not saved.
+pub struct SourceDraft<T> {
+    /// Its id in the room, or that of a new one.
+    pub id: String,
+    /// The source that a new one is a copy of.
+    pub of: Option<String>,
+    /// How far it is from where the room has it (room pixels).
+    pub by: Vec2,
+    pub gone: bool,
+    /// Its place in the room and its values, when the editor has them all.
+    pub value: Option<(Vec2, T)>,
+}
+
+/// The sources of a room (id, place, values) with the edits of `drafts`.
+pub fn drafted<T: Clone>(room: Vec<(String, Vec2, T)>, drafts: &[SourceDraft<T>]) -> Vec<(String, Vec2, T)> {
+    let edit = |draft: &SourceDraft<T>, was: Option<&(String, Vec2, T)>| {
+        let (at, value) = draft.value.clone().or_else(|| was.map(|(_, at, value)| (*at + draft.by, value.clone())))?;
+        (!draft.gone).then(|| (draft.id.clone(), at, value))
+    };
+    let new = drafts.iter().filter(|draft| !room.iter().any(|(id, ..)| *id == draft.id))
+        .filter_map(|draft| edit(draft, room.iter().find(|(id, ..)| Some(id) == draft.of.as_ref())))
+        .collect::<Vec<_>>();
+    room.iter().filter_map(|row| match drafts.iter().find(|draft| draft.id == row.0) {
+        Some(draft) => edit(draft, Some(row)),
+        None => Some(row.clone()),
+    }).chain(new).collect()
+}
+
 /// Draft values for one room. These values change only the picture.
 #[derive(Resource, Default)]
 pub struct RoomVisualPreview {
     pub room: String,
-    pub lamp: Option<(String, Lamp)>,
+    /// The place of each lamp is that of its draft.
+    pub lamps: Vec<SourceDraft<Lamp>>,
     pub darkness: Option<u8>,
     pub ambient: Option<Color>,
     pub sky: Option<ambition_time::weather::Sky>,
@@ -64,16 +93,22 @@ pub struct RoomVisualPreview {
 
 /// The lamps a room places (`LightSource`), in the room's order.
 pub(crate) fn room_lamps(spec: &RoomSpec, preview: Option<&RoomVisualPreview>) -> Vec<Lamp> {
-    let draft = preview.filter(|p| p.room == spec.id).and_then(|p| p.lamp.as_ref());
-    spec.lights
-        .iter()
-        .map(|light| draft.filter(|(id, _)| *id == light.id).map_or_else(|| Lamp {
-            at: ambition_platformer2d_core::config::world_to_bevy(&spec.world, light.payload.position, 0.0).truncate(),
+    let room = spec.lights.iter().map(|light| {
+        let at = Vec2::new(light.payload.position.x, light.payload.position.y);
+        (light.id.clone(), at, Lamp {
+            at,
             radius: light.payload.radius,
             intensity: light.payload.intensity,
             color: light.payload.color,
             beam: Vec4::ZERO,
-        }, |(_, lamp)| *lamp))
+        })
+    }).collect();
+    drafted(room, preview.filter(|p| p.room == spec.id).map_or(&[], |p| p.lamps.as_slice()))
+        .into_iter()
+        .map(|(_, at, lamp)| Lamp {
+            at: ambition_platformer2d_core::config::world_to_bevy(&spec.world, ambition_platformer2d_core::Vec2::new(at.x, at.y), 0.0).truncate(),
+            ..lamp
+        })
         .collect()
 }
 

@@ -47,6 +47,7 @@ mod notes;
 mod rooms;
 mod layers;
 mod source;
+mod stills;
 mod content;
 mod lighting;
 mod sound;
@@ -323,6 +324,13 @@ struct FieldsView {
     rows: Vec<(String, serde_json::Value, String)>,
 }
 
+impl FieldsView {
+    /// The text of a field, as the panel has it.
+    fn text(&self, name: &str) -> &str {
+        self.rows.iter().find(|(key, ..)| key == name).map_or("", |(.., text)| text.as_str())
+    }
+}
+
 impl Default for RoomEditor {
     fn default() -> Self {
         let (replies, inbox) = channel();
@@ -446,7 +454,8 @@ impl RoomEditor {
         let mut ops = Vec::new();
         if let Some(view) = &self.fields {
             let fields = changed(&view.rows);
-            if !fields.is_empty() {
+            // The draft has the fields of a new thing ([`RoomEditor::keep_new_fields`]).
+            if !fields.is_empty() && !self.draft.is_new(&view.key) {
                 ops.push(serde_json::json!({"op": "set_prop", "iid": view.iid, "fields": fields}));
             }
         }
@@ -505,6 +514,33 @@ impl RoomEditor {
     /// made from a template has its address before each (`<address>#<id>`).
     fn authored_id<'a>(&self, id: &'a str) -> &'a str {
         id.strip_prefix(self.address.as_str()).and_then(|rest| rest.strip_prefix('#')).unwrap_or(id)
+    }
+
+    /// Show the fields of the new thing that is selected. No file has them, so
+    /// they come from the draft.
+    fn read_new_fields(&mut self) {
+        let key = self.selected.clone().filter(|_| self.also.is_empty()).filter(|key| self.draft.is_new(key));
+        let Some((key, (kind, fields))) = key.and_then(|key| Some((key.clone(), self.draft.new_fields(&key)?))) else {
+            if self.fields.as_ref().is_some_and(|view| self.draft.is_new(&view.key)) { self.fields = None; }
+            return;
+        };
+        if self.fields.as_ref().is_some_and(|view| view.key == key) { return; }
+        let defaults = self.palette.as_ref().and_then(|p| p["definitions"][&kind]["fields"].as_object()).into_iter().flatten()
+            .filter(|(name, _)| !fields.contains_key(*name)).map(|(name, def)| (name.clone(), def["default"].clone()));
+        let mut rows: Vec<_> = defaults.chain(fields.clone()).map(|(name, value)| { let text = field_text(&value); (name, value, text) }).collect();
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        self.fields = Some(FieldsView { inbound: Vec::new(), iid: key.1.clone(), key, kind, rows });
+    }
+
+    /// What the author typed for a new thing goes in the draft.
+    fn keep_new_fields(&mut self) {
+        let Some(view) = self.fields.as_mut().filter(|view| self.draft.is_new(&view.key)) else { return };
+        for (name, was, text) in &mut view.rows {
+            if field_text(was) != *text {
+                *was = field_value(was, text);
+                self.draft.set_new_field(&view.key, name, was.clone());
+            }
+        }
     }
 
     fn end_drag(&mut self) {
@@ -615,7 +651,7 @@ pub(crate) fn install(app: &mut App) {
         .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
         .add_systems(PreUpdate, notes::open.after(bevy::input::InputSystems))
         .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
-        .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, words::show, preview::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
+        .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, stills::show_bodies, stills::show_ground, words::show, preview::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(Update, draft::show_placements.in_set(ambition_platformer2d::render::rendering::card_view::PicturesPlaced))
         .add_systems(PostUpdate, draft::show_names.before(bevy::transform::TransformSystems::Propagate))
@@ -1043,7 +1079,11 @@ fn point(
                 let size = size.unwrap_or_default();
                 let haze = if add == AddKind::Card { haze_at(&cards, editor.card_depth) } else { [0.0; 4] };
                 let op = match add {
-                    AddKind::Sound => serde_json::json!({"op":"add_prop","entity":{"type":"SoundSource","px":[foot.x as i64-12,foot.y as i64-12],"fields":{"cue":what}}}),
+                    AddKind::Sound => {
+                        let mut op = source::place(editor, "SoundSource", foot);
+                        op["entity"]["fields"]["cue"] = what.as_str().into();
+                        op
+                    }
                     AddKind::Source => source::place(editor, &what, foot),
                     AddKind::Prop => serde_json::json!({"op": "add_prop", "entity": {"type": "Prop", "foot": [foot.x, foot.y],
                         "fields": {"kind": what, "name": what}}}),
@@ -1071,10 +1111,14 @@ fn point(
                     AddKind::Prop => Kind::Prop,
                     AddKind::Character => Kind::Placement,
                     AddKind::Card => Kind::Card,
-                    // Their fields say what they do, and only a saved one has fields.
                     AddKind::Sound | AddKind::Source | AddKind::Mark => {
+                        // One at a time: its fields say what it does.
                         editor.mode = Mode::Select;
-                        editor.send("apply", serde_json::json!([op]));
+                        let entity = op["entity"]["type"].as_str().unwrap_or_default().to_owned();
+                        let size = op["entity"]["size"].as_array().map(|size| Vec2::new(size[0].as_f64().unwrap_or(1.0) as f32, size[1].as_f64().unwrap_or(1.0) as f32)).unwrap_or(Vec2::ONE);
+                        // A mark is a point: its box is there to be clicked.
+                        let (at, size) = if add == AddKind::Mark { (foot, Vec2::splat(16.0)) } else { (foot + Vec2::Y * size.y * 0.5, size) };
+                        editor.make(Kind::Source, &entity, op, at, size, 0.0, [0.0; 4]);
                         return;
                     }
                 };
@@ -1304,13 +1348,14 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
         let for_room = room.clone();
         editor.fetch(format!("/api/dress-palette?room={}", query_text(&room)), move |value| Fetched::Palette(for_room, value));
     }
+    editor.read_new_fields();
     // The selected entity's fields, once per selection.
     let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card && editor.also.is_empty()).filter(|key| !editor.draft.is_new(key));
     if want != editor.fields_asked {
         editor.selection_revision += 1;
         let revision = editor.selection_revision;
         editor.fields_asked = want.clone();
-        if editor.fields.as_ref().map(|f| &f.key) != want.as_ref() {
+        if editor.fields.as_ref().is_some_and(|f| Some(&f.key) != want.as_ref() && !editor.draft.is_new(&f.key)) {
             editor.fields = None;
         }
         if let Some(key) = want {
@@ -1605,6 +1650,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     .on_hover_text(&editor.address);
             }
             ui.label(egui::RichText::new(&editor.status).strong());
+            play.quick(ui);
             if editor.pending.is_some() || editor.failed.is_some() { return; }
             ui.weak(&editor.where_text);
             ui.separator();
@@ -1668,6 +1714,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     }));
                     words::panel(ui, editor, &object);
                     fields_editor(ui, editor);
+                    editor.keep_new_fields();
                 }
                 None => {
                     ui.weak("Nothing selected. Shift+click takes more than one, Shift+drag takes all in a box.");
@@ -1825,10 +1872,10 @@ fn depth_buttons(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 
 /// Save submits the room and entity fields together.
 fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
-    let writable = editor.selected.as_ref().is_some_and(|(kind,id)| *kind != Kind::Source || editor.can_move(id));
+    let writable = editor.selected.as_ref().is_some_and(|(kind,id)| *kind != Kind::Source || editor.can_move(id) || editor.draft.is_new(&(*kind, id.clone())));
     let Some(view) = editor.fields.as_mut() else {
         if editor.selected.as_ref().is_some_and(|key| editor.draft.is_new(key)) {
-            ui.weak("Its fields can be changed after the save.");
+            ui.weak("The fields of a copy can be changed after the save.");
         } else if editor.selected.as_ref().is_some_and(|(kind, _)| *kind != Kind::Card) {
             ui.weak("Reading its fields…");
         }
@@ -1846,9 +1893,9 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                     label.on_hover_text(doc);
                 }
                 let scalar = def.is_some_and(|d| matches!(d["kind"].as_str(),Some("Int"|"Float"|"String"|"Bool"|"Color")));
-                if view.kind == "SoundSource" && writable && scalar {
+                if view.kind == "SoundSource" && writable && matches!(name.as_str(), "cue" | "full" | "silent" | "gain") {
                     sound::field(ui, name, text);
-                } else if view.kind == "LightSource" && writable && scalar {
+                } else if view.kind == "LightSource" && writable && matches!(name.as_str(), "radius" | "intensity" | "color") {
                     lighting::light_field(ui, name, text);
                 } else {
                     let editable = writable && (scalar || def.is_some_and(has_choices)) && !matches!(name.as_str(), "path_id" | "id");
@@ -1949,10 +1996,12 @@ fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                 all.iter().filter_map(|k| k.as_str().map(|k| (k.to_owned(), k.to_owned()))).collect()
             }).unwrap_or_default(),
         };
-        let matches: Vec<&(String, String)> = rows
+        let mut matches: Vec<&(String, String)> = rows
             .iter()
             .filter(|(id, name)| filter.is_empty() || id.to_lowercase().contains(&filter) || name.to_lowercase().contains(&filter))
             .collect();
+        // A character without a name is a profile of a fight, without art.
+        if editor.add_kind == AddKind::Character { matches.sort_by_key(|(id, name)| id == name); }
         ui.weak(format!("{} match; pick one, then click in the room where its feet go (Esc ends)", matches.len()));
         egui::ScrollArea::vertical().id_salt("room_editor_add").max_height(160.0).show(ui, |ui| {
             for (id, name) in matches.into_iter().take(300) {

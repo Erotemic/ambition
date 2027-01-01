@@ -75,6 +75,11 @@ struct Made {
 }
 
 impl Made {
+    /// The object of the map that it will be. A card has none.
+    fn entity(&self) -> Option<&serde_json::Value> {
+        self.op.get("entity")
+    }
+
     fn op(&self, id: &str, by: Vec3) -> serde_json::Value {
         let mut op = self.op.clone();
         let shift = |at: &mut serde_json::Value| for (axis, by) in [by.x, by.y].into_iter().enumerate() {
@@ -206,6 +211,77 @@ impl Draft {
 
     pub(super) fn paint(&mut self, stroke: layers::Stroke) {
         self.now.strokes.push(stroke);
+    }
+
+    /// What a new object of the map is, and its fields as the save writes them.
+    pub(super) fn new_fields(&self, key: &Key) -> Option<(String, serde_json::Map<String, serde_json::Value>)> {
+        let entity = self.homes.get(key)?.made.as_ref()?.entity()?;
+        Some((entity["type"].as_str()?.to_owned(), entity["fields"].as_object().cloned().unwrap_or_default()))
+    }
+
+    pub(super) fn set_new_field(&mut self, key: &Key, name: &str, value: serde_json::Value) {
+        if let Some(made) = self.homes.get_mut(key).and_then(|home| home.made.as_mut()) {
+            made.op["entity"]["fields"][name] = value;
+        }
+    }
+
+    /// The size of a new object of the map that names one.
+    pub(super) fn new_size(&self, key: &Key) -> Option<[i64; 2]> {
+        serde_json::from_value(self.homes.get(key)?.made.as_ref()?.entity()?["size"].clone()).ok()
+    }
+
+    /// Resize it from its top left.
+    pub(super) fn set_new_size(&mut self, key: &Key, size: [i64; 2]) {
+        let Some(home) = self.homes.get_mut(key) else { return };
+        let Some(made) = &mut home.made else { return };
+        made.op["entity"]["size"] = size.into();
+        made.size = Vec2::new(size[0] as f32, size[1] as f32);
+        let top = Vec2::new(home.object.rect.min.x, home.object.rect.max.y);
+        home.object.rect = Rect::from_corners(top, top + made.size * Vec2::new(1.0, -1.0));
+    }
+
+    /// The new things, and where the draft has them: key, place, and home.
+    fn added(&self) -> impl Iterator<Item = (&Key, Rect, &Home)> {
+        self.now.iter().filter(|(key, change)| change.born && !change.gone && !self.before && matches!(key.0, Kind::Placement | Kind::Source))
+            .filter_map(|(key, change)| {
+                let home = self.homes.get(key)?;
+                let at = home.object.rect.center() + change.by.truncate() * Vec2::new(1.0, -1.0);
+                Some((key, Rect::from_center_size(at, home.object.rect.size()), home))
+            })
+    }
+
+    /// The new things that the game can draw as a body.
+    pub(super) fn stills(&self) -> Vec<stills::Still> {
+        self.added().filter_map(|(key, rect, home)| {
+            let from = match &home.of {
+                Some((_, of)) => stills::From::Copy(of.clone()),
+                None => stills::From::Character(home.made.as_ref()?.entity()?["fields"]["character_id"].as_str()?.to_owned()),
+            };
+            Some(stills::Still { key: key.clone(), rect, from })
+        }).collect()
+    }
+
+    /// What the draft does to the lights or the sounds of the room, by the name
+    /// of the entity. `value` reads one from its place and its fields.
+    pub(super) fn sources<T>(
+        &self, art: &str, room_size: Vec2, value: impl Fn(&serde_json::Map<String, serde_json::Value>, Vec2) -> Option<T>,
+    ) -> Vec<ambition_platformer2d::render::rendering::lamps::SourceDraft<T>> {
+        if self.before { return Vec::new(); }
+        self.now.iter().filter_map(|(key, change)| {
+            let home = self.homes.get(key).filter(|home| key.0 == Kind::Source && home.object.art == art)?;
+            let at = home.object.rect.center() * Vec2::new(1.0, -1.0) + room_size * 0.5 + change.by.truncate();
+            Some(ambition_platformer2d::render::rendering::lamps::SourceDraft {
+                id: key.1.clone(),
+                of: home.of.as_ref().map(|(_, of)| of.clone()),
+                by: change.by.truncate(),
+                gone: change.gone,
+                value: self.new_fields(key).and_then(|(_, fields)| Some((at, value(&fields, home.object.rect.size())?))),
+            })
+        }).collect()
+    }
+
+    pub(super) fn ledges(&self) -> Vec<Rect> {
+        self.added().filter(|(.., home)| home.object.art == "OneWayPlatform").map(|(_, rect, _)| rect).collect()
     }
 
     /// The strokes of the brush, for the outlines of them.
@@ -433,7 +509,8 @@ impl RoomEditor {
             let from = &self.draft.homes[key];
             let id = new_id(&from.object.art);
             let copy = (key.0, id.clone());
-            let object = Object { label: format!("{id} · a copy, not saved"), id, entity: None, ..from.object.clone() };
+            let of_what = from.object.label.split(" · ").next().unwrap_or_default();
+            let object = Object { label: format!("{of_what} · a copy, not saved"), id, entity: None, ..from.object.clone() };
             let home = Home {
                 object, of: from.made.is_none().then(|| from.of.clone().unwrap_or_else(|| key.clone())), made: from.made.clone(),
                 ground: from.ground.clone(), after: from.after, stood: from.stood,
@@ -535,6 +612,7 @@ impl RoomEditor {
 fn level_of(id: &str) -> Option<&str> {
     id.split_once("@#").map(|(_, level)| level)
 }
+
 
 fn new_id(art: &str) -> String {
     use std::sync::atomic::{AtomicU64, Ordering};

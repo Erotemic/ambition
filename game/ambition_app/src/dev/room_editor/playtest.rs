@@ -56,6 +56,18 @@ pub(super) fn local(owner: Option<&RollbackSessionOwnership>) -> bool {
 }
 
 impl Playtest {
+    /// The points that can be taken back to, over the tools of the panel.
+    pub(super) fn quick(&mut self, ui: &mut egui::Ui) {
+        if self.saved.is_none() && self.recent.is_empty() { return; }
+        ui.horizontal(|ui| {
+            for (name, point, request) in [("Retry", self.saved.as_ref(), Request::Retry), ("Rewind", self.recent.back(), Request::Rewind)] {
+                let Some(point) = point else { continue };
+                if ui.button(format!("{name} tick {}", point.tick.0)).clicked() { self.request = Some(request); }
+            }
+            ui.weak(&self.status);
+        });
+    }
+
     pub(super) fn panel(&mut self, ui: &mut egui::Ui) {
         ui.weak("Temporary room and clock only. Disk saves and external effects stay in place.");
         ui.horizontal(|ui| {
@@ -63,17 +75,10 @@ impl Playtest {
                 self.request = Some(Request::Save);
             }
             if let Some(p) = &self.saved {
-                if ui.button(format!("Retry tick {}", p.tick.0)).clicked() {
-                    self.request = Some(Request::Retry);
-                }
+                ui.weak(format!("Retry tick {} is at the top of the panel.", p.tick.0));
             }
         });
         ui.checkbox(&mut self.record, "Keep 12 snapshots at 30-tick intervals");
-        if let Some(p) = self.recent.back() {
-            if ui.button(format!("Rewind to tick {}", p.tick.0)).clicked() {
-                self.request = Some(Request::Rewind);
-            }
-        }
         if self.scope.is_some() && ui.button("Clear playtest points").clicked() {
             *self = Self::default();
         }

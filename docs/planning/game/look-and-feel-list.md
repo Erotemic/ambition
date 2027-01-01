@@ -23,5 +23,4 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 | --- | --- | --- |
 | Everywhere | Doors have no animation. Many are baked into the scene, and many have a door on top of a painted door. Start with Jean's house | Done 12-26. How doors work, the count, and two small leftovers: [doors](doors.md) |
 | Everywhere | Windows with a static picture in them. Done; see [painted windows](painted-windows.md) | art sub-agent, 12-26 |
-| Everywhere | Gaps where two pieces of one thing meet. Most rooms were looked at on 12-27, one or two views each; the rows below are what is left | art sub-agent, 12-27 |
-| GNU-ton's orchard, vector well, works; `gravity_lab`, `wall_run`, `ceiling_cross` | A gravity zone is a flat colored rectangle with a hard edge. The engine draws it, not the map | |
+| Everywhere | Gaps where two pieces of one thing meet. Most rooms were looked at on 12-27, one or two views each; the dune posts and freight platform are fixed | art sub-agent, 12-27 |

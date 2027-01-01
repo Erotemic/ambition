@@ -247,6 +247,8 @@ pub(crate) struct RoomEditor {
     selection_revision: u64,
     /// A save was refused, and the map is read again.
     reread: bool,
+    /// The visual quality of this game draws no placed light.
+    lights_hidden: bool,
     fetched_tx: Sender<Fetched>,
     fetched_rx: Mutex<Receiver<Fetched>>,
 }
@@ -414,6 +416,7 @@ impl Default for RoomEditor {
             fields_asked: None,
             selection_revision: 0,
             reread: false,
+            lights_hidden: false,
             notes: notes::Notes::default(),
             fetched_tx,
             fetched_rx: Mutex::new(fetched_rx),
@@ -1325,7 +1328,8 @@ fn show_bands(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, mut cards: Qu
     }
 }
 
-fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<DeveloperAction>, mut tools: ResMut<DeveloperTools>) {
+fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<DeveloperAction>, mut tools: ResMut<DeveloperTools>, quality: Option<Res<ambition_platformer2d::persistence::settings::ResolvedVisualQuality>>) {
+    editor.lights_hidden = quality.is_some_and(|quality| quality.budget.glow.darkness != ambition_platformer2d::persistence::settings::DarknessQuality::LightMap);
     let replies: Vec<Reply> = editor.inbox.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for reply in replies {
         let Some(sent) = editor.pending.take() else {continue};
@@ -1819,7 +1823,10 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
             let mut listed = None;
             let mut chosen = None;
             egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                for object in editor.objects.iter().filter(|o| o.is_called(&filter)) {
+                // A tab lists its own objects before the scenery that can go with them.
+                let own = |o: &&Object| editor.focus == source::Focus::Scene || o.kind == Kind::Source;
+                let (first, rest): (Vec<_>, Vec<_>) = editor.objects.iter().filter(|o| o.is_called(&filter)).partition(own);
+                for object in first.into_iter().chain(rest) {
                     let selected = editor.is_chosen(object);
                     let hidden = editor.hidden.contains(&object.band);
                     let text = if editor.draft.is_removed(&(object.kind, object.id.clone())) { egui::RichText::new(&object.label).strikethrough().weak() } else if hidden { egui::RichText::new(&object.label).weak() } else { egui::RichText::new(&object.label) };

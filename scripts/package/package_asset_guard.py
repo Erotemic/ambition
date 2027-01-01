@@ -930,10 +930,14 @@ def check_slice_media(plan: dict, policy: str) -> None:
         if product not in available:
             missing.append(f"{owner} needs {product} (run ./scripts/regen/{command})")
 
+    registered = set(plan["registered_backdrops"])
     for source, room in plan["backdrops"].items():
-        require(source, room, "backgrounds.sh --only-missing", files)
-        for tier in ("half", "quarter", "potato"):
-            require(source.replace("/full/", f"/{tier}/", 1), room, "quality_variants.sh", files)
+        for tier in ("full", "half", "quarter", "potato"):
+            path = source.replace("/full/", f"/{tier}/", 1)
+            command = "backgrounds.sh --only-missing" if tier == "full" else "quality_variants.sh"
+            require(path, room, command, files)
+            if path in files and path not in registered:
+                missing.append(f"{room} needs a background.parallax catalog entry for {path}")
     for cue, room in plan["required_sounds"].items():
         require(cue, room, "sfx.sh", plan["sounds"])
     for product, owner in plan["required_music"].items():

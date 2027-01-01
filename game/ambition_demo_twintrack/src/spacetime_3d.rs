@@ -433,7 +433,7 @@ fn toggle_spacetime_minimap(
     let modifier = traveler
         .single()
         .ok()
-        .is_some_and(|driver| slots.get(driver.0).modifier_pressed);
+        .is_some_and(|driver| slots.get(driver.0).pressed(ambition_platformer2d::engine_core::ControlButton::MODIFIER));
     let modifier_edge = modifier && !*modifier_was_pressed;
     *modifier_was_pressed = modifier;
     // Only the Modifier button: a raw `M` read also toggled it, and the presets

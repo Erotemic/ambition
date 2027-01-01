@@ -26,10 +26,12 @@ criteria. The first changes are in the game. The full extension is open.
 | Entities | `1784554ad` and `0ea0ad96d` use source IIDs, scalar definitions, size limits and inbound links. | Checked on a copy: clear a nullable field, regenerate an edited room with no change, and move a paired exit from each side. No map has a nonzero pivot. Enum fields are lists. The panel lists the scripts, conversations and data that name the id of an entity (`room_model.mentions`), and a save that renames or removes it says which files still name the old one. |
 
 **The ledge group is checked in play** (2027-01-01, on a copy of the maps). `well_market_canopy` in `fantasy_brackenford` moved 64 px with the stall
-that holds it: two objects of the map changed, the player lands on it and jumps up through it, and Undo gives back the same files. Left: the same
-with a fitted plant and a hill that stays, from both sides, and that a fresh fit has no extra changes.
+that holds it: two objects of the map changed, the player lands on it and jumps up through it, and Undo gives back the same files. `meadow_approach_4` in
+`intro_high_meadow` moved 16 px on each axis with its turf, two plants, the hut, its smoke and door, and the dog. The crag and the hill stay, the
+player stands at both ends, a fresh fit changes nothing, and Undo gives back the same files. **Select what stands on it** in the Scene tab takes them
+(`RoomEditor::standing_on`), for painted ledges too.
 
-**Code locations.** Start at `game/ambition_app/src/dev/room_editor.rs`
+**Code locations.** Start at `crates/ambition_dev_ui/src/room_editor.rs`
 and its `source`, `layers` and `review` modules. Follow `/api/dress` in
 `tools/ambition_editor/asset_index/server.py` to `dressing._plan`,
 `areas.by_level` and `room_overrides.apply_level`. Keep the Mara Town

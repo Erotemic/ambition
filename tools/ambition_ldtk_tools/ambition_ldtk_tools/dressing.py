@@ -1718,7 +1718,10 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                 if review:
                     old, before = fit[name]
                     after = _fit_state(_level(target, name), recipes, r)
-                    fit[name] = dict(drift=_fit_delta(old, before), effect=_fit_delta(before, after), write=_fit_delta(old, after))
+                    # What the author edits is not scenery that changes because of it.
+                    edits = {f"{sign} entity {iid}" for sign in "+-~" for iid in touched_props}
+                    fit[name] = dict(drift=_fit_delta(old, before), write=_fit_delta(old, after),
+                                     effect=[change for change in _fit_delta(before, after) if change not in edits])
             if not own_sky:
                 _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
         for real, room_ids in worlds.items():

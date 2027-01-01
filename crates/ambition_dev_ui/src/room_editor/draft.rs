@@ -428,6 +428,65 @@ impl RoomEditor {
         true
     }
 
+    /// What stands on `keys` and on what stands there, where the files have
+    /// them: a plant on a ledge, the hut and the smoke over the hut. No file
+    /// states a support, so it is by contact.
+    pub(super) fn standing_on(&self, keys: &[Key]) -> Vec<Key> {
+        const TOUCH: f32 = 6.0;
+        // Where the files have it, and not where the draft shows it.
+        let home = |key: &Key| self.draft.homes.get(key).filter(|_| self.draft.now.contains_key(key));
+        let box_of = |object: &Object| {
+            let key = (object.kind, object.id.clone());
+            self.box_of(home(&key).map_or(object, |home| &home.object))
+        };
+        let (mut found, mut from) = (Vec::<Key>::new(), keys.to_vec());
+        while let Some(key) = from.pop() {
+            let Some(object) = self.find(&key).filter(|object| object.kind != Kind::Card && object.depth.abs() <= 1.0) else { continue };
+            let ground = match home(&key) {
+                Some(home) => home.ground.clone(),
+                None if key.0 == Kind::Prop => self.ground(&key.1),
+                None => Vec::new(),
+            };
+            // Each floor: its left end, its right end and its height.
+            let floors: Vec<[f32; 3]> = if ground.is_empty() {
+                let (at, size) = box_of(object);
+                vec![[at.x, at.x + size.x, at.y]]
+            } else {
+                ground.iter().map(|run| [run.rect[0] as f32, (run.rect[0] + run.rect[2]) as f32, run.rect[1] as f32]).collect()
+            };
+            for other in &self.objects {
+                let on = (other.kind, other.id.clone());
+                if !matches!(other.kind, Kind::Prop | Kind::Placement | Kind::Door) || other.art == EDGE_EXIT || other.depth.abs() > 1.0
+                    || keys.contains(&on) || found.contains(&on) {
+                    continue;
+                }
+                let (at, size) = box_of(other);
+                let (middle, foot) = (at.x + size.x * 0.5, at.y + size.y);
+                if floors.iter().any(|[left, right, top]| (left..=right).contains(&&middle) && (foot - top).abs() <= TOUCH) {
+                    found.push(on.clone());
+                    from.push(on);
+                }
+            }
+        }
+        found
+    }
+
+    /// Select what stands on the selection too. When the draft moved the
+    /// selection, what stands on it goes to it.
+    pub(super) fn take_what_stands(&mut self) {
+        let chosen = self.chosen();
+        let (standing, was) = (self.standing_on(&chosen), self.draft.now());
+        let by = self.selected.as_ref().map_or(Vec3::ZERO, |key| self.draft.shown(key).by);
+        if by != Vec3::ZERO {
+            if self.waits(&standing) { return; }
+            let left: Vec<Key> = standing.iter().filter(|key| !was.contains_key(key)).cloned().collect();
+            self.put(&left, &was, by, &left.iter().cloned().collect());
+            self.draft.step(was);
+            self.tell_draft();
+        }
+        self.add(standing);
+    }
+
     /// The box of an object of the play plane in the room: top left, and size.
     fn box_of(&self, object: &Object) -> (Vec2, Vec2) {
         (self.room_point(Vec2::new(object.rect.min.x, object.rect.max.y)), object.rect.size())
@@ -453,16 +512,22 @@ impl RoomEditor {
     pub(super) fn shift(&mut self, keys: &[Key], from: &Changes, delta: Vec3) {
         // What is linked keeps its place, so none of it falls to a floor.
         let linked: std::collections::BTreeSet<Key> = keys.iter()
-            .flat_map(|key| { let along = self.along(key); (!along.is_empty()).then(|| key.clone()).into_iter().chain(along) }).collect();
+            .flat_map(|key| { let along = self.along(key); (!along.is_empty()).then(|| key.clone()).into_iter().chain(along) })
+            .chain(keys.iter().flat_map(|key| self.standing_on(std::slice::from_ref(key)))).collect();
+        self.put(keys, from, delta, &linked);
+    }
+
+    /// [`Self::shift`], where `held` do not look for a floor.
+    fn put(&mut self, keys: &[Key], from: &Changes, delta: Vec3, held: &std::collections::BTreeSet<Key>) {
         for key in keys {
-            if !(self.draftable(key) || linked.contains(key)) || !self.remember(key) {
+            if !(self.draftable(key) || held.contains(key)) || !self.remember(key) {
                 continue;
             }
             let mut change = from.get(key).copied().unwrap_or_default();
             change.by += delta;
             change.by = if key.0 == Kind::Card { (change.by * 10.0).round() / 10.0 } else { change.by.round().with_z(0.0) };
             let home = &self.draft.homes[key];
-            if home.stood && self.snap_props && !linked.contains(key) {
+            if home.stood && self.snap_props && !held.contains(key) {
                 let (top_left, size) = self.box_of(&home.object);
                 let to = top_left + change.by.truncate();
                 // The floor under it, but never one far from where it was put.

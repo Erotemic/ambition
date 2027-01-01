@@ -1297,6 +1297,8 @@ fn recipe_id(id: &str) -> &str {
 /// The `art` of a door object that is a side exit: dragging it moves its
 /// pair too (`move_exit`).
 const EDGE_EXIT: &str = "edge exit";
+/// How much of the last message the panel shows. The rest is under the pointer.
+const STATUS_CHARS: usize = 220;
 
 /// Two cards of one id, from two levels of the room, are two objects: the
 /// second from the left gets a mark that [`recipe_id`] takes off again.
@@ -1725,7 +1727,11 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                 ui.weak(format!("{} {whose}", short(&editor.address)))
                     .on_hover_text(&editor.address);
             }
-            ui.label(egui::RichText::new(&editor.status).strong());
+            // A save can name each of a hundred objects.
+            let first: String = editor.status.chars().take(STATUS_CHARS).collect();
+            let all = first.len() == editor.status.len();
+            let status = ui.label(egui::RichText::new(if all { first } else { format!("{}…", first.trim_end()) }).strong());
+            if !all { status.on_hover_text(&editor.status); }
             play.quick(ui);
             if editor.pending.is_some() || editor.failed.is_some() { return; }
             ui.weak(&editor.where_text);
@@ -1760,6 +1766,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                                 .on_hover_text("The painted collision inside this prop moves with it, on the grid.");
                         }
                     }
+                    stands_button(ui, editor);
                     if object.kind == Kind::Card {
                         ui.weak("Move this copy locally. Removing it from the recipe affects every room that uses the recipe.");
                     }
@@ -1935,6 +1942,7 @@ fn selection_panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     egui::CollapsingHeader::new("What they are").id_salt("room_editor_chosen").show(ui, |ui| {
         for name in &names { ui.weak(name); }
     });
+    stands_button(ui, editor);
     ui.add_enabled_ui(!editor.locked(), |ui| ui.horizontal(|ui| {
         if chosen.iter().any(|(kind, _)| *kind == Kind::Card) { depth_buttons(ui, editor); }
         let out = chosen.iter().all(|key| editor.draft.is_removed(key));
@@ -1942,6 +1950,16 @@ fn selection_panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
         if ui.button("Duplicate").on_hover_text("Ctrl+D").clicked() { editor.copy(); }
         if ui.button("Deselect").on_hover_text("Esc").clicked() { editor.select(None); }
     }));
+}
+
+/// Offers what stands on the selection, when something does.
+fn stands_button(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    let count = editor.standing_on(&editor.chosen()).len();
+    if count > 0 && ui.add_enabled(!editor.locked(), egui::Button::new(format!("Select what stands on it ({count})")))
+        .on_hover_text("It then moves with it. If you moved this already, it comes here.").clicked()
+    {
+        editor.take_what_stands();
+    }
 }
 
 fn depth_buttons(ui: &mut egui::Ui, editor: &mut RoomEditor) {

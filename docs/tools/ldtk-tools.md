@@ -90,6 +90,19 @@ Both validators enforce this identically: `ambition_ldtk_tools validate` for
 authoring, and `LdtkProject::validate` at load.
 
 
+## The default of a field in LDtk
+
+When LDtk saves a map, it writes the default of the definition into each field
+that the placement does not state. Thus a default must mean the same as no value
+in the game. If it does not, one save in LDtk changes the rooms.
+
+- Give a field no default (`null`) when the converter has its own.
+- Give a Bool the value that the converter uses when the field is absent.
+- Put each value that the converter accepts in the enum. LDtk replaces an
+  unknown value with the default.
+- Before you change a default, store the values that the maps show but do not
+  store (`realEditorValues` is empty). They follow the default.
+
 ## ⭐ The authoring contract — what the converter will refuse
 
 `crates/ambition_platformer2d_ldtk/ldtk_entity_contract.json` is the single table

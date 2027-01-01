@@ -168,7 +168,7 @@ impl AuthoredPlatformMotion {
                  wrapping lane starts, so on its own it describes no motion at all"
                 .to_string());
         }
-        if self.lift_called.is_some() && self.lift_dy.is_none() {
+        if self.lift_called == Some(true) && self.lift_dy.is_none() {
             return Err("authors lift_called without lift_dy — only a lift is sent by a switch".to_string());
         }
         if self.bob.is_some() && self.loop_dx.is_none() {

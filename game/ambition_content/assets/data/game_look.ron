@@ -19,6 +19,7 @@
         // The town has white walls. The valley is dark wood and dark green,
         // the West dark brick and red rock.
         under_the_sky: {
+            "rain_lab": 0.72,
             "math_town": 1.0,
             "hobford": 0.72,
             "hobford_woods": 0.72,

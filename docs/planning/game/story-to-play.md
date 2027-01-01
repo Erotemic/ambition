@@ -16,9 +16,9 @@ route works or meets a frame budget.
 1. **Game work.** Join the ride, separation, repair and first lesson in
    one playable route. Start from an ordinary story save. This uses the
    largest number of existing parts with little new infrastructure.
-2. **Rendering work, independent of the route.** Build the first wall in
-   [rain on a picture](../engine/weather-on-pictures.md). It tests the
-   difference between a cosmetic effect and a lasting change.
+2. **Rendering work, independent of the route.** Try the two pictures
+   in the [Rain Lab](../engine/weather-on-pictures.md#sandbox-prototype).
+   Check the look before adding a lasting change to the world.
 3. **World work.** Try the report and the replaceable controller below
    before building a large settlement. A false report or an unusable
    return route would spread to many scenes.

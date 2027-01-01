@@ -38,10 +38,29 @@ pub enum SignInk {
     LightPaint,
 }
 
+/// A line of chalk in the coordinates of the picture. The colour is sRGB.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ChalkLine(pub (u8, u8, u8), pub f32, pub Vec<(f32, f32)>);
+
+/// A picture on an upright prop. Glass keeps the pigment dry.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChalkPicture {
+    pub size: (f32, f32),
+    #[serde(default)]
+    pub glass: bool,
+    /// Redraw the picture between demonstrations.
+    #[serde(default)]
+    pub redraw_when_dry: bool,
+    pub lines: Vec<ChalkLine>,
+}
+
 /// How one prop kind's sheet is drawn.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoredPropSheet {
+    #[serde(default)]
+    pub chalk: Option<Box<ChalkPicture>>,
     /// Apply this ink to text with an anchor on this prop.
     #[serde(default)]
     pub sign_ink: Option<SignInk>,
@@ -171,6 +190,7 @@ pub type PropSheetRows = BTreeMap<String, AuthoredPropSheet>;
 /// quality tier of the game.
 #[derive(Clone, Debug)]
 pub struct PropSheetSource {
+    pub chalk: Option<std::sync::Arc<ChalkPicture>>,
     pub sign_ink: Option<SignInk>,
     /// This sheet supplies the switch art.
     pub integrated_control: Option<IntegratedControl>,
@@ -322,6 +342,11 @@ impl PropSheets {
         self.rows.get(kind).and_then(|source| source.cover.as_ref())
     }
 
+    /// The picture on this prop, if any.
+    pub fn chalk(&self, kind: &str) -> Option<&ChalkPicture> {
+        self.rows.get(kind)?.chalk.as_deref()
+    }
+
     /// How far a prop of `kind` leans in a full wind, as a part of its height.
     pub fn sways(&self, kind: &str) -> f32 {
         self.rows.get(kind).map_or(0.0, |source| source.sways)
@@ -401,6 +426,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         over: row.over,
         repeat_width: row.repeat_width,
         sways: row.sways,
+        chalk: row.chalk.clone().map(std::sync::Arc::from),
         light: row.light,
         cover: row.cover.clone(),
     }
@@ -853,7 +879,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, sign_ink: None, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, light: None, cover: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, sign_ink: None, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, chalk: None, light: None, cover: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -917,7 +943,7 @@ fn a_prop_kind_has_one_sheet() {
         packed: false,
         resident: false, backdrop: false, sign_ink: None, integrated_control: None,
         over: PropOver::Nothing,
-        repeat_width: None, sways: 0.0, light: None, cover: None,
+        repeat_width: None, sways: 0.0, chalk: None, light: None, cover: None,
     };
     let mut sheets = PropSheets::default();
     sheets.register("a", source());

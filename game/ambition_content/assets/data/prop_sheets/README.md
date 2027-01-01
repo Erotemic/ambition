@@ -49,3 +49,31 @@ Set `sign_ink: Some(Chalk)`, `Some(DarkPaint)` or `Some(LightPaint)` to
 draw text on a board without an outline. Put the centre of the LDtk
 `DebugLabel` inside the prop. A sign keeps its position and opacity when
 a body passes in front of it.
+
+## Chalk pictures
+
+Use a `Structure` prop with a vertical front face. Set `sheet` to the
+existing frame and `chalk` to the drawing. For example, this row draws
+a gold chevron on a slate.
+
+```ron
+"chalk_arrow": (
+    sheet: Some("workshop_slate_96"),
+    chalk: Some((
+        size: (96.0, 32.0),
+        lines: [
+            ((255, 195, 72), 2.0, [(44, 8), (53, 16), (44, 24)]),
+        ],
+    )),
+),
+```
+
+Each line gives an sRGB colour in bytes, the width and a list of points.
+Measure from the upper left, with positive Y down. The picture fits the
+placement box. Leave space for the frame. Give a separate prop kind to
+a different drawing on the same frame.
+
+Use `glass: true` to keep the image dry. Use `redraw_when_dry: true`
+for a repeatable demonstration. Otherwise the wash pauses in dry weather.
+Loss of colour lasts for this visit only. The drawing assumes exposure
+to the room's rain. Use the two examples in `various.ron` in the Rain Lab.

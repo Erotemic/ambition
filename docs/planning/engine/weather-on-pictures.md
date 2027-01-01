@@ -1,6 +1,35 @@
 # Rain on a picture
 
-**Proposed first use.** Put a temporary route sign on an upright wall. Give
+## Sandbox prototype
+
+Go to `rain_lab` or take the Rain Lab door in the Sandbox basement
+between Breakables and Switch Lab. Use the middle switch for drizzle,
+the right switch for a storm and the left switch to clear the sky and
+redraw. The room has its own climate. The sketch on the left loses
+its colour in streaks. The portrait on the right stays intact under
+glass. Try a storm halfway through the wash.
+
+- [Room generator](../../../game/ambition_map_assets/ambition_content/generators/rain_lab/make_specs.py)
+  places the controls and both slates. [Picture data](../../../game/ambition_content/assets/data/prop_sheets/various.ron)
+  holds the two drawings. See [prop sheets](../../../game/ambition_content/assets/data/prop_sheets/README.md#chalk-pictures)
+  to add a picture.
+- [Chalk rendering](../../../crates/ambition_render/src/rendering/rain/chalk.rs)
+  uses the existing colour meshes in both views. It divides lines into
+  grains once at placement. Nearby grains release in groups. The time
+  to wash depends on rain intensity. The glass keeps a static portrait
+  and moves only water. No new texture, shader or entity per drop is needed.
+- This experiment uses the presentation clock and the open sky of the
+  room. It assumes an exposed upright face. A roof has no effect on it.
+  The climate switch uses the usual region flags. The pigment has no
+  save or rewind state. Rebuilding the room starts the picture again.
+
+Next, compare the wash at walking distance in 2.5D Medium and plane.
+Check the approach from the basement. Use the evidence below before
+deciding on a permanent state or a different drawing method.
+
+## Second use
+
+Put a temporary route sign on an upright wall. Give
 the player time to read it. Thin threads of colour run down the wall in
 light rain. At the end the wall is bare. Put a second sign under glass.
 Water moves across it in a storm. Its edges and colours stay sharp.
@@ -10,7 +39,7 @@ It combines a permanent change to the world with a visual effect. It also
 gives another platformer an ordinary use for the same work. A map maker
 can change the sign, the finish and the weather without a Rust change.
 
-## First build one wall
+## Try a second wall
 
 Use a small existing test room with an exterior theme and an unobstructed
 front face. Put the exposed and protected signs side by side. Use separate

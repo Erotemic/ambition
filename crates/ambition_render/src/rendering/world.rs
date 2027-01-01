@@ -858,6 +858,17 @@ fn spawn_prop_visual(
             },
         ),
     );
+    if let (Some(room), Some(art)) = (scope.room(), sheets.and_then(|s| s.chalk(&prop.kind))) {
+        entity.with_child((
+            super::rain::chalk::Picture::new(art, size),
+            // The first frame can have no water on the glass.
+            bevy::camera::primitives::Aabb::from_min_max((size * -0.5).extend(-0.01), (size * 0.5).extend(0.01)),
+            ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(room),
+            Transform::from_xyz(0.0, 0.0, 0.02),
+            Visibility::Inherited,
+            Name::new("Chalk on a surface"),
+        ));
+    }
     if let Some(tile) = tile {
         entity.insert(tile);
     }

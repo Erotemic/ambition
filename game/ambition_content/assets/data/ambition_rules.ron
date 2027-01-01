@@ -213,6 +213,11 @@
         // a function of the clock, so nothing is saved. A story holds it with
         // `world.set_region weather_hobford storm`, and lets it go with `free`.
         weather: {
+            // Only the switches in the lab start rain here.
+            "rain_lab": (
+                themes: ["rain_lab"], roofs: [],
+                chance: 0.0, hours: (1, 1), strength: (0.3, 1.0), storms: 0.0, wind: -1.0, dry_days: 0,
+            ),
             "hobford": (
                 themes: ["hobford", "hobford_woods"], roofs: ["fantasy_timber_interior"],
                 chance: 0.35, hours: (2, 5), strength: (0.35, 1.0), storms: 0.35, wind: -1.0, dry_days: 1,

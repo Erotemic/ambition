@@ -35,6 +35,7 @@ use super::primitives::PropVisual;
 use crate::folded_mesh::{mesh_of, Tris};
 use crate::lines::strands;
 
+pub(super) mod chalk;
 pub mod cover;
 #[cfg(not(target_os = "android"))]
 pub(crate) mod on_bodies;
@@ -736,6 +737,9 @@ pub(crate) fn install(app: &mut App) {
         Update,
         (
             read_the_skies.run_if(daylight_is_stated).before(super::daylight::light_the_world),
+            chalk::paint
+                .run_if(any_with_component::<chalk::Picture>)
+                .after(read_the_skies),
             draw_the_weather
                 .run_if(weather_is_drawn)
                 .run_if(session_world_exists.or_else(any_with_component::<RainDrawing>))

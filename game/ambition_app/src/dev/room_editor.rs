@@ -1772,7 +1772,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                             editor.drop_or_restore();
                         }
                         if object.kind == Kind::Card
-                            && ui.add_enabled(!dirty, egui::Button::new("Remove from recipe")).on_hover_text("Every room the recipe dresses loses it").clicked()
+                            && ui.add_enabled(!dirty, egui::Button::new("Remove from recipe")).on_hover_text("Every room the recipe dresses loses it. The recipe is a file of the engine repository").clicked()
                         {
                             remove_from_recipe(editor, &object.id);
                         }

@@ -13,7 +13,7 @@ The cards are written to the world's card file (`<world>.scenery.json`, see
     scenery shapes [--check]        where each used picture has art and is solid (`scenery_shapes`); `apply` writes its pictures' too
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
 
-The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
+The transfer table is `game/ambition_map_assets/ambition_content/room_scenery.json`. Each
 row names a room, its world file, a composition (a Scene Composer recipe in
 `tools/ambition_editor/scenes/`) and the room point of the composition's
 origin; or `fit` places a generic composition by its reference actor (see
@@ -84,8 +84,10 @@ from .ldtk.paths import default_worlds_dir
 
 REPO = Path(__file__).resolve().parents[3]
 SCENES = REPO / "tools" / "ambition_editor" / "scenes"
-TABLE = SCENES / "room_scenery.json"
 WORLDS = default_worlds_dir()
+#: Beside the worlds, in their repository: an edit of a room writes its row and
+#: its cards, and the two must not be in two commits of two repositories.
+TABLE = REPO / "game" / "ambition_map_assets" / "ambition_content" / "room_scenery.json"
 #: The backdrop recipes of the dressed rooms, merged with `room_themes.json`.
 BACKDROPS = REPO / "game" / "ambition_content_library" / "authored" / "runtime" / "data" / "scenery_backdrops.json"
 #: The tallest view a room's sky must cover (room units at the play plane),
@@ -1474,6 +1476,11 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: 
         result = compose_areas(row, project, art, joins, scenes)
     else:
         result = _compose(row, project, art, _level(project, row["room"]), joins=joins, scenes=scenes)
+    # A card of a neighbour or of another landscape of the room, which the
+    # author took out of this room: `exclude_ids` names the recipe's own.
+    hidden = set(row.get("hidden_cards", ()))
+    if hidden:
+        result[1][:] = [e for e in result[1] if e["fields"]["id"].split("@")[0] not in hidden]
     # A card that the author put in this room alone: no rule of the fit moves it.
     result[1].extend(own_card(card) for card in row.get("own_cards", ()))
     # A local move belongs to one copy after all floor and support rules.

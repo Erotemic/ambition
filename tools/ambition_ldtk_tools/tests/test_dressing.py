@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+
 from ambition_ldtk_tools import dressing
 
 
@@ -303,3 +306,32 @@ def test_the_words_of_a_sign_go_with_it_and_not_with_the_wall():
     assert sign_text.holders(level) == {"words": "sign", "title": "wall"}
     ops = sign_text.expand(level, [{"op": "move_prop", "iid": "sign", "dx": 5}, {"op": "remove_prop", "iid": "wall"}], [])
     assert ops[1:] == [{"op": "move_prop", "iid": "words", "with": "sign"}, {"op": "remove_prop", "iid": "wall"}]
+
+
+def _card_fields(room_row):
+    world = dressing.scenery.WORLDS / room_row["world"]
+    project, _ = dressing._working(world)
+    cards = [card["fields"] for card in dressing._cards(dressing._level(project, room_row["room"])).values()]
+    return sorted(cards, key=lambda fields: fields["depth"])
+
+
+def test_a_room_edit_writes_only_the_maps_repository():
+    """The cards of a room, its row and its world are in one repository, so one
+    commit has the whole edit. The sky is in another one and stays as it is."""
+    saved = json.loads(dressing.scenery.BACKDROPS.read_text())["backdrops"]
+    rows = dressing._table()[1]
+
+    def computed(row):
+        spatial = (saved.get(dressing.scenery.backdrop_name(row)) or {}).get("spatial")
+        return bool(spatial) and "backdrop" in row and not row["backdrop"].get("sky_depth")
+
+    row = next(r for r in rows if computed(r) and _card_fields(r)[0]["depth"] < -700)
+    card = _card_fields(row)[0]["id"]
+    maps = "game/ambition_map_assets/"
+    for op in ({"op": "move_local_card", "id": card, "dx": 16, "dy": 0, "dz": -150},
+               {"op": "hide_card", "id": card.split("@")[0]},
+               {"op": "copy_card", "id": card, "new_id": "test-copy", "local": True, "dx": 40}):
+        report = dressing._plan(row["room"], [op])
+        shutil.rmtree(report["stage"].root, ignore_errors=True)
+        files = [item["file"] for item in report["files"]]
+        assert files and all(file.startswith(maps) for file in files), (op, files)

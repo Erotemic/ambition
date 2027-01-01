@@ -514,7 +514,7 @@ def world_files(pack: Path) -> list[Path]:
 def worlds(ctx: dict) -> list[dict]:
     repo, out, pack = ctx["repo"], ctx["out"], ctx["pack"]
     items = []
-    table = repo / "tools/ambition_editor/scenes/room_scenery.json"
+    table = repo / "game/ambition_map_assets/ambition_content/room_scenery.json"
     try:
         scenery = {row["room"]: row for row in json.loads(table.read_text()).get("rooms", [])} if table.is_file() else {}
     except (OSError, ValueError, KeyError):

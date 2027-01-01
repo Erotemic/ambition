@@ -33,7 +33,7 @@ from .room_model import project as load_project
 from .ldtk.locate import resolve_ldtk, world_files
 
 REPO = Path(__file__).resolve().parents[3]
-TABLE = REPO / "tools" / "ambition_editor" / "scenes" / "room_scenery.json"
+TABLE = REPO / "game" / "ambition_map_assets" / "ambition_content" / "room_scenery.json"
 #: Field-only kinds of objects; the rest are entity kinds or IntGrid layers.
 DERIVED = "derived by scripts/regen/editor_pictures.sh (not authored)"
 

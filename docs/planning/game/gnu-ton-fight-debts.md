@@ -16,6 +16,10 @@ The content comes first.
 
 ## What was elegant
 
+- The first punch opens the route to the back. For later punches the
+  giant checks the reach of both fists. A fist that can hit at full
+  extension strikes directly. The same limb and row drive both attacks.
+  See `a_direct_punch_reaches_the_target_with_the_drawn_fist`.
 - The pair of the punch is two `PlacedPortal` entities on partner channels.
   The engine did the rest: the lines, the window that opens when a body is
   near, the transit, the push of a body that is on the plane when the pair

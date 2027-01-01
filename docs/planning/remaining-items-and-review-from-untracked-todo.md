@@ -87,8 +87,6 @@ None open.
   [combat quality](game/character-combat-quality.md).
 - **The message board fights back.** (T314, partly) Its `slash`, `hit` and `death`
   art exists. It has no attack that uses it.
-- **The giant punches with no portal at close range.** (T5, partly) His near arm
-  hurts now, but `choose` in `choreography.rs:1385` returns only portal exits.
 - **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
   twice as large when it strikes. One is loose in the warehouse of Surprise
   Supplies, and the next is in a box in the Surprise Closet. It has one attack.

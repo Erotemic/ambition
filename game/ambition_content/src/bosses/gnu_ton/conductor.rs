@@ -161,8 +161,7 @@ pub struct GnuTonView {
     pub look_lines: [Option<ae::Vec2>; 4],
     /// The blow whose portal pair is open, and whether it landed on a body.
     pub blow: Option<(Exit, bool)>,
-    /// The limb of that blow (which arm, or the leg), and whether its fist
-    /// hit the floor.
+    /// The active limb and whether it hit the floor. A direct punch has no portal pair.
     pub blow_limb: Option<(Blow, bool)>,
     /// Where the giant walks to between its blows (none: it stands).
     pub walk_to: Option<f32>,

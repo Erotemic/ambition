@@ -2,9 +2,9 @@
 
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::autopilot::AutopilotOrder;
-use ambition_platformer2d::engine_core::BodyKinematics;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::BodyKinematics;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::scripted_input::{Autoplay, AutoplayPolicy, autoplay_is};
 use ambition_platformer2d::sim::GameMode;
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;

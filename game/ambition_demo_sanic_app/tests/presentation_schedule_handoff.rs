@@ -15,22 +15,20 @@
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowResolution};
 
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::camera_layers::MainCamera;
-use ambition_platformer2d::platformer::gameplay_presentation::ResolvedGameplayPresentation;
-use ambition_platformer2d::sim_view::camera_snapshot::{
-    CameraScreenFraming, CameraViewport, ResolvedCameraSnapshot,
-};
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::view::MainCamera;
+use ambition_platformer2d::presentation::gameplay_presentation::ResolvedGameplayPresentation;
+use ambition_platformer2d::view::{CameraScreenFraming, CameraViewport, ResolvedCameraSnapshot};
 
 use ambition_demo_sanic_app::{build_windowed_demo_app, RenderMode};
 
 /// A 20:9 phone-shaped display: wide enough that a 4:3 gameplay rectangle is
 /// visibly pillarboxed, so a stale viewport is unmistakable.
-const DISPLAY: ae::Vec2 = ae::Vec2::new(2400.0, 1080.0);
+const DISPLAY: ae::observation::Vec2 = ae::observation::Vec2::new(2400.0, 1080.0);
 /// A different aspect, to force a genuinely new layout mid-session.
-const RESIZED: ae::Vec2 = ae::Vec2::new(1600.0, 1200.0);
+const RESIZED: ae::observation::Vec2 = ae::observation::Vec2::new(1600.0, 1200.0);
 
-fn sanic_app(display: ae::Vec2) -> App {
+fn sanic_app(display: ae::observation::Vec2) -> App {
     let mut app = build_windowed_demo_app(RenderMode::Headless);
     // `RenderMode::Headless` builds with `primary_window: None`. The presentation
     // host reads the window as plain ECS data, so a synthetic one is a faithful
@@ -39,7 +37,7 @@ fn sanic_app(display: ae::Vec2) -> App {
     app
 }
 
-fn window_at(display: ae::Vec2) -> Window {
+fn window_at(display: ae::observation::Vec2) -> Window {
     let mut resolution = WindowResolution::new(display.x as u32, display.y as u32);
     resolution.set_scale_factor(1.0);
     resolution.set(display.x, display.y);
@@ -60,7 +58,7 @@ fn settle(app: &mut App) {
     panic!("the layout fixture must publish its gameplay session");
 }
 
-fn resize(app: &mut App, display: ae::Vec2) {
+fn resize(app: &mut App, display: ae::observation::Vec2) {
     let mut windows = app
         .world_mut()
         .query_filtered::<&mut Window, With<PrimaryWindow>>();
@@ -79,13 +77,13 @@ fn resize(app: &mut App, display: ae::Vec2) {
 /// resolved from last frame's viewport fails it the instant the display
 /// changes size.
 #[track_caller]
-fn assert_one_coherent_layout(app: &mut App, display: ae::Vec2, label: &str) {
+fn assert_one_coherent_layout(app: &mut App, display: ae::observation::Vec2, label: &str) {
     let presentation = app
         .world()
         .resource::<ResolvedGameplayPresentation>()
         .clone();
     // The camera's observer facts belong to a local VIEW, not to the process.
-    let view = ambition_platformer2d::sim_view::the_only_view(app.world_mut());
+    let view = ambition_platformer2d::view::the_only_view(app.world_mut());
     let viewport = app.world().entity(view).get::<CameraViewport>().unwrap().px;
     let framing = *app
         .world()
@@ -183,7 +181,7 @@ fn fixed_tick_sanic_keeps_one_layout_across_a_resize() {
         presentation.soft_framing.is_some(),
         "Sanic declares velocity-aware soft framing on every platform",
     );
-    let view = ambition_platformer2d::sim_view::the_only_view(app.world_mut());
+    let view = ambition_platformer2d::view::the_only_view(app.world_mut());
     assert!(
         app.world()
             .entity(view)
@@ -209,7 +207,7 @@ fn fixed_tick_sanic_keeps_one_layout_across_a_resize() {
 /// second render-frame test wearing a fixed-tick label.
 #[test]
 fn the_sanic_demo_really_runs_the_sim_in_fixed_update() {
-    use ambition_platformer2d::platformer::schedule::SimScheduleExt as _;
+    use ambition_platformer2d::sim::SimScheduleExt as _;
     let app = sanic_app(DISPLAY);
     assert!(
         app.sim_is_fixed_tick(),

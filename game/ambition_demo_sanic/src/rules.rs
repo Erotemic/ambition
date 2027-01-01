@@ -103,7 +103,7 @@ impl SanicRules {
 
 impl Burst {
     /// The message that plays this burst at `pos`.
-    pub fn at(&self, pos: ambition_platformer2d::engine_core::Vec2) -> ambition_platformer2d::vfx::VfxMessage {
+    pub fn at(&self, pos: ambition_platformer2d::observation::Vec2) -> ambition_platformer2d::effects::VfxMessage {
         burst(pos, self.count, self.speed, self.color, &self.kind)
     }
 
@@ -118,25 +118,25 @@ impl Burst {
 
 impl RingSparkle {
     /// The message that plays this sparkle at `pos`, at `speed`.
-    pub fn at(&self, pos: ambition_platformer2d::engine_core::Vec2, speed: f32) -> ambition_platformer2d::vfx::VfxMessage {
+    pub fn at(&self, pos: ambition_platformer2d::observation::Vec2, speed: f32) -> ambition_platformer2d::effects::VfxMessage {
         burst(pos, self.count, speed, self.color, &self.kind)
     }
 }
 
 fn burst(
-    pos: ambition_platformer2d::engine_core::Vec2,
+    pos: ambition_platformer2d::observation::Vec2,
     count: u32,
     speed: f32,
     color: [f32; 4],
     kind: &str,
-) -> ambition_platformer2d::vfx::VfxMessage {
-    ambition_platformer2d::vfx::VfxMessage::Burst {
+) -> ambition_platformer2d::effects::VfxMessage {
+    ambition_platformer2d::effects::VfxMessage::Burst {
         pos,
         count,
         speed,
         color,
         // Admission refuses a kind the port does not name (`look_problems`).
-        kind: ambition_platformer2d::vfx::ParticleKind::named(kind).expect("the pack's admission checked the burst's kind"),
+        kind: ambition_platformer2d::effects::ParticleKind::named(kind).expect("the pack's admission checked the burst's kind"),
     }
 }
 
@@ -145,10 +145,10 @@ fn burst(
 /// message to its rules row by this.
 #[cfg(test)]
 pub(crate) fn burst_shape(
-    message: &ambition_platformer2d::vfx::VfxMessage,
-) -> Option<(ambition_platformer2d::engine_core::Vec2, u32, f32, [f32; 4], ambition_platformer2d::vfx::ParticleKind)> {
+    message: &ambition_platformer2d::effects::VfxMessage,
+) -> Option<(ambition_platformer2d::observation::Vec2, u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind)> {
     match *message {
-        ambition_platformer2d::vfx::VfxMessage::Burst { pos, count, speed, color, kind } => Some((pos, count, speed, color, kind)),
+        ambition_platformer2d::effects::VfxMessage::Burst { pos, count, speed, color, kind } => Some((pos, count, speed, color, kind)),
         _ => None,
     }
 }
@@ -159,7 +159,7 @@ fn look_problems(field: &str, color: [f32; 4], kind: &str) -> Vec<String> {
     if color.iter().any(|channel| !(0.0..=1.0).contains(channel)) {
         problems.push(format!("`{field}.color` is {color:?}; each channel is from 0 to 1"));
     }
-    if ambition_platformer2d::vfx::ParticleKind::named(kind).is_none() {
+    if ambition_platformer2d::effects::ParticleKind::named(kind).is_none() {
         problems.push(format!("`{field}.kind` is `{kind}`; it is spark, dust, shard, heart or streak"));
     }
     problems
@@ -480,7 +480,7 @@ mod tests {
     /// is the rule the next start plays: no Rust names these numbers.
     #[test]
     fn sanics_tuning_is_its_pack_file() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         use ambition_platformer2d::content::EmbeddedPack;
 
         let authored = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/data/sanic_rules.ron"))

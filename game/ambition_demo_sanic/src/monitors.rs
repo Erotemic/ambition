@@ -29,9 +29,9 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d::session::reset::PerLiveRoom;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::lifecycle::LiveRoomInstance;
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::session::LiveRoomInstance;
+use ambition_platformer2d::actor::PlayerEntity;
 
 use crate::is_empowered_runner;
 
@@ -85,25 +85,25 @@ const BROKEN_ROW: &str = "broken";
 /// block is a 26 px square; the box is narrower than it at that height, which
 /// only the collision knows. A sheet the build did not bake (sprites not
 /// generated) leaves the block as it was: a plain tile.
-pub fn dress_monitors(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, room: &mut ambition_platformer2d::world::rooms::RoomSpec) {
+pub fn dress_monitors(sprite_content: &ambition_platformer2d::character::SpriteContent, room: &mut ambition_platformer2d::world::rooms::RoomSpec) {
     for block in &mut room.world.blocks {
         let Some(kind) = box_sprite_of(&block.name) else {
             continue;
         };
-        let Some(record) = ambition_platformer2d::sprite_sheet::character::sheets::record_for_sheet_key(&sprite_content, kind) else {
+        let Some(record) = ambition_platformer2d::character::record_for_sheet_key(&sprite_content, kind) else {
             continue;
         };
         let Some(body) = record.body_metrics.as_ref().and_then(|metrics| metrics.body_pixel_bbox) else {
             continue;
         };
-        let frame = ae::Vec2::new(record.frame_width as f32, record.frame_height as f32);
+        let frame = ae::observation::Vec2::new(record.frame_width as f32, record.frame_height as f32);
         let (lid, ground) = (body.y as f32, (body.y + body.h) as f32);
         let centre_x = body.x as f32 + body.w as f32 * 0.5;
         let aabb = block.aabb;
         let scale = (aabb.max.y - aabb.min.y) / (ground - lid);
         // The frame's centre, carried from the frame into the world through
         // the box's ground line and centre column.
-        let pos = ae::Vec2::new(
+        let pos = ae::observation::Vec2::new(
             (aabb.min.x + aabb.max.x) * 0.5 + (frame.x * 0.5 - centre_x) * scale,
             aabb.max.y + (frame.y * 0.5 - ground) * scale,
         );
@@ -148,15 +148,15 @@ fn box_row(broken: bool, showing: Option<&str>, played_out: bool) -> Option<&'st
 pub fn dress_monitor_boxes(
     mut commands: Commands,
     spent: Res<SpentMonitors>,
-    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    rooms: ambition_platformer2d::session::LiveRooms,
     boxes: Query<(
         Entity,
-        &ambition_platformer2d::render::rendering::PropVisual,
-        &ambition_platformer2d::sprite_sheet::character::CharacterAnimator,
-        Option<&ambition_platformer2d::render::rendering::PropClip>,
+        &ambition_platformer2d::view::PropVisual,
+        &ambition_platformer2d::character::CharacterAnimator,
+        Option<&ambition_platformer2d::view::PropClip>,
     )>,
 ) {
-    use ambition_platformer2d::render::rendering::PropClip;
+    use ambition_platformer2d::view::PropClip;
     for (entity, prop, animator, clip) in &boxes {
         if box_sprite_of(&prop.name) != Some(prop.kind.as_str()) {
             continue;
@@ -169,7 +169,7 @@ pub fn dress_monitor_boxes(
         }
         match want {
             Some(row) => {
-                let request = ambition_platformer2d::sim_view::ClipRequest::only(row);
+                let request = ambition_platformer2d::actor::ClipRequest::only(row);
                 commands.entity(entity).insert(PropClip(request));
             }
             None => {
@@ -203,7 +203,7 @@ impl SpentMonitors {
         use std::hash::{Hash, Hasher};
         self.0.iter().fold(0u64, |acc, (room, names)| {
             names.iter().fold(acc, |acc, name| {
-                let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
+                let mut hasher = ambition_platformer2d::sim::PortableHasher::new();
                 room.ordinal().hash(&mut hasher);
                 name.hash(&mut hasher);
                 acc ^ hasher.finish()
@@ -235,26 +235,26 @@ impl SpentMonitors {
 /// Every monitor pops on a roll-through, the classic Sonic feel.
 /// The source of a pair of speed shoes. A second pair replaces the first, so
 /// it only restarts the clock.
-pub const SPEED_SHOES: ae::EffectSource = ae::EffectSource::named("sanic.speed_shoes");
+pub const SPEED_SHOES: ae::actor::EffectSource = ae::actor::EffectSource::named("sanic.speed_shoes");
 
 pub fn break_monitor_boxes(
-    time: Res<ambition_platformer2d::time::WorldTime>,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
     mut spent: ResMut<SpentMonitors>,
     // The boxes of the live room the body is in. A break is drawn in that
     // room.
-    geometry: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<ae::RoomGeometry>,
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    geometry: ambition_platformer2d::session::LiveRoomOf<ae::world::RoomGeometry>,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     mut players: Query<
         (
             Entity,
-            &ae::BodyKinematics,
-            &ambition_platformer2d::characters::actor::CharacterForm,
-            &ae::MotionModel,
-            &mut ae::BodyEffects,
+            &ae::actor::BodyKinematics,
+            &ambition_platformer2d::character::CharacterForm,
+            &ae::actor::MotionModel,
+            &mut ae::actor::BodyEffects,
             Option<&crate::ball_dash::Rolling>,
-            Option<&mut ambition_platformer2d::characters::actor::BodyWallet>,
-            Option<&ambition_platformer2d::platformer::sim_id::SimId>,
+            Option<&mut ambition_platformer2d::actor::BodyWallet>,
+            Option<&ambition_platformer2d::observation::SimId>,
         ),
         // Every body of the player population breaks monitors, each in its
         // own live room, so a second seat breaks them too.
@@ -265,7 +265,7 @@ pub fn break_monitor_boxes(
     // Two bodies can reach one monitor in one tick. The first breaks it and
     // takes its grant, so the order is a gameplay decision and a rewind must
     // give the same order: stable `SimId`, not query order.
-    let breakers = ambition_platformer2d::platformer::sim_selection::in_deterministic_order(
+    let breakers = ambition_platformer2d::sim::in_deterministic_order(
         players.iter_mut(),
         |_| 0.0,
         |(_, _, _, _, _, _, _, id)| *id,
@@ -282,7 +282,7 @@ pub fn break_monitor_boxes(
         }
         let p = kin.aabb();
         // Where a rolling body will be by next tick, plus a little: see `BREAK_REACH`.
-        let reach = kin.vel.abs() * time.sim_dt() * 2.0 + ae::Vec2::splat(BREAK_REACH);
+        let reach = kin.vel.abs() * time.sim_dt() * 2.0 + ae::observation::Vec2::splat(BREAK_REACH);
         for block in &room_geometry.0.blocks {
             if block.name.starts_with(BREAKABLE_WALL) && !spent.is_broken(room, &block.name) {
                 let b = block.aabb;
@@ -296,8 +296,8 @@ pub fn break_monitor_boxes(
                     vfx.write(crate::rules::sanic_rules(&packs).effects.wall_break.at(center));
                     sfx.write_from(
                         crate::provider::SANIC_EXPERIENCE,
-                        ambition_platformer2d::sfx::SfxMessage::Play {
-                            id: ambition_platformer2d::sfx::SfxId::from_static(crate::SFX_MONITOR),
+                        ambition_platformer2d::effects::SfxMessage::Play {
+                            id: ambition_platformer2d::effects::SfxId::from_static(crate::SFX_MONITOR),
                             emitter: (center).into(),
                         },
                     );
@@ -324,8 +324,8 @@ pub fn break_monitor_boxes(
             // (roll, stomp bounce) is emitted by the breaker.
             sfx.write_from(
                 crate::provider::SANIC_EXPERIENCE,
-                ambition_platformer2d::sfx::SfxMessage::Play {
-                    id: ambition_platformer2d::sfx::SfxId::from_static(crate::SFX_MONITOR),
+                ambition_platformer2d::effects::SfxMessage::Play {
+                    id: ambition_platformer2d::effects::SfxId::from_static(crate::SFX_MONITOR),
                     emitter: (center).into(),
                 },
             );
@@ -344,8 +344,8 @@ pub fn break_monitor_boxes(
                     // form authors its own speed, so it takes no shoes.
                     if !is_empowered_runner(worn.id()) && model.momentum().is_some() {
                         effects.grant(SPEED_SHOES, &[
-                            (ae::NumericAttribute::TopSpeed, ae::NumericOp::Mul(shoes.top_speed_factor)),
-                            (ae::NumericAttribute::GroundAccel, ae::NumericOp::Mul(shoes.accel_factor)),
+                            (ae::actor::NumericAttribute::TopSpeed, ae::actor::NumericOp::Mul(shoes.top_speed_factor)),
+                            (ae::actor::NumericAttribute::GroundAccel, ae::actor::NumericOp::Mul(shoes.accel_factor)),
                         ], shoes.seconds);
                     }
                 }
@@ -373,7 +373,7 @@ pub fn contribute_broken_monitors_to_overlay(
 ) {
     // Each room's monitors go into that room's own overlay.
     for (room, names) in spent.0.iter() {
-        let stamp = ambition_platformer2d::platformer::lifecycle::InRoomInstance(room);
+        let stamp = ambition_platformer2d::session::InRoomInstance(room);
         let Some(mut overlay) = overlays.for_room(Some(&stamp)) else {
             continue;
         };
@@ -404,14 +404,14 @@ impl ambition_platformer2d::session::reset::AttemptScoped for SpentMonitors {
 mod tests {
     use super::*;
     use ambition_platformer2d::world::FeatureEcsWorldOverlay;
-    use ambition_platformer2d::platformer::lifecycle::spawn_live_room;
+    use ambition_platformer2d::session::spawn_live_room;
 
     /// Every monitor of every act wears the box of its grant, standing on it:
     /// the sheet's lid on the block's lid, the sheet's ground line on the
     /// block's floor, and the block itself drawn as nothing.
     #[test]
     fn every_monitor_wears_the_box_of_its_grant() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let mut dressed = 0;
         for room in [crate::sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content), crate::sanic_highway(&crate::pack::PACK.prepared(), &sprite_content), crate::sanic_darkness(&crate::pack::PACK.prepared(), &sprite_content)] {
             for block in room.world.blocks.iter().filter(|block| block.name.starts_with(MONITOR_PREFIX)) {
@@ -421,7 +421,7 @@ mod tests {
                     .iter()
                     .find(|prop| prop.name == block.name)
                     .unwrap_or_else(|| panic!("{} in {} wears no box", block.name, room.id));
-                let record = ambition_platformer2d::sprite_sheet::character::sheets::record_for_sheet_key(&sprite_content, kind)
+                let record = ambition_platformer2d::character::record_for_sheet_key(&sprite_content, kind)
                     .unwrap_or_else(|| panic!("the build baked no `{kind}` sheet: regen the sprites"));
                 let body = record.body_metrics.as_ref().and_then(|m| m.body_pixel_bbox).expect("the box sheet states its body");
                 let scale = prop.size.y / record.frame_height as f32;
@@ -510,20 +510,20 @@ mod tests {
     /// Two live rooms, each with one ring monitor at the same place. Returns
     /// the app and the second room.
     fn two_room_monitor_app() -> (App, LiveRoomInstance) {
-        let world = ae::World::new(
+        let world = ae::movement::World::new(
             "monitor fixture",
-            ae::Vec2::new(640.0, 480.0),
-            ae::Vec2::new(32.0, 400.0),
-            vec![ae::Block::solid(RING_MONITOR, ae::Vec2::new(100.0, 200.0), ae::Vec2::splat(32.0))],
+            ae::observation::Vec2::new(640.0, 480.0),
+            ae::observation::Vec2::new(32.0, 400.0),
+            vec![ae::movement::Block::solid(RING_MONITOR, ae::observation::Vec2::new(100.0, 200.0), ae::observation::Vec2::splat(32.0))],
         );
         let mut app = App::new();
         app.init_resource::<SpentMonitors>();
-        app.init_resource::<ambition_platformer2d::time::WorldTime>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-        ambition_platformer2d::session::insert_live_room_component(app.world_mut(), ae::RoomGeometry(world.clone()));
+        app.init_resource::<ambition_platformer2d::sim::WorldTime>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+        ambition_platformer2d::session::insert_live_room_component(app.world_mut(), ae::world::RoomGeometry(world.clone()));
         let second = LiveRoomInstance::ACTIVATION.next();
-        spawn_live_room(app.world_mut(), second, ae::RoomGeometry(world));
+        spawn_live_room(app.world_mut(), second, ae::world::RoomGeometry(world));
         app.add_systems(Update, break_monitor_boxes);
         (app, second)
     }
@@ -535,25 +535,25 @@ mod tests {
         room: LiveRoomInstance,
     ) -> impl Bundle {
         (
-            ambition_platformer2d::platformer::lifecycle::InRoomInstance(room),
+            ambition_platformer2d::session::InRoomInstance(room),
             PlayerEntity,
             // Feet at y 204, inside the stomp band of the lid at y 200.
-            ae::BodyKinematics { material: Default::default(),
-                pos: ae::Vec2::new(116.0, 184.0),
-                vel: ae::Vec2::new(0.0, 120.0),
-                canonical_size: ae::Vec2::new(20.0, 40.0),
+            ae::actor::BodyKinematics { material: Default::default(),
+                pos: ae::observation::Vec2::new(116.0, 184.0),
+                vel: ae::observation::Vec2::new(0.0, 120.0),
+                canonical_size: ae::observation::Vec2::new(20.0, 40.0),
                 facing: 1.0,
             },
-            ambition_platformer2d::characters::actor::CharacterForm::new("sanic"),
-            ae::MotionModel::default(),
-            ambition_platformer2d::characters::actor::BodyWallet { balance: 0 },
-            ambition_platformer2d::platformer::sim_id::SimId::player_slot(slot),
+            ambition_platformer2d::character::CharacterForm::new("sanic"),
+            ae::actor::MotionModel::default(),
+            ambition_platformer2d::actor::BodyWallet { balance: 0 },
+            ambition_platformer2d::observation::SimId::player_slot(slot),
         )
     }
 
     fn rings(app: &App, body: Entity) -> i32 {
         app.world()
-            .get::<ambition_platformer2d::characters::actor::BodyWallet>(body)
+            .get::<ambition_platformer2d::actor::BodyWallet>(body)
             .expect("the seat has a wallet")
             .balance
     }
@@ -569,7 +569,7 @@ mod tests {
             .world_mut()
             .spawn((
                 landing_seat(0, LiveRoomInstance::ACTIVATION),
-                ambition_platformer2d::platformer::markers::PrimaryPlayer,
+                ambition_platformer2d::actor::PrimaryPlayer,
             ))
             .id();
         let bob = app.world_mut().spawn(landing_seat(1, bobs_room)).id();
@@ -597,12 +597,12 @@ mod tests {
         app.update();
         let played: Vec<_> = app
             .world()
-            .resource::<Messages<ambition_platformer2d::vfx::VfxInRoom>>()
+            .resource::<Messages<ambition_platformer2d::effects::VfxInRoom>>()
             .iter_current_update_messages()
             .filter_map(|message| crate::rules::burst_shape(&message.vfx))
             .collect();
         // The fixture's monitor is 32 px square with its corner at (100, 200).
-        let centre = ae::Vec2::new(116.0, 216.0);
+        let centre = ae::observation::Vec2::new(116.0, 216.0);
         let stated = crate::rules::burst_shape(&crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).effects.monitor_break.at(centre));
         assert_eq!(played, stated.into_iter().collect::<Vec<_>>(), "the monitor's burst is not the file's");
     }

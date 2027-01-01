@@ -12,13 +12,13 @@
 use bevy::input::ButtonInput;
 use bevy::prelude::*;
 
-use ambition_platformer2d::characters::control::{PlayerSlot, SlotControls};
-use ambition_platformer2d::engine_core::{ControlButton, ControlFrame};
+use ambition_platformer2d::sim::{PlayerSlot, SlotControls};
+use ambition_platformer2d::sim::{ControlButton, ControlFrame};
 
 fn player_pos_x(app: &mut App) -> f32 {
     let mut q = app.world_mut().query_filtered::<
-        &ambition_platformer2d::engine_core::BodyKinematics,
-        With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+        &ambition_platformer2d::actor::BodyKinematics,
+        With<ambition_platformer2d::actor::PrimaryPlayer>,
     >();
     q.iter(app.world())
         .next()
@@ -120,13 +120,13 @@ fn synthetic_keyboard_moves_the_player_through_the_standard_path() {
 
 #[test]
 fn d_toggles_sanic_to_super_sanic_and_back_through_the_standard_path() {
-    use ambition_platformer2d::characters::actor::CharacterForm;
+    use ambition_platformer2d::character::CharacterForm;
     use ambition_demo_sanic::{SANIC_CHARACTER_ID, SUPER_SANIC_CHARACTER_ID};
 
     fn worn_id(app: &mut App) -> String {
         let mut q = app
             .world_mut()
-            .query_filtered::<&CharacterForm, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+            .query_filtered::<&CharacterForm, With<ambition_platformer2d::actor::PrimaryPlayer>>();
         q.iter(app.world())
             .next()
             .expect("the demo spawned a primary worn character")
@@ -163,8 +163,8 @@ fn d_toggles_sanic_to_super_sanic_and_back_through_the_standard_path() {
     assert_eq!(worn_id(&mut app), SUPER_SANIC_CHARACTER_ID);
     let flight = {
         let mut q = app.world_mut().query_filtered::<
-            &ambition_platformer2d::engine_core::BodyFlightState,
-            With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+            &ambition_platformer2d::actor::BodyFlightState,
+            With<ambition_platformer2d::actor::PrimaryPlayer>,
         >();
         *q.iter(app.world())
             .next()
@@ -216,7 +216,7 @@ fn without_input_the_player_does_not_drift_right() {
 /// input, and the peaceful kit must suppress every one of them on every frame.
 #[test]
 fn peaceful_sanic_filters_host_combat_inputs_before_effects() {
-    use ambition_platformer2d::characters::control::ActorControl;
+    use ambition_platformer2d::actor::ActorControl;
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
     app.update();
@@ -264,9 +264,9 @@ fn peaceful_sanic_filters_host_combat_inputs_before_effects() {
         let (control, shield_active, melee_swinging) = {
             let mut q = app.world_mut().query_filtered::<(
                 &ActorControl,
-                &ambition_platformer2d::engine_core::BodyShieldState,
-                ambition_platformer2d::combat::moveset::MeleeSwingQuery,
-            ), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>(
+                &ambition_platformer2d::actor::BodyShieldState,
+                ambition_platformer2d::actor::MeleeSwingQuery,
+            ), With<ambition_platformer2d::actor::PrimaryPlayer>>(
             );
             let (control, shield, melee) = q
                 .iter(app.world())
@@ -337,8 +337,8 @@ fn peaceful_sanic_filters_host_combat_inputs_before_effects() {
 #[test]
 fn down_plus_x_revs_and_releasing_down_launches_the_ball_dash() {
     use ambition_platformer2d::actor::MotionModel;
-    use ambition_platformer2d::engine_core::BodyMode;
-    use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+    use ambition_platformer2d::actor::BodyMode;
+    use ambition_platformer2d::actor::CharacterAnim;
     use ambition_demo_sanic::ball_dash::{spin_dash_tuning_of, BallDash, Rolling};
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
@@ -376,9 +376,9 @@ fn down_plus_x_revs_and_releasing_down_launches_the_ball_dash() {
         let (charge, mode, anim) = {
             let mut q = app.world_mut().query_filtered::<(
                 &BallDash,
-                &ambition_platformer2d::engine_core::BodyModeState,
-                &ambition_platformer2d::sim_view::BodyPoseView,
-            ), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>(
+                &ambition_platformer2d::actor::BodyModeState,
+                &ambition_platformer2d::actor::BodyPoseView,
+            ), With<ambition_platformer2d::actor::PrimaryPlayer>>(
             );
             let (dash, mode, pose) = q
                 .iter(app.world())
@@ -428,9 +428,9 @@ fn down_plus_x_revs_and_releasing_down_launches_the_ball_dash() {
                 &BallDash,
                 Option<&Rolling>,
                 &MotionModel,
-                &ambition_platformer2d::engine_core::BodyKinematics,
+                &ambition_platformer2d::actor::BodyKinematics,
                 &ambition_demo_sanic::ball_dash::BallDashInput,
-            ), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>(
+            ), With<ambition_platformer2d::actor::PrimaryPlayer>>(
             );
             let (dash, rolling, motion, kin, technique_input) = q
                 .iter(app.world())
@@ -438,8 +438,8 @@ fn down_plus_x_revs_and_releasing_down_launches_the_ball_dash() {
                 .expect("the demo spawned a primary player body");
             let speed = match motion {
                 MotionModel::SurfaceMomentum(momentum) => match momentum.state {
-                    ambition_platformer2d::engine_core::SurfaceMotion::Riding { v_t, .. } => v_t.abs(),
-                    ambition_platformer2d::engine_core::SurfaceMotion::Airborne => kin.vel.length(),
+                    ambition_platformer2d::movement::SurfaceMotion::Riding { v_t, .. } => v_t.abs(),
+                    ambition_platformer2d::movement::SurfaceMotion::Airborne => kin.vel.length(),
                 },
                 MotionModel::AxisSwept(_) | MotionModel::AdhesiveCrawler(_) | MotionModel::Custom(_) => 0.0,
             };

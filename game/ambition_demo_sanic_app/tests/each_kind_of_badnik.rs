@@ -12,10 +12,10 @@ use std::collections::BTreeMap;
 use ambition_demo_sanic::speedway_oracle::FLOOR_TOP;
 use ambition_demo_sanic_app::build_demo_app;
 use ambition_platformer2d::actor::ActorFaction;
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::character::CharacterBrain;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// The kinds the speedway places (`BADNIK_PLACES` in its authoring script):
@@ -32,7 +32,7 @@ const KINDS: [(&str, f32); 4] = [
 fn enemies(app: &mut App) -> BTreeMap<String, (Entity, Vec2, Vec2)> {
     let world = app.world_mut();
     world
-        .query::<(Entity, &ActorConfig, &ActorFaction, &ae::BodyKinematics)>()
+        .query::<(Entity, &ActorConfig, &ActorFaction, &ae::actor::BodyKinematics)>()
         .iter(world)
         .filter(|(_, _, faction, _)| matches!(faction, ActorFaction::Enemy))
         .filter_map(|(entity, config, _, body)| match &config.brain {
@@ -96,15 +96,15 @@ fn each_kind_of_badnik_of_the_speedway_stands_at_its_height_and_walks() {
     for (k, (kind, _)) in KINDS.iter().enumerate() {
         let world = app.world_mut();
         let mut q = world.query::<(
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         )>();
         let (mut clusters, mut model) = q.get_mut(world, placed[*kind].0).expect("a badnik body");
-        ae::movement::transit_body(
+        ae::actor::transit_body(
             &mut model,
             &mut clusters.as_clusters_mut(),
-            ae::Vec2::new(1480.0 + 70.0 * k as f32, FLOOR_TOP - 60.0),
-            ae::movement::TransitVelocity::Zero,
+            ae::observation::Vec2::new(1480.0 + 70.0 * k as f32, FLOOR_TOP - 60.0),
+            ae::actor::TransitVelocity::Zero,
         );
     }
     for _ in 0..60 {

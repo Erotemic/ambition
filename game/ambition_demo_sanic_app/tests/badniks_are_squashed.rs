@@ -8,15 +8,17 @@ use std::collections::BTreeMap;
 
 use ambition_demo_sanic_app::build_demo_app;
 use ambition_platformer2d::actor::ActorFaction;
-use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability};
-use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopedEntity};
-use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
-use ambition_platformer2d::platformer::{frame_env::ResolvedMotionFrame, sim_id::SimId};
+use ambition_platformer2d::actor::{BodyHealth, Invulnerability};
+use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::observation::AabbExt;
+use ambition_platformer2d::character::CharacterBrain;
+use ambition_platformer2d::session::{
+    InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopedEntity,
+};
+use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
+use ambition_platformer2d::{world::ResolvedMotionFrame, observation::SimId};
 use bevy::prelude::*;
 
 fn sanic(app: &mut App) -> Entity {
@@ -61,7 +63,7 @@ fn a_player_body(app: &mut App, room: LiveRoomInstance) -> Entity {
     let session = *app.world().get::<SessionScopedEntity>(first).unwrap();
     app.world_mut()
         .spawn((
-            ae::BodyKinematics {
+            ae::actor::BodyKinematics {
                 material: Default::default(),
                 pos: Vec2::ZERO,
                 vel: Vec2::ZERO,
@@ -94,13 +96,13 @@ enum Touch {
 fn squash(app: &mut App, badnik: Entity, toucher: Entity, touch: Touch, dress: fn(&mut EntityWorldMut)) -> Option<f32> {
     let him = sanic(app);
     for _ in 0..20 {
-        let Some(it) = app.world().get::<ae::BodyKinematics>(badnik).map(|kin| kin.aabb()) else {
-            return app.world().get::<ae::BodyKinematics>(toucher).map(|kin| -kin.vel.y);
+        let Some(it) = app.world().get::<ae::actor::BodyKinematics>(badnik).map(|kin| kin.aabb()) else {
+            return app.world().get::<ae::actor::BodyKinematics>(toucher).map(|kin| -kin.vel.y);
         };
         if let Some(mut health) = app.world_mut().get_mut::<BodyHealth>(him) {
             health.health.invulnerable.set(Invulnerability::SCRIPTED, true);
         }
-        let size = app.world().get::<ae::BodyKinematics>(toucher).unwrap().size();
+        let size = app.world().get::<ae::actor::BodyKinematics>(toucher).unwrap().size();
         let (at, vel) = match touch {
             Touch::Stomp => (Vec2::new(it.center().x, it.min.y + 1.0 - size.y * 0.5), Vec2::new(0.0, 200.0)),
             Touch::Side => (Vec2::new(it.min.x - size.x * 0.5 + 4.0, it.center().y), Vec2::new(300.0, 0.0)),
@@ -112,7 +114,7 @@ fn squash(app: &mut App, badnik: Entity, toucher: Entity, touch: Touch, dress: f
         put(app, toucher, at, vel);
         app.update();
         if app.world().get::<BodyHealth>(badnik).is_none_or(|health| !health.alive()) {
-            return app.world().get::<ae::BodyKinematics>(toucher).map(|kin| -kin.vel.y);
+            return app.world().get::<ae::actor::BodyKinematics>(toucher).map(|kin| -kin.vel.y);
         }
     }
     None
@@ -123,12 +125,12 @@ fn squash(app: &mut App, badnik: Entity, toucher: Entity, touch: Touch, dress: f
 /// behind, and by its position for the fixture body.
 fn put(app: &mut App, body: Entity, at: Vec2, vel: Vec2) {
     let world = app.world_mut();
-    let mut q = world.query::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>();
+    let mut q = world.query::<(ae::actor::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>();
     if let Ok((mut clusters, mut model)) = q.get_mut(world, body) {
-        ae::movement::transit_body(&mut model, &mut clusters.as_clusters_mut(), at, ae::movement::TransitVelocity::Set(vel));
+        ae::actor::transit_body(&mut model, &mut clusters.as_clusters_mut(), at, ae::actor::TransitVelocity::Set(vel));
         return;
     }
-    let mut kin = world.get_mut::<ae::BodyKinematics>(body).unwrap();
+    let mut kin = world.get_mut::<ae::actor::BodyKinematics>(body).unwrap();
     kin.pos = at;
     kin.vel = vel;
 }
@@ -140,7 +142,7 @@ fn rolling(body: &mut EntityWorldMut) {
 }
 
 fn harming(body: &mut EntityWorldMut) {
-    body.insert(ambition_platformer2d::combat::empowerment::Empowered::held(
+    body.insert(ambition_platformer2d::actor::Empowered::held(
         ambition_platformer2d::character::Empowerment::HARMS_ON_CONTACT,
     ));
 }

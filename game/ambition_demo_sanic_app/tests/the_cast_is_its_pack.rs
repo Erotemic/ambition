@@ -6,20 +6,20 @@
 //! expected values below are what that Rust stated, so this checks each
 //! prepared character against the authority it replaced.
 
-use ambition_platformer2d::characters::actor::definition::BodySource;
-use ambition_platformer2d::characters::actor::{CharacterLocomotion, ContactDamage};
-use ambition_platformer2d::characters::brain::{BrainProfile, CharacterBrainTemplate, MoveStyleSpec};
-use ambition_platformer2d::characters::prepared::PreparedCharacterRegistry;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::character::BodySource;
+use ambition_platformer2d::character::{CharacterLocomotion, ContactDamage};
+use ambition_platformer2d::character::{BrainProfile, CharacterBrainTemplate, MoveStyleSpec};
+use ambition_platformer2d::character::PreparedCharacterRegistry;
+use ambition_platformer2d::self as ae;
 
 /// The height the body stands at the scale it was built with, from its sheet.
-fn standing_height(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, sheet: &str, body: Option<&BodySource>) -> f32 {
+fn standing_height(sprite_content: &ambition_platformer2d::character::SpriteContent, sheet: &str, body: Option<&BodySource>) -> f32 {
     let Some(BodySource::SpriteAuthored { world_per_pixel }) = body else {
         panic!("`{sheet}` must be a body its sheet authors per pose, got {body:?}");
     };
-    ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+    ambition_platformer2d::character::posed_body_geometry(&sprite_content,
         sheet,
-        ambition_platformer2d::sprite_sheet::character::CharacterAnim::Idle,
+        ambition_platformer2d::actor::CharacterAnim::Idle,
         *world_per_pixel,
     )
     .unwrap_or_else(|| panic!("`{sheet}` has no baked art to measure"))
@@ -29,7 +29,7 @@ fn standing_height(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteC
 
 #[test]
 fn the_sanic_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = ambition_demo_sanic_app::build_demo_app();
     for _ in 0..30 {
         app.update();
@@ -76,7 +76,7 @@ fn the_sanic_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it() 
     );
     assert_eq!(
         badnik.motion_model,
-        ae::MotionModelSpec::SurfaceMomentum(ae::MomentumParams {
+        ae::movement::MotionModelSpec::SurfaceMomentum(ae::movement::MomentumParams {
             ground_accel: 600.0,
             brake: 1800.0,
             friction: 1800.0,
@@ -85,7 +85,7 @@ fn the_sanic_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it() 
             air_accel: 0.0,
             jump_speed: 0.0,
             stick_factor: 1.5,
-            ..ae::MomentumParams::default()
+            ..ae::movement::MomentumParams::default()
         })
     );
     assert_eq!(

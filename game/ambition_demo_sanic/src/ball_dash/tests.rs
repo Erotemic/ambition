@@ -170,28 +170,28 @@ fn leaving_the_ground_past_the_grace_loses_the_charge() {
 
 // ── The ECS half: a real body, the real components, the real systems ──
 
-use ae::SurfaceMotion;
+use ae::movement::SurfaceMotion;
 // Named from `_core`, not through the actor crate.
-use ambition_platformer2d::characters::control::ActorControl;
-use ambition_platformer2d::engine_core::movement::{MotionModel, SurfaceMomentumMotion};
+use ambition_platformer2d::actor::ActorControl;
+use ambition_platformer2d::{actor::MotionModel, movement::SurfaceMomentumMotion};
 
 fn body_app() -> (App, Entity) {
     let mut app = App::new();
     // A default world time steps no time, so the charge does not decay.
-    app.insert_resource(ambition_platformer2d::time::WorldTime::default());
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::default());
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
     app.add_systems(
         bevy::app::Update,
         (tick_ball_dash, ball_up_on_jump, tick_rolling, hold_roll_law).chain(),
     );
 
-    let mut kin = ae::BodyKinematics::default();
-    kin.canonical_size = ae::Vec2::new(24.0, 40.0);
+    let mut kin = ae::actor::BodyKinematics::default();
+    kin.canonical_size = ae::observation::Vec2::new(24.0, 40.0);
     kin.facing = 1.0;
     let mut motion = MotionModel::SurfaceMomentum(SurfaceMomentumMotion::new(Default::default()));
     if let MotionModel::SurfaceMomentum(m) = &mut motion {
         m.state = SurfaceMotion::Riding {
-            on: ae::SurfaceRef::Chain(0),
+            on: ae::movement::SurfaceRef::Chain(0),
             s: 100.0,
             v_t: 0.0,
         };
@@ -204,10 +204,10 @@ fn body_app() -> (App, Entity) {
             kin,
             BallDash::default(),
             BallDashInput::default(),
-            ambition_platformer2d::characters::actor::BodyAnimFacts::default(),
+            ambition_platformer2d::actor::BodyAnimFacts::default(),
             ambition_platformer2d::world::ResolvedMotionFrame::default(),
-            ae::BodyBaseSize {
-                base_size: ae::Vec2::new(24.0, 40.0),
+            ae::actor::BodyBaseSize {
+                base_size: ae::observation::Vec2::new(24.0, 40.0),
             },
         ))
         .id();
@@ -243,7 +243,7 @@ fn set_ball_dash_input_with_contact(
 /// does nothing. Also covers crouch-release latching.
 #[test]
 fn spin_dash_rev_comes_from_the_sanctioned_technique_edge_not_raw_melee() {
-    use ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges;
+    use ambition_platformer2d::actor::ResolvedTechniqueEdges;
 
     let mut app = App::new();
     // Reproduce the flat-floor seam: the generic ground cluster still reports
@@ -254,7 +254,7 @@ fn spin_dash_rev_comes_from_the_sanctioned_technique_edge_not_raw_melee() {
         .spawn((
             ActorControl::default(),
             motion,
-            ambition_platformer2d::engine_core::BodyGroundState {
+            ambition_platformer2d::actor::BodyGroundState {
                 head_contact: false,
                 on_ground: true,
                 ..Default::default()
@@ -265,7 +265,7 @@ fn spin_dash_rev_comes_from_the_sanctioned_technique_edge_not_raw_melee() {
         ))
         .id();
     app.insert_resource(
-        ambition_platformer2d::platformer::markers::ControlledSubject(Some(entity)),
+        ambition_platformer2d::actor::ControlledSubject(Some(entity)),
     );
     app.add_systems(bevy::app::Update, capture_ball_dash_input);
 
@@ -275,7 +275,7 @@ fn spin_dash_rev_comes_from_the_sanctioned_technique_edge_not_raw_melee() {
             .unwrap()
             .set(
                 "spin_dash",
-                ae::Edge {
+                ae::movement::Edge {
                     pressed: true,
                     held: false,
                     released: false,
@@ -371,7 +371,7 @@ fn pre_compaction_floor_contact_arms_and_releases_after_detach() {
         "the captured floor contact plus grace must survive the compaction seam"
     );
     assert!(
-        app.world().get::<ae::BodyKinematics>(e).unwrap().vel.x
+        app.world().get::<ae::actor::BodyKinematics>(e).unwrap().vel.x
             >= crate::ball_dash::spin_dash_tuning_of(crate::pack::PACK.prepared()).rev_per_tap * crate::ball_dash::spin_dash_tuning_of(crate::pack::PACK.prepared()).launch_speed,
         "the airborne release writes the charged speed into world velocity"
     );
@@ -416,7 +416,7 @@ fn charging_reuses_the_shared_dash_startup_animation_fact() {
 
     let anim = app
         .world()
-        .get::<ambition_platformer2d::characters::actor::BodyAnimFacts>(e)
+        .get::<ambition_platformer2d::actor::BodyAnimFacts>(e)
         .expect("the body carries the shared presentation facts");
     assert!(
         anim.dash_startup_timer > 0.0,
@@ -428,7 +428,7 @@ fn charging_reuses_the_shared_dash_startup_animation_fact() {
 fn facing_decides_the_launch_direction() {
     let (mut app, e) = body_app();
     app.world_mut()
-        .get_mut::<ae::BodyKinematics>(e)
+        .get_mut::<ae::actor::BodyKinematics>(e)
         .unwrap()
         .facing = -1.0;
     set_ball_dash_input(&mut app, e, true, true);
@@ -448,8 +448,8 @@ fn facing_decides_the_launch_direction() {
 #[test]
 fn rolling_narrows_the_body_and_standing_up_restores_it() {
     let (mut app, e) = body_app();
-    let standing = app.world().get::<ae::BodyKinematics>(e).unwrap().size();
-    assert_eq!(standing, ae::Vec2::new(24.0, 40.0));
+    let standing = app.world().get::<ae::actor::BodyKinematics>(e).unwrap().size();
+    assert_eq!(standing, ae::observation::Vec2::new(24.0, 40.0));
 
     set_ball_dash_input(&mut app, e, true, true);
     for _ in 0..3 {
@@ -458,11 +458,11 @@ fn rolling_narrows_the_body_and_standing_up_restores_it() {
     set_ball_dash_input(&mut app, e, false, false);
     app.update();
 
-    let ball = app.world().get::<ae::BodyKinematics>(e).unwrap().size();
+    let ball = app.world().get::<ae::actor::BodyKinematics>(e).unwrap().size();
     assert_eq!(ball, crate::ball_dash::spin_dash_tuning_of(crate::pack::PACK.prepared()).ball_size());
-    let re_templated = ae::Vec2::new(30.0, 44.0);
+    let re_templated = ae::observation::Vec2::new(30.0, 44.0);
     app.world_mut()
-        .get_mut::<ae::BodyBaseSize>(e)
+        .get_mut::<ae::actor::BodyBaseSize>(e)
         .unwrap()
         .base_size = re_templated;
 
@@ -471,7 +471,7 @@ fn rolling_narrows_the_body_and_standing_up_restores_it() {
         &mut *app.world_mut().get_mut::<MotionModel>(e).unwrap()
     {
         m.state = SurfaceMotion::Riding {
-            on: ae::SurfaceRef::Chain(0),
+            on: ae::movement::SurfaceRef::Chain(0),
             s: 100.0,
             v_t: 5.0,
         };
@@ -479,7 +479,7 @@ fn rolling_narrows_the_body_and_standing_up_restores_it() {
     app.update();
     assert!(app.world().get::<Rolling>(e).is_none());
     assert_eq!(
-        app.world().get::<ae::BodyKinematics>(e).unwrap().size(),
+        app.world().get::<ae::actor::BodyKinematics>(e).unwrap().size(),
         re_templated,
         "he stood up at a size saved before the record changed"
     );
@@ -506,9 +506,9 @@ fn a_ball_launched_off_a_ramp_stays_balled_while_airborne_and_fast() {
         m.state = SurfaceMotion::Airborne;
     }
     app.world_mut()
-        .get_mut::<ae::BodyKinematics>(e)
+        .get_mut::<ae::actor::BodyKinematics>(e)
         .unwrap()
-        .vel = ae::Vec2::new(700.0, -200.0);
+        .vel = ae::observation::Vec2::new(700.0, -200.0);
     app.update();
     assert!(
         app.world().get::<Rolling>(e).is_some(),
@@ -517,9 +517,9 @@ fn a_ball_launched_off_a_ramp_stays_balled_while_airborne_and_fast() {
 
     // Slow him to a crawl mid-air: now he unrolls.
     app.world_mut()
-        .get_mut::<ae::BodyKinematics>(e)
+        .get_mut::<ae::actor::BodyKinematics>(e)
         .unwrap()
-        .vel = ae::Vec2::new(3.0, 1.0);
+        .vel = ae::observation::Vec2::new(3.0, 1.0);
     app.update();
     assert!(app.world().get::<Rolling>(e).is_none());
 }
@@ -546,13 +546,13 @@ fn a_body_restart_clears_the_charge_the_crouch_edge_and_the_ball_form() {
         app.world().get::<Rolling>(e).is_some(),
         "the launch never balled him up, so the restart below proves nothing"
     );
-    let standing = app.world().get::<ae::BodyBaseSize>(e).unwrap().base_size;
+    let standing = app.world().get::<ae::actor::BodyBaseSize>(e).unwrap().base_size;
     // ...and re-arm a charge on the rolling body, so both halves are live.
     set_ball_dash_input(&mut app, e, true, true);
     app.update();
     assert!(app.world().get::<BallDash>(e).unwrap().charge > 0.0);
 
-    app.world_mut().trigger(ae::BodyRestarted { entity: e });
+    app.world_mut().trigger(ae::actor::BodyRestarted { entity: e });
     app.update();
 
     assert_eq!(app.world().get::<BallDash>(e).unwrap().charge, 0.0);
@@ -567,15 +567,15 @@ fn a_body_restart_clears_the_charge_the_crouch_edge_and_the_ball_form() {
         "he started the next round still balled up"
     );
     assert_eq!(
-        app.world().get::<ae::BodyKinematics>(e).unwrap().size(),
+        app.world().get::<ae::actor::BodyKinematics>(e).unwrap().size(),
         standing,
         "standing up did not give back the height the roll borrowed"
     );
 }
 
 fn report_jump(app: &mut App, e: Entity) {
-    let mut output = ambition_platformer2d::actors::body::BodyFrameOutput::default();
-    output.events.operations.push(ae::MovementOp::Jump);
+    let mut output = ambition_platformer2d::actor::BodyFrameOutput::default();
+    output.events.operations.push(ae::movement::MovementOp::Jump);
     app.world_mut().entity_mut(e).insert(output);
 }
 
@@ -601,28 +601,28 @@ fn a_jump_balls_him_up_until_he_lands() {
         "the jump did not ball him up"
     );
     assert_eq!(
-        app.world().get::<ae::BodyKinematics>(e).unwrap().size(),
+        app.world().get::<ae::actor::BodyKinematics>(e).unwrap().size(),
         crate::ball_dash::spin_dash_tuning_of(crate::pack::PACK.prepared()).ball_size()
     );
 
     // The apex: slow, still airborne, the jump op spent.
     app.world_mut()
         .entity_mut(e)
-        .insert(ambition_platformer2d::actors::body::BodyFrameOutput::default());
-    app.world_mut().get_mut::<ae::BodyKinematics>(e).unwrap().vel = ae::Vec2::ZERO;
+        .insert(ambition_platformer2d::actor::BodyFrameOutput::default());
+    app.world_mut().get_mut::<ae::actor::BodyKinematics>(e).unwrap().vel = ae::observation::Vec2::ZERO;
     app.update();
     assert!(app.world().get::<Rolling>(e).is_some(), "he unrolled at the apex");
 
     set_surface_state(
         &mut app,
         e,
-        SurfaceMotion::Riding { on: ae::SurfaceRef::Chain(0), s: 100.0, v_t: 300.0 },
+        SurfaceMotion::Riding { on: ae::movement::SurfaceRef::Chain(0), s: 100.0, v_t: 300.0 },
     );
     app.update();
     assert!(app.world().get::<Rolling>(e).is_none(), "the landing ends a jump's ball");
     assert_eq!(
-        app.world().get::<ae::BodyKinematics>(e).unwrap().size(),
-        ae::Vec2::new(24.0, 40.0)
+        app.world().get::<ae::actor::BodyKinematics>(e).unwrap().size(),
+        ae::observation::Vec2::new(24.0, 40.0)
     );
 }
 
@@ -646,8 +646,8 @@ fn a_rolling_jump_keeps_the_ball_until_the_landing() {
 
     app.world_mut()
         .entity_mut(e)
-        .insert(ambition_platformer2d::actors::body::BodyFrameOutput::default());
-    app.world_mut().get_mut::<ae::BodyKinematics>(e).unwrap().vel = ae::Vec2::new(2.0, 0.0);
+        .insert(ambition_platformer2d::actor::BodyFrameOutput::default());
+    app.world_mut().get_mut::<ae::actor::BodyKinematics>(e).unwrap().vel = ae::observation::Vec2::new(2.0, 0.0);
     app.update();
     assert!(app.world().get::<Rolling>(e).is_some(), "a slow apex stood the roll up");
 }
@@ -659,7 +659,7 @@ fn a_rolling_jump_keeps_the_ball_until_the_landing() {
 #[test]
 fn the_roll_law_is_held_while_a_spin_dash_ball_rolls() {
     let (mut app, e) = body_app();
-    let holds = |app: &App| app.world().get::<ae::BodyEffects>(e).unwrap().holds(ROLL_LAW);
+    let holds = |app: &App| app.world().get::<ae::actor::BodyEffects>(e).unwrap().holds(ROLL_LAW);
     assert!(!holds(&app), "standing, he runs");
     set_ball_dash_input(&mut app, e, true, true);
     app.update();
@@ -667,14 +667,14 @@ fn the_roll_law_is_held_while_a_spin_dash_ball_rolls() {
     app.update();
     assert!(app.world().get::<Rolling>(e).is_some());
     assert!(holds(&app), "the spin dash's ball rolls by the roll's law");
-    let effects = app.world().get::<ae::BodyEffects>(e).unwrap().clone();
+    let effects = app.world().get::<ae::actor::BodyEffects>(e).unwrap().clone();
     let t = crate::ball_dash::spin_dash_tuning_of(crate::pack::PACK.prepared());
-    assert_eq!(effects.resolve(ae::NumericAttribute::GroundAccel, 700.0), 0.0);
-    assert_eq!(effects.resolve(ae::NumericAttribute::GroundFriction, 400.0), 400.0 * t.roll_friction_scale);
-    assert_eq!(effects.resolve(ae::NumericAttribute::GroundBrake, 1800.0), 1800.0 * t.roll_brake_scale);
+    assert_eq!(effects.resolve(ae::actor::NumericAttribute::GroundAccel, 700.0), 0.0);
+    assert_eq!(effects.resolve(ae::actor::NumericAttribute::GroundFriction, 400.0), 400.0 * t.roll_friction_scale);
+    assert_eq!(effects.resolve(ae::actor::NumericAttribute::GroundBrake, 1800.0), 1800.0 * t.roll_brake_scale);
 
     // He slows and stands up: the law ends with the roll.
-    set_surface_state(&mut app, e, SurfaceMotion::Riding { on: ae::SurfaceRef::Chain(0), s: 100.0, v_t: 5.0 });
+    set_surface_state(&mut app, e, SurfaceMotion::Riding { on: ae::movement::SurfaceRef::Chain(0), s: 100.0, v_t: 5.0 });
     app.update();
     assert!(app.world().get::<Rolling>(e).is_none());
     assert!(!holds(&app), "standing up ends the roll's law");

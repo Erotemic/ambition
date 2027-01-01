@@ -2,8 +2,8 @@
 
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_sanic::{SanicActState, SanicExperiencePlugin, SANIC_GAMEPLAY_ROUTE};
-use ambition_platformer2d::game_shell::{
-    ShellHostConfiguration, ShellHostSpec, ShellExperienceId, ShellRouteCatalog, ShellRouteSpec,
+use ambition_platformer2d::session::{
+    ShellExperienceId, ShellHostConfiguration, ShellHostSpec, ShellRouteCatalog, ShellRouteSpec,
 };
 use bevy::prelude::*;
 
@@ -15,17 +15,17 @@ fn build_rollback_demo_app() -> App {
     ambition_platformer2d::engine::add_headless_foundation(&mut app);
     app.add_plugins(ambition_platformer2d::rollback::RollbackEnginePlugin);
     app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    app.add_plugins(ambition_platformer2d::game_shell::MinimalShellPlugins);
+    app.add_plugins(ambition_platformer2d::session::MinimalShellPlugins);
     app.insert_resource(
-        ambition_platformer2d::audio::selection::FrontendAudioRegistry::direct(
-            ambition_platformer2d::audio::selection::FrontendAudioProfile::new(
+        ambition_platformer2d::effects::FrontendAudioRegistry::direct(
+            ambition_platformer2d::effects::FrontendAudioProfile::new(
                 ambition_demo_sanic::SANIC_EXPERIENCE,
             ),
         ),
     );
     // The engine group supplies `AmbitionLoadPlugin` (the room-transition
     // transaction is a load plan); a duplicate is a hard panic.
-    app.add_plugins(ambition_platformer2d::load_presentation::MinimalShellLoadPresentationPlugins);
+    app.add_plugins(ambition_platformer2d::windowed_host::MinimalShellLoadPresentationPlugins);
     app.add_plugins(SanicExperiencePlugin);
     app.world_mut()
         .resource_mut::<ShellRouteCatalog>()
@@ -60,7 +60,7 @@ fn start_gameplay_under_sync_test(app: &mut App) {
         app.update();
         let session_active = app
             .world()
-            .get_resource::<ambition_platformer2d::game_shell::ActiveGameplaySession>()
+            .get_resource::<ambition_platformer2d::session::ActiveGameplaySession>()
             .is_some_and(|session| session.0.is_some());
         if session_active {
             activated = true;
@@ -114,7 +114,7 @@ fn a_dirty_act_state_mutation_is_rolled_back_by_restore() {
         let unnamed = world
             .query_filtered::<Entity, (
                 With<ambition_platformer2d::rollback::Rollback>,
-                Without<ambition_platformer2d::platformer::sim_id::SimId>,
+                Without<ambition_platformer2d::observation::SimId>,
             )>()
             .iter(world)
             .count();
@@ -174,7 +174,7 @@ fn a_spin_dash_rolls_checksum_identical_under_resimulation() {
     let rolling = |app: &mut App| {
         let mut q = app
             .world_mut()
-            .query_filtered::<(), (With<Rolling>, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>)>();
+            .query_filtered::<(), (With<Rolling>, With<ambition_platformer2d::actor::PrimaryPlayer>)>();
         q.iter(app.world()).next().is_some()
     };
     // Rev: Down held, the attack verb pressed every fourth frame, through the
@@ -212,7 +212,7 @@ fn a_spin_dash_rolls_checksum_identical_under_resimulation() {
 /// `Update`'s. The `Update` reader runs before `DurableRestoreSet`, so a chain
 /// moved back into `Update` is seen there.
 fn where_the_save_is_applied() -> (u32, u32) {
-    use ambition_platformer2d::platformer::lifecycle::{DurableRestoreSet, SaveRestored};
+    use ambition_platformer2d::session::{DurableRestoreSet, SaveRestored};
     #[derive(Resource, Default)]
     struct Seen {
         at_first: bool,

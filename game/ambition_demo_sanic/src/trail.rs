@@ -7,12 +7,12 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::self as ae;
 
 /// What a body leaves this tick: how often, how many particles, how fast
 /// they go, their colour (`effects` in his rules file). `None` when it leaves
 /// none.
-fn dust_of(effects: &crate::rules::Effects, facts: &ae::BodyMotionFacts) -> Option<(f32, u32, f32, [f32; 4])> {
+fn dust_of(effects: &crate::rules::Effects, facts: &ae::actor::BodyMotionFacts) -> Option<(f32, u32, f32, [f32; 4])> {
     let puffs = if facts.skidding {
         effects.skid_dust
     } else if facts.running {
@@ -25,12 +25,12 @@ fn dust_of(effects: &crate::rules::Effects, facts: &ae::BodyMotionFacts) -> Opti
 
 /// Leave dust at the feet of the controlled body while it runs or skids.
 pub fn emit_speed_dust(
-    time: Res<ambition_platformer2d::time::WorldTime>,
-    subject: Option<Res<ambition_platformer2d::platformer::markers::ControlledSubject>>,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
+    subject: Option<Res<ambition_platformer2d::actor::ControlledSubject>>,
     mut since: Local<f32>,
-    bodies: Query<(&ae::BodyMotionFacts, &ae::BodyKinematics)>,
-    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
+    bodies: Query<(&ae::actor::BodyMotionFacts, &ae::actor::BodyKinematics)>,
+    rooms: ambition_platformer2d::session::LiveRooms,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let body = subject.and_then(|subject| subject.0);
@@ -56,15 +56,15 @@ pub fn emit_speed_dust(
         0.0
     };
     vfx.for_room(rooms.of(body))
-        .write(ambition_platformer2d::vfx::VfxMessage::Burst {
-            pos: ae::Vec2::new(
+        .write(ambition_platformer2d::effects::VfxMessage::Burst {
+            pos: ae::observation::Vec2::new(
                 kin.pos.x + behind * kin.size().x * 0.4,
                 kin.pos.y + kin.size().y * 0.45,
             ),
             count,
             speed,
             color,
-            kind: ambition_platformer2d::vfx::ParticleKind::Dust,
+            kind: ambition_platformer2d::effects::ParticleKind::Dust,
         });
 }
 
@@ -76,7 +76,7 @@ mod tests {
     /// leaves nothing, and a skid wins over a run.
     #[test]
     fn a_skid_sprays_a_run_puffs_and_a_walk_leaves_nothing() {
-        let facts = |running, skidding| ae::BodyMotionFacts {
+        let facts = |running, skidding| ae::actor::BodyMotionFacts {
             running,
             skidding,
             ..Default::default()

@@ -7,7 +7,7 @@ use crate::speedway_oracle::{FLOOR_TOP, PIT_FLOOR_Y, PIT_LEFT_X, PIT_RIGHT_X};
 /// The painted floor under `x`: the top-most `terrain:` chain with a floor
 /// segment (authored left to right) spanning it. Act 1's ground is painted, so
 /// its chains are named by the tracer; a test finds one by where it is.
-fn floor_chain_at(world: &ae::World, x: f32) -> usize {
+fn floor_chain_at(world: &ae::movement::World, x: f32) -> usize {
     world
         .chains
         .iter()
@@ -36,10 +36,10 @@ use super::*;
 fn rooms_in_mode(mode: Option<&str>) -> ambition_platformer2d::world::rooms::RoomSet {
     let mut room = ambition_platformer2d::world::rooms::RoomSpec::new(
         "mode_fixture",
-        ae::World::new(
+        ae::movement::World::new(
             "mode_fixture",
-            ae::Vec2::splat(64.0),
-            ae::Vec2::ZERO,
+            ae::observation::Vec2::splat(64.0),
+            ae::observation::Vec2::ZERO,
             Vec::new(),
         ),
     );
@@ -62,7 +62,7 @@ fn enter_room(app: &mut App, room: ambition_platformer2d::world::rooms::RoomSpec
 }
 
 /// The speedway's first distance marker, read from the file that authors it.
-fn first_speedway_marker(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> f32 {
+fn first_speedway_marker(sprite_content: &ambition_platformer2d::character::SpriteContent) -> f32 {
     distance_markers(&sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content))[0]
 }
 
@@ -73,7 +73,7 @@ fn sanic_experience_plugin_installs_his_cast_and_sounds() {
 
     let audio = app
         .world()
-        .resource::<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>();
+        .resource::<ambition_platformer2d::effects::AudioCatalogRegistry>();
     let music = audio
         .music_for(provider::SANIC_EXPERIENCE)
         .expect("Sanic music fragment");
@@ -89,7 +89,7 @@ fn sanic_experience_plugin_installs_his_cast_and_sounds() {
     );
     let catalog = app
         .world()
-        .resource::<ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>(
+        .resource::<ambition_platformer2d::character::CharacterCatalog>(
     );
     assert!(catalog.get(SANIC_CHARACTER_ID).is_some());
     assert!(catalog.get(SUPER_SANIC_CHARACTER_ID).is_some());
@@ -124,7 +124,7 @@ fn super_form_edge_does_not_leak_across_sessions() {
 /// spawn sits inside the room bounds.
 #[test]
 fn sanic_speedway_composes_through_the_umbrella() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     assert_eq!(room.id, SPEEDWAY_ROOM_ID);
 
@@ -141,26 +141,26 @@ fn sanic_speedway_composes_through_the_umbrella() {
         room.world.chains[pit].points.iter().any(|p| (p.y - PIT_FLOOR_Y).abs() < 1.0),
         "the pit's floor is painted at {PIT_FLOOR_Y}"
     );
-    let pads: Vec<ae::Vec2> = room
+    let pads: Vec<ae::observation::Vec2> = room
         .world
         .blocks
         .iter()
         .filter_map(|b| match b.kind {
-            ae::BlockKind::Rebound { impulse } => Some(impulse),
+            ae::movement::BlockKind::Rebound { impulse } => Some(impulse),
             _ => None,
         })
         .collect();
     assert!(
-        pads.contains(&ae::Vec2::new(1120.0, -260.0))
-            && pads.contains(&ae::Vec2::new(0.0, -1000.0))
-            && pads.contains(&ae::Vec2::new(700.0, -700.0)),
+        pads.contains(&ae::observation::Vec2::new(1120.0, -260.0))
+            && pads.contains(&ae::observation::Vec2::new(0.0, -1000.0))
+            && pads.contains(&ae::observation::Vec2::new(700.0, -700.0)),
         "the booster, the vertical spring, and the diagonal spring are authored: {pads:?}"
     );
     let one_ways = room
         .world
         .blocks
         .iter()
-        .filter(|b| matches!(b.kind, ae::BlockKind::OneWay))
+        .filter(|b| matches!(b.kind, ae::movement::BlockKind::OneWay))
         .count();
     assert!(
         one_ways >= 8,
@@ -170,7 +170,7 @@ fn sanic_speedway_composes_through_the_umbrella() {
         .world
         .blocks
         .iter()
-        .filter(|b| matches!(b.kind, ae::BlockKind::Hazard))
+        .filter(|b| matches!(b.kind, ae::movement::BlockKind::Hazard))
         .map(|b| b.name.as_str())
         .collect();
     assert!(
@@ -208,7 +208,7 @@ fn sanic_speedway_composes_through_the_umbrella() {
     // Each is a row of the cast, and they are not all one kind. The first is
     // the plain badnik: the tests that need "a badnik" take that one.
     let catalog = {
-        use ambition_platformer2d::characters::actor::character_catalog::{CharacterCatalog, lowered_catalog};
+        use ambition_platformer2d::character::{CharacterCatalog, lowered_catalog};
         CharacterCatalog::from_data(
             lowered_catalog(&crate::pack::PACK.prepared()).expect("the Sanic pack states its cast").clone(),
         )
@@ -304,8 +304,8 @@ fn sanic_speedway_composes_through_the_umbrella() {
         .find(|junction| {
             junction.ports
                 == vec![
-                    ae::SurfacePort::local(LOOP_ENTRY_POINT_INDEX),
-                    ae::SurfacePort::local(LOOP_CLOSURE_POINT_INDEX),
+                    ae::movement::SurfacePort::local(LOOP_ENTRY_POINT_INDEX),
+                    ae::movement::SurfacePort::local(LOOP_CLOSURE_POINT_INDEX),
                 ]
         })
         .expect("the two loop-mouth occurrences form an explicit switch");
@@ -345,8 +345,8 @@ fn sanic_speedway_composes_through_the_umbrella() {
         loop_chain.junctions.iter().any(|junction| {
             junction.ports
                 == vec![
-                    ae::SurfacePort::local(0),
-                    ae::SurfacePort::chain(floor_index, ramp_fork_vertex),
+                    ae::movement::SurfacePort::local(0),
+                    ae::movement::SurfacePort::chain(floor_index, ramp_fork_vertex),
                 ]
         }),
         "the tiled floor and the ramp are one steerable route junction"
@@ -415,7 +415,7 @@ fn sanic_speedway_composes_through_the_umbrella() {
 
     // THE LOOP IS BUILT WHERE ITS BOX IS: the `SurfaceLoop` entity's box is its
     // circle, so an author sizes a loop by drawing it.
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(&world_text(&SPEEDWAY_WORLD))
+    let project = ambition_platformer2d::world::LdtkProject::from_json_str(&world_text(&SPEEDWAY_WORLD))
         .expect("the speedway world parses");
     let boxed = project
         .levels
@@ -469,37 +469,37 @@ fn sanic_speedway_composes_through_the_umbrella() {
 
 /// A surface-momentum test rig: the body-state scratch plus the motion model,
 /// stepped one tick at a time through the public movement gateway
-/// (`ae::step_motion`), as production does. The kernel derives the ride
+/// (`ae::movement::step_motion`), as production does. The kernel derives the ride
 /// circle radius as `size.min_element() * 0.5`, so a `splat(32.0)` box rides
 /// as a radius-16 circle.
 struct MomentumRig {
-    scratch: ae::BodyClusterScratch,
-    model: ae::MotionModel,
+    scratch: ae::movement::BodyClusterScratch,
+    model: ae::actor::MotionModel,
 }
 
 impl MomentumRig {
     /// A radius-16 rider attached to `world.chains[chain_index]` at arc
     /// length `s`, moving at signed tangential speed `v_t`.
     fn riding(
-        chain: &ae::SurfaceChain,
+        chain: &ae::movement::SurfaceChain,
         chain_index: usize,
         s: f32,
         v_t: f32,
-        params: ae::MomentumParams,
+        params: ae::movement::MomentumParams,
     ) -> Self {
         let frame = chain.frame_at(s);
-        let mut scratch = ae::BodyClusterScratch::new_with_abilities(
+        let mut scratch = ae::movement::BodyClusterScratch::new_with_abilities(
             frame.point + frame.normal * 16.0,
-            ae::AbilitySet::default(),
+            ae::actor::AbilitySet::default(),
         );
-        scratch.kinematics.canonical_size = ae::Vec2::splat(32.0);
+        scratch.kinematics.canonical_size = ae::observation::Vec2::splat(32.0);
         scratch.kinematics.vel = frame.tangent * v_t;
-        let mut model = ae::MotionModel::surface_momentum(params);
-        let ae::MotionModel::SurfaceMomentum(m) = &mut model else {
+        let mut model = ae::actor::MotionModel::surface_momentum(params);
+        let ae::actor::MotionModel::SurfaceMomentum(m) = &mut model else {
             unreachable!()
         };
-        m.state = ae::SurfaceMotion::Riding {
-            on: ae::SurfaceRef::Chain(chain_index),
+        m.state = ae::movement::SurfaceMotion::Riding {
+            on: ae::movement::SurfaceRef::Chain(chain_index),
             s,
             v_t,
         };
@@ -508,32 +508,32 @@ impl MomentumRig {
     }
 
     /// One 60 Hz kernel tick under the standard downward gravity frame.
-    fn step(&mut self, world: &ae::World, steer: ae::Vec2) {
+    fn step(&mut self, world: &ae::movement::World, steer: ae::observation::Vec2) {
         let mut clusters = self.scratch.as_mut();
-        ae::step_motion(
+        ae::movement::step_motion(
             &mut self.model,
             &mut clusters,
-            ae::MotionStepContext {
+            ae::movement::MotionStepContext {
                 kernels: None,
                 admission: None,
                 world,
-                input: ae::InputState {
-                    movement: ae::ActionEdges::EMPTY.with(
-                        ae::MovementAction::Jump,
-                        ae::Edge {
+                input: ae::movement::InputState {
+                    movement: ae::movement::ActionEdges::EMPTY.with(
+                        ae::movement::MovementAction::Jump,
+                        ae::movement::Edge {
                             pressed: false,
                             held: false,
                             released: false,
                         },
                     ),
-                    axes: ae::LocalAxes::new(steer.x, steer.y),
-                    ..ae::InputState::default()
+                    axes: ae::movement::LocalAxes::new(steer.x, steer.y),
+                    ..ae::movement::InputState::default()
                 },
-                frame: ae::MotionFrame::from_acceleration(ae::Vec2::new(0.0, 1450.0))
+                frame: ae::movement::MotionFrame::from_acceleration(ae::observation::Vec2::new(0.0, 1450.0))
                     .expect("non-zero acceleration"),
                 facing_intent: 0.0,
                 dt: 1.0 / 60.0,
-                contact: ae::BodyContactField::NONE,
+                contact: ae::movement::BodyContactField::NONE,
                 pose_owned_externally: false,
                 recovery_commitment_outstanding: false,
             },
@@ -541,8 +541,8 @@ impl MomentumRig {
     }
 
     /// The ride state, read back from the model (the kernel's authority).
-    fn motion(&self) -> ae::SurfaceMotion {
-        let ae::MotionModel::SurfaceMomentum(m) = &self.model else {
+    fn motion(&self) -> ae::movement::SurfaceMotion {
+        let ae::actor::MotionModel::SurfaceMomentum(m) = &self.model else {
             unreachable!()
         };
         m.state
@@ -551,7 +551,7 @@ impl MomentumRig {
 
 #[test]
 fn momentum_body_crosses_the_ramp_full_loop_and_runout_without_stalling() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let chain = room
         .world
@@ -567,7 +567,7 @@ fn momentum_body_crosses_the_ramp_full_loop_and_runout_without_stalling() {
         .sum();
     let start_s = entry_s - 30.0;
     let speed = 1000.0;
-    let params = ae::MomentumParams {
+    let params = ae::movement::MomentumParams {
         ground_accel: 0.0,
         brake: 0.0,
         friction: 0.0,
@@ -588,8 +588,8 @@ fn momentum_body_crosses_the_ramp_full_loop_and_runout_without_stalling() {
 
     let mut reached_runout = false;
     for _ in 0..180 {
-        rig.step(&room.world, ae::Vec2::ZERO);
-        let ae::SurfaceMotion::Riding { s, .. } = rig.motion() else {
+        rig.step(&room.world, ae::observation::Vec2::ZERO);
+        let ae::movement::SurfaceMotion::Riding { s, .. } = rig.motion() else {
             panic!("the continuous ramp/full-loop route must not shed the rider");
         };
         if s > closure_s + 120.0 {
@@ -606,7 +606,7 @@ fn momentum_body_crosses_the_ramp_full_loop_and_runout_without_stalling() {
 
 #[test]
 fn authored_sanic_speed_clears_the_depth_crossover_before_any_launch() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let chain = room
         .world
@@ -621,7 +621,7 @@ fn authored_sanic_speed_clears_the_depth_crossover_before_any_launch() {
         .map(|segment| chain.segment_length(segment))
         .sum();
     let speed = 1120.0;
-    let params = ae::MomentumParams {
+    let params = ae::movement::MomentumParams {
         ground_accel: 900.0,
         top_speed: 1200.0,
         jump_speed: 700.0,
@@ -637,8 +637,8 @@ fn authored_sanic_speed_clears_the_depth_crossover_before_any_launch() {
 
     let clear_s = closure_s + 160.0;
     for _ in 0..180 {
-        rig.step(&room.world, ae::Vec2::X);
-        let ae::SurfaceMotion::Riding { s, .. } = rig.motion() else {
+        rig.step(&room.world, ae::observation::Vec2::X);
+        let ae::movement::SurfaceMotion::Riding { s, .. } = rig.motion() else {
             panic!(
                 "authored Sanic speed must stay attached through the loop mouth; model={:?}, kinematics={:?}",
                 rig.model, rig.scratch.kinematics
@@ -657,13 +657,13 @@ fn authored_sanic_speed_clears_the_depth_crossover_before_any_launch() {
 #[test]
 fn crossing_a_visible_distance_marker_emits_the_standard_sfx_message() {
 
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
     app.world_mut().spawn((
-        ambition_platformer2d::platformer::markers::PrimaryPlayer,
-        ae::BodyKinematics {
-            pos: ae::Vec2::new(first_speedway_marker(&sprite_content) + 1.0, 0.0),
+        ambition_platformer2d::actor::PrimaryPlayer,
+        ae::actor::BodyKinematics {
+            pos: ae::observation::Vec2::new(first_speedway_marker(&sprite_content) + 1.0, 0.0),
             ..Default::default()
         },
     ));
@@ -675,13 +675,13 @@ fn crossing_a_visible_distance_marker_emits_the_standard_sfx_message() {
 
     let messages = app
         .world()
-        .resource::<bevy::prelude::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>();
+        .resource::<bevy::prelude::Messages<ambition_platformer2d::effects::OwnedSfxMessage>>();
     assert!(
         messages
             .iter_current_update_messages()
             .any(|message| matches!(
                 message.request,
-                ambition_platformer2d::sfx::SfxMessage::Dash { .. }
+                ambition_platformer2d::effects::SfxMessage::Dash { .. }
             )),
         "the first visual marker emits the first standard diagnostic cue"
     );
@@ -693,7 +693,7 @@ fn crossing_a_visible_distance_marker_emits_the_standard_sfx_message() {
 /// shows exactly those.
 #[test]
 fn the_speedway_authors_its_distance_markers_once() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let markers = distance_markers(&room);
     assert_eq!(markers, vec![808.0, 1608.0, 2600.0, 3608.0, 5000.0]);
@@ -711,9 +711,9 @@ fn the_speedway_authors_its_distance_markers_once() {
 /// edit to the label is the next start's sign, with no build.
 #[test]
 fn the_speedway_start_sign_is_the_world_files_label() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(&world_text(&SPEEDWAY_WORLD)).unwrap();
-    let field = ambition_platformer2d::ldtk_map::field_string;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    let project = ambition_platformer2d::world::LdtkProject::from_json_str(&world_text(&SPEEDWAY_WORLD)).unwrap();
+    let field = ambition_platformer2d::world::field_string;
     let authored: Vec<String> = project
         .levels
         .iter()
@@ -740,13 +740,13 @@ fn the_speedway_start_sign_is_the_world_files_label() {
 #[test]
 fn an_act_without_markers_sounds_no_milestone() {
 
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
     app.world_mut().spawn((
-        ambition_platformer2d::platformer::markers::PrimaryPlayer,
-        ae::BodyKinematics {
-            pos: ae::Vec2::new(first_speedway_marker(&sprite_content) + 1.0, 0.0),
+        ambition_platformer2d::actor::PrimaryPlayer,
+        ae::actor::BodyKinematics {
+            pos: ae::observation::Vec2::new(first_speedway_marker(&sprite_content) + 1.0, 0.0),
             ..Default::default()
         },
     ));
@@ -760,7 +760,7 @@ fn an_act_without_markers_sounds_no_milestone() {
 
     let messages = app
         .world()
-        .resource::<bevy::prelude::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>();
+        .resource::<bevy::prelude::Messages<ambition_platformer2d::effects::OwnedSfxMessage>>();
     assert_eq!(messages.iter_current_update_messages().count(), 0, "Act 2 sounded the speedway's ruler");
     let mut q = app.world_mut().query::<&SanicActState>();
     assert_eq!(q.single(app.world()).unwrap().next_milestone, 0);
@@ -779,32 +779,32 @@ fn the_declared_utility_technique_toggles_both_forms_and_eats_the_fly_verb() {
 }
 
 fn check_transform_pair(normal: &str, empowered: &str) {
-    use ambition_platformer2d::characters::action_scheme::{
-        ActorTechniques, ResolvedTechniqueEdges, derive_action_scheme, resolve_control_slots,
+    use ambition_platformer2d::actor::{
+        derive_action_scheme, resolve_control_slots, ActorTechniques, ResolvedTechniqueEdges,
     };
 
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
     let entity = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::characters::control::ActorControl::default(),
-            ambition_platformer2d::characters::actor::CharacterForm::new(normal),
-            ae::BodyKinematics::default(),
-            ae::MotionModel::surface_momentum(ae::MomentumParams::default()),
+            ambition_platformer2d::actor::ActorControl::default(),
+            ambition_platformer2d::character::CharacterForm::new(normal),
+            ae::actor::BodyKinematics::default(),
+            ae::actor::MotionModel::surface_momentum(ae::movement::MomentumParams::default()),
             // `#[require]` pulls in `ResolvedTechniqueEdges` — the seam the gate
             // writes and the toggle reads.
             ActorTechniques::new(vec![super::transform_technique()]),
         ))
         .id();
     app.insert_resource(
-        ambition_platformer2d::platformer::markers::ControlledSubject(Some(entity)),
+        ambition_platformer2d::actor::ControlledSubject(Some(entity)),
     );
     app.add_systems(bevy::app::Update, toggle_sanic_form);
 
     // The body has wings, so the engine's `fly_toggle` would otherwise claim
     // Utility. The technique must win.
-    let mut abilities = ae::AbilitySet::basic();
+    let mut abilities = ae::actor::AbilitySet::basic();
     abilities.fly = true;
     abilities.fly_toggle = true;
     let scheme = derive_action_scheme(&abilities, None, None, &[super::transform_technique()]);
@@ -813,7 +813,7 @@ fn check_transform_pair(normal: &str, empowered: &str) {
     let press_utility = |app: &mut App| {
         let mut control = app
             .world_mut()
-            .get_mut::<ambition_platformer2d::characters::control::ActorControl>(entity)
+            .get_mut::<ambition_platformer2d::actor::ActorControl>(entity)
             .unwrap();
         control.0.set_fly_toggle_pressed(true);
         let mut frame = control.0.clone();
@@ -828,7 +828,7 @@ fn check_transform_pair(normal: &str, empowered: &str) {
             "the resolver consumes Utility, so generic flight never sees the press"
         );
         app.world_mut()
-            .get_mut::<ambition_platformer2d::characters::control::ActorControl>(entity)
+            .get_mut::<ambition_platformer2d::actor::ActorControl>(entity)
             .unwrap()
             .0 = frame;
         *app.world_mut()
@@ -839,7 +839,7 @@ fn check_transform_pair(normal: &str, empowered: &str) {
 
     let worn = |app: &App| {
         app.world()
-            .get::<ambition_platformer2d::characters::actor::CharacterForm>(entity)
+            .get::<ambition_platformer2d::character::CharacterForm>(entity)
             .unwrap()
             .id()
             .to_string()
@@ -847,14 +847,14 @@ fn check_transform_pair(normal: &str, empowered: &str) {
 
     // Live speed shoes: the super form takes none, so the toggle ends them.
     {
-        let mut effects = app.world_mut().get_mut::<ae::BodyEffects>(entity).unwrap();
-        effects.apply(crate::monitors::SPEED_SHOES, ae::NumericAttribute::TopSpeed, ae::NumericOp::Mul(1.4), 8.0);
+        let mut effects = app.world_mut().get_mut::<ae::actor::BodyEffects>(entity).unwrap();
+        effects.apply(crate::monitors::SPEED_SHOES, ae::actor::NumericAttribute::TopSpeed, ae::actor::NumericOp::Mul(1.4), 8.0);
     }
 
     press_utility(&mut app);
     assert_eq!(worn(&app), empowered);
     assert!(
-        !app.world().get::<ae::BodyEffects>(entity).unwrap().holds(crate::monitors::SPEED_SHOES),
+        !app.world().get::<ae::actor::BodyEffects>(entity).unwrap().holds(crate::monitors::SPEED_SHOES),
         "the super form kept the speed shoes"
     );
     press_utility(&mut app);
@@ -868,13 +868,13 @@ fn check_transform_pair(normal: &str, empowered: &str) {
 #[test]
 fn the_super_transformation_sounds_like_sanic_and_not_like_the_session_owner() {
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-    app.init_resource::<ambition_platformer2d::time::WorldTime>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+    app.init_resource::<ambition_platformer2d::sim::WorldTime>();
     // A session whose speakers belong to somebody else.
-    let mut context = ambition_platformer2d::sfx::SfxEmissionContext::default();
+    let mut context = ambition_platformer2d::effects::SfxEmissionContext::default();
     context.set(
-        ambition_platformer2d::sfx::AudioContextOwner::Gameplay(1),
+        ambition_platformer2d::effects::AudioContextOwner::Gameplay(1),
         "some_host",
     );
     app.insert_resource(context);
@@ -882,29 +882,29 @@ fn the_super_transformation_sounds_like_sanic_and_not_like_the_session_owner() {
     let entity = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
-            ambition_platformer2d::characters::actor::BodyHealth::new(
-                ambition_platformer2d::characters::actor::Health::new(3),
+            ambition_platformer2d::actor::PrimaryPlayer,
+            ambition_platformer2d::actor::BodyHealth::new(
+                ambition_platformer2d::actor::Health::new(3),
             ),
-            ambition_platformer2d::characters::control::ActorControl::default(),
-            ambition_platformer2d::characters::actor::CharacterForm::new(SUPER_SANIC_CHARACTER_ID),
-            ae::BodyKinematics::default(),
+            ambition_platformer2d::actor::ActorControl::default(),
+            ambition_platformer2d::character::CharacterForm::new(SUPER_SANIC_CHARACTER_ID),
+            ae::actor::BodyKinematics::default(),
             // What `publish_body_presentation_sources` derives in production; the
             // derivation itself is tested in `character_runtime::presentation`.
-            ambition_platformer2d::sfx::BodyPresentationSource(
-                ambition_platformer2d::sfx::PresentationSourceId::new("sanic_demo"),
+            ambition_platformer2d::effects::BodyPresentationSource(
+                ambition_platformer2d::effects::PresentationSourceId::new("sanic_demo"),
             ),
         ))
         .id();
     app.insert_resource(
-        ambition_platformer2d::platformer::markers::ControlledSubject(Some(entity)),
+        ambition_platformer2d::actor::ControlledSubject(Some(entity)),
     );
     app.add_systems(bevy::app::Update, sync_super_form_traits);
     app.update();
 
     let sources: Vec<String> = app
         .world()
-        .resource::<bevy::prelude::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>()
+        .resource::<bevy::prelude::Messages<ambition_platformer2d::effects::OwnedSfxMessage>>()
         .iter_current_update_messages()
         .map(|message| message.source.as_str().to_string())
         .collect();
@@ -928,21 +928,21 @@ fn the_super_transformation_sounds_like_sanic_and_not_like_the_session_owner() {
 #[test]
 fn a_distance_marker_sounds_like_the_course_and_not_like_the_host() {
 
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-    let mut context = ambition_platformer2d::sfx::SfxEmissionContext::default();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+    let mut context = ambition_platformer2d::effects::SfxEmissionContext::default();
     context.set(
-        ambition_platformer2d::sfx::AudioContextOwner::Gameplay(1),
+        ambition_platformer2d::effects::AudioContextOwner::Gameplay(1),
         "some_host",
     );
     app.insert_resource(context);
 
     // Parked just past the first marker, so one milestone fires this update.
     app.world_mut().spawn((
-        ambition_platformer2d::platformer::markers::PrimaryPlayer,
-        ae::BodyKinematics {
-            pos: ae::Vec2::new(first_speedway_marker(&sprite_content) + 1.0, 0.0),
+        ambition_platformer2d::actor::PrimaryPlayer,
+        ae::actor::BodyKinematics {
+            pos: ae::observation::Vec2::new(first_speedway_marker(&sprite_content) + 1.0, 0.0),
             ..Default::default()
         },
     ));
@@ -953,7 +953,7 @@ fn a_distance_marker_sounds_like_the_course_and_not_like_the_host() {
 
     let sources: Vec<String> = app
         .world()
-        .resource::<bevy::prelude::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>()
+        .resource::<bevy::prelude::Messages<ambition_platformer2d::effects::OwnedSfxMessage>>()
         .iter_current_update_messages()
         .map(|message| message.source.as_str().to_string())
         .collect();
@@ -982,11 +982,11 @@ fn hosted_rules_run_only_in_sanic_rooms_and_global_rules_run_everywhere() {
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
         // The focused rules-only shell omits PlatformerEnginePlugins, whose
         // SimCoreResourcesPlugin normally registers the shared SFX message.
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         ambition_platformer2d::world::rooms::insert_room_set(
             app.world_mut(),
             rooms_in_mode(mode));
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 0.5));
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 0.5));
         app.add_plugins(rules);
         app
     }
@@ -1024,7 +1024,7 @@ fn hosted_rules_run_only_in_sanic_rooms_and_global_rules_run_everywhere() {
         app.world_mut(),
         rooms_in_mode(None)); // left the Sanic rooms
     app.world_mut()
-        .run_system_once(ambition_platformer2d::runtime::despawn_departed_mode_entities)
+        .run_system_once(ambition_platformer2d::sim::despawn_departed_mode_entities)
         .expect("the engine's mode sweep runs");
     assert_eq!(
         elapsed(&mut app),
@@ -1045,9 +1045,9 @@ fn hosted_rules_run_only_in_sanic_rooms_and_global_rules_run_everywhere() {
 /// `ambition_platformer2d_runtime/tests/mode_scope.rs`.
 #[test]
 fn the_speedway_claims_the_sanic_mode_and_wakes_a_hosted_ruleset() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     use ambition_platformer2d::bevy::ecs::system::RunSystemOnce as _;
-    use ambition_platformer2d::runtime::in_mode;
+    use ambition_platformer2d::sim::in_mode;
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     assert_eq!(room.metadata.mode.as_deref(), Some(SANIC_MODE));
 
@@ -1079,7 +1079,7 @@ fn the_speedway_claims_the_sanic_mode_and_wakes_a_hosted_ruleset() {
 
 #[test]
 fn loop_mouth_steering_selects_the_up_or_down_route_in_both_directions() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let chain = room
         .world
@@ -1089,7 +1089,7 @@ fn loop_mouth_steering_selects_the_up_or_down_route_in_both_directions() {
         .expect("the speedway owns its ramp+loop route");
     let entry_s = chain.arc_at_vertex(LOOP_ENTRY_POINT_INDEX);
     let closure_s = chain.arc_at_vertex(LOOP_CLOSURE_POINT_INDEX);
-    let params = ae::MomentumParams {
+    let params = ae::movement::MomentumParams {
         ground_accel: 0.0,
         brake: 0.0,
         friction: 0.0,
@@ -1101,7 +1101,7 @@ fn loop_mouth_steering_selects_the_up_or_down_route_in_both_directions() {
         ..Default::default()
     };
 
-    let step_from = |s: f32, v_t: f32, steer: ae::Vec2| {
+    let step_from = |s: f32, v_t: f32, steer: ae::observation::Vec2| {
         let mut rig = MomentumRig::riding(
             chain,
             room.world.chain_named("sanic_loop").expect("the loop"),
@@ -1113,20 +1113,20 @@ fn loop_mouth_steering_selects_the_up_or_down_route_in_both_directions() {
         rig.motion()
     };
 
-    let up_into_loop = step_from(entry_s - 3.0, 600.0, ae::Vec2::new(1.0, -1.0));
-    let ae::SurfaceMotion::Riding { s, .. } = up_into_loop else {
+    let up_into_loop = step_from(entry_s - 3.0, 600.0, ae::observation::Vec2::new(1.0, -1.0));
+    let ae::movement::SurfaceMotion::Riding { s, .. } = up_into_loop else {
         panic!("the authored route switch guides the rider instead of launching");
     };
     assert!(s > entry_s && s < closure_s, "up-right enters the loop");
 
-    let down_to_runout = step_from(entry_s - 3.0, 600.0, ae::Vec2::new(1.0, 1.0));
-    let ae::SurfaceMotion::Riding { s, .. } = down_to_runout else {
+    let down_to_runout = step_from(entry_s - 3.0, 600.0, ae::observation::Vec2::new(1.0, 1.0));
+    let ae::movement::SurfaceMotion::Riding { s, .. } = down_to_runout else {
         panic!("the authored route switch guides the rider instead of launching");
     };
     assert!(s > closure_s, "down-right selects the lower/outbound route");
 
-    let up_into_reverse_loop = step_from(closure_s + 3.0, -600.0, ae::Vec2::new(-1.0, -1.0));
-    let ae::SurfaceMotion::Riding { s, .. } = up_into_reverse_loop else {
+    let up_into_reverse_loop = step_from(closure_s + 3.0, -600.0, ae::observation::Vec2::new(-1.0, -1.0));
+    let ae::movement::SurfaceMotion::Riding { s, .. } = up_into_reverse_loop else {
         panic!("the authored route switch guides the rider instead of launching");
     };
     assert!(
@@ -1134,20 +1134,20 @@ fn loop_mouth_steering_selects_the_up_or_down_route_in_both_directions() {
         "up-left enters the loop in reverse"
     );
 
-    let down_to_ramp = step_from(closure_s + 3.0, -600.0, ae::Vec2::new(-1.0, 1.0));
-    let ae::SurfaceMotion::Riding { s, .. } = down_to_ramp else {
+    let down_to_ramp = step_from(closure_s + 3.0, -600.0, ae::observation::Vec2::new(-1.0, 1.0));
+    let ae::movement::SurfaceMotion::Riding { s, .. } = down_to_ramp else {
         panic!("the authored route switch guides the rider instead of launching");
     };
     assert!(s < entry_s, "down-left selects the descending ramp");
 
-    let forward_default = step_from(closure_s - 3.0, 600.0, ae::Vec2::X);
-    let ae::SurfaceMotion::Riding { s, .. } = forward_default else {
+    let forward_default = step_from(closure_s - 3.0, 600.0, ae::observation::Vec2::X);
+    let ae::movement::SurfaceMotion::Riding { s, .. } = forward_default else {
         panic!("horizontal input preserves the authored forward exit");
     };
     assert!(s > closure_s, "holding Right exits after one forward lap");
 
-    let reverse_default = step_from(entry_s + 3.0, -600.0, -ae::Vec2::X);
-    let ae::SurfaceMotion::Riding { s, .. } = reverse_default else {
+    let reverse_default = step_from(entry_s + 3.0, -600.0, -ae::observation::Vec2::X);
+    let ae::movement::SurfaceMotion::Riding { s, .. } = reverse_default else {
         panic!("horizontal input preserves the authored reverse exit");
     };
     assert!(s < entry_s, "holding Left exits after one reverse lap");
@@ -1155,7 +1155,7 @@ fn loop_mouth_steering_selects_the_up_or_down_route_in_both_directions() {
 
 #[test]
 fn floor_route_steering_enters_the_ramp_without_jumping() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_index = floor_chain_at(&room.world, WEST_FLOOR_X);
     let floor = &room.world.chains[floor_index];
@@ -1167,7 +1167,7 @@ fn floor_route_steering_enters_the_ramp_without_jumping() {
         .position(|p| (p.x - 1740.0).abs() < 0.5)
         .expect("the floor route has its ramp-fork anchor vertex");
     let branch_s = floor.arc_at_vertex(branch_vertex);
-    let params = ae::MomentumParams {
+    let params = ae::movement::MomentumParams {
         ground_accel: 0.0,
         brake: 0.0,
         friction: 0.0,
@@ -1179,7 +1179,7 @@ fn floor_route_steering_enters_the_ramp_without_jumping() {
         ..Default::default()
     };
 
-    let step = |steer: ae::Vec2| {
+    let step = |steer: ae::observation::Vec2| {
         let mut rig = MomentumRig::riding(floor, floor_index, branch_s - 3.0, 600.0, params);
         rig.step(&room.world, steer);
         rig.motion()
@@ -1189,24 +1189,24 @@ fn floor_route_steering_enters_the_ramp_without_jumping() {
         .world
         .chain_named("sanic_loop")
         .expect("the speedway attaches its loop");
-    let raised = step(ae::Vec2::new(1.0, -1.0));
+    let raised = step(ae::observation::Vec2::new(1.0, -1.0));
     assert!(
         matches!(
             raised,
-            ae::SurfaceMotion::Riding {
-                on: ae::SurfaceRef::Chain(index),
+            ae::movement::SurfaceMotion::Riding {
+                on: ae::movement::SurfaceRef::Chain(index),
                 ..
             } if index == loop_index
         ),
         "up-right transfers directly from the floor guide onto the ramp: {raised:?}"
     );
 
-    let flat = step(ae::Vec2::X);
+    let flat = step(ae::observation::Vec2::X);
     assert!(
         matches!(
             flat,
-            ae::SurfaceMotion::Riding {
-                on: ae::SurfaceRef::Chain(index),
+            ae::movement::SurfaceMotion::Riding {
+                on: ae::movement::SurfaceRef::Chain(index),
                 ..
             } if index == floor_index
         ),
@@ -1216,7 +1216,7 @@ fn floor_route_steering_enters_the_ramp_without_jumping() {
 
 #[test]
 fn reverse_loop_exits_after_one_revolution_instead_of_reentering_forever() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let chain = room
         .world
@@ -1230,7 +1230,7 @@ fn reverse_loop_exits_after_one_revolution_instead_of_reentering_forever() {
     // Isolate route topology from feel tuning: this oracle asks whether the
     // authored reverse continuation exits after one lap, not whether a
     // particular speed/stick-factor combination sheds from a convex ramp.
-    let params = ae::MomentumParams {
+    let params = ae::movement::MomentumParams {
         ground_accel: 0.0,
         brake: 0.0,
         friction: 0.0,
@@ -1251,15 +1251,15 @@ fn reverse_loop_exits_after_one_revolution_instead_of_reentering_forever() {
 
     let mut entered_loop = false;
     for _ in 0..420 {
-        rig.step(&room.world, ae::Vec2::NEG_X);
+        rig.step(&room.world, ae::observation::Vec2::NEG_X);
         match rig.motion() {
-            ae::SurfaceMotion::Riding { s, .. } => {
+            ae::movement::SurfaceMotion::Riding { s, .. } => {
                 entered_loop |= s > entry_s + 100.0 && s < closure_s - 100.0;
                 if entered_loop && s < entry_s - 0.5 {
                     return;
                 }
             }
-            ae::SurfaceMotion::Airborne => {
+            ae::movement::SurfaceMotion::Airborne => {
                 panic!(
                     "the topology oracle uses sticky, slope-free tuning and must remain attached; model={:?}, kinematics={:?}",
                     rig.model, rig.scratch.kinematics
@@ -1277,7 +1277,7 @@ fn reverse_loop_exits_after_one_revolution_instead_of_reentering_forever() {
 fn the_super_row_authors_a_real_movement_boost() {
     // The transformation is more than a sprite swap: the super row's authored
     // momentum strictly dominates the base row's.
-    use ambition_platformer2d::characters::actor::character_catalog::{CharacterCatalog, lowered_catalog};
+    use ambition_platformer2d::character::{CharacterCatalog, lowered_catalog};
     let catalog = CharacterCatalog::from_data(
         lowered_catalog(&crate::pack::PACK.prepared())
             .expect("the Sanic pack states its cast")
@@ -1302,7 +1302,7 @@ fn rules_plugin_registers_its_mandatory_sfx_message_channel() {
     let mut app = App::new();
     assert!(
         !app.world()
-            .contains_resource::<bevy::prelude::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>(),
+            .contains_resource::<bevy::prelude::Messages<ambition_platformer2d::effects::OwnedSfxMessage>>(),
         "the test must begin without the engine group's SFX registrar"
     );
 
@@ -1310,7 +1310,7 @@ fn rules_plugin_registers_its_mandatory_sfx_message_channel() {
 
     assert!(
         app.world()
-            .contains_resource::<bevy::prelude::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>(),
+            .contains_resource::<bevy::prelude::Messages<ambition_platformer2d::effects::OwnedSfxMessage>>(),
         "SanicRulesPlugin owns a mandatory SfxWriter dependency and must register it when a thin host has not"
     );
 }
@@ -1362,14 +1362,14 @@ fn the_sanic_sfx_registry_validates_with_every_new_cue() {
         SFX_SKID,
     ] {
         assert!(
-            ids.contains(&ambition_platformer2d::sfx::SfxId::from_static(open)),
+            ids.contains(&ambition_platformer2d::effects::SfxId::from_static(open)),
             "registry must authorize {open}"
         );
     }
     for cue in [
-        ambition_platformer2d::audio::spec::SoundCueKey::Pogo,
-        ambition_platformer2d::audio::spec::SoundCueKey::Land,
-        ambition_platformer2d::audio::spec::SoundCueKey::Reset,
+        ambition_platformer2d::effects::SoundCueKey::Pogo,
+        ambition_platformer2d::effects::SoundCueKey::Land,
+        ambition_platformer2d::effects::SoundCueKey::Reset,
     ] {
         assert!(
             ids.contains(&cue.sfx_id()),
@@ -1380,9 +1380,9 @@ fn the_sanic_sfx_registry_validates_with_every_new_cue() {
 
 #[test]
 fn the_speedway_authors_a_field_of_collectible_rings() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    use ambition_platformer2d::entity_catalog::PickupKind;
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    use ambition_platformer2d::item::PickupKind;
+    use ambition_platformer2d::character::PlacementSchema;
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let rings = room
         .placements
@@ -1411,8 +1411,8 @@ fn the_ring_collect_cue_is_the_shared_currency_pickup_id() {
     // `WORLD_COIN_PICKUP`. The demo authorizes and voices that id; a private
     // `sanic.ring` would be dropped by the authority gate.
     assert_eq!(
-        ambition_platformer2d::sfx::SfxId::from_static(SFX_RING),
-        ambition_platformer2d::sfx::ids::WORLD_COIN_PICKUP,
+        ambition_platformer2d::effects::SfxId::from_static(SFX_RING),
+        ambition_platformer2d::effects::sound_ids::WORLD_COIN_PICKUP,
         "the ring ding must voice the id the shared currency-pickup loop emits"
     );
     // And the demo's registry authorises it.
@@ -1421,15 +1421,15 @@ fn the_ring_collect_cue_is_the_shared_currency_pickup_id() {
     assert!(
         registry
             .authorized_cue_ids()
-            .contains(&ambition_platformer2d::sfx::ids::WORLD_COIN_PICKUP),
+            .contains(&ambition_platformer2d::effects::sound_ids::WORLD_COIN_PICKUP),
         "the Sanic registry must authorise the ring/coin pickup cue"
     );
 }
 
 #[test]
 fn the_speedway_tags_every_ring_with_the_animated_sprite() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    use ambition_platformer2d::character::PlacementSchema;
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let rings: Vec<_> = room
         .placements
@@ -1455,7 +1455,7 @@ fn the_speedway_tags_every_ring_with_the_animated_sprite() {
 
 #[test]
 fn the_highway_is_act_two_and_every_loop_on_it_is_attached_data() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_highway(&crate::pack::PACK.prepared(), &sprite_content);
     assert_eq!(room.metadata.mode.as_deref(), Some(SANIC_MODE));
     assert_eq!(
@@ -1484,7 +1484,7 @@ fn the_highway_is_act_two_and_every_loop_on_it_is_attached_data() {
             .iter()
             .flat_map(|junction| junction.ports.iter())
             .filter_map(|port| match port {
-                ae::SurfacePort::Chain { chain, .. } => Some(*chain),
+                ae::movement::SurfacePort::Chain { chain, .. } => Some(*chain),
                 _ => None,
             })
             .collect();
@@ -1511,9 +1511,9 @@ fn the_highway_is_act_two_and_every_loop_on_it_is_attached_data() {
 /// and it is drawn as ground (painted earth), not as a line over the sky.
 #[test]
 fn the_highway_rolls_climbs_and_drops() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_highway(&crate::pack::PACK.prepared(), &sprite_content);
-    let ground: Vec<&ae::SurfaceChain> = room
+    let ground: Vec<&ae::movement::SurfaceChain> = room
         .world
         .chains
         .iter()
@@ -1540,7 +1540,7 @@ fn the_highway_rolls_climbs_and_drops() {
 
 #[test]
 fn the_three_acts_form_one_course() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     assert_eq!(
         sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content).metadata.next_room.as_deref(),
         Some(HIGHWAY_ROOM_ID),
@@ -1570,7 +1570,7 @@ fn the_three_acts_form_one_course() {
 /// converts to, and that is the act's own look.
 #[test]
 fn each_act_says_its_mode_and_look_in_its_world_file() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let acts = [
         (sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content), &world_text(&SPEEDWAY_WORLD), SPEEDWAY_ROOM_ID, "skybridge", "skybridge",
         ),
@@ -1580,9 +1580,9 @@ fn each_act_says_its_mode_and_look_in_its_world_file() {
         ),
     ];
     for (room, world, id, biome, theme) in acts {
-        let converted = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(world)
+        let converted = ambition_platformer2d::world::LdtkProject::from_json_str(world)
             .expect("the act's world parses")
-            .to_room_set_with_entry(id, &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine(),
+            .to_room_set_with_entry(id, &ambition_platformer2d::world::LdtkVocabulary::engine(),
             )
             .expect("the act's world converts")
             .into_rooms()
@@ -1602,8 +1602,8 @@ fn each_act_says_its_mode_and_look_in_its_world_file() {
 
 #[test]
 fn the_dark_act_has_three_portal_pairs_and_room_to_run() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    use ambition_platformer2d::character::PlacementSchema;
 
     let room = sanic_darkness(&crate::pack::PACK.prepared(), &sprite_content);
     assert_eq!(
@@ -1659,7 +1659,7 @@ fn the_highway_score_is_a_track_the_sanic_catalog_carries() {
 
 #[test]
 fn every_ring_the_highway_places_is_the_size_a_hit_scatters() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_highway(&crate::pack::PACK.prepared(), &sprite_content);
     let sizes: Vec<_> = room
         .placements
@@ -1675,13 +1675,13 @@ fn every_ring_the_highway_places_is_the_size_a_hit_scatters() {
     assert!(sizes
         .iter()
         .all(|size| {
-        (*size - ae::Vec2::splat(crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.ring_size)).abs().max_element() < 0.01
+        (*size - ae::observation::Vec2::splat(crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.ring_size)).abs().max_element() < 0.01
     }));
 }
 
 #[test]
 fn every_ring_the_speedway_places_is_the_size_a_hit_scatters() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let sizes: Vec<_> = room
         .placements
@@ -1697,7 +1697,7 @@ fn every_ring_the_speedway_places_is_the_size_a_hit_scatters() {
     let scattered = crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.ring_size;
     for size in sizes {
         assert!(
-            (size - ae::Vec2::splat(scattered)).abs().max_element() < 0.01,
+            (size - ae::observation::Vec2::splat(scattered)).abs().max_element() < 0.01,
             "a placed ring is {size:?} and a scattered one is {scattered}x{scattered} \
              (`ring_loss.ring_size`), so a ring changes size when it is dropped"
         );
@@ -1713,17 +1713,17 @@ fn every_ring_the_speedway_places_is_the_size_a_hit_scatters() {
 fn emit_ring_shield_spend(app: &mut App, victim: bevy::prelude::Entity, amount: i32) {
     let pos = app
         .world()
-        .get::<ae::BodyKinematics>(victim)
+        .get::<ae::actor::BodyKinematics>(victim)
         .expect("ring-shield victim has kinematics")
         .pos;
     if let Some(mut wallet) = app
         .world_mut()
-        .get_mut::<ambition_platformer2d::characters::actor::BodyWallet>(victim)
+        .get_mut::<ambition_platformer2d::actor::BodyWallet>(victim)
     {
         wallet.balance = 0;
     }
     app.world_mut()
-        .write_message(ambition_platformer2d::damage::WalletShieldSpent {
+        .write_message(ambition_platformer2d::actor::WalletShieldSpent {
             victim,
             amount,
             pos,
@@ -1732,14 +1732,14 @@ fn emit_ring_shield_spend(app: &mut App, victim: bevy::prelude::Entity, amount: 
 
 #[test]
 fn a_hit_spends_rings_instead_of_health_and_drops_them_back_as_real_pickups() {
-    use ambition_platformer2d::characters::actor::{BodyHealth, BodyWallet, Health};
-    use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+    use ambition_platformer2d::actor::{BodyHealth, BodyWallet, Health};
+    use ambition_platformer2d::session::ActiveSessionScope;
 
     fn app_with_session() -> App {
         let mut app = App::new();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-        app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
         let mut scope = ActiveSessionScope::default();
         scope.begin();
         app.insert_resource(scope);
@@ -1747,19 +1747,19 @@ fn a_hit_spends_rings_instead_of_health_and_drops_them_back_as_real_pickups() {
         app
     }
     fn spawn_sanic(app: &mut App, rings: i32) -> bevy::prelude::Entity {
-        let mut kin = ae::BodyKinematics::default();
-        kin.canonical_size = ae::Vec2::new(28.0, 32.0);
+        let mut kin = ae::actor::BodyKinematics::default();
+        kin.canonical_size = ae::observation::Vec2::new(28.0, 32.0);
         app.world_mut()
             .spawn((
-                ambition_platformer2d::platformer::markers::PlayerEntity,
-                ambition_platformer2d::platformer::markers::PrimaryPlayer,
+                ambition_platformer2d::actor::PlayerEntity,
+                ambition_platformer2d::actor::PrimaryPlayer,
                 kin,
                 BodyHealth::new(Health::new(3)),
                 BodyWallet { balance: rings },
                 // Identity the scatter path mints ring ids from — `ensure_sim_id`
                 // supplies these at runtime; the harness stamps them directly.
-                ambition_platformer2d::platformer::sim_id::SimId::player_slot(0),
-                ambition_platformer2d::platformer::sim_id::SimIdCounter::default(),
+                ambition_platformer2d::observation::SimId::player_slot(0),
+                ambition_platformer2d::observation::SimIdCounter::default(),
             ))
             .id()
     }
@@ -1772,7 +1772,7 @@ fn a_hit_spends_rings_instead_of_health_and_drops_them_back_as_real_pickups() {
     fn dropped(app: &mut App) -> usize {
         let mut q = app
             .world_mut()
-            .query::<&ambition_platformer2d::item_runtime::pickups::PickupFeature>();
+            .query::<&ambition_platformer2d::item::PickupFeature>();
         q.iter(app.world()).count()
     }
 
@@ -1798,11 +1798,11 @@ fn a_hit_spends_rings_instead_of_health_and_drops_them_back_as_real_pickups() {
     let ring_size = crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.ring_size;
     let mut sizes = app
         .world_mut()
-        .query_filtered::<&ae::CenteredAabb, bevy::prelude::With<crate::ScatteredRing>>();
-    let sizes: Vec<ae::Vec2> = sizes.iter(app.world()).map(|aabb| aabb.half_size * 2.0).collect();
+        .query_filtered::<&ae::actor::CenteredAabb, bevy::prelude::With<crate::ScatteredRing>>();
+    let sizes: Vec<ae::observation::Vec2> = sizes.iter(app.world()).map(|aabb| aabb.half_size * 2.0).collect();
     assert_eq!(sizes.len(), 7);
     assert!(
-        sizes.iter().all(|size| (*size - ae::Vec2::splat(ring_size)).abs().max_element() < 0.01),
+        sizes.iter().all(|size| (*size - ae::observation::Vec2::splat(ring_size)).abs().max_element() < 0.01),
         "a scattered ring is not the `ring_loss.ring_size` ({ring_size}) the rules state: {sizes:?}"
     );
 
@@ -1814,28 +1814,28 @@ fn a_hit_spends_rings_instead_of_health_and_drops_them_back_as_real_pickups() {
 /// each player's rings scatter, and each gets the time to pick them up.
 #[test]
 fn a_second_players_rings_scatter_too() {
-    use ambition_platformer2d::characters::actor::{BodyHealth, BodyWallet, Health};
-    use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+    use ambition_platformer2d::actor::{BodyHealth, BodyWallet, Health};
+    use ambition_platformer2d::session::ActiveSessionScope;
 
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
     let mut scope = ActiveSessionScope::default();
     scope.begin();
     app.insert_resource(scope);
     app.add_systems(bevy::prelude::Update, crate::scatter_rings_on_hit);
-    let mut kin = ae::BodyKinematics::default();
-    kin.canonical_size = ae::Vec2::new(28.0, 32.0);
+    let mut kin = ae::actor::BodyKinematics::default();
+    kin.canonical_size = ae::observation::Vec2::new(28.0, 32.0);
     let second = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::markers::PlayerEntity,
+            ambition_platformer2d::actor::PlayerEntity,
             kin,
             BodyHealth::new(Health::new(3)),
             BodyWallet { balance: 7 },
-            ambition_platformer2d::platformer::sim_id::SimId::player_slot(1),
-            ambition_platformer2d::platformer::sim_id::SimIdCounter::default(),
+            ambition_platformer2d::observation::SimId::player_slot(1),
+            ambition_platformer2d::observation::SimIdCounter::default(),
         ))
         .id();
     emit_ring_shield_spend(&mut app, second, 7);
@@ -1851,33 +1851,33 @@ fn a_second_players_rings_scatter_too() {
 /// refund it at once).
 #[test]
 fn scattered_rings_burst_outward_and_then_become_collectible() {
-    use ambition_platformer2d::characters::actor::{BodyHealth, BodyWallet, Health};
-    use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+    use ambition_platformer2d::actor::{BodyHealth, BodyWallet, Health};
+    use ambition_platformer2d::session::ActiveSessionScope;
 
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
     let mut scope = ActiveSessionScope::default();
     scope.begin();
     app.insert_resource(scope);
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 0.1));
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 0.1));
     app.add_systems(bevy::prelude::Update, crate::scatter_rings_on_hit);
 
-    let body = ae::Vec2::new(100.0, 100.0);
-    let mut kin = ae::BodyKinematics::default();
+    let body = ae::observation::Vec2::new(100.0, 100.0);
+    let mut kin = ae::actor::BodyKinematics::default();
     kin.pos = body;
-    kin.canonical_size = ae::Vec2::new(28.0, 32.0);
+    kin.canonical_size = ae::observation::Vec2::new(28.0, 32.0);
     let sanic = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::markers::PlayerEntity,
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
+            ambition_platformer2d::actor::PlayerEntity,
+            ambition_platformer2d::actor::PrimaryPlayer,
             kin,
             BodyHealth::new(Health::new(3)),
             BodyWallet { balance: 6 },
-            ambition_platformer2d::platformer::sim_id::SimId::player_slot(0),
-            ambition_platformer2d::platformer::sim_id::SimIdCounter::default(),
+            ambition_platformer2d::observation::SimId::player_slot(0),
+            ambition_platformer2d::observation::SimIdCounter::default(),
         ))
         .id();
 
@@ -1889,7 +1889,7 @@ fn scattered_rings_burst_outward_and_then_become_collectible() {
     let rules = crate::rules::sanic_rules_of(crate::pack::PACK.prepared());
     let played: Vec<_> = app
         .world()
-        .resource::<bevy::prelude::Messages<ambition_platformer2d::vfx::VfxInRoom>>()
+        .resource::<bevy::prelude::Messages<ambition_platformer2d::effects::VfxInRoom>>()
         .iter_current_update_messages()
         .filter_map(|message| crate::rules::burst_shape(&message.vfx))
         .collect();
@@ -1929,7 +1929,7 @@ fn scattered_rings_burst_outward_and_then_become_collectible() {
             bursts.iter().map(|r| r.vel).collect::<Vec<_>>()
         );
     }
-    let net: ae::Vec2 = bursts.iter().fold(ae::Vec2::ZERO, |acc, r| acc + r.vel);
+    let net: ae::observation::Vec2 = bursts.iter().fold(ae::observation::Vec2::ZERO, |acc, r| acc + r.vel);
     assert!(
         net.length() < crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.burst_speed * 0.1,
         "an even radial spray has (almost) no net direction; got {net:?}"
@@ -1970,7 +1970,7 @@ fn scattered_rings_burst_outward_and_then_become_collectible() {
     let pickups = {
         let mut q = app
             .world_mut()
-            .query_filtered::<(), bevy::prelude::With<ambition_platformer2d::item_runtime::pickups::PickupFeature>>();
+            .query_filtered::<(), bevy::prelude::With<ambition_platformer2d::item::PickupFeature>>();
         q.iter(app.world()).count()
     };
     assert_eq!(
@@ -1980,10 +1980,10 @@ fn scattered_rings_burst_outward_and_then_become_collectible() {
 }
 
 /// Max distance any live scattered ring has travelled from `origin`.
-fn ring_spread(app: &mut App, origin: ae::Vec2) -> f32 {
+fn ring_spread(app: &mut App, origin: ae::observation::Vec2) -> f32 {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ae::CenteredAabb, bevy::prelude::With<crate::ScatteredRing>>();
+        .query_filtered::<&ae::actor::CenteredAabb, bevy::prelude::With<crate::ScatteredRing>>();
     q.iter(app.world())
         .map(|a| (a.center - origin).length())
         .fold(0.0_f32, f32::max)
@@ -1994,28 +1994,28 @@ fn ring_spread(app: &mut App, origin: ae::Vec2) -> f32 {
 #[test]
 fn a_scattered_ring_bounces_off_the_floor_it_lands_on() {
     let floor_y = 260.0;
-    let world = ae::World::new(
+    let world = ae::movement::World::new(
         "ring-bounce",
-        ae::Vec2::new(800.0, 600.0),
-        ae::Vec2::new(64.0, 64.0),
-        vec![ae::Block::solid(
+        ae::observation::Vec2::new(800.0, 600.0),
+        ae::observation::Vec2::new(64.0, 64.0),
+        vec![ae::movement::Block::solid(
             "floor",
-            ae::Vec2::new(0.0, floor_y),
-            ae::Vec2::new(800.0, 40.0),
+            ae::observation::Vec2::new(0.0, floor_y),
+            ae::observation::Vec2::new(800.0, 40.0),
         )],
     );
 
     let mut app = App::new();
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
-    let mut scope = ambition_platformer2d::platformer::lifecycle::ActiveSessionScope::default();
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
+    let mut scope = ambition_platformer2d::session::ActiveSessionScope::default();
     let session = scope.begin();
     app.insert_resource(scope);
     app.world_mut().spawn((
-        ambition_platformer2d::platformer::lifecycle::activation_room_root(session),
-        ae::RoomGeometry(world),
+        ambition_platformer2d::session::activation_room_root(session),
+        ae::world::RoomGeometry(world),
     ));
     app.world_mut().spawn((
-        ambition_platformer2d::platformer::lifecycle::SessionRoot(session,
+        ambition_platformer2d::session::SessionRoot(session,
         ),
     ));
     let ring = app
@@ -2023,12 +2023,12 @@ fn a_scattered_ring_bounces_off_the_floor_it_lands_on() {
         .spawn((
             crate::ScatteredRing {
                 // Straight down, fast, from just above the floor.
-                vel: ae::Vec2::new(0.0, 400.0),
+                vel: ae::observation::Vec2::new(0.0, 400.0),
                 life: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.life_seconds,
             },
-            ae::CenteredAabb::from_center_size(
-                ae::Vec2::new(400.0, floor_y - 40.0),
-                ae::Vec2::splat(18.0),
+            ae::actor::CenteredAabb::from_center_size(
+                ae::observation::Vec2::new(400.0, floor_y - 40.0),
+                ae::observation::Vec2::splat(18.0),
             ),
         ))
         .id();
@@ -2038,7 +2038,7 @@ fn a_scattered_ring_bounces_off_the_floor_it_lands_on() {
     let mut deepest = f32::MIN;
     for _ in 0..30 {
         app.update();
-        let Some(aabb) = app.world().get::<ae::CenteredAabb>(ring).copied() else {
+        let Some(aabb) = app.world().get::<ae::actor::CenteredAabb>(ring).copied() else {
             break;
         };
         deepest = deepest.max(aabb.center.y + aabb.half_size.y);
@@ -2064,36 +2064,35 @@ fn a_scattered_ring_bounces_off_the_floor_it_lands_on() {
 /// bounced.
 #[test]
 fn each_scattered_ring_bounces_off_the_floor_of_its_own_live_room() {
-    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot,
-    };
+    use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
     let floor_y = 260.0;
     let room = |blocks| {
-        ae::RoomGeometry(ae::World::new(
+        ae::world::RoomGeometry(ae::movement::World::new(
             "ring-bounce",
-            ae::Vec2::new(800.0, 600.0),
-            ae::Vec2::new(64.0, 64.0),
+            ae::observation::Vec2::new(800.0, 600.0),
+            ae::observation::Vec2::new(64.0, 64.0),
             blocks,
         ))
     };
-    let floor = ae::Block::solid("floor", ae::Vec2::new(0.0, floor_y), ae::Vec2::new(800.0, 40.0),
+    let floor = ae::movement::Block::solid("floor", ae::observation::Vec2::new(0.0, floor_y), ae::observation::Vec2::new(800.0, 40.0),
     );
     let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next(),
     ];
 
     let mut app = App::new();
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
     app.world_mut().spawn((RoomInstanceRoot, rooms[0], room(Vec::new())));
     app.world_mut().spawn((RoomInstanceRoot, rooms[1], room(vec![floor])));
     let rings = rooms.map(|room| {
         app.world_mut()
             .spawn((
                 crate::ScatteredRing {
-                    vel: ae::Vec2::new(0.0, 400.0),
+                    vel: ae::observation::Vec2::new(0.0, 400.0),
                     life: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.life_seconds,
                 },
-                ae::CenteredAabb::from_center_size(
-                    ae::Vec2::new(400.0, floor_y - 40.0),
-                    ae::Vec2::splat(18.0),
+                ae::actor::CenteredAabb::from_center_size(
+                    ae::observation::Vec2::new(400.0, floor_y - 40.0),
+                    ae::observation::Vec2::splat(18.0),
                 ),
                 InRoomInstance(room),
             ))
@@ -2121,37 +2120,37 @@ fn each_scattered_ring_bounces_off_the_floor_of_its_own_live_room() {
 /// instant they spawn on top of the player.
 #[test]
 fn the_ring_burst_is_not_reclaimed_on_spawn_under_the_real_chain() {
-    use ambition_platformer2d::characters::actor::{BodyHealth, BodyWallet, Health};
-    use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+    use ambition_platformer2d::actor::{BodyHealth, BodyWallet, Health};
+    use ambition_platformer2d::session::ActiveSessionScope;
     use bevy::prelude::{IntoScheduleConfigs, With};
 
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
-    app.add_message::<ambition_platformer2d::damage::healing::BodyHealRequested>();
-    app.add_message::<ambition_platformer2d::combat::events::SetFlagsRequested>();
-    app.add_message::<ambition_platformer2d::persistence::quest::QuestAdvanceRequested>();
-    app.insert_resource(ambition_platformer2d::combat::events::GameplayBanner::default());
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
+    app.add_message::<ambition_platformer2d::actor::BodyHealRequested>();
+    app.add_message::<ambition_platformer2d::sim::SetFlagsRequested>();
+    app.add_message::<ambition_platformer2d::session::QuestAdvanceRequested>();
+    app.insert_resource(ambition_platformer2d::sim::GameplayBanner::default());
     let mut scope = ActiveSessionScope::default();
     let session = scope.begin();
     app.insert_resource(scope);
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 0.1));
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 0.1));
     app.world_mut().spawn((
-        ambition_platformer2d::platformer::lifecycle::activation_room_root(session),
-        ae::RoomGeometry(ae::World::new(
+        ambition_platformer2d::session::activation_room_root(session),
+        ae::world::RoomGeometry(ae::movement::World::new(
             "ring-chain",
-            ae::Vec2::new(800.0, 600.0),
-            ae::Vec2::new(200.0, 200.0),
-            vec![ae::Block::solid(
+            ae::observation::Vec2::new(800.0, 600.0),
+            ae::observation::Vec2::new(200.0, 200.0),
+            vec![ae::movement::Block::solid(
                 "floor",
-                ae::Vec2::new(0.0, 260.0),
-                ae::Vec2::new(800.0, 40.0),
+                ae::observation::Vec2::new(0.0, 260.0),
+                ae::observation::Vec2::new(800.0, 40.0),
             )],
         )),
     ));
     app.world_mut().spawn((
-        ambition_platformer2d::platformer::lifecycle::SessionRoot(session,
+        ambition_platformer2d::session::SessionRoot(session,
         ),
     ));
     // The real production order: magnet, then the burst arc, then collect.
@@ -2159,35 +2158,35 @@ fn the_ring_burst_is_not_reclaimed_on_spawn_under_the_real_chain() {
         bevy::prelude::Update,
         (
             crate::scatter_rings_on_hit,
-            ambition_platformer2d::item_runtime::pickups::release_timed_pickup_locks,
-            ambition_platformer2d::item_runtime::pickups::magnetize_pickups,
+            ambition_platformer2d::item::release_timed_pickup_locks,
+            ambition_platformer2d::item::magnetize_pickups,
             crate::arc_scattered_rings,
-            ambition_platformer2d::item_runtime::pickups::collect_ecs_pickups,
+            ambition_platformer2d::item::collect_ecs_pickups,
         )
             .chain(),
     );
 
-    let body = ae::Vec2::new(200.0, 200.0);
-    let mut kin = ae::BodyKinematics::default();
+    let body = ae::observation::Vec2::new(200.0, 200.0);
+    let mut kin = ae::actor::BodyKinematics::default();
     kin.pos = body;
-    kin.canonical_size = ae::Vec2::new(28.0, 32.0);
+    kin.canonical_size = ae::observation::Vec2::new(28.0, 32.0);
     let sanic = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::markers::PlayerEntity,
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
+            ambition_platformer2d::actor::PlayerEntity,
+            ambition_platformer2d::actor::PrimaryPlayer,
             kin,
             BodyHealth::new(Health::new(3)),
             BodyWallet { balance: 6 },
-            ambition_platformer2d::platformer::sim_id::SimId::player_slot(0),
-            ambition_platformer2d::platformer::sim_id::SimIdCounter::default(),
+            ambition_platformer2d::observation::SimId::player_slot(0),
+            ambition_platformer2d::observation::SimIdCounter::default(),
         ))
         .id();
     let wallet = |app: &App| app.world().get::<BodyWallet>(sanic).unwrap().balance;
     let locked = |app: &mut App| {
         let mut q = app
             .world_mut()
-            .query_filtered::<(), With<ambition_platformer2d::item_runtime::pickups::PickupCollectLock>>(
+            .query_filtered::<(), With<ambition_platformer2d::item::PickupCollectLock>>(
             );
         q.iter(app.world()).count()
     };
@@ -2226,12 +2225,12 @@ fn the_ring_burst_is_not_reclaimed_on_spawn_under_the_real_chain() {
     let ring_pos = {
         let mut q = app
             .world_mut()
-            .query_filtered::<&ae::CenteredAabb, With<ambition_platformer2d::item_runtime::pickups::PickupFeature>>();
+            .query_filtered::<&ae::actor::CenteredAabb, With<ambition_platformer2d::item::PickupFeature>>();
         q.iter(app.world()).next().map(|a| a.center)
     };
     if let Some(pos) = ring_pos {
         app.world_mut()
-            .get_mut::<ae::BodyKinematics>(sanic)
+            .get_mut::<ae::actor::BodyKinematics>(sanic)
             .unwrap()
             .pos = pos;
         app.update();
@@ -2250,28 +2249,28 @@ fn the_ring_burst_is_not_reclaimed_on_spawn_under_the_real_chain() {
 /// `SpawnOrigin::Dynamic` parented to the player.
 #[test]
 fn overlapping_ring_bursts_never_reuse_a_dropped_ring_id() {
-    use ambition_platformer2d::characters::actor::{BodyHealth, BodyWallet, Health};
-    use ambition_platformer2d::platformer::construction::SpawnOrigin;
-    use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
-    use ambition_platformer2d::platformer::sim_id::{SimId, SimIdCounter};
+    use ambition_platformer2d::actor::{BodyHealth, BodyWallet, Health};
+    use ambition_platformer2d::session::SpawnOrigin;
+    use ambition_platformer2d::session::ActiveSessionScope;
+    use ambition_platformer2d::observation::{SimId, SimIdCounter};
 
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
     let mut scope = ActiveSessionScope::default();
     scope.begin();
     app.insert_resource(scope);
     app.add_systems(bevy::prelude::Update, crate::scatter_rings_on_hit);
 
-    let mut kin = ae::BodyKinematics::default();
-    kin.canonical_size = ae::Vec2::new(28.0, 32.0);
+    let mut kin = ae::actor::BodyKinematics::default();
+    kin.canonical_size = ae::observation::Vec2::new(28.0, 32.0);
     let player_id = SimId::player_slot(0);
     let sanic = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::markers::PlayerEntity,
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
+            ambition_platformer2d::actor::PlayerEntity,
+            ambition_platformer2d::actor::PrimaryPlayer,
             kin,
             BodyHealth::new(Health::new(9)),
             BodyWallet { balance: 4 },
@@ -2293,7 +2292,7 @@ fn overlapping_ring_bursts_never_reuse_a_dropped_ring_id() {
     let ids: Vec<String> = {
         let mut q = app
             .world_mut()
-            .query::<&ambition_platformer2d::combat::components::FeatureId>();
+            .query::<&ambition_platformer2d::actor::FeatureId>();
         q.iter(app.world()).map(|f| f.0.clone()).collect()
     };
     let unique: std::collections::HashSet<_> = ids.iter().cloned().collect();
@@ -2393,7 +2392,7 @@ fn the_act_score_pays_for_speed_and_for_rings_kept() {
 #[test]
 fn the_ring_splash_is_wide_enough_to_be_a_scramble() {
     let mut app = App::new();
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
     app.add_systems(bevy::prelude::Update, crate::arc_scattered_rings);
 
     // The six directions one shell launches in, at the shell's own speed.
@@ -2401,14 +2400,14 @@ fn the_ring_splash_is_wide_enough_to_be_a_scramble() {
         .map(|i| {
             let t = (i as f32 + 0.5) / 6.0;
             let angle = std::f32::consts::TAU * t;
-            let vel = ae::Vec2::new(angle.cos(), angle.sin()) * crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.burst_speed;
+            let vel = ae::observation::Vec2::new(angle.cos(), angle.sin()) * crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.burst_speed;
             app.world_mut()
                 .spawn((
                     crate::ScatteredRing {
                         vel,
                         life: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.life_seconds,
                     },
-                    ae::CenteredAabb::from_center_size(ae::Vec2::ZERO, ae::Vec2::splat(18.0)),
+                    ae::actor::CenteredAabb::from_center_size(ae::observation::Vec2::ZERO, ae::observation::Vec2::splat(18.0)),
                 ))
                 .id()
         })
@@ -2421,7 +2420,7 @@ fn the_ring_splash_is_wide_enough_to_be_a_scramble() {
     for _ in 0..(60 * 2) {
         app.update();
         for entity in &launched {
-            if let Some(aabb) = app.world().get::<ae::CenteredAabb>(*entity) {
+            if let Some(aabb) = app.world().get::<ae::actor::CenteredAabb>(*entity) {
                 if aabb.center.y <= 32.0 {
                     widest = widest.max(aabb.center.x.abs());
                 }
@@ -2448,27 +2447,27 @@ fn the_ring_splash_is_wide_enough_to_be_a_scramble() {
 /// window in the handler that decides what losing rings means.
 #[test]
 fn losing_the_purse_buys_a_classic_length_recovery() {
-    use ambition_platformer2d::characters::actor::{BodyCombat, BodyHealth, BodyWallet, Health};
-    use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+    use ambition_platformer2d::actor::{BodyCombat, BodyHealth, BodyWallet, Health};
+    use ambition_platformer2d::session::ActiveSessionScope;
 
     let mut app = App::new();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
     let mut scope = ActiveSessionScope::default();
     scope.begin();
     app.insert_resource(scope);
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 0.1));
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 0.1));
     app.add_systems(bevy::prelude::Update, crate::scatter_rings_on_hit);
 
-    let mut kin = ae::BodyKinematics::default();
-    kin.pos = ae::Vec2::new(100.0, 100.0);
-    kin.canonical_size = ae::Vec2::new(28.0, 32.0);
+    let mut kin = ae::actor::BodyKinematics::default();
+    kin.pos = ae::observation::Vec2::new(100.0, 100.0);
+    kin.canonical_size = ae::observation::Vec2::new(28.0, 32.0);
     let sanic = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::markers::PlayerEntity,
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
+            ambition_platformer2d::actor::PlayerEntity,
+            ambition_platformer2d::actor::PrimaryPlayer,
             kin,
             BodyHealth::new(Health::new(3)),
             BodyWallet { balance: 6 },
@@ -2477,8 +2476,8 @@ fn losing_the_purse_buys_a_classic_length_recovery() {
                 damage_invuln_timer: 0.75,
                 ..Default::default()
             },
-            ambition_platformer2d::platformer::sim_id::SimId::player_slot(0),
-            ambition_platformer2d::platformer::sim_id::SimIdCounter::default(),
+            ambition_platformer2d::observation::SimId::player_slot(0),
+            ambition_platformer2d::observation::SimIdCounter::default(),
         ))
         .id();
 
@@ -2522,12 +2521,12 @@ fn losing_the_purse_buys_a_classic_length_recovery() {
 /// works.
 #[test]
 fn the_utility_button_reads_transform_and_never_fly() {
-    use ambition_platformer2d::characters::action_scheme::derive_action_scheme;
-    use ambition_platformer2d::entity_catalog::action_scheme::ControlSlot;
+    use ambition_platformer2d::actor::derive_action_scheme;
+    use ambition_platformer2d::character::action_scheme::ControlSlot;
 
     // The body has wings, so the engine's `fly_toggle` would claim Utility if
     // the declared technique did not outrank it.
-    let mut abilities = ae::AbilitySet::basic();
+    let mut abilities = ae::actor::AbilitySet::basic();
     abilities.fly = true;
     abilities.fly_toggle = true;
     let scheme = derive_action_scheme(&abilities, None, None, &[super::transform_technique()]);
@@ -2555,7 +2554,7 @@ fn the_utility_button_reads_transform_and_never_fly() {
 /// crossed the same 14° joint forever, frozen at full speed at x = 26374.
 #[test]
 fn every_painted_joint_can_be_ridden_past() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     for room in [crate::sanic_darkness(&crate::pack::PACK.prepared(), &sprite_content), crate::sanic_highway(&crate::pack::PACK.prepared(), &sprite_content)] {
         for chain in room.world.chains.iter().filter(|c| c.name.starts_with("terrain:")) {
             for v in 1..chain.segment_count() {
@@ -2581,7 +2580,7 @@ fn every_painted_joint_can_be_ridden_past() {
 /// that is not Sanic's.
 #[test]
 fn the_ring_shield_follows_the_rules_scope() {
-    use ambition_platformer2d::characters::actor::{BodyWallet, BodyWalletShield, CharacterForm};
+    use ambition_platformer2d::{actor::{BodyWallet, BodyWalletShield}, character::CharacterForm};
 
     /// Whether Sanic's body is shielded after a visit to each room in turn.
     fn shielded_through(rules: SanicRulesPlugin, rooms: &[Option<&str>]) -> Vec<bool> {
@@ -2596,8 +2595,8 @@ fn the_ring_shield_follows_the_rules_scope() {
         let body = app
             .world_mut()
             .spawn((
-                ambition_platformer2d::platformer::markers::PlayerEntity,
-                ambition_platformer2d::platformer::markers::PrimaryPlayer,
+                ambition_platformer2d::actor::PlayerEntity,
+                ambition_platformer2d::actor::PrimaryPlayer,
                 CharacterForm::new(SANIC_CHARACTER_ID),
                 BodyWallet { balance: 10 },
             ))
@@ -2639,11 +2638,11 @@ fn the_ring_shield_follows_the_rules_scope() {
 #[test]
 fn sanic_states_its_portal_cones_for_its_own_rooms_only() {
     use ambition_platformer2d::bevy::ecs::system::RunSystemOnce as _;
-    use ambition_platformer2d::portal_presentation::{PortalViewConeConfig, PortalViewConeMode};
+    use ambition_platformer2d::view::{PortalViewConeConfig, PortalViewConeMode};
     fn governing_cones(rules: SanicRulesPlugin, mode: Option<&str>) -> Option<PortalViewConeMode> {
         let mut app = App::new();
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         ambition_platformer2d::world::rooms::insert_room_set(app.world_mut(), rooms_in_mode(mode));
         app.add_plugins(rules);
         app.world_mut()
@@ -2724,8 +2723,8 @@ fn the_act_clock_counts_hundredths_and_each_act_has_a_title() {
 fn every_schema_of_the_pack_reloads_between_sessions() {
     use bevy::prelude::*;
     let mut app = App::new();
-    app.add_plugins(ambition_platformer2d::game_shell::MinimalShellPlugins);
-    app.add_plugins(ambition_platformer2d::load::AmbitionLoadPlugin);
+    app.add_plugins(ambition_platformer2d::session::MinimalShellPlugins);
+    app.add_plugins(ambition_platformer2d::session::AmbitionLoadPlugin);
     app.add_plugins(crate::provider::SanicExperiencePlugin);
     let unwatched = app
         .world()

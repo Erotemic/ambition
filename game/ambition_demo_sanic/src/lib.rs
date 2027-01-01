@@ -12,7 +12,7 @@
 //! Ambition art tree through the public facade.
 
 use ambition_platformer2d::content::PackText;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::self as ae;
 use ambition_platformer2d::prelude::*;
 use ambition_platformer2d::world::rooms::RoomSpec;
 
@@ -34,8 +34,8 @@ pub static DARKNESS_WORLD: PackText = ambition_platformer2d::content_text!("asse
 /// The engine capabilities Sanic's rooms use (see the declaration in
 /// `SanicRulesPlugin`). A host of several games leaves out what none of them
 /// uses.
-pub const USED_CAPABILITIES: ambition_platformer2d::platformer::capability::UsedCapabilities = {
-    use ambition_platformer2d::platformer::capability::{Capability, UsedCapabilities};
+pub const USED_CAPABILITIES: ambition_platformer2d::app::UsedCapabilities = {
+    use ambition_platformer2d::app::{Capability, UsedCapabilities};
     UsedCapabilities::ALL
         .without(Capability::BossEncounters)
         .without(Capability::Dialogue)
@@ -65,21 +65,21 @@ pub const HIGHWAY_MUSIC_TRACK: &str = "velocity";
 pub const DARKNESS_MUSIC_TRACK: &str = "to_be_superluminal_is_to_live_in_darkness";
 
 /// Number of segments in the full 360-degree loop body.
-pub const LOOP_SEGMENTS: usize = ae::LoopResolution::STANDARD.revolution;
+pub const LOOP_SEGMENTS: usize = ae::movement::LoopResolution::STANDARD.revolution;
 
 /// Samples in the raised entry ramp. The ramp, loop, and runout are one open
 /// surface route; there is no chain-transfer seam at either side of the loop.
-pub const LOOP_RAMP_SEGMENTS: usize = ae::LoopResolution::STANDARD.ramp;
+pub const LOOP_RAMP_SEGMENTS: usize = ae::movement::LoopResolution::STANDARD.ramp;
 
 /// Samples in the post-loop route: a flat foreground overpass clears the
 /// crossover before a separate descent returns to the tiled floor.
 pub const LOOP_RUNOUT_SEGMENTS: usize =
-    ae::LoopResolution::STANDARD.overpass + ae::LoopResolution::STANDARD.descent;
+    ae::movement::LoopResolution::STANDARD.overpass + ae::movement::LoopResolution::STANDARD.descent;
 
 /// Flat samples after the full revolution. Keeping the rider attached until it
 /// is horizontally clear of the inbound rail is the physical half of the 2.5D
 /// crossover; depth ordering supplies the visual half.
-pub const LOOP_OVERPASS_SEGMENTS: usize = ae::LoopResolution::STANDARD.overpass;
+pub const LOOP_OVERPASS_SEGMENTS: usize = ae::movement::LoopResolution::STANDARD.overpass;
 
 /// Remaining samples in the descent from the overpass to the floor.
 pub const LOOP_DESCENT_SEGMENTS: usize = LOOP_RUNOUT_SEGMENTS - LOOP_OVERPASS_SEGMENTS;
@@ -92,7 +92,7 @@ pub const LOOP_CLOSURE_POINT_INDEX: usize = LOOP_ENTRY_POINT_INDEX + LOOP_SEGMEN
 
 /// Lower-arc segments rendered in front of the player on each side of the
 /// loop. The remaining loop body is on the ordinary/back lane.
-pub const LOOP_FOREGROUND_SEGMENTS_PER_SIDE: usize = ae::LoopResolution::STANDARD.front_per_side;
+pub const LOOP_FOREGROUND_SEGMENTS_PER_SIDE: usize = ae::movement::LoopResolution::STANDARD.front_per_side;
 
 /// Index of the route's final floor-level runout point.
 pub const LOOP_EXIT_POINT_INDEX: usize = LOOP_CLOSURE_POINT_INDEX + LOOP_RUNOUT_SEGMENTS;
@@ -144,8 +144,8 @@ pub const RING_SPRITE_KIND: &str = "sanic_ring_prop";
 pub fn is_ring_placement(
     record: &ambition_platformer2d::world::placements::PlacementRecord,
 ) -> bool {
-    use ambition_platformer2d::entity_catalog::PickupKind;
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
+    use ambition_platformer2d::item::PickupKind;
+    use ambition_platformer2d::character::PlacementSchema;
     record.name == "ring"
         && matches!(
             &record.schema,
@@ -169,7 +169,7 @@ pub const SFX_SKID: &str = "sanic.skid";
 /// The ring-collect ding. Rings are `Currency` pickups, so the shared
 /// `collect_ecs_pickups` loop emits `ids::WORLD_COIN_PICKUP`; voicing that id
 /// makes a ring audible. A test keeps it in sync with
-/// `ambition_platformer2d::sfx::ids::WORLD_COIN_PICKUP`.
+/// `ambition_platformer2d::effects::sound_ids::WORLD_COIN_PICKUP`.
 pub const SFX_RING: &str = "world.coin.pickup";
 /// Scatter cue for the (deferred) drop-on-hit; authored ahead so the loss path
 /// is a pure emit when it lands.
@@ -221,7 +221,7 @@ pub fn world_text(world: &PackText) -> std::borrow::Cow<'static, str> {
 /// the level fields say its mode, biome and visual profile (the skybridge
 /// parallax). This adds only the loop and finish signs, whose places come
 /// from the loop and the goal.
-pub fn sanic_speedway(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> RoomSpec {
+pub fn sanic_speedway(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::character::SpriteContent) -> RoomSpec {
     sanic_speedway_from(pack, sprite_content, &world_text(&SPEEDWAY_WORLD)).unwrap_or_else(|errors| {
         panic!("sanic_speedway.ldtk (regen: game/ambition_demo_sanic/tools/author_speedway_ldtk.py): {errors:?}")
     })
@@ -231,7 +231,7 @@ pub fn sanic_speedway(pack: &ambition_platformer2d::content::PreparedContentPack
 /// cannot be played.
 pub fn sanic_speedway_from(
     pack: &ambition_platformer2d::content::PreparedContentPack,
-    sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+    sprite_content: &ambition_platformer2d::character::SpriteContent,
     world: &str,
 ) -> Result<RoomSpec, Vec<String>> {
     let (rules, text) = (crate::rules::sanic_rules_in(pack), crate::text::sanic_text_in(pack));
@@ -247,7 +247,7 @@ pub fn sanic_speedway_from(
         (
             "loop".to_string(),
             crate::text::line(text, "sign.loop"),
-            ae::Vec2::new(loop_top.x, loop_top.y - 36.0),
+            ae::observation::Vec2::new(loop_top.x, loop_top.y - 36.0),
         ),
         ("finish".to_string(), crate::text::line(text, "sign.finish"), finish_sign(rules, &room.world),
         ),
@@ -256,7 +256,7 @@ pub fn sanic_speedway_from(
         ambition_platformer2d::world::rooms::Authored::new(
             format!("sanic_{id}"),
             text.clone(),
-            ae::Aabb::new(position, ae::Vec2::splat(1.0)),
+            ae::observation::Aabb::new(position, ae::observation::Vec2::splat(1.0)),
             ambition_platformer2d::world::debug_label::DebugLabel::new(
                 text,
                 position,
@@ -273,11 +273,11 @@ pub fn sanic_speedway_from(
 /// with the engine's nouns (Sanic has no converter of its own), and authors
 /// the act's area.
 fn authored_act(file: &str, world: &str, room_id: &str) -> Result<RoomSpec, Vec<String>> {
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(world)
+    let project = ambition_platformer2d::world::LdtkProject::from_json_str(world)
         .map_err(|error| vec![format!("{file}: {error}")])?;
     let room_set = project
         .in_folder("game://worlds/")
-        .to_room_set_with_entry(room_id, &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine())
+        .to_room_set_with_entry(room_id, &ambition_platformer2d::world::LdtkVocabulary::engine())
         .map_err(|errors| errors.into_iter().map(|error| format!("{file}: {error}")).collect::<Vec<_>>())?;
     room_set
         .into_rooms()
@@ -291,7 +291,7 @@ fn authored_act(file: &str, world: &str, room_id: &str) -> Result<RoomSpec, Vec<
 /// the spike gauntlet, and the `velocity` score. Every loop is authored data
 /// (`SurfaceLoop` with `attach_to`); nothing is grafted here. The layout is
 /// `tools/author_highway_ldtk.py`'s docstring.
-pub fn sanic_highway(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> RoomSpec {
+pub fn sanic_highway(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::character::SpriteContent) -> RoomSpec {
     sanic_highway_from(pack, sprite_content, &world_text(&HIGHWAY_WORLD)).unwrap_or_else(|errors| {
         panic!("sanic_highway.ldtk (regen: game/ambition_demo_sanic/tools/author_highway_ldtk.py): {errors:?}")
     })
@@ -301,7 +301,7 @@ pub fn sanic_highway(pack: &ambition_platformer2d::content::PreparedContentPack,
 /// cannot be played.
 pub fn sanic_highway_from(
     pack: &ambition_platformer2d::content::PreparedContentPack,
-    sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+    sprite_content: &ambition_platformer2d::character::SpriteContent,
     world: &str,
 ) -> Result<RoomSpec, Vec<String>> {
     let (rules, text) = (crate::rules::sanic_rules_in(pack), crate::text::sanic_text_in(pack));
@@ -310,7 +310,7 @@ pub fn sanic_highway_from(
     room.debug_labels = vec![ambition_platformer2d::world::rooms::Authored::new(
         "sanic_highway_finish",
         crate::text::line(text, "sign.finish"),
-        ae::Aabb::new(finish, ae::Vec2::splat(1.0)),
+        ae::observation::Aabb::new(finish, ae::observation::Vec2::splat(1.0)),
         ambition_platformer2d::world::debug_label::DebugLabel::new(
             crate::text::line(text, "sign.finish"),
             finish,
@@ -323,7 +323,7 @@ pub fn sanic_highway_from(
 }
 
 /// Load the dark third act from its LDtk source.
-pub fn sanic_darkness(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> RoomSpec {
+pub fn sanic_darkness(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::character::SpriteContent) -> RoomSpec {
     sanic_darkness_from(pack, sprite_content, &world_text(&DARKNESS_WORLD)).unwrap_or_else(|errors| {
         panic!("sanic_darkness.ldtk (regen: game/ambition_demo_sanic/tools/author_darkness_ldtk.py): {errors:?}")
     })
@@ -333,16 +333,16 @@ pub fn sanic_darkness(pack: &ambition_platformer2d::content::PreparedContentPack
 /// cannot be played.
 pub fn sanic_darkness_from(
     pack: &ambition_platformer2d::content::PreparedContentPack,
-    sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+    sprite_content: &ambition_platformer2d::character::SpriteContent,
     world: &str,
 ) -> Result<RoomSpec, Vec<String>> {
     let (rules, text) = (crate::rules::sanic_rules_in(pack), crate::text::sanic_text_in(pack));
     let mut room = authored_act("sanic_darkness.ldtk", world, DARKNESS_ROOM_ID)?;
-    let finish = ae::Vec2::new(goal_x_of(rules, &room.world), 1120.0);
+    let finish = ae::observation::Vec2::new(goal_x_of(rules, &room.world), 1120.0);
     room.debug_labels = vec![ambition_platformer2d::world::rooms::Authored::new(
         "sanic_darkness_finish",
         crate::text::line(text, "sign.finish"),
-        ae::Aabb::new(finish, ae::Vec2::splat(1.0)),
+        ae::observation::Aabb::new(finish, ae::observation::Vec2::splat(1.0)),
         ambition_platformer2d::world::debug_label::DebugLabel::new(
             crate::text::line(text, "sign.finish"),
             finish,
@@ -356,7 +356,7 @@ pub fn sanic_darkness_from(
 
 /// The top of the speedway's loop, where its label hangs: the highest point of
 /// the authored `sanic_loop` route.
-fn loop_top(world: &ae::World) -> Option<ae::Vec2> {
+fn loop_top(world: &ae::movement::World) -> Option<ae::observation::Vec2> {
     let chain = world.chain_named("sanic_loop").map(|index| &world.chains[index])?;
     chain.points.iter().copied().min_by(|a, b| a.y.total_cmp(&b.y))
 }
@@ -393,7 +393,7 @@ pub fn install_sanic_content(app: &mut App) {
     // a provider fact.
     pack::PACK
         .cast(provider::SANIC_EXPERIENCE, Some(AVECICICIC_CHARACTER_ID))
-        .with_actor_default_abilities(ambition_platformer2d::engine_core::AbilitySet::classic_actor(),
+        .with_actor_default_abilities(ambition_platformer2d::actor::AbilitySet::classic_actor(),
         )
         .register(app);
     // A build that reads his pack off disk plays an edit to his tuning from
@@ -431,7 +431,7 @@ pub fn install_sanic_content(app: &mut App) {
             bevy::prelude::Update,
             bevy::prelude::IntoScheduleConfigs::run_if(
                 (monitors::dress_monitor_boxes, scenery::dress_goal_posts),
-                ambition_platformer2d::game_shell::shell_scope_is_on_screen_or_routing(provider::SANIC_EXPERIENCE,
+                ambition_platformer2d::session::shell_scope_is_on_screen_or_routing(provider::SANIC_EXPERIENCE,
                 ),
             ),
         );
@@ -559,18 +559,18 @@ impl Plugin for SanicRulesPlugin {
         // The plugin owns its message channels and shared resources. A full
         // app registers these through the engine plugins; a thin rules-only
         // harness may not. `add_message`/`init_resource` are idempotent.
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
         app.add_message::<ambition_platformer2d::world::rooms::RoomLoaded>();
-        app.add_message::<ambition_platformer2d::portal::PortalBodyTransited>();
+        app.add_message::<ambition_platformer2d::world::PortalBodyTransited>();
         // The act cycle restarts the room on a clear, like Mary-O's level
         // cycle.
         app.add_message::<ambition_platformer2d::session::reset::RoomReplayRequested>();
         // The monitor re-arm reads the admitted replay. A system that reads an
         // unregistered message fails parameter validation and is dropped, so
         // register it here and harnesses need not know.
-        app.add_message::<ambition_platformer2d::combat::events::RoomReplayAdmitted>();
+        app.add_message::<ambition_platformer2d::sim::RoomReplayAdmitted>();
         // Sanic's death rules (ADR 0033): no interlude (a speed game loses a
         // run instantly), and the act restarts when nobody is left in play.
         // This must be stated: the engine default is `Never`, which suits a
@@ -599,25 +599,25 @@ impl Plugin for SanicRulesPlugin {
             // Whoever the player drives here can spin dash and transform.
             app.declare_rules(
                 scope,
-                ambition_platformer2d::characters::action_scheme::DrivenTechniques(vec![
+                ambition_platformer2d::actor::DrivenTechniques(vec![
                     ball_dash::spin_dash_technique(),
                     transform_technique(),
                 ]),
             );
             // Native systems execute both: no module selects them.
-            ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, "spin_dash",
+            ambition_platformer2d::actor::declare_native_technique_route(app, "spin_dash",
                 "ambition_demo_sanic", "ball_dash reads the Attack edge (hold to rev, release to launch)");
-            ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, TRANSFORM_TECHNIQUE_ID,
+            ambition_platformer2d::actor::declare_native_technique_route(app, TRANSFORM_TECHNIQUE_ID,
                 "ambition_demo_sanic", "toggle_sanic_form reads the Utility press");
             // A body whose character states `wallet_shield` spends its rings to
             // absorb a hit here, and the rings scatter.
             app.declare_rules(
                 scope,
-                ambition_platformer2d::damage::wallet_shield::WalletShieldRule,
+                ambition_platformer2d::actor::WalletShieldRule,
             );
         }
         use bevy::prelude::IntoScheduleConfigs;
-        let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);
+        let sim = ambition_platformer2d::sim::SimScheduleExt::sim_schedule(app);
         // Sanic's half of a body reset (round boundary, respawn, and so on).
         // Not mode-gated: it fires only on `BodyRestarted` and touches only
         // Sanic's components, so it is inert for other bodies, and a gate would
@@ -633,17 +633,17 @@ impl Plugin for SanicRulesPlugin {
             take_the_controls_at_the_goal,
         )
             .chain()
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::PlayerInput)
-            .after(ambition_platformer2d::actors::control::ControlledBrainTick)
-            .before(ambition_platformer2d::actors::control::BodyControlGate);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::PlayerInput)
+            .after(ambition_platformer2d::actor::ControlledBrainTick)
+            .before(ambition_platformer2d::actor::BodyControlGate);
         // The rev and the transform are technique edges the gate accepted.
         let sanic_post_gate = (
             ball_dash::capture_ball_dash_input,
             toggle_sanic_form)
-            .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders);
+            .in_set(ambition_platformer2d::actor::AcceptedControlReaders);
         // In his `RulesScopeSet`: one condition a run, not one a system
         // (findings F34, P18).
-        use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;
+        use ambition_platformer2d::sim::ScopedSystemsAppExt as _;
         app.add_scoped_systems(sim, self.scope, sanic_pre_gate);
         app.add_scoped_systems(sim, self.scope, sanic_post_gate);
         // The ball dash is a rule: it exists only while the Sanic mode is live.
@@ -651,7 +651,7 @@ impl Plugin for SanicRulesPlugin {
         // precedes `tick_rolling`, so a launch cannot un-ball in the same frame.
         // The act state lives on the mode's owner, which the engine brings into
         // being the first tick the mode is live and retires when it ends.
-        ambition_platformer2d::runtime::install_mode_owner(
+        ambition_platformer2d::sim::install_mode_owner(
             app,
             self.scope,
             SANIC_MODE,
@@ -684,9 +684,9 @@ impl Plugin for SanicRulesPlugin {
             cycle_act_after_clear,
         )
             .chain()
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::GameplayEffects)
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects)
             // The act begins on the tick its owner is born.
-            .after(ambition_platformer2d::runtime::ModeOwnersSpawned)
+            .after(ambition_platformer2d::sim::ModeOwnersSpawned)
             // An act that asks to leave is carried out the same tick.
             .before(ambition_platformer2d::session::DepartureSet);
         // This is an ordering, not an installation. `apply_contact_harm` is
@@ -696,11 +696,11 @@ impl Plugin for SanicRulesPlugin {
         // reason; the super row states the traits.
         app.configure_sets(
             sim,
-            ambition_platformer2d::combat::empowerment::EmpowermentExpiry
+            ambition_platformer2d::actor::EmpowermentExpiry
                 .before(emit_sanic_skid_sfx),
         );
         let milestone_sfx = emit_sanic_milestone_sfx
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::GameplayEffects);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects);
         // The badnik's squash is a module in `body_contact`, which decides
         // before the shared contact damage, so a stomp or a roll never also
         // hurts Sanic. Its entries act on a body whose placement authors a
@@ -709,27 +709,27 @@ impl Plugin for SanicRulesPlugin {
         // The shared player resolver spends wallet armor before death and emits
         // the deterministic fact this Sanic presentation consumes.
         let ring_loss = scatter_rings_on_hit
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::PlayerSimulation)
-            .after(ambition_platformer2d::damage::PlayerHitResolutionSet);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::PlayerSimulation)
+            .after(ambition_platformer2d::actor::PlayerHitResolutionSet);
         // The scattered-ring burst runs between the coin magnet and the
         // collect: it owns each ring's position during the lock, so collect
         // sees the ring at its arc, not on the knocked-back body.
         let scatter_arc = arc_scattered_rings
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::FeatureCollection)
-            .after(ambition_platformer2d::item_runtime::pickups::PickupMagnetize)
-            .before(ambition_platformer2d::item_runtime::pickups::PickupCollect);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::FeatureCollection)
+            .after(ambition_platformer2d::item::PickupMagnetize)
+            .before(ambition_platformer2d::item::PickupCollect);
         // Monitor boxes: re-arm on (re)load, break on stomp/roll. Broken
         // monitors contribute to the overlay's
         // `removed_block_names` after the engine's per-frame rebuild clears it
         // (the same slot Mary-O's bricks and encounter lock walls take).
         let monitor_rules = monitors::break_monitor_boxes
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::GameplayEffects);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects);
         let monitor_overlay = monitors::contribute_broken_monitors_to_overlay
-            .in_set(ambition_platformer2d::platformer::schedule::FeatureWorldOverlayContributions);
+            .in_set(ambition_platformer2d::sim::FeatureWorldOverlayContributions);
         // Aliased: the fully-qualified path wraps three ways at every call and
         // rustfmt then hides which type is being installed.
         use ambition_platformer2d::session::reset::install_attempt_scoped;
-        let gate = ambition_platformer2d::runtime::in_rules_scope(self.scope);
+        let gate = ambition_platformer2d::sim::in_rules_scope(self.scope);
         app.add_scoped_systems(sim, self.scope, rules);
         app.add_scoped_systems(sim, self.scope, milestone_sfx);
         app.add_scoped_systems(sim, self.scope, ring_loss);
@@ -752,15 +752,15 @@ impl Plugin for SanicRulesPlugin {
 /// so a `Local` edge latch is enough.
 fn emit_sanic_skid_sfx(
     subject: Option<
-        bevy::prelude::Res<ambition_platformer2d::platformer::markers::ControlledSubject>,
+        bevy::prelude::Res<ambition_platformer2d::actor::ControlledSubject>,
     >,
     mut was_skidding: bevy::prelude::Local<bool>,
-    bodies: bevy::prelude::Query<(&ae::BodyMotionFacts, &ae::BodyKinematics)>,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    bodies: bevy::prelude::Query<(&ae::actor::BodyMotionFacts, &ae::actor::BodyKinematics)>,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
 ) {
     let subject = subject.and_then(|s| s.0);
     let skid = subject.and_then(|e| bodies.get(e).ok());
-    let (skidding, pos) = skid.map_or((false, ae::Vec2::ZERO), |(facts, kin)| {
+    let (skidding, pos) = skid.map_or((false, ae::observation::Vec2::ZERO), |(facts, kin)| {
         (facts.skidding, kin.pos)
     });
     if skidding && !*was_skidding {
@@ -769,8 +769,8 @@ fn emit_sanic_skid_sfx(
         if let Some(subject) = subject {
             sfx.write_for(
                 subject,
-                ambition_platformer2d::sfx::SfxMessage::Play {
-                    id: ambition_platformer2d::sfx::SfxId::from_static(SFX_SKID),
+                ambition_platformer2d::effects::SfxMessage::Play {
+                    id: ambition_platformer2d::effects::SfxId::from_static(SFX_SKID),
                     emitter: (pos).into(),
                 },
             );
@@ -786,8 +786,8 @@ const TRANSFORM_TECHNIQUE_ID: &str = "transform";
 
 /// The transformation's identity in the action scheme: a technique on the
 /// mode-switch slot, which is where its input already lived.
-fn transform_technique() -> ambition_platformer2d::entity_catalog::action_scheme::ActionSpec {
-    use ambition_platformer2d::entity_catalog::action_scheme as sch;
+fn transform_technique() -> ambition_platformer2d::character::action_scheme::ActionSpec {
+    use ambition_platformer2d::character::action_scheme as sch;
     sch::ActionSpec {
         id: sch::ActionId::new(TRANSFORM_TECHNIQUE_ID),
         slot: sch::ControlSlot::Utility,
@@ -810,12 +810,12 @@ fn transform_technique() -> ambition_platformer2d::entity_catalog::action_scheme
 /// It also ends the speed shoes, because the super form takes none.
 fn toggle_sanic_form(
     subject: Option<
-        bevy::prelude::Res<ambition_platformer2d::platformer::markers::ControlledSubject>,
+        bevy::prelude::Res<ambition_platformer2d::actor::ControlledSubject>,
     >,
     mut bodies: bevy::prelude::Query<(
-        &ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges,
-        &mut ambition_platformer2d::characters::actor::CharacterForm,
-        &mut ambition_platformer2d::engine_core::BodyEffects,
+        &ambition_platformer2d::actor::ResolvedTechniqueEdges,
+        &mut ambition_platformer2d::character::CharacterForm,
+        &mut ambition_platformer2d::actor::BodyEffects,
     )>,
 ) {
     let Some(entity) = subject.and_then(|subject| subject.0) else {
@@ -838,18 +838,18 @@ fn toggle_sanic_form(
     // The transform sound fires from the worn-identity edge in
     // `sync_super_form_traits`. This only wears the form and ends any live
     // shoes.
-    *worn = ambition_platformer2d::characters::actor::CharacterForm::new(next);
+    *worn = ambition_platformer2d::character::CharacterForm::new(next);
     effects.end(crate::monitors::SPEED_SHOES);
 }
 
 /// Sanic's transformation beat: its length and its slow-down are `super_form`
 /// in the pack's `sanic_rules.ron`. He holds his taunt and cannot be touched
 /// while it runs.
-fn super_form_beat(rules: &crate::rules::SanicRules) -> ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
+fn super_form_beat(rules: &crate::rules::SanicRules) -> ambition_platformer2d::actor::TransformBeatPolicy {
     let form = rules.super_form;
-    ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
+    ambition_platformer2d::actor::TransformBeatPolicy {
         duration: form.beat_seconds,
-        anim: ambition_platformer2d::sprite_sheet::character::CharacterAnim::Taunt,
+        anim: ambition_platformer2d::actor::CharacterAnim::Taunt,
         clock_scale: form.beat_clock_scale,
         untouchable: true,
         clip: None,
@@ -863,22 +863,22 @@ fn super_form_beat(rules: &crate::rules::SanicRules) -> ambition_platformer2d::c
 /// adds only the form's presentation: the transform cue on the identity edge and the golden
 /// sparkle trail. Pits still reset the body through `ResetCause::LeftTheWorld`.
 fn sync_super_form_traits(
-    time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
+    time: bevy::prelude::Res<ambition_platformer2d::sim::WorldTime>,
     mut sparkle_accum: bevy::prelude::Local<f32>,
     mut sparkle_orbit: bevy::prelude::Local<f32>,
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
     // The sparkle is drawn in the live room of the body that wears the form.
-    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    rooms: ambition_platformer2d::session::LiveRooms,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     mut commands: bevy::prelude::Commands,
     mut players: bevy::prelude::Query<
         (
             bevy::prelude::Entity,
-            &ambition_platformer2d::characters::actor::CharacterForm,
-            &ae::BodyKinematics,
+            &ambition_platformer2d::character::CharacterForm,
+            &ae::actor::BodyKinematics,
             Option<&SuperFormLatch>,
         ),
-        bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+        bevy::prelude::With<ambition_platformer2d::actor::PrimaryPlayer>,
     >,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -894,7 +894,7 @@ fn sync_super_form_traits(
                 latch.is_some_and(|latch| latch.0),
             )
         }
-        Err(_) => (None, ae::Vec2::ZERO, None, false),
+        Err(_) => (None, ae::observation::Vec2::ZERO, None, false),
     };
 
     // The transform sound comes from the worn-identity edge, so it fires once
@@ -908,8 +908,8 @@ fn sync_super_form_traits(
     if let Some(to_super) = cue {
         // H2: attributed to the transforming body; falls back only when no
         // source was published.
-        let transform = ambition_platformer2d::sfx::SfxMessage::Play {
-            id: ambition_platformer2d::sfx::SfxId::from_static(if to_super {
+        let transform = ambition_platformer2d::effects::SfxMessage::Play {
+            id: ambition_platformer2d::effects::SfxId::from_static(if to_super {
                 SFX_TRANSFORM
             } else {
                 SFX_DETRANSFORM
@@ -926,7 +926,7 @@ fn sync_super_form_traits(
         if to_super {
             if let Some(body) = body {
                 commands.entity(body).try_insert(
-                    ambition_platformer2d::combat::transform_beat::TransformBeatRequested(
+                    ambition_platformer2d::actor::TransformBeatRequested(
                         super_form_beat(&crate::rules::sanic_rules(&packs)),
                     ),
                 );
@@ -950,13 +950,13 @@ fn sync_super_form_traits(
         // ring. The golden-angle step spreads pulses evenly; the upward bias
         // keeps the falling motes around the torso.
         *sparkle_orbit += 2.399_963; // golden angle, radians
-        let ring = ae::Vec2::new(sparkle_orbit.cos(), sparkle_orbit.sin()) * sparkle.radius_px;
-        vfx.for_room(body.and_then(|body| rooms.of(body))).write(ambition_platformer2d::vfx::VfxMessage::Burst {
-            pos: pos + ring - ae::Vec2::new(0.0, sparkle.rise_px),
+        let ring = ae::observation::Vec2::new(sparkle_orbit.cos(), sparkle_orbit.sin()) * sparkle.radius_px;
+        vfx.for_room(body.and_then(|body| rooms.of(body))).write(ambition_platformer2d::effects::VfxMessage::Burst {
+            pos: pos + ring - ae::observation::Vec2::new(0.0, sparkle.rise_px),
             count: sparkle.puffs.count,
             speed: sparkle.puffs.speed,
             color: sparkle.puffs.color,
-            kind: ambition_platformer2d::vfx::ParticleKind::Spark,
+            kind: ambition_platformer2d::effects::ParticleKind::Spark,
         },
         );
     }
@@ -986,7 +986,7 @@ fn super_form_edge(worn_is_super: Option<bool>, was_super: bool) -> (Option<bool
 /// The act timer runs on the sim clock (`sim_dt`), so bullet-time and pause
 /// slow it exactly as they slow everything else — `WorldTime`, never `Res<Time>`.
 fn tick_sanic_act(
-    time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
+    time: bevy::prelude::Res<ambition_platformer2d::sim::WorldTime>,
     mut act: bevy::prelude::Query<&mut SanicActState>,
 ) {
     for mut state in &mut act {
@@ -998,17 +998,17 @@ fn tick_sanic_act(
 
 /// Emit a small existing Ambition cue when the primary body crosses each
 /// distance marker the ACTIVE room authors (see [`distance_markers`]). This
-/// proves the shell drains the standard [`ambition_platformer2d::sfx::SfxMessage`]
+/// proves the shell drains the standard [`ambition_platformer2d::effects::SfxMessage`]
 /// seam; it is not a separate audio stack.
 fn emit_sanic_milestone_sfx(
     player: bevy::prelude::Query<
-        (bevy::prelude::Entity, &ae::BodyKinematics),
-        bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+        (bevy::prelude::Entity, &ae::actor::BodyKinematics),
+        bevy::prelude::With<ambition_platformer2d::actor::PrimaryPlayer>,
     >,
     mut act: bevy::prelude::Query<&mut SanicActState>,
     // The markers of the room the runner is in.
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
 ) {
     let Ok((runner, kin)) = player.single() else {
         return;
@@ -1023,9 +1023,9 @@ fn emit_sanic_milestone_sfx(
                 break;
             }
             let message = if state.next_milestone % 2 == 0 {
-                ambition_platformer2d::sfx::SfxMessage::Dash { pos: kin.pos }
+                ambition_platformer2d::effects::SfxMessage::Dash { pos: kin.pos }
             } else {
-                ambition_platformer2d::sfx::SfxMessage::Jump { pos: kin.pos }
+                ambition_platformer2d::effects::SfxMessage::Jump { pos: kin.pos }
             };
             // H2/I3: the course's sound, not the runner's or the host's.
             sfx.write_from(provider::SANIC_EXPERIENCE, message);
@@ -1052,7 +1052,7 @@ mod tests;
 #[derive(bevy::prelude::Component, Clone, Copy, Debug)]
 pub struct ScatteredRing {
     /// Current scatter velocity (screen frame, px/s).
-    pub vel: ae::Vec2,
+    pub vel: ae::observation::Vec2,
     /// Seconds left before the ring vanishes.
     pub life: f32,
 }
@@ -1064,25 +1064,25 @@ pub struct ScatteredRing {
 pub fn scatter_rings_on_hit(
     mut commands: bevy::prelude::Commands,
     active_session: Option<
-        bevy::prelude::Res<ambition_platformer2d::platformer::lifecycle::ActiveSessionScope>,
+        bevy::prelude::Res<ambition_platformer2d::session::ActiveSessionScope>,
     >,
-    mut spent: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<ambition_platformer2d::damage::WalletShieldSpent>,
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
+    mut spent: ambition_platformer2d::sim::ReplayMessageReader<ambition_platformer2d::actor::WalletShieldSpent>,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
     // The scatter is drawn in the live room of the struck body.
-    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    rooms: ambition_platformer2d::session::LiveRooms,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     // Any body: the message names the one that was hit, and the wallet shield
     // is on every body with a ring character, a second player's too.
     mut bodies: bevy::prelude::Query<(
-            &ambition_platformer2d::platformer::sim_id::SimId,
-            &mut ambition_platformer2d::platformer::sim_id::SimIdCounter,
+            &ambition_platformer2d::observation::SimId,
+            &mut ambition_platformer2d::observation::SimIdCounter,
             // The window the resolver already armed, which this game lengthens.
-            Option<&mut ambition_platformer2d::characters::actor::BodyCombat>,
+            Option<&mut ambition_platformer2d::actor::BodyCombat>,
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let Some(scope) =
-        ambition_platformer2d::platformer::lifecycle::SessionSpawnScope::for_optional_active_session(
+        ambition_platformer2d::session::SessionSpawnScope::for_optional_active_session(
             active_session.as_deref(),
         )
     else {
@@ -1126,18 +1126,18 @@ pub fn scatter_rings_on_hit(
             let t = ((i % shell_size) as f32 + 0.5) / shell_size as f32;
             let angle = std::f32::consts::TAU * t;
             let speed = loss.burst_speed * loss.inner_shell_scale.powi(shell as i32);
-            let vel = ae::Vec2::new(angle.cos(), angle.sin()) * speed;
-            let size = ae::Vec2::splat(loss.ring_size);
+            let vel = ae::observation::Vec2::new(angle.cos(), angle.sin()) * speed;
+            let size = ae::observation::Vec2::splat(loss.ring_size);
             let seq = counter.next();
-            let ring_id = ambition_platformer2d::platformer::sim_id::SimId::spawned(player_id, seq);
+            let ring_id = ambition_platformer2d::observation::SimId::spawned(player_id, seq);
             let authored = ambition_platformer2d::world::rooms::Authored {
                 id: ring_id.as_str().to_string(),
                 name: "ring".to_string(),
-                aabb: ae::Aabb::new(event.pos, size * 0.5),
+                aabb: ae::observation::Aabb::new(event.pos, size * 0.5),
                 payload: {
                     let mut spec =
-                        ambition_platformer2d::entity_catalog::placements::PickupSpec::new(
-                            ambition_platformer2d::entity_catalog::PickupKind::Currency {
+                        ambition_platformer2d::item::PickupSpec::new(
+                            ambition_platformer2d::item::PickupKind::Currency {
                                 amount: 1,
                             },
                         );
@@ -1145,7 +1145,7 @@ pub fn scatter_rings_on_hit(
                     spec
                 },
             };
-            let ring = ambition_platformer2d::item_runtime::construction::spawn_pickup(
+            let ring = ambition_platformer2d::item::spawn_pickup(
                 &mut commands,
                 scope,
                 &authored,
@@ -1154,7 +1154,7 @@ pub fn scatter_rings_on_hit(
             // able to be descended from like every other identified entity.
             commands.entity(ring).insert((
                 ring_id.clone(),
-                ambition_platformer2d::platformer::construction::SpawnOrigin::Dynamic {
+                ambition_platformer2d::session::SpawnOrigin::Dynamic {
                     parent: player_id.clone(),
                     sequence: seq,
                 },
@@ -1164,7 +1164,7 @@ pub fn scatter_rings_on_hit(
                 },
                 // Untouchable for a moment, then an ordinary currency pickup on
                 // the shared collection path.
-                ambition_platformer2d::item_runtime::pickups::PickupCollectLock::for_seconds(loss.lock_seconds),
+                ambition_platformer2d::item::PickupCollectLock::for_seconds(loss.lock_seconds),
             ));
         }
 
@@ -1176,8 +1176,8 @@ pub fn scatter_rings_on_hit(
         // H2: losing your rings is the struck body's cue.
         sfx.write_for(
             event.victim,
-            ambition_platformer2d::sfx::SfxMessage::Play {
-                id: ambition_platformer2d::sfx::SfxId::from_static(SFX_RING_LOSS),
+            ambition_platformer2d::effects::SfxMessage::Play {
+                id: ambition_platformer2d::effects::SfxId::from_static(SFX_RING_LOSS),
                 emitter: (event.pos).into(),
             },
         );
@@ -1196,16 +1196,16 @@ pub fn scatter_rings_on_hit(
 /// ring's AABB, the scaled sim dt, and static room geometry.
 pub fn arc_scattered_rings(
     mut commands: bevy::prelude::Commands,
-    time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
+    time: bevy::prelude::Res<ambition_platformer2d::sim::WorldTime>,
     // Each ring bounces off the walls of its own live room. A ring in no
     // live room has nothing to bounce off, and still falls and expires.
-    world: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<
-        ambition_platformer2d::engine_core::RoomGeometry,
+    world: ambition_platformer2d::session::LiveRoomOf<
+        ambition_platformer2d::world::RoomGeometry,
     >,
     mut rings: bevy::prelude::Query<(
         bevy::prelude::Entity,
         &mut ScatteredRing,
-        &mut ae::CenteredAabb,
+        &mut ae::actor::CenteredAabb,
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -1235,18 +1235,18 @@ pub fn arc_scattered_rings(
 ///
 /// Returns the displacement actually taken and the contact normal, if any.
 fn ring_step(
-    world: Option<&ae::World>,
-    ring: ae::Aabb,
-    delta: ae::Vec2,
-) -> (ae::Vec2, Option<ae::Vec2>) {
-    let (Some(world), true) = (world, delta != ae::Vec2::ZERO) else {
+    world: Option<&ae::movement::World>,
+    ring: ae::observation::Aabb,
+    delta: ae::observation::Vec2,
+) -> (ae::observation::Vec2, Option<ae::observation::Vec2>) {
+    let (Some(world), true) = (world, delta != ae::observation::Vec2::ZERO) else {
         return (delta, None);
     };
     // A ring is round: sweep it as the ball it is drawn as, by the sweep a
     // rider flies with. Boxes alone let a spray fall through every hill.
     let radius = (ring.max.x - ring.min.x) * 0.5;
     let center = (ring.min + ring.max) * 0.5;
-    match ae::movement::sweep_ball(world, center, radius, delta, ae::Vec2::Y) {
+    match ae::movement::sweep_ball(world, center, radius, delta, ae::observation::Vec2::Y) {
         Some(hit) => (delta * hit.toi.clamp(0.0, 1.0), Some(hit.normal)),
         None => (delta, None),
     }
@@ -1258,22 +1258,22 @@ fn ring_step(
 
 /// The goal line of the course `world` lays out. It is inside the player's
 /// reachable horizontal extent, not at the level's visual edge.
-pub fn goal_x_of(rules: &crate::rules::SanicRules, world: &ae::World) -> f32 {
+pub fn goal_x_of(rules: &crate::rules::SanicRules, world: &ae::movement::World) -> f32 {
     goal_x_with(&rules.act, world)
 }
 
 /// The goal line of `world` under the act rules `act`.
-pub fn goal_x_with(act: &crate::rules::Act, world: &ae::World) -> f32 {
+pub fn goal_x_with(act: &crate::rules::Act, world: &ae::movement::World) -> f32 {
     world.size.x - act.goal_from_end
 }
 
 /// Where an act's FINISH sign stands: over its goal line, 300 px above the
 /// ground there. Derived from the course, so the sign and the trigger cannot
 /// drift, and a course with other ground has its sign over that ground.
-fn finish_sign(rules: &crate::rules::SanicRules, world: &ae::World) -> ae::Vec2 {
+fn finish_sign(rules: &crate::rules::SanicRules, world: &ae::movement::World) -> ae::observation::Vec2 {
     let x = goal_x_of(rules, world);
     let ground = scenery::ground_at(world, x).unwrap_or(world.size.y);
-    ae::Vec2::new(x, ground - 300.0)
+    ae::observation::Vec2::new(x, ground - 300.0)
 }
 
 /// The act's score, from the numbers captured at the clear.
@@ -1312,15 +1312,15 @@ pub fn act_title(rules: &crate::rules::SanicRules, room_id: &str) -> Option<(Str
 /// so a written `vel` is overwritten from his surface parameter next tick.
 fn take_the_controls_at_the_goal(
     subject: Option<
-        bevy::prelude::Res<ambition_platformer2d::platformer::markers::ControlledSubject>,
+        bevy::prelude::Res<ambition_platformer2d::actor::ControlledSubject>,
     >,
-    time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
+    time: bevy::prelude::Res<ambition_platformer2d::sim::WorldTime>,
     act: bevy::prelude::Query<&SanicActState>,
     mut commands: bevy::prelude::Commands,
     mut dashes: bevy::prelude::Query<&mut ball_dash::BallDash>,
     mut models: bevy::prelude::Query<&mut ambition_platformer2d::actor::MotionModel>,
-    mut kinematics: bevy::prelude::Query<&mut ae::BodyKinematics>,
-    mut holds: bevy::prelude::Query<&mut ambition_platformer2d::characters::control::ControlHolds>,
+    mut kinematics: bevy::prelude::Query<&mut ae::actor::BodyKinematics>,
+    mut holds: bevy::prelude::Query<&mut ambition_platformer2d::character::ControlHolds>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let cleared = act
@@ -1332,21 +1332,21 @@ fn take_the_controls_at_the_goal(
     if !cleared {
         // Release only the act's own hold. Something else can hold Sanic at
         // the same time.
-        ambition_platformer2d::characters::control::release_control_hold(
+        ambition_platformer2d::character::release_control_hold(
             &mut commands,
             entity,
             holds.get_mut(entity).ok().as_deref_mut(),
-            ambition_platformer2d::characters::control::ControlHold::Sequence,
+            ambition_platformer2d::character::ControlHold::Sequence,
         );
         return;
     }
     // Hold the whole control frame, not only locomotion. Crouch is
     // `locomotion.y`, so zeroing only locomotion looks like a crouch release
     // to `capture_ball_dash_input` and fires a charged spin dash.
-    ambition_platformer2d::characters::control::claim_control_hold(
+    ambition_platformer2d::character::claim_control_hold(
         &mut commands,
         entity,
-        ambition_platformer2d::characters::control::ControlHold::Sequence,
+        ambition_platformer2d::character::ControlHold::Sequence,
     );
     // Blanking stops new charge, but a stored charge fires on an edge, and
     // blanking makes that edge. Disarm it.
@@ -1383,17 +1383,17 @@ pub fn clear_act_at_goal(
     player: bevy::prelude::Query<
         (
             bevy::prelude::Entity,
-            &ae::BodyKinematics,
-            &ambition_platformer2d::characters::actor::BodyWallet,
+            &ae::actor::BodyKinematics,
+            &ambition_platformer2d::actor::BodyWallet,
         ),
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+        ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
     mut act: bevy::prelude::Query<&mut SanicActState>,
     // The goal of the room the runner is in. The clear burst is drawn in
     // that live room.
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let Ok((runner, kin, wallet)) = player.single() else {
@@ -1417,8 +1417,8 @@ pub fn clear_act_at_goal(
         // the host.
         sfx.write_from(
             provider::SANIC_EXPERIENCE,
-            ambition_platformer2d::sfx::SfxMessage::Play {
-                id: ambition_platformer2d::sfx::SfxId::from_static(SFX_TRANSFORM),
+            ambition_platformer2d::effects::SfxMessage::Play {
+                id: ambition_platformer2d::effects::SfxId::from_static(SFX_TRANSFORM),
                 emitter: (kin.pos).into(),
             },
         );
@@ -1436,7 +1436,7 @@ pub fn clear_act_at_goal(
 /// Arriving restarts the act (`begin_act_on_arrival`). A trip that ends in the
 /// same room (a replay) restarts it here.
 pub fn cycle_act_after_clear(
-    time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
+    time: bevy::prelude::Res<ambition_platformer2d::sim::WorldTime>,
     autoplay: Option<bevy::prelude::Res<ambition_platformer2d::scripted_input::Autoplay>>,
     mut acts: bevy::prelude::Query<(
         &mut SanicActState,
@@ -1472,7 +1472,7 @@ pub fn begin_act_on_arrival(
         &mut SanicActState,
         &ambition_platformer2d::session::ModeVisit,
     )>,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
 ) {
     use ambition_platformer2d::session::Arrival;
     for (mut state, visit) in &mut acts {
@@ -1482,8 +1482,8 @@ pub fn begin_act_on_arrival(
             // `write_global` would make it the host's.
             sfx.write_from(
                 provider::SANIC_EXPERIENCE,
-                ambition_platformer2d::sfx::SfxMessage::Dash {
-                    pos: ae::Vec2::ZERO,
+                ambition_platformer2d::effects::SfxMessage::Dash {
+                    pos: ae::observation::Vec2::ZERO,
                 },
             );
         }

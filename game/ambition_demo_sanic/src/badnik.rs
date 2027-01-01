@@ -50,13 +50,13 @@ pub fn install(app: &mut App) {
 /// a trait the body holds (its grant and the character it wears), not a name
 /// it wears.
 fn touchers_of(world: &World, context: ObservationContext<'_>) -> Option<Vec<ToucherFacts>> {
-    use ambition_platformer2d::combat::empowerment::{empowerment_of, Empowered};
-    use ambition_platformer2d::characters::actor::CharacterForm;
-    let table = world.get_resource::<ambition_platformer2d::combat::extension::contact::ContactTouchers>()?;
+    use ambition_platformer2d::actor::{empowerment_of, Empowered};
+    use ambition_platformer2d::character::CharacterForm;
+    let table = world.get_resource::<ambition_platformer2d::actor::ContactTouchers>()?;
     let Some((_, _, touchers)) = table.0.iter().find(|(body, ..)| *body == context.scope) else {
         return Some(Vec::new());
     };
-    let cast = ambition_platformer2d::characters::session_cast::session_cast(world);
+    let cast = ambition_platformer2d::character::session_cast(world);
     Some(
         touchers
             .iter()

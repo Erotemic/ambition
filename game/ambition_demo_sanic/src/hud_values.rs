@@ -2,7 +2,9 @@
 //! engine's: the clock of the act and its two cards.
 
 use ambition_platformer2d::content::{hole, ShownText};
-use ambition_platformer2d::platformer::gameplay_presentation::{HudSourceAppExt, HudSubject, HudValue, HudWhose};
+use ambition_platformer2d::presentation::gameplay_presentation::{
+    HudSourceAppExt, HudSubject, HudValue, HudWhose,
+};
 use bevy::prelude::*;
 
 use crate::{SanicActPhase, SanicActState};

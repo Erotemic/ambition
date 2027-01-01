@@ -53,11 +53,11 @@ mod tests {
     }
 }
 
-/// An unsaved source and a test listener in room coordinates.
+/// The unsaved sources and a test listener in room coordinates.
 #[derive(Resource, Default)]
 pub struct SoundPreview {
     pub room: String,
-    pub source: Option<(String, Vec2, SoundSource)>,
+    pub sources: Vec<super::lamps::SourceDraft<SoundSource>>,
     pub listener: Option<Vec2>,
 }
 
@@ -80,21 +80,18 @@ pub(super) fn room_sounds(
             }
             let spec = rooms.rooms().spec(definition);
             let draft = preview.as_deref().filter(|p| p.room == spec.id);
-            for source in &spec.sounds {
+            let authored = spec.sounds.iter().map(|source| {
                 let pos = source.aabb.center();
-                let (mut at, sound) = draft
-                    .and_then(|p| p.source.as_ref())
-                    .filter(|(id, _, _)| *id == source.id)
-                    .map_or((Vec2::new(pos.x, pos.y), &source.payload), |(_, at, s)| {
-                        (*at, s)
-                    });
+                (source.id.clone(), Vec2::new(pos.x, pos.y), source.payload.clone())
+            }).collect();
+            for (id, mut at, sound) in super::lamps::drafted(authored, draft.map_or(&[], |p| p.sources.as_slice())) {
                 if let Some(ear) = draft.and_then(|p| p.listener) {
                     if let Some(index) = listeners.1.iter().position(|s| *s == space) {
                         at += listeners.0[index] - ear;
                     }
                 }
                 let key = SfxLoopKey(
-                    SfxId::new(&format!("room-sound/{}/{}", room.ordinal(), source.id)).hash(),
+                    SfxId::new(&format!("room-sound/{}/{}", room.ordinal(), id)).hash(),
                 );
                 let emitter = SfxEmitter::Spatial {
                     space,

@@ -217,7 +217,7 @@ def editor_objects(level: dict, source: dict, left: int, top: int) -> list[dict]
                             route=route, along=links.group(item["iid"])[1:],
                             iid=item["iid"], kind=item["kind"], layer=item["layer"], level=level["identifier"],
                             at=[left + dx + x, top + dy + y], size=item["size"], pivot=entity.get("__pivot", [0, 0]),
-                            offset=[dx, dy], name=item["fields"].get("name") or "", id=item["fields"].get("id") or "",
+                            offset=[dx, dy], name=item["fields"].get("name") or item["fields"].get("cue") or "", id=item["fields"].get("id") or "",
                             path=item["fields"].get("path_id") or "", speed=item["fields"].get("speed"),
                             sweep=item["fields"].get("sweep_dx"), points=item["fields"].get("points")))
     return out

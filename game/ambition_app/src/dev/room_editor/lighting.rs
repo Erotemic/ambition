@@ -1,6 +1,6 @@
 //! Preview the draft with the same lamp and room shading as the game.
 use super::*;
-use ambition_platformer2d::render::rendering::lamps::{Lamp, RoomVisualPreview};
+use ambition_platformer2d::render::rendering::lamps::{Lamp, RoomVisualPreview, SourceDraft};
 use serde_json::Value;
 type Row = (String, Value, String);
 
@@ -32,10 +32,7 @@ pub(super) fn light_field(ui: &mut egui::Ui, name: &str, text: &mut String) {
                 *text = v.to_string();
             }
         }
-        "color" => color(text, ui, [255, 229, 188]),
-        _ => {
-            ui.text_edit_singleline(text);
-        }
+        _ => color(text, ui, [255, 229, 188]),
     }
 }
 
@@ -127,47 +124,26 @@ fn changed<'a>(rows: &'a [Row], key: &str) -> Option<&'a str> {
         .map(|(_, _, s)| s.as_str())
 }
 
+/// A light as its fields say. `size` is that of its box.
+fn light(field: impl Fn(&str) -> String, size: Vec2, at: Vec2) -> Lamp {
+    Lamp {
+        at,
+        radius: field("radius").parse::<f32>().ok().filter(|v| *v > 0.).unwrap_or(size.max_element()),
+        intensity: field("intensity").parse::<f32>().unwrap_or(1.).clamp(0., 1.),
+        beam: Vec4::ZERO,
+        color: Srgba::hex(field("color")).map(|c| LinearRgba::from(c).to_f32_array_no_alpha()).unwrap_or([1., 0.78, 0.5]),
+    }
+}
+
+/// The light whose fields the panel shows, in render space.
 fn lamp(editor: &RoomEditor) -> Option<(String, Lamp)> {
     let view = editor.fields.as_ref()?;
     if view.kind != "LightSource" || Some(&view.key) != editor.selected.as_ref() {
         return None;
     }
     let object = editor.find(&view.key)?;
-    let at = object.rect.center();
-    let field = |key: &str| {
-        view.rows
-            .iter()
-            .find(|(n, _, _)| n == key)
-            .map(|(_, _, t)| t.as_str())
-            .unwrap_or("")
-    };
-    let size = editor
-        .resize
-        .as_ref()
-        .map(|(_, s)| s[0].max(s[1]) as f32)
-        .unwrap_or_else(|| object.rect.size().max_element());
-    let radius = field("radius")
-        .parse::<f32>()
-        .ok()
-        .filter(|v| *v > 0.)
-        .unwrap_or(size);
-    let intensity = field("intensity")
-        .parse::<f32>()
-        .unwrap_or(1.)
-        .clamp(0., 1.);
-    let color = Srgba::hex(field("color"))
-        .map(|c| LinearRgba::from(c).to_f32_array_no_alpha())
-        .unwrap_or([1., 0.78, 0.5]);
-    Some((
-        view.iid.clone(),
-        Lamp {
-            at,
-            radius,
-            intensity,
-            beam: Vec4::ZERO,
-            color,
-        },
-    ))
+    let size = editor.resize.as_ref().map_or(object.rect.size(), |(_, s)| Vec2::new(s[0] as f32, s[1] as f32));
+    Some((view.iid.clone(), light(|key| view.text(key).to_owned(), size, object.rect.center())))
 }
 
 pub(super) fn preview(
@@ -180,7 +156,13 @@ pub(super) fn preview(
         return;
     }
     preview.room.clone_from(&editor.room);
-    preview.lamp = lamp(&editor);
+    preview.lamps = editor.draft.sources("LightSource", editor.room_size, |fields, size| {
+        Some(light(|key| fields.get(key).map(field_text).unwrap_or_default(), size, Vec2::ZERO))
+    });
+    if let Some((id, lamp)) = lamp(&editor).filter(|(id, _)| !editor.draft.before && !editor.draft.is_removed(&(Kind::Source, id.clone()))) {
+        preview.lamps.retain(|draft| draft.id != id);
+        preview.lamps.push(SourceDraft { id, of: None, by: Vec2::ZERO, gone: false, value: Some((editor.room_point(lamp.at), lamp)) });
+    }
     preview.sky = editor.sky;
     preview.mote_opacity = (editor.motes != 1.).then_some(editor.motes);
     preview.darkness = changed(&editor.room_rows, "darkness").and_then(|s| s.parse().ok());

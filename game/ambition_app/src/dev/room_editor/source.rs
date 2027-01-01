@@ -415,16 +415,36 @@ pub(super) fn draw(e: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
 
 pub(super) fn place(editor: &RoomEditor, what: &str, point: Vec2) -> Value {
     let def = &editor.palette.as_ref().expect("source palette")["definitions"][what];
-    let [w, h] = [0, 1].map(|a| def["size"][a].as_i64().unwrap_or_default());
+    // The writer adds the definition of a sound to a map that has none.
+    let [w, h] = [0, 1].map(|a| def["size"][a].as_i64().unwrap_or(24));
     let fields = if what == "LightSource" {
         json!({"radius":160.0,"intensity":1.0,"color":"#ffca80"})
+    } else if what == "SoundSource" {
+        json!({"full":96.0,"silent":640.0,"gain":1.0})
     } else {
         json!({})
     };
     json!({"op":"add_prop","entity":{"type":what,"px":[point.x as i64-w/2,point.y as i64-h/2],"size":[w,h],"fields":fields}})
 }
 
+/// The size of an object that no file has yet.
+fn new_info(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
+    let key = (Kind::Source, id.to_owned());
+    let (Some(was), Some((kind, _))) = (e.draft.new_size(&key), e.draft.new_fields(&key)) else { return };
+    let def = &e.palette.as_ref().map_or(Value::Null, |p| p["definitions"][&kind].clone());
+    let mut size = was;
+    ui.horizontal(|ui| {
+        for (axis, label) in ["W ", "H "].iter().enumerate().filter(|(axis, _)| def["resize"][axis] == true) {
+            let min = def["min"][axis].as_i64().unwrap_or(1).max(1);
+            let max = def["max"][axis].as_i64().unwrap_or(i32::MAX as i64);
+            ui.add(egui::DragValue::new(&mut size[axis]).prefix(*label).range(min..=max));
+        }
+    });
+    if size != was { e.draft.set_new_size(&key, size); }
+}
+
 pub(super) fn info(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
+    new_info(ui, e, id);
     let Some(item) = e.instances.iter().find(|i| i.iid == id) else {
         return;
     };

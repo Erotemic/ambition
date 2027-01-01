@@ -60,7 +60,9 @@ the player start have no copy. The save refuses to remove an object that another
 object names. Residents, pots, pickups and shrines show their new place at once.
 A door, a portal and other objects without a live picture show a box.
 A charging station is a picture and a `ShrineSpawn`: they move together.
-A new mark is written at once, and leaves the draft as it is.
+A new resident, a copy of one and painted ground show as the game draws them.
+New lights and sounds light and sound at once, and their fields can be changed
+before the save. Ground that you erase keeps its picture until the save.
 
 ## Change
 
@@ -72,7 +74,7 @@ A new mark is written at once, and leaves the draft as it is.
 | Remove | Delete, or the panel's Remove. Delete again puts it back until you save. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
 | Change a platform's route | Open **Platforms**. Drag a cross of the route, or the end of a sweep or a lift (16 px; Alt: 1 px). Routes that have a point at the same place, as the trays of one track, change together; hold Shift for one route only. **Ctrl+click** on the line of a `KinematicPath` adds a point there, and on a cross takes it out. This is written at once, and **Undo last edit** takes it back. |
-| Add | "Add a prop, character, card or mark": pick one, click where its feet go, and click again for the next one. Escape ends. Props, characters and cards wait for **Save**, so you can move, copy and undo them first. A character is a box until the save. A new prop or character gets the usual size of its kind in the world, and the first of its kind the size of its picture. A card belongs to this room alone (`own_cards` of its row), stands where you put it, and takes the haze of the nearest card in depth. A mark is a named place on the floor that a routine sends a resident to, and is written at once. |
+| Add | "Add a prop, character, card or mark": pick one, click where its feet go, and click again for the next one. Escape ends. Props, characters and cards wait for **Save**, so you can move, copy and undo them first. A new prop or character gets the usual size of its kind in the world, and the first of its kind the size of its picture. A card belongs to this room alone (`own_cards` of its row), stands where you put it, and takes the haze of the nearest card in depth. A mark is a named place on the floor that a routine sends a resident to. |
 | Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. The brush stays active. Ctrl+Z takes back a stroke. The strokes wait for **Save**, and a body stands on them after it. Press Escape to put the brush down. |
 | Duplicate | Ctrl+D or Duplicate: copies a little to the right, in the draft. A copy of a card belongs to this room alone. |
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
@@ -96,7 +98,7 @@ layer in the colour of each value. **Show the cells with every tool** keeps
 them on the screen.
 
 Open **Playtest** in one local room. Select **Set checkpoint**, close
-the panel and play. Open the panel again and select **Retry tick**.
+the panel and play. Open the panel again and select **Retry tick**, at the top.
 Enable the snapshot option to keep up to 12 points at intervals of
 30 simulation ticks. **Rewind** takes the latest point. A change of room
 or an incompatible reload clears the points. These controls restore the
@@ -142,8 +144,8 @@ Change **W** or **H** on a supported object and select **Save**.
   The picture of a linked platform moves when you save. Drag the top
   of a new one-way ledge in either direction. The first point sets its height.
 - **Lighting** lets you place a light. Select its box to change its radius,
-  intensity and color. The ring shows its reach. The quality profile controls
-  the light map.
+  intensity and color. The ring shows its reach. The High quality profile and
+  above draw the light of each lamp. Medium draws only the light around the player.
 - **Atmosphere** previews the darkness and ambient tint of the room.
   Save those fields to keep them. Weather controls preview the sky in rooms
   that use weather. Weather and particle opacity reset on exit.

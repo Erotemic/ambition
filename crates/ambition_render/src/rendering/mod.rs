@@ -234,7 +234,7 @@ pub mod worn_gear_visuals;
 mod wind;
 mod world;
 
-pub use actors::{
+pub use actors::{character_render_basis, BoundSpriteQuality, 
     actor_sprite_path_owns, animate_bosses, animate_characters, animate_feature_sprites,
     animate_player, apply_hide_sprites_override, apply_placeholder_sprites_override,
     player_presentation_for_collision, refresh_player_sprites_for_resident_quality,
@@ -329,7 +329,7 @@ pub use wielded_item_visuals::{
 pub(crate) use world::{build_room_grids, has_open_room_grid, prop_sprite_bundle};
 pub use world::{
     added_prop_z, apply_entity_art, fit_tiled_block_tiles, flinch_struck_blocks, refresh_entity_sprite_handles_on_game_assets_change, TiledBlockTile,
-    present_live_room_visuals, present_visiting_bodies, spawn_room_visuals, spawn_surface_chain_visuals,
+    present_live_room_visuals, present_visiting_bodies, spawn_added_block, spawn_room_visuals, spawn_surface_chain_visuals,
     DOOR_SPRITE_ASPECT,
     a_room_has_removed_blocks, crumble_lock_wall_visuals, slide_lock_wall_visuals, sync_lock_wall_visuals, sync_removed_block_visuals,
     LockWallCrumble, LockWallSlide,

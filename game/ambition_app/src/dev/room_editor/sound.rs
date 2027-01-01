@@ -1,5 +1,6 @@
 //! Audition a loop at a point in the room.
 use super::*;
+use ambition_platformer2d::render::rendering::lamps::SourceDraft;
 use ambition_platformer2d::render::rendering::audio_listeners::{SoundPreview, SoundSource};
 
 fn choices(ui: &mut egui::Ui, cue: &mut String) {
@@ -71,39 +72,23 @@ pub(super) fn field(ui: &mut egui::Ui, name: &str, text: &mut String) {
     }
 }
 
+/// A sound as its fields say, when they are all there.
+fn source(field: impl Fn(&str) -> String) -> Option<SoundSource> {
+    let cue = field("cue").trim().to_string();
+    let [full, silent, gain] = ["full", "silent", "gain"].map(|key| field(key).parse::<f32>().ok());
+    let (full, silent, gain) = (full?, silent?, gain?);
+    (!cue.is_empty() && full >= 0. && silent > full && silent.is_finite() && (0.0..=1.0).contains(&gain))
+        .then_some(SoundSource { cue, full, silent, gain })
+}
+
+/// The sound whose fields the panel shows, and its place in the room.
 fn draft(e: &RoomEditor) -> Option<(String, Vec2, SoundSource)> {
     let view = e.fields.as_ref()?;
     if view.kind != "SoundSource" || Some(&view.key) != e.selected.as_ref() {
         return None;
     }
-    let o = e.find(&view.key)?;
-    let at = e.room_point(o.rect.center());
-    let field = |key: &str| {
-        view.rows
-            .iter()
-            .find(|(n, _, _)| n == key)
-            .map(|(_, _, t)| t.as_str())
-            .unwrap_or("")
-    };
-    let cue = field("cue").trim().to_string();
-    let full = field("full").parse::<f32>().ok()?;
-    let silent = field("silent").parse::<f32>().ok()?;
-    let gain = field("gain").parse::<f32>().ok()?;
-    if cue.is_empty()
-        || !(full >= 0. && silent > full && silent.is_finite() && (0.0..=1.0).contains(&gain))
-    {
-        return None;
-    }
-    Some((
-        view.iid.clone(),
-        at,
-        SoundSource {
-            cue,
-            full,
-            silent,
-            gain,
-        },
-    ))
+    let at = e.room_point(e.find(&view.key)?.rect.center());
+    Some((view.iid.clone(), at, source(|key| view.text(key).to_owned())?))
 }
 
 pub(super) fn preview(
@@ -116,7 +101,11 @@ pub(super) fn preview(
         return;
     }
     preview.room.clone_from(&e.room);
-    preview.source = draft(&e);
+    preview.sources = e.draft.sources("SoundSource", e.room_size, |fields, _| source(|key| fields.get(key).map(field_text).unwrap_or_default()));
+    if let Some((id, at, sound)) = draft(&e).filter(|(id, ..)| !e.draft.before && !e.draft.is_removed(&(Kind::Source, id.clone()))) {
+        preview.sources.retain(|draft| draft.id != id);
+        preview.sources.push(SourceDraft { id, of: None, by: Vec2::ZERO, gone: false, value: Some((at, sound)) });
+    }
     preview.listener = e
         .pointer
         .filter(|_| e.listen && e.focus == source::Focus::Sound)

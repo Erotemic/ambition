@@ -1230,7 +1230,7 @@ scope = "engine"
 kind = "dependency-denylist"
 owners = ["ambition_touch_input"]
 watch_paths = ["crates/ambition_touch_input/Cargo.toml"]
-rationale = "ambition_touch_input is a reusable touch presentation/input adapter; render edge is intentional"
+rationale = "The touch adapter draws controls with the active room theme from ambition_platformer2d_world and the color functions from ambition_render."
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
 deny = ["ambition_app", "ambition_content", "ambition_platformer2d_host", "ambition_platformer2d_ldtk", "ambition_asset_manager", "bevy_ecs_ldtk"]
@@ -1242,10 +1242,10 @@ scope = "engine"
 kind = "dependency-allowlist"
 owners = ["ambition_touch_input"]
 watch_paths = ["crates/ambition_touch_input/Cargo.toml"]
-rationale = "ambition_touch_input is a reusable touch presentation/input adapter; render edge is intentional"
+rationale = "The touch adapter draws controls with the active room theme from ambition_platformer2d_world and the color functions from ambition_render."
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-allow = ["ambition_input", "ambition_geometry", "ambition_platformer2d_shared_tangle", "ambition_platformer2d_actor", "ambition_sim_view", "ambition_render", "ambition_cutscene", "ambition_ui_nav", "ambition_persistence"]
+allow = ["ambition_platformer2d_world", "ambition_input", "ambition_geometry", "ambition_platformer2d_shared_tangle", "ambition_platformer2d_actor", "ambition_sim_view", "ambition_render", "ambition_cutscene", "ambition_ui_nav", "ambition_persistence"]
 manifest = "crates/ambition_touch_input/Cargo.toml"
 
 [[policy]]

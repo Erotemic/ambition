@@ -62,7 +62,7 @@ stay at the Plough after the reunion, and Scout tells them there.
 | cairnfield | a cairn on each mound; a crow and a shambler |
 | Barrows: wheelworks | a step east of the sluice: the way back from the reliquary |
 | Barrows: royal tomb | the king's barks, the crypt key ring behind the grille |
-| Barrows: the king's gaol | a door past the crown seal; Bob in a barred cell at the east end (ACT0-CONFINEMENT, 2026-12-14) |
+| Barrows: the king's gaol | a door before both seals and a barred cell at the east end (ACT0-CONFINEMENT, 2026-12-14) |
 | Halfway Siding station, street, the Lie-Down Inn | Alice and Bob come out behind Scout and walk to the inn; Pearl and the inn's lines know them |
 
 ## Overworld review (P3A)

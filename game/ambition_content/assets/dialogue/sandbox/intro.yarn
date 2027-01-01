@@ -739,7 +739,8 @@ title: bob_on_the_road
 title: bob_crypt__why
 ---
 <<present_speaker "npc_bob">>
-Bob: I was taking measurements in his tomb. He took exception to that.
+Bob: A raven was pulling my red thread off the stairs. I watched it carry the whole length up to its nest.
+Bob: By the time I looked down, the King's men had one end of my measuring chain. I had the other.
 -> ‹go›
 ===
 
@@ -833,7 +834,7 @@ title: alice_plough__bob_missing
         -> ‹go›
     <<else>>
         -> I'll look below.
-            Alice: Follow the thread. I'll look round up here, in case he came out another way. Shout if you find him.
+            Alice: Follow the thread. I'll check the doors along the way.
         -> ‹go›
     <<endif>>
 <<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
@@ -1136,7 +1137,7 @@ title: hobford_caper
 ---
 <<present_speaker "npc_hobford_caper">>
 <<if condition("expedition.loss", "salt_mine_check")>>
-    Caper: I keep laying out five cups. Sorry, {player()}. Give me a minute.
+    Caper: I keep laying out five cups. Sorry. Give me a minute.
     <<stop>>
 <<endif>>
 <<if condition_pair("resident.distrusts", "npc_hobford_caper", "@initiator")>>

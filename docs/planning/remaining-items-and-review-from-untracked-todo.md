@@ -43,11 +43,6 @@ None open.
 
 ### Opening, Hobford and the cartographers
 
-- **The gaol needs no keys.** (T894, open) The gaol door is behind the bronze and
-  crown seals. Move it before them, keep the cell's own key, and let Alice
-  search and stay with Bob before Scout has the crown key (T626). Section 6 of
-  [act zero](game/act-zero.md) assumes the present route.
-- **Bob was caught while he watched a raven.** (T894, open) No line or bird says so.
 - **Companions keep the leader's pace.** (T888, T586, partly) A follower
   (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
   its own. Not seen in a game. Open: a single traveler does not wait for a player
@@ -56,12 +51,6 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **People who know Scout too soon.** (T543, partly) Only Caper is left:
-  `intro.yarn:1008`.
-- **The ridge sign still says Dennis.** (T528) `make_specs.py:529` in the intro
-  generator of the map repository, and the built map.
-- **Talkers face each other as a rule.** ([The plan](engine/people-who-talk-look-at-each-other.md); T506, T566, partly) The valley's people turn (`turn_to_visitors`). What remains: a third
-  speaker does not turn, and a cutscene line turns nobody.
 - **Outdoor room edges.** (T549, partly) Pine Ridge (`hobford_ga_viaduct`) has a
   solid column above both side zones. Review the outdoor rooms in Noodle, Math
   Town, the Pirate Port, Dinosaur and History. Owner for Act Zero only:
@@ -141,11 +130,6 @@ None open.
   look has them all the time.
 - **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
   now gets the generic pale crescent.
-- **The Multi-Armed Bandit's words are mirrored.** (T885, open) It does not publish
-  left-facing rows. `one_armed_bandit.py` has the same defect.
-- **Victor looks like Ramen Nujan.** (T100, open) Change at least his coat and scarf.
-- **The song id `liberated_dinosaur_libertarians`.** (T879, partly) The title is new
-  and the id is not. Rename it in the score, its script and the map together.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).
@@ -175,8 +159,6 @@ None open.
 - **A tool that finds wrong draw order.** (T378, partly) The general rules exist.
   Wrong cases are still found by looking.
 - **The Monte Carlo player who stays.** (T21, open) Not started.
-- **The packing of 17 squares.** (T31, partly) The suitcases are drawn and stand in
-  the Gate Authority's baggage hall. Open: [the spectral wing](game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing-open-jon-2026-12-30).
 - **Math downtown, left of the Towers of Hanoi.** (T738, open) Jon wrote
   "eventually".
 
@@ -238,6 +220,16 @@ None of these stops other work.
 10. **T611:** should the whole canyon be deep, or only the fell?
 
 ## 5. Replaced or not an ask
+
+- **Primeval cue (T879).** Renderer `16026bc` and maps `468db66` use
+  `liberated_dinosaur_stomp`. The eight room references match the
+  published registry. Use `music --registry-only` after a cue rename.
+- **Victor (T100).** His blue coat and yellow scarf looked like Ramen
+  Nujan's clothes. Renderer `7905ecc7` gives him a burgundy coat,
+  brass buttons and a mint scarf. The quality check passed.
+- **Bandit lettering (T885).** Both slot cabinets have separate facing
+  rows in renderer `6928c78b` and game `1ae120614e`. The left-facing
+  One-Armed Bandit reads JACKPOT on the sorting car.
 
 - **Replaced by a later decision:** helmets on GNU-ton and the giant (T2; the space
   phase is gone); the gnu's armored transform (T54; Gnu2 is a second giant); two

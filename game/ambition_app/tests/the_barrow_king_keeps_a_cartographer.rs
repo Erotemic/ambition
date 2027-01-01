@@ -345,7 +345,9 @@ fn alice_only_offers_the_found_bob_report_after_meeting_him() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
     run_line(&mut app, "actor.stage_offscreen npc_alice intro_barrow alice_barrow_search");
-    set_flags(&mut app, &["intro_raid_ready", "intro_creator_dead", "intro_alice_search_begun", "alice_reached_barrow"]);
+    // Keep Alice at the stairs for both conversations. In a live search she
+    // can reach Bob before Scout returns from the cell.
+    set_flags(&mut app, &["intro_raid_ready", "intro_creator_dead", "intro_alice_search_begun", "alice_reached_barrow", "alice_searching_vault"]);
     run_line(&mut app, "world.set_flag alice_left_workshop true");
     cross(&mut app, body, PlayerSlot(0), BARROW);
     let claim = "The King locked Bob in the gaol.";

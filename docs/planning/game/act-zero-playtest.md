@@ -252,8 +252,8 @@ navigation campaign in mind and coordinate edits to shared room content.
 In progress (2026-12-14), each still waiting for a person's play:
 
 - ACT0-CONFINEMENT: Bob is in a barred cell in the king's gaol
-  (`intro_barrow_gaol`), an interior whose door is in the tally vault past
-  the crown seal: a room before the king, not his arena. The key is still
+  (`intro_barrow_gaol`), a room off the tally vault. Map `c26f950` puts the
+  door before both seals. Alice can reach Bob without either key. The key is still
   the king's (with his grave goods); with it, Bob's talk opens the cell, he
   thanks Scout, makes the joke and walks out by the door and home. The
   checkpoint of the rescue is the gaol. Bob waits by his cot and comes to

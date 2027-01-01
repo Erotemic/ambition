@@ -419,7 +419,8 @@ fn publish_body_transfer(
     commands:&mut Commands, entity:Entity, transit:Option<&mut PortalTransit>,
     transfer:super::placement::PortalTransfer, cooldown:f32,
 ) {
-    commands.entity(entity).remove::<PortalBackside>().insert(PortalTransitCooldown {
+    // A portal exit is not a cabin door, even in the same car.
+    commands.entity(entity).remove::<(PortalBackside, ambition_platformer2d_world::cabins::InCabin)>().insert(PortalTransitCooldown {
         remaining:cooldown,pair:transfer.exit_channel,
     });
     set_crossed(commands,entity,transit,transfer.exit_channel);

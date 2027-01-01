@@ -46,12 +46,16 @@ So down and jump on the roof drops you in front of the train, onto the station p
 - A jump from the platform 12 px below the door kept the jumper
   outside. A teleport and Mark/Recall within the outline of the
   same car each cleared the passenger state.
+- In `7dc4476a0e`, the floor supports the front foot of a body that
+  enters from a gangway. The dog followed its leader into the coach
+  and back onto the gangway. A portal crossing within the same coach
+  cleared the passenger state. Death and respawn also cleared it.
+  A blink inside the car kept the passenger state.
 
 ## Remaining work
 
-- Check the dog on the route. If it misses a door, check the approach
-  from the gangway before changing follower behavior.
-- Check the portal, death and swap cases in the live game.
+- Check an exchange of positions when a move can exchange two bodies.
+  A change of controller alone must leave the passenger with the body.
 
 The `train_lab` rooms use an open wagon. The `railway` autoplay uses
 `Sweep` to cross the stage. Neither uses the old boarding jump.

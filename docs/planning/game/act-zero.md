@@ -645,7 +645,7 @@ text. Check the quiet workshop first so the loss has a visible cost.
 Track who knows about Garrett separately from Bob's safety and each
 person's location. Alice can hear the news, pause and set out to find an
 overdue Bob. Let Scout follow, meet her at the entrance, or continue
-alone. Alice follows the survey to the bars when the crown route opens.
+alone. Alice follows the survey to the bars as soon as she reaches the Barrow.
 The meeting flag comes from her arrival at the gaol.
 Let her inspect the lock, try to help and stay with Bob while Scout
 seeks the key. Let Scout talk to Alice outside the cell and to Bob through the bars.

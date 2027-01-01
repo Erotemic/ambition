@@ -100,7 +100,7 @@ story that we can trust.
    Do not advertise any of it: Jon decides when it is usable.
 13. **[A map that is good without a mouse](../engine/map-for-keys-and-gamepad.md).** Keys and the gamepad can reach adjacent rooms and open the list of places. See `c007eb392c`.
 14. **[Notes in the game](../engine/notes-in-the-game.md).** Run `python3 scripts/notes.py list --room ROOM` before work on a room. Close each resolved note with the commit that fixed it.
-15. **[What a broken thing leaves](../engine/what-a-broken-thing-leaves.md).** Built in `935efb70f1`. Check the loose cubes and room reload.
+15. **[What a broken thing leaves](../engine/what-a-broken-thing-leaves.md).** Built in `935efb70f1`. The loose cubes and room reload passed on the Hotel landing.
 
 ## Story route
 

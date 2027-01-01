@@ -156,7 +156,7 @@
     ),
     (
         id: "intro_alice_follows_the_survey",
-        starts_when: Some("story.now act0.bob_is_held and world.flag_set alice_reached_barrow and inventory.holds barrowcrownkey"),
+        starts_when: Some("story.now act0.bob_is_held and world.flag_set alice_reached_barrow"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice intro_barrow_gaol alice_at_bars goes_on_its_way alice_found_bob"),

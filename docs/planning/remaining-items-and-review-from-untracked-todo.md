@@ -98,8 +98,8 @@ None open.
   [environmental composition](game/collision-guided-environmental-composition.md).
 - **New math and magic scenery.** (T858, partly) The town street,
   Tessellation Commons and Zeno Aqueduct have cards in `math.scenery.json`.
-  Rooms with no cards include the gate hall, Mobius mine, fractal roots,
-  conjectures, Tower of Hanoi, observatory.
+  The Mobius mine and the fractal roots have cave layers (map `6db3ade`).
+  Review the gate hall, conjectures, Tower of Hanoi and observatory.
 - **Menus in the other games.** (T708, partly) Standalone Smash, Twintrack and the
   pocket apps do not add the video or rebind page.
 - **A tool that finds wrong draw order.** (T378, partly) The general rules exist.

@@ -245,6 +245,11 @@ conscript starts on the wall. The spectral wolf starts on the road.
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).
 
+The mine and roots hid the cave behind solid paint. Map `6db3ade` adds
+13 scenery cards in the mine and 35 in the roots. Sprite `6475afa0`
+opens the paint between the supports and branches. Check both rooms
+with `scenery.sh check` and the ledge audit.
+
 ### Eastern mountains
 
 ```

@@ -1886,6 +1886,42 @@
    }
   },
   {
+   "room": "math_mobius_mine",
+   "world": "math.ldtk",
+   "recipe": "math_mobius_mine_layered_study",
+   "backdrop": {
+    "base": "cave"
+   },
+   "origin": [
+    0,
+    576
+   ],
+   "only_bands": [
+    "cavern-back",
+    "cave-support",
+    "cave-minerals",
+    "cave-math"
+   ]
+  },
+  {
+   "room": "math_fractal_roots",
+   "world": "math.ldtk",
+   "recipe": "math_fractal_roots_layered_study",
+   "backdrop": {
+    "base": "cave"
+   },
+   "origin": [
+    0,
+    576
+   ],
+   "only_bands": [
+    "cavern-back",
+    "cave-support",
+    "root-depth",
+    "cave-minerals"
+   ]
+  },
+  {
    "room": "math_fractal_woods",
    "world": "math.ldtk",
    "recipe": "math_fractal_woods_layered",

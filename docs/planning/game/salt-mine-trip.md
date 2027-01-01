@@ -502,10 +502,11 @@ out of this sequence. The guards are
 `it_eats_three_roots_yields_and_is_back_after_a_rest` and
 `a_rewind_over_a_meal_gives_one_meal_and_one_yield`.
 
-The dialogue `great_puppy_slug_calm` offers a pat. The sheet has
-a head contact on `rest` and `petted`. Check hand contact, passage
-past the resting body, and the sound and effects when it yields.
-Keep the howl when it wakes.
+The slug took a final blow when it rested. `a39ec455a5` omits that
+effect and the ragdoll for a quiet finish. Keep the wake howl.
+`the_petting_hand_is_on_the_place_the_dog_is_petted` reached
+the cheek within 1 px and crossed the resting body (`e60fa202cf`).
+The trace had the howl and the gurgle with no final blow.
 
 `98afeeae81` selects one remark from `mine_down` for each trip.
 Caper has the place of Gordon. The five lines in `overheard.ron`

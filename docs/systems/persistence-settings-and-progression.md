@@ -29,8 +29,18 @@ A provider's `quest_book` source defines quests with ordered steps and optional
 `auto_start` behavior. The schema is owned by
 `ambition_persistence::quest::content_schema`; Ambition authors its quests at
 `game/ambition_content/assets/data/quests.ron`. Preparation checks duplicate
-IDs, empty quests, and invalid condition identifiers. Completion producers
-emit typed facts; persistence records durable outcomes.
+IDs, empty quests and empty conditions.
+
+Use an event such as `FlagSet("ready")` to wait for a change. Use
+`When("world.flag_set ready and not world.flag_set late")` to check the
+current state. The second step can succeed if the flag was set before
+the quest started. Use the [published conditions](../sdk/authored-operations.md)
+with explicit names. A quest has no local room or role such as `@self`.
+
+After the events of each tick, the game asks each active condition once.
+It records the answers before it changes any quest. Only a definite yes
+advances a step. A question with no answer stays open, even with `not`.
+The game reports an invalid line when the step first becomes active.
 
 NPC-life `LifeLedger` preserves a character's facts and last planned hour.
 `body::life::persist_lives_to_save` publishes changed ledger rows into the

@@ -78,6 +78,9 @@ impl Plugin for ProgressionSchedulePlugin {
                         registry.has_pending_events()
                     },
                 ),
+                crate::quest::satisfied_steps
+                    .pipe(crate::quest::apply_answers)
+                    .run_if(crate::quest::has_questions),
             )
                 .chain()
                 .in_set(ProgressionSet::Quest),

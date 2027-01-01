@@ -646,6 +646,8 @@ fn check_quest_steps(
         }
         for (index, step) in spec.steps.iter().enumerate() {
             let (known, what, id) = match &step.condition {
+                // Only the installed game has the full condition catalog.
+                Condition::When(_) => continue,
                 Condition::RoomEntered(room) => (&ids.rooms, "room", room),
                 Condition::EncounterCleared(encounter) => (&ids.encounters, "encounter", encounter),
                 Condition::BossDefeated(boss) => {

@@ -185,6 +185,7 @@ pub fn apply_settings_option(id: SettingsOptionId, dir: i32, settings: &mut User
         SettingsOptionId::RightStickMode => {
             cyc!(settings.controls.right_stick_mode, RightStickMode)
         }
+        SettingsOptionId::ControlHints => tog!(settings.controls.control_hints),
         SettingsOptionId::TouchControls => tog!(settings.controls.touch_controls_visible),
         SettingsOptionId::ToggleGamepadButton => {
             cyc!(settings.controls.toggle_gamepad_button, ambition_persistence::settings::controls::ToggleGamepadButton)

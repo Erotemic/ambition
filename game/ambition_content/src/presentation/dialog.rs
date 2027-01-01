@@ -962,7 +962,12 @@ fn input_hint_pieces(dialogue: &DialogView, text: &ShownText) -> Vec<HintPiece> 
             press: ambition_render::control_glyphs::GlyphPress::of(&control.control),
         },
     };
-    let controls_named = [named(&controls.confirm, "dialog.confirm"), named(&controls.back, "dialog.back")];
+    let controls_named = [
+        named(&controls.confirm, "dialog.confirm"),
+        named(&controls.back, "dialog.back"),
+        named(&controls.up, "dialog.up"),
+        named(&controls.down, "dialog.down"),
+    ];
     let mark = |index: usize| format!("{CONTROL_MARK}{index}{CONTROL_MARK}");
     let (confirm, back) = (mark(0), mark(1));
     let key = if dialogue.controls.hold_to_skip {
@@ -973,12 +978,16 @@ fn input_hint_pieces(dialogue: &DialogView, text: &ShownText) -> Vec<HintPiece> 
             DialogConfirmAction::Wait => "dialog.wait_hint",
             DialogConfirmAction::Reveal => "dialog.reveal_hint",
             DialogConfirmAction::Advance => "dialog.continue_hint",
+            DialogConfirmAction::Select if controls.up.is_none() && controls.down.is_none() => "dialog.choice_touch_hint",
             DialogConfirmAction::Select => "dialog.choice_hint",
             DialogConfirmAction::Close => "dialog.close_hint",
         }
     };
     let close = if dialogue.can_close { text.fill("dialog.close_action", &[hole("back", &back)]) } else { String::new() };
-    let filled = text.fill(key, &[hole("confirm", &confirm), hole("back", &back), hole("close", &close)]);
+    let filled = text.fill(key, &[
+        hole("confirm", &confirm), hole("back", &back), hole("close", &close),
+        hole("up", &mark(2)), hole("down", &mark(3)),
+    ]);
     // Split on the marks: every second part is a control's index.
     filled
         .split(CONTROL_MARK)
@@ -1449,6 +1458,8 @@ mod tests {
         view.controls = ambition_sim_view::DialogControls {
             confirm: named("A", "sprites/full/input_glyphs/input_glyph_xbox_south.png", GamepadButton::South),
             back: named("B", "sprites/full/input_glyphs/input_glyph_xbox_east.png", GamepadButton::East),
+            up: named("D-pad up", "up.png", GamepadButton::DPadUp),
+            down: named("D-pad down", "down.png", GamepadButton::DPadDown),
             hold_to_skip: false,
         };
         let pieces = input_hint_pieces(&view, &text);
@@ -1465,6 +1476,11 @@ mod tests {
             &[hole("confirm", &"A"), hole("close", &text.fill("dialog.close_action", &[hole("back", &"B")]))],
         );
         assert_eq!(hint_words(&pieces), words);
+        view.confirm_action = ambition_dialog::DialogConfirmAction::Select;
+        let choices = hint_words(&input_hint_pieces(&view, &text));
+        for name in ["D-pad up", "D-pad down", "A"] {
+            assert!(choices.contains(name), "{choices}");
+        }
     }
 
     #[test]

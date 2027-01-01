@@ -571,6 +571,9 @@ pub struct ControlSettings {
     /// keyboard-only on desktop; touch input stays live.
     #[serde(default = "default_touch_controls_visible")]
     pub touch_controls_visible: bool,
+    /// Show the active bindings in the game view.
+    #[serde(default = "default_control_hints")]
+    pub control_hints: bool,
     /// When the button that hides and restores the virtual gamepad shows.
     #[serde(default)]
     pub toggle_gamepad_button: ToggleGamepadButton,
@@ -618,6 +621,10 @@ pub struct DeveloperKeyOverride {
     pub alt: bool,
 }
 
+fn default_control_hints() -> bool {
+    cfg!(target_arch = "wasm32")
+}
+
 fn default_touch_controls_visible() -> bool {
     true
 }
@@ -647,6 +654,7 @@ impl Default for ControlSettings {
             menu_repeat_initial_delay: 0.32,
             menu_repeat_interval: 0.12,
             touch_controls_visible: default_touch_controls_visible(),
+            control_hints: default_control_hints(),
             toggle_gamepad_button: ToggleGamepadButton::default(),
             touch_left_scale: default_touch_control_scale(),
             touch_right_scale: default_touch_control_scale(),

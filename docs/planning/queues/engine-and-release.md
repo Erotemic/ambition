@@ -100,7 +100,7 @@ story that we can trust.
    Do not advertise any of it: Jon decides when it is usable.
 13. **[A map that is good without a mouse](../engine/map-for-keys-and-gamepad.md).** Keys and the gamepad can reach adjacent rooms and open the list of places. See `c007eb392c`.
 14. **[Notes in the game](../engine/notes-in-the-game.md).** Run `python3 scripts/notes.py list --room ROOM` before work on a room. Close each resolved note with the commit that fixed it.
-15. **[What a broken thing leaves](../engine/what-a-broken-thing-leaves.md).** (Jon, 2026-12-30.) A suitcase breaks into its packed cubes, and each cube breaks too, by data. Step 1 goes with item 20 of [agent 2](story-spine.md#items). Step 2 needs loose breakables (step 2 of [things are not characters](../engine/things-are-not-characters.md)).
+15. **[What a broken thing leaves](../engine/what-a-broken-thing-leaves.md).** Built in `935efb70f1`. Check the loose cubes and room reload.
 
 ## Story route
 

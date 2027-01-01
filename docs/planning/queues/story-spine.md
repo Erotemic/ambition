@@ -43,7 +43,7 @@ keep their cursors. A milestone is a declared fact that they share.
 17. **[The bow tie, and a machine that dyes bows](../game/bow-tie-and-dye-press.md).** The choices and the press work. Finish the icon and portrait and check the puff.
 18. **[The workshop charger](../game/workshop-charger.md).** The charger saves and asks before the raid. The four lamp states and all rest choices passed.
 19. **[Room to hit the practice bag](../game/workshop-practice-floor.md).** The floor is clear. All four attacks hit from each side.
-20. **[Packed suitcases in the spectral wing](../game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing-open-jon-2026-12-30).** (Jon, 2026-12-30.) Small: the cases are drawn, and stand in four rooms. They break, and the squares fly out: do it with step 1 of [what a broken thing leaves](../engine/what-a-broken-thing-leaves.md).
+20. **[Packed suitcases in the spectral wing](../game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing-open-jon-2026-12-30).** Built in `935efb70f1`. Check the four views at Medium.
 
 ## Acceptance
 

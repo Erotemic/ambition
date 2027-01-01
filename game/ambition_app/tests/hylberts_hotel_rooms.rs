@@ -488,6 +488,42 @@ mod lift {
         came_out_of(app, LIFT_DOOR);
     }
 
+    #[test]
+    fn the_pigeon_gives_control_back_after_each_reply() {
+        use crate::alices_reading_reaches_bob::converse;
+        use bevy::prelude::KeyCode;
+        use leafwing_input_manager::prelude::Buttonlike;
+
+        let mut app = a_session_in(LOBBY);
+        go(&mut app, GROUND, Some("math_hotel_lobby_east"));
+        go(&mut app, LIFT, Some(LANDING));
+        go_to_floor(&mut app, &FloorIndex::from_u64(4253).unwrap());
+        walk_out(&mut app);
+        for (choice, reply) in [
+            ("How do you find your room?", "Digits are directions"),
+            ("Is the lift safe?", "Very."),
+            ("Enjoy your stay.", "Mind how you go"),
+        ] {
+            go(&mut app, "hotel/guest/25521", Some("guest_door_2"));
+            let lines = converse(&mut app, "npc_hotel_guest_homing_pigeon", &[choice]);
+            assert!(lines.iter().any(|line| line.contains(reply)), "{lines:?}");
+            let start = standing(&mut app).x;
+            let key = if start > zone_centre(&mut app, "guest_room_door").x {
+                KeyCode::ArrowLeft
+            } else {
+                KeyCode::ArrowRight
+            };
+            key.press(app.world_mut());
+            for _ in 0..16 {
+                app.update();
+            }
+            key.release(app.world_mut());
+            assert!((standing(&mut app).x - start).abs() > 1., "control after {choice}");
+            converse(&mut app, "npc_hotel_guest_homing_pigeon", &["Enjoy your stay."]);
+            go(&mut app, "hotel/floor/4253", Some("guest_room_door"));
+        }
+    }
+
     /// Walk from the lobby to the first landing. Ride to floors 5 and 9,
     /// then return to floor 0 and walk back to the lobby.
     #[test]

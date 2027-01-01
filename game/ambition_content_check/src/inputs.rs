@@ -1,6 +1,6 @@
 //! The rooms and the asset dependencies of one distribution.
 use ambition_content_pack::PreparedContentPack;
-use ambition_content_schemas::{slice, yarn_dialogue};
+use ambition_content_schemas::{hotel_lift, slice, yarn_dialogue};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -413,6 +413,50 @@ impl Inputs {
     }
 }
 
+/// Resolve the same track overrides and adaptive descriptions as the game.
+fn music_products(pack: &PreparedContentPack, selected: &worlds::Selection, input: &mut Inputs) -> Reasons {
+    let mut products = Reasons::new();
+    if let Some(cues) = ambition_audio::content_schema::lowered_music_cues(pack) {
+        for row in cues.room_bindings() {
+            if selected.rooms.contains(&row.room_id) {
+                add(&mut input.music, &row.cue_id, &row.room_id);
+            }
+        }
+        for row in cues.encounter_bindings() {
+            if input.encounters.contains_key(&row.encounter_id) {
+                add(&mut input.music, &row.cue_id, &row.encounter_id);
+            }
+        }
+        for row in cues.boss_bindings() {
+            if input.bosses.contains_key(&row.boss_id) {
+                add(&mut input.music, &row.cue_id, &row.boss_id);
+            }
+        }
+        for (cue, path) in cues.ungenerated() {
+            if let Some(why) = input.music.get(cue) {
+                add(&mut products, path, why);
+            }
+        }
+        for cue in cues.cues() {
+            let Some(why) = input.music.get(&cue.id) else { continue };
+            if let Some(identity) = &cue.media_identity {
+                add(&mut products, &identity.description_path, why);
+            }
+            for source in cue.sections.iter().flat_map(|s| &s.sources) {
+                add(&mut products, &source.path, why);
+            }
+        }
+    }
+    if let Some(registry) = ambition_audio::content_schema::lowered_music_registry(pack) {
+        for track in &registry.tracks {
+            if let Some(why) = input.music.get(&track.id) {
+                add(&mut products, &track.resolved_asset_path(), why);
+            }
+        }
+    }
+    products
+}
+
 fn report(
     pack: &PreparedContentPack,
     spec: &slice::Slice,
@@ -451,6 +495,7 @@ fn report(
     }
     input.scripts(pack, selected);
     let mut local = input.cast(pack)?;
+    let required_music = music_products(pack, selected, &mut input);
     for (kind, row) in ambition_sprite_sheet::prop_sheets::lowered_prop_sheets(pack)
         .into_iter()
         .flatten()
@@ -484,10 +529,21 @@ fn report(
         .ok_or("pack has no selected libraries")?;
     let mut files = BTreeSet::new();
     let mut sounds = Reasons::new();
+    let mut required_sounds = Reasons::new();
+    if selected.rooms.contains(hotel_lift::LIFT) {
+        for cue in hotel_lift::CUES {
+            add(&mut required_sounds, cue, hotel_lift::LIFT);
+        }
+    }
     for library in snapshot.libraries.iter() {
         let selection = library
             .selection()?
             .ok_or("the slice needs a published library")?;
+        // A track with a custom path can use a product from another cue.
+        let music_units: BTreeSet<_> = required_music.keys()
+            .filter_map(|path| selection.files.get(path))
+            .map(|file| file.unit.as_str())
+            .collect();
         let mut keep: BTreeSet<_> = input.sheets.keys().cloned().collect();
         for path in input
             .portraits
@@ -520,7 +576,7 @@ fn report(
         }
         for (path, file) in &selection.files {
             if let Some(cue) = file.unit.strip_prefix("producer:music:cue:") {
-                if !input.music.contains_key(cue) {
+                if !input.music.contains_key(cue) && !music_units.contains(file.unit.as_str()) {
                     continue;
                 }
             }
@@ -565,6 +621,12 @@ fn report(
                         .map_err(|e| e.to_string())?;
                 for entry in bank.iter() {
                     let id = entry.name.ok_or("sound bank has an unnamed entry")?;
+                    if hotel_lift::CUES.contains(&id) {
+                        if let Some(room) = required_sounds.get(id) {
+                            add(&mut sounds, id, room);
+                        }
+                        continue;
+                    }
                     let mut parts = id.split('.');
                     let family = parts.next().unwrap();
                     let owner = parts.next().unwrap_or_default();
@@ -603,7 +665,7 @@ fn report(
         json!({"schema":"ambition.slice.inputs.v1","title":spec.title,"entry_room":spec.entry_room,
         "rooms":rooms,"primary":selected.primary,"zones":selected.zones,"closed":selected.closed,
         "characters":input.characters,"sheets":input.sheets,"portraits":input.portraits,"music":input.music,
-        "sounds":sounds,"bosses":input.bosses,"dialogues":input.dialogues,"cutscenes":input.scenes,"encounters":input.encounters,
+        "required_music":required_music,"required_sounds":required_sounds,"sounds":sounds,"bosses":input.bosses,"dialogues":input.dialogues,"cutscenes":input.scenes,"encounters":input.encounters,
         "items":input.items,"effects":input.effects,"backdrops":input.backdrops,"assets":input.assets,"files":files}),
     )
 }

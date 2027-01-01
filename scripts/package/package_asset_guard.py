@@ -395,7 +395,7 @@ def collect_source_files(
 
 def collect_sources_and_inputs(
     repo: Path, profile: str, *, pack_root: Path | None = None, policy: str = "release",
-    full_quality_only: bool = False, defer_hashes: bool = False,
+    full_quality_only: bool = False, selected_files: set[str] | None = None,
 ) -> tuple[dict[str, SourceFile], PackInputs | None]:
     excludes = profile_excludes(profile)
     root = pack_root or repo / CONTENT_ASSET_ROOT
@@ -409,7 +409,7 @@ def collect_sources_and_inputs(
             raise AssetContractError(f"Two owners of {logical!r}: {by_path[logical].source} and {path}")
         if not path.is_file():
             raise AssetContractError(f"Selected asset is not a regular file: {path}")
-        digest = sha256_path(path) if policy == "release" and not defer_hashes else None
+        digest = sha256_path(path) if policy == "release" and selected_files is None else None
         if installed is not None and digest is not None and PurePosixPath(installed).stem != digest:
             raise AssetContractError(f"Selected PNG differs from its published digest: {path}")
         by_path[logical] = SourceFile(logical, path, owner, digest, path.stat().st_size, alias, installed)
@@ -431,6 +431,8 @@ def collect_sources_and_inputs(
                     raise AssetContractError(problem)
                 print(f"asset contract WARNING (local): {problem}; composing its other files", file=sys.stderr)
         for file in inputs.library_files if inputs else []:
+            if selected_files is not None and file.logical not in selected_files:
+                continue
             if matches_any(file.logical, excludes):
                 continue
             library = libraries[file.library]
@@ -919,6 +921,30 @@ def embedded_sprite_tables(files: dict[str, SourceFile]) -> set[str]:
     }
 
 
+def check_slice_media(plan: dict, policy: str) -> None:
+    """Compare the authored requests with the files and bank entries that the finder found."""
+    files = set(plan["files"])
+    missing = []
+
+    def require(product: str, owner: str, command: str, available) -> None:
+        if product not in available:
+            missing.append(f"{owner} needs {product} (run ./scripts/regen/{command})")
+
+    for source, room in plan["backdrops"].items():
+        require(source, room, "backgrounds.sh --only-missing", files)
+        for tier in ("half", "quarter", "potato"):
+            require(source.replace("/full/", f"/{tier}/", 1), room, "quality_variants.sh", files)
+    for cue, room in plan["required_sounds"].items():
+        require(cue, room, "sfx.sh", plan["sounds"])
+    for product, owner in plan["required_music"].items():
+        require(product, owner, "music.sh", files)
+    if missing:
+        message = "Missing demo media:\n" + "\n".join(missing)
+        if policy == "release":
+            raise AssetContractError(message)
+        print("asset contract WARNING (local): " + message, file=sys.stderr)
+
+
 def build_contract(
     repo: Path,
     profile: str,
@@ -931,9 +957,34 @@ def build_contract(
     if policy not in POLICIES:
         raise AssetContractError(f"unknown composition policy: {policy}")
     repo = repo.resolve()
+    keep = None
+    if slice_inputs is not None:
+        plan = json.loads(slice_inputs.read_text(encoding="utf8"))
+        if profile != "web" or plan.get("schema") != "ambition.slice.inputs.v1":
+            raise AssetContractError("a slice needs a web pack and ambition.slice.inputs.v1")
+        keep = set(plan["files"])
+        check_slice_media(plan, policy)
     source_files, pack = collect_sources_and_inputs(
-        repo, profile, pack_root=pack_root, policy=policy, defer_hashes=slice_inputs is not None,
+        repo, profile, pack_root=pack_root, policy=policy, selected_files=keep,
     )
+    if keep is not None:
+        if pack is None:
+            raise AssetContractError("a slice needs a content pack")
+        # A manifest outside the demo cannot request products for the demo.
+        source_files = {
+            path: item for path, item in source_files.items()
+            if item.logical_path or path.startswith("worlds/") or path in pack.sources or path == PACK_MANIFEST
+        }
+        # The compiler also reports sheets and assets from other rooms.
+        selected = keep | set(source_files) | {item.logical_path for item in source_files.values()}
+        pack = dataclasses.replace(
+            pack,
+            assets={path: owners for path, owners in pack.assets.items() if path in selected},
+            dependencies={
+                path: owners for path, owners in pack.dependencies.items()
+                if any(normalize_package_path(owner) in selected for owner in owners)
+            },
+        )
     source_root = pack_root.parent / "src" if pack_root is not None else None
     declarations = resolve_declarations(
         scan_manifest_declarations(repo, source_files, pack, source_root=source_root), source_files
@@ -983,34 +1034,28 @@ def build_contract(
 
     # Select before deduplication. A retained image can share an omitted image's bytes.
     if slice_inputs is not None:
-        plan = json.loads(slice_inputs.read_text(encoding="utf8"))
-        if profile != "web" or pack is None or plan.get("schema") != "ambition.slice.inputs.v1":
-            raise AssetContractError("a slice needs a web pack and ambition.slice.inputs.v1")
-        keep = set(plan["files"])
         found = set()
-        for path, item in list(source_files.items()):
+        for path, item in source_files.items():
             if item.logical_path:
                 logical = item.logical_path.split("/", 2)[2]
-                if logical in keep:
-                    found.add(logical)
-                    if logical in plan["assets"] and logical.endswith(".png"):
-                        # The held item loader requests the image at its exact path.
-                        origin = f"slice:{plan['assets'][logical]}"
-                        declarations.setdefault(path, set()).add(origin)
-                        entries[path].origins.add(origin)
-                    if logical == "audio/sfx.bank":
-                        from tools.ambition_sfx_pack.pack import select_bank
-                        bank = repo / "target/web-demos/banks" / (sha256_path(slice_inputs) + ".bank")
-                        bank.parent.mkdir(parents=True, exist_ok=True)
-                        select_bank(item.source, bank, set(plan["sounds"]))
-                        item.source = bank
-                        item.size = entries[path].size = bank.stat().st_size
-                        entries[path].origins.add("slice:sound cues")
-                    continue
-            elif not path.startswith("worlds/") and path not in pack.sources and path != PACK_MANIFEST:
-                continue
-            del source_files[path]
-            del entries[path]
+                found.add(logical)
+                if logical in plan["assets"] and logical.endswith(".png"):
+                    # The held item loader requests the image at its exact path.
+                    origin = f"slice:{plan['assets'][logical]}"
+                    declarations.setdefault(path, set()).add(origin)
+                    entries[path].origins.add(origin)
+                if logical in plan["required_music"]:
+                    origin = f"slice:{plan['required_music'][logical]}"
+                    declarations.setdefault(path, set()).add(origin)
+                    entries[path].origins.add(origin)
+                if logical == "audio/sfx.bank":
+                    from tools.ambition_sfx_pack.pack import select_bank
+                    bank = repo / "target/web-demos/banks" / (sha256_path(slice_inputs) + ".bank")
+                    bank.parent.mkdir(parents=True, exist_ok=True)
+                    select_bank(item.source, bank, set(plan["sounds"]))
+                    item.source = bank
+                    item.size = entries[path].size = bank.stat().st_size
+                    entries[path].origins.add("slice:sound cues")
         if missing := keep - found:
             raise AssetContractError(f"missing slice inputs: {sorted(missing)[:10]}")
     if (profile == "android" or slice_inputs is not None) and pack is not None:

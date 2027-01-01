@@ -15,6 +15,7 @@ pub mod cell_fields;
 pub mod flag_chains;
 pub mod gate_directory;
 pub mod gate_network;
+pub mod hotel_lift;
 pub mod inventory_grid;
 pub mod npc_lives;
 pub mod rules;

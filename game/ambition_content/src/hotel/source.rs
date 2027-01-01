@@ -37,7 +37,7 @@ pub mod authored {
     /// The staff door where the shifting wing returns.
     pub const LOBBY_STAFF: &str = "math_hotel_lobby_staff";
     /// The lift's cabin, and its doors.
-    pub const LIFT: &str = "math_hotel_lift";
+    pub use ambition_content_schemas::hotel_lift::LIFT;
     pub const LIFT_DOOR: &str = "math_hotel_lift_door";
     /// Floor 0's corridor, off the lobby.
     pub const GROUND_FLOOR: &str = "math_hotel_corridor";

@@ -18,7 +18,10 @@
     // box, on its current device; `dialog.confirm` and `dialog.back` name them
     // when there is no control to show (touch).
     "dialog.continue_hint": "{confirm}: continue{close}",
-    "dialog.choice_hint": "Choose: arrows, stick, swipe, or wheel    {confirm}: select{close}",
+    "dialog.choice_hint": "{up} / {down}  Choose    {confirm}  Select{close}",
+    "dialog.choice_touch_hint": "Tap a reply or swipe    {confirm}  Select{close}",
+    "dialog.up": "Up",
+    "dialog.down": "Down",
     "dialog.reveal_hint": "{confirm}: reveal text{close}",
     "dialog.wait_hint": "Text appearing…{close}",
     "dialog.close_hint": "{confirm}: close{close}",

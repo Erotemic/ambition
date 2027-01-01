@@ -265,3 +265,25 @@ def test_android_omits_embedded_tables_and_only_replaces_complete_visual_sets(tm
         root + "sprites/full/hero_spritesheet.yaml",
         root + "backgrounds/parallax_layers/full/sky.png",
     }
+
+
+def test_demo_reports_required_media_even_when_the_finder_never_saw_it(tmp_path, monkeypatch, capsys):
+    (tmp_path / guard.CONTENT_ASSET_ROOT).mkdir(parents=True)
+    inputs = guard.PackInputs(set(), {}, dependencies={"absent.png": {"content://other/unrelated.ron"}})
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: inputs)
+    selection = tmp_path / "slice.json"
+    selection.write_text(json.dumps({
+        "schema": "ambition.slice.inputs.v1", "files": [], "assets": {},
+        "sounds": {}, "required_sounds": {"lift.chime": "cabin"},
+        "backdrops": {"backgrounds/parallax_layers/full/sky.png": "square"},
+        "required_music": {"intro.adaptive_manifest.json": "entrance"},
+    }))
+    with pytest.raises(guard.AssetContractError) as error:
+        guard.build_contract(tmp_path, "web", slice_inputs=selection)
+    guard.build_contract(tmp_path, "web", policy="local", slice_inputs=selection)
+    warning = capsys.readouterr().err
+    for message in (str(error.value), warning):
+        assert "cabin needs lift.chime" in message
+        assert "square needs backgrounds/parallax_layers/half/sky.png" in message
+        assert "entrance needs intro.adaptive_manifest.json" in message
+        assert "absent.png" not in message

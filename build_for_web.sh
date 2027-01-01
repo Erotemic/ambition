@@ -224,7 +224,7 @@ if [[ "$FEATURES_EXPLICIT" != true ]]; then
     if [[ "$GAME" == mary-o ]]; then
         FEATURES="web"
     elif [[ -n "$SLICE" ]]; then
-        FEATURES="visible_web_served,web_platform"
+        FEATURES="visible_web_served,web_platform,mobile_touch"
     elif [[ "$SERVED_MODE" == true ]]; then
         FEATURES="web_served_assets"
     else

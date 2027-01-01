@@ -1057,15 +1057,17 @@ fn spawn_open_water(
     let centre = (region_min + region_max) * 0.5;
     let size = region_max - region_min;
     let render = BVec2::new(size.x, size.y);
-    let body_color = match water {
-        ae::WaterKind::Clear => Color::srgba(0.24, 0.72, 0.88, 0.32),
-        ae::WaterKind::Murky => Color::srgba(0.10, 0.20, 0.18, 0.88),
+    // Clear water and its surface stay behind swimmers. A bright
+    // layer over a small swimmer looks like a continuous hit flash.
+    let (body_color, body_z) = match water {
+        ae::WaterKind::Clear => (Color::srgba(0.24, 0.72, 0.88, 0.32), WORLD_Z_DUMMY - 0.2),
+        ae::WaterKind::Murky => (Color::srgba(0.10, 0.20, 0.18, 0.88), WORLD_Z_PLAYER + 5.0),
     };
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
             super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(body_color, render)).with_plane(),
-            Transform::from_translation(world_to_bevy(world, centre, WORLD_Z_PLAYER + 5.0)),
+            Transform::from_translation(world_to_bevy(world, centre, body_z)),
             Name::new(format!("Water body ({:?})", water)),
             FixturePlane::Water,
             WorldSprite,
@@ -1146,6 +1148,31 @@ mod water_backdrop_tests {
                 (v(700.0, 100.0), v(900.0, 160.0)),
             ]
         );
+    }
+
+    #[test]
+    fn clear_water_leaves_swimmers_visible_and_murky_water_covers_them() {
+        for kind in [ae::WaterKind::Clear, ae::WaterKind::Murky] {
+            let mut app = App::new();
+            app.add_systems(Startup, move |mut commands: Commands| {
+                let size = ae::Vec2::new(240.0, 120.0);
+                let room = ae::World::new("brook", size, ae::Vec2::ZERO, Vec::new());
+                spawn_open_water(
+                    &mut commands, SessionSpawnScope::UNSCOPED, &room, kind, None,
+                    (ae::Vec2::ZERO, size), true,
+                );
+            });
+            app.update();
+            let mut planes = app.world_mut().query_filtered::<&Transform, With<FixturePlane>>();
+            let depths: Vec<_> = planes.iter(app.world()).map(|t| t.translation.z).collect();
+            assert_eq!(depths.len(), 2);
+            for z in depths {
+                match kind {
+                    ae::WaterKind::Clear => assert!(z < WORLD_Z_DUMMY),
+                    ae::WaterKind::Murky => assert!(z > WORLD_Z_PLAYER),
+                }
+            }
+        }
     }
 
     /// The port's water matte is AUTHORED (`room_themes.json`), so the port

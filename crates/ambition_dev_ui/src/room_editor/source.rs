@@ -251,9 +251,18 @@ impl RoomEditor {
         let half = self.room_size * 0.5;
         let listed: std::collections::HashSet<&str> = self.objects.iter().map(|o| o.id.as_str()).collect();
         let more: Vec<Object> = self.instances.iter()
-            .filter(|i| i.in_scene() && !listed.contains(i.iid.as_str()))
+            .filter(|i| !listed.contains(i.iid.as_str()) && (i.in_scene() || self.is_held(&i.iid)))
             .map(|i| i.object(half)).collect();
         self.objects.extend(more);
+    }
+    /// The objects of the map inside a box that the scene does not list: zones,
+    /// lights, texts. A text on a sign goes with the sign.
+    pub(super) fn unlisted_in(&self, area: Rect) -> Vec<draft::Key> {
+        let half = self.room_size * 0.5;
+        let listed: std::collections::HashSet<&str> = self.objects.iter().map(|o| o.id.as_str()).collect();
+        self.instances.iter().filter(|i| i.movable() && i.sign.is_empty() && !listed.contains(i.iid.as_str()) && !listed.contains(i.id.as_str()))
+            .filter(|i| { let rect = i.object(half).rect; area.contains(rect.min) && area.contains(rect.max) })
+            .map(|i| (Kind::Source, i.iid.clone())).collect()
     }
     pub(super) fn can_move(&self, id: &str) -> bool {
         self.instances.iter().any(|i| i.iid == id && i.movable())

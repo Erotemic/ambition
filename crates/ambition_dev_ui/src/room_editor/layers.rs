@@ -13,7 +13,7 @@ struct Layer {
     grid: i32,
     size: [usize; 2],
     values: std::collections::BTreeMap<i64, String>,
-    /// The cells of a `Collision` layer come with the layer.
+    /// The cells of `Collision`, and of each other layer that has some, come with the layer.
     #[serde(default)]
     csv: Option<Vec<i64>>,
 }
@@ -284,6 +284,22 @@ impl Layers {
         self.grounds().flat_map(|(l, cells)| self.ground_in(l, cells, min, max)).collect()
     }
 
+    /// All that is painted inside a box (room pixels), on each layer that is read.
+    pub(super) fn region(&self, min: Vec2, max: Vec2) -> Vec<Stroke> {
+        let mut out = Vec::new();
+        for l in self.all.iter().filter(|l| l.plain() && self.cells.contains_key(&l.iid)) {
+            let origin = Vec2::new(l.origin[0] as f32, l.origin[1] as f32);
+            // The cells whose middle is in the box.
+            let cell = |at: Vec2| ((at - origin) / l.grid as f32 - Vec2::splat(0.5)).ceil().max(Vec2::ZERO);
+            let (a, b) = (cell(min), cell(max));
+            for y in a.y as usize..(b.y as usize).min(l.size[1]) {
+                out.extend(self.runs(l, y, a.x as usize, (b.x as usize).min(l.size[0])).into_iter()
+                    .map(|(rect, value)| Stroke { layer: l.layer.clone(), iid: l.iid.clone(), value, rect }));
+            }
+        }
+        out
+    }
+
     fn ground_in(&self, l: &Layer, cells: &[i64], min: Vec2, max: Vec2) -> Vec<Stroke> {
         let (g, origin) = (l.grid as f32, Vec2::new(l.origin[0] as f32, l.origin[1] as f32));
         // The cells whose middle is in the box.
@@ -333,7 +349,7 @@ fn floor_in(l: &Layer, cells: &[i64], top_left: Vec2, size: Vec2) -> Option<f32>
 /// The cells of the layer over the room, under the panel: the game draws no
 /// picture of the ground itself.
 pub(super) fn cells(editor: &RoomEditor, context: &egui::Context) {
-    if !(editor.layers.show || editor.mode == Mode::Paint) {
+    if !(editor.layers.show || editor.mode == Mode::Paint || editor.draft.has_ground()) {
         return;
     }
     let (Some(l), Some(lens)) = (editor.layers.readable(), editor.lens) else { return };

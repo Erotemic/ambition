@@ -3,7 +3,7 @@
 See [the other F11 tools](in-game-authoring.md) for lighting, atmosphere,
 routines, encounters, sound, dialogue and playtests.
 
-**Built** (2027-01-01). Left: open a saved map in native LDtk, and hear two sound sources. This VM has neither. Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
+**Built** (2027-01-01). Native LDtk 1.5.3 opened maps that this editor saved and saved them again with the same rooms. Nobody has listened to two sound sources together yet. Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
 The editor decision is in [LDtk authoring](ldtk-authoring-and-world-tools.md#decisions).
 The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second
@@ -110,7 +110,7 @@ tasks below specify the shared work and later extensions.
 | Pick more authored entities and edit their fields | Medium | The writer already edits entities. The game lists a subset of the compiled room. Source identity, references and typed fields need care. |
 | Preview a layout edit and refit local scenery safely | Medium to large | Refitting exists. The fast save, preview, overrides, undo and game reload must agree about the affected files. |
 | Edit arbitrary LDtk artwork tiles | Separate, possibly large | A tile index is different from a collision value. Verify rendering and persistence before building a palette. |
-| Move arbitrary regions of cells, entities and cards | Later | First prove the three operations separately. Shared recipes and fitted placements need explicit scope. |
+| Move arbitrary regions of cells, entities and cards | Built | `RoomEditor::select_box`: the cells in the box are one object of the draft (`Kind::Ground`), and the save writes them as strokes. |
 
 Use the first delivery order above. The fourth row starts
 with a feasibility check. The first usable editor does not depend on

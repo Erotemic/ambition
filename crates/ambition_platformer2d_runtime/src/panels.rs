@@ -86,43 +86,52 @@ fn panels_at(world: &World, body: Entity) -> Option<&PanelFile> {
 
 fn spec_of<'a>(world: &'a World, body: Entity, open: &OpenPanel) -> Option<Cow<'a, PanelSpec>> {
     match &open.given {
-        Some(given) => Some(Cow::Owned(spec_of_given(given))),
+        Some(given) => spec_of_given(given).ok().map(Cow::Owned),
         None => panels_at(world, body)?.0.get(&open.panel).map(Cow::Borrowed),
     }
 }
 
 /// The panel that a script gives, as a file would state it.
-fn spec_of_given(given: &OpenPanelRequest) -> PanelSpec {
-    let items = |lines: &[ambition_world_port::inventory::ItemAmount]| {
+fn spec_of_given(given: &OpenPanelRequest) -> Result<PanelSpec, String> {
+    fn items(lines: &[ambition_world_port::inventory::ItemAmount]) -> Result<BTreeMap<String, u32>, String> {
         let mut sum = BTreeMap::<String, u32>::new();
         for line in lines {
-            *sum.entry(line.id.clone()).or_default() += line.count;
+            if line.count == 0 {
+                return Err(format!("The count for `{}` must be positive.", line.id));
+            }
+            let total = sum.entry(line.id.clone()).or_default();
+            *total = total.checked_add(line.count)
+                .ok_or_else(|| format!("The total for `{}` exceeds u32.", line.id))?;
         }
-        sum
-    };
-    let rows = given.rows.iter().map(|row| PanelRow {
-        key: row.key.clone(),
-        text: row.text.clone(),
-        detail: row.detail.clone(),
-        icon: row.icon.clone(),
-        off: row.off.clone(),
-        closes: row.closes,
-        trade: PanelTrade {
-            pay_coins: row.trade.pay_coins,
-            receive_coins: row.trade.receive_coins,
-            costs: items(&row.trade.costs),
-            grants: items(&row.trade.grants),
-        },
-        ..default()
-    });
-    PanelSpec {
+        Ok(sum)
+    }
+
+    let mut rows = Vec::with_capacity(given.rows.len());
+    for row in &given.rows {
+        rows.push(PanelRow {
+            key: row.key.clone(),
+            text: row.text.clone(),
+            detail: row.detail.clone(),
+            icon: row.icon.clone(),
+            off: row.off.clone(),
+            closes: row.closes,
+            trade: PanelTrade {
+                pay_coins: row.trade.pay_coins,
+                receive_coins: row.trade.receive_coins,
+                costs: items(&row.trade.costs)?,
+                grants: items(&row.trade.grants)?,
+            },
+            ..default()
+        });
+    }
+    Ok(PanelSpec {
         title: given.title.clone(),
         kind: if given.columns == 1 { PanelKind::List } else { PanelKind::Grid { columns: u8::try_from(given.columns).unwrap_or(0) } },
         text: given.text.clone(),
         purse: given.purse,
-        rows: rows.collect(),
+        rows,
         ..default()
-    }
+    })
 }
 
 /// `@initiator` and `@self`: the body that opened the panel.
@@ -260,28 +269,36 @@ pub fn view_of(world: &World, body: Entity) -> Option<PanelView> {
 /// Open the panel `id` of the file for `body`, or say why not. It takes the
 /// place of a panel that the body has open.
 pub fn open_panel(world: &mut World, body: Entity, id: &str) -> Result<(), String> {
-    match panels_at(world, body) {
-        Some(file) if file.0.contains_key(id) => {}
-        Some(file) => return Err(format!("there is no panel `{id}`; this game has {:?}", file.0.keys().collect::<Vec<_>>())),
-        None => return Err(format!("there is no panel `{id}`: this game states none")),
-    }
+    require_panel(world, body, id)?;
     seat_at_panel(world, body, OpenPanel { panel: id.to_owned(), ..default() })
+}
+
+fn require_panel(world: &World, body: Entity, id: &str) -> Result<(), String> {
+    match panels_at(world, body) {
+        Some(file) if file.0.contains_key(id) => Ok(()),
+        Some(file) => Err(format!("there is no panel `{id}`; this game has {:?}", file.0.keys().collect::<Vec<_>>())),
+        None => Err(format!("there is no panel `{id}`: this game states none")),
+    }
 }
 
 /// Open the panel that a script gives, or change its rows while it is open.
 fn open_given(world: &mut World, body: Entity, given: OpenPanelRequest) -> Result<(), String> {
-    if given.rows.is_empty() {
-        return open_panel(world, body, &given.panel);
-    }
-    let problems = spec_of_given(&given).problems_as(&given.panel);
-    if !problems.is_empty() {
-        return Err(problems.join("; "));
-    }
-    if let Some(mut open) = world.get_mut::<OpenPanel>(body).filter(|open| open.panel == given.panel) {
-        open.given = Some(given);
+    let panel = given.panel.clone();
+    let rows = if given.rows.is_empty() {
+        require_panel(world, body, &panel)?;
+        None
+    } else {
+        let problems = spec_of_given(&given)?.problems_as(&panel);
+        if !problems.is_empty() {
+            return Err(problems.join("; "));
+        }
+        Some(given)
+    };
+    if let Some(mut open) = world.get_mut::<OpenPanel>(body).filter(|open| open.panel == panel) {
+        open.given = rows;
         return Ok(());
     }
-    seat_at_panel(world, body, OpenPanel { panel: given.panel.clone(), given: Some(given), ..default() })
+    seat_at_panel(world, body, OpenPanel { panel, given: rows, ..default() })
 }
 
 fn seat_at_panel(world: &mut World, body: Entity, open: OpenPanel) -> Result<(), String> {
@@ -614,6 +631,28 @@ fn a_panel_is_or_was_open(open: Query<(), With<OpenPanel>>, views: Res<PanelView
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_script_cannot_wrap_an_item_cost_to_zero() {
+        use ambition_world_port::{inventory::ItemAmount, panel::GivenRow};
+        let cost = |count| ItemAmount { id: "key".into(), count };
+        let mut row = GivenRow::default();
+        row.trade.costs = vec![cost(u32::MAX), cost(1)];
+        let mut given = OpenPanelRequest {
+            body: String::new(),
+            panel: "shop".into(),
+            title: "Shop".into(),
+            text: String::new(),
+            columns: 1,
+            purse: false,
+            rows: vec![row],
+        };
+        assert!(spec_of_given(&given).is_err());
+        given.rows[0].trade.costs = vec![cost(0), cost(1)];
+        assert!(spec_of_given(&given).is_err());
+        given.rows[0].trade.costs = vec![cost(2), cost(1)];
+        assert_eq!(spec_of_given(&given).unwrap().rows[0].trade.costs["key"], 3);
+    }
 
     #[test]
     fn the_cursor_turns_in_a_list_and_stops_at_the_edge_of_a_grid() {

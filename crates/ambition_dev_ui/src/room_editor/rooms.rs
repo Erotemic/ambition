@@ -18,9 +18,32 @@ impl Round {
 }
 
 impl RoomEditor {
-    /// The request that saves this room. It is made as the room is left, from its objects.
-    pub(super) fn request(&self) -> Value {
-        self.prepared(json!({"action": "apply", "room": self.room, "ops": self.changed(), "reload": false}))
+    /// Prepare the save while the editor still has the objects of this room.
+    pub(super) fn request(&self) -> Result<Value, &'static str> {
+        if self.new_room_field.0.trim().is_empty() && !self.new_room_field.1.is_empty() {
+            return Err("Name the new room field before saving.");
+        }
+        let ops = self.changed();
+        if ops.is_empty() {
+            return Err("There are no changes to write.");
+        }
+        Ok(self.prepared(json!({"action": "apply", "room": self.room, "ops": ops, "reload": false})))
+    }
+
+    pub(super) fn save(&mut self) {
+        if self.pending.is_some() { return; }
+        if let Some(body) = self.failed.take() {
+            self.submit(body);
+        } else {
+            match self.request() {
+                Ok(request) => self.submit(request),
+                Err(why) if self.round.is_on() => {
+                    self.round.kept.push(format!("{} is not saved. {why}", self.room));
+                    self.next_room();
+                }
+                Err(why) => self.status = why.into(),
+            }
+        }
     }
 
     /// Save this room, and then each other room.
@@ -33,11 +56,14 @@ impl RoomEditor {
     /// Send the next room. Returns whether the round is at its end.
     pub(super) fn next_room(&mut self) -> bool {
         while let Some(room) = self.round.left.pop() {
-            if let Some(left) = self.shelf.get(&room).filter(|left| left.request["ops"].as_array().is_some_and(|ops| !ops.is_empty())) {
-                let request = left.request.clone();
-                self.submit(request);
-                self.status = format!("Saving {room}…");
-                return false;
+            let Some(left) = self.shelf.get(&room) else { continue };
+            match left.request.clone() {
+                Ok(request) => {
+                    self.submit(request);
+                    self.status = format!("Saving {room}…");
+                    return false;
+                }
+                Err(why) => self.round.kept.push(format!("{room} is not saved. {why}")),
             }
         }
         if !self.round.is_on() { return false; }

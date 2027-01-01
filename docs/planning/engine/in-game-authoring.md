@@ -58,9 +58,8 @@ continue the implementation.
   `goblin_encounter`).
 - **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
   loops. `room_sounds` stops each loop of a room that no view is in, and runs also when
-  the game is left. No map has a SoundSource yet. Check by ear the gain and range of two
-  sources, with the pointer listener and the normal one. Check
-  the first placement in native LDtk. The writer adds the definition.
+  the game is left. No map has a SoundSource yet, and nobody has listened to two
+  together. The writer adds the definition. Native LDtk keeps the placement.
 - **Dialogue** (`d25ab3792`). Edit Yarn text, choices and jumps. Follow
   a target from `creator_intro`. Conditions and commands are read-only.
   `preview.rs` reads each branch in the game's box with no story writes.
@@ -77,8 +76,7 @@ continue the implementation.
   tick (`GameplayTraceFrame::input`), and `trace_replay` uses it. Disk saves and external effects stay outside Undo.
 
 Run `cargo test -p ambition_app --lib room_editor::playtest` for the
-checkpoint. Use the LDtk tool tests in the room plan. Native LDtk and
-a graphical session were unavailable during implementation. Run the
+checkpoint. Use the LDtk tool tests in the room plan. Run the
 visual checks with the medium profile and confirm the profile in the log.
 The workspace policy check reported unrelated findings in the content
 watcher, entity catalog, furniture and trains on the development branch.

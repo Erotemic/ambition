@@ -28,7 +28,7 @@ use engine::engine_core::{
     AabbExt,
 };
 use engine::entity_catalog::{smash_butterflies as catalog, smash_capture};
-use engine::platformer::{lifecycle::InRoomInstance, sim_id::SimId};
+use engine::platformer::{lifecycle::{ExecutionScope, ExecutionScopes, InRoomInstance}, sim_id::SimId};
 use engine::projectiles::LiveProjectile;
 use engine::vfx::{fx::FxId, vfx::VfxMessage, FxPose};
 
@@ -79,6 +79,7 @@ impl Butterfly {
 
 #[derive(Component, Clone, Debug)]
 pub struct Butterflies {
+    scope: Option<ExecutionScope>,
     params: std::sync::Arc<catalog::ButterfliesParams>,
     pub list: Vec<Butterfly>,
     pub left_s: f32,
@@ -89,7 +90,11 @@ impl Butterflies {
         let each = self.list.iter().flat_map(|one| {
             [one.at.x.to_bits(), one.at.y.to_bits(), one.flies_s.to_bits(), one.rest_s.to_bits(), u32::from(one.struck)]
         });
-        std::iter::once(self.left_s.to_bits())
+        let room = match self.scope {
+            Some(ExecutionScope::Room(_, room)) => room.ordinal(),
+            _ => u32::MAX,
+        };
+        [room, self.left_s.to_bits()].into_iter()
             .chain(each)
             .fold(0xcbf2_9ce4_8422_2325_u64, |hash, value| (hash ^ u64::from(value)).wrapping_mul(0x0000_0100_0000_01b3))
     }
@@ -140,6 +145,7 @@ pub(crate) fn install(app: &mut App) {
 
 /// Set the first one, burst all of them, or close the one that a grab reaches.
 fn answer(
+    scopes: ExecutionScopes,
     mut commands: Commands,
     mut actions: ReplayMessageReader<ActorActionMessage>,
     bodies: Query<&ae::BodyKinematics>,
@@ -151,13 +157,17 @@ fn answer(
         let facing = if kin.facing < 0.0 { -1.0 } else { 1.0 };
         match key.as_str() {
             catalog::BUTTERFLIES => {
+                let scope = scopes.of(message.actor);
                 if let Ok((.., mut set)) = sets.get_mut(message.actor) {
-                    set.left_s = 0.0;
-                    continue;
+                    if ExecutionScope::shared(scope, set.scope) {
+                        set.left_s = 0.0;
+                        continue;
+                    }
                 }
                 let Ok(params) = params.hydrate::<catalog::ButterfliesParams>() else { continue };
                 let at = kin.pos + ae::Vec2::new(params.offset.0 * facing, params.offset.1);
                 commands.entity(message.actor).insert(Butterflies {
+                    scope,
                     left_s: params.seconds,
                     list: vec![Butterfly::new(at, ae::Vec2::ZERO)],
                     params: std::sync::Arc::new(params),
@@ -168,8 +178,10 @@ fn answer(
                 let middle = kin.pos + ae::Vec2::new(grab.offset.0 * facing, grab.offset.1);
                 let reach = ae::Vec2::from(grab.half_extents);
                 // The nearest one, and of two as near that of the first fighter.
+                let scope = scopes.of(message.actor);
                 let nearest = sets
                     .iter()
+                    .filter(|(_, _, set)| ExecutionScope::shared(scope, set.scope))
                     .flat_map(|(entity, id, set)| {
                         let half = set.params.half;
                         set.list.iter().enumerate().map(move |(n, one)| (one.at - middle, half, id, entity, n))
@@ -189,13 +201,14 @@ fn answer(
 /// One tick of each set.
 #[allow(clippy::type_complexity)]
 fn hover(
+    scopes: ExecutionScopes,
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
     mut sets: Query<(Entity, &mut Butterflies, Option<&MatchTeam>, Option<&InRoomInstance>, Has<OutOfPlay>)>,
     bodies: Query<(Entity, &SimId, &ae::BodyKinematics, &BodyHealth, Option<&MatchTeam>), With<ActorFaction>>,
-    strikes: Query<&Hitbox, With<AttackerMoveInstance>>,
-    shots: Query<&ae::BodyKinematics, With<LiveProjectile>>,
-    made: Query<&ModuleEntity>,
+    strikes: Query<(&Hitbox, Option<&InRoomInstance>, Entity), With<AttackerMoveInstance>>,
+    shots: Query<(Entity, &ae::BodyKinematics), With<LiveProjectile>>,
+    made: Query<(Entity, &ModuleEntity)>,
     mut vfx: engine::vfx::vfx::VfxWriter,
 ) {
     let dt = time.sim_dt();
@@ -203,27 +216,31 @@ fn hover(
         return;
     }
     // What can split one: its box, and the way that it goes.
-    let mut blows: Vec<(ae::Aabb, f32)> = Vec::new();
-    for strike in &strikes {
+    let mut blows = Vec::new();
+    for (strike, room, entity) in &strikes {
         let owner = bodies.get(strike.owner).ok().map(|(_, _, kin, ..)| kin);
         if let Ok(area) = strike.world_aabb(owner) {
-            blows.push((area, if strike.facing < 0.0 { -1.0 } else { 1.0 }));
+            let source = if room.is_some() { entity } else { strike.owner };
+            blows.push((area, if strike.facing < 0.0 { -1.0_f32 } else { 1.0 }, scopes.of(source)));
         }
     }
-    blows.extend(shots.iter().map(|shot| (ae::Aabb::new(shot.pos, shot.half_extent()), if shot.vel.x < 0.0 { -1.0 } else { 1.0 })));
-    blows.extend(made.iter().filter(|made| made.kind == SEED).map(|made| {
+    blows.extend(shots.iter().map(|(entity, shot)| {
+        (ae::Aabb::new(shot.pos, shot.half_extent()), if shot.vel.x < 0.0 { -1.0 } else { 1.0 }, scopes.of(entity))
+    }));
+    blows.extend(made.iter().filter(|(_, made)| made.kind == SEED).map(|(entity, made)| {
         let facing = made.params.iter().find_map(|(name, value)| match value {
             engine::extension::combat::SpecialParam::Number(value) if name == "facing" => Some(*value),
             _ => None,
         });
-        (ae::Aabb::new(made.pos, made.half_extents), facing.unwrap_or(1.0).signum())
+        (ae::Aabb::new(made.pos, made.half_extents), facing.unwrap_or(1.0).signum(), scopes.of(entity))
     }));
     // The order of a query is not the order of a replay.
     blows.sort_by(|a, b| a.0.min.x.total_cmp(&b.0.min.x).then(a.0.min.y.total_cmp(&b.0.min.y)).then(a.1.total_cmp(&b.1)));
 
     for (owner, mut set, team, room, out) in &mut sets {
         let Ok((.., me, health, _)) = bodies.get(owner) else { continue };
-        if out || !health.alive() {
+        let scope = set.scope;
+        if out || !health.alive() || !ExecutionScope::shared(scope, scopes.of(owner)) {
             commands.entity(owner).try_remove::<Butterflies>();
             continue;
         }
@@ -235,7 +252,7 @@ fn hover(
         };
         let mut foes: Vec<_> = bodies
             .iter()
-            .filter(|(entity, _, _, health, their_team)| *entity != owner && health.alive() && (team.is_none() || *their_team != team))
+            .filter(|(entity, _, _, health, their_team)| *entity != owner && health.alive() && (team.is_none() || *their_team != team) && ExecutionScope::shared(scope, scopes.of(*entity)))
             .collect();
         foes.sort_by(|a, b| a.1.cmp(b.1));
         set.left_s -= dt;
@@ -245,7 +262,9 @@ fn hover(
         for mut one in std::mem::take(&mut set.list) {
             one.fly(dt);
             let body = ae::Aabb::new(one.at, ae::Vec2::splat(params.half));
-            let blow = blows.iter().find(|(area, _)| area.strict_intersects(body)).map(|(_, way)| *way);
+            let blow = blows.iter().find(|(area, _, source)| {
+                ExecutionScope::shared(scope, *source) && area.strict_intersects(body)
+            }).map(|(_, way, _)| *way);
             if let Some(way) = blow.filter(|_| !one.struck && children.len() / 2 < room_for) {
                 show(format!("{}_burst", params.vfx), one.at);
                 children.extend(one.split(way, params.apart));

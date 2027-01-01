@@ -34,6 +34,9 @@ fn gust(x: f32, side: f32, seconds: f32) -> f32 {
 pub(super) struct SwayingProp {
     /// Its transform in still air.
     pub still: Transform,
+    /// Where the wind put it last. When it is elsewhere, something moved it
+    /// (a hit, a tool), and it stands there now.
+    pub blown_to: Vec3,
     /// Its height, in render units.
     pub height: f32,
     pub sways: f32,
@@ -54,18 +57,23 @@ pub(super) fn sway_the_props(
     time: Option<Res<Time>>,
     skies: Option<Res<RoomSkies>>,
     sights: Option<Res<super::per_view::ViewSights>>,
-    mut plants: Query<(&SwayingProp, &mut Transform, Option<&InRoomInstance>)>,
+    mut plants: Query<(&mut SwayingProp, &mut Transform, Option<&InRoomInstance>)>,
 ) {
     let Some(time) = time else { return };
     let seconds = time.elapsed_secs_wrapped();
-    for (plant, mut place, room) in &mut plants {
+    for (mut plant, mut place, room) in &mut plants {
+        if place.translation != plant.blown_to && place.translation != plant.still.translation {
+            plant.still.translation = place.translation;
+        }
         let at = plant.still.translation.truncate();
         let seen = sights.as_ref().is_none_or(|sights| sights.sights().any(|sight| sight.bounds().inflate(plant.height).contains(at)));
         if !seen {
             continue;
         }
         let (strength, side) = wind_of(room.and_then(|room| skies.as_ref()?.open.get(&room.0)));
-        place.set_if_neq(plant.leaning(plant.sways * side * strength * gust(at.x, side, seconds)));
+        let blown = plant.leaning(plant.sways * side * strength * gust(at.x, side, seconds));
+        plant.blown_to = blown.translation;
+        place.set_if_neq(blown);
     }
 }
 
@@ -76,7 +84,7 @@ mod tests {
     #[test]
     fn a_plant_that_leans_keeps_its_foot_in_the_ground() {
         let still = Transform::from_xyz(40.0, 90.0, 2.0);
-        let plant = SwayingProp { still, height: 80.0, sways: 0.09 };
+        let plant = SwayingProp { still, blown_to: still.translation, height: 80.0, sways: 0.09 };
         let foot = |place: Transform| place.transform_point(Vec3::new(0.0, -40.0, 0.0));
         let leaning = plant.leaning(0.09);
         assert!(foot(leaning).distance(foot(still)) < 1e-3);

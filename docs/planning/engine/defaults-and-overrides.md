@@ -1,6 +1,6 @@
 # Defaults and overrides
 
-**Status:** `game_look` is built ([guide](../../sdk/game-look.md)); step 1 has what is left of it. The rest is design (2026-12-27). Lane D of the
+**Status:** built (2027-01-01), steps 1 to 6. Lane D of the
 [architecture review](architecture-review-2026-12-27.md).
 
 **Ruling (Jon, 2026-12-27).** It must be easy to author a game, and one that is distinct from Ambition. The engine offers

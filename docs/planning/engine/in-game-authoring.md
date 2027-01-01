@@ -44,8 +44,9 @@ continue the implementation.
 - **NPC routines** (`d25ab3792`). The panel edits named places, integer
   hours and shared schedule windows. Lines show local destinations.
   The panel names the room of each place and the stops that no room has
-  (`life_places.py`). Next: compare the planned route with the
-  resident's path at a shift change. Start with `npc_hobford_bard_mara`.
+  (`life_places.py`). The steps of the day and the way that the resident
+  walked are beside it (`followed.rs`): checked with
+  `npc_hobford_bard_mara` at the start of the evening set.
 - **Encounters** (`d25ab3792`). The panel places markers and edits
   waves: names, mobs, positions and delays, with copy, remove and drag.
   Conditions of entities have rows with live answers (`room_editor/conditions.rs`). An

@@ -43,6 +43,7 @@ use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, 
 mod conditions;
 mod camera;
 mod draft;
+mod followed;
 mod notes;
 mod rooms;
 mod layers;
@@ -101,6 +102,8 @@ struct Object {
     scale: f32,
     /// Opaque regions of a card (normalized, y down), when measured.
     cover: Vec<[f32; 4]>,
+    /// Where a resident is now, when the game moved them from `rect`.
+    live: Option<Rect>,
     flip: bool,
     entity: Option<Entity>,
     /// The middle of a card in the room, where the file has it. `rect` is where
@@ -118,6 +121,7 @@ impl Object {
     }
 
     fn hit(&self, at: Vec2) -> bool {
+        if self.live.is_some_and(|live| live.contains(at)) { return true; }
         if !self.rect.contains(at) {
             return false;
         }
@@ -646,6 +650,8 @@ impl RoomEditor {
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<RoomEditor>()
         .init_resource::<playtest::Playtest>()
+        .init_resource::<followed::Followed>()
+        .add_systems(Last, followed::observe.run_if(followed::active))
         .add_systems(Last,playtest::update.run_if(playtest::active))
         .init_resource::<ambition_platformer2d::render::rendering::lamps::RoomVisualPreview>()
         .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
@@ -714,6 +720,7 @@ fn survey(
     lenses: ViewLenses,
     props: Query<(Entity, &PropVisual, &GlobalTransform)>,
     pictures: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+    bodies: Option<Res<ambition_platformer2d::sim_view::FeatureViewIndex>>,
 ) {
     let (Some(spec), Some(room)) = (primary.spec(), primary.room()) else { return };
     if editor.address != spec.id {
@@ -757,6 +764,7 @@ fn survey(
             at: Vec2::new(card.spec.min.x + card.spec.size.x * 0.5, card.spec.min.y + card.spec.size.y * 0.5),
             scale,
             cover: pictures.scenery_shapes().get(&card.spec.kind, card.spec.frame).map_or_else(Vec::new, |shape| shape.cover.clone()),
+            live: None,
             flip: card.spec.flip_x,
             entity: Some(entity),
             art: card.spec.kind.clone(),
@@ -779,6 +787,7 @@ fn survey(
             rect: room_rect(prop.pos - half, prop.pos + half),
             scale: 1.0,
             cover: Vec::new(),
+            live: None,
             flip: false,
             entity,
             at: Vec2::ZERO,
@@ -801,6 +810,7 @@ fn survey(
             rect: room_rect(door.aabb.min, door.aabb.max),
             scale: 1.0,
             cover: Vec::new(),
+            live: None,
             flip: false,
             entity: None,
             at: Vec2::ZERO,
@@ -826,6 +836,9 @@ fn survey(
             rect: room_rect(placement.aabb.min, placement.aabb.max),
             scale: 1.0,
             cover: Vec::new(),
+            live: bodies.as_ref().and_then(|bodies| bodies.get_in(placement.id.as_str(), Some(room)))
+                .filter(|body| body.visible && body.kind == ambition_platformer2d::platformer::feature_kind::FeatureVisualKind::Actor)
+                .map(|body| room_rect(body.pos - body.size * 0.5, body.pos + body.size * 0.5)),
             flip: false,
             entity: None,
             at: Vec2::ZERO,
@@ -1478,7 +1491,7 @@ fn field_value(was: &serde_json::Value, text: &str) -> serde_json::Value {
 #[derive(Component, Default)]
 struct RoomEditorDrawing;
 
-fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiveRoomSpec, mut drawings: RetainedDrawings<RoomEditorDrawing>) {
+fn draw(editor: Res<RoomEditor>, followed: Res<followed::Followed>, tools: Res<DeveloperTools>, primary: PrimaryLiveRoomSpec, mut drawings: RetainedDrawings<RoomEditorDrawing>) {
     let room = primary.room();
     if !tools.room_editor_visible || room.is_none() {
         drawings.finish();
@@ -1507,6 +1520,7 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
         lighting::draw(&editor,g);
         sound::draw(&editor,g);
         content::draw(&editor,g);
+        followed::draw(&editor, &followed, g);
         // The cells a paint drag covers, and where a new thing would go.
         let stroke = editor.paint_start.zip(editor.pointer).filter(|_| editor.mode == Mode::Paint)
             .and_then(|(start, end)| editor.stroke(start, end));
@@ -1544,7 +1558,8 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
             outline(g, object.rect, Color::srgb(0.3, 0.9, 1.0));
         }
         if let Some(object) = editor.hovered.and_then(|i| editor.objects.get(i)) {
-            outline(g, object.rect, Color::srgb(1.0, 0.86, 0.3));
+            let now = object.live.filter(|live| editor.pointer.is_some_and(|at| live.contains(at)));
+            outline(g, now.unwrap_or(object.rect), Color::srgb(1.0, 0.86, 0.3));
         }
         if let Some((a, b)) = editor.boxed.zip(editor.pointer) {
             outline(g, Rect::from_corners(a, b), Color::srgb(0.4, 0.8, 1.0));
@@ -1572,12 +1587,17 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
             }
             let color = if editor.is_chosen(object) { Color::srgb(1.0, 0.3, 0.45) } else { Color::srgb(0.12, 0.92, 0.82) };
             outline(g, rect.inflate(2.0), color);
+            // A move is of the place in the map: show which place is theirs.
+            if let Some(live) = object.live.filter(|live| Vec2::new(live.center().x, live.min.y).distance(Vec2::new(rect.center().x, rect.min.y)) > 8.0) {
+                outline(g, live, color.with_alpha(0.6));
+                g.line_2d(live.center(), rect.center(), color.with_alpha(0.6));
+            }
         }
     });
     drawings.finish();
 }
 
-fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platformer2d::rollback::RollbackSessionOwnership>>, reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>>, day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
+fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Followed>, owner:Option<Res<ambition_platformer2d::rollback::RollbackSessionOwnership>>, reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>>, day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
     let Ok(mut context) = contexts.single_mut() else { return };
     let context = context.get_mut();
     let editor = &mut *editor;
@@ -1713,6 +1733,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                         }
                     }));
                     words::panel(ui, editor, &object);
+                    followed::panel(ui, editor, &mut followed, &mut actions);
                     fields_editor(ui, editor);
                     editor.keep_new_fields();
                 }
@@ -2172,6 +2193,7 @@ mod tests {
             rect: Rect::new(0.0, 0.0, 100.0, 100.0),
             scale: 0.5,
             cover,
+            live: None,
             flip,
             entity: None,
             at: Vec2::ZERO,

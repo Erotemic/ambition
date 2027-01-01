@@ -144,7 +144,11 @@ struct Drag {
 #[derive(Resource)]
 pub(crate) struct RoomEditor {
     notes: notes::Notes,
+    /// The room of the map that is edited.
     room: String,
+    /// The room that the player is in: `room`, or an address that a source
+    /// makes from it (`hotel/guest/3`).
+    address: String,
     objects: Vec<Object>,
     hovered: Option<usize>,
     /// Which of the objects under the pointer Tab has reached.
@@ -316,6 +320,7 @@ impl Default for RoomEditor {
         let (fetched_tx, fetched_rx) = channel();
         Self {
             room: String::new(),
+            address: String::new(),
             objects: Vec::new(),
             hovered: None,
             cycle: 0,
@@ -486,6 +491,12 @@ impl RoomEditor {
         self.camera.on = on;
     }
 
+    /// The id that the map has for an entity of the live room. A room that is
+    /// made from a template has its address before each (`<address>#<id>`).
+    fn authored_id<'a>(&self, id: &'a str) -> &'a str {
+        id.strip_prefix(self.address.as_str()).and_then(|rest| rest.strip_prefix('#')).unwrap_or(id)
+    }
+
     fn end_drag(&mut self) {
         if let Some(drag) = self.drag.take() { self.draft.step(drag.from); }
     }
@@ -651,16 +662,19 @@ fn survey(
     mut editor: ResMut<RoomEditor>,
     tools: Res<DeveloperTools>,
     primary: PrimaryLiveRoomSpec,
+    rooms: Option<ambition_platformer2d::platformer::lifecycle::SessionWorldRef<ambition_platformer2d::world::rooms::RoomSet>>,
     cards: Query<(Entity, &SpatialSceneryCard, Option<&InRoomInstance>), Without<ambition_platformer2d::render::rendering::per_view::ViewCopy>>,
     lenses: ViewLenses,
     props: Query<(Entity, &PropVisual, &GlobalTransform)>,
     pictures: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
 ) {
     let (Some(spec), Some(room)) = (primary.spec(), primary.room()) else { return };
-    if editor.room != spec.id {
+    if editor.address != spec.id {
         // A save that is on its way is of the room that was left.
         if editor.pending.is_some() { return; }
-        editor.enter(&spec.id);
+        let authored = rooms.as_ref().map_or_else(|| spec.id.as_str().into(), |rooms| rooms.authored_room(&spec.id));
+        editor.enter(&authored);
+        editor.address.clone_from(&spec.id);
         editor.listen = false;
         editor.sky = None;
         editor.motes = 1.;
@@ -753,12 +767,13 @@ fn survey(
         });
     }
     for (index, placement) in spec.placements.iter().enumerate() {
+        let id = editor.authored_id(placement.id.as_str()).to_owned();
         let schema = format!("{:?}", placement.schema);
         let what = schema.split('(').next().unwrap_or("Placement").to_lowercase();
         editor.objects.push(Object {
             kind: Kind::Placement,
-            id: placement.id.as_str().to_owned(),
-            label: format!("{} · {what} {}", if placement.name.is_empty() { placement.id.as_str() } else { placement.name.as_str() }, placement.id.as_str()),
+            label: format!("{} · {what} {id}", if placement.name.is_empty() { id.as_str() } else { placement.name.as_str() }),
+            id,
             band: Band::Play,
             rank: (2.0, 0, index),
             rect: room_rect(placement.aabb.min, placement.aabb.max),
@@ -775,6 +790,12 @@ fn survey(
     editor.free_words();
     // Top of the draw order first: the first hit under the pointer is what it shows.
     editor.objects.sort_by(|a, b| b.rank.partial_cmp(&a.rank).unwrap_or(std::cmp::Ordering::Equal));
+}
+
+/// An address for the panel: a room number of the hotel can have hundreds of digits.
+fn short(address: &str) -> String {
+    if address.chars().count() <= 32 { return address.to_owned(); }
+    format!("{}…", address.chars().take(31).collect::<String>())
 }
 
 /// The zoom that the screen has now: that of a pan, else that of the game's view (`live`).
@@ -1560,6 +1581,10 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                 ui.colored_label(ui.visuals().warn_fg_color, format!("Not saved in other rooms: {}", rooms.join(", ")))
                     .on_hover_text("Go back to a room to discard its edits. They are lost when the game ends.");
                 if ui.add_enabled(!busy && editor.pending.is_none(), egui::Button::new("Save all rooms")).clicked() { editor.save_rooms(); }
+            }
+            if editor.address != editor.room {
+                ui.weak(format!("{} is a copy of this room. A save changes each copy of it.", short(&editor.address)))
+                    .on_hover_text(&editor.address);
             }
             ui.label(egui::RichText::new(&editor.status).strong());
             if editor.pending.is_some() || editor.failed.is_some() { return; }

@@ -721,6 +721,7 @@ fn carry(entity: Entity, transform: &mut Mut<Transform>, moved: &Moved, next: &m
 impl RoomEditor {
     /// The draft of an entity of the map, from the list of the room or from its source.
     fn shown_entity(&self, id: &str) -> Change {
+        let id = self.authored_id(id);
         [Kind::Placement, Kind::Source].into_iter().map(|kind| self.draft.shown(&(kind, id.to_owned())))
             .find(|change| *change != Change::default()).unwrap_or_default()
     }

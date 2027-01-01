@@ -261,6 +261,11 @@ impl RoomSource for ShiftingWing {
         })
     }
 
+    fn template_of(&self, address: &str) -> Option<String> {
+        let at = WingAddress::parse(address)?;
+        Some(WingLayout::of_seed(at.seed).rooms.get(at.room)?.template.to_owned())
+    }
+
     /// The algorithm's version (a deliberate compatibility decision), the
     /// digest of the code `resolve` runs (this file, the hotel constants it
     /// reads, and the engine's seeding and instantiation) and the seed

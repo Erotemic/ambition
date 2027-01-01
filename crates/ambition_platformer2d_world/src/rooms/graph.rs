@@ -258,6 +258,12 @@ impl RoomSet {
             .map_or(Cow::Borrowed(target), Cow::Owned))
     }
 
+    /// The catalog room where the room at `address` is authored: itself, or the
+    /// template that its source copies.
+    pub fn authored_room<'a>(&self, address: &'a str) -> std::borrow::Cow<'a, str> {
+        self.sources.owner_of(address).and_then(|source| source.template_of(address)).map_or(address.into(), Into::into)
+    }
+
     /// The room at `address`: a catalog room by its authored id, or a room the
     /// source that owns the address resolves. The one road from an address
     /// to a definition.

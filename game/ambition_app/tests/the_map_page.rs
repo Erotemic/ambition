@@ -176,8 +176,8 @@ fn the_dimensions_page_shows_one_card_for_each_dimension() {
     let mut browser = MapBrowser::default();
     let root = browser.view(&atlas, access, 1.7);
     let titles: Vec<_> = root.entries.iter().map(|entry| entry.title.as_str()).collect();
-    assert_eq!(titles.len(), 17, "{titles:?}");
-    assert_eq!(&titles[15..], ["Special Places", "Development"]);
+    assert_eq!(titles.len(), 16, "{titles:?}");
+    assert_eq!(titles[15], "Development");
     for (parent, name) in [
         ("Frontier", "The Little Moon"), ("Frontier", "The Comet"),
         ("Art", "Museum of Superseded Things"), ("Pirates and Ninjas", "The Voyage of the Beagle"),
@@ -190,7 +190,16 @@ fn the_dimensions_page_shows_one_card_for_each_dimension() {
         browser.apply(&atlas, access, 1.7, MapAction::Up);
     }
     let fresh = browser.view(&atlas, MapAccess { reveal_all: false, ..access }, 1.7);
-    assert!(fresh.entries.iter().all(|entry| entry.title != "Boss" && entry.title != "Special Places"));
+    assert!(fresh.entries.iter().all(|entry| entry.title != "Boss"));
+    let inside = |reveal_all| {
+        let mut browser = MapBrowser::default();
+        let access = MapAccess { reveal_all, ..access };
+        let card = browser.view(&atlas, access, 1.7).entries.into_iter().find(|entry| entry.title == "Development").unwrap();
+        browser.apply(&atlas, access, 1.7, MapAction::Open(card.id));
+        browser.view(&atlas, access, 1.7).entries.into_iter().map(|entry| entry.title).collect::<Vec<_>>()
+    };
+    assert_eq!(inside(true), ["Sandbox", "History"]);
+    assert_eq!(inside(false), ["Sandbox"], "History shows after a visit");
 }
 
 #[test]

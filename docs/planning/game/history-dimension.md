@@ -1,6 +1,6 @@
 # The History dimension
 
-**State.** History is under Special Places. The release does not include the atlas work.
+**State.** History is under Development on the map. The release does not include the atlas work.
 The third pass has 47 rooms (40
 outdoor rooms on a grid of regions and ages, 7 buildings), with the start in
 Africa, waves A (the Atlantic world) and B (the Andes, Caral) included. The

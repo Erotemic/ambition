@@ -146,16 +146,16 @@ fn restore(world: &mut World, room: LiveRoomInstance, point: &mut Point) {
     let now = population(world, room);
     let active = rollback::session_is_active(world);
     rollback::rebase_local_timeline_onto_published_content(world);
-    let recreated = world.resource_scope(|world, rows: Mut<RoomSnapshotRows>| {
-        rows.restore(world, &mut point.state, &now).recreated
+    let restored = world.resource_scope(|world, rows: Mut<RoomSnapshotRows>| {
+        rows.restore(world, &mut point.state, &now)
     });
     if active {
-        for (_, again) in &recreated {
+        for (_, again) in &restored.recreated {
             world.entity_mut(*again).insert(Rollback);
         }
     }
     world.resource_scope(|world, rows: Mut<ResourceSnapshotRows>| {
-        rows.restore(world, &point.resources, &recreated.into_iter().collect());
+        rows.restore(world, &point.resources, &restored.remap);
     });
     world.insert_resource(point.tick);
     world.insert_resource(point.time);

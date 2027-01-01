@@ -29,7 +29,7 @@ use engine::engine_core::{
     snapshot::{DomainDeclaration, RollbackRegistrar, SessionRegistrar},
 };
 use engine::entity_catalog::{smash_flight as catalog_flight, smash_stand_in as catalog, MoveSpec, MoveStance, WindowTag};
-use engine::platformer::{lifecycle::{InRoomInstance, RoundScopedEntity}, sim_id::SimId};
+use engine::platformer::{lifecycle::{ExecutionScopes, InRoomInstance, RoundScopedEntity}, sim_id::SimId};
 use engine::vfx::{fx::FxId, vfx::VfxMessage, FxPose};
 
 const OWNER: &str = "ambition_fighter_specials";
@@ -246,11 +246,12 @@ fn bear(world: &mut World, birth: Birth) {
     use engine::extension::{create_actors, RuntimeActor};
     let Birth { owner, params, pos, half, facing, walks, flies, blow } = birth;
     let Some(owner_id) = world.get::<SimId>(owner).cloned() else { return };
+    let room = world.get::<InRoomInstance>(owner).copied();
     let mut out: Vec<(u32, Entity)> = world
-        .query::<(Entity, &StandIn)>()
+        .query::<(Entity, &StandIn, Option<&InRoomInstance>)>()
         .iter(world)
-        .filter(|(_, stand_in)| stand_in.owner == owner_id)
-        .map(|(entity, stand_in)| (stand_in.number, entity))
+        .filter(|(_, stand_in, place)| stand_in.owner == owner_id && *place == room.as_ref())
+        .map(|(entity, stand_in, _)| (stand_in.number, entity))
         .collect();
     out.sort_unstable_by_key(|(number, _)| *number);
     let number = out.last().map_or(0, |(number, _)| number + 1);
@@ -325,6 +326,7 @@ type Bodies<'w, 's> = Query<
 /// them.
 #[allow(clippy::type_complexity)]
 fn answer(
+    scopes: ExecutionScopes,
     mut commands: Commands,
     mut actions: ReplayMessageReader<ActorActionMessage>,
     stand_ins: Query<(Entity, &StandIn)>,
@@ -343,7 +345,7 @@ fn answer(
             let Ok(id) = ids.get(owner) else { return Vec::new() };
             let mut mine: Vec<_> = stand_ins
                 .iter()
-                .filter(|(_, stand_in)| stand_in.owner == *id && stand_in.left_s > 0.0 && !stand_in.breaking)
+                .filter(|(entity, stand_in)| stand_in.owner == *id && stand_in.left_s > 0.0 && !stand_in.breaking && scopes.share(owner, *entity))
                 .map(|(entity, stand_in)| (stand_in.number, entity))
                 .collect();
             mine.sort_unstable_by_key(|(number, _)| *number);
@@ -414,7 +416,7 @@ fn answer(
                 let mut struck: Vec<_> = foes
                     .iter()
                     .filter(|(entity, health, their_team, stand_in)| {
-                        *entity != owner && health.alive() && !*stand_in && (team.is_none() || *their_team != team)
+                        *entity != owner && health.alive() && !*stand_in && (team.is_none() || *their_team != team) && scopes.share(owner, *entity)
                     })
                     .filter_map(|(entity, ..)| {
                         let body = bodies.get(entity).ok()?.0.kinematics;
@@ -516,6 +518,7 @@ fn repeats(spec: &MoveSpec) -> bool {
 /// One tick of each stand-in.
 #[allow(clippy::type_complexity)]
 fn act(
+    scopes: ExecutionScopes,
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
     owners: Query<
@@ -533,7 +536,7 @@ fn act(
         Option<&InRoomInstance>,
         Has<MovePlayback>,
     )>,
-    foes: Query<(&ae::BodyKinematics, &BodyHealth, Option<&MatchTeam>), (Without<StandIn>, With<ActorFaction>)>,
+    foes: Query<(Entity, &ae::BodyKinematics, &BodyHealth, Option<&MatchTeam>), (Without<StandIn>, With<ActorFaction>)>,
     mut vfx: engine::vfx::vfx::VfxWriter,
 ) {
     let dt = time.sim_dt();
@@ -541,7 +544,7 @@ fn act(
         return;
     }
     for (entity, mut me, mut kin, motion, health, ground, team, room, busy) in &mut stand_ins {
-        let owner = owners.iter().find(|(_, id, ..)| **id == me.owner);
+        let owner = owners.iter().find(|(owner, id, ..)| **id == me.owner && scopes.share(entity, *owner));
         let owner_gone = owner.is_none_or(|(_, _, _, facts, out, health)| facts.tumbling || out || !health.alive());
         me.left_s = if owner_gone { 0.0 } else { me.left_s - dt };
         if !me.breaking && me.left_s > 0.0 && health.damage_taken() > 0 {
@@ -572,8 +575,8 @@ fn act(
         }
         let foe = foes
             .iter()
-            .filter(|(_, health, their_team)| health.alive() && (team.is_none() || *their_team != team))
-            .map(|(body, ..)| body.pos)
+            .filter(|(foe, _, health, their_team)| health.alive() && (team.is_none() || *their_team != team) && scopes.share(entity, *foe))
+            .map(|(_, body, ..)| body.pos)
             .min_by(|a, b| a.distance_squared(kin.pos).total_cmp(&b.distance_squared(kin.pos)).then(a.x.total_cmp(&b.x)));
         // One that repeats its fighter comes down at the end of its way. Another one waits in the air.
         if me.echo > 0.0 && me.flies.as_ref().is_some_and(|(leg, _, t)| *t >= leg.seconds) {

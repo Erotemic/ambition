@@ -521,6 +521,16 @@ fn report(
     }
     input.scripts(pack, selected, &themes);
     let mut local = input.cast(pack)?;
+    // A bag names the inventory item. The picture uses the id of the item in hand.
+    if let Some(catalog) = ambition_items::content_schema::lowered_item_catalog(pack) {
+        let pictures: Vec<_> = catalog.rows().filter_map(|(_, item)| {
+            let held = item.held_item_id.as_ref()?;
+            (held != &item.id && input.items.contains_key(&item.id)).then_some((held, &item.id))
+        }).collect();
+        for (held, item) in pictures {
+            add(&mut input.items, held, item);
+        }
+    }
     let required_music = music_products(pack, selected, &mut input);
     for (kind, row) in ambition_sprite_sheet::prop_sheets::lowered_prop_sheets(pack)
         .into_iter()

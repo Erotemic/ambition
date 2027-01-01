@@ -121,6 +121,8 @@ pub struct RoomRestore {
     /// Entities gone since the save, re-created: the saved entity, and the
     /// entity that stands for it now.
     pub recreated: Vec<(Entity, Entity)>,
+    /// Saved ids with a replacement, including replacements from earlier restores.
+    pub remap: EntityHashMap<Entity>,
 }
 
 /// The saved state of some entities: the rows they carried, each with its
@@ -360,6 +362,7 @@ impl RoomSnapshotRows {
                 (map.apply)(world, &snapshot.live, &remap);
             }
         }
+        report.remap = remap;
         report
     }
 }
@@ -716,6 +719,7 @@ mod tests {
         world.get_mut::<Points>(pointer).unwrap().0 = pointer;
         let report = rows.restore(world, &mut snapshot, &[first, pointer]);
         assert!(report.recreated.is_empty(), "a living stand-in is reused: {report:?}");
+        assert_eq!(report.remap.get(&target), Some(&first));
         assert_eq!(world.get::<Points>(pointer), Some(&Points(first)), "the second restore names the dead entity");
 
         // The stand-in is gone too: the third restore maps from the saved id.

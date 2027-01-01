@@ -90,6 +90,7 @@ links to.
 ### Game (`game/`)
 
 - [Act Zero production plan](game/act-zero.md) — opening route, story branches, travel fixes, art, combat and acceptance through Halfway Siding.
+- [From story to playable systems](game/story-to-play.md) — start with a ride, a report, a change of control and [rain on a picture](engine/weather-on-pictures.md).
 - [Story mechanics](game/story-mechanics.md) — mechanics the story needs after the opening, the engine gap for each, and the build order.
 - [Act Zero continuity](game/act-zero-continuity.md) — checks of the opening across choices and room changes.
 - [`game/level-1.md`](game/level-1.md) — Hobford and the opening rooms: the current build.

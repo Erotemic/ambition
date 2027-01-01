@@ -130,6 +130,7 @@ pub struct MenuWindow<'w, 's> {
     windows: Query<'w, 's, &'static Window, With<bevy::window::PrimaryWindow>>,
     cameras: Query<'w, 's, &'static Camera, With<IsDefaultUiCamera>>,
     themes: crate::ui_theme::UiThemes<'w, 's>,
+    parts: ambition_platformer2d_world::game_look::EngineParts<'w, 's>,
 }
 
 impl MenuWindow<'_, '_> {
@@ -139,6 +140,11 @@ impl MenuWindow<'_, '_> {
         self.windows.single().ok().map(Window::size)
             .or_else(|| self.cameras.iter().find_map(Camera::logical_target_size))
             .unwrap_or(Vec2::new(1280.0, 720.0))
+    }
+
+    /// Whether the engine draws the pause menu over the live room.
+    pub fn draws_pause(&self) -> bool {
+        self.parts.draws_here(ambition_platformer2d_world::game_look::EnginePart::Pause)
     }
 
     /// The theme of a menu over the live room.

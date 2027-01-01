@@ -195,7 +195,10 @@ pub fn show_boss_name_card(
     rooms: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     primary: PrimaryLiveRoom,
     frames: Option<Res<PresentedViewFrames>>,
-    views: Query<(Entity, &ResolvedViewSubject, Option<&ViewPlacement>), With<LocalView>>,
+    (views, parts_drawn): (
+        Query<(Entity, &ResolvedViewSubject, Option<&ViewPlacement>), With<LocalView>>,
+        ambition_platformer2d_world::game_look::EngineParts,
+    ),
     presentation: Option<Res<ResolvedGameplayPresentation>>,
     ui_fonts: Option<Res<UiFonts>>,
     active_session: Option<Res<ActiveSessionScope>>,
@@ -207,6 +210,9 @@ pub fn show_boss_name_card(
         let (Some(here), Some(index), false) = (here, index.as_deref(), covered) else {
             return None;
         };
+        if !parts_drawn.draws_in(ambition_platformer2d_world::game_look::EnginePart::BossCard, here) {
+            return None;
+        }
         index.iter()
             .filter(|(_, boss)| boss.room == Some(here))
             .map(|(id, boss)| (id, boss, boss.stage.card.clamp(0.0, 1.0)))

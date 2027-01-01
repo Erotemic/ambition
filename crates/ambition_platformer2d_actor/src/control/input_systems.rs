@@ -58,7 +58,7 @@ pub fn derive_slot_direction_gestures(
     // `.after(refresh_world_time)` where it is scheduled; a snapshot resource
     // has an ordering dependency that Bevy's `Time` does not.
     world_time: Res<ambition_time::WorldTime>,
-    feel_tuning: Res<ambition_combat::feel::FeelTuning>,
+    feels: ambition_combat::feel::Feels,
     // WHO IS DRIVING WHAT, so each seat's gesture resolves against the
     // gravity of the body that seat is actually steering.
     drivers: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
@@ -86,7 +86,6 @@ pub fn derive_slot_direction_gestures(
     mut slot_gestures: ResMut<ambition_characters::control::SlotInteractionState>,
 ) {
     let frame_dt = world_time.wall_dt();
-    let feel = *feel_tuning;
     // ⛔⛔ **EVERY SEAT, AND IT USED TO BE `slot_gestures.primary_mut()`.** The
     // table, the accessor and the consumer were all per-slot already — body mode
     // reads `get_mut(slot).double_tap_down_pending` keyed by the acting body's
@@ -120,14 +119,11 @@ pub fn derive_slot_direction_gestures(
         // to the body the person is steering; resolving every seat against the
         // primary's gravity would hand player two player one's idea of down the
         // moment either of them stands on a wall.
-        let gravity_dir = crate::control::seat_frame_down(
-            &drivers,
-            slot,
-            &frames,
-            (slot == ambition_characters::control::PlayerSlot::PRIMARY)
-                .then(|| primary_q.single().ok())
-                .flatten(),
-        );
+        let primary = (slot == ambition_characters::control::PlayerSlot::PRIMARY)
+            .then(|| primary_q.single().ok())
+            .flatten();
+        let gravity_dir = crate::control::seat_frame_down(&drivers, slot, &frames, primary);
+        let feel = feels.in_the_room_of(crate::control::body_driving_seat(&drivers, slot).or(primary));
         let resolved = ae::AccelerationFrame::new(gravity_dir).resolve_control(
             movement_mode,
             ae::ScreenAxes::new(frame.axis_x, frame.axis_y),
@@ -168,7 +164,7 @@ pub struct InteractionInputBuffered;
 pub fn interaction_input_system(
     // Unscaled sim step — see `derive_slot_direction_gestures`.
     world_time: Res<ambition_time::WorldTime>,
-    feel_tuning: Res<ambition_combat::feel::FeelTuning>,
+    feels: ambition_combat::feel::Feels,
     // Proposal-side input for this frame; confirmed simulation input is in `slots`.
     raw: Res<ambition_characters::control::SeatRawFrames>,
     slots: Res<ambition_characters::control::SlotControls>,
@@ -193,7 +189,6 @@ pub fn interaction_input_system(
     >,
 ) {
     let frame_dt = world_time.wall_dt();
-    let feel = *feel_tuning;
     //  EVERY SEAT, and this was `slot_gestures.primary_mut` too. The interact buffer is
     // what doors and dialogue read, keyed by the acting body's slot — so a second player
     // standing at a door pressed a button that was buffered for nobody.
@@ -204,6 +199,7 @@ pub fn interaction_input_system(
                 .then(|| primary_q.single().ok())
                 .flatten()
         });
+        let feel = feels.in_the_room_of(body);
         let hitstun = body
             .and_then(|body| combat_q.get(body).ok())
             .map_or(0.0, |combat| combat.hitstun_timer);

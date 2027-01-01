@@ -7,7 +7,6 @@
 use bevy::prelude::*;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 
-use ambition_combat::feel::FeelTuning;
 use ambition_characters::control::{DrivingParticipant, PlayerSlot};
 use ambition_time::time_control::{
     ClockRequester, ClockResetRequest, ClockScaleRequest, RequestedClockScale,
@@ -35,7 +34,7 @@ pub fn emit_primary_observer_time_intent(
         Option<&ambition_platformer2d_core::BodyAbilities>,
         Option<&ambition_abilities::observer_slow::ObserverSlowAsked>,
     )>,
-    feel: Res<FeelTuning>,
+    feels: ambition_combat::feel::Feels,
     // The match hold is independent of the local observer.
     impact: Option<Res<ambition_combat::impact_hitstop::ImpactHitstop>>,
     tick: Option<Res<ambition_time::SimTick>>,
@@ -73,8 +72,9 @@ pub fn emit_primary_observer_time_intent(
     // toward the target it was admitted with, at the ramp rates the host
     // eases by, and the shared clock runs at 1 (HP4's clock law).
     if admitted.is_some() {
-        for (root, _, pace) in roots.iter_mut() {
+        for (root, room, pace) in roots.iter_mut() {
             let Some(mut pace) = pace else { continue };
+            let feel = feels.in_room(Some(*room));
             let target = targets.get(root).map_or(1.0, |target| target.0);
             if pace.clock_scale != target {
                 let rate = if target < pace.clock_scale { feel.time_ramp_down_rate } else { feel.time_ramp_up_rate };
@@ -116,7 +116,7 @@ pub fn emit_primary_observer_time_intent(
     // No unique observed body means no retained body may hold the world clock.
     let Some((facts, abilities, slow_asked)) = observed else {
         // Nor any room's: every room eases home.
-        ease_room_clocks(&mut roots, &mut commands, &targets, None, seed, &feel, wall_dt);
+        ease_room_clocks(&mut roots, &mut commands, &targets, None, seed, &feels, wall_dt);
         writer.write(ClockScaleRequest {
             domain: ClockDomain::SimClock,
             scale: 1.0,
@@ -130,6 +130,7 @@ pub fn emit_primary_observer_time_intent(
     // `ImpactHitstop` above for every seat, CPU or human). A rung here made a
     // human seat's per-body hitlag stop a platform fighter's whole stage, so a
     // CPU-only match and a human match played different freezes.
+    let feel = feels.in_the_room_of(observed_body);
     let (scale, requester, reason) = if facts.blink_aiming {
         // The aim slows the world only with the `blink_slow` verb, which a
         // worn row can withhold (Precision Blink's level 2 aims at full
@@ -165,7 +166,7 @@ pub fn emit_primary_observer_time_intent(
     // Several live rooms: the scale is Player 1's room's, and the shared
     // clock runs at 1.
     let room = (!one_room).then(|| observed_body.and_then(|body| rooms_of.of(body))).flatten();
-    ease_room_clocks(&mut roots, &mut commands, &targets, room.map(|room| (room, scale)), seed, &feel, wall_dt);
+    ease_room_clocks(&mut roots, &mut commands, &targets, room.map(|room| (room, scale)), seed, &feels, wall_dt);
     let (scale, reason) = if one_room { (scale, reason) } else { (1.0, "room_clock") };
     writer.write(ClockScaleRequest {
         domain: ClockDomain::SimClock,
@@ -245,7 +246,7 @@ fn ease_room_clocks(
     targets: &Query<&ambition_platformer2d_shared_tangle::lifecycle::RoomPaceTarget>,
     wanted: Option<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, f32)>,
     seed: Option<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, f32)>,
-    feel: &FeelTuning,
+    feels: &ambition_combat::feel::Feels,
     frame_dt: f32,
 ) {
     for (root, room, pace) in roots.iter_mut() {
@@ -260,6 +261,7 @@ fn ease_room_clocks(
         if now == target && (pace.is_some() || now == 1.0) {
             continue;
         }
+        let feel = feels.in_room(Some(*room));
         let rate = if target < now { feel.time_ramp_down_rate } else { feel.time_ramp_up_rate };
         let next = crate::sim_clock::move_toward(now, target, rate * frame_dt);
         match pace {
@@ -284,7 +286,7 @@ fn ease_room_clocks(
 /// shipped.
 pub fn smooth_sim_clock_toward_target_system(
     target: Res<RequestedClockScale>,
-    feel: Res<FeelTuning>,
+    feels: ambition_combat::feel::Feels,
     world_time: Res<ambition_time::WorldTime>,
     mut clock: ResMut<ClockState>,
 ) {
@@ -299,6 +301,7 @@ pub fn smooth_sim_clock_toward_target_system(
         clock.time_scale = target.sim_clock;
         return;
     }
+    let feel = feels.of_the_one_room();
     let rate = if target.sim_clock < clock.time_scale {
         feel.time_ramp_down_rate
     } else {

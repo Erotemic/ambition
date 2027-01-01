@@ -24,6 +24,93 @@ use bevy::prelude::*;
 #[reflect(Resource)]
 pub struct EditableFeelTuning(pub FeelTuning);
 
+macro_rules! room_feel {
+    ($($(#[$doc:meta])* $field:ident,)*) => {
+        /// What a game states of its feel for its own rooms (`feel` in
+        /// `room_rules`), over the [`FeelTuning`] of the process. The numbers
+        /// of a hit that [`crate::rules::CombatRules`] owns are not here.
+        #[derive(Clone, Copy, Debug, Default, PartialEq, serde::Deserialize)]
+        #[serde(default, deny_unknown_fields)]
+        pub struct RoomFeel { $($(#[$doc])* #[serde(deserialize_with = "stated")] pub $field: Option<f32>,)* }
+
+        impl RoomFeel {
+            pub fn fold_into(&self, feel: &mut FeelTuning) {
+                $(if let Some(value) = self.$field { feel.$field = value; })*
+            }
+
+            pub fn problems(&self) -> Vec<String> {
+                [$((stringify!($field), self.$field),)*]
+                    .into_iter()
+                    .filter_map(|(field, value)| Some((field, value?)))
+                    .filter(|(_, value)| !(value.is_finite() && *value >= 0.0))
+                    .map(|(field, value)| format!("`feel.{field}` is {value}; it is finite and not negative"))
+                    .collect()
+            }
+        }
+    };
+}
+
+/// A field that the file states, as itself and not in a `Some`.
+fn stated<'de, D: serde::Deserializer<'de>>(field: D) -> Result<Option<f32>, D::Error> {
+    serde::Deserialize::deserialize(field).map(Some)
+}
+
+room_feel! {
+    bullet_time_scale,
+    blink_hold_slow_scale,
+    time_ramp_down_rate,
+    time_ramp_up_rate,
+    down_double_tap_window,
+    up_double_tap_window,
+    interaction_buffer_time,
+    interaction_hold_time,
+    reset_flash_time,
+    edge_transition_cooldown,
+    door_transition_cooldown,
+    edge_transition_flash,
+    door_transition_flash,
+    enemy_knockback_x,
+    enemy_knockback_y,
+    boss_knockback_x,
+    boss_knockback_y,
+    hitstun_control_scale,
+    knockback_recoil_lock_time,
+    knockback_invulnerability_time,
+    hazard_respawn_invulnerability_time,
+}
+
+/// The feel of the live room that a subject is in.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct Feels<'w, 's> {
+    baseline: Option<Res<'w, FeelTuning>>,
+    rules: crate::rules::CombatTuningOf<'w, 's>,
+}
+
+impl Feels<'_, '_> {
+    /// With no body, the feel of the process.
+    pub fn in_the_room_of(&self, body: Option<Entity>) -> FeelTuning {
+        self.in_room(body.and_then(|body| self.rules.room_of(body)))
+    }
+
+    /// With no room, the feel of the process.
+    pub fn in_room(
+        &self,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    ) -> FeelTuning {
+        let mut feel = self.baseline.as_deref().copied().unwrap_or_default();
+        if let Some(stated) = self.rules.in_room(room).and_then(|rules| rules.feel) {
+            stated.fold_into(&mut feel);
+        }
+        feel
+    }
+
+    /// The feel of the one live room. While several are live, or none, it is
+    /// the feel of the process.
+    pub fn of_the_one_room(&self) -> FeelTuning {
+        self.in_room(self.rules.the_one_room())
+    }
+}
+
 /// The marker type that OWNS this domain. Identity is the type, not the label.
 pub struct FeelTuningDomain;
 

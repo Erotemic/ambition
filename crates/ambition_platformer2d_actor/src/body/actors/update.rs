@@ -1648,7 +1648,7 @@ pub fn integrate_sim_bodies(
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     // Each body collides with the walls of its own live room.
     body_rooms: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-    feel_tuning: Res<ambition_combat::feel::FeelTuning>,
+    feels: ambition_combat::feel::Feels,
     steering: Res<ActorSteering>,
     active_tuning: Res<ambition_platformer2d_core::ActiveMovementTuning>,
     mut cues: BodyIntegrationMessages,
@@ -1788,7 +1788,6 @@ pub fn integrate_sim_bodies(
     let BodyIntegrationBuffers { workers, completed } = &mut *buffers;
     #[cfg(feature = "causal")]
     let record_operations = cues.movement_ops.is_some();
-    let hitstun_control_scale = feel_tuning.hitstun_control_scale;
     // ── ACTOR bodies (the per-body integrator, symmetric with the home body's) ──
     for_each_body(&mut actors, workers, |scratch, (
         actor_entity,
@@ -1863,7 +1862,7 @@ pub fn integrate_sim_bodies(
             playback.map_or(1.0, |pb| pb.motion_scale_now()),
             playback,
             dt * room_scale(actor_entity) * action_share,
-            hitstun_control_scale,
+            feels.in_room(room.map(|room| room.0)).hitstun_control_scale,
             approach.as_ref().or(authored_tuning.map(|t| &t.0)),
             &mut frame_out,
             #[cfg(feature = "causal")]
@@ -1911,7 +1910,6 @@ pub fn integrate_sim_bodies(
     // The shared F3 dev tuning is the fallback; a body that authors its own feel
     // (below) overrides it per-body.
     let editable_player_tuning = &active_tuning.0;
-    let player_feel = *feel_tuning;
     let frame_dt = world_time.wall_dt();
     let scaled_dt = world_time.sim_dt();
     for_each_body(&mut players, workers, |scratch, (
@@ -1963,7 +1961,7 @@ pub fn integrate_sim_bodies(
             &mut motion_model,
             player_motion_frame,
             player_tuning,
-            player_feel,
+            feels.in_the_room_of(Some(player_entity)),
             playback.map_or(1.0, |pb| pb.motion_scale_now()),
             frame_dt,
             scaled_dt * room_scale(player_entity) * action_share,

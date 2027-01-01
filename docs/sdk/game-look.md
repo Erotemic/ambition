@@ -28,8 +28,11 @@ the look of another game in the same process.
 | `nameplates` | The names over people and doors: `names` (`Shown` or `Hidden`), how many, how far, the size, the colours. |
 | `labels` | How the words in the world make room for each other: `spacing` (`Apart` or `AsAuthored`), `padding_px` and more. |
 | `portal_line` | `Own`, or `Partners`: the far side of a portal's line has the colour of the portal it leads to. |
+| `portal_view` | What is seen through a portal: `Off`, `Static` (a small window of one shape) or `Dynamic` (it follows the eye of the player). Absent: the player's setting. |
+| `portal_camera` | The camera when its body goes through a portal: `Pop`, or `Continuous`. |
 | `scenery_tint` | The colour of background art beside the things that a player can use: red, green, blue, each 0 to 1. |
 | `daylight` | The light of the time of day: `hours`, each `(hour, "#rrggbbaa")`, and `under_the_sky`, each theme with the strength of the light there (1 is full). |
+| `left_out` | What the engine does not draw in the rooms of this game, of `Dialogue`, `Panels`, `BossCard` and `Pause`. A plugin of the game can draw it. The rooms of a host keep theirs. |
 | `rooms` | The parts that one room has of its own, by room id: `camera`, `transition` (how the entry to it is covered), `ground_shadows`, `scenery_tint`. |
 
 List the file in `pack.ron` (schema `game_look`, version 1). The plugin of the game states it for its own rooms:

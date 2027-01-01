@@ -800,6 +800,64 @@ pub enum PortalLineLook {
     Partners,
 }
 
+/// High-level mode for portal view windows.
+#[derive(Clone, Copy, Debug, bevy::reflect::Reflect, PartialEq, Eq, serde::Deserialize)]
+pub enum PortalViewConeMode {
+    /// No portal view window is drawn or captured. Portal rims/body pieces still render.
+    Off,
+    /// Always draw the authored/static `view_cone`; no viewer LOS is required.
+    Static,
+    /// Draw a viewer-dependent window when dynamic visibility admits the portal.
+    Dynamic,
+}
+
+impl PortalViewConeMode {
+    pub const ALL: [Self; 3] = [Self::Off, Self::Static, Self::Dynamic];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Static => "Static",
+            Self::Dynamic => "Dynamic",
+        }
+    }
+}
+
+/// `Dynamic` by default: the engine does not choose a game's look. A game
+/// that wants the small authored cone states `Static` for its own rooms, as a
+/// declared rule (`game_look.portal_view`); Sanic and Smash do. A default is
+/// read by every game that composes this crate, so a choice for one game
+/// made here changed Ambition's cones too.
+impl Default for PortalViewConeMode {
+    fn default() -> Self {
+        Self::Dynamic
+    }
+}
+
+/// How the host camera behaves around a portal transit.
+#[derive(Clone, Copy, Debug, bevy::reflect::Reflect, PartialEq, Eq, serde::Deserialize)]
+pub enum PortalCameraTransitMode {
+    /// The host camera behaves normally. If its focus teleports, the camera
+    /// pops/snaps/lerps exactly as the host camera system normally would.
+    Pop,
+    /// Any roll is immediate and clears as soon as normal camera policy resumes.
+    Continuous,
+}
+
+impl PortalCameraTransitMode {
+    /// Every mode in debug-menu cycle order. `Pop` stays first for a stable UI
+    /// order, even while the live resource default is temporarily Continuous.
+    pub const ALL: &'static [Self] = &[Self::Pop, Self::Continuous];
+
+    /// Display label for dev menus / logs.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Pop => "Pop",
+            Self::Continuous => "Continuous",
+        }
+    }
+}
+
 impl From<Option<PortalLineLook>> for PortalLineLook {
     fn from(stated: Option<PortalLineLook>) -> Self {
         stated.unwrap_or_default()

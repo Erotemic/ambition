@@ -29,6 +29,8 @@ pub fn project_combat_rules(
     landing_lag: ambition_platformer2d_world::governing_rules::GoverningRules<ambition_combat::landing_lag::LandingLagRules>,
     // The room's hit feel: its hitlag law replaces the ruleset's.
     hit_feel: ambition_platformer2d_world::governing_rules::GoverningRules<ambition_combat::hit_feel::HitFeelRules>,
+    // What the room states of its feel.
+    feel: ambition_platformer2d_world::governing_rules::GoverningRules<ambition_combat::feel::RoomFeel>,
     baseline_feel: Option<Res<ambition_combat::feel::FeelTuning>>,
     baseline_ff: Option<Res<ambition_combat::targeting::FriendlyFire>>,
     participant_rule: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<
@@ -58,7 +60,8 @@ pub fn project_combat_rules(
         )
         .with_strike_weight(strike_weight.in_room(room).copied())
         .with_landing_lag(landing_lag.in_room(room).copied())
-        .with_hit_feel(hit_feel.in_room(room).copied());
+        .with_hit_feel(hit_feel.in_room(room).copied())
+        .with_feel(feel.in_room(room).copied());
         resolved.participant_friendly_fire = participant_rule.as_ref()
             .filter(|rule| rule.scope.governs(room))
             .map(|rule| rule.enabled);
@@ -92,6 +95,7 @@ mod tests {
         session_world_component, LiveRoomInstance, RoomInstanceRoot, SessionRoot, SessionScopeId,
     };
     use ambition_platformer2d_world::rooms::{RoomSet, RoomSpec};
+    use bevy::ecs::system::RunSystemOnce as _;
     use bevy::prelude::{App, Update};
 
     fn room(id: &str, mode: Option<&str>) -> RoomSpec {
@@ -120,6 +124,16 @@ mod tests {
         lines.declare(RulesScope::Mode("smash"), StrikeWeightRules::heavy_at(12));
         app.insert_resource(lines)
             .add_systems(Update, project_combat_rules);
+        let world = app.world_mut();
+        world.init_resource::<ambition_combat::feel::FeelTuning>();
+        let slow = ambition_combat::feel::RoomFeel { bullet_time_scale: Some(0.5), ..Default::default() };
+        world.get_resource_or_init::<DeclaredRules<_>>().declare(RulesScope::Mode("smash"), slow);
+        ambition_platformer2d_world::game_look::state_game_look(world, RulesScope::Mode("smash"), Some(
+            &ambition_platformer2d_world::game_look::GameLook {
+                left_out: vec![ambition_platformer2d_world::game_look::EnginePart::Dialogue],
+                ..Default::default()
+            },
+        ));
         app.world_mut().spawn((
             SessionRoot(SessionScopeId(1)),
             ambition_combat::targeting::ParticipantFriendlyFire {
@@ -143,6 +157,15 @@ mod tests {
         app.world_mut().spawn((RoomInstanceRoot, first.next(), stage));
         app.update();
         let world = app.world_mut();
+        // The feel and the parts of the screen are of each room's game too.
+        use ambition_platformer2d_world::game_look::{EnginePart, EngineParts};
+        let (slow, drawn) = world
+            .run_system_once(move |feels: ambition_combat::feel::Feels, parts: EngineParts| {
+                let rooms = [first, first.next()];
+                (rooms.map(|room| feels.in_room(Some(room)).bullet_time_scale), rooms.map(|room| parts.draws_in(EnginePart::Dialogue, room)))
+            })
+            .unwrap();
+        assert_eq!((slow, drawn), ([0.125, 0.5], [true, false]));
         let mut rooms: Vec<(LiveRoomInstance, Option<StrikeWeightRules>)> = world
             .query::<(&LiveRoomInstance, &RoomCombatTuning)>()
             .iter(world)

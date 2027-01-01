@@ -515,7 +515,7 @@ fn drive_shell_pause_menu(
     }
     // The active experience has its own pause menu. Close this one if it is
     // open and resume the sim.
-    if suppressed.0 {
+    if suppressed.0 || !context.screen.draws_pause() {
         if menu.open {
             menu.close();
         }

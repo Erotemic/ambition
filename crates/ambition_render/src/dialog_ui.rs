@@ -15,6 +15,7 @@ use bevy::log::info;
 use bevy::prelude::*;
 
 use crate::ui_fonts::{UiFontWeight, UiFonts};
+use ambition_platformer2d_world::game_look::{EnginePart, EngineParts};
 use ambition_platformer2d_world::ui_theme::{UiTheme, UiThemes};
 use ambition_sim_view::{DialogView, SlotDialogView};
 #[cfg(test)]
@@ -69,21 +70,27 @@ pub struct DialogBoxSource(pub Option<Entity>);
 pub struct DialogViews<'w, 's> {
     main: Res<'w, DialogView>,
     slots: Query<'w, 's, (Entity, Ref<'static, SlotDialogView>)>,
+    parts: EngineParts<'w, 's>,
 }
 
 impl DialogViews<'_, '_> {
-    /// Each view, with whether it changed since the presenter last ran.
+    /// Each view, with whether it changed since the presenter last ran. None
+    /// where the game draws its own box.
     pub fn iter(&self) -> impl Iterator<Item = (DialogBoxSource, &DialogView, bool)> {
+        let drawn = self.parts.draws_here(EnginePart::Dialogue);
         std::iter::once((DialogBoxSource(None), &*self.main, self.main.is_changed())).chain(
             self.slots.iter().map(|(slot, view)| {
                 let changed = view.is_changed();
                 (DialogBoxSource(Some(slot)), &view.into_inner().0, changed)
             }),
-        )
+        ).filter(move |_| drawn)
     }
 
     /// The view `source` names, while it exists.
     pub fn of(&self, source: DialogBoxSource) -> Option<&DialogView> {
+        if !self.parts.draws_here(EnginePart::Dialogue) {
+            return None;
+        }
         match source.0 {
             None => Some(&*self.main),
             Some(slot) => self.slots.get(slot).ok().map(|(_, view)| &view.into_inner().0),

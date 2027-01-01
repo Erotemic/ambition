@@ -434,6 +434,7 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
             crate::smash_pack::PACK.declare_room_rules(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             crate::smash_pack::PACK.declare_particle_looks(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             crate::smash_pack::PACK.state_ui_theme(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
+            crate::smash_pack::PACK.state_game_look(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             // What "CPU level N" means in Smash's rooms is Smash's (Q88). In
             // the shipped game this narrower scope wins over Ambition's
             // every-room declaration of the same file.
@@ -466,21 +467,6 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
                 ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
                 crate::strong_hits::StrongHits(crate::rules::smash_rules_in(selected_pack).strong_hits.clone().into()),
             );
-            // A viewer-dependent cone is undefined with no primary player, and
-            // seamless camera transit is a single-camera effect. The portal
-            // presentation's own configuration stays as its owner set it.
-            #[cfg(feature = "render")]
-            {
-                use ambition_platformer2d::portal_presentation as portal_view;
-                app.declare_rules(
-                    ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
-                    portal_view::PortalCameraTransitMode::Pop,
-                );
-                app.declare_rules(
-                    ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
-                    portal_view::PortalViewConeMode::Static,
-                );
-            }
         }
 
         let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);

@@ -61,8 +61,8 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Moves, characters, bosses | yes | yes | yes | techniques | Enough |
 | Held items | yes | yes, `like` too | yes, `script` | – | Enough |
 | Camera ease, shake, finishing zoom | yes, `game_look` | for each game and room | yes | yes | Enough |
-| Labels, nameplates, shadows, room changes, portal line | yes, `game_look` | for each game | no | in part | Step 2 |
-| Daylight, area cards | yes, `game_look` and `area_cards` | for each game | no | in part | Step 2 |
+| Labels, nameplates, shadows, room changes, portal line | yes, `game_look` | for each game | no | in part | Enough |
+| Daylight, area cards | yes, `game_look` and `area_cards` | for each game | no | in part | Enough |
 | Particles, ignition, projectiles, props, platforms | yes | yes | by name | no | Enough |
 | HUD | Rust | Rust | **no** | `DeclaredHudPlugin` | [Panels and looks](declared-panels-and-looks.md) |
 | Menu, dialogue and pause style | yes, `ui_theme` | for each game | no | `Part` | Enough |
@@ -80,49 +80,27 @@ A look belongs to a game, not to the process: a new look type is a field of `Gam
 `GameLook`, `state_game_look` and the reader `Look<T>` are in `ambition_platformer2d_world::game_look`; the schema is registered in
 `ambition_engine_schemas`. `state_game_look` takes `GameLook` apart, so the compiler asks about a new field. Left, each S:
 
-- **`FeelTuning`** goes to `room_rules`, because it changes the simulation. **`PortalTuning`** is split: its physics to `room_rules`, its picture here.
+- **`PortalTuning`** is physics of the process (the speed out of a portal, the wait between two crossings). A game cannot state it for its own rooms yet.
 - **`PlatformLooks`** is stated by kind for each provider. Two providers with one kind are refused at the start, not kept apart by scope.
-- **`PortalViewConeConfig`** has the player's settings and a developer's inspector as its writers. A game states its `PortalViewConeMode`.
+
+**Built:** `feel` in `room_rules` has bullet time, the windows of a double tap and an interact, and the flash and wait at a door, over the `FeelTuning` of the
+process (`ambition_combat::feel::Feels` reads it for a body). `portal_view` and `portal_camera` are in `game_look`.
 
 `CastFramingTuning` needs no move: a match writes it at its start and takes it back at its end.
 **Trap.** A system that has a view reads the look of the room of that view, not of "the" room, which is no room while two are live.
 
 ### 2. Parts that can be left out or replaced
 
-**The first part is built 2026-12-28.** `ModuleDraft::without(Part)` and `ModuleDraft::replace(Part, plugin)` for `Title`, `Pause`, `Hud` and `Dialogue`, for the whole composition: the engine's plugin is not installed, or draws nothing, so
-no picture is left behind and `PartRoot` is not needed yet. Two modules that take one part are refused. `Part` in `crates/ambition_platformer2d/src/app.rs` names what each replacement reads. The test is `a_game_replaces_the_title_and_leaves_parts_out`
-in `fixtures/external_consumer`. **Left:** a part by scope, so that a hosted game replaces it and the host does not (`PartOwner`, below); the split of `SessionRoomVisualsPlugin`; the parts of the world. A game's own HUD needs no `Part` in a host: each game declares its readouts.
+**Built.** A part is one thing on the screen with one owner. There are three roads:
 
-A **part** is one thing on the screen with one owner. The dialogue box is the pattern that works today: `DialogPresentationSet`,
-`claim_dialog_presentation`, and `DefaultDialogUiPlugin` as a plain fallback. Make that the rule for each part.
+- **The whole program:** `ModuleDraft::without(Part)` and `ModuleDraft::replace(Part, plugin)` for `Title`, `Pause`, `Hud`, `Dialogue` and `Panels`. The engine's plugin is
+  not installed, or draws nothing, so no picture stays. Two modules that take one part are refused. `Part` in `crates/ambition_platformer2d/src/app.rs` names what a
+  replacement reads. The test is `a_game_replaces_the_title_and_leaves_parts_out` in `fixtures/external_consumer`.
+- **The rooms of one game:** `left_out` in `game_look`, for `Dialogue`, `Panels`, `BossCard` and `Pause` (`EngineParts`). The host keeps its own.
+- **A part that is data** is left out when the game does not state it: the light of the hour, the weather, area cards, ground shadows, a HUD.
 
-```rust
-#[non_exhaustive]
-pub enum Part {
-    // the screen
-    Title, Launcher, Pause, Loading, Transition, Hud, Dialogue, Panels, AreaCard, BossCard, Results, Inventory, TouchControls,
-    // the world
-    Terrain, Backdrop, Daylight, Darkness, Weather, Motes, Shadows, Doors, Portals, Nameplates, Labels, HitMarks, Shield,
-}
-
-module.without(Part::BossCard);
-module.replace(Part::Hud, MyHudPlugin);      // MyHudPlugin puts its systems in PartSet(Part::Hud)
-```
-
-- **`PartSet(Part)`** is a system set. Each engine part puts its systems in `PartSet(p).run_if(engine_draws(p))`.
-- **`DeclaredRules<PartOwner>`** says who draws a part in a scope: the engine (default), nobody, or a game. `engine_draws` asks for the room of
-  the first local view. A hosted game then replaces its HUD and leaves the HUD of Ambition alone.
-- **A part cleans up.** When its owner changes, it removes what it spawned. Give each part one root marker, `PartRoot(p)`, and one shared system that
-  despawns the roots of parts that the engine no longer draws. No part needs its own code for this.
-- **A replacement reads the same facts.** Each part names one public read model: `HudReadouts` for the HUD, `DialogView` for dialogue, the panel's
-  rows for panels. A part whose default reads a private type is not replaceable yet; publish the facts first. That is the real work of this step.
-
-**Split first.** `SessionRoomVisualsPlugin::build` (`crates/ambition_render/src/platformer_presentation.rs`) is one function of about 270 lines that installs
-most of the world's parts. Cut it into one plugin for each part and one `PluginGroup`. This commit moves code only.
-
-**Order:** the split; `Hud`, `Pause`, `Title`, `AreaCard`, `BossCard`, `Transition`; the world's parts when a game asks for one.
-**Trap.** `run_if` stops a system and leaves its picture on the screen. That is why `PartRoot` comes with the first part.
-**Test:** the fixture game replaces the HUD and leaves out the boss card; the host's own HUD comes back when the hosted game ends. **Size** L.
+`SessionRoomVisualsPlugin` is a plugin for each group of parts of the world (`RoomTerrainPlugin`, `RoomBackdropPlugin`, `RoomLightPlugin` and more). Give one of them a
+`Part` when a game asks for it. **Trap:** `run_if` stops a system and leaves its picture on the screen; the system that draws also removes.
 
 ### 3. Clips by name
 

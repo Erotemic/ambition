@@ -44,6 +44,24 @@ impl Plugin for SessionRoomVisualsPlugin {
             app.add_plugins(crate::late_mesh_specialization::LateMeshSpecializationPlugin);
         }
         app.init_resource::<PhysicsSandboxSettings>();
+        app.add_plugins((
+            RoomObjectsPlugin,
+            RoomTerrainPlugin,
+            RoomBackdropPlugin,
+            RoomLightPlugin,
+            RoomAirPlugin,
+            BossStagePlugin,
+            AreaCardPlugin,
+        ));
+    }
+}
+
+/// The blocks of a room, its doors, gates, lock walls and set pieces, and the
+/// shadows on its ground.
+pub struct RoomObjectsPlugin;
+
+impl Plugin for RoomObjectsPlugin {
+    fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
             crate::rendering::present_live_room_visuals
@@ -113,6 +131,34 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(crate::rendering::present_live_room_visuals)
                 .run_if(crate::rendering::session_presentation_is_ready),
         );
+        #[cfg(feature = "portal_render")]
+        app.add_systems(
+            Update,
+            crate::rendering::portal_body_demand::declare_portal_body_demand
+                .after(crate::rendering::actors::rigged::follow_limb_twins)
+                .after(ambition_portal2d_presentation::PortalObservationSet)
+                .in_set(ambition_sprite_sheet::character::rigged::ComposedBodyDemandSet)
+                .run_if(bevy::prelude::any_with_component::<
+                    ambition_portal2d_presentation::PlacedPortal,
+                >),
+        );
+        app.add_systems(Update, ambition_platformer2d_world::game_look::report_looks_of_no_room);
+        // The shadow of each body on the ground under it, at the place the body is drawn this
+        // frame. Only in the rooms of a game whose look has them.
+        app.add_systems(
+            Update,
+            crate::rendering::ground_shadows::sync_ground_shadows
+                .run_if(crate::rendering::ground_shadows::shadows_are_asked_for_or_drawn)
+                .after(ambition_sim_view::PresentedPoseSet),
+        );
+    }
+}
+
+/// The art of the room's theme on its blocks, fixtures and surface chains.
+pub struct RoomTerrainPlugin;
+
+impl Plugin for RoomTerrainPlugin {
+    fn build(&self, app: &mut App) {
         // The composition that spawns blocks also applies authored per-block art overrides.
         app.add_systems(Update, crate::rendering::apply_entity_art.in_set(crate::rendering::EntityArtApplied));
         // After it, so a tile a game names is sized in the frame it is bound.
@@ -167,100 +213,19 @@ impl Plugin for SessionRoomVisualsPlugin {
                 crate::rendering::chain_skin::dress_chain_turf.run_if(crate::rendering::chain_skin::a_turf_is_undressed),
             ),
         );
-        #[cfg(feature = "portal_render")]
-        app.add_systems(
-            Update,
-            crate::rendering::portal_body_demand::declare_portal_body_demand
-                .after(crate::rendering::actors::rigged::follow_limb_twins)
-                .after(ambition_portal2d_presentation::PortalObservationSet)
-                .in_set(ambition_sprite_sheet::character::rigged::ComposedBodyDemandSet)
-                .run_if(bevy::prelude::any_with_component::<
-                    ambition_portal2d_presentation::PlacedPortal,
-                >),
-        );
+    }
+}
+
+/// The painted background of a room, for each view.
+pub struct RoomBackdropPlugin;
+
+impl Plugin for RoomBackdropPlugin {
+    fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
             crate::rendering::ensure_active_room_parallax_theme
                 .after(crate::quality::VisualQualitySet)
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
-        );
-        app.add_systems(Update, ambition_platformer2d_world::game_look::report_looks_of_no_room);
-        // The shadow of each body on the ground under it, at the place the body is drawn this
-        // frame. Only in the rooms of a game whose look has them.
-        app.add_systems(
-            Update,
-            crate::rendering::ground_shadows::sync_ground_shadows
-                .run_if(crate::rendering::ground_shadows::shadows_are_asked_for_or_drawn)
-                .after(ambition_sim_view::PresentedPoseSet),
-        );
-        // The light of the time of day, over the camera's view (a game that
-        // states no `daylight` for its rooms has none).
-        app.add_systems(
-            Update,
-            crate::rendering::daylight::light_the_world
-                .run_if(crate::rendering::daylight::daylight_is_stated
-                    .or_else(any_with_component::<crate::rendering::daylight::DaylightVeil>))
-                .after(crate::rendering::ViewCameraSet),
-        );
-        // The cloud that a game puts behind the actors of a view.
-        app.add_systems(
-            Update,
-            (crate::rendering::view_haze::hang_the_haze, crate::rendering::view_haze::sink_behind_the_haze)
-                .after(crate::rendering::ParallaxLayerPlacementSet)
-                .after(crate::rendering::label_layout::WorldLabelLayoutSet)
-                .run_if(any_with_component::<crate::rendering::view_haze::ViewHaze>
-                    .or_else(any_with_component::<crate::rendering::view_haze::HazeSheet>))
-                .after(crate::rendering::ViewCameraSet),
-        );
-        crate::rendering::rain::install(app);
-        // Each view gets the darkness and ambient color of its room.
-        app.add_systems(
-            Update,
-            crate::rendering::darkness::darken_the_room
-                .after(crate::rendering::ViewCameraSet)
-                .after(ambition_sim_view::PresentedPoseSet),
-        );
-        // The light a boss asks for in its room (`ambition.boss.stage`).
-        // Both sleep where no live room's game has named bosses, after the
-        // frame that puts the light and the card away.
-        app.add_systems(
-            Update,
-            crate::rendering::boss_stage::light_the_boss_stage
-                .run_if(crate::rendering::boss_stage::bosses_are_shown_or_were)
-                .after(crate::rendering::ViewCameraSet)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
-        );
-        // And its name card, while the conductor asks for it.
-        app.add_systems(
-            Update,
-            crate::rendering::boss_stage::show_boss_name_card
-                .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
-                .run_if(crate::rendering::boss_stage::bosses_are_shown_or_were)
-                .after(crate::rendering::ViewCameraSet)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
-        );
-        // The card of the area a view's subject has just entered.
-        app.add_systems(
-            Update,
-            crate::rendering::area_card::show_area_card
-                .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
-                .run_if(resource_exists::<ambition_platformer2d_world::scoped_rules::DeclaredRules<ambition_platformer2d_world::area_cards::AreaCards>>),
-        );
-        // A boss's slow-motion finish: the picture drained but the boss, and
-        // cinema bars (`ambition_boss_encounter::finish`).
-        crate::rendering::boss_finish::install(app);
-        // The motes of each live room's air, one field for each view, and
-        // their motion.
-        app.follow_each_view::<crate::rendering::ambient_motes::AmbientMote>()
-            .configure_sets(Update, crate::rendering::ViewCopySet.after(crate::rendering::ambient_motes::present_room_motes));
-        app.add_systems(
-            Update,
-            (
-                crate::rendering::ambient_motes::present_room_motes.in_set(SessionScopeSet::Presentation),
-                crate::rendering::ambient_motes::drift_room_motes
-                    .run_if(any_with_component::<crate::rendering::ambient_motes::AmbientMote>)
-                    .after(crate::rendering::ViewCopySet),
-            ),
         );
         app.add_systems(
             Update,
@@ -297,6 +262,108 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(bevy::camera::CameraUpdateSystems)
                 .after(crate::rendering::view_isolation::isolate_per_view_projections)
                 .before(bevy::camera::visibility::VisibilitySystems::CalculateBounds),
+        );
+    }
+}
+
+/// The light of the hour, the weather and the darkness of a room.
+pub struct RoomLightPlugin;
+
+impl Plugin for RoomLightPlugin {
+    fn build(&self, app: &mut App) {
+        // The light of the time of day, over the camera's view (a game that
+        // states no `daylight` for its rooms has none).
+        app.add_systems(
+            Update,
+            crate::rendering::daylight::light_the_world
+                .run_if(crate::rendering::daylight::daylight_is_stated
+                    .or_else(any_with_component::<crate::rendering::daylight::DaylightVeil>))
+                .after(crate::rendering::ViewCameraSet),
+        );
+        crate::rendering::rain::install(app);
+        // Each view gets the darkness and ambient color of its room.
+        app.add_systems(
+            Update,
+            crate::rendering::darkness::darken_the_room
+                .after(crate::rendering::ViewCameraSet)
+                .after(ambition_sim_view::PresentedPoseSet),
+        );
+    }
+}
+
+/// The haze and the motes in the air of a room.
+pub struct RoomAirPlugin;
+
+impl Plugin for RoomAirPlugin {
+    fn build(&self, app: &mut App) {
+        // The cloud that a game puts behind the actors of a view.
+        app.add_systems(
+            Update,
+            (crate::rendering::view_haze::hang_the_haze, crate::rendering::view_haze::sink_behind_the_haze)
+                .after(crate::rendering::ParallaxLayerPlacementSet)
+                .after(crate::rendering::label_layout::WorldLabelLayoutSet)
+                .run_if(any_with_component::<crate::rendering::view_haze::ViewHaze>
+                    .or_else(any_with_component::<crate::rendering::view_haze::HazeSheet>))
+                .after(crate::rendering::ViewCameraSet),
+        );
+        // The motes of each live room's air, one field for each view, and
+        // their motion.
+        app.follow_each_view::<crate::rendering::ambient_motes::AmbientMote>()
+            .configure_sets(Update, crate::rendering::ViewCopySet.after(crate::rendering::ambient_motes::present_room_motes));
+        app.add_systems(
+            Update,
+            (
+                crate::rendering::ambient_motes::present_room_motes.in_set(SessionScopeSet::Presentation),
+                crate::rendering::ambient_motes::drift_room_motes
+                    .run_if(any_with_component::<crate::rendering::ambient_motes::AmbientMote>)
+                    .after(crate::rendering::ViewCopySet),
+            ),
+        );
+    }
+}
+
+/// What a boss's fight does to the picture: its light, its name card and the
+/// slow end.
+pub struct BossStagePlugin;
+
+impl Plugin for BossStagePlugin {
+    fn build(&self, app: &mut App) {
+        // The light a boss asks for in its room (`ambition.boss.stage`).
+        // Both sleep where no live room's game has named bosses, after the
+        // frame that puts the light and the card away.
+        app.add_systems(
+            Update,
+            crate::rendering::boss_stage::light_the_boss_stage
+                .run_if(crate::rendering::boss_stage::bosses_are_shown_or_were)
+                .after(crate::rendering::ViewCameraSet)
+                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
+        );
+        // And its name card, while the conductor asks for it.
+        app.add_systems(
+            Update,
+            crate::rendering::boss_stage::show_boss_name_card
+                .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
+                .run_if(crate::rendering::boss_stage::bosses_are_shown_or_were)
+                .after(crate::rendering::ViewCameraSet)
+                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
+        );
+        // A boss's slow-motion finish: the picture drained but the boss, and
+        // cinema bars (`ambition_boss_encounter::finish`).
+        crate::rendering::boss_finish::install(app);
+    }
+}
+
+/// The card of an area.
+pub struct AreaCardPlugin;
+
+impl Plugin for AreaCardPlugin {
+    fn build(&self, app: &mut App) {
+        // The card of the area a view's subject has just entered.
+        app.add_systems(
+            Update,
+            crate::rendering::area_card::show_area_card
+                .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
+                .run_if(resource_exists::<ambition_platformer2d_world::scoped_rules::DeclaredRules<ambition_platformer2d_world::area_cards::AreaCards>>),
         );
     }
 }

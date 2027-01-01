@@ -442,6 +442,8 @@ pub struct CombatRules {
 /// is how a stage's rules and the world's rules got to disagree.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct ResolvedCombatTuning {
+    /// What the room states of its feel.
+    pub feel: Option<crate::feel::RoomFeel>,
     pub di_max_angle: f32,
     /// See [`CombatRules::knockback_growth`]. `0.0` = flat knockback.
     pub knockback_growth: f32,
@@ -592,6 +594,11 @@ impl CombatTuningOf<'_, '_> {
         .or_else(|| self.roomless.as_deref().copied())
     }
 
+    /// The live room, while only one is live.
+    pub fn the_one_room(&self) -> Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> {
+        self.rooms.single().ok().map(|(room, _)| *room)
+    }
+
     /// The faction relations a strike is judged under, beside the rules: the
     /// damage side asks them whether the striker fights beside its victim
     /// ([`crate::targeting::damage_lands_between`]).
@@ -640,6 +647,9 @@ impl ResolvedCombatTuning {
     /// only what an undeclared world keeps. A field added here reaches every
     /// reader; a field folded at one site reached one.
     pub fn fold_into_feel(&self, feel: &mut crate::feel::FeelTuning) {
+        if let Some(stated) = &self.feel {
+            stated.fold_into(feel);
+        }
         feel.di_max_angle = self.di_max_angle;
         feel.sakurai_angle = self.sakurai_angle;
         feel.meteor_lock_time = self.meteor_lock_time;
@@ -730,6 +740,7 @@ impl ResolvedCombatTuning {
     ) -> Self {
         match declared {
             Some(rules) => Self {
+                feel: None,
                 di_max_angle: rules.di_max_angle,
                 knockback_growth: rules.knockback_growth,
                 downward_hit: rules.downward_hit,
@@ -795,6 +806,7 @@ impl ResolvedCombatTuning {
             // friendly fire: nothing outside a declaration authors it, so an
             // undeclared world is flat — which is every Ambition room today.
             None => Self {
+                feel: None,
                 di_max_angle: baseline_di,
                 knockback_growth: 0.0,
                 // an undeclared world POGOS, because that is what the authored
@@ -873,6 +885,12 @@ impl ResolvedCombatTuning {
     /// lag. See [`Self::landing_lag`].
     pub fn with_landing_lag(mut self, share: Option<crate::landing_lag::LandingLagRules>) -> Self {
         self.landing_lag = share;
+        self
+    }
+
+    /// These rules with what the room states of its feel.
+    pub fn with_feel(mut self, feel: Option<crate::feel::RoomFeel>) -> Self {
+        self.feel = feel;
         self
     }
 
@@ -1200,6 +1218,7 @@ mod tests {
         assert_eq!(
             ResolvedCombatTuning::resolve(None, 0.12, false),
             ResolvedCombatTuning {
+                feel: None,
                 di_max_angle: 0.12,
                 // ⭐ SPELLED OUT RATHER THAN DEFAULTED: `Default` IS this fold,
                 // so only a literal can pin what an undeclared world plays

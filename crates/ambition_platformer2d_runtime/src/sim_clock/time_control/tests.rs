@@ -2,6 +2,7 @@
 //! the `ClockScaleRequest` → policy dispatch in the `Solo` regime.
 
 use super::*;
+use ambition_combat::feel::FeelTuning;
 use ambition_characters::actor::BodyCombat;
 use ambition_time::time_control::{
     apply_clock_scale_requests, apply_suspended_time_scale_system, RegimePolicy,

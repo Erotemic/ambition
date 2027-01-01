@@ -100,6 +100,11 @@ struct AuthoredRoomRules {
     /// Absent: the ruleset's freeze and no recoil.
     #[serde(default)]
     hit_feel: Option<crate::hit_feel::HitFeelRules>,
+    /// Bullet time, the windows of a double tap and of an interact, the flash
+    /// and the wait at a door, and the grace after a hit. Each field absent:
+    /// the process's.
+    #[serde(default)]
+    feel: Option<crate::feel::RoomFeel>,
     /// How the game's fireball flies. Absent: the fireball of
     /// `ProjectileKind::spec`.
     #[serde(default)]
@@ -134,6 +139,7 @@ pub struct RoomRules {
     pub death_look: Option<DeathLook>,
     pub death_fee: Option<DeathFee>,
     pub hit_feel: Option<crate::hit_feel::HitFeelRules>,
+    pub feel: Option<crate::feel::RoomFeel>,
     pub fireball: Option<FireballFlight>,
     pub body_contact: Option<BodyContact>,
     pub body_queries: Option<crate::extension::body_query::BodyQueryLimits>,
@@ -186,6 +192,9 @@ impl AuthoredRoomRules {
             }
         }
         if let Some(feel) = &self.hit_feel {
+            problems.extend(feel.problems());
+        }
+        if let Some(feel) = &self.feel {
             problems.extend(feel.problems());
         }
         if let Some(fee) = &self.death_fee {
@@ -248,6 +257,7 @@ impl AuthoredRoomRules {
             death_look: self.death_look,
             death_fee: self.death_fee.clone(),
             hit_feel: self.hit_feel,
+            feel: self.feel,
             fireball: self.fireball,
             body_contact: self.body_contact,
             body_queries: self.body_queries,
@@ -412,6 +422,7 @@ fn state_room_rules(world: &mut World, scope: RulesScope, rules: RoomRules, stat
         death_look,
         death_fee,
         hit_feel,
+        feel,
         body_queries,
         body_contact_events,
         hit_receptions,
@@ -430,6 +441,7 @@ fn state_room_rules(world: &mut World, scope: RulesScope, rules: RoomRules, stat
     state(world, scope, death_look, statement);
     state(world, scope, death_fee, statement);
     state(world, scope, hit_feel, statement);
+    state(world, scope, feel, statement);
     state(world, scope, body_queries, statement);
     state(world, scope, body_contact_events, statement);
     state(world, scope, hit_receptions, statement);

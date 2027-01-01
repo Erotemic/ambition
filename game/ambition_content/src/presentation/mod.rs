@@ -28,7 +28,6 @@ pub mod gate_terminal;
 pub mod hotel_express;
 pub mod hotel_lift;
 pub mod inugami_field;
-mod optical_camouflage;
 mod performance_props;
 pub mod mockingbird_sky;
 pub mod room_look;
@@ -89,7 +88,6 @@ impl Plugin for AmbitionPresentationPlugin {
         hotel_lift::install(app);
         fsm_sauce::install(app);
         inugami_field::install(app);
-        optical_camouflage::install(app);
         performance_props::install(app);
         mockingbird_sky::install(app);
         room_look::install(app);
@@ -165,7 +163,6 @@ mod tests {
         fia_aura::install(&mut app);
         fsm_sauce::install(&mut app);
         mockingbird_sky::install(&mut app);
-        optical_camouflage::install(&mut app);
         room_look::install(&mut app);
         void_tear::install(&mut app);
         let source = app.world().resource::<AssetServer>().get_source("embedded").unwrap().reader();

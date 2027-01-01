@@ -5,6 +5,9 @@
 
 pub use ambition_content_pack::SchemaRegistry;
 
+mod looks;
+pub use looks::{look_shader_schema, looks_schema, shader_problem};
+
 /// Return the engine-owned schema set. Consumers may add capability-specific
 /// schemas without knowing the internal crates that own the built-in entries.
 /// Registration order has no semantic meaning; duplicate IDs are refused.
@@ -44,6 +47,8 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         gate_portals_schema(),
         game_look_schema(),
         ui_theme_schema(),
+        looks_schema(),
+        look_shader_schema(),
         hud_schema(),
         panels_schema(),
         door_locks_schema(),

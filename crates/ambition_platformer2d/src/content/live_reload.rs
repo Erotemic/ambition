@@ -178,6 +178,26 @@ impl EmbeddedPackReloadPlugin {
         }
     }
 
+    /// The pack's `looks` and its look shaders, stated for `scope` once at
+    /// start (`state_looks`), stated again at each publication that changes
+    /// one of them.
+    pub fn looks(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::looks::{state_looks, LookFile, LookShaders, LOOKS_SCHEMA, LOOK_SHADER_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater {
+                schemas: vec![LOOKS_SCHEMA, LOOK_SHADER_SCHEMA],
+                prepare: std::sync::Arc::new(move |_, _| {
+                    Ok(Box::new(move |world: &mut World, pack: &PreparedContentPack| {
+                        state_looks(world, scope, ambition_content_pack::lowered_rules::<LookFile>(pack, LOOKS_SCHEMA),
+                            ambition_content_pack::lowered_rules::<LookShaders>(pack, LOOK_SHADER_SCHEMA));
+                    }))
+                }),
+            }],
+        }
+    }
+
     /// The pack's `particle_looks`, declared in `scope` once at start
     /// (`declare_particle_looks`), stated again at each publication that
     /// changes them.

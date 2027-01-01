@@ -80,41 +80,19 @@ Smash's select screen is **not** a customer. It is a cursor of each player on a 
 
 ## D. `looks`
 
-### Now
+Built: [Looks](../../sdk/looks.md). Rows are in `ambition_platformer2d_world::looks`, the schemas in `ambition_engine_schemas::looks`, the drawing in
+`ambition_render::rendering::looks`. Ambition's optical camouflage is the engine's shader `engine:glass`; `examples/projects/bridge_warden` has a shader of
+its own with no Rust.
 
-Our games have 11 `Material2d` types in 11 files and 17 WGSL files. Each is the same 60 lines of Rust around a shader that takes a colour, a time and a few
-numbers. `SpriteEffect` (`crates/ambition_sprite_fx`) has four effects as a value: tint, hue shift, saturate, silhouette.
+Decisions that differ from the first design:
 
-### What an author writes
+- **A look is not a claim of its own.** Who has one comes from a fact of the simulation: the character, the kind of a prop, or a status that the body holds.
+  Scripts already hold statuses, and a rewind gives them back. So there is no `LookClaims` and no request `look`.
+- **The row says who has it** (`worn_by`), as the ignition looks do. No character schema changed.
+- **The pack refuses a shader that does not compile**, with its line. The last good one stays in the game.
 
-```ron
-// data/looks.ron
-{
-    "ghostly":  Mix([ Saturate(0.3), Alpha(0.6), Wave(px: 2.0, hz: 0.7) ]),
-    "on_fire":  Glow(color: "#ff7a1a", px: 6.0, pulse_hz: 2.0),
-    "quasar":   Shader(file: "shaders/quasar.wgsl", params: [1.0, 0.4], colors: ["#ffffff"], texture: Some("fx/noise.png")),
-}
-```
-
-A character's row, a prop's row, a projectile's visual and the request `look` (`look { name, seconds }`, body and story phases) name it.
-
-### Design
-
-- **Built-in effects:** the four of `SpriteEffect`, and `Alpha`, `Outline`, `Glow`, `Dissolve`, `Wave`, `Flash`, `Palette` (up to 8 pairs of colours). `Mix` takes up to
-  four, in order, in one shader pass. They extend `sprite_fx.wgsl`, which already chooses by an operation code.
-- **`Shader`:** one engine material, `LookMaterial`: the sprite's texture and frame, one more texture, `params: [f32; 8]`, `colors: [vec4; 4]`, `time`, `facing`, `size` and
-  `seed`. The project's file has one function, `fn look(in: LookIn) -> vec4<f32>`, and the engine adds the rest. The material's bind group is the
-  same for all files, and `specialize` sets the fragment shader from the key. A file that does not compile draws the plain
-  sprite and logs the error with the file's name; it must not stop the game.
-- **A look is a claim**, as a pose is: key, priority, and it ends with its owner. The strongest wins, and the one under it comes back.
-- It is presentation. No rule reads it. The claim lives with the body, so it rewinds.
-- **Quality.** The budget `potato` drops `Shader` and `Glow` to a tint. A look has an optional `plain:` colour for that.
-
-### Steps
-
-1. The schema with the built-in effects, `LookClaims`, and the character's and prop's field. **M.** 2. The request `look`. **S.**
-3. `Shader` with `LookMaterial`. **M.** 4. Move three of ours as the test: Mary-O's quasar and shimmer, Ambition's optical camouflage. Move the others when somebody
-   changes them. **S.**
+Left, when a game needs them: a second texture for a shader, `Palette`, and the look of a projectile. Mary-O's quasar and shimmer and the other shaders of
+our games move when somebody changes them. The quasar needs a status that the star holds.
 
 ---
 

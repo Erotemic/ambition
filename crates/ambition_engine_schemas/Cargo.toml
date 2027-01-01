@@ -18,6 +18,8 @@ edition = "2021"
 # the list through the umbrella is the collapse that looks obvious and is wrong.
 # The facade re-exports THIS crate, not the other way round.
 [dependencies]
+# Reads a look shader as the renderer will (the version of wgpu).
+naga = { version = "29", default-features = false, features = ["wgsl-in"] }
 ambition_vfx = { path = "../ambition_vfx" }
 ambition_dialog = { path = "../ambition_dialog", features = ["content_pack"] }
 ambition_content_pack = { path = "../ambition_content_pack" }

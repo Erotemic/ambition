@@ -1,0 +1,13 @@
+// The looks of a game that states none. A row of a game with one of these ids
+// replaces it.
+{
+    "engine.concealed": (
+        worn_by: (statuses: ["ambition.concealed"]),
+        shader: "engine:glass",
+        // How much of the body stays.
+        params: [0.085],
+        plain: "#8fa0d040",
+        fade_s: 0.12,
+        priority: 10,
+    ),
+}

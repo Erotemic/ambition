@@ -25,7 +25,7 @@ fn stated<'de, D: Deserializer<'de>, T: Deserialize<'de>>(field: D) -> Result<Op
 
 /// A colour as an author writes it: `"#rrggbb"` or `"#rrggbbaa"`.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Hex(Ink);
+pub struct Hex(pub Ink);
 
 impl<'de> Deserialize<'de> for Hex {
     fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {

@@ -4952,7 +4952,7 @@ fn a_candidate_that_changes_only_projectile_looks_restates_ambitions_rows() {
             }
             edited = true;
             text.replacen("size: FixedWidth(38.0),", "size: FixedWidth(41.0),", 1)
-                .replacen(r#""lasersword": ("#, r#""lasersword_withdrawn": ("#, 1)
+                .replacen(r#""keycap_back": ("#, r#""keycap_back_withdrawn": ("#, 1)
         })
         .unwrap_or_else(|failure| panic!("{}", failure.render())),
     );
@@ -4963,7 +4963,7 @@ fn a_candidate_that_changes_only_projectile_looks_restates_ambitions_rows() {
         Some(ProjectileRenderSize::FixedWidth(38.0)),
         "control: generation N draws the glider 38 wide"
     );
-    assert!(catalog(&app).get("lasersword").is_some(), "control: generation N has the lasersword");
+    assert!(catalog(&app).get("keycap_back").is_some(), "control: generation N has the keycap_back");
 
     shell_active_on(&mut app, true);
     app.add_systems(
@@ -4996,8 +4996,8 @@ fn a_candidate_that_changes_only_projectile_looks_restates_ambitions_rows() {
         Some(ProjectileRenderSize::FixedWidth(41.0)),
         "the activation did not publish the candidate's glider"
     );
-    assert!(after.get("lasersword").is_none(), "the withdrawn look is still drawn");
-    assert!(after.get("lasersword_withdrawn").is_some(), "the renamed look was not published");
+    assert!(after.get("keycap_back").is_none(), "the withdrawn look is still drawn");
+    assert!(after.get("keycap_back_withdrawn").is_some(), "the renamed look was not published");
     assert!(after.get("another_provider_shot").is_some(), "the reload removed another provider's look");
 }
 

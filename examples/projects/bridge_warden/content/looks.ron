@@ -1,0 +1,10 @@
+// The warden is a stone with light in its seams (docs/sdk/looks.md).
+{
+    "bridge_warden.rune_stone": (
+        worn_by: (characters: ["bridge_keeper"]),
+        shader: "rune_stone.wgsl",
+        params: [14.0, 0.07],
+        colors: ["#4fe0c0"],
+        plain: "#a0c8c0",
+    ),
+}

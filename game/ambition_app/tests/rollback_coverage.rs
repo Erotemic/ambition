@@ -2544,6 +2544,30 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "its own doc: \"runtime tuning for development and capture tooling\", and          the field that disables the overlay says it does so \"without changing          the authoritative invincible fact\". The invincibility IS rollback state          and is registered as such; how brightly it is DRAWN is not. ⚠ read          rather than assumed because both real defects this sweep has caught          were in a demo namespace",
     ),
     (
+        "ambition_items::Dyes",
+        "the dyes of the content pack. Written with the item catalog, at composition and by the content reload at its publication boundary, never by a tick. What a costume is dyed is stored with its owner",
+    ),
+    (
+        "ambition_content::break_remains::Contents",
+        "what each kind of prop leaves when it breaks: rows of the pack, written at composition and by the content reload, never by a tick",
+    ),
+    (
+        "ambition_content::developer_triggers::DeveloperLines",
+        "the developer's trigger lines of the pack, written at composition and by the content reload, never by a tick",
+    ),
+    (
+        "ambition_npc_lives::law::LawBook",
+        "the laws of the pack (`npc_lives`), written at composition and by the content reload; each system of the law reads it with `Res`. The cases are in `LawLedger`, which is a different resource",
+    ),
+    (
+        "ambition_platformer2d_session::join::JoiningCharacters",
+        "which character each joining seat gets: a field of the game's rules, written at composition and by the content reload, never by a tick",
+    ),
+    (
+        "ambition_platformer2d_world::panels::PanelViews",
+        "what a drawer shows of each open panel. `publish_panel_views` works it out in `Update` from `OpenPanel`, which is registered. No system of the simulation reads it",
+    ),
+    (
         "ambition_characters::held_items::HeldItemCatalog",
         "the held items the game's content pack states. Written at composition \
          time and by the content reload at its publication boundary, never by a \

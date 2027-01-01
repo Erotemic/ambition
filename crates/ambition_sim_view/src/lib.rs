@@ -25,6 +25,8 @@ mod defense_view;
 #[cfg(feature = "dialogue")]
 mod dialog_view;
 mod facts;
+mod status_facts;
+pub use status_facts::BodyStatusFacts;
 mod live_room_rows;
 pub mod local_view;
 mod passage_view;

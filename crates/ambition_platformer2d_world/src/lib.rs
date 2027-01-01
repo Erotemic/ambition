@@ -72,4 +72,5 @@ pub mod scoped_rules;
 pub mod governing_rules;
 pub mod game_look;
 pub mod panels;
+pub mod looks;
 pub mod ui_theme;

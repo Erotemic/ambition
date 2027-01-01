@@ -6,13 +6,12 @@ picture. Keep the ordinary picture unchanged when the effect is off.
 
 ## First visual pass
 
-`game/ambition_content/src/presentation/optical_camouflage.rs` uses the existing
-body-image and body-surface seams. It asks for a composed image when a rigged
-body needs concealment. The body fades to a faint picture, and an animated
-material uses its alpha as a mask for prismatic facets, a rim and a moving
-activation band. No external aura or new sprite sheet is necessary. The visual
-clock is not the animation-row clock. The overlay has the room and session of
-its body and is removed with that body or when concealment ends.
+The effect is a [look](../../sdk/looks.md): the row `eve_camouflage` of
+`game/ambition_content/assets/data/looks.ron`, with the engine's shader
+`engine:glass`. The body fades to a faint picture, and the shader uses its
+alpha as a mask for prismatic facets, a rim and a moving activation band. No
+external aura or new sprite sheet is necessary. A move that hides a body for a
+moment holds the status `ambition.concealed`, whose look is `engine.concealed`.
 
 The Hall of Characters uses the existing art-only look route: the catalog skin
 `npc_eve_camouflage` references the same sheet as `npc_eve`. The existing wear

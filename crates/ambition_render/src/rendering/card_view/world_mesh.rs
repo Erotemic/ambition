@@ -132,6 +132,11 @@ pub trait CardMaterialSource: Material2d + PartialEq {
         }
     }
 
+    /// A fragment shader that the material chooses for each of its looks.
+    fn card_fragment(_data: &Self::Data) -> Option<Handle<bevy::shader::Shader>> {
+        None
+    }
+
     /// A blend state other than the material's alpha mode.
     fn card_blend() -> Option<BlendState> {
         None
@@ -316,11 +321,14 @@ impl<M: CardMaterialSource> Material for CardMaterial<M> {
         _pipeline: &MaterialPipeline,
         descriptor: &mut RenderPipelineDescriptor,
         _layout: &MeshVertexBufferLayoutRef,
-        _key: MaterialPipelineKey<Self>,
+        key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
         descriptor.label = Some(std::any::type_name::<M>().into());
         descriptor.vertex.shader_defs.push("AMBITION_CARD_MESH".into());
         if let Some(fragment) = &mut descriptor.fragment {
+            if let Some(shader) = M::card_fragment(&key.bind_group_data) {
+                fragment.shader = shader;
+            }
             fragment.shader_defs.push("AMBITION_CARD_MESH".into());
             if let Some(blend) = M::card_blend() {
                 for target in fragment.targets.iter_mut().flatten() {

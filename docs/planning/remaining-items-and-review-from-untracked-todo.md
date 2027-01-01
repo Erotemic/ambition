@@ -47,10 +47,6 @@ None open.
   (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
   its own. Not seen in a game. Open: a single traveler does not wait for a player
   who follows; only a group trip does.
-- **Alice and Bob fight on the way.** (T903, partly) This works in rooms marked
-  `dangerous`. The fell, the meadows, the farm and the gate clearing are not
-  marked, and no test has them on a journey. Near: item 6 of the
-  [cast queue](queues/cast-and-combat.md).
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
 - **Sick people.** (T638, partly) No sick portrait expression, pose or gait. The

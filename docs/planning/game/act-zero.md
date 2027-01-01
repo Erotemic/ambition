@@ -245,6 +245,11 @@ Follow the [level connection rules](../../concepts/level-connections.md).
 The open sides use the height above the path for crossings
 (`7e3457f331`, `2510895887`). A live traveler aims its center above the
 path. An offscreen traveler aims its feet at the path (`3b7b5ba127`).
+Alice and Bob can help an ally under attack on the fell, both meadows,
+the east farm and the gate road (T903, maps `6bf68c2`). A journey
+keeps its destination during a fight. Check that the checkpoint still
+stops both travelers until it opens.
+
 T549 covers the open paths in Noodle, Math Town, the port, the ninja
 village, Dinosaur and History (maps `490377d`, `84d9ced`, `0a24927`,
 `33eed8a`). Keep the ceilings, rock between paths and the sealed

@@ -105,6 +105,7 @@ work is on `origin/main` and the files are quiet.
 | Work | Files |
 |---|---|
 | The shared danger marks and fighter training tools (this checkout, 2026-12-23) | `attack_mark*`, fighter brains, `game/ambition_demo_smash` |
+| The towns and roads of the Art dimension (this checkout, 2027-01-01) | `art.ldtk`, `generators/art_country/`, `art_town_*` props and the [Art country](../game/art-country.md) |
 | Outer space travel: agent 1's items 11 to 13 (session "Ambition_story missing engine mechanics") | the files of the [space design](../engine/continuous-space-travel-spike.md) |
 
 ## Rules

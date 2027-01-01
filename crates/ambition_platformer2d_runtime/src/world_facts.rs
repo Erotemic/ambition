@@ -568,10 +568,18 @@ pub fn travel_players_descriptor() -> CommandDescriptor {
 /// or refuses each one as it does a door. A scene runs its commands after the
 /// tick's admission, so the request is kept for the next one.
 pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    travel_through(world, args, None)
+}
+
+fn travel_through(
+    world: &mut World,
+    args: &[AuthoredArg],
+    source: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+) -> CommandOutcome {
     let (Some(room), Some(zone)) = (args[0].as_name(), args[1].as_name()) else {
         return CommandOutcome::refused("`room` and `zone` must be names");
     };
-    send_drivers(world, room, None, |travel, body, _| {
+    send_drivers(world, room, source, |travel, body, _| {
         travel.request(body, room.to_owned(), (zone != "spawn").then(|| zone.to_owned()));
     })
 }
@@ -740,6 +748,7 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         };
         app.publish_condition(flag_set_descriptor(), flag_set);
         app.publish_condition(switch_on_descriptor(), switch_on);
+        crate::world_values::publish_dates(app);
         app.publish_condition(crate::world_values::value_is_descriptor(), crate::world_values::value_is);
         app.publish_condition(crate::world_values::count_at_least_descriptor(), crate::world_values::count_at_least);
         let flag_write = ambition_authored_logic::Deferred {
@@ -773,6 +782,19 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_command(wait_descriptor(), wait);
         app.publish_command(wait_until_descriptor(), wait_until);
         app.publish_command(travel_players_descriptor(), travel_players);
+        app.publish_command(
+            CommandDescriptor {
+                id: CommandId::new(DOMAIN, "travel_party"),
+                summary: "take the participants in this room through the specified entrance",
+                params: &[ROOM, ZONE],
+            },
+            |world, args, context| {
+                let Some(source) = context.room else {
+                    return CommandOutcome::refused("world.travel_party needs a source room");
+                };
+                travel_through(world, args, Some(source))
+            },
+        );
         app.publish_command(shift_room_descriptor(), shift_room);
         app.publish_command(set_region_descriptor(), set_region);
         app.publish_condition(region_is_descriptor(), region_is);

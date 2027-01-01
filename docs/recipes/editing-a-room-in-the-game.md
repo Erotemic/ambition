@@ -88,6 +88,10 @@ panel names it. A save that would move other scenery asks for a review first. **
 pan and zoom during the review. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 
+A save says what it hides or leaves in the air: a door or a resident that art in
+front now covers when a player goes past, and a body with no floor under it.
+The review shows the same.
+
 If a write fails, correct the field or the cause of the error and select
 **Save** again. **Discard** drops the local edit. It does not undo an
 edit that is already in the source.

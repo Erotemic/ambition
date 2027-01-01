@@ -2157,7 +2157,9 @@ fn describe(ok: bool, json: &str) -> Reply {
     let edits: Vec<&str> = value["edits"].as_array().into_iter().flatten().filter_map(|line| line.as_str())
         .filter(|line| !line.contains("the edit is recorded as an override")).collect();
     let seconds = value["seconds"].as_f64().map(|s| format!(" in {s:.1} s")).unwrap_or_default();
-    Reply { ok, text: format!("Saved{seconds} · {}", edits.join("; ")) }
+    let concerns: String = value["concerns"].as_array().into_iter().flatten().filter_map(|line| line.as_str())
+        .map(|line| format!("Look: {line}. ")).collect();
+    Reply { ok, text: format!("{concerns}Saved{seconds} · {}", edits.join("; ")) }
 }
 
 /// Without the editor server: the same operation through `scripts/regen/dress.sh`.

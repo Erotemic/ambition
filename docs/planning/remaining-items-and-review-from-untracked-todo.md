@@ -92,10 +92,6 @@ None open.
 - **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
   twice as large when it strikes. One is loose in the warehouse of Surprise
   Supplies, and the next is in a box in the Surprise Closet. It has one attack.
-- **Boss rooms that hold you.** (T672, partly) Ruled in Q190: lock where it makes
-  sense. Only `frontier_ore_corral` and `noodly_sanctum` do. Decide for the
-  throne, tyrant hall, Gram Reaper, royal tomb, mine lode, GNU-ton, main stage
-  and mockingbird sky.
 - **Full Stack's speakers move with the music.** (T747, partly) The renderer exposes
   the tracks. No game code drives them.
 

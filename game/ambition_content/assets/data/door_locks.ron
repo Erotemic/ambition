@@ -11,6 +11,12 @@
 {
     "salt_run_boss_door": Key(key: "saltminekey", also: ["salt_mine_check"]),
     "salt_roots_west": Bars(until: "boss.cleared intro_salt_run_great_slug"),
+    // Each way back opens again when the fight ends.
+    "primeval_tyrant_hall_entry": Bars(until: "boss.at_rest primeval.trex"),
+    "lode_to_lower": Bars(until: "boss.at_rest elemental_mine.mother_lode"),
+    "shoulders_entry": Bars(until: "boss.at_rest gnu_ton_handle.gnu_ton and boss.at_rest gnu_ton_handle.gnu2"),
+    // Keep the east crash gate under the control of the chase.
+    "castle_godwin_throne_west": Bars(until: "boss.at_rest castle_godwin.wolfenstein and boss.at_rest castle_godwin.wolfenstein_inugami"),
     // Close all three ways out when the fight starts.
     "hangar_low": Bars(until: "not world.flag_set tad_fight_started or boss.cleared tad.large"),
     "hangar_high": Bars(until: "not world.flag_set tad_fight_started or boss.cleared tad.large"),

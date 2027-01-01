@@ -64,6 +64,8 @@ pub struct RigPart {
     /// Where the mask of its paint slots is, for a part that takes its colours
     /// from the character that draws it ([`RiggedSpriteAsset::paint`]).
     pub mask: Option<PartMask>,
+    /// The mask of three more slots, for a part that changes more colours.
+    pub more_mask: Option<PartMask>,
 }
 
 /// The place of a part's mask: a page, and a rectangle of the size of the
@@ -74,8 +76,18 @@ pub struct PartMask {
     pub rect: URect,
 }
 
-/// A colour in sRGB for each of the three slots of a [`PartMask`].
-pub type PartPaint = [Vec3; 3];
+/// A colour in sRGB for each of the three slots of the two masks of a part.
+/// It is added to the art, so a recoloured part has differences here, and they
+/// can be negative.
+pub type PartPaint = [Vec3; 6];
+
+/// The masks of one draw, and their colours.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DrawPaint<'a> {
+    pub mask: PartMask,
+    pub more_mask: Option<PartMask>,
+    pub colours: &'a PartPaint,
+}
 
 impl RigPart {
     /// The pivot as a sprite anchor: `(-0.5, -0.5)` is the bottom left.
@@ -201,6 +213,8 @@ pub struct RiggedSpriteAsset {
     wound_tracks: Vec<u16>,
     /// The colours of each track that draws a part with a mask, by track.
     paints: Arc<BTreeMap<u16, PartPaint>>,
+    /// The colours of each part that is in other colours than its picture, by part.
+    recoloured: Arc<BTreeMap<u16, PartPaint>>,
 }
 
 /// A range of immutable draws in a flipbook's shared draw table.
@@ -770,8 +784,8 @@ impl RiggedSpriteAsset {
     /// Check a full table. Refuse a look that is not joined with its base
     /// ([`Published::over`]).
     pub(crate) fn from_published(published: Published) -> Result<Self, RiggedSpriteError> {
-        if let Some(over) = &published.over {
-            return Err(RiggedSpriteError::Look(format!("the table needs its base `{}`", over.base)));
+        if let Some(base) = published.base() {
+            return Err(RiggedSpriteError::Look(format!("the table needs its base `{base}`")));
         }
         if !(1..=PART_FLIPBOOK_SCHEMA_VERSION).contains(&published.schema_version) {
             return Err(RiggedSpriteError::Schema {
@@ -797,12 +811,16 @@ impl RiggedSpriteAsset {
                 let (x, y, w, h) = part.rect;
                 // A tier table's rect and pivot are in its own texels.
                 let scale = published.texel_scale;
+                let place = |(page, (x, y, w, h)): (u16, (u32, u32, u32, u32))| PartMask { page, rect: URect::new(x, y, x + w, y + h) };
+                let [mask, more_mask] = u16::try_from(index).ok().and_then(|index| published.recoloured.get(&index))
+                    .map_or([part.mask, None], |painted| painted.masks);
                 Ok(RigPart {
                     page: part.page,
                     rect: URect::new(x, y, x + w, y + h),
                     pivot: Vec2::new(part.pivot.0, part.pivot.1) / scale,
                     size: Vec2::new(w as f32, h as f32) / scale,
-                    mask: part.mask.map(|(page, (x, y, w, h))| PartMask { page, rect: URect::new(x, y, x + w, y + h) }),
+                    mask: mask.map(place),
+                    more_mask: more_mask.map(place),
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -933,7 +951,11 @@ impl RiggedSpriteAsset {
             realize: published.realize,
             parts,
             part_names: published.parts.into_iter().map(|part| part.name).collect(),
-            paints: Arc::new(published.paints.iter().map(|(track, paint)| (*track, paint.map(|(r, g, b)| Vec3::new(r, g, b)))).collect()),
+            paints: Arc::new(published.paints.iter().map(|(track, [a, b, c])| {
+                let none = (0.0, 0.0, 0.0);
+                (*track, [*a, *b, *c, none, none, none].map(Vec3::from))
+            }).collect()),
+            recoloured: Arc::new(published.recoloured.iter().map(|(part, painted)| (*part, painted.change.map(Vec3::from))).collect()),
             wound_tracks: (0..published.tracks.len()).filter(|i| is_wound_track(&published.tracks[*i])).map(|i| i as u16).collect(),
             track_roles: TrackRoles::of_all(&published.tracks, &published.head_tracks),
             authored_head: !published.head_tracks.is_empty(),
@@ -1024,6 +1046,7 @@ impl RiggedSpriteAsset {
                 page: tier_part.page,
                 rect: tier_part.rect,
                 mask: tier_part.mask,
+                more_mask: tier_part.more_mask,
                 ..*full
             })
             .collect();
@@ -1043,9 +1066,11 @@ impl RiggedSpriteAsset {
 
     /// The mask and the colours of `draw`, when its part takes its colours from
     /// this character. `None` for a part that is drawn as it is painted.
-    pub fn paint(&self, draw: &PartDraw) -> Option<(PartMask, &PartPaint)> {
-        let mask = self.parts.get(usize::from(draw.part))?.mask?;
-        Some((mask, self.paints.get(&draw.track?)?))
+    pub fn paint(&self, draw: &PartDraw) -> Option<DrawPaint<'_>> {
+        let part = self.parts.get(usize::from(draw.part))?;
+        let mask = part.mask?;
+        let colours = self.recoloured.get(&draw.part).or_else(|| self.paints.get(&draw.track?))?;
+        Some(DrawPaint { mask, more_mask: part.more_mask, colours })
     }
 
     /// The parts on `page`, in part order: the atlas layout of that page.

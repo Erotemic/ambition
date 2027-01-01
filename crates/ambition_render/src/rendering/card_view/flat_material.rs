@@ -17,6 +17,8 @@ use bevy::render::render_resource::{
 use bevy::render::texture::GpuImage;
 use bevy::shader::ShaderRef;
 
+use super::super::actors::rigged::painted::PartPaintUniform;
+
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug, PartialEq)]
 #[uniform(0, FlatCardUniform)]
 #[bind_group_data(FlatCardKey)]
@@ -32,15 +34,9 @@ pub struct FlatCardMaterial {
     /// paint of its character (`actors/rigged/painted.rs`).
     #[texture(3)]
     pub mask: Option<Handle<Image>>,
-    pub paint: Option<CardPaint>,
-}
-
-/// The colours of a painted card, and where its mask is.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CardPaint {
-    pub colours: ambition_sprite_sheet::character::rigged::PartPaint,
-    /// From the UV of the art to the UV of the mask: scale (xy), offset (zw).
-    pub mask_uv: Vec4,
+    #[texture(4)]
+    pub more_mask: Option<Handle<Image>>,
+    pub paint: PartPaintUniform,
 }
 
 #[derive(Clone, ShaderType)]
@@ -49,8 +45,7 @@ struct FlatCardUniform {
     uv_axes: Vec4,
     uv_origin: Vec2,
     cutoff: f32,
-    paint: [Vec4; 3],
-    mask_uv: Vec4,
+    paint: PartPaintUniform,
 }
 
 impl AsBindGroupShaderType<FlatCardUniform> for FlatCardMaterial {
@@ -61,8 +56,7 @@ impl AsBindGroupShaderType<FlatCardUniform> for FlatCardMaterial {
             uv_axes: axes.x_axis.extend(axes.y_axis.x).extend(axes.y_axis.y),
             uv_origin: self.uv_transform.translation,
             cutoff: if let AlphaMode::Mask(cutoff) = self.alpha_mode { cutoff } else { 0.0 },
-            paint: self.paint.map_or([Vec4::ZERO; 3], |paint| paint.colours.map(|colour| colour.extend(1.0))),
-            mask_uv: self.paint.map_or(Vec4::ZERO, |paint| paint.mask_uv),
+            paint: self.paint,
         }
     }
 }

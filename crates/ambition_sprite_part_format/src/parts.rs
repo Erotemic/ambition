@@ -105,6 +105,36 @@ pub struct Published {
     /// that draws a part with a mask: `(track, paint)`.
     #[serde(default)]
     pub paints: Vec<(u16, Paint)>,
+    /// Schema 13. This table is another table in other colours: its parts are
+    /// masks. [`Published::recoloured`] makes the full table.
+    #[serde(default)]
+    pub recolour: Option<Recolour>,
+    /// Each part in other colours than in its picture. Only a full table of a
+    /// recolour has it, and no file has it.
+    #[serde(skip)]
+    pub recoloured: BTreeMap<u16, PaintedPart>,
+}
+
+/// How a look changes the colours of its base. The part number `i` of this
+/// table is a mask: how much of three colours each texel of a base part has.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+pub struct Recolour {
+    /// The target of the base table. Its files are in the same directory.
+    pub base: String,
+    /// The difference from each colour of the base to that of this look, in
+    /// sRGB. Number 0 is no change.
+    pub change: Vec<(f32, f32, f32)>,
+    /// For each mask: the base part, and the numbers in `change` of its three
+    /// colours. A base part can have two masks.
+    pub of: Vec<(u16, (u16, u16, u16))>,
+}
+
+/// The masks of a part and the change of each of their colours:
+/// `art' = art + sum(mask * change)`, where `art` is premultiplied.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaintedPart {
+    pub masks: [Option<(u16, (u32, u32, u32, u32))>; 2],
+    pub change: [(f32, f32, f32); 6],
 }
 
 /// A colour for each of the three slots of a mask, in sRGB:

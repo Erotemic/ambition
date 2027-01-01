@@ -272,14 +272,10 @@ mod tests {
             let table = body_landmarks(&content, target).expect("a listed target decodes");
             let flipbook = RiggedSpriteAsset::baked(&content, target).expect("a landmark table has a flipbook");
             let mut source = baked_part_flipbook(content, target).unwrap().published().unwrap();
-            if let Some(worn) = &source.worn {
-                let base = crate::baked_part_flipbooks::base_key(target, &worn.base);
-                source = source.dressed(&baked_part_flipbook(content, &base).unwrap().published().unwrap()).unwrap();
-            }
-            if let Some(over) = &source.over {
-                // A look has the landmarks of its base.
-                let base = crate::baked_part_flipbooks::base_key(target, &over.base);
-                source = baked_part_flipbook(content, &base).unwrap().published().unwrap();
+            if let Some(base) = source.base() {
+                let base = crate::baked_part_flipbooks::base_key(target, base);
+                let base = baked_part_flipbook(content, &base).unwrap().published().unwrap();
+                source = if source.moves_as_its_base() { base } else { source.joined(base).unwrap() };
             }
             assert_eq!(table.frame_height, flipbook.frame_size.y as f32, "{target}");
             for (name, clip) in &table.clips {

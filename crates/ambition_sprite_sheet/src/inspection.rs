@@ -27,17 +27,13 @@ fn part_table(path: &Path, text: &str) -> Result<(), String> {
     use crate::character::rigged::RiggedSpriteAsset;
     let read = |text: &str| ambition_sprite_part_format::read_ron(text).map_err(|error| error.to_string());
     let mut table = read(text)?;
-    if let Some(over) = &table.over {
-        table.validate_look()?;
-        let base = path.with_file_name(format!("{}{}", over.base, crate::baked_part_flipbooks::PART_FLIPBOOK_SUFFIX));
+    table.validate_look()?;
+    table.validate_worn()?;
+    table.validate_recolour()?;
+    if let Some(base) = table.base() {
+        let base = path.with_file_name(format!("{base}{}", crate::baked_part_flipbooks::PART_FLIPBOOK_SUFFIX));
         if !base.is_file() { return Ok(()); }
-        table = table.over(read(&std::fs::read_to_string(base).map_err(|error| error.to_string())?)?)?;
-    }
-    if let Some(worn) = &table.worn {
-        table.validate_worn()?;
-        let base = path.with_file_name(format!("{}{}", worn.base, crate::baked_part_flipbooks::PART_FLIPBOOK_SUFFIX));
-        if !base.is_file() { return Ok(()); }
-        table = table.dressed(&read(&std::fs::read_to_string(base).map_err(|error| error.to_string())?)?)?;
+        table = table.joined(read(&std::fs::read_to_string(base).map_err(|error| error.to_string())?)?)?;
     }
     RiggedSpriteAsset::from_published(table).map(drop).map_err(|error| format!("{error:?}"))
 }

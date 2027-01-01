@@ -51,9 +51,11 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **Outdoor room edges.** (T549) Review the Pirate Port, Math Town, Dinosaur
+- **Outdoor room edges.** (T549) Review the Pirate Port, Dinosaur
   and History. Pine Ridge ends at the limits of the shared paths. In Noodle,
   seven rooms now use the open sky above each path (maps `490377d`).
+  Math Town has separate crossings above and below the aqueduct. The high
+  road stays open through the Takagi summit (maps `84d9ced`).
   See ACT0-EDGES for the checks.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.

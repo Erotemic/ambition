@@ -85,8 +85,6 @@ None open.
   (2026-12-25). To let one fight, draw its swing and give its row a kit. Owner: item 6
   of the [cast queue](queues/cast-and-combat.md) and
   [combat quality](game/character-combat-quality.md).
-- **The message board fights back.** (T314, partly) Its `slash`, `hit` and `death`
-  art exists. It has no attack that uses it.
 - **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
   twice as large when it strikes. One is loose in the warehouse of Surprise
   Supplies, and the next is in a box in the Surprise Closet. It has one attack.

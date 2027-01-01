@@ -55,7 +55,13 @@ fn state_breakable_views(
                 limb_host: None,
                 depth_plane: Default::default(),
                 flash: state.state == ambition_interaction::BreakableState::Cracking,
-                breakable_state: Some(state.state),
+                breakable_state: Some(ambition_sim_view::BreakableView {
+                    state: state.state,
+                    reaction: breakable.counter_age.map(|age| {
+                        let swing = age - crate::simulation::RECOIL;
+                        if swing < 0.0 { ("hit", age) } else { ("slash", swing) }
+                    }),
+                }),
                 chest_opened: false,
                 fighting: false,
                 switch_on: false,

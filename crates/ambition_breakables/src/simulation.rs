@@ -19,11 +19,17 @@ use bevy::ecs::system::SystemParam;
 #[cfg(test)]
 use ambition_vfx::vfx::VfxInRoom;
 
+/// Let the attacker recover and move clear before the forward swing.
+pub(super) const RECOIL: f32 = 0.60;
+const CONTACT: f32 = RECOIL + 0.24;
+const RECOVERED: f32 = RECOIL + 0.48;
+
 /// Tick ECS-owned breakable timers and stand-to-break triggers.
 pub fn update_ecs_breakables(
     mut commands: Commands,
     world_time: Res<WorldTime>,
     mut place: ReturningPlace,
+    mut counters: ambition_combat::damage_box::DamageBoxSpawner,
     mut banner: ResMut<GameplayBanner>,
     mut breakables: Query<
         (
@@ -61,6 +67,23 @@ pub fn update_ecs_breakables(
     for (entity, id, name, aabb, object, session, mut feature, respawn_timer, stand_timer, settled) in &mut breakables {
         if feature.spin.is_some() && !feature.broken() {
             feature.spin.as_mut().unwrap().advance(shared_dt * freeze.scale_of(entity), settled);
+        }
+        if let Some(age) = feature.counter_age {
+            use ambition_combat::strike::{DamageBox, HitSide, HitboxKnockback};
+            let next = age + shared_dt * freeze.scale_of(entity);
+            if age < CONTACT && next >= CONTACT {
+                counters.spawn(entity, entity, HitSide::Environment, aabb.center, DamageBox {
+                    cause: ambition_combat::HitSource::Contact,
+                    move_instance: None,
+                    half_extent: aabb.size() * Vec2::new(1.0, 0.5),
+                    shape: None,
+                    damage: feature.counter_damage,
+                    knockback: HitboxKnockback::FeelScale(1.0),
+                    lifetime_s: 0.10,
+                    name: Some("Prop counterattack"),
+                });
+            }
+            feature.counter_age = (next < RECOVERED).then_some(next);
         }
         if feature.struck_for > 0.0 {
             feature.struck_for = (feature.struck_for - shared_dt * freeze.scale_of(entity)).max(0.0);
@@ -684,6 +707,7 @@ fn commit_impact(
     feature.accepted_impacts += 1;
     feature.struck_for = ambition_characters::actor::body::RECENT_STRIKE_SECS;
     if damage.broke() {
+        feature.counter_age = None;
         if feature.loose.is_some() {
             commands.entity(entity).remove::<(
                 ambition_held_items::LooseProp, ambition_held_items::SettledItem,
@@ -691,6 +715,8 @@ fn commit_impact(
             )>();
         }
         commit_destruction(commands, entity, &feature.breakable, notice);
+    } else if feature.counter_damage > 0 && feature.counter_age.is_none() && matches!(cause, BreakCause::Hit | BreakCause::Pogo) {
+        feature.counter_age = Some(0.0);
     }
     AcceptedImpact { damage, cause, ordinal, sever: None }
 }

@@ -211,7 +211,8 @@ pub fn apply_breakable_hits(
             None
         };
         for (entity, id, name, aabb, object, session, mut feature) in &mut breakables {
-            if rooms.of(entity) != event_room || feature_target.is_some_and(|named| named != entity) {
+            // A counterattack can hit another object. It cannot trigger itself.
+            if event.attacker == Some(entity) || rooms.of(entity) != event_room || feature_target.is_some_and(|named| named != entity) {
                 continue;
             }
             if target_is_ignored(&event.ignored_targets, "breakable", id.as_str()) {

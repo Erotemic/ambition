@@ -160,6 +160,7 @@ pub fn spawn_breakable_into(
     feature.reward = authored.payload.reward.clone();
     feature.break_banner = authored.payload.break_banner;
     feature.blast_only = authored.payload.blast_only;
+    feature.counter_damage = authored.payload.counter_damage;
     feature.unbreakable = authored.payload.unbreakable;
     if let Some(loose) = authored.payload.loose {
         let prop = ambition_held_items::LooseProp {

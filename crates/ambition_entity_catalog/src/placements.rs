@@ -432,6 +432,9 @@ pub struct BreakableSpec {
     pub loose: Option<LooseSpec>,
     #[serde(default)]
     pub unbreakable: bool,
+    /// Damage from a delayed counterattack when a hit leaves this object intact.
+    #[serde(default)]
+    pub counter_damage: i32,
     pub state: BreakableStateSpec,
     pub health_current: i32,
     pub health_max: i32,
@@ -474,6 +477,7 @@ impl BreakableSpec {
         Self {
             loose: None,
             unbreakable: false,
+            counter_damage: 0,
             state: BreakableStateSpec::Intact,
             health_current: max_hp,
             health_max: max_hp,

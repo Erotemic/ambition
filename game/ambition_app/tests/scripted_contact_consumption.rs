@@ -184,7 +184,7 @@ fn assert_absent(sim: &mut Platformer2dSimHarness, target: Entity, id: &str) {
     assert!(sim.world().get::<BreakableFeature>(target).unwrap().broken());
     let view = sim.world().resource::<FeatureViewIndex>().get(id).unwrap();
     assert!(!view.visible);
-    assert_eq!(view.breakable_state, Some(ambition_platformer2d::interaction::BreakableState::Broken));
+    assert_eq!(view.breakable_state.map(|object| object.state), Some(ambition_platformer2d::interaction::BreakableState::Broken));
     let room = *sim.world().get::<InRoomInstance>(target).unwrap();
     let mut collision = SystemState::<ambition_platformer2d::world::collision::CollisionWorld>::new(sim.world_mut());
     let collision = collision.get(sim.world()).unwrap();

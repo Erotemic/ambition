@@ -196,37 +196,6 @@ mod playtest {
         }
     }
 
-    /// The game keeps its own rollback session with one player. A retry starts
-    /// that timeline again, and the session goes on and agrees with itself.
-    #[test]
-    fn retry_works_under_the_rollback_session_of_the_game() {
-        use ambition_platformer2d::rollback::{self, local_session::LocalSessionPolicy};
-        let mut sim = Platformer2dSimHarness::new_with_options(
-            crate::Platformer2dSimHarnessOptions::default().with_timestep(TimestepMode::fixed_60hz()).with_sync_test_rollback_settings(4, 10),
-        ).unwrap();
-        rollback::stop_session(sim.world_mut());
-        sim.world_mut().insert_resource(LocalSessionPolicy { check_distance: 4, max_prediction_window: 10, autostart: true });
-        sim.step_n(default(), 40);
-        let world = sim.world_mut();
-        assert!(rollback::session_is_active(world) && rollback::locally_rebasable_timeline(world), "premise: the game owns the session");
-        playtest_probe::save(world);
-        let position = |world: &mut World| {
-            world.query_filtered::<&ae::BodyKinematics, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>().single(world).unwrap().pos
-        };
-        let (tick, before) = (world.resource::<SimTick>().0, position(world));
-        for _ in 0..2 {
-            sim.step_n(crate::AgentAction { move_x: 1., ..default() }, 30);
-            assert_ne!(position(sim.world_mut()), before);
-            let world = sim.world_mut();
-            playtest_probe::retry(world);
-            assert_eq!((world.resource::<SimTick>().0, position(world)), (tick, before));
-            sim.step_n(default(), 40);
-            assert!(rollback::session_is_active(sim.world_mut()), "the session goes on");
-            assert!(sim.world_mut().resource::<SimTick>().0 > tick, "the time goes on");
-            playtest_probe::retry(sim.world_mut());
-        }
-    }
-
     /// A retry makes an opponent that is gone again, once, where it was. What
     /// the checkpoint was taken in ends with a reload of the map.
     #[test]

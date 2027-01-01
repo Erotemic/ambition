@@ -65,6 +65,8 @@ pub struct HeldItemArtEntry {
     pub aims: bool,
     /// The light it gives in a hand, for a lit lamp.
     pub light: Option<HeldItemLight>,
+    /// The sRGB color of a trail of bubbles when the item strikes.
+    pub bubble_trail: Option<[f32; 3]>,
 }
 
 impl HeldItemArtEntry {
@@ -77,6 +79,7 @@ impl HeldItemArtEntry {
             grip: None,
             aims: false,
             light: None,
+            bubble_trail: None,
         }
     }
 

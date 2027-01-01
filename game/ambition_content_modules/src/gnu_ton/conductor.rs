@@ -623,10 +623,9 @@ impl Conductor {
         Exit::of_code(self.blow_exit).filter(|_| self.punch_open).map(|exit| (exit, self.blow_landed))
     }
 
-    /// The limb of the blow whose pair is open (the arm and the blow, or the
-    /// kick), and whether its fist hit the floor.
+    /// The active limb and whether it hit the floor.
     pub fn blow_limb(&self) -> Option<(Blow, bool)> {
-        self.blow_kind().filter(|_| self.punch_open).map(|blow| (blow, self.floored))
+        self.active_exit().and(self.blow_kind()).map(|blow| (blow, self.floored))
     }
 
     /// Where the giant walks to between its blows (none: it stands).
@@ -668,6 +667,11 @@ impl Conductor {
     /// Seconds into the end of the fight (`ch::finale`), once he is beaten.
     pub fn finale(&self) -> Option<f32> {
         self.finale_t
+    }
+
+    fn active_exit(&self) -> Option<Exit> {
+        let mv = self.part()?.mv;
+        Exit::of_code(self.blow_exit).filter(|_| mv == Move::PortalKick || (mv == Move::PortalPunch && !self.loosed))
     }
 
     /// The blow of the record: its exit thrown by its arm.
@@ -1162,23 +1166,34 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             let high = hall.floor - feet > blows::HIGH;
                             let near = (aim_now.x - giant_pos.x).abs() < giant_size.x * 0.5 + blows::NEAR;
                             let kick = mv == Move::PortalKick;
-                            let exit = blows::choose(kick, high, near, Exit::of_code(c.last_exit), c.blow_count);
-                            // The arm on the player's side of the giant (as it
-                            // is drawn), or, soon after a blow, the other arm.
                             let combo = c.last_blow_end > 0.0 && clock - c.last_blow_end < blows::COMBO_GAP;
-                            let drawn_side = (aim_now.x - giant_pos.x).signum() * turn;
-                            let arm = if c.blow_count == 0 { Arm::Right } else { blows::arm(drawn_side, Arm::of_code(c.last_arm), combo) };
+                            let direct = scholar.target_body.filter(|_| !kick && !c.loosed).and_then(|body| {
+                                let local = (v(body.position) - giant_pos) * Vec2::new(turn, 1.0);
+                                blows::direct_punch(local, v(body.size) * 0.5, c.blow_count)
+                            });
+                            let (exit, arm) = direct.unwrap_or_else(|| {
+                                let exit = blows::choose(kick, high, near, Exit::of_code(c.last_exit), c.blow_count);
+                                let drawn_side = (aim_now.x - giant_pos.x).signum() * turn;
+                                let arm = if c.blow_count == 0 { Arm::Right } else { blows::arm(drawn_side, Arm::of_code(c.last_arm), combo) };
+                                (exit, arm)
+                            });
                             let blow = exit.blow(arm);
-                            let side = blows::side(&stage, giant_pos, giant_size, blow, exit, aim_now);
-                            let outlet = blows::far_end(&stage, giant_pos, giant_size, blow, exit, side, aim_now, turn);
+                            let (side, outlet) = if direct.is_some() {
+                                let limb = blows::limb(blow);
+                                (0.0, Some((from_giant(limb.line), -limb.normal * Vec2::new(turn, 1.0))))
+                            } else {
+                                let side = blows::side(&stage, giant_pos, giant_size, blow, exit, aim_now);
+                                (side, blows::far_end(&stage, giant_pos, giant_size, blow, exit, side, aim_now, turn))
+                            };
                             let (far, way) = outlet.unwrap_or((aim_now, Vec2::Y));
+                            c.punch_open = direct.is_none() && outlet.is_some();
                             c.blow_exit = if outlet.is_some() { exit.code() } else { 0 };
                             c.blow_arm = if kick { 0 } else { arm.code() };
                             c.floored = false;
                             c.surface_hit = false;
                             c.glinted = false;
                             c.blow_side = side;
-                            c.last_exit = exit.code();
+                            if c.punch_open { c.last_exit = exit.code(); }
                             c.blow_count = c.blow_count.wrapping_add(1);
                             c.punch_far = a(far);
                             c.far_normal = a(way);
@@ -1195,7 +1210,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                                 say(inv, &mut c, Bark::Punch, head)?;
                             }
                             play(inv, SFX_WINDUP, giant_pos)?;
-                            play(inv, SFX_PORTAL_OPEN, far)?;
+                            if c.punch_open { play(inv, SFX_PORTAL_OPEN, far)?; }
                         }
                         c.set_part(Some(Part { mv, striking, t: 0.0, tel_dur: 0.0, beat_t: 0.0 }));
                     }
@@ -1314,14 +1329,11 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.clamp = (t + dt < ch::arms::CLAMP).then_some(t + dt);
     }
     let arms_on = !c.loosed;
-    // The blow of this beat: a punch while the arms are on the giant, or a
-    // kick. Its pair is open from its tell to the end of its strike.
-    let exit = Exit::of_code(c.blow_exit).filter(|_| {
-        c.part().is_some_and(|p| p.mv == Move::PortalKick || (p.mv == Move::PortalPunch && arms_on))
-    });
+    // A direct punch uses the same limb path and has no portal pair.
+    let exit = c.active_exit();
     let blow = exit.and(c.blow_kind());
     let blow_limb = blow.map(blows::limb);
-    c.punch_open = exit.is_some();
+    c.punch_open &= exit.is_some();
     if let Some(blow_limb) = blow_limb.as_ref() {
         c.punch_near = a(from_giant(blow_limb.line));
         c.near_normal = [blow_limb.normal.x * turn, blow_limb.normal.y];
@@ -1343,7 +1355,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // The far line of a blow follows the player through the tell while the
     // pair is shut, then stays.
     if let (Some(exit), Some(_)) =
-        (exit, cue.as_ref().filter(|cue| blow_limb.as_ref().is_some_and(|limb| blows::tracking(cue, limb))))
+        (exit.filter(|_| c.punch_open), cue.as_ref().filter(|cue| blow_limb.as_ref().is_some_and(|limb| blows::tracking(cue, limb))))
     {
         let blow = blow.unwrap_or(Blow::Hammer);
         if let Some((far, way)) = blows::far_end(&stage, giant_pos, giant_size, blow, exit, c.blow_side, aim_now, turn) {

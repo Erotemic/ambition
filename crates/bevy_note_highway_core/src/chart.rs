@@ -225,11 +225,16 @@ impl Chart {
 
     /// How far through its beat `time` is, from 0 to 1.
     pub fn beat_phase(&self, time: f64) -> f32 {
+        self.beat_at(time).map_or(0.0, |(_, phase)| phase)
+    }
+
+    /// The beat that contains this time and the fraction of the beat that has passed.
+    /// Two consecutive lines define the interval.
+    pub fn beat_at(&self, time: f64) -> Option<(Beat, f32)> {
         let next = self.beats.partition_point(|beat| beat.time <= time);
-        let (Some(from), Some(to)) = (next.checked_sub(1).map(|i| self.beats[i].time), self.beats.get(next)) else {
-            return 0.0;
-        };
-        ((time - from) / (to.time - from)) as f32
+        let from = self.beats[next.checked_sub(1)?];
+        let to = self.beats.get(next)?;
+        Some((from, ((time - from.time) / (to.time - from.time)) as f32))
     }
 
     pub fn section_at(&self, time: f64) -> Option<&Section> {

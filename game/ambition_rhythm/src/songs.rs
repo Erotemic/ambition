@@ -8,7 +8,16 @@ use serde::Deserialize;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Pulse {
+    pub target: String,
+    pub tracks: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Song {
+    #[serde(default)]
+    pub pulse: Option<Pulse>,
     /// The music cue whose rendered layers are the song.
     pub cue: String,
     pub band: String,

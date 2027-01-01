@@ -51,10 +51,12 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **Outdoor room edges.** (T549, partly) Pine Ridge (`hobford_ga_viaduct`) has a
-  solid column above both side zones. Review the outdoor rooms in Noodle, Math
-  Town, the Pirate Port, Dinosaur and History. Owner for Act Zero only:
-  ACT0-EDGES.
+- **Outdoor room edges.** (T549) Review the Pirate Port, Dinosaur
+  and History. Pine Ridge ends at the limits of the shared paths. In Noodle,
+  seven rooms now use the open sky above each path (maps `490377d`).
+  Math Town has separate crossings above and below the aqueduct. The high
+  road stays open through the Takagi summit (maps `84d9ced`).
+  See ACT0-EDGES for the checks.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
 - **The first salt mine gallery is not dark.** (T605, partly) It is part of
@@ -76,8 +78,6 @@ None open.
 - **Choose between overlapping targets.** (T250, partly) The nearest target in front
   wins. No key steps through them. A ruling of 2026-07-29 asks for a design
   discussion before a redesign.
-- **Slopes left in Hobford.** (T710, partly) `hobford_east_farm`,
-  `hobford_iron_mine`, `intro_moor` and `intro_barrow_cairnfield`.
 
 ### Bosses, enemies and NPCs
 
@@ -87,13 +87,9 @@ None open.
   [combat quality](game/character-combat-quality.md).
 - **The message board fights back.** (T314, partly) Its `slash`, `hit` and `death`
   art exists. It has no attack that uses it.
-- **The giant punches with no portal at close range.** (T5, partly) His near arm
-  hurts now, but `choose` in `choreography.rs:1385` returns only portal exits.
 - **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
   twice as large when it strikes. One is loose in the warehouse of Surprise
   Supplies, and the next is in a box in the Surprise Closet. It has one attack.
-- **Full Stack's speakers move with the music.** (T747, partly) The renderer exposes
-  the tracks. No game code drives them.
 
 ### Smash and character art
 
@@ -112,8 +108,6 @@ None open.
   grab. Owner: the Smash quality page.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
-- **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
-  now gets the generic pale crescent.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).

@@ -1376,6 +1376,21 @@ pub mod blows {
     /// after a blow alone.
     pub const COMBO_GAP: f32 = 0.5;
 
+    /// Select a punch that can hit at full extension in the giant's local frame.
+    /// The first punch must still open the route to its back.
+    pub fn direct_punch(target: Vec2, half: Vec2, count: u32) -> Option<(Exit, Arm)> {
+        if count == 0 {
+            return None;
+        }
+        [Arm::Right, Arm::Left].into_iter().flat_map(|arm|
+            [Exit::Down, Exit::Across, Exit::Up].into_iter().map(move |exit| (exit, arm))
+        ).filter_map(|(exit, arm)| {
+            let l = limb(exit.blow(arm));
+            let delta = target - (l.line - l.normal * l.reach());
+            delta.abs().cmplt(half + l.strike_half).all().then_some(((exit, arm), delta.length_squared()))
+        }).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(choice, _)| choice)
+    }
+
     /// The exit of a blow, chosen by where the player is. `kick`: the move is
     /// a kick. `high`: the player is off the floor. `near`: by the giant's
     /// flank. `last`: the exit of the blow before (no blow is the same as the
@@ -2343,6 +2358,24 @@ mod tests {
 
     /// No blow is the one before it, and the first punch is straight down
     /// (the one that shows the way up).
+    #[test]
+    fn a_direct_punch_reaches_the_target_with_the_drawn_fist() {
+        let half = Vec2::new(12.0, 28.0);
+        for arm in [blows::Arm::Left, blows::Arm::Right] {
+            for exit in [blows::Exit::Down, blows::Exit::Across, blows::Exit::Up] {
+                let limb = blows::limb(exit.blow(arm));
+                let target = limb.line - limb.normal * limb.reach();
+                assert_eq!(blows::direct_punch(target, half, 0), None);
+                let (choice, hand) = blows::direct_punch(target, half, 1).unwrap();
+                let actual = blows::limb(choice.blow(hand));
+                let depth = blows::depth(&actual, blows::Part::Hold(0.0)).unwrap();
+                let center = actual.line - actual.normal * depth;
+                assert!((target - center).abs().cmplt(half + actual.strike_half).all());
+            }
+        }
+        assert_eq!(blows::direct_punch(Vec2::splat(2000.0), half, 1), None);
+    }
+
     #[test]
     fn no_blow_is_the_one_before() {
         assert_eq!(blows::choose(false, false, false, None, 0), blows::Exit::Down);

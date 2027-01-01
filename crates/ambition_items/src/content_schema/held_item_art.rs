@@ -48,6 +48,9 @@ pub struct AuthoredHeldItemArt {
     /// who walks beside them see by it. Absent: it gives no light.
     #[serde(default)]
     pub light: Option<AuthoredItemLight>,
+    /// The sRGB color of a trail of bubbles when the item strikes.
+    #[serde(default)]
+    pub bubble_trail: Option<[f32; 3]>,
 }
 
 /// A game's held item art, by held item id.
@@ -66,6 +69,9 @@ fn problems(rows: &HeldItemArtRows) -> Vec<String> {
         }
         if let Some(grip) = art.grip.filter(|grip| !(0.0..=1.0).contains(grip)) {
             problems.push(format!("`{id}`: `grip` is {grip}; it is a part of the picture's length, from 0 to 1"));
+        }
+        if art.bubble_trail.is_some_and(|rgb| rgb.iter().any(|c| !(0.0..=1.0).contains(c))) {
+            problems.push(format!("`{id}`: each color channel of `bubble_trail` must be from 0 to 1"));
         }
         if let Some(light) = art.light {
             if !(light.reach.is_finite() && light.reach > 0.0) {
@@ -113,7 +119,7 @@ mod tests {
     use super::*;
 
     fn row(size: (f32, f32), grip: Option<f32>) -> AuthoredHeldItemArt {
-        AuthoredHeldItemArt { path: "sprites/full/props/axe.png".into(), size, grip, aims: false, light: None }
+        AuthoredHeldItemArt { path: "sprites/full/props/axe.png".into(), size, grip, aims: false, light: None, bubble_trail: None }
     }
 
     #[test]

@@ -805,7 +805,8 @@ pub mod content {
             .into_iter()
             .flatten()
             .map(|(id, art)| {
-                let entry = HeldItemArtEntry::new(id.clone(), art.path.clone(), bevy::math::Vec2::new(art.size.0, art.size.1));
+                let mut entry = HeldItemArtEntry::new(id.clone(), art.path.clone(), bevy::math::Vec2::new(art.size.0, art.size.1));
+                entry.bubble_trail = art.bubble_trail;
                 let entry = match art.grip {
                     Some(grip) => entry.gripped_at(grip),
                     None => entry,

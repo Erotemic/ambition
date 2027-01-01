@@ -443,7 +443,11 @@ republish with `scripts/regen/music.sh --cue make_no_mistakes`.
 
 Full Stack is drawn by the Boss's move: the script draws its `strum` row on
 the power chord, `riff` on the solo and `feedback` on the keystroke rain, and
-its `idle` strum between.
+its `idle` strum between. The four speaker cones follow the beats of the
+playing section. The first beat of each bar has a larger stroke. The chart
+and the sound share one clock. A hold stops the cones. The rig scales only
+the tracks that `pulse` names in `songs.ron`. The cabinet and the collision
+box keep their size.
 
 ## Not in this design (later work)
 

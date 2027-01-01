@@ -715,16 +715,17 @@ pub fn advise_navigation(
                     cache.order_ahead(world, exits, key);
                     if task_needs_graph {
                         errand = ErrandSight::Waiting(RouteWait::Deferred);
-                        if lead_pace.is_some() || catch_up_speed > 0.0 {
-                            // Keep the real destination. Offer only a walk on this
-                            // surface, with room to brake before the edge.
+                        // A traveler can enter a room before the companion
+                        // who follows. Start on clear ground while the route
+                        // builds. Keep the destination and stop before the edge.
+                        let traveling = task_kind == Some(NavigationTask::Visit)
+                            && pending_visit.is_some_and(|visit| visit.owner == super::visit::VisitOwner::Journey);
+                        if traveling || lead_pace.is_some() || catch_up_speed > 0.0 {
                             errand = task.sight(&map, feet, failed_task_goal, |from, _, place| {
-                                let along = map.frame.along(physical_feet);
-                                let toward = map.frame.along(place);
-                                let end = map.point_on(from, toward);
-                                let delta = map.frame.along(end) - along;
-                                let stop = map.point_on(from, along + delta.signum() * (delta.abs() - 96.0).max(0.0));
-                                let Some(walk @ NavNext::Leg(_)) = map.walk(physical_feet, stop) else {
+                                // The support already excludes the space needed
+                                // for the body. The walk brakes at that limit.
+                                let end = map.point_on(from, map.frame.along(place));
+                                let Some(walk @ NavNext::Leg(_)) = map.walk(physical_feet, end) else {
                                     return Err(ErrandSight::Waiting(RouteWait::Deferred));
                                 };
                                 if route_goal == Some(place) { next = Some(walk); }

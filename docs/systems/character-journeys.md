@@ -44,10 +44,16 @@ actor crate's `body` module, and `journey_dormancy.rs` in the runtime.
 
 ## A traveler who leads
 
-A player who goes the same way close behind a traveler for a second is led (`lead.rs`, `Leading`). While it leads, the traveler
-goes at the player's speed with a gap of 130 px, a little faster than the player can when they come near, and slower when they do. It stops at 300 px and
-looks back, and it waits at a door before it crosses. After 8 seconds it goes on at its own pace: nobody's day stops for a player who
-went elsewhere. A raider, a body in a fight, a follower and a resident on its own rounds do not lead.
+A traveler notices a nearby player who moves in the same direction for
+20 ticks. The player can be up to 240 px behind. If the two come through a
+door in the opposite order, they can resume the walk within 180 px.
+
+The traveler tries to keep 130 px clear between the two bodies. At a run,
+allow 0.7 seconds of travel, up to 240 px. On open ground the traveler can
+increase its stride to 1.75 times its usual length. It keeps room to brake
+before a jump. It waits at 300 px, or at 180 px near a door. After 8 seconds
+it resumes its own walk. A raider, a body in a fight, a follower and a
+resident on its own rounds do not lead.
 
 `actor.lead` is `actor.travel_to` for a guide: it leads from the start, and it waits for as long as the player is in the room.
 

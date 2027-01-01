@@ -29,7 +29,7 @@ use super::follow::followed;
 use super::journey::{Journey, JourneyOutcome};
 use super::visit::{Visit, VisitOutcome, VisitOwner};
 
-/// The gap that a body keeps ahead of a player who runs (px).
+/// Minimum clearance for a companion (px).
 const LEAD: f32 = 130.0;
 /// Farther ahead than this it stops and turns to the player (px).
 const WAIT_AT: f32 = 300.0;
@@ -49,11 +49,9 @@ const AHEAD: f32 = 1.15;
 /// The pace that a px of missing lead adds (1/s).
 const CLOSING: f32 = 2.0;
 /// The most that a body with short legs goes over its own top speed.
-const STRIDE_MAX: f32 = 1.4;
+const STRIDE_MAX: f32 = 1.75;
 /// Slower than this is no direction (px/s).
 const GOES: f32 = 20.0;
-/// A walk ends its longer stride this far before the point where it stops (px).
-const STRIDE_ENDS: f32 = 220.0;
 /// This near its door, a body is at the door (px).
 const AT_DOOR: f32 = 96.0;
 
@@ -128,7 +126,7 @@ impl Company {
     // A member behind the companion needs the full catch-up pace
     // to open a gap without leaving the rear behind.
     fn stride_limit(&self, gap: f32) -> f32 {
-        if !self.catching && gap < 0.0 { 1.75 } else { 1.5 }
+        if !self.catching && gap < 0.0 { STRIDE_MAX } else { 1.5 }
     }
 
     fn road_speed(&self, want: f32, walk: f32, shortfall: f32) -> f32 {
@@ -164,7 +162,7 @@ struct Sight {
 fn next(now: Option<&Leading>, player: &SimId, player_at: ae::Vec2, see: Sight, guides: bool) -> Option<Leading> {
     let Some(now) = now.filter(|now| now.player == *player) else {
         let phase = if guides { LeadPhase::Leads } else { LeadPhase::Noticed };
-        return (guides || is_behind(see)).then(|| Leading::of(player, phase, player_at));
+        return (guides || keeps_company(see)).then(|| Leading::of(player, phase, player_at));
     };
     let to = |phase| Some(Leading::of(player, phase, player_at));
     let stay = |ticks| Some(Leading { ticks, player_at, ..now.clone() });
@@ -172,7 +170,7 @@ fn next(now: Option<&Leading>, player: &SimId, player_at: ae::Vec2, see: Sight, 
         return None;
     }
     match now.phase {
-        LeadPhase::Noticed if !is_behind(see) => None,
+        LeadPhase::Noticed if !keeps_company(see) => None,
         LeadPhase::Noticed if now.ticks + 1 >= NOTICED_TICKS => to(LeadPhase::Leads),
         LeadPhase::Noticed => stay(now.ticks + 1),
         LeadPhase::Leads => {
@@ -193,8 +191,11 @@ fn next(now: Option<&Leading>, player: &SimId, player_at: ae::Vec2, see: Sight, 
     }
 }
 
-fn is_behind(see: Sight) -> bool {
-    see.moves && see.player_speed > GOES && see.gap > 0.0 && see.distance < NOTICED
+fn keeps_company(see: Sight) -> bool {
+    // Two bodies can leave a door in the opposite order. They can
+    // resume the walk if they still move together at close range.
+    see.moves && see.player_speed > GOES
+        && see.distance < if see.gap > 0.0 { NOTICED } else { GO_AT }
 }
 
 /// The pace of a body that leads: the player's speed and what the lead misses,
@@ -202,7 +203,9 @@ fn is_behind(see: Sight) -> bool {
 /// player who goes slowly, and walks on from one who stands, to where it waits.
 fn pace(see: Sight, walk: f32, player_top: f32) -> f32 {
     let slowest = if see.player_speed > GOES { walk.min(0.5 * see.player_speed) } else { walk };
-    (see.player_speed.max(0.0) + CLOSING * (LEAD - see.gap)).max(slowest).min((AHEAD * player_top).max(walk))
+    // Leave time to brake and take off when a runner follows.
+    let gap = LEAD.max(0.7 * see.player_speed).min(NOTICED);
+    (see.player_speed.max(0.0) + CLOSING * (gap - see.gap)).max(slowest).min((AHEAD * player_top).max(walk))
 }
 
 /// Say for each body that goes somewhere if it leads a player, and how fast.
@@ -292,14 +295,16 @@ pub fn keep_the_lead(
                 let own_top = model.unboosted_top_speed() * at.material.scale();
                 let walk = brain.travel_pace().unwrap_or(own_top).min(own_top);
                 let top = player_model.unboosted_top_speed() * there.material.scale();
-                let mut want = company.map_or_else(|| pace(see, walk, top), |c| c.speed(see, walk, top));
-                // A short platform can be shorter than a guide's approach.
-                // Leave one body width and enough ground to stop at the next jump.
-                let approach = if company.is_some() {
-                    at.size().x + model.ground_coast_distance(want)
+                // A solo guide needs clear space to brake and start a jump.
+                // A party uses the centers of its assigned places.
+                let mut want = if let Some(c) = company {
+                    c.speed(see, walk, top)
                 } else {
-                    STRIDE_ENDS
+                    let clearance = see.gap - 0.5 * (at.size().x + there.size().x);
+                    pace(Sight { gap: clearance, ..see }, walk, top)
                 };
+                // Keep one body width and the stopping distance before a jump or a stop.
+                let approach = at.size().x + model.ground_coast_distance(want);
                 let far_to_walk = brain.leg_approach().is_some_and(|end| (end - at.pos).dot(side).abs() > approach);
                 if far_to_walk && ground.on_ground && own_top > 0.0 {
                     let limit = company.map_or(STRIDE_MAX, |c| c.stride_limit(see.gap));

@@ -2112,6 +2112,10 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         "tab" => Ok(KeyCode::Tab),
         // The poker table's raise, skip and leave keys.
         "l" => Ok(KeyCode::KeyL),
+        // Held under a click: `hold:ctrl,click:…,release:ctrl`.
+        "ctrl" => Ok(KeyCode::ControlLeft),
+        "shift" => Ok(KeyCode::ShiftLeft),
+        "alt" => Ok(KeyCode::AltLeft),
         "r" => Ok(KeyCode::KeyR),
         "s" => Ok(KeyCode::KeyS),
         other => Err(format!(

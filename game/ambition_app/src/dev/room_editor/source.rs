@@ -192,6 +192,49 @@ impl RoomEditor {
         true
     }
 
+    /// Ctrl and a click: take out the point of a path under the pointer, or put
+    /// one on its line. It is written at once: a draft names points by number.
+    pub(super) fn reshape(&mut self, mouse: &ButtonInput<MouseButton>, alone: bool) -> bool {
+        let Some(at) = self.pointer.map(|at| self.room_point(at)).filter(|_| mouse.just_pressed(MouseButton::Left)) else { return false };
+        let reach = 9.0 * self.screen.map_or(1.0, |screen| screen.per_pixel.x).max(0.5);
+        let chosen = self.chosen();
+        // Each path once, with its points.
+        let mut ways: std::collections::BTreeMap<&str, (Vec<Vec2>, bool)> = Default::default();
+        for item in self.instances.iter().filter(|item| self.focus == Focus::Platforms || self.shows_route(item, &chosen)) {
+            let Some(route) = item.route.as_ref().filter(|route| route.free == "xy") else { continue };
+            ways.entry(&route.of).or_insert_with(|| (self.way(item, route), route.closed));
+        }
+        let near_point = |way: &[Vec2], at: Vec2| way.iter().position(|point| point.distance(at) <= reach);
+        let near_line = |(way, closed): &(Vec<Vec2>, bool), at: Vec2| {
+            (0..way.len() - usize::from(!closed)).find_map(|n| {
+                let (a, b) = (way[n], way[(n + 1) % way.len()]);
+                let along = ((at - a).dot(b - a) / (b - a).length_squared().max(1.0)).clamp(0.0, 1.0);
+                let on = a.lerp(b, along);
+                (on.distance(at) <= reach).then_some((n, on))
+            })
+        };
+        let mut ops = Vec::new();
+        let hit = ways.values().find_map(|(way, _)| near_point(way, at).map(|n| way[n]));
+        for (of, way) in &ways {
+            if !ops.is_empty() && alone { break; }
+            if let Some(point) = hit {
+                if let Some(n) = way.0.iter().position(|other| other.distance(point) < 0.5) {
+                    ops.push(json!({"op": "drop_point", "iid": of, "index": n}));
+                }
+            } else if let Some((n, on)) = near_line(way, at) {
+                let by = (on - way.0[n]).round();
+                ops.push(json!({"op": "add_point", "iid": of, "after": n, "dx": by.x as i64, "dy": by.y as i64}));
+            }
+        }
+        if ops.is_empty() { return false; }
+        if self.draft.is_empty() {
+            self.send("apply", Value::Array(ops));
+        } else {
+            self.status = "Save or discard first: a new point changes the numbers of the others.".into();
+        }
+        true
+    }
+
     pub(super) fn sources(&mut self) {
         let half = self.room_size * 0.5;
         self.objects.extend(

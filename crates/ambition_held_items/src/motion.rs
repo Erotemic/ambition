@@ -38,6 +38,14 @@ pub struct ItemGeometry<'w, 's> {
     pub(crate) marker: Local<'s, ()>,
 }
 
+#[cfg(feature = "portal")]
+impl ItemGeometry<'_, '_> {
+    /// The tuning of the portals of `room`.
+    pub(crate) fn tuning_in(&self, room: ambition_portal2d::PortalRoom) -> Option<ambition_portal2d::PortalTuning> {
+        self.tuning.as_deref().map(|tuning| self.rooms.tuning_in(room, tuning))
+    }
+}
+
 type Items<'w, 's> = Query<'w, 's,
     (Entity, &'static mut BodyKinematics, &'static mut ae::SweepSample,
         Option<&'static ItemCustody>, Option<&'static ItemBody>, Has<SettledItem>,
@@ -195,7 +203,7 @@ pub fn ground_item_physics(
                 prepare_flight(world, moving, down, dt, response, admission,
                     #[cfg(feature = "portal")] placed.in_room(room),
                     #[cfg(feature = "portal")] portals.backside.get(entity).ok().copied(),
-                    #[cfg(feature = "portal")] portals.tuning.as_deref(),
+                    #[cfg(feature = "portal")] portals.tuning_in(room).as_ref(),
                 )?
             };
             // Righting can use the last free leg. A contact or a root rebase
@@ -256,7 +264,7 @@ pub fn ground_item_physics(
         #[cfg(feature = "portal")]
         for transfer in flight.transfers {
             ambition_portal2d::commit_body_transfer(&mut commands, entity, &mut item, None, None,
-                transfer, portals.tuning.as_deref().expect("an admitted crossing has tuning").teleport_cooldown_s);
+                transfer, portals.tuning_in(room).expect("an admitted crossing has tuning").teleport_cooldown_s);
         }
         *item = flight.body;
         if let (Some(_), Some(mut bounds)) = (prop, bounds) {

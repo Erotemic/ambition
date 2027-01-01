@@ -22,6 +22,7 @@
 | [`navigation`](src/navigation/mod.rs) | Platformer navigation: where a body can stand in a room, and how it gets from one place to the next, measured by the movement kernel it really runs. |
 | [`object_templates`](src/object_templates.rs) | Named groups of placed things (`object_templates`), which an author puts in a room as one thing. |
 | [`panels`](src/panels.rs) | Panels as data: a shop, a list, a choice, a yes or no. |
+| [`portal_rules`](src/portal_rules.rs) | What a game states of its portals for its own rooms. |
 | [`placements`](src/placements.rs) | Authored placement records on the room IR. |
 | [`platforms`](src/platforms/mod.rs) | Authored moving platforms: the spec an editor writes, the motion it resolves to, and the runtime state the simulation advances. |
 | [`rest_points`](src/rest_points.rs) | Placed rest points: where a body may stop to heal and save. |

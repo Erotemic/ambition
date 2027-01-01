@@ -25,6 +25,7 @@ pub fn cross_recorded_steps(
     for (entity, mut kin, record, acceleration, transit, backside) in &mut bodies {
         let Some(record) = record.ending_at(kin.pos).copied() else { continue; };
         let room = live.of(entity);
+        let tuning = live.tuning_in(room, &tuning);
         let all = admitted.0.in_room(room);
         let Ok(domain) = kin.canonical_material() else { continue; };
         let Ok(cast) = record.material_cast(&domain) else { continue; };

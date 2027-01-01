@@ -78,13 +78,14 @@ A look belongs to a game, not to the process: a new look type is a field of `Gam
 ### 1. `game_look`: what is left
 
 `GameLook`, `state_game_look` and the reader `Look<T>` are in `ambition_platformer2d_world::game_look`; the schema is registered in
-`ambition_engine_schemas`. `state_game_look` takes `GameLook` apart, so the compiler asks about a new field. Left, each S:
+`ambition_engine_schemas`. `state_game_look` takes `GameLook` apart, so the compiler asks about a new field.
 
-- **`PortalTuning`** is physics of the process (the speed out of a portal, the wait between two crossings). A game cannot state it for its own rooms yet.
-- **`PlatformLooks`** is stated by kind for each provider. Two providers with one kind are refused at the start, not kept apart by scope.
+- **Decided:** `PlatformLooks` stays one table for the program. A row describes one picture (its frame, span, top and rows) and its key is the
+  prop kind, as for a prop sheet. It is not a taste of one game. Two providers with one kind are refused at the start, so each names its own kind.
 
 **Built:** `feel` in `room_rules` has bullet time, the windows of a double tap and an interact, and the flash and wait at a door, over the `FeelTuning` of the
-process (`ambition_combat::feel::Feels` reads it for a body). `portal_view` and `portal_camera` are in `game_look`.
+process (`ambition_combat::feel::Feels` reads it for a body). `portal_view` and `portal_camera` are in `game_look`. `portal_rules` has the speed out of a portal and the waits, over `PortalTuning`
+(`PortalRooms::tuning_in` reads it for the room of a body; the convention and the geometry stay with the process).
 
 `CastFramingTuning` needs no move: a match writes it at its start and takes it back at its end.
 **Trap.** A system that has a view reads the look of the room of that view, not of "the" room, which is no room while two are live.

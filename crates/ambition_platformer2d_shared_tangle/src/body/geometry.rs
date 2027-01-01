@@ -81,6 +81,8 @@ struct PassageRoom {
     links: Vec<PortalLink>,
     /// The material budget of this room.
     budget: PieceBudget,
+    /// The exit assistance in this room, in place of that of `kernel_reroot`.
+    min_exit_speed: Option<f32>,
 }
 
 impl Default for BodyGeometry {
@@ -173,7 +175,7 @@ impl BodyGeometry {
             Some(at) => at,
             None => {
                 let budget = self.default_budget;
-                self.rooms.push(PassageRoom { room, links: Vec::new(), budget });
+                self.rooms.push(PassageRoom { room, links: Vec::new(), budget, min_exit_speed: None });
                 self.rooms.len() - 1
             }
         };
@@ -200,6 +202,11 @@ impl BodyGeometry {
         let index = links.len() / 2;
         links.extend(PortalLink::both_ways_with_steps(index,pair,convention).into_iter().zip(rims)
             .map(|(link, rim)| PortalLink { rim, ..link }));
+    }
+
+    /// The exit assistance of `room`, where its game states one.
+    pub fn set_min_exit_speed(&mut self, room: Option<LiveRoomInstance>, speed: f32) {
+        self.room_mut(room).min_exit_speed = Some(speed);
     }
 
     /// The material budget of `room`.
@@ -256,7 +263,10 @@ impl BodyGeometry {
         let budget = self.budget_for(Some(body), room);
         use ambition_platformer2d_core::frame::thread::{Reroot, StepSpan};
         let span = StepSpan {
-            reroot: self.kernel_reroot.map(|min_exit_speed| Reroot { closed: self.closed_for(body), min_exit_speed }),
+            reroot: self.kernel_reroot.map(|process| Reroot {
+                closed: self.closed_for(body),
+                min_exit_speed: self.room(room).and_then(|room| room.min_exit_speed).unwrap_or(process),
+            }),
             ..StepSpan::WHOLE
         };
         Some(ambition_platformer2d_core::frame::thread::MotionAdmission {

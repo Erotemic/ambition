@@ -39,6 +39,7 @@ use ambition_portal2d::{
 pub fn guard_the_driven_body_after_portal_transit(
     mut commands: Commands,
     tuning: Res<PortalTuning>,
+    rooms: ambition_portal2d::PortalRooms,
     mut transited: ReplayMessageReader<PortalBodyTransited>,
     mut teleported: MessageWriter<BodyTeleported>,
     mut trail_breaks: MessageWriter<TrailContinuityBreak>,
@@ -78,7 +79,7 @@ pub fn guard_the_driven_body_after_portal_transit(
         // out before held input can fight it.
         commands.entity(ev.body).insert(PortalEmission {
             exit_normal: ev.transfer.exit.frame.normal,
-            timer: tuning.emission_time_s,
+            timer: rooms.tuning_in(rooms.of(ev.body), &tuning).emission_time_s,
         });
         // Warp held input only when the accepted map turns the body's side
         // axis around, in its resolved control frame (the frame the warp is

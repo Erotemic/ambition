@@ -48,6 +48,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         game_look_schema(),
         ui_theme_schema(),
         area_cards_schema(),
+        portal_rules_schema(),
         looks_schema(),
         look_shader_schema(),
         hud_schema(),
@@ -265,6 +266,20 @@ pub fn area_cards_schema() -> ambition_content_pack::SchemaRegistration {
         WORLD_CAPABILITY,
         "A game's areas: the card shown on entering each, and the rooms it holds.",
         area_card_problems,
+    )
+}
+
+/// The `portal_rules` schema: how a game's portals throw a body
+/// (`ambition_platformer2d_world::portal_rules`).
+pub fn portal_rules_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::portal_rules::{PortalRules, PORTAL_RULES_SCHEMA};
+    use ambition_platformer2d_world::rooms::WORLD_CAPABILITY;
+    ambition_content_pack::rules_schema::<PortalRules>(
+        PORTAL_RULES_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "How the portals of a game throw a body: the least speed out, the wait before the same pair again, and the guard of the input at an exit.",
+        PortalRules::problems,
     )
 }
 

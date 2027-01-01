@@ -581,7 +581,7 @@ pub fn portal_transit(
         if let Some(mut out) = frame_out.filter(|out| kernel_reroots && !out.events.chart_changes.is_empty()) {
             let changes = std::mem::take(&mut out.events.chart_changes);
             publish_kernel_crossings(&mut commands, entity, &kin, acceleration.as_deref_mut(),
-                transit.as_deref_mut(), all, &changes, &tuning);
+                transit.as_deref_mut(), all, &changes, &live.tuning_in(room, &tuning));
             continue;
         }
         // Body latch (`PortalTransitCooldown`), ticked by

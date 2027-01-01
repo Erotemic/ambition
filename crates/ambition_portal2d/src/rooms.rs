@@ -22,6 +22,7 @@ pub struct PortalRooms<'w, 's> {
     live: LiveRooms<'w, 's>,
     rules: ambition_platformer2d_world::governing_rules::RulesOf<'w, 's,
         ambition_platformer2d_shared_tangle::capability::UsedCapabilities>,
+    stated: ambition_platformer2d_world::governing_rules::RulesOf<'w, 's, ambition_platformer2d_world::portal_rules::PortalRules>,
 }
 
 impl PortalRooms<'_, '_> {
@@ -29,6 +30,19 @@ impl PortalRooms<'_, '_> {
     pub fn stamped(&self, entity: Entity) -> Option<LiveRoomInstance> { self.live.stamped(entity) }
     /// The sole live room, and `None` when there are none or several.
     pub fn sole(&self) -> Option<LiveRoomInstance> { self.live.sole() }
+
+    /// The tuning in `room`: what its game states (`portal_rules`), over that
+    /// of the process.
+    pub fn tuning_in(&self, room: PortalRoom, process: &crate::PortalTuning) -> crate::PortalTuning {
+        let mut tuning = *process;
+        if let Some(stated) = self.stated.in_live_room(room) {
+            let ambition_platformer2d_world::portal_rules::PortalRules { min_exit_speed, teleport_cooldown_s, emission_time_s } = *stated;
+            tuning.min_exit_speed = min_exit_speed.unwrap_or(tuning.min_exit_speed);
+            tuning.teleport_cooldown_s = teleport_cooldown_s.unwrap_or(tuning.teleport_cooldown_s);
+            tuning.emission_time_s = emission_time_s.unwrap_or(tuning.emission_time_s);
+        }
+        tuning
+    }
 
     pub fn allows(&self, entity: Entity) -> bool {
         self.allows_room(self.of(entity))

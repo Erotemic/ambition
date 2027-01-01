@@ -895,7 +895,7 @@ pub mod content {
         }
 
         /// State each file of the pack that says how a game plays and looks:
-        /// `room_rules`, `game_look`, `ui_theme`, `area_cards`, `looks`,
+        /// `room_rules`, `game_look`, `ui_theme`, `area_cards`, `portal_rules`, `looks`,
         /// `panels`, `particle_looks`, and the items of the hand with their
         /// art. A module that gives the pack to
         /// [`ModuleDraft::content_pack`](crate::app::ModuleDraft::content_pack)
@@ -908,11 +908,12 @@ pub mod content {
         ) {
             use crate::items::content_schema::{held_item_art::HELD_ITEM_ART_SCHEMA, world_item_art::WORLD_ITEM_ART_SCHEMA};
             type State = fn(&'static EmbeddedPack, &mut bevy::prelude::App, &'static str, crate::world::scoped_rules::RulesScope);
-            let files: [(&str, State); 10] = [
+            let files: [(&str, State); 11] = [
                 (crate::combat::room_rules::ROOM_RULES_SCHEMA, |pack, app, _, scope| pack.declare_room_rules(app, scope)),
                 (crate::world::game_look::GAME_LOOK_SCHEMA, |pack, app, _, scope| pack.state_game_look(app, scope)),
                 (crate::world::ui_theme::UI_THEME_SCHEMA, |pack, app, _, scope| pack.state_ui_theme(app, scope)),
                 (crate::world::area_cards::AREA_CARDS_SCHEMA, |pack, app, _, scope| pack.state_area_cards(app, scope)),
+                (crate::world::portal_rules::PORTAL_RULES_SCHEMA, |pack, app, _, scope| pack.state_portal_rules(app, scope)),
                 (crate::world::looks::LOOKS_SCHEMA, |pack, app, _, scope| pack.state_looks(app, scope)),
                 (crate::world::panels::PANELS_SCHEMA, |pack, app, _, scope| pack.state_panels(app, scope)),
                 (ambition_vfx::cue::SCHEMA, |pack, app, _, scope| pack.declare_particle_looks(app, scope)),
@@ -999,6 +1000,15 @@ pub mod content {
             let rows = Self::stated(&generation, AREA_CARDS_SCHEMA, |pack| ambition_content_pack::lowered_rules::<Vec<AreaCardRow>>(pack, AREA_CARDS_SCHEMA));
             state_area_cards(app.world_mut(), scope, Some(rows));
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::area_cards(self, scope));
+        }
+
+        /// State the pack's `portal_rules` for the rooms of `scope`.
+        pub fn state_portal_rules(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::world::portal_rules::{state_portal_rules, PortalRules, PORTAL_RULES_SCHEMA};
+            let generation = self.selected_in(app.world());
+            let rules = Self::stated(&generation, PORTAL_RULES_SCHEMA, |pack| ambition_content_pack::lowered_rules::<PortalRules>(pack, PORTAL_RULES_SCHEMA));
+            state_portal_rules(app.world_mut(), scope, Some(rules));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::portal_rules(self, scope));
         }
 
         /// State the pack's `looks` for the rooms of `scope`: effects and
@@ -1974,7 +1984,7 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
-    pub use ambition_platformer2d_world::{area_cards, cabins, game_look, governing_rules, looks, panels, scoped_rules, ui_theme};
+    pub use ambition_platformer2d_world::{area_cards, cabins, game_look, governing_rules, looks, panels, portal_rules, scoped_rules, ui_theme};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
     /// Cosmetic debris (the `secondary_motion` and `physics_debris`

@@ -324,6 +324,7 @@ other call is necessary:
 | [`ui_theme`](ui-theme.md), [`hud`](hud.md), [`panels`](panels.md) | the menus and readouts, and the shops and lists |
 | [`looks`](looks.md), `look_shader`, `particle_looks` | effects on a body or a prop, and dust and sparks |
 | `room_rules` | rules of combat, death and feel |
+| `portal_rules` | `min_exit_speed` (the least speed out of a portal), `teleport_cooldown_s` (the wait before the same pair again) and `emission_time_s` (the guard of the input at an exit) |
 | [`held_items`, `held_item_art`](held-items.md), `world_item_art` | items of the hand |
 
 Two games in one program each keep their own. Put `static_content = []` in the

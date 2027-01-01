@@ -1,0 +1,37 @@
+// The colours of Ambition's menus, boxes and readouts (docs/sdk/ui-theme.md).
+(
+    colors: (
+        // Menus and boxes.
+        backdrop: "#0000008c",
+        panel: "#121724e6",
+        panel_edge: "#6bc7ffdb",
+        row: "#171f42f5",
+        row_important: "#334c80f5",
+        row_chosen: "#296b75f5",
+        row_off: "#474757b8",
+        cursor: "#d9b233f5",
+        cursor_bright: "#fcd157fa",
+        tab: "#1a2138f0",
+        scroll_track: "#1a1c29eb",
+        scroll_thumb: "#d9c74cf5",
+        text: "#e6f0fffa",
+        text_dim: "#bfccf2",
+        text_on_cursor: "#000000",
+        title: "#ffffff",
+        screen: "#040509",
+        // Over the game.
+        plate: "#0d0a1ab8",
+        meter: "#f2b838",
+        meter_full: "#fff29e",
+        meter_empty: "#140f1fbf",
+        touch: "#29304561",
+        touch_held: "#6b94f2c7",
+        touch_off: "#1a1c2638",
+        touch_text: "#f5f7ff",
+        // The map.
+        map_here: "#8ceb9ef2",
+        map_seen: "#6bc7ffc7",
+        map_unseen: "#4c526b73",
+        map_text: "#0a0f1af2",
+    ),
+)

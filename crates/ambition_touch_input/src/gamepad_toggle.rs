@@ -89,7 +89,8 @@ pub(crate) fn spawn_gamepad_toggle(mut commands: Commands) {
             border_radius: BorderRadius::all(Val::Px(8.0)),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.20, 0.16, 0.22, 0.60)),
+        BackgroundColor::default(),
+        ambition_render::themed::Themed::fill(|colors| colors.plate),
         Visibility::Hidden,
         GlobalZIndex(20),
         Name::new("TouchGamepadToggle"),

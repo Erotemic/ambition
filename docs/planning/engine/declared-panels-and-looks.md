@@ -25,16 +25,14 @@ Do them in this order. C draws with A, and the default HUD of B draws with A.
 
 ## A. `ui_theme`
 
-[The colours by role](../../sdk/ui-theme.md) are built for the menus, the shell and the default dialogue box. The type is in
+[The colours by role](../../sdk/ui-theme.md) are built for the menus, the shell, the default dialogue box, the HUD,
+the load screen, the touch buttons and the map. The default is `engine.night`; Ambition, Smash, Mary-O and Sanic each state their own in their pack.
+A node with a fixed role takes it with `ambition_render::themed::Themed`. The type is in
 `ambition_platformer2d_world::ui_theme`, because the renderer does not link the menu crate. A host gets the theme from `MenuWindow::theme()` or `host_theme()`.
 
 What is left:
 
-1. The literals of the declared HUD (`render/src/hud/declared.rs`: the plate, the meter), the load screen, the touch buttons and the map tab. Add the roles
-   `good`, `bad`, `meter` and `meter_full` with the HUD. A colour with no role is a finding: give it to the nearest role, or keep it if it belongs to one picture. **S.**
-2. Today's colours are the default and are Ambition's look. Move them to Ambition's own pack as its `ui_theme`, and make `engine.night` the default. Mary-O, Sanic and
-   Smash choose one or state their own. First take one still of each menu in each engine theme with `capture_scene`: nobody has looked at them yet. **S.**
-3. `font` (three files; `UiFonts` keeps its families; a missing file keeps the engine's font and warns), `scale` (the player's text size multiplies it last), the panel
+1. `font` (three files; `UiFonts` keeps its families; a missing file keeps the engine's font and warns), `scale` (the player's text size multiplies it last), the panel
    picture (Bevy's nine-slice `ImageNode`) and the `sounds` for a move and an accept. **S.**
 
 **Trap.** The cube menu (`ambition_menu_kaleidoscope`) compares nodes to decide what to redraw and has its own colours. A theme change must change the compared value.

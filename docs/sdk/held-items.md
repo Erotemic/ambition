@@ -34,6 +34,31 @@ for the item.
 | `ranged` | The shot. A field that is absent keeps the value of `like`. With no `like`, `speed` and `damage` are necessary. |
 | `use_behavior` | What a plain attack does with it: `Auto` (use the swing or the shot, else throw it), `Throw`, `Keep`, `System`. |
 | `rebinds` | A verb to a move of the holder, while the item is in the hand. |
+| `script` | The script that takes the use of the item. `use_behavior` is then `System` if the row states no other. |
+
+## An item with a script
+
+A script takes the use of an item with a `wielded_use` trigger. Its `selector` is the `script` of the item, or the id of an item that states no
+`script`. Many items can have one script, each with its own numbers in a [table](script-tables.md):
+
+```ron
+// data/held_items.ron
+"ice_staff":  (script: "staff"),
+"fire_staff": (script: "staff"),
+```
+
+```rhai
+entries: [#{ key: "cast", phase: "wielded_use",
+    trigger: #{ port: "wielded_use", selector: "staff" }, tables: ["staffs"], .. }]
+
+fn cast() {
+    if !this.trigger.pressed { return; }
+    let staff = this.tables.staffs[this.trigger.item];
+    ..
+}
+```
+
+The requests of that phase are in [the ports](script-ports.md). An item whose script is not there gives a warning in the log.
 
 List both files in `pack.ron` (schemas `held_items` and `held_item_art`, version 1). The plugin of the game states them:
 

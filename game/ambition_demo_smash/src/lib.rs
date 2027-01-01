@@ -433,6 +433,7 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
             // (`assets/data/room_rules.ron`).
             crate::smash_pack::PACK.declare_room_rules(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             crate::smash_pack::PACK.declare_particle_looks(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
+            crate::smash_pack::PACK.state_ui_theme(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             // What "CPU level N" means in Smash's rooms is Smash's (Q88). In
             // the shipped game this narrower scope wins over Ambition's
             // every-room declaration of the same file.

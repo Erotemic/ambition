@@ -156,9 +156,18 @@ pub struct HeldItemSpec {
     /// (`EquipmentRow::rebinds`). A holder without the move keeps its own.
     #[serde(default)]
     pub rebinds: std::collections::BTreeMap<String, String>,
+    /// The selector of the script that takes the use of the item, if it is not
+    /// the id. Many items can have one script.
+    #[serde(default)]
+    pub script: Option<String>,
 }
 
 impl HeldItemSpec {
+    /// What a script's `wielded_use` trigger names to get this item.
+    pub fn script_selector(&self) -> &str {
+        self.script.as_deref().unwrap_or(&self.id)
+    }
+
     /// Whether a plain (non-shield) `Attack` throws this item, per its
     /// [`HeldUseBehavior`]. The single source the throw system reads instead of
     /// a hardcoded id-chain.

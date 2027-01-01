@@ -478,6 +478,7 @@ fn a_held_item_keeps_the_shield_verb_alive_without_the_ability() {
             ambition_platformer2d_core::BodyAbilities::new(abilities),
             ActionSet::peaceful(),
             ambition_combat::held_items::HeldItem::own(ambition_characters::brain::HeldItemSpec {
+                script: None,
                 id: "rock".to_owned(),
                 melee: None,
                 ranged: None,

@@ -1,0 +1,11 @@
+// The dark engine theme, in blue and ring gold (docs/sdk/ui-theme.md).
+(
+    colors: (
+        panel: "#0f1f4af0",
+        panel_edge: "#4f8cff",
+        row: "#1b3170",
+        tab: "#16285c",
+        cursor: "#ffcf33",
+        cursor_bright: "#ffe78a",
+    ),
+)

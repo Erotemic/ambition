@@ -86,13 +86,13 @@ fn installing_the_map_menu_adds_the_systems_it_owns() {
     // Counted, not named: Bevy strips system names without its `debug`
     // feature, so a name check would pass vacuously. With `ldtk`,
     // `populate_map_rooms` joins Update, run when the session's project arrives.
-    let owned = 3 + usize::from(cfg!(feature = "ldtk"));
+    let owned = 4 + usize::from(cfg!(feature = "ldtk"));
     let installed = update.systems().expect("initialized").count();
     assert_eq!(
         installed, owned,
         "`install_map_menu_systems` added {installed} Update system(s); it owns \
-         `handle_map_menu_hotkeys`, `map_menu_pointer_dismiss` and \
-         `sync_map_menu`, and with `ldtk` `populate_map_rooms`. ⇒ If this DROPPED, the map menu is dead in every \
+         `handle_map_menu_hotkeys`, `map_menu_pointer_dismiss`, \
+         `paint_map_frame` and `sync_map_menu`, and with `ldtk` `populate_map_rooms`. ⇒ If this DROPPED, the map menu is dead in every \
          composition and nothing else in the tree says so (there is no app-level \
          map-menu test). If it GREW, raise this number deliberately and say what \
          joined them.\n\n\
@@ -133,7 +133,7 @@ fn the_installed_map_systems_are_session_gated() {
         .expect("the Update schedule initializes");
     assert_eq!(
         update.systems_len(),
-        3 + usize::from(cfg!(feature = "ldtk")),
+        4 + usize::from(cfg!(feature = "ldtk")),
         "the installer's Update systems are missing, so 'they did not run' proves \
          nothing about the session gate"
     );
@@ -393,7 +393,8 @@ fn shown_active(app: &mut bevy::prelude::App) -> (String, Vec<String>) {
         .expect("one status line")
         .0
         .clone();
-    let active = Color::srgba(0.55, 0.92, 0.62, 0.95);
+    let [r, g, b, a] = crate::ui_theme::UiTheme::default().colors.map_here;
+    let active = Color::srgba(r, g, b, a);
     let mut boxes: Vec<String> = app
         .world_mut()
         .query::<(&super::ui::MapRoomBox, &BackgroundColor)>()

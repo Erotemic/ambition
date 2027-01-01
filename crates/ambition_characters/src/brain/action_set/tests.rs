@@ -21,6 +21,7 @@ fn use_behavior_decides_throw_on_plain_attack() {
     // Auto derives from the verbs: a verb-bearing weapon keeps; a verb-less
     // item throws (the legacy is_pure_throwable rule).
     let axe = HeldItemSpec {
+        script: None,
         id: "axe".into(),
         melee: Some(MeleeActionSpec::Swipe(SwipeSpec {
             windup_s: 0.2,
@@ -41,6 +42,7 @@ fn use_behavior_decides_throw_on_plain_attack() {
     );
 
     let bare = HeldItemSpec {
+        script: None,
         id: "rock".into(),
         melee: None,
         ranged: None,

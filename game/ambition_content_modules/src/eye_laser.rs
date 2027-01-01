@@ -196,6 +196,7 @@ mod tests {
             held,
             released: false,
             user: Wielder {
+                item: String::new(),
                 pressed,
                 driven: true,
                 position: [100.0, 200.0],

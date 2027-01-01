@@ -343,6 +343,7 @@ mod tests {
     fn a_carried_weapon_no_registry_knows_is_returned_and_not_destroyed() {
         let mut app = app();
         let carried = ambition_characters::brain::HeldItemSpec {
+            script: None,
             id: "a_weapon_no_registry_has_heard_of".to_string(),
             melee: None,
             ranged: None,

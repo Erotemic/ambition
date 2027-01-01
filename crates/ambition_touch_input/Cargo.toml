@@ -24,6 +24,7 @@ mobile_touch = [
     "ambition_input/input",
     "dep:ambition_sim_view",
     "dep:ambition_render",
+    "dep:ambition_platformer2d_world",
     "ambition_render/input",
     "dep:ambition_ui_nav",
     "dep:ambition_persistence",
@@ -41,6 +42,8 @@ ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_
 # reach for glyph/pressed stays until P5).
 ambition_sim_view = { path = "../ambition_sim_view", optional = true }
 ambition_render = { path = "../ambition_render", optional = true }
+# The colours of the game on the screen (`ui_theme`).
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world", optional = true }
 ambition_ui_nav = { path = "../ambition_ui_nav", optional = true }
 ambition_persistence = { path = "../ambition_persistence", optional = true }
 # The overlay half's UI/state features; the pure fold uses no Bevy at all.

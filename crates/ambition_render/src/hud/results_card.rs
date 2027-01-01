@@ -31,15 +31,13 @@ const ROW_FACE_PX: f32 = 38.0;
 const PLACE_W: f32 = 22.0;
 const VALUE_W: f32 = 66.0;
 
-const PANEL: Color = Color::srgba(0.05, 0.04, 0.10, 0.86);
-const QUIET: Color = Color::srgb(0.70, 0.70, 0.80);
-const WORDS: Color = Color::srgb(0.95, 0.96, 1.0);
 
 /// Draw the published results, and take the card down when they go.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw_results_card(
     mut commands: Commands,
     readouts: Res<HudReadouts>,
+    themes: ambition_platformer2d_world::ui_theme::UiThemes,
     slots: Query<&DeclaredHudSlot>,
     presentation: Res<ResolvedGameplayPresentation>,
     session: Option<Res<ActiveSessionScope>>,
@@ -66,6 +64,8 @@ pub(super) fn draw_results_card(
         return;
     };
 
+    let colors = themes.here().colors;
+    let [panel, quiet, words_ink] = [colors.panel, colors.text_dim, colors.text].map(crate::themed::color);
     // The card keeps to the left of the winner, who stands at the middle.
     let scale = (rect.height() / 720.0).min(rect.width() * 0.38 / CARD_W);
     let px = |size: f32| Val::Px(size * scale);
@@ -94,7 +94,7 @@ pub(super) fn draw_results_card(
         }
     };
 
-    let accent = results.winner.as_ref().map_or(QUIET, |winner| srgb(winner.color));
+    let accent = results.winner.as_ref().map_or(quiet, |winner| srgb(winner.color));
     commands
         .spawn_session_scoped(
             scope,
@@ -103,7 +103,7 @@ pub(super) fn draw_results_card(
                 ResultsCard { results: results.clone(), rect },
                 Name::new("Results card"),
                 ScreenOccluder::hud(),
-                BackgroundColor(PANEL),
+                BackgroundColor(panel),
                 BorderColor::all(accent),
                 Node {
                     position_type: PositionType::Absolute,
@@ -127,11 +127,11 @@ pub(super) fn draw_results_card(
                     top.spawn(Node { flex_direction: FlexDirection::Column, flex_shrink: 1.0, ..default() })
                         .with_children(|words| match &results.winner {
                             Some(winner) => {
-                                words.spawn(text(&results.headline, 20.0, QUIET));
+                                words.spawn(text(&results.headline, 20.0, quiet));
                                 words.spawn(text(&winner.name, 38.0, accent));
                             }
                             None => {
-                                words.spawn(text(&results.headline, 30.0, WORDS));
+                                words.spawn(text(&results.headline, 30.0, words_ink));
                             }
                         });
                 });
@@ -151,7 +151,7 @@ pub(super) fn draw_results_card(
             };
             card.spawn(Node { justify_content: JustifyContent::FlexEnd, ..default() }).with_children(|row| {
                 for column in &results.columns {
-                    value(row, column, 15.0, QUIET);
+                    value(row, column, 15.0, quiet);
                 }
             });
             for fighter in &results.rows {
@@ -165,7 +165,7 @@ pub(super) fn draw_results_card(
                                 ..default()
                             })
                             .with_children(|cell| {
-                                cell.spawn(text(&place.to_string(), 24.0, if place == 1 { WORDS } else { QUIET }));
+                                cell.spawn(text(&place.to_string(), 24.0, if place == 1 { words_ink } else { quiet }));
                             });
                         }
                         if let Some(small) = &fighter.face {
@@ -177,7 +177,7 @@ pub(super) fn draw_results_card(
                             });
                         row.spawn(Node { flex_shrink: 0.0, ..default() }).with_children(|values| {
                             for words in &fighter.values {
-                                value(values, words, 20.0, WORDS);
+                                value(values, words, 20.0, words_ink);
                             }
                         });
                     });

@@ -228,6 +228,7 @@ impl Plugin for TouchControlsPlugin {
         // between them. Shared with every composer, including the tests.
         app.add_plugins(crate::placement::TouchPresentationPlugin);
 
+        ambition_render::themed::install(app);
         app.add_plugins(VirtualJoystickPlugin::<MobileStick>::default())
             .insert_resource(MobileTouchState::default())
             .insert_resource(MenuTouchGestureState::default())
@@ -861,7 +862,7 @@ fn spawn_action_button_at(
                 border_radius: BorderRadius::all(Val::Px(size * 0.5)),
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.16, 0.19, 0.27, 0.38)),
+            BackgroundColor::default(),
             BorderColor::all(Color::srgba(0.68, 0.76, 0.92, 0.28)),
             action,
             // On the Button entity, so `sync_button_pressed_visual` sets
@@ -1163,7 +1164,7 @@ fn spawn_button_contents(
     button.spawn((
         Text::new(label),
         touch_text_font(fonts, font_size),
-        TextColor(Color::srgb(0.96, 0.97, 1.0)),
+        ambition_render::themed::Themed::text(|colors| colors.touch_text),
         TextLayout::justify(Justify::Center),
         TouchActionLabel(action),
         ButtonVerb::new(label),
@@ -1346,23 +1347,26 @@ pub fn update_button_pressed_from_actions(
 /// Per frame: when [`ButtonPressed`] or [`ButtonReady`] changes, set the
 /// button's background, so the overlay also works as an input display.
 pub fn sync_button_pressed_visual(
-    mut buttons: Query<
-        (&ButtonPressed, &ButtonReady, &mut BackgroundColor),
-        Or<(Changed<ButtonPressed>, Changed<ButtonReady>)>,
-    >,
+    themes: ambition_platformer2d_world::ui_theme::UiThemes,
+    mut drawn: Local<Option<ambition_platformer2d_world::ui_theme::UiTheme>>,
+    mut buttons: Query<(Ref<ButtonPressed>, Option<Ref<ButtonReady>>, &mut BackgroundColor)>,
 ) {
+    let theme = themes.here();
+    let changed = *drawn != Some(theme);
+    *drawn = Some(theme);
     for (pressed, ready, mut bg) in &mut buttons {
+        if !changed && !pressed.is_changed() && !ready.as_ref().is_some_and(|ready| ready.is_changed()) {
+            continue;
+        }
         // One writer for the color, so readiness is folded in here. Two
         // systems writing `BackgroundColor` would race on schedule order.
-        bg.0 = match (pressed.0, ready.0) {
-            // Held: brighter and more opaque.
-            (true, _) => Color::srgba(0.42, 0.58, 0.95, 0.78),
-            // Match the default authored in `spawn_action_button_at`.
-            (false, true) => Color::srgba(0.16, 0.19, 0.27, 0.38),
+        bg.0 = ambition_render::themed::color(match (pressed.0, ready.is_none_or(|ready| ready.0)) {
+            (true, _) => theme.colors.touch_held,
+            (false, true) => theme.colors.touch,
             // Recharging: dimmer, never hidden, so the player can still see
             // where the shot is.
-            (false, false) => Color::srgba(0.10, 0.11, 0.15, 0.22),
-        };
+            (false, false) => theme.colors.touch_off,
+        });
     }
 }
 
@@ -1385,7 +1389,8 @@ fn spawn_menu_button(
                 column_gap: Val::Px(3.0),
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.20, 0.16, 0.22, 0.60)),
+            BackgroundColor::default(),
+            ambition_render::themed::Themed::fill(|colors| colors.plate),
             action,
             Name::new(format!("Touch{label}")),
         ))

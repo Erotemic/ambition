@@ -38,6 +38,7 @@ fn spawn_every_death_drop(mut commands: Commands) {
         &parent,
         pos,
         ambition_characters::brain::HeldItemSpec {
+            script: None,
             id: "guard_weapon".into(),
             melee: None,
             ranged: None,

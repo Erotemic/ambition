@@ -1,0 +1,12 @@
+// The colours of the menus and the readouts of a match (docs/sdk/ui-theme.md):
+// the dark engine theme, with gold where the player is and for the meter.
+(
+    colors: (
+        cursor: "#f2b838",
+        cursor_bright: "#ffe08a",
+        plate: "#0d0a1ab8",
+        meter: "#f2b838",
+        meter_full: "#fff29e",
+        meter_empty: "#140f1fbf",
+    ),
+)

@@ -53,6 +53,11 @@ pub struct AuthoredHeldItem {
     /// Verb to a move of the holder, while the item is in the hand.
     #[serde(deserialize_with = "stated")]
     pub rebinds: Stated<BTreeMap<String, String>>,
+    /// The `selector` of the script that takes the use of the item. With it,
+    /// `use_behavior` is `System` if no other is stated. An item with no
+    /// `script` goes to the script whose selector is the item's id.
+    #[serde(deserialize_with = "stated")]
+    pub script: Stated<String>,
 }
 
 /// A shot as a file states it: [`RangedActionSpec`], each field optional.
@@ -115,7 +120,7 @@ impl AuthoredRanged {
 
 impl AuthoredHeldItem {
     fn over(&self, id: &str, base: &HeldItemSpec) -> Result<HeldItemSpec, String> {
-        let Self { like: _, melee, ranged, use_behavior, rebinds } = self;
+        let Self { like: _, melee, ranged, use_behavior, rebinds, script } = self;
         Ok(HeldItemSpec {
             id: id.to_owned(),
             melee: melee.unwrap_or(base.melee),
@@ -126,8 +131,9 @@ impl AuthoredHeldItem {
                     format!("`ranged` has no `{field}`; state it, or name a gun in `like`")
                 })?),
             },
-            use_behavior: use_behavior.unwrap_or(base.use_behavior),
+            use_behavior: use_behavior.unwrap_or(if script.is_some() { HeldUseBehavior::UseSystem } else { base.use_behavior }),
             rebinds: rebinds.clone().unwrap_or_else(|| base.rebinds.clone()),
+            script: script.clone().or_else(|| base.script.clone()),
         })
     }
 }
@@ -255,6 +261,9 @@ fn problems_of(spec: &HeldItemSpec) -> Vec<String> {
         .collect();
     if numbers.contains(&("melee.active_s", 0.0)) {
         problems.push(format!("`melee.active_s` is 0; the swing never hits"));
+    }
+    if spec.script.as_deref().is_some_and(|script| script.trim().is_empty()) {
+        problems.push("`script` is empty; name the selector of a script's `wielded_use` trigger".into());
     }
     for verb in spec.rebinds.keys() {
         if ambition_entity_catalog::verb_family(verb).is_none() {

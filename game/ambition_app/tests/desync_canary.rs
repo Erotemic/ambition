@@ -166,6 +166,7 @@ fn sim_mutated_state_that_changes_survives_rewind_identically() {
             .entity_mut(subject)
             .insert(ambition_platformer2d::combat::held_items::HeldItem::own(
             ambition_platformer2d::characters::brain::HeldItemSpec {
+                script: None,
                 id: "desync_canary_bolt_thrower".to_string(),
                 melee: None,
                 ranged: Some(

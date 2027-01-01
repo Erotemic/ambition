@@ -59,7 +59,7 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Movement | yes, ~100 numbers for each character | yes | velocity only | **no** | The kernel; buttons for scripts |
 | Combat rules | yes, `room_rules` | yes, for each game | yes | no | Enough |
 | Moves, characters, bosses | yes | yes | yes | techniques | Enough |
-| Held items | yes | yes, `like` too | – | – | [An item with a script](held-items-as-data.md#1-an-item-with-a-script) |
+| Held items | yes | yes, `like` too | yes, `script` | – | Enough |
 | Camera ease, shake, finishing zoom | yes, `game_look` | for each game | yes | yes | A look for one room (step 1) |
 | Labels, nameplates, shadows, room changes, portal line | yes, `game_look` | for each game | no | in part | Step 2 |
 | Daylight, area cards | in Rust | for each game | no | in part | An engine schema (step 1) |

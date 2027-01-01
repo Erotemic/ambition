@@ -41,8 +41,24 @@ use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use bevy::prelude::*;
 
+/// Say once which items name a script that is not there: their Attack does
+/// nothing.
+fn report_items_without_their_script(
+    items: Option<Res<ambition_characters::held_items::HeldItemCatalog>>,
+    admitted: Res<AdmittedExtensions>,
+) {
+    let Some(items) = items.filter(|items| items.is_changed() || admitted.is_changed()) else { return };
+    let bound = [admitted.0.bound_on(&WieldedUsePort::KEY), admitted.0.bound_on(&WieldedAlternatePort::KEY)];
+    for spec in items.ids().filter_map(|id| items.get(id)) {
+        if let Some(script) = spec.script.as_deref().filter(|script| !bound.iter().any(|bound| bound.contains(script))) {
+            warn!("the held item `{}` names the script `{script}`, and no script has a `wielded_use` trigger with that selector", spec.id);
+        }
+    }
+}
+
 /// Install the trigger port and the request ports in `wielded_use`.
 pub fn install(app: &mut App) {
+    app.add_systems(Update, report_items_without_their_script);
     app.install_extension_trigger::<WieldedUsePort, _>(WIELDED_USE, "ambition_abilities", queue_wielded_uses);
     app.install_extension_trigger::<WieldedAlternatePort, _>(
         WIELDED_USE,
@@ -313,7 +329,7 @@ fn wielders_bound_to(
     let driven = driven.entities();
     let mut using: Vec<_> = wielders
         .iter()
-        .filter(|(_, _, held, ..)| bound.contains(held.id()))
+        .filter(|(_, _, held, ..)| bound.contains(held.spec.script_selector()))
         .collect();
     using.sort_by(|a, b| {
         (a.6.map(SimId::as_str), a.0.to_bits()).cmp(&(b.6.map(SimId::as_str), b.0.to_bits()))
@@ -334,7 +350,8 @@ fn wielders_bound_to(
                 cooldown,
                 model,
             );
-            (entity, held.id().to_owned(), c.blink_pressed() && !locked, wielder)
+            let wielder = Wielder { item: held.id().to_owned(), ..wielder };
+            (entity, held.spec.script_selector().to_owned(), c.blink_pressed() && !locked, wielder)
         })
         .collect()
 }
@@ -356,6 +373,7 @@ fn wielder_of(
     let basis = frame.basis();
     let aim = ambition_held_items::ability_aim_local(control, kin.facing);
     Wielder {
+        item: String::new(),
         pressed,
         driven,
         position: [kin.pos.x, kin.pos.y],

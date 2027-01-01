@@ -68,6 +68,8 @@ pub use sequence::*;
 pub use session::*;
 
 #[cfg(feature = "basic_presentation")]
+pub use ambition_menu::ui_theme;
+#[cfg(feature = "basic_presentation")]
 pub use basic_presentation::{BasicSequenceRoot, BasicShellPresentationPlugin, BasicShellUiRoot};
 
 #[cfg(feature = "basic_presentation")]

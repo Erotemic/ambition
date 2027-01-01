@@ -1036,6 +1036,7 @@
         "eureka_quine": (members: ["npc_quine_freddy", "npc_quine_brian_maybe", "npc_quine_roger_tailor", "npc_quine_john_beacon"], hours: 3),
     },
     schedules: {
+        "at_post": (windows: [], otherwise: Some("$post")),
         "inn_bard_mara": (
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
@@ -1578,6 +1579,10 @@
     // world when each plans, so one who finds the bench taken reads notes and
     // takes the bench when it is free.
     lives: {
+        "npc_authority_information": (
+            domain: "at_post",
+            places: {"post": "@concourse_information_desk"},
+        ),
         "npc_hobford_bard_mara": (
             domain: "inn_bard_mara",
             places: { "stage": "drovers_music_loft", "rest": "@inn_bard_mara_rest" },

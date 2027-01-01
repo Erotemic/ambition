@@ -231,7 +231,7 @@
     // with. It lies by the pools of the Noodly Temple. The hand holds it near
     // its near end, so it points out of the hand and turns about the hand
     // when it is swung.
-    "pool_noodle": (path: "sprites/full/props/pool_noodle.png", size: (72.0, 14.0), grip: Some(0.14), bubble_trail: Some((0.26, 0.78, 0.86))),
+    "pool_noodle": (path: "sprites/full/props/pool_noodle.png", size: (72.0, 14.0), grip: Some(0.14), flex_degrees: 53.0, bubble_trail: Some((0.26, 0.78, 0.86))),
     // Noodle utensils: canonical full-frame art, with grip fractions taken
     // from the authored hand anchor. These rows register appearance only.
     "noodle_colander": (path: "sprites/full/props/noodle_colander.png", size: (44.0, 31.3333), grip: Some(0.106061)),

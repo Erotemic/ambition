@@ -475,7 +475,6 @@ Seen and left for a decision or a later pass:
 ## Independent engine defects (not new Act Zero prerequisites)
 
 - [LEDGE-REACH](../engine/unified-movement-kernel.md#ledge-reach--reported-excessive-acquisition): too much ledge acquisition leeway. Review physical reach, not just animation.
-- [WATER-HIT-LOOK](../engine/render-animation-and-vfx.md#water-hit-look--reported-immersion-visual-defect): damage-like visual applied to submerged entities. Longstanding, nonblocking report; diagnose separately.
 
 ## Closure
 

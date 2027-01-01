@@ -2,6 +2,8 @@
 //! sprites. The item snapshots supply poses. A presentation component on the
 //! holder can select the held item's art.
 
+mod flex;
+
 use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, LightBeam};
 use ambition_platformer2d_shared_tangle::binding::{
     log_unresolved, Namespace, ReportedOnce, Resolver, UnresolvedRef,
@@ -694,6 +696,7 @@ pub fn item_swing_angle(swing: Option<ambition_sim_view::ItemSwingFact>) -> f32 
 }
 
 /// One item to draw in a hand, from either view of the holders.
+#[derive(Clone, Copy)]
 struct InHand<'a> {
     root: Vec2,
     supported: bool,
@@ -749,10 +752,22 @@ pub struct HeldItemAppearance {
 /// another item, holder or room is a new visual.
 #[derive(Component)]
 pub struct HeldItemDrawn {
+    strip: Option<flex::Strip>,
     holder: Entity,
     room: LiveRoomInstance,
     item_id: String,
     art_id: String,
+}
+
+struct HandDraw<'a> {
+    held: InHand<'a>,
+    room: LiveRoomInstance,
+    transform: Transform,
+    flip_x: bool,
+    flip_y: bool,
+    taken: bool,
+    art_root: Entity,
+    strip: Option<flex::Strip>,
 }
 
 /// Draw a small quad in the controlled subject's hand for its held item,
@@ -770,6 +785,7 @@ pub(crate) fn sync_held_item_visual(
         ambition_platformer2d_core::RoomGeometry,
     >,
     art: Option<Res<HeldItemArt>>,
+    images: Option<Res<Assets<Image>>>,
     // Where the hand holds each item (`HeldItemArtEntry::grip`).
     manifest: Option<Res<ambition_platformer2d_shared_tangle::held_item_art::HeldItemArtManifest>>,
     failed_art: Option<Res<FailedItemArt>>,
@@ -804,7 +820,7 @@ pub(crate) fn sync_held_item_visual(
         reported.clear();
     }
     // Each item to draw, with where and how it is turned this frame.
-    let mut wanted: Vec<(InHand, LiveRoomInstance, Transform, bool, bool, bool, Entity)> = Vec::new();
+    let mut wanted = Vec::new();
     // One visual per driven holder. The view is ordered by `SimId`, so the
     // draw order is the same every run.
     let in_hand = held_view.0.iter().map(|held| {
@@ -840,7 +856,7 @@ pub(crate) fn sync_held_item_visual(
                 facing: if aim.x >= 0.0 { 1.0 } else { -1.0 },
                 ranged: fact.ranged,
                 aim: Some(aim),
-                swing: None,
+                swing: fact.swing,
                 played: fact.played,
                 room: fact.room,
                 holder: &fact.holder,
@@ -952,19 +968,41 @@ pub(crate) fn sync_held_item_visual(
             .filter(|id| art.as_deref().and_then(|art| art.0.get(id)).is_some()
                 && failed_art.as_deref().is_none_or(|failed| !failed.held.contains(*id)))
             .unwrap_or(held.item_id);
-        wanted.push((held, room, transform, flip_x, flip_y, false, art_root));
+        let draw = HandDraw { held, room, transform, flip_x, flip_y, taken: false, art_root, strip: None };
+        let bend = entry.and_then(|entry| {
+            if entry.flex_degrees == 0.0 {
+                return None;
+            }
+            let angle = flex::turn(held.swing?, entry.flex_degrees);
+            if angle.abs() < 0.001 || failed_art.as_ref().is_some_and(|failed| failed.held.contains(held.art_id)) {
+                return None;
+            }
+            let (image, size) = art.as_ref()?.0.get(held.art_id)?;
+            let pixels = images.as_ref()?.get(&image)?.size().as_vec2();
+            let mirror = Vec2::new(if flip_x { -1.0 } else { 1.0 }, if flip_y { -1.0 } else { 1.0 });
+            Some(flex::strips(transform, size, pixels, entry.grip.unwrap_or(0.5),
+                mirror, angle, entry.flex_degrees.to_radians()))
+        });
+        if let Some(strips) = bend {
+            for (strip, transform) in strips {
+                wanted.push(HandDraw { strip: Some(strip), transform, ..draw });
+            }
+        } else {
+            wanted.push(draw);
+        }
     }
     for (entity, drawn, mut transform, mut frame, mut sprite, mut root, art_of) in &mut visuals {
         let kept = (!art_replaced)
             .then(|| {
-                wanted.iter_mut().find(|(held, room, .., taken, _)| {
-                    !*taken && held.holder.body == drawn.holder && *room == drawn.room
-                        && held.item_id == drawn.item_id && held.art_id == drawn.art_id
+                wanted.iter_mut().find(|draw| {
+                    !draw.taken && draw.held.holder.body == drawn.holder && draw.room == drawn.room
+                        && draw.held.item_id == drawn.item_id && draw.held.art_id == drawn.art_id
+                        && draw.strip == drawn.strip
                 })
             })
             .flatten();
         match kept {
-            Some((held, _, wanted_transform, flip_x, flip_y, taken, art_root)) => {
+            Some(HandDraw { held, transform: wanted_transform, flip_x, flip_y, taken, art_root, .. }) => {
                 root.set_if_neq(ReachesFrom(held.root));
                 match art_of {
                     Some(mut art_of) => {
@@ -986,7 +1024,7 @@ pub(crate) fn sync_held_item_visual(
             None => commands.entity(entity).despawn(),
         }
     }
-    for (held, room, transform, flip_x, flip_y, taken, art_root) in wanted {
+    for HandDraw { held, room, transform, flip_x, flip_y, taken, art_root, strip } in wanted {
         if taken {
             continue;
         }
@@ -1002,7 +1040,8 @@ pub(crate) fn sync_held_item_visual(
         let sprite = bound
             .map(|(image, size)| Sprite {
                 image,
-                custom_size: Some(size),
+                custom_size: Some(strip.map_or(size, |cut| Vec2::new(cut.width, size.y))),
+                rect: strip.map(|cut| cut.rect),
                 flip_x,
                 flip_y,
                 ..default()
@@ -1026,6 +1065,7 @@ pub(crate) fn sync_held_item_visual(
                 PresentationOf(held.holder.body),
                 super::posed_hand::HeldArtOf(art_root),
                 HeldItemDrawn {
+                    strip,
                     holder: held.holder.body,
                     room,
                     item_id: held.item_id.to_owned(),
@@ -1037,13 +1077,17 @@ pub(crate) fn sync_held_item_visual(
             ),
         ).id();
         if let Some((light, length)) = lamp {
+            if strip.is_some_and(|cut| !cut.holds(light.lens)) {
+                continue;
+            }
+            let center = strip.map_or(0.5, |cut| cut.middle);
             let (lens, spread) = ITEM_BEAM;
             commands.spawn_session_scoped(
                 session_scope.in_room(Some(room)),
                 (
                     ChildOf(item),
                     Name::new("Held item light"),
-                    Transform::from_xyz((light.lens - 0.5) * length, 0.0, 0.0),
+                    Transform::from_xyz((light.lens - center) * length, 0.0, 0.0),
                     Visibility::Inherited,
                     CastsLight { radius: light.reach, intensity: 1.0, color: light.color },
                     LightBeam { lens: lens * length, spread },

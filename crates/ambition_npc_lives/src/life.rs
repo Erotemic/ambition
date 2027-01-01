@@ -889,6 +889,7 @@ pub(crate) fn live_lives(
             Option<&ambition_platformer2d_actor::body::journey::Journey>,
             Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
             Option<&ambition_characters::control::brain_binding::BrainBinding>,
+            bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
         ),
         Option<FurnitureBody>,
         (Option<&FurnitureUse>, Option<&crate::performance::PlayingItem>),
@@ -977,7 +978,7 @@ pub(crate) fn live_lives(
     let crowds = tick.as_ref().is_some_and(|tick| tick.0 % STEPS_ASIDE_EVERY == 0);
     let mut standing: Vec<(Option<LiveRoomInstance>, ae::Aabb)> = Vec::new();
     for (character, body) in order {
-        let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving, journey, sim_id, binding),
+        let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving, journey, sim_id, binding, driven),
             seat_body, (chair, playing))) = bodies.get_mut(body) else { continue };
         // A journey under way owns where the body is and where it goes: a
         // body a room just built with a journey record has it before its
@@ -1030,13 +1031,18 @@ pub(crate) fn live_lives(
         if playing.is_some_and(|item| item.started.is_some()) || chair.is_some_and(|chair| chair.performance_row.is_some()) {
             on_stage.insert(character.clone());
         }
-        if binding.is_some_and(|binding| binding.is_provoked()) {
-            if !life.steps.is_empty() || life.claim.is_some() {
+        // A participant can move a resident away from a completed post.
+        // Plan again after control returns, even in the same hour.
+        if driven || binding.is_some_and(|binding| binding.is_provoked()) {
+            let reason = if driven { "control" } else { "danger" };
+            if !life.steps.is_empty() || life.claim.is_some()
+                || (driven && !matches!(&life.stopped, Some(LifeStop::Interrupted(why)) if why == reason))
+            {
                 facts.release(body, look.room, &mut life);
                 if visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
                     commands.entity(body).remove::<Visit>();
                 }
-                stop(&mut life, LifeStop::Interrupted("danger".into()));
+                stop(&mut life, LifeStop::Interrupted(reason.into()));
             }
             continue;
         }

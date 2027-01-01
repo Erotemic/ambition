@@ -99,14 +99,11 @@ Rewards and remains that survive a return to the room are game state, not debris
 
 ## WATER-HIT-LOOK — reported immersion visual defect
 
-**Open, maintainer report 2026-12-13.** Entities in water have a tint or shader
-that looks like damage. Wild frogs in the Woods show it. The cause is not known.
-
-Examine the liquid membership, the material selection and the lifetime of the hit
-look. Do not assume that water causes damage. Compare one actor dry, entering,
-immersed, leaving and hit, in plane and card views. Include an actor that is not a
-frog. **Accept:** immersion alone gives no damage look, correct water effects stay,
-and a hit look still ends. Add a regression test.
+**Done, T448 and T496, `d2c001faf8`.** Clear water put a pale layer over
+swimmers. Draw the body and surface behind them. Keep murky water in front.
+The render test checks both depths. In the Woods, Scout and the frogs kept
+their colors in clear water. A hit still flashed and faded. The check used
+Medium in perspective and plane views.
 
 ## Prohibitions
 

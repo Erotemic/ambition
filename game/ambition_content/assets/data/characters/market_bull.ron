@@ -10,7 +10,7 @@
             form_of: Some("bull"),
             standing_height: Some(72.0),
             default_action_set: "market_bull_charge",
-            locomotion: Some((run_speed: 190.0, move_style: WalkHeavy)),
+            locomotion: Some((run_speed: 190.0, move_style: WalkHeavy, balance: Some(()))),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 420.0,

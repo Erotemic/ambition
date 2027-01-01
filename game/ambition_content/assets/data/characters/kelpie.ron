@@ -10,7 +10,7 @@
             standing_height: Some(86.0),
             default_brain: "",
             default_action_set: "peaceful",
-            locomotion: Some((run_speed: 152.0, move_style: Walk)),
+            locomotion: Some((run_speed: 152.0, move_style: Walk, balance: Some(()))),
             abilities: Some([Walk, Jump, Swim, Attack]),
             autonomous_profile: Some((
                 template: MeleeBrute,

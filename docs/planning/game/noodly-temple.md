@@ -78,6 +78,11 @@ green door. Each key but the last opens a second door with a reward behind it
 
 ## The noodly biome
 
+The Hall of Biomes has a door to `biome_noodly` at its east end
+(`917a69522a`, maps `81f05d0`). The exhibit uses the temple theme and
+the same test surfaces as the other rooms.
+
+
 The rooms select the authored `"noodly"` theme. All of it is pasta.
 The art is in the sprite renderer:
 
@@ -149,7 +154,6 @@ The sanctum's way in shuts while the monster fights (Q190, ruled
 
 ## Open
 
-- The hall of biomes has no room for `noodly`.
 - The pool noodle does not bend when it is swung. Its sounds are not its own yet. It is not a Smash item yet (no
   forward smash with it, no spawn in a match).
 - A door that the player can not open says nothing when he touches it. The

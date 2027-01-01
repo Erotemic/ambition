@@ -259,6 +259,7 @@ mod tests {
             wielder_height: 48.0,
             room: None,
             ranged: true,
+            swing: None,
             played: false,
             holder: ItemHolder {
                 body: Entity::PLACEHOLDER,

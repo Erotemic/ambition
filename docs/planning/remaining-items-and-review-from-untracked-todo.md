@@ -45,8 +45,8 @@ None open.
 
 - **Companions keep the leader's pace.** (T888, T586, partly) A follower
   (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
-  its own. Not seen in a game. Open: a single traveler does not wait for a player
-  who follows; only a group trip does.
+  its own. A single traveler waits and resumes. See the
+  [guide routes](engine/leading-the-player.md) for the remaining checks.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,
@@ -54,11 +54,6 @@ None open.
   clam banks, viaduct, cairnfield and mountain pass.
 ### Movement, portals and controls
 
-- **Feet on the ground.** (T692, open) No foot planting or tilt to the slope exists
-  for walk and run. Measure the sole height of each frame first.
-- **Long bodies on a sliver of floor.** (T1, partly) `Balance` fixes this and is
-  opt-in. About 70 `Wide` rows do not have it. Consider it as their default.
-  Owner: [collision profiles](engine/environmental-collision-profiles.md).
 - **Geometry that moves through a portal.** (T732, open) No code carries a moving
   platform through an opening, and no rule refuses the placement. See question 4.
 - **Choose between overlapping targets.** (T250, partly) The nearest target in front
@@ -96,22 +91,14 @@ None open.
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).
 
-### Mary-O
-
-- **The Void Star passes through other walkers.** (T184, partly) It has no
-  `body_contact`, and three levels place it beside a slop or a snake.
-
 ### Rooms, art and interface
 
-- **White overlay on characters in water.** (T448, T496, open) The water tint is
-  drawn over bodies (`crates/ambition_render/src/rendering/world.rs:819`) and is the main suspect. Hide it in a
-  running game to confirm. Owner: WATER-HIT-LOOK in
-  [render, animation and VFX](engine/render-animation-and-vfx.md).
 - **Terrain dressing and foreground.** (T15, T282, T289, T679, partly) All five parts
   exist. More rooms need them. Owner:
   [environmental composition](game/collision-guided-environmental-composition.md).
-- **New math and magic scenery.** (T858, partly) Rooms with no cards: town street,
-  tessellation commons, Zeno aqueduct, gate hall, Mobius mine, fractal roots,
+- **New math and magic scenery.** (T858, partly) The town street,
+  Tessellation Commons and Zeno Aqueduct have cards in `math.scenery.json`.
+  Rooms with no cards include the gate hall, Mobius mine, fractal roots,
   conjectures, Tower of Hanoi, observatory.
 - **Oiler's workshop.** (T835, partly) Fia and Oiler are taller, but the camera zoom
   is only 1.1. No audit checks the size of props; the present ones check pixel

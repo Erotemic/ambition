@@ -67,3 +67,15 @@ At 36, 73 and 135 px/s, the largest distance that a foot moved on the
 ground was less than 6 px for each subject. The subjects were Caper
 (formerly Gordon), Cricket, Sir Cumference, a hen, Bolt and a goblin.
 See `9c11c204b3`, `659fb0117c`, `9d3442be81` and `7548bf358d`.
+
+## Slopes (T692)
+
+On a ramp the uphill corner of a rectangular body held its boots above
+the floor. `75cee8daa0` uses the support normal to turn both legs at the
+pelvis for idle, walk and run. This applies to rigs with a near and a far
+thigh and boot or upper leg and foot. Keep each boot at its authored size.
+Keep the flight part of the stride. The pose does not move the collision box.
+
+The pose check used each frame of Scout, Alice, Bob and Fia on grades
+of 20% and 40% in both directions. The Medium perspective comparison at
+Frontier Siding showed Scout at rest, on the ramp and on the landing.

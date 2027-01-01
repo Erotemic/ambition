@@ -9,7 +9,7 @@
             standing_height: Some(96.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            locomotion_preset: Some("herd_walk"),
             cast: (importance: Background),
             tags: ["western", "fantasy"],
             max_health: Some(12),

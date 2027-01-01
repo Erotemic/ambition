@@ -973,6 +973,9 @@
         starts_when: Some("world.flag_set west_research_left and not world.flag_set west_research_began and actor.count_is npc_fia 0"),
         holds: Cast,
         beats: [
+            // Give the traveler time to cross the same exit as Fia.
+            // The room scene ends if the traveler follows her.
+            Wait(seconds: 4.0),
             Attempt(line: "actor.stage_offscreen npc_fia frontier_high_country field_fia", seconds_at_most: 1.0),
             Attempt(line: "actor.stage_offscreen npc_galwah frontier_high_country field_galwah", seconds_at_most: 1.0),
         ],

@@ -8,6 +8,11 @@
 // still boots. A world added here is in the next start, with no Rust build;
 // a build without a source tree (`static_map`) embeds each file listed here.
 //
+// `Under("Development")` is for the worlds that the released game can lose: the
+// sandbox with its halls and old rooms, and History. Put a world for tests or
+// demonstrations there. `docs/planning/game/map-of-dimensions.md` has the steps
+// to remove them.
+//
 // `map_art` is the start of the paths of a dimension's pictures on the map: the
 // emblem on its card and the land behind its rooms (the `map_dimensions` target
 // of the sprite renderer).
@@ -57,7 +62,7 @@
         (id: "world.museum_ldtk", file: "museum.ldtk", map_title: Some("Museum of Superseded Things"), map_place: Some(In("world.art_ldtk"))),
         // The History dimension, by the gate DYNASTIC: a timeline of eight
         // eras, from the Fertile Crescent east to the Industrial Age.
-        (id: "world.history_ldtk", file: "history.ldtk", map_art: Some("sprites/full/map/special_places"), map_place: Some(Under("Special Places")), map_when_found: true),
+        (id: "world.history_ldtk", file: "history.ldtk", map_art: Some("sprites/full/map/history"), map_place: Some(Under("Development")), map_when_found: true),
         // The Boss dimension, by the hidden gate LEGACY: the lobby, the main
         // stage where the bossofthegame stands on the shoulders of Full
         // Stack, and the green room where he takes a break.

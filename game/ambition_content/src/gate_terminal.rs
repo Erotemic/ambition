@@ -719,14 +719,12 @@ mod tests {
         assert!(!rows.iter().any(|row| matches!(row, ListRow::Address { .. })));
         assert_eq!(address_dimension(&catalog, &words.spell("SENTINEL").unwrap()), Some("authority"));
         assert!(matches!(rows.first(), Some(ListRow::Dimension { name, .. }) if name == "Central Hub"));
-        let history = rows.iter().position(|row| matches!(row,
-            ListRow::Dimension { name, destinations: 2, .. } if name == "Special place: History"
-        )).unwrap();
-        let after_history: Vec<_> = rows[history + 1..].iter().filter_map(|row| match row {
+        // The places that the released game can lose are one row, and the last.
+        let last = rows.iter().rev().find_map(|row| match row {
             ListRow::Dimension { id, .. } => Some(id.as_str()),
             _ => None,
-        }).collect();
-        assert_eq!(after_history, ["sandbox"]);
+        });
+        assert_eq!(last, Some("development"));
         let science = rows.iter().position(|row| matches!(row, ListRow::Dimension { id, .. } if id == "science")).unwrap();
         ui.step_list(science as i32, rows.len());
         let parent_position = (ui.list_cursor, ui.list_window);

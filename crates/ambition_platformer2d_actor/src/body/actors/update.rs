@@ -2729,6 +2729,25 @@ fn build_enemy_brain_snapshot(
     let melee = moveset.and_then(|moveset| {
         moveset.forward_strike_reach(body.ground.on_ground, runs_toward_foe, motion_facts.swimming, held)
     });
+    let dive_strike = moveset.filter(|_| aerial && !body.ground.on_ground).and_then(|moveset| {
+        use ambition_characters::actor::attack_gesture::{AttackDir, AttackStrength};
+        use ambition_combat::moveset::{MoveRequest, RequestedVerb};
+        let press = MoveRequest {
+            verb: RequestedVerb::Attack(AttackStrength::Normal),
+            direction: AttackDir::Down,
+            grounded: false,
+            running: false,
+            swimming: motion_facts.swimming,
+            getup: None,
+            held,
+        };
+        let spec = press.select(&moveset.0).spec?;
+        if admission.is_some_and(|a| a.locked || !a.affords(spec)) { return None; }
+        // A forward strike can answer the down press. Only a contact
+        // below the center that spans both sides can hit on a vertical dive.
+        spec.active_volumes_at(spec.startup_s()).map(|v| v.shape.coverage_box())
+            .find(|b| b.min.1 > 0.0 && b.min.0 < 0.0 && b.max.0 > 0.0)
+    });
     let overhead_attack = moveset
         .zip(admission)
         .and_then(|(moveset, admission)| {
@@ -2751,6 +2770,7 @@ fn build_enemy_brain_snapshot(
             drop_clearance: ambition_characters::brain::snapshot::CeilingDropClearance::Clear,
         }),
         overhead_attack,
+        dive_strike,
         movement_frame_mode: ae::InputFrameMode::DEFAULT_MOVEMENT,
         aim_frame_mode: ae::InputFrameMode::DEFAULT_AIM,
         actor_on_ground: body.ground.on_ground,

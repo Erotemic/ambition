@@ -109,6 +109,7 @@ fn tick_peaceful(
         control_down: gravity,
         crawler_grip: None,
         overhead_attack: None,
+        dive_strike: None,
         movement_frame_mode: ae::InputFrameMode::BodyRelativeAssist,
         aim_frame_mode: ae::InputFrameMode::ScreenRelative,
         actor_on_ground: seed.body.0.ground.on_ground,

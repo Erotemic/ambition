@@ -140,7 +140,7 @@
         (
             id: "surprise_elemental",
             contracts: (moveset: Some((
-                verbs: {"attack": "paper_snap", "attack_air": "paper_snap"},
+                verbs: {"attack": "paper_snap", "attack_air": "paper_snap", "attack_air_down": "paper_drop"},
                 moves: [(
                     id: "paper_snap",
                     display_name: Some("Paper Snap"),
@@ -156,13 +156,28 @@
                         (start_s: 0.57, end_s: 1.33, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],
                     events: [(at_s: 0.41, kind: Sfx(cue: "swing.light"))],
+                ), (
+                    id: "paper_drop",
+                    display_name: Some("Paper Drop"),
+                    clip: (clip: "attack_down"),
+                    duration_s: 1.33,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.41, tag: Startup, volumes: [], motion_scale: 1.0),
+                        (start_s: 0.41, end_s: 0.57, tag: Active, motion_scale: 1.0, volumes: [(
+                            shape: Rect(offset: (0.0, 61.0), half_extents: (20.0, 12.0)),
+                            damage: 2, knockback: 200.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((0.15, 1.0)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.57, end_s: 1.33, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.41, kind: Sfx(cue: "swing.light"))],
                 )],
             ))),
         ),
         (
             id: "surprise_elemental_box",
             contracts: (moveset: Some((
-                verbs: {"attack": "paper_snap", "attack_air": "paper_snap"},
+                verbs: {"attack": "paper_snap", "attack_air": "paper_snap", "attack_air_down": "paper_drop"},
                 moves: [(
                     id: "paper_snap",
                     display_name: Some("Paper Snap"),
@@ -174,6 +189,21 @@
                             shape: Rect(offset: (71.0, 11.0), half_extents: (13.0, 9.0)),
                             damage: 2, knockback: 155.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.57, end_s: 1.33, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.41, kind: Sfx(cue: "swing.light"))],
+                ), (
+                    id: "paper_drop",
+                    display_name: Some("Paper Drop"),
+                    clip: (clip: "attack_down"),
+                    duration_s: 1.33,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.41, tag: Startup, volumes: [], motion_scale: 1.0),
+                        (start_s: 0.41, end_s: 0.57, tag: Active, motion_scale: 1.0, volumes: [(
+                            shape: Rect(offset: (0.0, 61.0), half_extents: (20.0, 12.0)),
+                            damage: 2, knockback: 200.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((0.15, 1.0)), depicted_by_owner: true,
                         )]),
                         (start_s: 0.57, end_s: 1.33, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],

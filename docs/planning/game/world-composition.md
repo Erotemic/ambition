@@ -228,7 +228,7 @@ conscript starts on the wall. The spectral wolf starts on the road.
                                                                          │
  [Gate Hall]────────────────────────[Hotel Square]─────────────[Euclid Street]
       │
- [Tower of Hanoi]
+ [Tower of Hanoi]── west to [Downtown]
 
  [Euclid Street]──[Tessellation Commons]──[Counting Gardens]──[Fractal Woods]──[Fibonacci Meadow]
                                                                 │           │
@@ -237,6 +237,10 @@ conscript starts on the wall. The spectral wolf starts on the road.
 
 - **Arrival.** The Gate Hall opens east into Hotel Square. The square and
   Euclid Street share a level walk. The Tower of Hanoi is under the hall.
+- **Downtown.** The west edge of the tower opens onto the Doubling
+  Exchange. Follow the coins up the stairs and across the roofs.
+  Each coin is worth twice the previous one. The chest on the rose
+  house contains 64 coins.
 - **Hotel Square.** Hylbert's Hotel faces the square. A short set of steps
   leads to its recessed lobby entrance. The aqueduct crosses in front of
   the spire. The stairs on Euclid Street lead to its deck. Follow the deck

@@ -93,6 +93,13 @@ pub fn build_windowed_demo_app(display: ambition_platformer2d::app::Display) -> 
     app.add_plugins(engine_plugins());
     app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
     compose_smash_shell(&mut app);
+    #[cfg(not(target_arch = "wasm32"))]
+    app.add_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
+    ambition_menu_opinions::install_standalone(
+        &mut app,
+        matches!(display, ambition_platformer2d::app::Display::Window).then_some("smash"),
+        cfg!(feature = "desktop"),
+    );
     // After the shell: the assets plugin reads the catalogs it registers.
     app.add_plugins(
         ambition_platformer2d::game_assets::PlatformerAssetsPlugin::for_experience(

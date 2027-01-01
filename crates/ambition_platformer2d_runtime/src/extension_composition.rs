@@ -476,6 +476,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_world_port::behavior::BehaviorContextPort>("behavior")
         .add::<ambition_world_port::behavior::ObjectCallResultPort>("object_call_result")
         .add::<ambition_world_port::creation::CreateActorsPort>("create_actors")
+        .add::<ambition_world_port::breakables::PogoImpactPort>("pogo_impact")
         .add::<ambition_world_port::breakables::CreateBreakablesPort>("create_breakables")
         .add::<ambition_world_port::creation::CreateObjectsPort>("create_objects")
         .add::<ambition_world_port::creation::CreateObjectPort>("create_object")

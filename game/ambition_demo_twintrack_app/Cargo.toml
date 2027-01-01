@@ -24,6 +24,7 @@ static_content = ["ambition_demo_twintrack/static_content"]
 # ships links an encoder.
 capture = ["visible", "ambition_platformer2d/capture"]
 visible = [
+    "dep:ambition_menu_opinions",
     "ambition_demo_twintrack/visible",
     "ambition_platformer2d/visible",
     "ambition_platformer2d/basic_shell_presentation",
@@ -31,6 +32,7 @@ visible = [
 ]
 
 [dependencies]
+ambition_menu_opinions = { path = "../../opinions/ambition_menu_opinions", optional = true, features = ["video", "rebind"] }
 ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["all_capabilities", "relativity"] }
 ambition_demo_twintrack = { path = "../ambition_demo_twintrack" }

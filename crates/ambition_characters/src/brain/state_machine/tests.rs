@@ -1348,6 +1348,38 @@ fn aerial_peaceful_drops_beside_the_player_to_be_talked_to() {
 }
 
 #[test]
+fn a_diver_waits_for_vertical_reach_and_aims_below() {
+    let mut sm = StateMachineCfg::Aerial {
+        cfg: aerial_cfg(1.0),
+        state: AerialState {
+            initialized: true,
+            noticed: true,
+            phase: AerialPhase::Dive,
+            ..Default::default()
+        },
+    };
+    let mut s = BrainSnapshot::idle();
+    s.target_pos = ae::Vec2::new(500.0, 400.0);
+    s.target_alive = true;
+    s.attack_cooldown_remaining = 0.0;
+    s.melee_reach = Some(84.0);
+    s.dive_strike = Some(ambition_entity_catalog::MoveCoverage {
+        min: (-20.0, 49.0),
+        max: (20.0, 73.0),
+    });
+    let mut out = crate::actor::control::ActorControlFrame::default();
+    s.actor_pos = ae::Vec2::new(500.0, 320.0);
+    tick_simple_state_machine(&mut sm, &s, &mut out);
+    assert!(!out.melee_pressed());
+    s.actor_pos.y += 10.0;
+    tick_simple_state_machine(&mut sm, &s, &mut out);
+    assert!(out.melee_pressed());
+    assert_eq!(out.attack_axis, ae::LocalAxes::new(0.0, 1.0));
+    let StateMachineCfg::Aerial { state, .. } = sm else { unreachable!() };
+    assert_eq!(state.waypoint, ae::Vec2::new(500.0, 339.0));
+}
+
+#[test]
 fn aerial_hostile_stalks_dives_pecks_then_recovers() {
     let mut sm = StateMachineCfg::Aerial {
         cfg: aerial_cfg(1.0),

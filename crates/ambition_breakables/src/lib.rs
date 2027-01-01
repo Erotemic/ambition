@@ -320,7 +320,7 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
         );
         // A module consumes its own breakable, or one it touches, and reads
         // how hurt its breakable is.
-        extension::install_consumption(app);
+        extension::install(app);
     }
 }
 

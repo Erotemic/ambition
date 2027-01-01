@@ -205,6 +205,7 @@ pub fn tick_controlled_brains(
             control_down,
             crawler_grip: None,
             overhead_attack: None,
+            dive_strike: None,
             movement_frame_mode: control_frame_modes.movement,
             aim_frame_mode: control_frame_modes.aim,
             actor_on_ground: ground.on_ground,

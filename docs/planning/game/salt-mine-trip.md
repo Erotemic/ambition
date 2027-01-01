@@ -310,7 +310,10 @@ keeps space behind the next ally. See [the pit measurements](../../../dev/ambiti
 Close pairs during attacks fell from 8.1% to 5.0%. Caper and Jean-Claude
 can still stand close together between attacks.
 
-Check the trip past live enemies without a stop. A crystal disguise still needs distinct art for the pogo crystal.
+The party reached the seam with rats, spiders and elementals on the
+road. See [the route check](../../../dev/ambition_dev_measurements/summaries/2027-01-01-mine-spacing.md).
+The pit and chimney springs now have square salt crystals and a green
+arrow (`56d93030d0`). Keep the enemy disguise separate.
 
 ## Open: polish the slug's fight (Jon, 2026-12-29)
 
@@ -330,8 +333,14 @@ Check the trip past live enemies without a stop. A crystal disguise still needs 
    `a_defender_leaves`).
 5. The globs now mark the player and up to two companions. Keep the spread
    when the player is alone (`68a6b6e01b`).
-6. **The party speaks in it,** without a stop: one line when it wakes, one at each new phase, one when it is dazed ("Now! While it's dizzy!"), one at the end. At most one line in 6 s. These are placeholders for Jon.
-7. **The place.** The two pogo crystals and the high ledge are not used by the fight. When the slam lands within 90 px of a crystal, the crystal breaks and the next one grows after 8 s, so the slug takes away a way up. Do this only if step 4 is good.
+6. The party calls out at wake, at phase changes, when the slug is
+   dizzy and after it yields. `9c212235cc` spaces the calls and points
+   to the roots. Keep at least six seconds between calls.
+7. A slam used to leave both springs intact. `b27dac62e3` sends one
+   impact within 90 px when the slam lands. Map `81842e0` gives the
+   pit springs eight seconds to grow. In the headless fight the lower
+   spring broke at tick 673 and returned at 1152. The upper spring
+   stayed intact.
 
 It uses one track for all its phases, and three other bosses use the same track. If music is made for it, a dog's tune in the violin's style is the idea.
 
@@ -487,33 +496,16 @@ A map or a compass for the dungeon, small keys, and a second dungeon. When the n
 
 > I kind of like the puppy slug calming down so you can pet it, and that's how it responds. ... you can battle this puppy slug many times, and that's how the adventurers sort of earn their living.
 
-Do this before the polish above: it changes the end of the fight. **How** it is beaten is in [the first dungeon](#open-the-mine-is-the-first-dungeon-jon-2026-12-29): it eats three carrots. The engine has it. `boss_yield` (`crates/ambition_boss_encounter/src/yielding.rs`) makes a beaten boss a peaceful body that talks and takes no blow. Its
-encounter stays in `Death` and its placement stays cleared, so the trip's objective, the barred doors and the rest that brings it back do not change (90%, read from source). GNU-ton does this at the end of his fight (`game/ambition_content_modules/src/gnu_ton/conductor.rs`): copy how he is built when the player comes back. No Rhai script asks for it yet.
+`b91540d1d0` lets the slug finish three roots, lie down and yield.
+It rests and accepts a conversation on return. Keep the death row
+out of this sequence. The guards are
+`it_eats_three_roots_yields_and_is_back_after_a_rest` and
+`a_rewind_over_a_meal_gives_one_meal_and_one_yield`.
 
-1. **The script.** Declare the request `boss_yield` in `great_puppy_slug.rhai`. When `boss.alive` is false: `vx` 0; draw `dazed` once; then `lie_down`; then `rest` as a loop, and request
-   `boss_yield #{ character: "great_puppy_slug", dialogue: "great_puppy_slug_calm" }` on each tick. The port does nothing until the defeat is recorded, and nothing after the yield. Never draw `death`.
-   The looping row that the script leaves keeps moving (`play_rest_of_yielded_bosses`).
-2. **No wreck.** Look at what the defeat does by itself: the burst, the sound, the corpse and the reward. The slow finish can stay. Remove the burst and the death cry for this boss. A yielded boss can be built again when the player comes back
-   before a rest: it must be built calm. Test that first, because a room that builds a cleared boss as dead gives the script no first fight (compare item 12 of agent 3's queue).
-3. **It can be petted.** Give the character `petting: Some((sound: Some("npc.dog.woof"), contact_offset: ...))` and a head landmark in its sheet. `<<pet>>` in a dialogue starts it. Its head must be low in `rest`, so that a hand reaches it.
-4. **It lets people past.** Calm, it does no contact damage and nobody aims at it. It lies 244 px long in the cavern: check that a body walks by it.
-5. **It is up again after a rest, on a new day, and at each new trip** (step 6 of the first dungeon), and wants to play. The first line of the fight stays its howl.
-6. **Art.** New rows `lie_down` (8 frames) and `rest` (8, the tail moves), and `petted` (6). Until they are published, use `dazed` and then `idle`.
-7. **Words.** A boss that is beaten is not killed. Correct each line that says so, and the comment "The slug falls" in the tests' text. The adventurers go back for it: it is their work.
-
-```
-title: great_puppy_slug_calm
----
-<<present_speaker "great_puppy_slug">>
-Great Puppy Slug: *blorb*
--> Pet it.
-    <<pet>>
-    Great Puppy Slug: SCHLORP. *the whole floor wags*
--> Good fight.
-    Great Puppy Slug: Blorrrb. *it would like another, after a nap*
--> ‹go›
-===
-```
+The dialogue `great_puppy_slug_calm` offers a pat. The sheet has
+a head contact on `rest` and `petted`. Check hand contact, passage
+past the resting body, and the sound and effects when it yields.
+Keep the howl when it wakes.
 
 Lines for the party, one of them after each fight (placeholders for Jon):
 
@@ -525,11 +517,9 @@ Lines for the party, one of them after each fight (placeholders for Jon):
 | Cricket | Pet him, then. He's earned it as much as we have. |
 | Sir Cumference | We are paid to make the mine safe. It is safe until he wakes up. |
 
-**The pay** is a small part of the story, not a new system: the town pays them for each clearing, and the innkeeper says so when asked about them. If the player was with them, the player's part is 5 coins the
-first time after each rest (**tune**), given by Duckworth in the talk at the seam.
-
-Tests: beaten, it lives, is at peace and takes no blow; the bars of the far door open; the party goes on to the seam; the pet plays; the player leaves the room and comes back, and it is calm; after a rest it fights again; a rewind over the
-defeat gives one yield.
+`4661aacfdc` and `040bfefb5b` limit the five coins to one share
+per rest for a guest on the trip. Duckworth pays at the seam. Mrs.
+Tallow explains the pay. `check_rest` checks the wage flag.
 
 ## Tests for the slug's fight
 

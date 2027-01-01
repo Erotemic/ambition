@@ -1929,13 +1929,26 @@ fn tick_aerial_hostile(
             out.velocity_target = ae::WorldVec2(dive_dir * cfg.dive_speed);
             // A jump press with the dive's downward steer can pass through a one-way ledge.
             out.set_jump_pressed(from_foe.y < -attack_range);
+            let dive = snapshot.dive_strike.filter(|hit| {
+                let x = -from_foe.x * out.facing;
+                from_foe.y < 0.0 && (hit.min.0..=hit.max.0).contains(&x)
+            });
             let below = from_foe.y < 0.0 && from_foe.x.abs() <= attack_range;
-            let in_reach = dist <= attack_range || (below && dist <= snapshot.melee_drop_reach_px);
+            let in_reach = dive.map_or(
+                dist <= attack_range || (below && dist <= snapshot.melee_drop_reach_px),
+                |hit| -from_foe.y <= hit.max.1,
+            );
             if in_reach && snapshot.attack_cooldown_remaining <= 0.0 {
                 out.set_melee_pressed(true);
-                let gap = 0.5 * (snapshot.melee_gap_px + attack_range);
-                // Use the committed facing when the dive crosses the target in the turn band.
-                state.waypoint = target + frame_to_world(snapshot, ae::LocalAxes::new(-out.facing * gap, 0.0)).vec();
+                let offset = if let Some(hit) = dive {
+                    out.attack_axis = ae::LocalAxes::new(0.0, 1.0);
+                    ae::LocalAxes::new(0.0, -0.5 * (hit.min.1 + hit.max.1))
+                } else {
+                    // Keep the committed facing when the dive crosses the target.
+                    let gap = 0.5 * (snapshot.melee_gap_px + attack_range);
+                    ae::LocalAxes::new(-out.facing * gap, 0.0)
+                };
+                state.waypoint = target + frame_to_world(snapshot, offset).vec();
                 state.phase = AerialPhase::Strike;
             } else {
                 // Exit a dive that a solid surface stops.

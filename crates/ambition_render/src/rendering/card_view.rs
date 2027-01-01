@@ -344,6 +344,12 @@ pub struct CardBody {
     pub parts: Vec<Entity>,
 }
 
+/// Read the source and transparent paint depth for a capture of a card.
+pub fn source_paint(card: EntityRef) -> Option<(Entity, f32)> {
+    let CardScope::Source(source) = *card.get::<CardScope>()? else { return None };
+    Some((source, card.get::<CardPaintDepth>()?.0))
+}
+
 /// One drawn part of a [`CardBody`].
 #[derive(Component, Debug)]
 pub struct CardPart;

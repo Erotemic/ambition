@@ -78,6 +78,13 @@ pub fn build_windowed_demo_app_with(render: RenderMode) -> App {
     app.add_plugins(ambition_platformer2d::engine::PlatformerEnginePlugins::fixed_tick());
     app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
     compose_twintrack_shell(&mut app);
+    #[cfg(not(target_arch = "wasm32"))]
+    app.add_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
+    ambition_menu_opinions::install_standalone(
+        &mut app,
+        matches!(render, RenderMode::Windowed).then_some("twintrack"),
+        cfg!(feature = "desktop"),
+    );
     app.add_plugins(
         ambition_platformer2d::game_assets::PlatformerAssetsPlugin::for_experience(
             ambition_demo_twintrack::TWINTRACK_EXPERIENCE,

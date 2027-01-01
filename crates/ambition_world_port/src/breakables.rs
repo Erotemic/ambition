@@ -149,3 +149,27 @@ impl Port for CreateBreakablesPort {
     }
 }
 ambition_extension_sdk::script_port!(CreateBreakablesPort);
+
+/// A single impact on bounce surfaces in the caller's room.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PogoImpact {
+    pub at: [f32; 2],
+    pub radius: f32,
+    pub damage: i32,
+}
+ambition_extension_sdk::port_record! {
+    PogoImpact { at: [f32; 2], radius: f32, damage: i32 }
+}
+pub struct PogoImpactPort;
+impl Port for PogoImpactPort {
+    const KEY: PortKey = PortKey::new("ambition.world.pogo_impact", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = PogoImpact;
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, out);
+    }
+    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> {
+        ambition_extension_sdk::structure::read(reader)
+    }
+}
+ambition_extension_sdk::script_port!(PogoImpactPort);

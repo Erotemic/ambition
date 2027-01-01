@@ -118,6 +118,8 @@ impl Picture {
 pub(super) struct Draft {
     homes: BTreeMap<Key, Home>,
     now: Changes,
+    /// Painted ground that the author took in a box, where the files have it.
+    boxes: Vec<Object>,
     /// New words of the texts of the room, by iid.
     pub words: BTreeMap<String, String>,
     past: Vec<Changes>,
@@ -137,6 +139,15 @@ impl Draft {
         !self.homes.is_empty() || !self.words.is_empty()
     }
 
+    pub(super) fn has_ground(&self) -> bool {
+        !self.boxes.is_empty()
+    }
+
+    /// A piece of ground that the author took in a box.
+    pub(super) fn piece(&self, id: &str) -> Option<&Object> {
+        self.boxes.iter().find(|piece| piece.id == id)
+    }
+
     pub(super) fn now(&self) -> Changes {
         self.now.clone()
     }
@@ -144,6 +155,7 @@ impl Draft {
     /// Put back what the screen shows. The pictures follow in [`show`].
     pub(super) fn discard(&mut self) {
         self.now = Changes::default();
+        self.boxes.clear();
         self.words.clear();
         self.past.clear();
         self.future.clear();
@@ -347,6 +359,44 @@ impl RoomEditor {
         self.selected.iter().chain(&self.also).any(|(kind, id)| *kind == object.kind && *id == object.id)
     }
 
+    /// Whether an object of the map is selected, or differs from the files.
+    pub(super) fn is_held(&self, iid: &str) -> bool {
+        self.selected.iter().chain(&self.also).chain(self.draft.now.keys()).any(|(kind, id)| *kind == Kind::Source && id == iid)
+    }
+
+    /// What is inside a box. With `ground`, all that the map has there: also
+    /// doors, zones and lights, and the painted cells as one piece.
+    pub(super) fn select_box(&mut self, area: Rect, ground: bool) {
+        // Without the ground, only what can be seen: a building takes its door along.
+        let kind = |o: &Object| matches!(o.kind, Kind::Card | Kind::Prop | Kind::Placement | Kind::Source) || (ground && o.kind == Kind::Door && o.art != EDGE_EXIT);
+        let mut inside: Vec<Key> = self.objects.iter()
+            .filter(|o| kind(o) && !self.hidden.contains(&o.band) && area.contains(o.rect.min) && area.contains(o.rect.max))
+            .map(|o| (o.kind, o.id.clone())).collect();
+        if ground { inside.extend(self.unlisted_in(area)); }
+        inside.retain(|key| self.draftable(key) && !self.draft.is_removed(key));
+        self.status = format!("{} objects in the box.", inside.len());
+        if ground && !self.layers.reading {
+            let (a, b) = (self.room_point(area.min), self.room_point(area.max));
+            let runs = self.layers.region(a.min(b), a.max(b));
+            let corners = runs.iter().map(|run| Rect::new(run.rect[0] as f32, run.rect[1] as f32, (run.rect[0] + run.rect[2]) as f32, (run.rect[1] + run.rect[3]) as f32));
+            if let Some(all) = corners.reduce(|a, b| a.union(b)) {
+                let (half, id) = (self.room_size * 0.5, new_id("ground"));
+                let grid = self.layers.grid() as i64;
+                let cells: i64 = runs.iter().map(|run| run.rect[2] * run.rect[3]).sum::<i64>() / (grid * grid);
+                self.status = format!("{} objects and {cells} cells of ground in the box.", inside.len());
+                inside.push((Kind::Ground, id.clone()));
+                self.draft.boxes.push(Object {
+                    kind: Kind::Ground, id, label: format!("Painted ground · {cells} cells"), band: Band::Play, rank: (-1.0, 0, 0),
+                    rect: Rect::from_corners((all.min - half) * Vec2::new(1.0, -1.0), (all.max - half) * Vec2::new(1.0, -1.0)),
+                    scale: 1.0, cover: Vec::new(), live: None, flip: false, entity: None, at: Vec2::ZERO, art: "ground".into(), depth: 0.0,
+                });
+            }
+        } else if ground {
+            self.status = READING.into();
+        }
+        self.add(inside);
+    }
+
     /// Select one object, or none.
     pub(super) fn select(&mut self, key: Option<Key>) {
         self.selected = key;
@@ -405,7 +455,7 @@ impl RoomEditor {
     /// Whether a copy and the removal of this object can be written. The writer
     /// refuses to remove what another object names.
     pub(super) fn can_take(&self, key: &Key) -> bool {
-        matches!(key.0, Kind::Card | Kind::Prop | Kind::Placement) || (key.0 == Kind::Source && self.can_copy(&key.1)) || self.draft.is_new(key)
+        matches!(key.0, Kind::Card | Kind::Prop | Kind::Placement | Kind::Ground) || (key.0 == Kind::Source && self.can_copy(&key.1)) || self.draft.is_new(key)
     }
 
     fn remember(&mut self, key: &Key) -> bool {
@@ -415,7 +465,7 @@ impl RoomEditor {
             return true;
         }
         let Some(object) = self.find(key).cloned() else { return false };
-        let ground = if key.0 == Kind::Prop { self.ground(&key.1) } else { Vec::new() };
+        let ground = if matches!(key.0, Kind::Prop | Kind::Ground) { self.ground(&key.1) } else { Vec::new() };
         let (top_left, size) = self.box_of(&object);
         let stood = matches!(key.0, Kind::Prop | Kind::Placement) && ground.is_empty()
             && self.layers.floor(top_left, size).is_some_and(|top| (top - top_left.y).abs() <= 4.0);
@@ -444,7 +494,7 @@ impl RoomEditor {
             let Some(object) = self.find(&key).filter(|object| object.kind != Kind::Card && object.depth.abs() <= 1.0) else { continue };
             let ground = match home(&key) {
                 Some(home) => home.ground.clone(),
-                None if key.0 == Kind::Prop => self.ground(&key.1),
+                None if matches!(key.0, Kind::Prop | Kind::Ground) => self.ground(&key.1),
                 None => Vec::new(),
             };
             // Each floor: its left end, its right end and its height.
@@ -655,6 +705,8 @@ impl RoomEditor {
         for (key, change) in self.draft.now.iter() {
             let Some(home) = self.draft.homes.get(key) else { continue };
             let (kind, id) = (key.0, key.1.as_str());
+            // Its cells are strokes.
+            if kind == Kind::Ground { continue; }
             let [dx, dy, dz] = change.by.to_array();
             let of = home.of.as_ref().map(|(_, of)| of.as_str());
             let mut op = match kind {
@@ -709,10 +761,20 @@ fn tenth(value: f32) -> f64 {
 /// draft has them. A card's box already follows its picture.
 pub(super) fn place(mut editor: ResMut<RoomEditor>) {
     editor.settle_cells();
-    if editor.draft.homes.is_empty() {
+    if editor.draft.homes.is_empty() && !editor.draft.has_ground() && !editor.selected.iter().chain(&editor.also).any(|key| key.0 == Kind::Ground) {
         return;
     }
     let editor = &mut *editor;
+    // A piece of ground is there while it is selected, or in a step of the draft.
+    let chosen: Vec<Key> = editor.selected.iter().chain(&editor.also).cloned().collect();
+    let kept = editor.draft.can_undo() || editor.draft.can_redo();
+    editor.draft.boxes.retain(|piece| kept || chosen.iter().any(|(_, id)| *id == piece.id));
+    if chosen.iter().any(|key| key.0 == Kind::Ground && editor.draft.piece(&key.1).is_none() && !editor.draft.is_new(key)) {
+        let draft = &editor.draft;
+        let left = chosen.into_iter().filter(|key| key.0 != Kind::Ground || draft.piece(&key.1).is_some() || draft.is_new(key)).collect();
+        editor.select(None);
+        editor.add(left);
+    }
     // The survey finds the picture of a new card. The rest have no source yet.
     let draft = &editor.draft;
     editor.objects.retain(|object| !draft.gone(object.kind, &object.id) || draft.now.contains_key(&(object.kind, object.id.clone())));
@@ -721,6 +783,11 @@ pub(super) fn place(mut editor: ResMut<RoomEditor>) {
     }
     let copies = draft.now.iter().filter(|(key, change)| change.born && key.0 != Kind::Card).filter_map(|(key, _)| Some(draft.homes.get(key)?.object.clone()));
     editor.objects.splice(0..0, copies);
+    let pieces: Vec<Object> = editor.draft.boxes.iter().filter(|piece| {
+        let key = (Kind::Ground, piece.id.clone());
+        editor.is_chosen(piece) || editor.draft.now.contains_key(&key)
+    }).cloned().collect();
+    editor.objects.extend(pieces);
     for object in editor.objects.iter_mut().filter(|object| object.kind != Kind::Card) {
         if let Some(change) = editor.draft.now.get(&(object.kind, object.id.clone())) {
             let moved = |rect: Rect| Rect::from_center_size(rect.center() + change.by.truncate() * Vec2::new(1.0, -1.0), rect.size());

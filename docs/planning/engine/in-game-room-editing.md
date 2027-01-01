@@ -110,7 +110,7 @@ tasks below specify the shared work and later extensions.
 | Pick more authored entities and edit their fields | Medium | The writer already edits entities. The game lists a subset of the compiled room. Source identity, references and typed fields need care. |
 | Preview a layout edit and refit local scenery safely | Medium to large | Refitting exists. The fast save, preview, overrides, undo and game reload must agree about the affected files. |
 | Edit arbitrary LDtk artwork tiles | Separate, possibly large | A tile index is different from a collision value. Verify rendering and persistence before building a palette. |
-| Move arbitrary regions of cells, entities and cards | Later | First prove the three operations separately. Shared recipes and fitted placements need explicit scope. |
+| Move arbitrary regions of cells, entities and cards | Built | `RoomEditor::select_box`: the cells in the box are one object of the draft (`Kind::Ground`), and the save writes them as strokes. |
 
 Use the first delivery order above. The fourth row starts
 with a feasibility check. The first usable editor does not depend on

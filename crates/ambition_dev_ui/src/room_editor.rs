@@ -86,6 +86,8 @@ enum Kind {
     Prop,
     Door,
     Placement,
+    /// Painted cells that the author took in a box.
+    Ground,
 }
 
 /// One object of the room as the game shows it now.
@@ -174,7 +176,10 @@ pub(crate) struct RoomEditor {
     /// The rest of the selection. The panel shows the fields of `selected`.
     also: Vec<draft::Key>,
     /// A corner of the box that a Shift drag selects with.
+    /// Where the box of a Shift+drag began.
     boxed: Option<Vec2>,
+    /// The last box, until the selection changes another way.
+    last_box: Option<Rect>,
     draft: draft::Draft,
     connections: connections::Connections,
     poses: poses::Poses,
@@ -366,6 +371,7 @@ impl Default for RoomEditor {
             selected: None,
             also: Vec::new(),
             boxed: None,
+            last_box: None,
             draft: Default::default(),
             listed: None,
             drag: None,
@@ -457,8 +463,12 @@ impl RoomEditor {
         self.objects.iter().find(|o| o.kind == key.0 && o.id == key.1)
     }
 
-    /// The painted ground that a move of this prop takes along.
+    /// The painted ground that a move of this prop, or piece of ground, takes along.
     fn ground(&self, id: &str) -> Vec<layers::Stroke> {
+        if let Some(piece) = self.draft.piece(id) {
+            let (a, b) = (self.room_point(piece.rect.min), self.room_point(piece.rect.max));
+            return self.layers.region(a.min(b), a.max(b));
+        }
         let Some(prop) = self.objects.iter().find(|o| o.kind == Kind::Prop && o.id == id).filter(|_| self.carry_ground) else {
             return Vec::new();
         };
@@ -619,6 +629,7 @@ impl RoomEditor {
         self.drag = None;
         self.point_drag = None;
         self.boxed = None;
+        self.last_box = None;
         self.group = default();
         self.haze = None;
         self.instances.clear();
@@ -1205,13 +1216,8 @@ fn point(
             editor.boxed = None;
             let area = Rect::from_corners(start, editor.pointer.unwrap_or(start));
             if area.size().max_element() > 4.0 {
-                let inside: Vec<draft::Key> = editor.objects.iter()
-                    // Only what can be seen: a building takes its door along.
-                    .filter(|o| matches!(o.kind, Kind::Card | Kind::Prop | Kind::Placement | Kind::Source) && !editor.hidden.contains(&o.band)
-                        && area.contains(o.rect.min) && area.contains(o.rect.max))
-                    .map(|o| (o.kind, o.id.clone())).filter(|key| editor.draftable(key) && !editor.draft.is_removed(key)).collect();
-                editor.status = format!("{} objects in the box.", inside.len());
-                editor.add(inside);
+                editor.last_box = (!alt).then_some(area);
+                editor.select_box(area, alt);
             } else if let Some(i) = editor.hovered {
                 editor.toggle((editor.objects[i].kind, editor.objects[i].id.clone()));
             }
@@ -1222,6 +1228,7 @@ fn point(
     // Drag. A press on something that is selected holds all of the selection.
     if let Some(at) = editor.pointer {
         if mouse.just_pressed(MouseButton::Left) && editor.drag.is_none() {
+            editor.last_box = None;
             // Something selected under the pointer comes before what is over it.
             let held = hits.iter().copied().find(|&i| editor.is_chosen(&editor.objects[i]) && (!editor.also.is_empty() || Some(i) == editor.hovered));
             match held.or(editor.hovered) {
@@ -1410,7 +1417,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
     }
     editor.read_new_fields();
     // The selected entity's fields, once per selection.
-    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card && editor.also.is_empty()).filter(|key| !editor.draft.is_new(key));
+    let want = editor.selected.clone().filter(|(kind, _)| !matches!(kind, Kind::Card | Kind::Ground) && editor.also.is_empty()).filter(|key| !editor.draft.is_new(key));
     if want != editor.fields_asked {
         editor.selection_revision += 1;
         let revision = editor.selection_revision;
@@ -1762,6 +1769,14 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                 return;
             }
             ui.add_enabled_ui(!editor.locked(), |ui| source::panel(ui, editor));
+            if let Some(area) = editor.last_box {
+                if ui.add_enabled(!editor.locked(), egui::Button::new("Take the ground in the box too"))
+                    .on_hover_text("Alt+Shift+drag. The painted cells, doors, zones and lights in the box then move with the rest.").clicked()
+                {
+                    editor.last_box = None;
+                    editor.select_box(area, true);
+                }
+            }
             if !editor.also.is_empty() {
                 selection_panel(ui, editor);
             } else { match editor.selected.clone().and_then(|key| editor.find(&key).cloned()) {
@@ -1930,10 +1945,11 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
         });
 }
 
-const KEYS: [(&str, &str); 19] = [
+const KEYS: [(&str, &str); 20] = [
     ("Click", "select"),
     ("Shift+click", "select one more, or one less"),
     ("Shift+drag", "select all in a box"),
+    ("Alt+Shift+drag", "select the box with its painted ground"),
     ("Drag", "move all that is selected"),
     ("B (hold)", "see the room as saved"),
     ("Tab", "the next object under the pointer"),

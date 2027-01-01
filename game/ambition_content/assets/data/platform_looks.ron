@@ -146,16 +146,16 @@
     "history_jangada": (row: "idle", frame_px: (384.0, 192.0), span_px: (22.0, 362.0), top_px: 156.0),
     "history_meiji_train": (row: "idle", frame_px: (512.0, 224.0), span_px: (20.0, 488.0), top_px: 148.0),
     // The Frontier's passenger train (`targets/props/frontier_line_train.py`):
-    // a coach and the flat car stand on their floor with its bridge plate, the
-    // box car on its roof and the engine on its tender's top.
-    "frontier_line_coach_1": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1244.0), top_px: 272.0,
+    // The span of a coach ends at its door. The gangway has its own platform.
+    // The box car stands on its roof and the engine on its tender.
+    "frontier_line_coach_1": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1148.0), top_px: 272.0,
         running_gear: [
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 460.0), radius_px: 36.0),
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 460.0), radius_px: 36.0),
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (956.0, 460.0), radius_px: 36.0),
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1060.0, 460.0), radius_px: 36.0),
         ]),
-    "frontier_line_coach_2": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1244.0), top_px: 272.0,
+    "frontier_line_coach_2": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1148.0), top_px: 272.0,
         running_gear: [
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 460.0), radius_px: 36.0),
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 460.0), radius_px: 36.0),

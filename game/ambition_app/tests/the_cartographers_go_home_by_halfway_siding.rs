@@ -481,7 +481,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
             .expect("the stage has the train").pos.x;
         x
     };
-    let at_the_siding = 790.0 + 304.0;
+    let at_the_siding = 790.0 + 280.0;
     for _ in 0..5 {
         sim.step_n(crate::common::base(), 60);
         assert_eq!(coach(&mut sim), at_the_siding, "a closed line's train stands at its first station");
@@ -505,7 +505,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
     assert!(!opened.flag("region.rail_frontier_siding_line.closed"));
     let came = (0..60 * 260).any(|_| {
         sim.step(crate::common::base());
-        (coach(&mut sim) - (reach + 264.0 + 304.0)).abs() < 1.0
+        (coach(&mut sim) - (reach + 264.0 + 280.0)).abs() < 1.0
     });
     assert!(came, "the train comes to Cinder Reach: {}", coach(&mut sim));
 }
@@ -754,7 +754,7 @@ fn scout_and_oiler_mend_the_wagon_that_hums() {
     let west_end = |sim: &mut Platformer2dSimHarness| {
         let world = sim.world_mut();
         let west = world.query::<&MovingPlatformSet>().iter(world)
-            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_salt_line_coach_1")).expect("the train").pos.x - 304.0;
+            .find_map(|set| set.0.iter().find(|car| car.id == "frontier_salt_line_coach_1")).expect("the train").pos.x - 280.0;
         west
     };
     // Scout's place along the train, from its west end.

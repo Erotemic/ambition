@@ -13,7 +13,7 @@
 //! she stays crouched and that she stops moving.
 
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
@@ -27,7 +27,7 @@ fn boot() -> App {
         app.update();
         let mut q = app
             .world_mut()
-            .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+            .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         if q.iter(app.world()).next().is_some() {
             return app;
         }
@@ -42,9 +42,9 @@ fn step(app: &mut App, frame: ControlFrame) {
     app.update();
 }
 
-fn body(app: &mut App) -> ae::BodyKinematics {
+fn body(app: &mut App) -> ae::actor::BodyKinematics {
     let world = app.world_mut();
-    let mut q = world.query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+    let mut q = world.query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     *q.iter(world).next().expect("a player body")
 }
 
@@ -85,12 +85,12 @@ fn a_ceiling_she_cannot_stand_under_keeps_her_crouched() {
     let feet = crouched.pos.y + crouched.size().y * 0.5;
     {
         let world = app.world_mut();
-        let mut q = world.query::<&mut ae::RoomGeometry>();
+        let mut q = world.query::<&mut ae::world::RoomGeometry>();
         let mut geom = q.iter_mut(world).next().expect("the room's geometry");
-        geom.0.blocks.push(ae::Block::solid(
+        geom.0.blocks.push(ae::movement::Block::solid(
             "test_ceiling",
-            ae::Vec2::new(crouched.pos.x - 64.0, feet - gap - 16.0),
-            ae::Vec2::new(128.0, 16.0),
+            ae::movement::Vec2::new(crouched.pos.x - 64.0, feet - gap - 16.0),
+            ae::movement::Vec2::new(128.0, 16.0),
         ));
     }
     assert!(

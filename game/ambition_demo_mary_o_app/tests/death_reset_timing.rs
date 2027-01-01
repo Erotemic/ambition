@@ -7,7 +7,7 @@
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::actors::body::dormancy::Dormant;
 use ambition_platformer2d::actor::ActorFaction;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
@@ -53,7 +53,7 @@ fn settle_until_playable(app: &mut App) {
         app.update();
         let mut query = app
             .world_mut()
-            .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+            .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         if query.iter(app.world()).next().is_some() {
             return;
         }
@@ -66,7 +66,7 @@ fn settle_until_playable(app: &mut App) {
 /// position — the same reason `room_replay.rs` does it this way.
 fn displace(app: &mut App, to: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -75,11 +75,11 @@ fn displace(app: &mut App, to: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         to,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 
@@ -123,7 +123,7 @@ pub(crate) fn deal_a_lethal_hit(app: &mut App) -> usize {
         let (her, at, hp) = {
             let mut query = app.world_mut().query_filtered::<(
                 Entity,
-                &ae::BodyKinematics,
+                &ae::actor::BodyKinematics,
                 &ambition_platformer2d::actor::BodyHealth,
             ), With<PrimaryPlayer>>();
             let (her, kin, health) = query
@@ -132,7 +132,7 @@ pub(crate) fn deal_a_lethal_hit(app: &mut App) -> usize {
                 .expect("gameplay has a primary player to kill");
             (her, kin.pos, health.current())
         };
-        let volume: ae::CombatVolume = ae::Aabb::new(at, Vec2::new(40.0, 40.0)).into();
+        let volume: ae::observation::CombatVolume = ae::observation::Aabb::new(at, Vec2::new(40.0, 40.0)).into();
         app.world_mut().write_message(HitEvent { status: None,
             origin: None,
             properties: Default::default(),
@@ -193,7 +193,7 @@ fn awake_bodies(app: &mut App) -> (usize, usize) {
 fn enemy_signature(app: &mut App) -> (usize, i64) {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, Without<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, Without<PrimaryPlayer>>();
     let mut count = 0usize;
     let mut sum = 0i64;
     for kin in query.iter(app.world()) {
@@ -443,7 +443,7 @@ fn kernel_reset_flag(
 fn player_pos(app: &mut App) -> Option<Vec2> {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     query.iter(app.world()).next().map(|kin| kin.pos)
 }
 

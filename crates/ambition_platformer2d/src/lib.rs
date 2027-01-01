@@ -1609,6 +1609,10 @@ pub mod settings {
 /// Closed list, like [`world`]. Adding a type to a mirrored crate does not
 /// silently become public API.
 pub mod actor {
+    pub use ambition_platformer2d_core::{
+        AbilityGrant, BodyBaseSize, BodyForms, BodyModeState, BodyRestartLatch,
+        PoseHold, PoseOwnedExternally, claim_pose_hold, claim_pose_hold_on, release_pose_hold,
+    };
     pub use ambition_combat::actor_tuning::ContactThreatWithdrawn;
     pub use ambition_combat::body_landmarks::{LandmarkPose, rig_landmark, rig_point_in_world};
     pub use ambition_combat::body_rig::{BodyRig, BodyRigPose};
@@ -1926,6 +1930,8 @@ pub mod character {
 
 /// The simulation schedule a game joins its own systems to.
 pub mod sim {
+    pub use ambition_platformer2d_core::{ControlFrameLatch, a_message_waits};
+    pub use ambition_platformer2d_core::snapshot::PortableHasher;
     pub use ambition_combat::{
         ActorStimulus, AdmittedReplays, GameplayBanner, HitMode, HitSource, HitTarget,
         RestoreConsequenceSet, RestoreConsequences, RoomReplayAdmitted, RoomResetReason,
@@ -2073,6 +2079,7 @@ pub mod capture {
 }
 
 pub mod view {
+    pub use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_PLAYER};
     pub use ambition_platformer2d_core::config::world_to_bevy;
     pub use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
     pub use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, MainCameraEntity};
@@ -2874,6 +2881,16 @@ pub use ambition_world_returns as world_returns;
 
 /// Author a movement controller and test it in the simulation.
 pub mod movement {
+    pub use ambition_platformer2d_core::{
+        AxisHorizontalLaw, AxisJumpLaw, BlockKind, GeoId, GeoSource,
+        GroundContactTransition, LocalAxes, PlacementId, SweepSample,
+        DEFAULT_GRAVITY_DIR, DEFAULT_PLAYER_BODY_HEIGHT, DEFAULT_PLAYER_BODY_WIDTH,
+    };
+    pub use ambition_platformer2d_core::movement::BodyContact;
+    pub use ambition_platformer2d_core::frame::thread::Refusal;
+    pub use ambition_platformer2d_core::collision_semantics::{
+        Contact, ContactKind, ContactSource, is_full_collision_surface, is_support_surface,
+    };
     pub use serde;
     pub use ambition_platformer2d_core::{
         AbilitySet, AxisSweptParams, Block, BodyClusterScratch, BodyMotionFacts, MotionFrame,

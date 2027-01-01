@@ -311,7 +311,7 @@ fn cosmic_requests_belong_to_each_body_without_a_primary_subject_lookup() {
         app.world_mut().spawn((
             CharacterForm(rung.character.clone().into()),
             BodyKinematics::default(),
-            ResolvedTechniqueEdges(vec![("transform".into(), ambition_platformer2d::engine_core::Edge {
+            ResolvedTechniqueEdges(vec![("transform".into(), ambition_platformer2d::movement::Edge {
                 pressed: true, held: true, ..Default::default()
             })]),
         )).id()

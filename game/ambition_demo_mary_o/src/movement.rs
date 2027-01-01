@@ -20,7 +20,7 @@ use bevy::prelude::*;
 use ambition_platformer2d::actor::ResolvedTechniqueEdges;
 use ambition_platformer2d::actor::ActorControl;
 use ambition_platformer2d::item::{EquipmentGrant, WornEquipment};
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PlayerEntity;
 use ambition_platformer2d::world::governing_rules::LiveRuleRooms;
 use ambition_platformer2d::world::scoped_rules::{ActiveRoom, RulesScope};
@@ -90,7 +90,7 @@ fn governs(scope: RulesScope, rooms: &LiveRuleRooms, body: Entity) -> bool {
 /// and no count of its own.
 pub fn fire_spark_on_run_press(
     mut bodies: Query<
-        (&mut ActorControl, &ResolvedTechniqueEdges, &ae::BodyKinematics, &WornEquipment),
+        (&mut ActorControl, &ResolvedTechniqueEdges, &ae::actor::BodyKinematics, &WornEquipment),
         With<PlayerEntity>,
     >,
 ) {
@@ -103,7 +103,7 @@ pub fn fire_spark_on_run_press(
         // arc, so no launch angle is baked in here.
         frame.fire = Some(
             ambition_platformer2d::actor::ActorFireRequest::controlled_body_local(
-                ae::Vec2::new(kin.facing.signum(), 0.0),
+                ae::movement::Vec2::new(kin.facing.signum(), 0.0),
             ),
         );
     }

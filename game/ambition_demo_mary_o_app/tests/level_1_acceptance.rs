@@ -12,7 +12,7 @@
 
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::engine_core::{self as ae, AabbExt};
+use ambition_platformer2d::{self as ae, observation::AabbExt};
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
@@ -71,7 +71,7 @@ const STOMP_REACH_PX: f32 = 176.0;
 /// needs answered before anybody touches the pickup path.
 ///
 /// The mount loop below patrols a stretch and waits for the wand to come to her.
-fn world_items(app: &mut App) -> Vec<(String, ae::Vec2)> {
+fn world_items(app: &mut App) -> Vec<(String, ae::movement::Vec2)> {
     let mut query = app
         .world_mut()
         .query::<&ambition_platformer2d::world_items::WorldItem>();
@@ -95,14 +95,14 @@ fn body(app: &mut App) -> Option<Body> {
         With<ambition_platformer2d::actor::ActorDisposition>,
         Without<PrimaryPlayer>,
     )>();
-    let threats: Vec<ae::Aabb> = hostiles
+    let threats: Vec<ae::observation::Aabb> = hostiles
         .iter(app.world())
         .filter(|(_, health)| health.alive())
         .map(|(aabb, _)| aabb.aabb())
         .collect();
     let mut q = app
         .world_mut()
-        .query_filtered::<(&ae::BodyKinematics, &ae::BodyGroundState), With<PrimaryPlayer>>();
+        .query_filtered::<(&ae::actor::BodyKinematics, &ae::actor::BodyGroundState), With<PrimaryPlayer>>();
     q.iter(app.world()).next().map(|(kin, ground)| {
         let right = kin.pos.x + kin.size().x * 0.5;
         let feet = kin.pos.y + kin.size().y * 0.5;
@@ -278,14 +278,14 @@ fn step(app: &mut App, frame: ControlFrame) {
 // spans come from the room's own named blocks. If the level is re-authored this
 // run follows it rather than walking into a wall.
 
-fn block(name: &str) -> ae::Aabb {
+fn block(name: &str) -> ae::observation::Aabb {
     block_of(name).aabb
 }
 
 /// The whole authored block, so a probe can ask about its IDENTITY and not only
 /// its rectangle — "was this one struck" is a question about its `GeoId`.
 /// The first ?-block the LEVEL authors.
-fn first_power_block() -> ae::world::Block {
+fn first_power_block() -> ae::movement::Block {
     let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
     room.world
         .blocks
@@ -298,7 +298,7 @@ fn first_power_block() -> ae::world::Block {
         .clone()
 }
 
-fn block_of(name: &str) -> ae::world::Block {
+fn block_of(name: &str) -> ae::movement::Block {
     let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
     room.world
         .blocks
@@ -323,7 +323,7 @@ fn pits() -> Vec<(f32, f32)> {
         .world
         .blocks
         .iter()
-        .filter(|b| !matches!(b.kind, ae::world::BlockKind::Hazard))
+        .filter(|b| !matches!(b.kind, ae::movement::BlockKind::Hazard))
         .max_by(|a, b| {
             (a.aabb.max.x - a.aabb.min.x)
                 .partial_cmp(&(b.aabb.max.x - b.aabb.min.x))
@@ -341,7 +341,7 @@ fn pits() -> Vec<(f32, f32)> {
         .blocks
         .iter()
         .filter(|b| {
-            !matches!(b.kind, ae::world::BlockKind::Hazard)
+            !matches!(b.kind, ae::movement::BlockKind::Hazard)
                 && b.aabb.min.y <= row
                 && b.aabb.max.y >= row
         })
@@ -954,7 +954,7 @@ fn she_plays_level_one_from_spawn_to_the_pole_and_it_replays() {
 fn snake_by_id(
     app: &mut App,
     id: &str,
-) -> Option<(ae::Aabb, ambition_demo_mary_o::snake::SnakeShell)> {
+) -> Option<(ae::observation::Aabb, ambition_demo_mary_o::snake::SnakeShell)> {
     let mut q = app.world_mut().query::<(
         bevy::prelude::Entity,
         &ambition_platformer2d::actor::FeatureId,
@@ -973,7 +973,7 @@ fn snake_by_id(
 /// numbering to guess. What the tests actually need is *a* snake: a body with the snake brain.
 fn some_snake(
     app: &mut App,
-) -> Option<(String, ae::Aabb, ambition_demo_mary_o::snake::SnakeShell)> {
+) -> Option<(String, ae::observation::Aabb, ambition_demo_mary_o::snake::SnakeShell)> {
     let snakes = ambition_demo_mary_o::snake::snakes(app.world_mut());
     let mut q = app.world_mut().query::<(
         &ambition_platformer2d::actor::FeatureId,
@@ -1020,11 +1020,11 @@ fn landing_on_a_snake_stomps_it_instead_of_hurting_her() {
     {
         let mut kin = app
             .world_mut()
-            .query_filtered::<&mut ae::BodyKinematics, With<PrimaryPlayer>>()
+            .query_filtered::<&mut ae::actor::BodyKinematics, With<PrimaryPlayer>>()
             .single_mut(app.world_mut())
             .expect("the controlled body");
-        kin.pos = ae::Vec2::new(snake.center().x, snake.min.y - 160.0);
-        kin.vel = ae::Vec2::ZERO;
+        kin.pos = ae::movement::Vec2::new(snake.center().x, snake.min.y - 160.0);
+        kin.vel = ae::movement::Vec2::ZERO;
     }
 
     let mut stomped = false;
@@ -1062,17 +1062,17 @@ fn pressing_jump_as_she_lands_on_a_snake_still_stomps_it() {
     {
         let mut kin = app
             .world_mut()
-            .query_filtered::<&mut ae::BodyKinematics, With<PrimaryPlayer>>()
+            .query_filtered::<&mut ae::actor::BodyKinematics, With<PrimaryPlayer>>()
             .single_mut(app.world_mut())
             .expect("the controlled body");
-        kin.pos = ae::Vec2::new(snake.center().x, snake.min.y - 160.0);
-        kin.vel = ae::Vec2::ZERO;
+        kin.pos = ae::movement::Vec2::new(snake.center().x, snake.min.y - 160.0);
+        kin.vel = ae::movement::Vec2::ZERO;
     }
     let mut stomped = false;
     for tick in 0..240 {
         // Jump is mashed over the last few frames of the fall.
         let feet = {
-            let mut q = app.world_mut().query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+            let mut q = app.world_mut().query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
             let kin = q.single(app.world()).expect("her body");
             kin.pos.y + kin.size().y * 0.5
         };
@@ -1117,11 +1117,11 @@ fn a_small_mary_o_dies_to_one_hit_and_the_level_restarts() {
     {
         let mut kin = app
             .world_mut()
-            .query_filtered::<&mut ae::BodyKinematics, With<PrimaryPlayer>>()
+            .query_filtered::<&mut ae::actor::BodyKinematics, With<PrimaryPlayer>>()
             .single_mut(app.world_mut())
             .expect("the controlled body");
         kin.pos = snake.center();
-        kin.vel = ae::Vec2::ZERO;
+        kin.vel = ae::movement::Vec2::ZERO;
     }
 
     let mut saw_death_pose = false;
@@ -1148,7 +1148,7 @@ fn a_small_mary_o_dies_to_one_hit_and_the_level_restarts() {
 
     // The beat holds, and only then does the level come back.
     let restarted = drive(&mut app, 600, |b| {
-        if b.pos.distance(ae::Vec2::new(snake.center().x, snake.max.y)) > 200.0 {
+        if b.pos.distance(ae::movement::Vec2::new(snake.center().x, snake.max.y)) > 200.0 {
             return None;
         }
         Some(idle())
@@ -1170,10 +1170,10 @@ fn a_small_mary_o_dies_to_one_hit_and_the_level_restarts() {
 /// all (any form takes a quasar). [`first_power_block`] matches the LOOK, so
 /// which block it names depends on the order the converter emits entities in;
 /// this asks the question the ladder actually cares about.
-fn ladder_blocks() -> Vec<ae::world::Block> {
+fn ladder_blocks() -> Vec<ae::movement::Block> {
     use ambition_demo_mary_o::ldtk_vocabulary::{MaryOBlockContents, MaryOPickup};
     let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
-    let mut blocks: Vec<ae::world::Block> = room
+    let mut blocks: Vec<ae::movement::Block> = room
         .world
         .blocks
         .iter()
@@ -1191,14 +1191,14 @@ fn ladder_blocks() -> Vec<ae::world::Block> {
 /// Has this block given up its reward? The game's own record, same as the run
 /// above uses — a block is spent by being struck, so this is the honest "did the
 /// bonk land" and not a proxy for it.
-fn is_spent(app: &App, block: &ae::world::Block) -> bool {
+fn is_spent(app: &App, block: &ae::movement::Block) -> bool {
     app.world()
         .get_resource::<ambition_demo_mary_o::powerups::SpentPowerBlocks>()
         .is_some_and(|spent| spent.is_spent(live_room(app.world()), &block.id))
 }
 
 /// Where the item wearing this sprite is, if one is in the world.
-fn item_at(app: &mut App, sprite: &str) -> Option<ae::Vec2> {
+fn item_at(app: &mut App, sprite: &str) -> Option<ae::movement::Vec2> {
     world_items(app)
         .into_iter()
         .find(|(id, _)| id.as_str() == sprite)
@@ -1217,7 +1217,7 @@ fn item_at(app: &mut App, sprite: &str) -> Option<ae::Vec2> {
 ///
 /// Returns as soon as the block records the strike, so a failure is a real
 /// failure and not a budget that ran out one frame early.
-fn bonk_from_beneath(app: &mut App, block: &ae::world::Block, frames: usize) -> bool {
+fn bonk_from_beneath(app: &mut App, block: &ae::movement::Block, frames: usize) -> bool {
     let centre = block.aabb.center().x;
     let underside = block.aabb.max.y;
     for _ in 0..frames {
@@ -1302,7 +1302,7 @@ fn chase_until_worn(
 /// `side` is which side of the block she attempts it from: `-1` left, `+1`
 /// right. `backing` is the first stretch of an attempt, walking out to the
 /// run-up.
-fn hop_onto(b: Body, block: ae::Aabb, launch_gap: f32, side: f32, backing: bool) -> ControlFrame {
+fn hop_onto(b: Body, block: ae::observation::Aabb, launch_gap: f32, side: f32, backing: bool) -> ControlFrame {
     let centre = block.center().x;
     // Where she leaves the ground, and where the run-up starts.
     let mark = centre + side * launch_gap;
@@ -1335,7 +1335,7 @@ fn hop_onto(b: Body, block: ae::Aabb, launch_gap: f32, side: f32, backing: bool)
 /// Returns `false` only after every run-up on both sides has been tried, which
 /// is what makes a failure here a statement about the LEVEL rather than about
 /// one hand-picked number.
-fn mount_until_worn(app: &mut App, block: &ae::world::Block, row_id: &str, frames: usize) -> bool {
+fn mount_until_worn(app: &mut App, block: &ae::movement::Block, row_id: &str, frames: usize) -> bool {
     const ATTEMPTS: [(f32, f32); 8] = [
         (-1.0, 56.0),
         (1.0, 56.0),

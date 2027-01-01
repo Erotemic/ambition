@@ -49,7 +49,7 @@ pub fn level_1_2(rules: &crate::rules::MaryORules) -> RoomSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d::engine_core as ae;
+    use ambition_platformer2d as ae;
     use ambition_platformer2d::observation::AabbExt;
 
     /// One authored tile; this is a grid unit, not a placement coordinate.
@@ -60,10 +60,10 @@ mod tests {
     const CELL: f32 = T * 0.5;
 
     /// Is anything solid in this cell?
-    fn solid_in_cell(room: &RoomSpec, min: ae::Vec2) -> bool {
-        let probe = ae::Aabb::new(
-            min + ae::Vec2::splat(CELL * 0.5),
-            ae::Vec2::splat(CELL * 0.25),
+    fn solid_in_cell(room: &RoomSpec, min: ae::movement::Vec2) -> bool {
+        let probe = ae::observation::Aabb::new(
+            min + ae::movement::Vec2::splat(CELL * 0.5),
+            ae::movement::Vec2::splat(CELL * 0.25),
         );
         room.world
             .blocks
@@ -76,7 +76,7 @@ mod tests {
     /// answer with it.
     fn pit_under(room: &RoomSpec, x: f32) -> (f32, f32) {
         let depth = room.world.size.y - CELL;
-        let open = |column: f32| !solid_in_cell(room, ae::Vec2::new(column, depth));
+        let open = |column: f32| !solid_in_cell(room, ae::movement::Vec2::new(column, depth));
         let mut start = (x / CELL).floor() * CELL;
         assert!(open(start), "no pit is under x={x}");
         while start > 0.0 && open(start - CELL) {
@@ -103,9 +103,9 @@ mod tests {
         let (start, end) = pit_under(&room, ferry.pos.x);
 
         // Nothing stands in the pit at the floor: no stepping stone, no floor.
-        let gap = ae::Aabb::new(
-            ae::Vec2::new((start + end) * 0.5, room.world.size.y - 2.0 * T),
-            ae::Vec2::new((end - start) * 0.5 - 1.0, T),
+        let gap = ae::observation::Aabb::new(
+            ae::movement::Vec2::new((start + end) * 0.5, room.world.size.y - 2.0 * T),
+            ae::movement::Vec2::new((end - start) * 0.5 - 1.0, T),
         );
         assert!(
             !room
@@ -197,7 +197,7 @@ mod tests {
         let mut column = 0.0;
         while column < room.world.size.x {
             assert!(
-                solid_in_cell(&room, ae::Vec2::new(column, 0.0)),
+                solid_in_cell(&room, ae::movement::Vec2::new(column, 0.0)),
                 "the cell at x={column} has no roof over it",
             );
             column += CELL;
@@ -205,7 +205,7 @@ mod tests {
         // And closed at both ends, or the corridor trails off into space.
         for (label, x) in [("left", 0.0), ("right", room.world.size.x - CELL)] {
             assert!(
-                solid_in_cell(&room, ae::Vec2::new(x, room.world.size.y * 0.5)),
+                solid_in_cell(&room, ae::movement::Vec2::new(x, room.world.size.y * 0.5)),
                 "the {label} end of the corridor is open",
             );
         }

@@ -4,7 +4,7 @@
 
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::actor::{AbilityBase, BodyAbilities};
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
@@ -18,7 +18,7 @@ fn boot() -> App {
         app.update();
         let mut q = app
             .world_mut()
-            .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+            .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         if q.iter(app.world()).next().is_some() {
             ambition_platformer2d::scripted_input::drive_the_local_participant(&mut app);
             return app;
@@ -34,10 +34,10 @@ fn step(app: &mut App, frame: ControlFrame) {
     app.update();
 }
 
-fn mode(app: &mut App) -> ae::player_state::BodyMode {
+fn mode(app: &mut App) -> ae::actor::BodyMode {
     let world = app.world_mut();
     let mut q = world
-        .query_filtered::<&ae::body_clusters::BodyModeState, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyModeState, With<PrimaryPlayer>>();
     q.iter(world).next().expect("a player").body_mode
 }
 
@@ -49,7 +49,7 @@ fn can_morph(app: &mut App) -> bool {
 
 /// Settle on the ground, then double-tap DOWN. Returns every mode she passed
 /// through.
-fn double_tap_down(app: &mut App) -> Vec<ae::player_state::BodyMode> {
+fn double_tap_down(app: &mut App) -> Vec<ae::actor::BodyMode> {
     for _ in 0..60 {
         step(app, ControlFrame::default());
     }
@@ -82,7 +82,7 @@ fn mary_o_cannot_morph() {
     );
     let seen = double_tap_down(&mut app);
     assert!(
-        !seen.contains(&ae::player_state::BodyMode::MorphBall),
+        !seen.contains(&ae::actor::BodyMode::MorphBall),
         "her double-tap DOWN rolled her into a ball: {seen:?}"
     );
 
@@ -97,7 +97,7 @@ fn mary_o_cannot_morph() {
     }
     let seen = double_tap_down(&mut app);
     assert!(
-        seen.contains(&ae::player_state::BodyMode::MorphBall),
+        seen.contains(&ae::actor::BodyMode::MorphBall),
         "the double-tap never morphed even an entitled body, so the refusal is vacuous: {seen:?}"
     );
 }

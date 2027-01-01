@@ -30,7 +30,7 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d},
 };
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::view::world_to_bevy;
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
@@ -282,7 +282,7 @@ fn present_shimmers(
             session_scope.in_room(Some(room)),
             (
                 quad.prepare(material),
-                Transform::from_translation(world_to_bevy(world, ae::Vec2::new(size.x * 0.5, size.y * 0.5), SHIMMER_Z))
+                Transform::from_translation(world_to_bevy(world, ae::movement::Vec2::new(size.x * 0.5, size.y * 0.5), SHIMMER_Z))
                     .with_scale(Vec3::new(size.x + SHIMMER_PAD * 2.0, size.y + SHIMMER_PAD * 2.0, 1.0)),
                 Name::new(format!("mary-o shimmer: {}", theme.key())),
                 RoomVisual,

@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use ambition_demo_mary_o::flag::{FlagPhase, FlagSequence};
 use ambition_demo_mary_o::level_1_2::LEVEL_1_2_ROOM_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// Liveness cap only; transition timing is not part of the assertion. The
@@ -70,12 +70,12 @@ fn grabbing_the_authored_pole_carries_you_out_of_the_level() {
     {
         let mut q = app
             .world_mut()
-            .query_filtered::<(ae::BodyClusterQueryData,
+            .query_filtered::<(ae::actor::BodyClusterQueryData,
                 &mut ambition_platformer2d::actor::MotionModel), With<PrimaryPlayer>>();
         let world = app.world_mut();
         let (mut body, mut model) = q.single_mut(world).expect("she is in the level");
-        ae::movement::transit_body(&mut model, &mut body.as_clusters_mut(),
-            ae::Vec2::new(pole.x, pole.base_y - 8.0), ae::movement::TransitVelocity::Zero);
+        ae::actor::transit_body(&mut model, &mut body.as_clusters_mut(),
+            ae::movement::Vec2::new(pole.x, pole.base_y - 8.0), ae::actor::TransitVelocity::Zero);
     }
 
     let mut grabbed = false;

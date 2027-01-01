@@ -7,7 +7,7 @@
 //! BODY, which only moves if something drained the request.
 
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
@@ -63,14 +63,14 @@ fn boot() -> App {
 fn player_pos(app: &mut App) -> Option<Vec2> {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     query.iter(app.world()).next().map(|k| k.pos)
 }
 
-fn room(app: &mut App) -> ae::World {
+fn room(app: &mut App) -> ae::movement::World {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::RoomGeometry, With<ambition_platformer2d::session::RoomInstanceRoot>>();
+        .query_filtered::<&ae::world::RoomGeometry, With<ambition_platformer2d::session::RoomInstanceRoot>>();
     query
         .iter(app.world())
         .next()
@@ -100,7 +100,7 @@ fn settle_until_playable(app: &mut App) -> Vec2 {
 /// describing the old position.
 fn displace(app: &mut App, to: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -109,11 +109,11 @@ fn displace(app: &mut App, to: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         to,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 

@@ -1,7 +1,7 @@
 //! Camera policies run on the real Mary-o host and observe its native movement.
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::{
-    engine_core as ae,
+    self as ae,
     extension::ExtensionGeneration,
     input::ControlFrame,
     platformer::markers::PrimaryPlayer,
@@ -33,15 +33,15 @@ fn boot_room(files: Vec<std::path::PathBuf>, room: &str) -> (App, Entity) {
 fn pin(app: &mut App, body: Entity, at: Vec2) {
     let world = app.world_mut();
     let mut q = world.query::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     )>();
     let (mut item, mut model) = q.get_mut(world, body).unwrap();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut model,
         &mut item.as_clusters_mut(),
         at,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 fn step(app: &mut App, frame: ControlFrame) {
@@ -75,7 +75,7 @@ fn ride_up(app: &mut App, body: Entity) {
         .aabb();
     let half = app
         .world()
-        .get::<ae::BodyKinematics>(body)
+        .get::<ae::actor::BodyKinematics>(body)
         .unwrap()
         .size()
         .y
@@ -119,10 +119,10 @@ fn roof_entry(app: &mut App, body: Entity) {
                 ..Default::default()
             },
         );
-        let kin = app.world().get::<ae::BodyKinematics>(body).unwrap();
+        let kin = app.world().get::<ae::actor::BodyKinematics>(body).unwrap();
         let ground = app
             .world()
-            .get::<ae::BodyGroundState>(body)
+            .get::<ae::actor::BodyGroundState>(body)
             .unwrap()
             .on_ground;
         let feet = kin.pos.y + kin.size().y * 0.5;
@@ -178,7 +178,7 @@ fn a_rising_platform_drives_a_frame_clock_transition() {
     let mut sampled_between_ticks = false;
     for _ in 0..260 {
         app.update();
-        let y = app.world().get::<ae::BodyKinematics>(body).unwrap().pos.y;
+        let y = app.world().get::<ae::actor::BodyKinematics>(body).unwrap().pos.y;
         let snap = camera(&mut app);
         let w = app.world_mut();
         let ease = w
@@ -215,7 +215,7 @@ fn an_ordinary_room_keeps_grounded_follow_during_a_jump() {
         );
         let supported = app
             .world()
-            .get::<ae::BodyGroundState>(body)
+            .get::<ae::actor::BodyGroundState>(body)
             .unwrap()
             .on_ground;
         let snapshot = camera(&mut app);

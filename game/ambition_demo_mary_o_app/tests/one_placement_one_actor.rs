@@ -224,7 +224,7 @@ fn two_walkers_meet_without_overlap_and_turn_away() {
 
 #[test]
 fn authored_enemy_starts_do_not_overlap_their_constructed_bodies() {
-    use ambition_platformer2d::engine_core::{Aabb, AabbExt};
+    use ambition_platformer2d::observation::{Aabb, AabbExt};
     use ambition_platformer2d::actor::SpawnBaseline;
     let mut overlaps = Vec::new();
     for room in ambition_demo_mary_o::authored_levels(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared())) {

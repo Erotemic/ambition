@@ -22,7 +22,7 @@ use ambition_platformer2d::world_items::WorldItem;
 use ambition_platformer2d::{actor::BodyHealth, character::CharacterForm};
 use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::actor::CenteredAabb;
-use ambition_platformer2d::engine_core::{self as ae, AabbExt};
+use ambition_platformer2d::{self as ae, observation::AabbExt};
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 
@@ -41,14 +41,14 @@ fn boot_course() -> App {
     app
 }
 
-fn player_pos(app: &mut App) -> Option<ae::Vec2> {
+fn player_pos(app: &mut App) -> Option<ae::movement::Vec2> {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     q.iter(app.world()).next().map(|kin| kin.pos)
 }
 
-fn settle(app: &mut App) -> ae::Vec2 {
+fn settle(app: &mut App) -> ae::movement::Vec2 {
     for _ in 0..600 {
         app.update();
         if let Some(pos) = player_pos(app) {
@@ -77,7 +77,7 @@ fn the_session_enters_the_fixture_course_when_asked() {
     );
 
     // The course's own geometry reached the running session — not 1-1's.
-    let mut worlds = app.world_mut().query::<&ae::RoomGeometry>();
+    let mut worlds = app.world_mut().query::<&ae::world::RoomGeometry>();
     let named: Vec<String> = worlds
         .iter(app.world())
         .map(|geo| geo.0.name.clone())
@@ -171,7 +171,7 @@ impl Body {
 fn body(app: &mut App) -> Body {
     let mut q = app
         .world_mut()
-        .query_filtered::<(&ae::BodyKinematics, &ae::BodyGroundState), With<PrimaryPlayer>>();
+        .query_filtered::<(&ae::actor::BodyKinematics, &ae::actor::BodyGroundState), With<PrimaryPlayer>>();
     let (kin, ground) = q
         .iter(app.world())
         .next()
@@ -237,7 +237,7 @@ fn drive_until(
 
 /// The course's one ?-block, as the room authors it — so the bonk is checked
 /// against the block's own durable id rather than against a rebuilt one.
-fn course_power_block() -> ae::world::Block {
+fn course_power_block() -> ae::movement::Block {
     test_course()
         .world
         .blocks
@@ -254,7 +254,7 @@ fn block_is_spent(app: &App) -> bool {
 }
 
 /// Every loose pickup in the room, as `(sprite, position)`.
-fn world_items(app: &mut App) -> Vec<(String, ae::Vec2)> {
+fn world_items(app: &mut App) -> Vec<(String, ae::movement::Vec2)> {
     let mut q = app.world_mut().query::<&WorldItem>();
     q.iter(app.world())
         .map(|item| {
@@ -274,7 +274,7 @@ fn world_items(app: &mut App) -> Vec<(String, ae::Vec2)> {
 /// found to build a SECOND, unmarked actor from the same placement.
 /// The unmarked twin carries no shell mechanic at all, so "did the snake react"
 /// has to be asked of the body that carries the mechanic.
-fn shelled_snake(app: &mut App) -> Option<(ae::Aabb, SnakeShell)> {
+fn shelled_snake(app: &mut App) -> Option<(ae::observation::Aabb, SnakeShell)> {
     let snakes = ambition_demo_mary_o::snake::snakes(app.world_mut());
     let mut q = app.world_mut().query::<&CenteredAabb>();
     snakes.into_iter().find_map(|(snake, shell)| Some((q.get(app.world(), snake).ok()?.aabb(), shell)))
@@ -329,7 +329,7 @@ fn settle_until_playable(app: &mut App) {
         app.update();
         let mut q = app
             .world_mut()
-            .query_filtered::<(&ae::BodyKinematics, &ae::BodyGroundState), With<PrimaryPlayer>>();
+            .query_filtered::<(&ae::actor::BodyKinematics, &ae::actor::BodyGroundState), With<PrimaryPlayer>>();
         if q.iter(app.world()).next().is_some_and(|(_, g)| g.on_ground) {
             return;
         }

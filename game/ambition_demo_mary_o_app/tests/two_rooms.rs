@@ -12,7 +12,7 @@ use ambition_demo_mary_o::powerups::{SpentPowerBlocks, STAR_WAND_ID};
 use ambition_demo_mary_o::provider::MARY_O_CHARACTER_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
@@ -82,11 +82,11 @@ fn place_player(app: &mut App, pos: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ambition_platformer2d::engine_core::movement::transit_body(
+    ambition_platformer2d::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         pos,
-        ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+        ambition_platformer2d::actor::TransitVelocity::Zero,
     );
 }
 
@@ -530,7 +530,7 @@ pub(crate) fn earn_the_star_wand(app: &mut App) {
 ///  found by what the AUTHOR marked it, never by an id reconstructed from a
 /// Rust constant — the same rule `power_loop`'s harness follows, and for the
 /// same reason: a ?-block is wherever the level says it is.
-fn first_power_block() -> ae::world::Block {
+fn first_power_block() -> ae::movement::Block {
     let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
     room.world
         .blocks
@@ -546,7 +546,7 @@ fn first_power_block() -> ae::world::Block {
 fn player_body(app: &mut App) -> (Vec2, Vec2) {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     let kin = query
         .iter(app.world())
         .next()
@@ -562,7 +562,7 @@ fn with_jump(mut frame: ControlFrame) -> ControlFrame {
     frame
 }
 
-fn block_is_spent(app: &App, id: &ae::GeoId) -> bool {
+fn block_is_spent(app: &App, id: &ae::movement::GeoId) -> bool {
     app.world()
         .get_resource::<SpentPowerBlocks>()
         .is_some_and(|spent| spent.is_spent(live_room(app.world()), id))

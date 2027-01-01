@@ -7,7 +7,7 @@
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::actor::Empowered;
 use ambition_platformer2d::item::WornEquipment;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
@@ -21,7 +21,7 @@ fn boot() -> App {
         app.update();
         let mut q = app
             .world_mut()
-            .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+            .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         if q.iter(app.world()).next().is_some() {
             return app;
         }
@@ -49,16 +49,16 @@ fn give_her_the_wand(app: &mut App) {
         ]));
 }
 
-fn body(app: &mut App) -> ae::BodyKinematics {
+fn body(app: &mut App) -> ae::actor::BodyKinematics {
     let world = app.world_mut();
-    let mut q = world.query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+    let mut q = world.query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     *q.iter(world).next().expect("a player body")
 }
 
-fn mode(app: &mut App) -> Option<ae::player_state::BodyMode> {
+fn mode(app: &mut App) -> Option<ae::actor::BodyMode> {
     let world = app.world_mut();
     let mut q = world
-        .query_filtered::<&ae::body_clusters::BodyModeState, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyModeState, With<PrimaryPlayer>>();
     q.iter(world).next().map(|m| m.body_mode)
 }
 
@@ -85,7 +85,7 @@ fn her_crouch_survives_leaving_the_ground() {
     // change her height, or "still crouched in the air" proves nothing.
     assert_eq!(
         mode(&mut app),
-        Some(ae::player_state::BodyMode::Crouching),
+        Some(ae::actor::BodyMode::Crouching),
         "she never crouched on the ground, so the airborne arm below is vacuous"
     );
 
@@ -93,18 +93,18 @@ fn her_crouch_survives_leaving_the_ground() {
     // authority (ADR 0024) rather than by poking `pos`.
     {
         let mut query = app.world_mut().query_filtered::<(
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         ), With<PrimaryPlayer>>();
         let world = app.world_mut();
         let (mut cluster_item, mut motion_model) =
             query.iter_mut(world).next().expect("a player");
         let mut clusters = cluster_item.as_clusters_mut();
-        ae::movement::transit_body(
+        ae::actor::transit_body(
             &mut motion_model,
             &mut clusters,
-            ae::Vec2::new(300.0, 200.0),
-            ae::movement::TransitVelocity::Zero,
+            ae::movement::Vec2::new(300.0, 200.0),
+            ae::actor::TransitVelocity::Zero,
         );
     }
 
@@ -113,7 +113,7 @@ fn her_crouch_survives_leaving_the_ground() {
         let size = body(&mut app).size();
         assert_eq!(
             mode(&mut app),
-            Some(ae::player_state::BodyMode::Crouching),
+            Some(ae::actor::BodyMode::Crouching),
             "airborne tick {tick}: she stood up in mid-air with DOWN still held"
         );
         assert!(
@@ -133,7 +133,7 @@ fn her_crouch_survives_leaving_the_ground() {
     }
     assert_eq!(
         mode(&mut app),
-        Some(ae::player_state::BodyMode::Standing),
+        Some(ae::actor::BodyMode::Standing),
         "releasing DOWN in the air left her crouched, so the crouch is now a trap"
     );
 }
@@ -187,18 +187,18 @@ fn a_death_takes_back_her_powers() {
     // The pit rule is what kills her, so the death is the real one.
     {
         let mut query = app.world_mut().query_filtered::<(
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         ), With<PrimaryPlayer>>();
         let world = app.world_mut();
         let (mut cluster_item, mut motion_model) =
             query.iter_mut(world).next().expect("a player");
         let mut clusters = cluster_item.as_clusters_mut();
-        ae::movement::transit_body(
+        ae::actor::transit_body(
             &mut motion_model,
             &mut clusters,
-            ae::Vec2::new(300.0, 5000.0),
-            ae::movement::TransitVelocity::Zero,
+            ae::movement::Vec2::new(300.0, 5000.0),
+            ae::actor::TransitVelocity::Zero,
         );
     }
     for _ in 0..400 {

@@ -15,7 +15,7 @@ use bevy::prelude::*;
 use ambition_demo_mary_o_modules::laden_swallow::{drops_on, over, DROP_DIRECTION, DROP_EVERY_TICKS};
 use ambition_platformer2d::{actor::ActorControl, character::{ControlHold, ControlHolds}};
 use ambition_platformer2d::actor::FeatureId;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt, WorldPrepSet};
 
@@ -26,7 +26,7 @@ const SKY: &str = "mary_o_1_3";
 struct Seen {
     tick: u64,
     placement: String,
-    fire: Option<ae::Vec2>,
+    fire: Option<ae::movement::Vec2>,
     bird: [f32; 2],
     her: [f32; 2],
 }
@@ -37,8 +37,8 @@ struct Frames(Vec<Seen>);
 fn record(
     mut frames: ResMut<Frames>,
     tick: Res<ambition_platformer2d::sim::SimTick>,
-    birds: Query<(&ambition_platformer2d::actor::ActorConfig, &FeatureId, &ActorControl, &ae::BodyKinematics)>,
-    her: Query<&ae::BodyKinematics, With<PrimaryPlayer>>,
+    birds: Query<(&ambition_platformer2d::actor::ActorConfig, &FeatureId, &ActorControl, &ae::actor::BodyKinematics)>,
+    her: Query<&ae::actor::BodyKinematics, With<PrimaryPlayer>>,
 ) {
     let Ok(her) = her.single() else {
         return;
@@ -109,18 +109,18 @@ fn two_periods_loading(held: bool, files: Vec<std::path::PathBuf>) -> Vec<Seen> 
     for _ in 0..DROP_EVERY_TICKS * 2 {
         let at = app
             .world()
-            .get::<ae::BodyKinematics>(birds[0])
+            .get::<ae::actor::BodyKinematics>(birds[0])
             .expect("the same swallow lives the whole run: nothing replayed the room")
             .pos;
         {
             let world = app.world_mut();
             let mut q = world.query_filtered::<(
-                &mut ae::BodyKinematics,
+                &mut ae::actor::BodyKinematics,
                 &mut ambition_platformer2d::actor::BodyHealth,
             ), With<PrimaryPlayer>>();
             let (mut body, mut health) = q.single_mut(world).expect("her body");
-            body.pos = ae::Vec2::new(at.x, at.y + 120.0);
-            body.vel = ae::Vec2::ZERO;
+            body.pos = ae::movement::Vec2::new(at.x, at.y + 120.0);
+            body.vel = ae::movement::Vec2::ZERO;
             health.health.invulnerable.set(ambition_platformer2d::actor::Invulnerability::SCRIPTED, true);
         }
         app.update();
@@ -135,7 +135,7 @@ fn the_laden_swallow_drops_on_its_modules_rule_and_not_when_held() {
     let mut drops = 0;
     for seen in &free {
         let expected =
-            (drops_on(seen.tick, &seen.placement) && over(seen.bird, seen.her)).then(|| ae::Vec2::from(DROP_DIRECTION));
+            (drops_on(seen.tick, &seen.placement) && over(seen.bird, seen.her)).then(|| ae::movement::Vec2::from(DROP_DIRECTION));
         assert_eq!(
             seen.fire, expected,
             "tick {} ({}): the gated frame is the module's drop or nothing",
@@ -162,7 +162,7 @@ fn the_laden_swallow_in_rhai_drops_on_the_same_rule() {
     let mut drops = 0;
     for seen in &seen {
         let expected =
-            (drops_on(seen.tick, &seen.placement) && over(seen.bird, seen.her)).then(|| ae::Vec2::from(DROP_DIRECTION));
+            (drops_on(seen.tick, &seen.placement) && over(seen.bird, seen.her)).then(|| ae::movement::Vec2::from(DROP_DIRECTION));
         assert_eq!(seen.fire, expected, "tick {} ({}): the script's frame is the rule's", seen.tick, seen.placement);
         drops += usize::from(expected.is_some());
     }
@@ -256,11 +256,11 @@ fn a_status_a_brain_puts_on_its_body_outlives_a_change_of_driver() {
     // the bird while it is meant to think.
     let step = |app: &mut App| {
         let world = app.world_mut();
-        let at = world.get::<ae::BodyKinematics>(bird).expect("the bird").pos;
-        let mut her = world.query_filtered::<&mut ae::BodyKinematics, With<PrimaryPlayer>>();
+        let at = world.get::<ae::actor::BodyKinematics>(bird).expect("the bird").pos;
+        let mut her = world.query_filtered::<&mut ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         for mut kin in her.iter_mut(world) {
-            kin.pos = at + ae::Vec2::new(0.0, 240.0);
-            kin.vel = ae::Vec2::ZERO;
+            kin.pos = at + ae::movement::Vec2::new(0.0, 240.0);
+            kin.vel = ae::movement::Vec2::ZERO;
         }
         app.update();
     };

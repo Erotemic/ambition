@@ -42,7 +42,7 @@ fn health(world: &World, body: Entity) -> Option<&ambition_platformer2d::actor::
 
 /// The boss that she is near, while it is alive.
 fn boss(world: &World, her: HudSubject) -> Option<Entity> {
-    use ambition_platformer2d::{combat::actor_tuning::ActorConfig, engine_core::BodyKinematics};
+    use ambition_platformer2d::{actor::{ActorConfig, BodyKinematics}};
     let her = her.body?;
     let (at, room) = (world.get::<BodyKinematics>(her)?.pos.x, object_scope_room(world, her));
     let mut bodies = world.try_query::<(Entity, &ActorConfig, &BodyKinematics)>()?;

@@ -17,8 +17,8 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::config::{world_to_bevy, WORLD_Z_PLAYER};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::view::{world_to_bevy, WORLD_Z_PLAYER};
 use ambition_platformer2d::session::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
@@ -108,7 +108,7 @@ fn present_pipe_signs(
                 .and_then(|level| level.metadata.title.as_deref());
             let words = sign_words(title, &warp.room);
             let mouth = warp.mouth.aabb;
-            let at = ae::Vec2::new((mouth.min.x + mouth.max.x) * 0.5, mouth.min.y - look.rise_px);
+            let at = ae::movement::Vec2::new((mouth.min.x + mouth.max.x) * 0.5, mouth.min.y - look.rise_px);
             let anchor = world_to_bevy(&spec.world, at, WORLD_Z_PLAYER + 8.0);
             let font = TextFont { font_size: FontSize::Px(look.size_px), ..default() };
             commands

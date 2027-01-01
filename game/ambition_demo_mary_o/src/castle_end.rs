@@ -21,7 +21,7 @@ use ambition_platformer2d::{actor::{BodyHealth, Invulnerability}, character::Cha
 use ambition_platformer2d::character::{claim_control_hold, ControlHold, ControlHolds};
 use ambition_platformer2d::actor::ActorConfig;
 use ambition_platformer2d::cutscene::{CutsceneBeat, CutsceneScript, CutsceneTriggerQueue};
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::sim::DrivingParticipant;
 use ambition_platformer2d::session::{LiveRoomInstance, LiveRoomOf, LiveRooms};
 use ambition_platformer2d::effects::{FireworksRequest, FxRequest, VfxMessage, VfxWriter};
@@ -128,7 +128,7 @@ impl CastleBeat {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CastleGoal {
     /// The box of the switch. Its top is the top of the button, up.
-    pub switch: ae::Aabb,
+    pub switch: ae::observation::Aabb,
     /// The x at which she stops, before the one she saved.
     pub stand_x: f32,
 }
@@ -136,9 +136,9 @@ pub struct CastleGoal {
 /// What a body does at the switch this tick.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stomper {
-    pub pos: ae::Vec2,
-    pub vel: ae::Vec2,
-    pub half: ae::Vec2,
+    pub pos: ae::movement::Vec2,
+    pub vel: ae::movement::Vec2,
+    pub half: ae::movement::Vec2,
     /// The body stands on a thing.
     pub on_ground: bool,
 }
@@ -148,7 +148,7 @@ impl Stomper {
     /// and it does not go up. A body that is over the switch, or at its side,
     /// did not press it (Jon, 2026-10-12: "the button triggers if you are
     /// above it, it doesn't work as a button that you stomp on").
-    pub fn landed_on(&self, switch: &ae::Aabb) -> bool {
+    pub fn landed_on(&self, switch: &ae::observation::Aabb) -> bool {
         let feet = self.pos.y + self.half.y;
         self.on_ground
             && self.vel.y >= 0.0
@@ -191,10 +191,10 @@ fn step_beat(mary_o_pack: &ambition_platformer2d::content::PreparedContentPack, 
     dt: f32,
 ) -> Option<FlagDrive> {
     let switch = goal.switch;
-    let still = |pos: ae::Vec2| {
+    let still = |pos: ae::movement::Vec2| {
         Some(FlagDrive {
             pos,
-            vel: ae::Vec2::ZERO,
+            vel: ae::movement::Vec2::ZERO,
             on_pole: false,
         })
     };
@@ -212,7 +212,7 @@ fn step_beat(mary_o_pack: &ambition_platformer2d::content::PreparedContentPack, 
             };
             // On the button, and not on its edge: it goes down under her.
             let x = body.pos.x.clamp(switch.min.x + body.half.x * 0.5, switch.max.x - body.half.x * 0.5);
-            return still(ae::Vec2::new(x, on_button(0.0)));
+            return still(ae::movement::Vec2::new(x, on_button(0.0)));
         }
         FlagPhase::Castle { score, beat, since } => (score, beat, since + dt),
         // A pole is not the goal of a castle, and after the tally she stays.
@@ -221,7 +221,7 @@ fn step_beat(mary_o_pack: &ambition_platformer2d::content::PreparedContentPack, 
 
     let mut drive = FlagDrive {
         pos: body.pos,
-        vel: ae::Vec2::ZERO,
+        vel: ae::movement::Vec2::ZERO,
         on_pole: false,
     };
     let done = match beat {
@@ -241,9 +241,9 @@ fn step_beat(mary_o_pack: &ambition_platformer2d::content::PreparedContentPack, 
                 (body.pos.y + rules.castle_end.step_down_speed * dt).min(floor)
             };
             let arrived = x >= goal.stand_x && y >= floor;
-            drive.pos = ae::Vec2::new(x, y);
+            drive.pos = ae::movement::Vec2::new(x, y);
             if !arrived {
-                drive.vel = ae::Vec2::new(rules.flag.walk_off_speed, 0.0);
+                drive.vel = ae::movement::Vec2::new(rules.flag.walk_off_speed, 0.0);
             }
             arrived
         }
@@ -263,11 +263,11 @@ fn step_beat(mary_o_pack: &ambition_platformer2d::content::PreparedContentPack, 
 }
 
 /// The box of the switch of a room, if the room ends on one.
-pub fn room_switch(room: &RoomSpec) -> Option<ae::Aabb> {
+pub fn room_switch(room: &RoomSpec) -> Option<ae::observation::Aabb> {
     block_named(room, GOAL_SWITCH)
 }
 
-fn block_named(room: &RoomSpec, name: &str) -> Option<ae::Aabb> {
+fn block_named(room: &RoomSpec, name: &str) -> Option<ae::observation::Aabb> {
     room.world
         .blocks
         .iter()
@@ -353,7 +353,7 @@ fn a_live_room_has_a_switch(rooms: Option<LiveRoomSpecs>, sequences: Query<Entit
 fn castles<'a>(
     rooms: Option<&LiveRoomSpecs>,
     sequences: &'a Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
-) -> Vec<(Entity, LiveRoomInstance, ae::Aabb, &'a FlagSequence)> {
+) -> Vec<(Entity, LiveRoomInstance, ae::observation::Aabb, &'a FlagSequence)> {
     sequences
         .iter()
         .filter_map(|(root, room, sequence)| Some((root, *room, room_switch(rooms?.spec_of(root)?)?, sequence)))
@@ -373,16 +373,16 @@ pub fn run_castle_ending(
     rooms: Option<LiveRoomSpecs>,
     live: LiveRooms,
     broken: Option<Res<crate::bricks::BrokenBricks>>,
-    geometry: LiveRoomOf<ae::RoomGeometry>,
+    geometry: LiveRoomOf<ae::world::RoomGeometry>,
     mut commands: Commands,
     mut sequences: Query<(Entity, &LiveRoomInstance, &mut FlagSequence)>,
     participants: Query<(Entity, &DrivingParticipant)>,
     mut bodies: Query<(
         Entity,
-        &mut ae::BodyKinematics,
-        Option<&mut ae::SweepSample>,
-        Option<&ae::BodyGroundState>,
-        Option<&mut ae::BodyModeState>,
+        &mut ae::actor::BodyKinematics,
+        Option<&mut ae::movement::SweepSample>,
+        Option<&ae::actor::BodyGroundState>,
+        Option<&mut ae::actor::BodyModeState>,
         Option<&mut BodyHealth>,
         Option<&ActorConfig>,
         Option<&CharacterForm>,
@@ -487,7 +487,7 @@ pub fn charges_go_off_on_the_bridge(
     sequences: Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
     rooms: Option<LiveRoomSpecs>,
     broken: Option<Res<crate::bricks::BrokenBricks>>,
-    geometry: LiveRoomOf<ae::RoomGeometry>,
+    geometry: LiveRoomOf<ae::world::RoomGeometry>,
     mut fireworks: MessageWriter<FireworksRequest>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -507,7 +507,7 @@ fn charges_go_off_in(
     rules: &crate::rules::MaryORules,
     room: LiveRoomInstance,
     broken: Option<&crate::bricks::BrokenBricks>,
-    geometry: &LiveRoomOf<ae::RoomGeometry>,
+    geometry: &LiveRoomOf<ae::world::RoomGeometry>,
     fireworks: &mut MessageWriter<FireworksRequest>,
 ) {
     let (Some(broken), Some(room_geometry)) = (broken, geometry.in_room(room)) else {
@@ -520,10 +520,10 @@ fn charges_go_off_in(
     else {
         return;
     };
-    let mut show = FireworksRequest::around(Some(room), ae::Vec2::new((left + right) * 0.5, deck));
+    let mut show = FireworksRequest::around(Some(room), ae::movement::Vec2::new((left + right) * 0.5, deck));
     let look = rules.effects.bridge_fireworks;
     show.count = look.count;
-    show.spread = ae::Vec2::new((right - left) * look.across_share, look.height_px);
+    show.spread = ae::movement::Vec2::new((right - left) * look.across_share, look.height_px);
     show.duration = CastleBeat::Charges.seconds(mary_o_pack, rules).unwrap_or(1.0);
     fireworks.write(show);
 }
@@ -546,7 +546,7 @@ pub fn the_lava_takes_the_boss(
     tick: Option<Res<ambition_platformer2d::sim::SimTick>>,
     mut vfx: VfxWriter,
     mut explosions: MessageWriter<FxRequest>,
-    mut bosses: Query<(Entity, &ActorConfig, &mut ae::BodyKinematics)>,
+    mut bosses: Query<(Entity, &ActorConfig, &mut ae::actor::BodyKinematics)>,
     // The lava's death is a defeat no hit caused (CR3): health to zero and
     // the death recorded as the placement says, with no bounty and no drops.
     // The splash and the explosion below are the lava's own.
@@ -586,13 +586,13 @@ pub fn the_lava_takes_the_boss(
                 // In the lava: down at a fixed speed, and no way to the side.
                 // The lava holds the speed; the step moves the body.
                 let at = kin.pos;
-                let desired = ae::BodyKinematics { pos: at,
-                    vel: ae::Vec2::new(0.0, rules.castle_end.sink_speed), ..*kin };
+                let desired = ae::actor::BodyKinematics { pos: at,
+                    vel: ae::movement::Vec2::new(0.0, rules.castle_end.sink_speed), ..*kin };
                 if poses.constrain(entity, &mut kin, None, desired).is_err() { continue; }
                 if tick.as_ref().is_some_and(|tick| tick.get() % rules.castle_end.splash_ticks == 0) {
-                    vfx.for_room(room).write(rules.effects.lava_splash.at(ae::Vec2::new(kin.pos.x, pool.min.y)));
+                    vfx.for_room(room).write(rules.effects.lava_splash.at(ae::movement::Vec2::new(kin.pos.x, pool.min.y)));
                 }
-                (top > pool.min.y + rules.castle_end.sunk_under).then_some(ae::Vec2::new(kin.pos.x, pool.min.y))
+                (top > pool.min.y + rules.castle_end.sunk_under).then_some(ae::movement::Vec2::new(kin.pos.x, pool.min.y))
             }
             None if top > floor + rules.castle_end.fallen_under => Some(kin.pos),
             _ => None,
@@ -639,8 +639,8 @@ pub fn the_gate_opens(
     else {
         continue;
     };
-    let base = ae::Vec2::new((gate.min.x + gate.max.x) * 0.5, gate.max.y);
-    let mut clank = |at: ae::Vec2| {
+    let base = ae::movement::Vec2::new((gate.min.x + gate.max.x) * 0.5, gate.max.y);
+    let mut clank = |at: ae::movement::Vec2| {
         sfx.write_from(
             crate::provider::MARY_O_EXPERIENCE,
             ambition_platformer2d::effects::SfxMessage::Hit { pos: at },
@@ -655,7 +655,7 @@ pub fn the_gate_opens(
         )));
     }
     if gate_row(rules, sequence) == GATE_ROWS[GATE_ROWS.len() - 1] && broken.mark(room, GOAL_GATE) {
-        clank(ae::Vec2::new(base.x, gate.min.y));
+        clank(ae::movement::Vec2::new(base.x, gate.min.y));
     }
     }
 }
@@ -704,7 +704,7 @@ pub fn he_looks_at_her(
     sequences: Query<(&LiveRoomInstance, &FlagSequence)>,
     participants: Query<(Entity, &DrivingParticipant)>,
     live: LiveRooms,
-    mut bodies: Query<(Entity, &mut ae::BodyKinematics, Option<&CharacterForm>)>,
+    mut bodies: Query<(Entity, &mut ae::actor::BodyKinematics, Option<&CharacterForm>)>,
 ) {
     // In each room, the one who took its goal, or the first seat there.
     let mut hers = Vec::new();
@@ -777,19 +777,19 @@ mod tests {
     use super::*;
 
     const DT: f32 = 1.0 / 60.0;
-    const HALF: ae::Vec2 = ae::Vec2::new(12.0, 16.0);
+    const HALF: ae::movement::Vec2 = ae::movement::Vec2::new(12.0, 16.0);
 
     fn goal() -> CastleGoal {
         CastleGoal {
-            switch: ae::Aabb::new(ae::Vec2::new(118.0, 378.0), ae::Vec2::new(18.0, 22.0)),
+            switch: ae::observation::Aabb::new(ae::movement::Vec2::new(118.0, 378.0), ae::movement::Vec2::new(18.0, 22.0)),
             stand_x: 260.0,
         }
     }
 
     fn on_the_switch(goal: &CastleGoal) -> Stomper {
         Stomper {
-            pos: ae::Vec2::new(118.0, goal.switch.min.y - HALF.y),
-            vel: ae::Vec2::ZERO,
+            pos: ae::movement::Vec2::new(118.0, goal.switch.min.y - HALF.y),
+            vel: ae::movement::Vec2::ZERO,
             half: HALF,
             on_ground: true,
         }
@@ -803,10 +803,10 @@ mod tests {
         let landed = on_the_switch(&goal);
         let facts = CastleFacts::default();
         for (what, body) in [
-            ("over it, in the air", Stomper { pos: landed.pos - ae::Vec2::new(0.0, 60.0), on_ground: false, ..landed }),
-            ("on a thing high over it", Stomper { pos: landed.pos - ae::Vec2::new(0.0, 96.0), ..landed }),
-            ("on the floor at its side", Stomper { pos: ae::Vec2::new(80.0, goal.switch.max.y - HALF.y), ..landed }),
-            ("up through its top", Stomper { vel: ae::Vec2::new(0.0, -200.0), ..landed }),
+            ("over it, in the air", Stomper { pos: landed.pos - ae::movement::Vec2::new(0.0, 60.0), on_ground: false, ..landed }),
+            ("on a thing high over it", Stomper { pos: landed.pos - ae::movement::Vec2::new(0.0, 96.0), ..landed }),
+            ("on the floor at its side", Stomper { pos: ae::movement::Vec2::new(80.0, goal.switch.max.y - HALF.y), ..landed }),
+            ("up through its top", Stomper { vel: ae::movement::Vec2::new(0.0, -200.0), ..landed }),
         ] {
             let mut seq = FlagSequence::default();
             assert_eq!(step_castle_ending(&crate::pack::PACK.prepared(), &crate::rules::shipped_rules(), &mut seq, &goal, body, facts, DT), None, "a body {what} pressed the switch");
@@ -862,7 +862,7 @@ mod tests {
         let rules = crate::rules::shipped_rules();
         let heard = (ticks_in[&Thanks] + ticks_in[&Victory]) as f32 * DT + rules.level.cycle_dwell_seconds;
         assert!(heard >= rules.flag.victory_music_seconds, "the level waits for the cue: {heard} s of it are played");
-        assert_eq!(at, ae::Vec2::new(goal.stand_x, goal.switch.max.y - HALF.y), "she is not before him, on the floor");
+        assert_eq!(at, ae::movement::Vec2::new(goal.stand_x, goal.switch.max.y - HALF.y), "she is not before him, on the floor");
     }
 
     /// The gate is a wall until the boss is dead, and it does not close again.

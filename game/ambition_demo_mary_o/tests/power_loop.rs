@@ -31,9 +31,9 @@ use ambition_platformer2d::character::{ActionSet, IdentityKit};
 use ambition_platformer2d::actor::ActorControl;
 use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::actor::{ActorMoveset, RANGED_VERB};
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
-use ambition_platformer2d::engine_core::BodyBaseSize;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::movement::{ContactKind, ContactSource};
+use ambition_platformer2d::actor::BodyBaseSize;
 use ambition_platformer2d::actor::reconcile_effective_repertoire;
 use ambition_platformer2d::actor::ControlledSubject;
 use ambition_platformer2d::actor::PrimaryPlayer;
@@ -55,7 +55,7 @@ struct Loop {
     app: App,
     body: Entity,
     /// The AUTHORED ?-block this harness bonks.
-    struck: ae::GeoId,
+    struck: ae::movement::GeoId,
 }
 
 impl Loop {
@@ -99,14 +99,14 @@ impl Loop {
             .clone();
         ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),
-            ae::RoomGeometry(room.world.clone()),
+            ae::world::RoomGeometry(room.world.clone()),
         );
         // `sync_grown_form` now voices a transform chime through `SfxWriter`.
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
 
-        let size = ae::movement::default_player_body_size();
+        let size = ae::actor::default_body_size();
         let body = app
             .world_mut()
             .spawn((
@@ -120,9 +120,9 @@ impl Loop {
                 ambition_platformer2d::actor::PlayerEntity,
                 CharacterForm::new(MARY_O_CHARACTER_ID),
                 BodyBaseSize { base_size: size },
-                ae::BodyKinematics { material: Default::default(),
-                    pos: ae::Vec2::new(0.0, 0.0),
-                    vel: ae::Vec2::ZERO,
+                ae::actor::BodyKinematics { material: Default::default(),
+                    pos: ae::movement::Vec2::new(0.0, 0.0),
+                    vel: ae::movement::Vec2::ZERO,
                     canonical_size: size,
                     facing: 1.0,
                 },
@@ -159,9 +159,9 @@ impl Loop {
         // in the same update by a body that happens to be standing on the spot.
         self.app
             .world_mut()
-            .get_mut::<ae::BodyKinematics>(self.body)
+            .get_mut::<ae::actor::BodyKinematics>(self.body)
             .unwrap()
-            .pos = ae::Vec2::new(-10_000.0, 0.0);
+            .pos = ae::movement::Vec2::new(-10_000.0, 0.0);
         let mut frame = self
             .app
             .world_mut()
@@ -171,17 +171,17 @@ impl Loop {
         frame
             .events
             .contacts
-            .push(ae::collision_semantics::Contact { met: None,
+            .push(ae::movement::Contact { met: None,
                 // A hand-built rest contact: nothing arrived at this surface.
                 impact_speed: 0.0,
                 involuntary: false,
                 kind: ContactKind::Head,
-                point: ae::Vec2::ZERO,
-                normal: ae::Vec2::new(0.0, 1.0),
+                point: ae::movement::Vec2::ZERO,
+                normal: ae::movement::Vec2::new(0.0, 1.0),
                 toi: 0.0,
-                surface_velocity: ae::Vec2::ZERO,
+                surface_velocity: ae::movement::Vec2::ZERO,
                 source: ContactSource::Block {
-                    kind: ae::BlockKind::Solid,
+                    kind: ae::movement::BlockKind::Solid,
                     id: self.struck.clone(),
                 },
             });
@@ -209,7 +209,7 @@ impl Loop {
         let item_pos = item_pos.expect("the block popped an item to collect");
         self.app
             .world_mut()
-            .get_mut::<ae::BodyKinematics>(self.body)
+            .get_mut::<ae::actor::BodyKinematics>(self.body)
             .unwrap()
             .pos = item_pos;
         self.app.update();
@@ -228,7 +228,7 @@ impl Loop {
             .world_mut()
             .get_mut::<ambition_platformer2d::actor::ResolvedTechniqueEdges>(self.body)
             .unwrap()
-            .set("run", ae::Edge { pressed: run_pressed, held: run_held, released: false });
+            .set("run", ae::movement::Edge { pressed: run_pressed, held: run_held, released: false });
     }
 
     fn hit(&mut self) {
@@ -579,8 +579,8 @@ fn the_authored_spark_arcs_bounces_and_expires() {
     let spec = ProjectileSpec {
         properties: Default::default(),
         guard: Default::default(),
-        origin: ae::Vec2::ZERO,
-        direction: ae::Vec2::new(1.0, 0.0),
+        origin: ae::movement::Vec2::ZERO,
+        direction: ae::movement::Vec2::new(1.0, 0.0),
         damage: shot.damage(),
         speed: shot.speed(),
         max_lifetime: flight.max_lifetime,
@@ -603,7 +603,7 @@ fn the_authored_spark_arcs_bounces_and_expires() {
     );
 
     let mut body = ProjectileBody::from_spec(spec);
-    let down = ae::Vec2::new(0.0, 1.0);
+    let down = ae::movement::Vec2::new(0.0, 1.0);
     let dt = 1.0 / 60.0;
 
     // It arcs: gravity bends a flat launch downward within a few ticks.
@@ -663,16 +663,16 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
         ProjectileVisualId,
     };
 
-    const SNAKE_POS: ae::Vec2 = ae::Vec2::new(400.0, 300.0);
+    const SNAKE_POS: ae::movement::Vec2 = ae::movement::Vec2::new(400.0, 300.0);
 
     let mut app = App::new();
     app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
     ambition_platformer2d::session::insert_live_room_component(
         app.world_mut(),
-        ae::RoomGeometry(ae::World::new(
+        ae::world::RoomGeometry(ae::movement::World::new(
             "spark_range",
-            ae::Vec2::new(2000.0, 2000.0),
-            ae::Vec2::new(200.0, 200.0),
+            ae::movement::Vec2::new(2000.0, 2000.0),
+            ae::movement::Vec2::new(200.0, 200.0),
             Vec::new(),
         )),
     );
@@ -715,10 +715,10 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
         .spawn((
             PrimaryPlayer,
             ambition_platformer2d::actor::ActorFaction::Player,
-            ae::BodyKinematics { material: Default::default(),
-                pos: ae::Vec2::new(360.0, 300.0),
-                vel: ae::Vec2::ZERO,
-                canonical_size: ae::Vec2::new(30.0, 48.0),
+            ae::actor::BodyKinematics { material: Default::default(),
+                pos: ae::movement::Vec2::new(360.0, 300.0),
+                vel: ae::movement::Vec2::ZERO,
+                canonical_size: ae::movement::Vec2::new(30.0, 48.0),
                 facing: 1.0,
             },
         ))
@@ -751,7 +751,7 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
                 character: Some(ambition_demo_mary_o::snake::SNAKE_SHEET_TARGET),
                 brain: CharacterBrain::Custom("mary_o_snake".into()),
                 pos: SNAKE_POS,
-                size: ae::Vec2::new(28.0, 32.0),
+                size: ae::movement::Vec2::new(28.0, 32.0),
             },
         );
     }
@@ -766,8 +766,8 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
     let mut body = ProjectileBody::from_spec(ProjectileSpec {
         properties: Default::default(),
         guard: Default::default(),
-        origin: ae::Vec2::new(370.0, 300.0),
-        direction: ae::Vec2::new(1.0, 0.0),
+        origin: ae::movement::Vec2::new(370.0, 300.0),
+        direction: ae::movement::Vec2::new(1.0, 0.0),
         damage: shot.damage(),
         speed: shot.speed(),
         max_lifetime: flight.max_lifetime,
@@ -780,8 +780,8 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
         splash_half_extent: 0.0,
     });
     // Aim it flat at the snake so the hit does not depend on arc tuning.
-    body.kin.pos = ae::Vec2::new(370.0, SNAKE_POS.y);
-    body.kin.vel = ae::Vec2::new(600.0, 0.0);
+    body.kin.pos = ae::movement::Vec2::new(370.0, SNAKE_POS.y);
+    body.kin.vel = ae::movement::Vec2::new(600.0, 0.0);
 
     let seq = app
         .world_mut()
@@ -848,20 +848,20 @@ fn pipe_shell(room_id: &str) -> App {
 
 /// A full-size, controlled body standing at `pos` — the player, as far as every
 /// rule under test can tell.
-fn body_standing_at(app: &mut App, pos: ae::Vec2) -> Entity {
+fn body_standing_at(app: &mut App, pos: ae::movement::Vec2) -> Entity {
     let body = app
         .world_mut()
         .spawn((
             PrimaryPlayer,
             ambition_platformer2d::actor::PlayerEntity,
-            ae::BodyKinematics { material: Default::default(),
+            ae::actor::BodyKinematics { material: Default::default(),
                 pos,
-                vel: ae::Vec2::ZERO,
-                canonical_size: ae::movement::default_player_body_size(),
+                vel: ae::movement::Vec2::ZERO,
+                canonical_size: ae::actor::default_body_size(),
                 facing: 1.0,
             },
             ambition_platformer2d::actor::AncillaryMovementBundle::from_scratch(
-                ae::BodyClusterScratch::new_with_abilities(pos, ae::AbilitySet::sandbox_all()),
+                ae::movement::BodyClusterScratch::new_with_abilities(pos, ae::actor::AbilitySet::sandbox_all()),
             ),
             ambition_platformer2d::actor::MotionModel::default(),
             ambition_platformer2d::actor::BodyCombat::default(),
@@ -905,7 +905,7 @@ fn pressing_down_on_the_pipe_slides_the_body_through_it_over_time() {
     // the slide itself, or a warp starts and never finishes in the real game.
     app.update();
 
-    let pos_of = |app: &App| app.world().get::<ae::BodyKinematics>(body).unwrap().pos;
+    let pos_of = |app: &App| app.world().get::<ae::actor::BodyKinematics>(body).unwrap().pos;
     let started = pos_of(&app);
 
     // Press DOWN — the pipe's own verb.
@@ -934,7 +934,7 @@ fn pressing_down_on_the_pipe_slides_the_body_through_it_over_time() {
     let after_one_frame = pos_of(&app);
     assert!(
         after_one_frame.distance(vault_arrival())
-            > 4.0 * ae::movement::default_player_body_size().y,
+            > 4.0 * ae::actor::default_body_size().y,
         "one frame in she is still in the pipe, NOT already in the vault (the \
          teleport this replaces): {after_one_frame:?} vs {:?}",
         vault_arrival()
@@ -1012,7 +1012,7 @@ fn pressing_up_under_the_vault_pipe_surfaces_her_on_the_exit_pipe() {
         "the transit ends and gives the body back"
     );
     assert_eq!(
-        app.world().get::<ae::BodyKinematics>(body).unwrap().pos,
+        app.world().get::<ae::actor::BodyKinematics>(body).unwrap().pos,
         pipe_arrival(),
         "and she surfaces exactly on the ascent tube's own exit pipe"
     );
@@ -1080,7 +1080,7 @@ fn a_warp_tube_authored_outside_1_1_still_warps_her() {
         "the transit ends and gives the body back"
     );
     assert_eq!(
-        app.world().get::<ae::BodyKinematics>(body).unwrap().pos,
+        app.world().get::<ae::actor::BodyKinematics>(body).unwrap().pos,
         tube.exit.arrival(),
         "and she comes out of the exit `{}` is paired with in room `{room}`",
         tube.link,

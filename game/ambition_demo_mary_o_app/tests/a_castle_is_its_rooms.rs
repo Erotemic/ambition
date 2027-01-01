@@ -13,7 +13,7 @@ use ambition_demo_mary_o::flag::FlagSequence;
 use ambition_platformer2d::actor::BodyHealth;
 use ambition_platformer2d::{character::{ControlHold, ControlHolds}, sim::{DrivingParticipant, PlayerSlot}};
 use ambition_platformer2d::actor::ActorConfig;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::world::ResolvedMotionFrame;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopedEntity};
 use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
@@ -44,7 +44,7 @@ fn her(app: &mut App) -> Entity {
 }
 
 /// Her live room's root and instance, and its switch.
-fn her_castle(app: &mut App) -> (Entity, LiveRoomInstance, ae::Aabb) {
+fn her_castle(app: &mut App) -> (Entity, LiveRoomInstance, ae::observation::Aabb) {
     let body = her(app);
     let room = app.world().get::<InRoomInstance>(body).expect("her body has its live room").0;
     let world = app.world_mut();
@@ -98,7 +98,7 @@ fn a_second_live_castle(app: &mut App, root: Entity, lizard: Entity) -> (LiveRoo
     app.world_mut().spawn((RoomInstanceRoot, other, definition, session));
     let config = app.world().get::<ActorConfig>(lizard).cloned().expect("a lizard has its config");
     let health = *app.world().get::<BodyHealth>(lizard).expect("a lizard has its health");
-    let kin = *app.world().get::<ae::BodyKinematics>(lizard).expect("a lizard has its body");
+    let kin = *app.world().get::<ae::actor::BodyKinematics>(lizard).expect("a lizard has its body");
     let copy = app.world_mut().spawn((config, health, kin, InRoomInstance(other))).id();
     (other, copy)
 }
@@ -106,19 +106,19 @@ fn a_second_live_castle(app: &mut App, root: Entity, lizard: Entity) -> (LiveRoo
 /// A second player's body standing at `at` in live room `room`, driven by
 /// seat `BOB`. It has no motion of its own, so only a sequence that drives it
 /// moves it.
-fn a_second_player(app: &mut App, room: LiveRoomInstance, at: ae::Vec2) -> Entity {
+fn a_second_player(app: &mut App, room: LiveRoomInstance, at: ae::movement::Vec2) -> Entity {
     let body = her(app);
     let session = *app.world().get::<SessionScopedEntity>(body).expect("her body is the session's");
     app.world_mut()
         .spawn((
-            ae::BodyKinematics {
+            ae::actor::BodyKinematics {
                 material: Default::default(),
                 pos: at,
-                vel: ae::Vec2::ZERO,
-                canonical_size: ae::Vec2::new(24.0, 32.0),
+                vel: ae::movement::Vec2::ZERO,
+                canonical_size: ae::movement::Vec2::new(24.0, 32.0),
                 facing: 1.0,
             },
-            ae::BodyGroundState { on_ground: true, ..Default::default() },
+            ae::actor::BodyGroundState { on_ground: true, ..Default::default() },
             PlayerEntity,
             DrivingParticipant(BOB),
             SimId::placement("fixture_second_player"),
@@ -130,8 +130,8 @@ fn a_second_player(app: &mut App, room: LiveRoomInstance, at: ae::Vec2) -> Entit
 }
 
 /// Where a 32 px tall body stands on the switch.
-fn on_the_switch(switch: ae::Aabb) -> ae::Vec2 {
-    ae::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - 16.0)
+fn on_the_switch(switch: ae::observation::Aabb) -> ae::movement::Vec2 {
+    ae::movement::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - 16.0)
 }
 
 fn held_by_the_sequence(app: &App, body: Entity) -> bool {
@@ -166,18 +166,18 @@ fn one_switch_ends_its_own_castle_and_no_other() {
     let (root, room, switch) = her_castle(&mut app);
     let lizard = the_lizard(&mut app, room);
     let (other, other_lizard) = a_second_live_castle(&mut app, root, lizard);
-    let bob_waits = ae::Vec2::new(switch.min.x - 160.0, switch.min.y - 16.0);
+    let bob_waits = ae::movement::Vec2::new(switch.min.x - 160.0, switch.min.y - 16.0);
     let bob = a_second_player(&mut app, room, bob_waits);
 
     // She comes down on the switch.
     let body = her(&mut app);
-    let her_half = app.world().get::<ae::BodyKinematics>(body).expect("her body").size().y * 0.5;
-    let over = ae::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - her_half - 40.0);
+    let her_half = app.world().get::<ae::actor::BodyKinematics>(body).expect("her body").size().y * 0.5;
+    let over = ae::movement::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - her_half - 40.0);
     {
         let body = her(&mut app);
-        let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(body).expect("her body");
+        let mut kin = app.world_mut().get_mut::<ae::actor::BodyKinematics>(body).expect("her body");
         kin.pos = over;
-        kin.vel = ae::Vec2::ZERO;
+        kin.vel = ae::movement::Vec2::ZERO;
     }
     let pressed = (0..240).any(|_| {
         app.update();
@@ -188,7 +188,7 @@ fn one_switch_ends_its_own_castle_and_no_other() {
 
     // Bob stands on the switch now, and the ending plays to its victory.
     {
-        let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(bob).expect("Bob's body");
+        let mut kin = app.world_mut().get_mut::<ae::actor::BodyKinematics>(bob).expect("Bob's body");
         kin.pos = on_the_switch(switch);
     }
     let mut scene_here = false;
@@ -198,7 +198,7 @@ fn one_switch_ends_its_own_castle_and_no_other() {
         let sequence = sequence_in(&mut app, room).expect("the castle keeps its sequence");
         assert_eq!(sequence.taker, Some(PlayerSlot::PRIMARY), "frame {frame}: Bob took over her ending: {sequence:?}");
         assert_eq!(
-            app.world().get::<ae::BodyKinematics>(bob).map(|kin| kin.pos),
+            app.world().get::<ae::actor::BodyKinematics>(bob).map(|kin| kin.pos),
             Some(on_the_switch(switch)),
             "frame {frame}: her ending moved Bob"
         );

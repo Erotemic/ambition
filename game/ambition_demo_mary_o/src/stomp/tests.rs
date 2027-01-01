@@ -3,20 +3,20 @@
 use super::*;
 
 /// A snake-sized body: 28 x 32 centered at (400, 300) — head at y = 284.
-fn body() -> ae::Aabb {
-    ae::Aabb::new(ae::Vec2::new(400.0, 300.0), ae::Vec2::new(14.0, 16.0))
+fn body() -> ae::observation::Aabb {
+    ae::observation::Aabb::new(ae::movement::Vec2::new(400.0, 300.0), ae::movement::Vec2::new(14.0, 16.0))
 }
 
 /// A player: 30 x 48, so its feet are 24 below its center.
-fn player_at(x: f32, y: f32) -> ae::Aabb {
-    ae::Aabb::new(ae::Vec2::new(x, y), ae::Vec2::new(15.0, 24.0))
+fn player_at(x: f32, y: f32) -> ae::observation::Aabb {
+    ae::observation::Aabb::new(ae::movement::Vec2::new(x, y), ae::movement::Vec2::new(15.0, 24.0))
 }
 
 /// The classification every player-facing enemy branch reads.
 #[test]
 fn the_touch_classification_separates_a_stomp_from_a_side_hit() {
-    let falling = ae::Vec2::new(0.0, 200.0);
-    let at_rest = ae::Vec2::ZERO;
+    let falling = ae::movement::Vec2::new(0.0, 200.0);
+    let at_rest = ae::movement::Vec2::ZERO;
 
     // Feet (y + 24) right on the head at 284 → a stomp, falling OR resting.
     assert_eq!(
@@ -35,7 +35,7 @@ fn the_touch_classification_separates_a_stomp_from_a_side_hit() {
 #[test]
 fn a_player_at_rest_on_a_head_is_stomping_it_not_touching_its_side() {
     assert_eq!(
-        player_touch(&crate::rules::shipped_rules(), body(), player_at(400.0, 260.0), ae::Vec2::ZERO),
+        player_touch(&crate::rules::shipped_rules(), body(), player_at(400.0, 260.0), ae::movement::Vec2::ZERO),
         Some(PlayerTouch::Top),
         "standing on a body is a stomp — it must never be a side contact"
     );
@@ -48,11 +48,11 @@ fn rising_into_a_head_from_below_is_a_side_hit_not_a_stomp() {
     // Overlapping for real (feet at 289, past the head at 284), since
     // edge-touching boxes do not overlap.
     assert_eq!(
-        player_touch(&crate::rules::shipped_rules(), body(), player_at(400.0, 265.0), ae::Vec2::new(0.0, -200.0)),
+        player_touch(&crate::rules::shipped_rules(), body(), player_at(400.0, 265.0), ae::movement::Vec2::new(0.0, -200.0)),
         Some(PlayerTouch::Side)
     );
     assert_eq!(
-        player_touch(&crate::rules::shipped_rules(), body(), player_at(400.0, 265.0), ae::Vec2::new(0.0, 200.0)),
+        player_touch(&crate::rules::shipped_rules(), body(), player_at(400.0, 265.0), ae::movement::Vec2::new(0.0, 200.0)),
         Some(PlayerTouch::Top),
         "the same geometry falling is still a stomp"
     );
@@ -62,7 +62,7 @@ fn rising_into_a_head_from_below_is_a_side_hit_not_a_stomp() {
 fn a_gap_above_the_head_is_not_a_stomp() {
     // Head is y=284. Feet at 283 (one-pixel gap) and 269 (fifteen-pixel gap)
     // are both spatially separate, regardless of downward velocity.
-    let falling = ae::Vec2::new(0.0, 200.0);
+    let falling = ae::movement::Vec2::new(0.0, 200.0);
     assert_eq!(
         player_touch(&crate::rules::shipped_rules(), body(), player_at(400.0, 259.0), falling),
         None,
@@ -85,13 +85,13 @@ fn a_gap_above_the_head_is_not_a_stomp() {
 fn running_into_a_short_enemy_on_flat_ground_hits_its_side() {
     const GROUND: f32 = 300.0;
     // 16 tall — exactly the old band, which is what made this misfire.
-    let short_enemy = ae::Aabb::new(ae::Vec2::new(400.0, GROUND - 8.0), ae::Vec2::new(14.0, 8.0));
+    let short_enemy = ae::observation::Aabb::new(ae::movement::Vec2::new(400.0, GROUND - 8.0), ae::movement::Vec2::new(14.0, 8.0));
     // Her feet on the same ground, overlapping it, running (no vertical motion).
-    let her = ae::Aabb::new(
-        ae::Vec2::new(390.0, GROUND - 24.0),
-        ae::Vec2::new(15.0, 24.0),
+    let her = ae::observation::Aabb::new(
+        ae::movement::Vec2::new(390.0, GROUND - 24.0),
+        ae::movement::Vec2::new(15.0, 24.0),
     );
-    let running = ae::Vec2::new(180.0, 0.0);
+    let running = ae::movement::Vec2::new(180.0, 0.0);
 
     // The premise: they are actually touching, or the classification is moot.
     assert!(
@@ -111,13 +111,13 @@ fn running_into_a_short_enemy_on_flat_ground_hits_its_side() {
 #[test]
 fn the_same_short_enemy_can_still_be_stomped_from_above() {
     const GROUND: f32 = 300.0;
-    let short_enemy = ae::Aabb::new(ae::Vec2::new(400.0, GROUND - 8.0), ae::Vec2::new(14.0, 8.0));
+    let short_enemy = ae::observation::Aabb::new(ae::movement::Vec2::new(400.0, GROUND - 8.0), ae::movement::Vec2::new(14.0, 8.0));
     // Feet just into its head, coming down.
-    let her = ae::Aabb::new(
-        ae::Vec2::new(400.0, GROUND - 16.0 - 24.0 + 2.0),
-        ae::Vec2::new(15.0, 24.0),
+    let her = ae::observation::Aabb::new(
+        ae::movement::Vec2::new(400.0, GROUND - 16.0 - 24.0 + 2.0),
+        ae::movement::Vec2::new(15.0, 24.0),
     );
-    let falling = ae::Vec2::new(0.0, 200.0);
+    let falling = ae::movement::Vec2::new(0.0, 200.0);
     assert_eq!(
         player_touch(&crate::rules::shipped_rules(), short_enemy, her, falling),
         Some(PlayerTouch::Top),

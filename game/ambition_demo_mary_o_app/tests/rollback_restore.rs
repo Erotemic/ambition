@@ -159,11 +159,11 @@ fn a_dirty_level_state_mutation_is_rolled_back_by_restore() {
             .next()
             .expect("her body under the rollback host")
     };
-    let held = |app: &App| app.world().get::<ambition_platformer2d::engine_core::PoseOwnedExternally>(her).copied();
+    let held = |app: &App| app.world().get::<ambition_platformer2d::actor::PoseOwnedExternally>(her).copied();
     assert_eq!(held(&app), None, "the premise: nothing holds her pose");
-    ambition_platformer2d::engine_core::claim_pose_hold_on(
+    ambition_platformer2d::actor::claim_pose_hold_on(
         &mut app.world_mut().entity_mut(her),
-        ambition_platformer2d::engine_core::PoseHold::Ride,
+        ambition_platformer2d::actor::PoseHold::Ride,
     );
     assert!(held(&app).is_some(), "the premise: the poke is on her");
     for _ in 0..6 {

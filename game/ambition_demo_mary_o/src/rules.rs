@@ -8,7 +8,7 @@
 //! compile checks and lowers the file.
 
 use ambition_platformer2d::content::{lowered_rules, rules_schema, SchemaRegistration};
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use serde::Deserialize;
 
 /// The authored FILE kind: the demo's tuning.
@@ -114,16 +114,16 @@ pub struct PowerUps {
 }
 
 impl PowerUps {
-    pub fn wand_half(&self) -> ae::Vec2 {
-        ae::Vec2::new(self.wand_half.0, self.wand_half.1)
+    pub fn wand_half(&self) -> ae::movement::Vec2 {
+        ae::movement::Vec2::new(self.wand_half.0, self.wand_half.1)
     }
 
-    pub fn beacon_half(&self) -> ae::Vec2 {
-        ae::Vec2::new(self.beacon_half.0, self.beacon_half.1)
+    pub fn beacon_half(&self) -> ae::movement::Vec2 {
+        ae::movement::Vec2::new(self.beacon_half.0, self.beacon_half.1)
     }
 
-    pub fn quasar_half(&self) -> ae::Vec2 {
-        ae::Vec2::new(self.quasar_half.0, self.quasar_half.1)
+    pub fn quasar_half(&self) -> ae::movement::Vec2 {
+        ae::movement::Vec2::new(self.quasar_half.0, self.quasar_half.1)
     }
 }
 
@@ -207,7 +207,7 @@ pub struct Burst {
 
 impl Burst {
     /// The message that plays this burst at `pos`.
-    pub fn at(&self, pos: ae::Vec2) -> ambition_platformer2d::effects::VfxMessage {
+    pub fn at(&self, pos: ae::movement::Vec2) -> ambition_platformer2d::effects::VfxMessage {
         ambition_platformer2d::effects::VfxMessage::Burst {
             pos,
             count: self.count,
@@ -239,7 +239,7 @@ impl Burst {
 #[cfg(test)]
 pub(crate) fn burst_shape(
     message: &ambition_platformer2d::effects::VfxMessage,
-) -> Option<(ae::Vec2, u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind)> {
+) -> Option<(ae::movement::Vec2, u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind)> {
     match *message {
         ambition_platformer2d::effects::VfxMessage::Burst { pos, count, speed, color, kind } => Some((pos, count, speed, color, kind)),
         _ => None,

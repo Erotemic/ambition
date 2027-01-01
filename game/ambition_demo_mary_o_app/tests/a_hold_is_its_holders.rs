@@ -16,7 +16,7 @@ use ambition_demo_mary_o::pipe::PipeTransit;
 use ambition_platformer2d::actor::{BodyCombat, BodyHealth, Invulnerability};
 use ambition_platformer2d::character::{ControlHold, ControlHolds};
 use ambition_platformer2d::actor::{ActorConfig, ContactThreatWithdrawn};
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
@@ -38,7 +38,7 @@ fn the_plants_room() -> (App, Entity) {
             app.update();
             let world = app.world_mut();
             let seated = world.query_filtered::<(), With<PrimaryPlayer>>().iter(world).next().is_some();
-            let mut q = world.query::<(Entity, &ActorConfig, &ae::BodyKinematics)>();
+            let mut q = world.query::<(Entity, &ActorConfig, &ae::actor::BodyKinematics)>();
             let plant = q
                 .iter(world)
                 .filter(|(_, config, _)| ambition_demo_mary_o::plant::is_snake_plant_brain(&config.brain))
@@ -52,7 +52,7 @@ fn the_plants_room() -> (App, Entity) {
 
 /// Put `body` at `at` with no velocity.
 fn pin(app: &mut App, body: Entity, at: Vec2) {
-    let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(body).expect("a body");
+    let mut kin = app.world_mut().get_mut::<ae::actor::BodyKinematics>(body).expect("a body");
     kin.pos = at;
     kin.vel = Vec2::ZERO;
 }
@@ -61,8 +61,8 @@ fn pin(app: &mut App, body: Entity, at: Vec2) {
 /// `on_the_pipe` held on its pipe and Mary-O held far from it. The first
 /// cycle lets a plant that is out go down; the second is counted.
 fn ticks_out(app: &mut App, plant: Entity, on_the_pipe: Option<Entity>) -> usize {
-    let at = app.world().get::<ae::BodyKinematics>(plant).unwrap().pos;
-    let size = app.world().get::<ae::BodyKinematics>(plant).unwrap().size();
+    let at = app.world().get::<ae::actor::BodyKinematics>(plant).unwrap().pos;
+    let size = app.world().get::<ae::actor::BodyKinematics>(plant).unwrap().size();
     // On the pipe: over the plant, its feet above the mouth.
     let on_pipe = Vec2::new(at.x, at.y - size.y - 48.0);
     let mary_o = her(app);
@@ -91,7 +91,7 @@ fn ticks_out(app: &mut App, plant: Entity, on_the_pipe: Option<Entity>) -> usize
 fn another_player(app: &mut App, room: LiveRoomInstance) -> Entity {
     app.world_mut()
         .spawn((
-            ae::BodyKinematics { material: Default::default(),
+            ae::actor::BodyKinematics { material: Default::default(),
                 pos: Vec2::ZERO,
                 vel: Vec2::ZERO,
                 canonical_size: Vec2::new(24.0, 32.0),
@@ -143,21 +143,21 @@ fn a_dead_snake_plant_lets_go_of_its_own_hold_only() {
     for _ in 0..5 {
         app.update();
     }
-    let holds = |app: &App| app.world().get::<ae::PoseOwnedExternally>(plant).copied();
+    let holds = |app: &App| app.world().get::<ae::actor::PoseOwnedExternally>(plant).copied();
     assert!(
-        holds(&app).is_some_and(|holds| holds.holds(ae::PoseHold::Path)),
+        holds(&app).is_some_and(|holds| holds.holds(ae::actor::PoseHold::Path)),
         "the premise: a live plant in its pot holds its pose: {:?}",
         holds(&app)
     );
     // Another holder has it too.
-    ae::claim_pose_hold_on(&mut app.world_mut().entity_mut(plant), ae::PoseHold::Ride);
+    ae::actor::claim_pose_hold_on(&mut app.world_mut().entity_mut(plant), ae::actor::PoseHold::Ride);
     app.world_mut().get_mut::<BodyHealth>(plant).unwrap().health.current = 0;
     for _ in 0..3 {
         app.update();
     }
     let after = holds(&app);
     assert!(
-        after.is_some_and(|holds| !holds.holds(ae::PoseHold::Path) && holds.holds(ae::PoseHold::Ride)),
+        after.is_some_and(|holds| !holds.holds(ae::actor::PoseHold::Path) && holds.holds(ae::actor::PoseHold::Ride)),
         "dead, it lets go of its path and the other holder keeps its hold: {after:?}"
     );
 }
@@ -185,16 +185,16 @@ fn a_pipe_ride_leaves_a_recoil_and_another_holders_hold() {
     let tubes = ambition_demo_mary_o::tubes_of(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), ambition_demo_mary_o::LEVEL_1_1_ROOM_ID));
     let down = tubes.iter().find(|tube| tube.entrance.mouth == MaryOPipeMouth::Up).expect("1-1 has a tube down");
     let mary_o = her(&mut app);
-    let size = app.world().get::<ae::BodyKinematics>(mary_o).unwrap().size();
+    let size = app.world().get::<ae::actor::BodyKinematics>(mary_o).unwrap().size();
     let band = down.entrance.mouth_band();
     {
         let world = app.world_mut();
         let mut q = world
-            .query_filtered::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), With<PrimaryPlayer>>();
+            .query_filtered::<(ae::actor::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), With<PrimaryPlayer>>();
         let (mut item, mut model) = q.iter_mut(world).next().expect("her body");
         let mut clusters = item.as_clusters_mut();
         let at = Vec2::new(band.center().x, band.min.y - size.y * 0.5);
-        ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
+        ae::actor::transit_body(&mut model, &mut clusters, at, ae::actor::TransitVelocity::Zero);
     }
     step(&mut app, ControlFrame::default());
     let mut press = ControlFrame::default();
@@ -213,7 +213,7 @@ fn a_pipe_ride_leaves_a_recoil_and_another_holders_hold() {
     }
     // A hit in the pipe: its recoil. And another holder of her pose.
     app.world_mut().get_mut::<BodyCombat>(mary_o).unwrap().recoil_lock_timer = 3.0;
-    ae::claim_pose_hold_on(&mut app.world_mut().entity_mut(mary_o), ae::PoseHold::Ride);
+    ae::actor::claim_pose_hold_on(&mut app.world_mut().entity_mut(mary_o), ae::actor::PoseHold::Ride);
     let mut ticks = 0;
     while in_a_pipe(&mut app) {
         assert!(ticks < 600, "the premise: the ride ends");
@@ -222,9 +222,9 @@ fn a_pipe_ride_leaves_a_recoil_and_another_holders_hold() {
     }
     let recoil = app.world().get::<BodyCombat>(mary_o).unwrap().recoil_lock_timer;
     assert!(recoil > 0.5, "the recoil runs its own course after the ride: {recoil}");
-    let pose = app.world().get::<ae::PoseOwnedExternally>(mary_o).copied();
+    let pose = app.world().get::<ae::actor::PoseOwnedExternally>(mary_o).copied();
     assert!(
-        pose.is_some_and(|holds| holds.holds(ae::PoseHold::Ride) && !holds.holds(ae::PoseHold::Transit)),
+        pose.is_some_and(|holds| holds.holds(ae::actor::PoseHold::Ride) && !holds.holds(ae::actor::PoseHold::Transit)),
         "the ride let go of its pose hold and the other holder keeps its own: {pose:?}"
     );
     assert!(
@@ -250,13 +250,13 @@ fn a_paused_snake_plant_keeps_its_phase_and_resumes_from_it() {
     app.update();
     assert_eq!(app.world().resource::<WorldTime>().sim_dt(), 0.0);
     let paused = *app.world().get::<SnakePlantOut>(plant).unwrap();
-    let at = app.world().get::<ae::BodyKinematics>(plant).unwrap().pos;
+    let at = app.world().get::<ae::actor::BodyKinematics>(plant).unwrap().pos;
     let tick = app.world().resource::<SimTick>().get();
     for _ in 0..180 {
         app.update();
         assert_eq!(*app.world().get::<SnakePlantOut>(plant).unwrap(), paused);
         assert_eq!(
-            app.world().get::<ae::BodyKinematics>(plant).unwrap().pos,
+            app.world().get::<ae::actor::BodyKinematics>(plant).unwrap().pos,
             at
         );
     }

@@ -18,7 +18,7 @@
 
 use std::path::PathBuf;
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::render::capture::{
     install_capture_cameras, CaptureCameraSet, finish_after_capture, request_capture, setup_capture_target,
     CaptureProgress, CaptureSettings, CaptureTarget,
@@ -47,7 +47,7 @@ struct Warmup {
     /// what a brick looks like were made from screenshots that did not contain a
     /// brick. Walking there means surviving the route; `capture_scene` takes an
     /// X,Y for exactly this reason and Mary-O's own capture binary did not.
-    at: Option<ae::Vec2>,
+    at: Option<ae::movement::Vec2>,
     /// Press the Utility key (D) when this many frames of the warmup are left:
     /// her way into her cosmic form. A shot `N` frames after the press is frame
     /// `N` of the transformation; a shot more than 3.5 s after it is the form.
@@ -65,7 +65,7 @@ fn main() {
     let mut include_ui = true;
     let mut walk = 0u32;
     let mut debug_boxes = false;
-    let mut at: Option<ae::Vec2> = None;
+    let mut at: Option<ae::movement::Vec2> = None;
     let mut transform_at: Option<u32> = None;
     let mut return_at = None;
     let mut form = None;
@@ -128,7 +128,7 @@ fn main() {
                 let (Ok(x), Ok(y)) = (x.trim().parse(), y.trim().parse()) else {
                     fail(&format!("expected --at X,Y, got '{raw}'"));
                 };
-                at = Some(ae::Vec2::new(x, y));
+                at = Some(ae::movement::Vec2::new(x, y));
             }
             "--form" => {
                 let id = args.next().unwrap_or_else(|| fail("--form needs a base character id"));
@@ -350,7 +350,7 @@ fn report_body_against_sprite(
     // proximity heuristic.
     bodies: Query<(
         bevy::prelude::Entity,
-        &ae::BodyKinematics,
+        &ae::actor::BodyKinematics,
         Option<&ambition_platformer2d::actor::FeatureId>,
     )>,
     drawn: Query<(
@@ -420,10 +420,10 @@ fn report_body_against_sprite(
     }
     let mut rows: Vec<(
         bevy::prelude::Entity,
-        ae::Vec2,
-        ae::Vec2,
+        ae::movement::Vec2,
+        ae::movement::Vec2,
         Option<String>,
-        ae::Vec2,
+        ae::movement::Vec2,
     )> = bodies
         .iter()
         .map(|(e, kin, id)| (e, kin.pos, kin.size(), id.map(|i| i.0.clone()), kin.vel))
@@ -606,7 +606,7 @@ fn place_before_the_shutter(
     target: Option<Res<CaptureTarget>>,
     mut bodies: Query<
         (
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         ),
         ambition_platformer2d::actor::PrimaryPlayerOnly,
@@ -622,11 +622,11 @@ fn place_before_the_shutter(
         return;
     };
     let mut clusters = item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut model,
         &mut clusters,
         pos,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
     warmup.at = None;
 }

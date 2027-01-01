@@ -33,7 +33,7 @@ use ambition_platformer2d::{actor::WornSkin, character::CharacterForm};
 use ambition_platformer2d::actor::wear_look_with_beat;
 use ambition_platformer2d::entity_catalog::CharacterId;
 use ambition_platformer2d::item::WornEquipment;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::CharacterAnim;
 
 /// The catalog id of the form.
@@ -118,7 +118,7 @@ pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer
         Entity,
         &ResolvedTechniqueEdges,
         &mut CharacterForm,
-        &ae::BodyKinematics,
+        &ae::actor::BodyKinematics,
         Option<&WornEquipment>,
         Option<&mut TransformBeat>,
         Option<&WornSkin>,
@@ -263,7 +263,7 @@ pub fn the_sky_has_a_top(
     poses: ambition_platformer2d::actor::BodyPoseAdmission,
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     mut bodies: Query<
-        (Entity, &mut ae::BodyKinematics, Option<&mut ae::SweepSample>, &ae::BodyGroundState),
+        (Entity, &mut ae::actor::BodyKinematics, Option<&mut ae::movement::SweepSample>, &ae::actor::BodyGroundState),
         With<ambition_platformer2d::actor::PlayerEntity>,
     >,
 ) {
@@ -277,9 +277,9 @@ pub fn the_sky_has_a_top(
         }
         // The top holds her as a ceiling does: at the line, with no speed up.
         // The sweep moves with her, so the next step does not see a jump.
-        let at = ae::Vec2::new(kin.pos.x, top + half);
-        let vel = ae::Vec2::new(kin.vel.x, kin.vel.y.max(0.0));
-        let desired = ae::BodyKinematics { pos: at, vel, ..*kin };
+        let at = ae::movement::Vec2::new(kin.pos.x, top + half);
+        let vel = ae::movement::Vec2::new(kin.vel.x, kin.vel.y.max(0.0));
+        let desired = ae::actor::BodyKinematics { pos: at, vel, ..*kin };
         if poses.constrain(entity, &mut kin, sweep.as_deref_mut(), desired).is_err() { continue; }
     }
 }

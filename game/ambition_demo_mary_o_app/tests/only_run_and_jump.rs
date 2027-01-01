@@ -18,7 +18,7 @@ use ambition_demo_mary_o::powerups::{cinder_beacon, star_wand, SPARK_VISUAL};
 use ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID;
 use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::actor::MovePlayback;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 
@@ -145,7 +145,7 @@ fn top_speed(app: &mut App, body: Entity, running: bool) -> f32 {
         );
         let speed = app
             .world()
-            .get::<ae::BodyKinematics>(body)
+            .get::<ae::actor::BodyKinematics>(body)
             .map(|kin| kin.vel.x.abs())
             .unwrap_or(0.0);
         if speed > best + 0.5 {
@@ -197,7 +197,7 @@ fn mary_o_at_home_can_only_run_and_jump() {
 
     let grounded = |app: &App| {
         app.world()
-            .get::<ae::BodyGroundState>(body)
+            .get::<ae::actor::BodyGroundState>(body)
             .is_some_and(|g| g.on_ground)
     };
     for _ in 0..LIVENESS_CAP {
@@ -478,7 +478,7 @@ fn a_restart_gives_her_weapon_back_ready() {
     step(&mut app, ControlFrame::default());
     assert!(recharging(&app), "her weapon still recharges after the release");
     app.world_mut()
-        .get_mut::<ambition_platformer2d::engine_core::BodyRestartLatch>(body)
+        .get_mut::<ambition_platformer2d::actor::BodyRestartLatch>(body)
         .expect("her body carries the restart latch")
         .pending = true;
     step(&mut app, ControlFrame::default());
@@ -503,7 +503,7 @@ fn her_spark_does_not_push_her_back() {
     for _ in 0..90 {
         step(&mut app, ControlFrame::default());
     }
-    let at = |app: &App| *app.world().get::<ae::BodyKinematics>(body).expect("her body");
+    let at = |app: &App| *app.world().get::<ae::actor::BodyKinematics>(body).expect("her body");
     let rest = at(&app);
     assert!(rest.vel.x.abs() < 0.01, "premise: she stands still ({:?})", rest.vel);
 
@@ -539,7 +539,7 @@ fn a_jump_emits_the_voice_declared_by_its_body() {
     let body = seated(&mut app).expect("Mary-O is seated");
     let source = app.world().get::<BodyPresentationSource>(body).expect("the body has its presentation source").id().clone();
     for _ in 0..LIVENESS_CAP {
-        if app.world().get::<ae::BodyGroundState>(body).is_some_and(|ground| ground.on_ground) {
+        if app.world().get::<ae::actor::BodyGroundState>(body).is_some_and(|ground| ground.on_ground) {
             break;
         }
         step(&mut app, ControlFrame::default());
@@ -609,7 +609,7 @@ fn top_speed_holding(app: &mut App, body: Entity, controls: &[Physical]) -> f32 
             set(app, *control, true);
         }
         app.update();
-        let speed = app.world().get::<ae::BodyKinematics>(body).map_or(0.0, |kin| kin.vel.x.abs());
+        let speed = app.world().get::<ae::actor::BodyKinematics>(body).map_or(0.0, |kin| kin.vel.x.abs());
         if speed > best + 0.5 {
             (best, stalled) = (speed, 0);
         } else {

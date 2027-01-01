@@ -7,7 +7,7 @@
 //! Encoded form: `maryo_block:<kind>:<iid>`. The LDtk IID provides durable
 //! identity across moves and reordering; ordinals do not.
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::ldtk_map::{LdtkEntityCtx, RoomEmission};
 
 /// What one of Mary-O's reactive blocks LOOKS LIKE.
@@ -257,16 +257,16 @@ pub fn encoded_name(block: MaryOBlock, iid: &str) -> String {
 
 /// A reactive block, built the way [`convert_mary_o_block`] builds one: encoded
 /// name, and the durable placement identity that `Block::solid` does not set.
-pub fn reactive_block(block: MaryOBlock, iid: &str, min: ae::Vec2, size: ae::Vec2) -> ae::Block {
-    let mut lowered = ae::Block::solid(encoded_name(block, iid), min, size);
-    lowered.id = ae::GeoId::placement(ae::PlacementId::new(iid.to_string()), 0);
+pub fn reactive_block(block: MaryOBlock, iid: &str, min: ae::movement::Vec2, size: ae::movement::Vec2) -> ae::movement::Block {
+    let mut lowered = ae::movement::Block::solid(encoded_name(block, iid), min, size);
+    lowered.id = ae::movement::GeoId::placement(ae::movement::PlacementId::new(iid.to_string()), 0);
     // not "no collision": the bonk is a `ContactKind::Head` contact the
     // collision system produces, so a block with nothing to hit cannot be struck
     // and the reward disappears with the floor. `BlockKind::BonkOnly` is the
     // mirror of `OneWay` — solid ONLY against a head coming up into it — which
     // keeps the strike and removes the ledge.
     if block.look == MaryOBlockLook::Hidden {
-        lowered.kind = ae::BlockKind::BonkOnly;
+        lowered.kind = ae::movement::BlockKind::BonkOnly;
     }
     lowered
 }
@@ -480,9 +480,9 @@ pub fn pipe_encoded_name(pipe: &MaryOPipe, iid: &str) -> String {
 
 /// A pipe half, built the way [`convert_mary_o_pipe`] builds one: encoded name,
 /// and the durable placement identity that `Block::solid` does not set.
-pub fn pipe_block(pipe: &MaryOPipe, iid: &str, min: ae::Vec2, size: ae::Vec2) -> ae::Block {
-    let mut solid = ae::Block::solid(pipe_encoded_name(pipe, iid), min, size);
-    solid.id = ae::GeoId::placement(ae::PlacementId::new(iid.to_string()), 0);
+pub fn pipe_block(pipe: &MaryOPipe, iid: &str, min: ae::movement::Vec2, size: ae::movement::Vec2) -> ae::movement::Block {
+    let mut solid = ae::movement::Block::solid(pipe_encoded_name(pipe, iid), min, size);
+    solid.id = ae::movement::GeoId::placement(ae::movement::PlacementId::new(iid.to_string()), 0);
     solid
 }
 
@@ -633,22 +633,22 @@ fn a_hidden_block_is_the_only_one_that_is_not_a_floor() {
         let block = reactive_block(
             MaryOBlock::plain(look),
             "iid",
-            ae::Vec2::ZERO,
-            ae::Vec2::splat(32.0),
+            ae::movement::Vec2::ZERO,
+            ae::movement::Vec2::splat(32.0),
         );
         assert!(
-            matches!(block.kind, ae::BlockKind::Solid),
+            matches!(block.kind, ae::movement::BlockKind::Solid),
             "{look:?} stopped being a floor, and only Hidden should have"
         );
     }
     let hidden = reactive_block(
         MaryOBlock::plain(MaryOBlockLook::Hidden),
         "iid",
-        ae::Vec2::ZERO,
-        ae::Vec2::splat(32.0),
+        ae::movement::Vec2::ZERO,
+        ae::movement::Vec2::splat(32.0),
     );
     assert!(
-        matches!(hidden.kind, ae::BlockKind::BonkOnly),
+        matches!(hidden.kind, ae::movement::BlockKind::BonkOnly),
         "a hidden block is still a floor you cannot see"
     );
 }

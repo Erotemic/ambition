@@ -10,7 +10,7 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d::actor::FeatureId;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// The frames in which a body that starts in the air lands: a fall of 36 px
@@ -27,9 +27,9 @@ fn the_first_frames() -> (usize, Vec<(String, f32)>) {
         app.update();
         let mut bodies = app
             .world_mut()
-            .query_filtered::<(&FeatureId, &ae::BodyKinematics, &ambition_platformer2d::actors::body::BodyFrameOutput), Without<PrimaryPlayer>>();
+            .query_filtered::<(&FeatureId, &ae::actor::BodyKinematics, &ambition_platformer2d::actors::body::BodyFrameOutput), Without<PrimaryPlayer>>();
         for (id, kin, output) in bodies.iter(app.world()) {
-            if matches!(output.events.ground_contact, ae::GroundContactTransition::Landed { .. }) {
+            if matches!(output.events.ground_contact, ae::movement::GroundContactTransition::Landed { .. }) {
                 landings += 1;
             }
             let now = kin.pos.y + kin.size().y * 0.5;
@@ -64,7 +64,7 @@ fn no_enemy_of_1_1_falls_when_the_level_starts() {
 /// AI Slop are two times as large, "make sure feet are on the ground").
 #[test]
 fn each_enemy_of_1_1_starts_with_its_feet_on_a_surface() {
-    use ae::AabbExt;
+    use ae::observation::AabbExt;
 
     let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
     let mut app = ambition_demo_mary_o_app::build_demo_app();
@@ -74,7 +74,7 @@ fn each_enemy_of_1_1_starts_with_its_feet_on_a_surface() {
         app.update();
         let mut query = app
             .world_mut()
-            .query_filtered::<(&FeatureId, &ae::BodyKinematics), Without<PrimaryPlayer>>();
+            .query_filtered::<(&FeatureId, &ae::actor::BodyKinematics), Without<PrimaryPlayer>>();
         bodies = query.iter(app.world()).map(|(id, kin)| (id.0.clone(), kin.aabb())).collect();
         if !bodies.is_empty() {
             break;
@@ -89,7 +89,7 @@ fn each_enemy_of_1_1_starts_with_its_feet_on_a_surface() {
         .iter()
         .filter(|(_, body)| {
             !room.world.blocks.iter().any(|block| {
-                ae::collision_semantics::is_support_surface(block.kind)
+                ae::movement::is_support_surface(block.kind)
                     && block.aabb.left() < body.right()
                     && block.aabb.right() > body.left()
                     && (block.aabb.top() - body.bottom()).abs() < 0.5
@@ -101,7 +101,7 @@ fn each_enemy_of_1_1_starts_with_its_feet_on_a_surface() {
         .iter()
         .filter(|(_, body)| {
             room.world.blocks.iter().any(|block| {
-                ae::collision_semantics::is_full_collision_surface(block.kind)
+                ae::movement::is_full_collision_surface(block.kind)
                     && body.strict_intersects(block.aabb)
             })
         })

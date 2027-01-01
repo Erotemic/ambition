@@ -16,7 +16,7 @@ use bevy::prelude::*;
 use ambition_demo_mary_o::castle_end::{
     room_switch, rescue_line, CastleBeat, GOAL_GATE, RESCUED_CHARACTER_ID, RESCUE_CUTSCENE,
 };
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 
 const CASTLE: &str = "mary_o_1_4";
@@ -47,7 +47,7 @@ pub(crate) struct Played {
     pub(crate) bursts: Vec<(u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind)>,
     pub(crate) cues: Vec<ambition_platformer2d::effects::ParticleCue>,
     pub(crate) explosion_scales: Vec<f32>,
-    pub(crate) fireworks: Vec<(u32, ae::Vec2)>,
+    pub(crate) fireworks: Vec<(u32, ae::movement::Vec2)>,
 }
 
 /// Record what the app plays from now on, in `Played`.
@@ -131,20 +131,20 @@ fn the_switch_drops_the_boss_and_the_robot_thanks_her_before_the_level_goes() {
     assert!(gate.min.x >= switch.max.x, "the gate is not past the switch");
 
     // A body in the air over the switch does not press it.
-    let place = |app: &mut App, pos: ae::Vec2| {
+    let place = |app: &mut App, pos: ae::movement::Vec2| {
         let world = app.world_mut();
-        let mut bodies = world.query_filtered::<&mut ae::BodyKinematics, With<PrimaryPlayer>>();
+        let mut bodies = world.query_filtered::<&mut ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         let mut body = bodies.iter_mut(world).next().expect("her body");
         body.pos = pos;
-        body.vel = ae::Vec2::ZERO;
+        body.vel = ae::movement::Vec2::ZERO;
     };
     let her_half = {
         let world = app.world_mut();
-        let mut bodies = world.query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        let mut bodies = world.query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         bodies.iter(world).next().expect("her body").size().y * 0.5
     };
-    let over = ae::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - her_half);
-    place(&mut app, over - ae::Vec2::new(0.0, 40.0));
+    let over = ae::movement::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - her_half);
+    place(&mut app, over - ae::movement::Vec2::new(0.0, 40.0));
     app.update();
     assert_eq!(beat(&mut app), None, "a body in the air over the switch pressed it");
 
@@ -238,7 +238,7 @@ fn beat(app: &mut App) -> Option<CastleBeat> {
 
 fn her_x(app: &mut App) -> f32 {
     let world = app.world_mut();
-    let mut bodies = world.query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+    let mut bodies = world.query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     bodies.iter(world).next().expect("her body").pos.x
 }
 
@@ -248,7 +248,7 @@ fn lizard_feet(app: &mut App) -> Vec<f32> {
     let mut bodies = world.query::<(
         &ambition_platformer2d::actor::ActorConfig,
         &ambition_platformer2d::actor::BodyHealth,
-        &ae::BodyKinematics,
+        &ae::actor::BodyKinematics,
     )>();
     bodies
         .iter(world)
@@ -275,10 +275,10 @@ fn the_bridge_and_its_boss_are_there_for_a_body_that_comes_from_the_last_level()
     let pole = ambition_demo_mary_o::pole_for_room(BEFORE);
     {
         let world = app.world_mut();
-        let mut bodies = world.query_filtered::<&mut ae::BodyKinematics, With<PrimaryPlayer>>();
+        let mut bodies = world.query_filtered::<&mut ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         let mut body = bodies.iter_mut(world).next().expect("her body in 1-3");
-        body.pos = ae::Vec2::new(pole.x, pole.base_y - 8.0);
-        body.vel = ae::Vec2::ZERO;
+        body.pos = ae::movement::Vec2::new(pole.x, pole.base_y - 8.0);
+        body.vel = ae::movement::Vec2::ZERO;
     }
     let mut arrived = false;
     for _ in 0..900 {
@@ -330,7 +330,7 @@ fn the_boss_gauge_names_the_boss_as_the_cast_does() {
     }
     let lizard = {
         let world = app.world_mut();
-        let mut bodies = world.query::<(&ambition_platformer2d::actor::ActorConfig, &ae::BodyKinematics)>();
+        let mut bodies = world.query::<(&ambition_platformer2d::actor::ActorConfig, &ae::actor::BodyKinematics)>();
         bodies
             .iter(world)
             .find(|(config, _)| ambition_demo_mary_o::void_lizard::is_void_lizard_brain(&config.brain))
@@ -341,10 +341,10 @@ fn the_boss_gauge_names_the_boss_as_the_cast_does() {
     let gauge = (0..60).find_map(|_| {
         {
             let world = app.world_mut();
-            let mut bodies = world.query_filtered::<&mut ae::BodyKinematics, With<PrimaryPlayer>>();
+            let mut bodies = world.query_filtered::<&mut ae::actor::BodyKinematics, With<PrimaryPlayer>>();
             let mut body = bodies.iter_mut(world).next().expect("her body");
-            body.pos = ae::Vec2::new(lizard.x - 40.0, lizard.y);
-            body.vel = ae::Vec2::ZERO;
+            body.pos = ae::movement::Vec2::new(lizard.x - 40.0, lizard.y);
+            body.vel = ae::movement::Vec2::ZERO;
         }
         app.update();
         app.world()

@@ -9,7 +9,7 @@ use ambition_platformer2d::actor::{BodyHealth, Invulnerability};
 use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
 use ambition_platformer2d::{world::ResolvedMotionFrame, session::SessionScopedEntity, observation::SimId};
 use ambition_platformer2d::actor::ActorConfig;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
 use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
@@ -44,7 +44,7 @@ fn a_player_body(app: &mut App, room: LiveRoomInstance) -> Entity {
     let session = *app.world().get::<SessionScopedEntity>(first).unwrap();
     app.world_mut()
         .spawn((
-            ae::BodyKinematics { material: Default::default(),
+            ae::actor::BodyKinematics { material: Default::default(),
                 pos: Vec2::ZERO,
                 vel: Vec2::ZERO,
                 canonical_size: Vec2::new(24.0, 32.0),
@@ -65,20 +65,20 @@ fn a_player_body(app: &mut App, room: LiveRoomInstance) -> Entity {
 fn still_there_after_a_stomp(app: &mut App, mob: Entity, stomper: Entity) -> bool {
     let mary_o = her(app);
     for _ in 0..20 {
-        let Some(mob_box) = app.world().get::<ae::BodyKinematics>(mob).map(|kin| kin.aabb()) else {
+        let Some(mob_box) = app.world().get::<ae::actor::BodyKinematics>(mob).map(|kin| kin.aabb()) else {
             return false;
         };
-        let size = app.world().get::<ae::BodyKinematics>(stomper).unwrap().size();
+        let size = app.world().get::<ae::actor::BodyKinematics>(stomper).unwrap().size();
         let on_head = Vec2::new(mob_box.center().x, mob_box.min.y + 1.0 - size.y * 0.5);
         if stomper != mary_o {
-            let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(mary_o).unwrap();
+            let mut kin = app.world_mut().get_mut::<ae::actor::BodyKinematics>(mary_o).unwrap();
             kin.pos = on_head + Vec2::new(1500.0, -400.0);
             kin.vel = Vec2::ZERO;
         }
         if let Some(mut health) = app.world_mut().get_mut::<BodyHealth>(mary_o) {
             health.health.invulnerable.set(Invulnerability::SCRIPTED, true);
         }
-        let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(stomper).unwrap();
+        let mut kin = app.world_mut().get_mut::<ae::actor::BodyKinematics>(stomper).unwrap();
         kin.pos = on_head;
         kin.vel = Vec2::ZERO;
         app.update();
@@ -120,19 +120,19 @@ fn the_squash_bounces_her_at_the_speed_her_pack_states() {
     let authority = ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()).stomp.bounce_speed;
     let mut bounced = None;
     for _ in 0..20 {
-        let Some(mob_box) = app.world().get::<ae::BodyKinematics>(mob).map(|kin| kin.aabb()) else {
+        let Some(mob_box) = app.world().get::<ae::actor::BodyKinematics>(mob).map(|kin| kin.aabb()) else {
             break;
         };
         if let Some(mut health) = app.world_mut().get_mut::<BodyHealth>(mary_o) {
             health.health.invulnerable.set(Invulnerability::SCRIPTED, true);
         }
-        let size = app.world().get::<ae::BodyKinematics>(mary_o).unwrap().size();
-        let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(mary_o).unwrap();
+        let size = app.world().get::<ae::actor::BodyKinematics>(mary_o).unwrap().size();
+        let mut kin = app.world_mut().get_mut::<ae::actor::BodyKinematics>(mary_o).unwrap();
         kin.pos = Vec2::new(mob_box.center().x, mob_box.min.y + 1.0 - size.y * 0.5);
         kin.vel = Vec2::ZERO;
         app.update();
         if app.world().get::<BodyHealth>(mob).is_none_or(|health| !health.alive()) {
-            bounced = app.world().get::<ae::BodyKinematics>(mary_o).map(|kin| -kin.vel.y);
+            bounced = app.world().get::<ae::actor::BodyKinematics>(mary_o).map(|kin| -kin.vel.y);
             break;
         }
     }

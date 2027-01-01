@@ -15,7 +15,7 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o_modules::void_lizard::{hops_on, throw_direction, throws_on, HOP_SPEED, ROUND_TICKS, SIGHT};
 use ambition_platformer2d::{actor::ActorControl, character::{ControlHold, ControlHolds}};
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt, WorldPrepSet};
 
@@ -25,7 +25,7 @@ const CASTLE: &str = "mary_o_1_4";
 #[derive(Clone, Copy, Debug)]
 struct Seen {
     tick: u64,
-    fire: Option<ae::Vec2>,
+    fire: Option<ae::movement::Vec2>,
     vel_y: f32,
     on_ground: bool,
     to_her: f32,
@@ -40,10 +40,10 @@ fn record(
     lizards: Query<(
         &ambition_platformer2d::actor::ActorConfig,
         &ActorControl,
-        &ae::BodyKinematics,
-        &ae::BodyGroundState,
+        &ae::actor::BodyKinematics,
+        &ae::actor::BodyGroundState,
     )>,
-    her: Query<&ae::BodyKinematics, With<PrimaryPlayer>>,
+    her: Query<&ae::actor::BodyKinematics, With<PrimaryPlayer>>,
 ) {
     let Ok(her) = her.single() else {
         return;
@@ -103,18 +103,18 @@ fn a_round(held: bool, loaded: Option<&std::path::Path>) -> Vec<Seen> {
     for _ in 0..ROUND_TICKS + 30 {
         let at = app
             .world()
-            .get::<ae::BodyKinematics>(lizard)
+            .get::<ae::actor::BodyKinematics>(lizard)
             .expect("the same lizard lives the whole round: nothing replayed the room")
             .pos;
         {
             let world = app.world_mut();
             let mut q = world.query_filtered::<(
-                &mut ae::BodyKinematics,
+                &mut ae::actor::BodyKinematics,
                 &mut ambition_platformer2d::actor::BodyHealth,
             ), With<PrimaryPlayer>>();
             let (mut body, mut health) = q.single_mut(world).expect("her body");
-            body.pos = ae::Vec2::new(at.x - SIGHT * 0.5, at.y - 160.0);
-            body.vel = ae::Vec2::ZERO;
+            body.pos = ae::movement::Vec2::new(at.x - SIGHT * 0.5, at.y - 160.0);
+            body.vel = ae::movement::Vec2::ZERO;
             health.health.invulnerable.set(ambition_platformer2d::actor::Invulnerability::SCRIPTED, true);
         }
         app.update();
@@ -134,7 +134,7 @@ fn on_schedule(round: &[Seen], label: &str) {
     let mut throws = 0;
     let mut hops = 0;
     for seen in round {
-        let expected = throws_on(seen.tick).then(|| ae::Vec2::from(throw_direction(seen.tick, seen.to_her)));
+        let expected = throws_on(seen.tick).then(|| ae::movement::Vec2::from(throw_direction(seen.tick, seen.to_her)));
         assert_eq!(seen.fire, expected, "{label}: tick {}: the gated frame is the module's throw or nothing", seen.tick);
         throws += usize::from(expected.is_some());
         if hops_on(seen.tick) && seen.on_ground {

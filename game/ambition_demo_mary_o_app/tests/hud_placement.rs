@@ -8,7 +8,7 @@
 //! build one.
 #![cfg(feature = "visible")]
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::presentation::gameplay_presentation::ResolvedGameplayPresentation;
 use ambition_platformer2d::presentation::DeclaredHudRoot;
 use ambition_demo_mary_o_app::{build_windowed_demo_app, RenderMode};
@@ -16,7 +16,7 @@ use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, Window, WindowResolution};
 
 /// An ordinary widescreen monitor.
-const DISPLAY: ae::Vec2 = ae::Vec2::new(1920.0, 1080.0);
+const DISPLAY: ae::movement::Vec2 = ae::movement::Vec2::new(1920.0, 1080.0);
 
 fn windowed_app() -> App {
     let mut app = build_windowed_demo_app(RenderMode::Headless);

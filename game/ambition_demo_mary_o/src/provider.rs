@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::platformer::gameplay_presentation::profiles;
 use ambition_platformer2d::provider::{AuthoredCatalogFragments, PlatformerExperienceAuthoring};
 use ambition_platformer2d::world::rooms::RoomSet;
@@ -65,7 +65,7 @@ pub const COIN_PICKUP_SFX: &str = "world.coin.pickup";
 
 #[derive(Clone)]
 pub struct MaryOSessionWorld {
-    pub geometry: ae::RoomGeometry,
+    pub geometry: ae::world::RoomGeometry,
     pub room_set: RoomSet,
     pub starting_character: StartingCharacter,
 }
@@ -126,7 +126,7 @@ pub fn try_mary_o_session_world_entering(rules: &crate::rules::MaryORules, entry
     };
     let room_set = RoomSet::from_parts_or_panic(entry, rooms, links);
     let active = room_set.activation_spec();
-    let geometry = ae::RoomGeometry(active.world.clone());
+    let geometry = ae::world::RoomGeometry(active.world.clone());
     Ok(MaryOSessionWorld {
         geometry,
         room_set,
@@ -269,7 +269,7 @@ fn read_mary_o_world(
     let (rooms, links) = crate::levels_and_links_of(&rules_row, &text)?;
     let room_set = RoomSet::try_from_parts(active.active_room_id(), rooms, links)
         .map_err(|refused| vec![refused.to_string()])?;
-    let geometry = ae::RoomGeometry(room_set.activation_spec().world.clone());
+    let geometry = ae::world::RoomGeometry(room_set.activation_spec().world.clone());
     Ok(active.with_world(room_set, geometry))
 }
 
@@ -393,7 +393,7 @@ mod tests {
     }
 
     /// Enough of a world to tell Mary-O's rooms apart.
-    fn shape_of(world: &ae::World) -> (String, [f32; 2], [f32; 2], usize) {
+    fn shape_of(world: &ae::movement::World) -> (String, [f32; 2], [f32; 2], usize) {
         (
             world.name.clone(),
             world.size.to_array(),

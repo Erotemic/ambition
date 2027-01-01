@@ -3,7 +3,7 @@
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use super::*;
 use ambition_platformer2d::item::WornEquipment;
-use ambition_platformer2d::engine_core::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 
 use crate::powerups::{cinder_beacon, star_wand};
 
@@ -14,10 +14,10 @@ fn body(app: &mut App) -> Entity {
             ambition_platformer2d::actor::PlayerEntity,
             ActorControl::default(),
             ResolvedTechniqueEdges::default(),
-            ae::BodyKinematics { material: Default::default(),
-                pos: ae::Vec2::ZERO,
-                vel: ae::Vec2::ZERO,
-                canonical_size: ae::Vec2::new(30.0, 48.0),
+            ae::actor::BodyKinematics { material: Default::default(),
+                pos: ae::movement::Vec2::ZERO,
+                vel: ae::movement::Vec2::ZERO,
+                canonical_size: ae::movement::Vec2::new(30.0, 48.0),
                 facing: 1.0,
             },
         ))
@@ -35,7 +35,7 @@ fn app_with_policy() -> (App, Entity) {
 /// The `run` edge the control gate routes from the Attack slot.
 fn route_run(app: &mut App, body: Entity, pressed: bool, held: bool) {
     let mut edges = app.world_mut().get_mut::<ResolvedTechniqueEdges>(body).unwrap();
-    edges.set(RUN, ae::Edge { pressed, held, released: false });
+    edges.set(RUN, ae::movement::Edge { pressed, held, released: false });
 }
 
 /// Set this tick's intent, as the brain tick and the control gate would.
@@ -98,7 +98,7 @@ fn the_walk_throttle_is_symmetric() {
 /// as an EDGE (consumed).
 #[test]
 fn the_held_run_survives_the_frame_to_tick_latch() {
-    use ambition_platformer2d::engine_core::ControlFrameLatch;
+    use ambition_platformer2d::sim::ControlFrameLatch;
 
     let mut latch = ControlFrameLatch::default();
     latch.accumulate(ControlFrame {
@@ -151,7 +151,7 @@ fn her_authored_gait_makes_speed_something_she_builds_and_keeps() {
     );
 
     let momentum = match tuning.horizontal_law {
-        ae::AxisHorizontalLaw::Momentum(params) => params,
+        ae::movement::AxisHorizontalLaw::Momentum(params) => params,
         other => panic!("Mary-O must author the momentum law, got {other:?}"),
     };
 
@@ -190,7 +190,7 @@ fn her_authored_gait_makes_speed_something_she_builds_and_keeps() {
     );
 
     let jump = match tuning.jump_law {
-        ae::AxisJumpLaw::PhasedGravity(params) => params,
+        ae::movement::AxisJumpLaw::PhasedGravity(params) => params,
         other => panic!("Mary-O must author phased gravity, got {other:?}"),
     };
     assert_eq!(jump.launch_offsets, [-30.0, -15.0, 0.0, 30.0]);
@@ -210,9 +210,9 @@ fn her_authored_gait_makes_speed_something_she_builds_and_keeps() {
 fn the_run_policy_never_adds_velocity_or_amplifies_intent() {
     let (mut app, body) = app_with_policy();
     intend(&mut app, body, 1.0, true);
-    let before = app.world().get::<ae::BodyKinematics>(body).unwrap().vel;
+    let before = app.world().get::<ae::actor::BodyKinematics>(body).unwrap().vel;
     app.update();
-    let after = app.world().get::<ae::BodyKinematics>(body).unwrap().vel;
+    let after = app.world().get::<ae::actor::BodyKinematics>(body).unwrap().vel;
 
     assert_eq!(before, after, "the policy writes no velocity — not a dash");
     assert!(

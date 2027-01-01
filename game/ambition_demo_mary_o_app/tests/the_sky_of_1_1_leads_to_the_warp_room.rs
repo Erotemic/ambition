@@ -9,7 +9,7 @@
 use ambition_demo_mary_o::pipe::PipeTransit;
 use ambition_demo_mary_o::{warp_pipes, LEVEL_1_1_ROOM_ID};
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
@@ -39,10 +39,10 @@ fn active_room(app: &mut App) -> String {
         .clone()
 }
 
-fn body(app: &mut App) -> ae::BodyKinematics {
+fn body(app: &mut App) -> ae::actor::BodyKinematics {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     *query.iter(app.world()).next().expect("gameplay has a primary player")
 }
 
@@ -55,7 +55,7 @@ fn in_a_pipe(app: &mut App) -> bool {
 
 fn place(app: &mut App, pos: Vec2, velocity: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -64,11 +64,11 @@ fn place(app: &mut App, pos: Vec2, velocity: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         pos,
-        ae::movement::TransitVelocity::Set(velocity),
+        ae::actor::TransitVelocity::Set(velocity),
     );
 }
 

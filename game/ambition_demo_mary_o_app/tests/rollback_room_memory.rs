@@ -111,11 +111,11 @@ fn place_player(app: &mut App, pos: Vec2) {
         panic!("gameplay has no primary player to place");
     };
     let mut clusters = cluster_item.as_clusters_mut();
-    ambition_platformer2d::engine_core::movement::transit_body(
+    ambition_platformer2d::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         pos,
-        ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+        ambition_platformer2d::actor::TransitVelocity::Zero,
     );
 }
 

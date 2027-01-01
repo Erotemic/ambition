@@ -17,8 +17,8 @@ use ambition_platformer2d::item::{
 use crate::ldtk_vocabulary::{MaryOBlockContents, MaryOPickup};
 use ambition_platformer2d::actors::body::BodyFrameOutput;
 use ambition_platformer2d::character::CharacterForm;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::movement::{ContactKind, ContactSource};
 use ambition_platformer2d::session::LiveRoomInstance;
 use ambition_platformer2d::actor::PlayerEntity;
 use ambition_platformer2d::world_items::{ItemMotionPlan, WorldItem, spawn_moving_world_item};
@@ -112,7 +112,7 @@ impl SpentPowerBlocks {
     pub fn checksum(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         self.0.iter().fold(0u64, |acc, (room, blocks)| {
-            let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
+            let mut hasher = ambition_platformer2d::sim::PortableHasher::new();
             room.ordinal().hash(&mut hasher);
             blocks.checksum().hash(&mut hasher);
             acc ^ hasher.finish()
@@ -130,7 +130,7 @@ impl SpentPowerBlocks {
     }
 
     /// This block of `room` has already given up its pickup.
-    pub fn is_spent(&self, room: LiveRoomInstance, id: &ae::GeoId) -> bool {
+    pub fn is_spent(&self, room: LiveRoomInstance, id: &ae::movement::GeoId) -> bool {
         self.in_room(room).is_some_and(|blocks| blocks.is_spent(id))
     }
 }
@@ -138,7 +138,7 @@ impl SpentPowerBlocks {
 /// The ?-blocks one live room has already popped. See [`SpentPowerBlocks`].
 #[derive(Default, Clone, Debug)]
 pub struct RoomPowerBlocks {
-    spent: std::collections::BTreeSet<ae::GeoId>,
+    spent: std::collections::BTreeSet<ae::movement::GeoId>,
     /// Hits taken by a multi-coin block that is not exhausted yet.
     ///
     /// An ordered container makes the question unaskable. a `Vec` would still be wrong — two peers'
@@ -148,7 +148,7 @@ pub struct RoomPowerBlocks {
     /// block is done" stays `spent`: a partial entry is a block mid-payout, and
     /// the caller promotes it to `spent` when the count runs out. Two facts, one
     /// owner, and the older half keeps its exact meaning.
-    partial: std::collections::BTreeMap<ae::GeoId, u8>,
+    partial: std::collections::BTreeMap<ae::movement::GeoId, u8>,
 }
 
 impl RoomPowerBlocks {
@@ -165,12 +165,12 @@ impl RoomPowerBlocks {
         // checksum blind to that lets two peers disagree about how much a block
         // still owes while agreeing on the hash.
         let spent = self.spent.iter().fold(0u64, |acc, id| {
-            let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
+            let mut hasher = ambition_platformer2d::sim::PortableHasher::new();
             id.hash(&mut hasher);
             acc ^ hasher.finish()
         });
         self.partial.iter().fold(spent, |acc, (id, taken)| {
-            let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
+            let mut hasher = ambition_platformer2d::sim::PortableHasher::new();
             id.hash(&mut hasher);
             taken.hash(&mut hasher);
             acc ^ hasher.finish()
@@ -178,7 +178,7 @@ impl RoomPowerBlocks {
     }
 
     /// This block has already given up its pickup.
-    pub fn is_spent(&self, id: &ae::GeoId) -> bool {
+    pub fn is_spent(&self, id: &ae::movement::GeoId) -> bool {
         self.spent.contains(id)
     }
 
@@ -187,7 +187,7 @@ impl RoomPowerBlocks {
     ///
     /// the promotion happens here rather than at the call site so "the counter
     /// reached zero" and "the block is spent" cannot disagree.
-    pub fn take_one_coin(&mut self, id: &ae::GeoId, of: u8) -> bool {
+    pub fn take_one_coin(&mut self, id: &ae::movement::GeoId, of: u8) -> bool {
         let taken = self.partial.entry(id.clone()).or_insert(0);
         *taken = taken.saturating_add(1);
         if *taken >= of.max(1) {
@@ -199,12 +199,12 @@ impl RoomPowerBlocks {
     }
 
     /// Coins this multi-coin block has already paid out.
-    pub fn coins_taken(&self, id: &ae::GeoId) -> u8 {
+    pub fn coins_taken(&self, id: &ae::movement::GeoId) -> u8 {
         self.partial.get(id).copied().unwrap_or(0)
     }
 
     /// Record a block as spent. Idempotent.
-    pub fn spend(&mut self, id: ae::GeoId) {
+    pub fn spend(&mut self, id: ae::movement::GeoId) {
         self.partial.remove(&id);
         self.spent.insert(id);
     }
@@ -259,7 +259,7 @@ pub(crate) const FIRE_SHEET_TARGET: &str = "mary_o_v2_fire";
 /// makes, at the scale her cast is built with, so a gap measured with it and
 /// the body that walks into it cannot disagree.
 #[cfg(test)]
-pub(crate) fn form_body_size(sprite_content: &ambition_platformer2d::character::SpriteContent, target: &str) -> ae::Vec2 {
+pub(crate) fn form_body_size(sprite_content: &ambition_platformer2d::character::SpriteContent, target: &str) -> ae::movement::Vec2 {
     ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
         target,
         CharacterAnim::Idle,
@@ -272,7 +272,7 @@ pub(crate) fn form_body_size(sprite_content: &ambition_platformer2d::character::
 /// How tall she gets — asked of the grown form's ART, not multiplied out of the
 /// small one.
 #[cfg(test)]
-pub(crate) fn tall_body_size(sprite_content: &ambition_platformer2d::character::SpriteContent) -> ae::Vec2 {
+pub(crate) fn tall_body_size(sprite_content: &ambition_platformer2d::character::SpriteContent) -> ae::movement::Vec2 {
     form_body_size(&sprite_content, TALL_SHEET_TARGET)
 }
 
@@ -298,7 +298,7 @@ pub fn refuse_a_weaker_form_pickup(
     mut players: Query<
         (
             Entity,
-            &ae::BodyKinematics,
+            &ae::actor::BodyKinematics,
             Option<&WornEquipment>,
             Option<&mut ambition_platformer2d::actor::BodyWallet>,
         ),
@@ -315,8 +315,8 @@ pub fn refuse_a_weaker_form_pickup(
     // Each player body. An item that one player takes is gone for the next.
     let mut taken = Vec::new();
     for (player, body, worn, mut wallet) in &mut players {
-        use ae::AabbExt as _;
-        let body_aabb = ae::Aabb::new(body.pos, body.size() * 0.5);
+        use ae::observation::AabbExt as _;
+        let body_aabb = ae::observation::Aabb::new(body.pos, body.size() * 0.5);
         let rank = worn_form_rank(forms, worn);
         for (entity, item) in &items {
             if taken.contains(&entity) || live.of(player) != live.of(entity) || !body_aabb.strict_intersects(item.aabb()) {
@@ -352,7 +352,7 @@ pub fn contribute_discovered_hidden_blocks_to_overlay(
     rooms: Query<
         (
             &ambition_platformer2d::session::LiveRoomInstance,
-            &ae::RoomGeometry,
+            &ae::world::RoomGeometry,
         ),
         With<ambition_platformer2d::session::RoomInstanceRoot>,
     >,
@@ -379,14 +379,14 @@ pub fn contribute_discovered_hidden_blocks_to_overlay(
 
 /// Return the solid replacement for a discovered hidden block, or `None` when
 /// the authored block should remain unchanged.
-pub fn discovered_solid(spent: &RoomPowerBlocks, block: &ae::Block) -> Option<ae::Block> {
+pub fn discovered_solid(spent: &RoomPowerBlocks, block: &ae::movement::Block) -> Option<ae::movement::Block> {
     // HIDDEN only. A spent Question or Brick was always authored solid, and
     // re-adding it would put two blocks in one place.
-    if block.kind != ae::BlockKind::BonkOnly || !spent.is_spent(&block.id) {
+    if block.kind != ae::movement::BlockKind::BonkOnly || !spent.is_spent(&block.id) {
         return None;
     }
-    Some(ae::Block {
-        kind: ae::BlockKind::Solid,
+    Some(ae::movement::Block {
+        kind: ae::movement::BlockKind::Solid,
         ..block.clone()
     })
 }
@@ -422,7 +422,7 @@ pub fn bonk_power_blocks(
     // The room the contact happened in — a `GeoId` names a block, and only the
     // world can say WHICH block that is. It is the live room of the body that
     // struck the block.
-    geometry: ambition_platformer2d::session::LiveRoomOf<ae::RoomGeometry>,
+    geometry: ambition_platformer2d::session::LiveRoomOf<ae::world::RoomGeometry>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -506,7 +506,7 @@ pub fn bonk_power_blocks(
                     // into it."* One coin per payout, launched from the block's top
                     // face so it reads as coming OUT rather than through.
                     vfx.for_room(rooms.of(striker)).write(ambition_platformer2d::effects::VfxMessage::CoinPop {
-                        pos: ae::Vec2::new(pos.x, block_aabb.min.y),
+                        pos: ae::movement::Vec2::new(pos.x, block_aabb.min.y),
                     },
                     );
                     // this was the `Hit` cue — the MASONRY THUNK — and the
@@ -779,7 +779,7 @@ fn quasar_reward(rules: &crate::rules::MaryORules) -> PowerReward {
 /// One rung up the ladder, chosen from what she is already wearing.
 struct PowerReward {
     row: EquipmentRow,
-    half: ae::Vec2,
+    half: ae::movement::Vec2,
     sprite: &'static str,
     /// How it behaves once it is out of the block — the engine steps this
     /// plan, so the demo only says which one it wants.
@@ -850,7 +850,7 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
         (
             bevy::prelude::Entity,
             &mut CharacterForm,
-            &ae::BodyKinematics,
+            &ae::actor::BodyKinematics,
             Option<&WornEquipment>,
             Option<&ambition_platformer2d::actor::WornSkin>,
         ),
@@ -1576,12 +1576,12 @@ mod tests {
     #[test]
     fn her_grown_crouch_fits_where_her_small_form_fits() {
     let sprite_content = ambition_platformer2d::character::shared_sprites();
-        use ae::BodyMode;
+        use ae::actor::BodyMode;
 
         let small = form_body_size(&sprite_content, SMALL_SHEET_TARGET);
         let tall = form_body_size(&sprite_content, TALL_SHEET_TARGET);
         // Her rows state no forms of their own: the engine's crouch.
-        let crouched = BodyMode::Crouching.shape(tall, &ae::BodyForms::ENGINE).size;
+        let crouched = BodyMode::Crouching.shape(tall, &ae::actor::BodyForms::ENGINE).size;
 
         // The premise: growing must actually make her taller, or a crouch that
         // "fits" proves nothing.
@@ -1620,9 +1620,9 @@ mod tests {
                 PrimaryPlayer,
                 PlayerEntity,
                 CharacterForm::new(MARY_O_CHARACTER_ID),
-                ae::BodyKinematics { material: Default::default(),
-                    pos: ae::Vec2::new(0.0, 100.0),
-                    vel: ae::Vec2::ZERO,
+                ae::actor::BodyKinematics { material: Default::default(),
+                    pos: ae::movement::Vec2::new(0.0, 100.0),
+                    vel: ae::movement::Vec2::ZERO,
                     canonical_size: form_body_size(&sprite_content, SMALL_SHEET_TARGET),
                     facing: 1.0,
                 },
@@ -1680,9 +1680,9 @@ mod tests {
                 PrimaryPlayer,
                 PlayerEntity,
                 CharacterForm::new(MARY_O_CHARACTER_ID),
-                ae::BodyKinematics { material: Default::default(),
-                    pos: ae::Vec2::new(0.0, 100.0),
-                    vel: ae::Vec2::ZERO,
+                ae::actor::BodyKinematics { material: Default::default(),
+                    pos: ae::movement::Vec2::new(0.0, 100.0),
+                    vel: ae::movement::Vec2::ZERO,
                     canonical_size: form_body_size(&sprite_content, SMALL_SHEET_TARGET),
                     facing: 1.0,
                 },
@@ -1750,9 +1750,9 @@ mod tests {
                 PrimaryPlayer,
                 PlayerEntity,
                 CharacterForm::new(MARY_O_CHARACTER_ID),
-                ae::BodyKinematics { material: Default::default(),
-                    pos: ae::Vec2::new(0.0, 100.0),
-                    vel: ae::Vec2::ZERO,
+                ae::actor::BodyKinematics { material: Default::default(),
+                    pos: ae::movement::Vec2::new(0.0, 100.0),
+                    vel: ae::movement::Vec2::ZERO,
                     canonical_size: form_body_size(&sprite_content, SMALL_SHEET_TARGET),
                     facing: 1.0,
                 },
@@ -1824,9 +1824,9 @@ mod tests {
                 PrimaryPlayer,
                 PlayerEntity,
                 CharacterForm::new(MARY_O_CHARACTER_ID),
-                ae::BodyKinematics { material: Default::default(),
-                    pos: ae::Vec2::new(0.0, 100.0),
-                    vel: ae::Vec2::ZERO,
+                ae::actor::BodyKinematics { material: Default::default(),
+                    pos: ae::movement::Vec2::new(0.0, 100.0),
+                    vel: ae::movement::Vec2::ZERO,
                     canonical_size: form_body_size(&sprite_content, SMALL_SHEET_TARGET),
                     facing: 1.0,
                 },
@@ -1926,7 +1926,7 @@ mod tests {
         app.insert_resource(scope);
         app.world_mut().spawn((
             ambition_platformer2d::session::activation_room_root(session),
-            ae::RoomGeometry(room.world.clone()),
+            ae::world::RoomGeometry(room.world.clone()),
         ));
         app.world_mut().spawn((
             ambition_platformer2d::session::SessionRoot(session,
@@ -1942,17 +1942,17 @@ mod tests {
         frame
             .events
             .contacts
-            .push(ae::collision_semantics::Contact { met: None,
+            .push(ae::movement::Contact { met: None,
                 // A hand-built fixture contact: nothing arrived at this surface.
                 impact_speed: 0.0,
                 involuntary: false,
                 kind: ContactKind::Head,
-                point: ae::Vec2::ZERO,
-                normal: ae::Vec2::new(0.0, 1.0),
+                point: ae::movement::Vec2::ZERO,
+                normal: ae::movement::Vec2::new(0.0, 1.0),
                 toi: 0.0,
-                surface_velocity: ae::Vec2::ZERO,
+                surface_velocity: ae::movement::Vec2::ZERO,
                 source: ContactSource::Block {
-                    kind: ae::BlockKind::Solid,
+                    kind: ae::movement::BlockKind::Solid,
                     id: struck_id,
                 },
             });
@@ -2001,14 +2001,14 @@ mod tests {
         app.insert_resource(scope);
         app.world_mut().spawn((
             ambition_platformer2d::session::activation_room_root(session),
-            ae::RoomGeometry(room.world.clone()),
+            ae::world::RoomGeometry(room.world.clone()),
         ));
         app.world_mut().spawn((
             ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
         let bob = LiveRoomInstance::ACTIVATION.next();
-        spawn_live_room(app.world_mut(), bob, ae::RoomGeometry(room.world.clone()));
+        spawn_live_room(app.world_mut(), bob, ae::world::RoomGeometry(room.world.clone()));
         app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
@@ -2016,16 +2016,16 @@ mod tests {
         frame
             .events
             .contacts
-            .push(ae::collision_semantics::Contact { met: None,
+            .push(ae::movement::Contact { met: None,
                 impact_speed: 0.0,
                 involuntary: false,
                 kind: ContactKind::Head,
-                point: ae::Vec2::ZERO,
-                normal: ae::Vec2::new(0.0, 1.0),
+                point: ae::movement::Vec2::ZERO,
+                normal: ae::movement::Vec2::new(0.0, 1.0),
                 toi: 0.0,
-                surface_velocity: ae::Vec2::ZERO,
+                surface_velocity: ae::movement::Vec2::ZERO,
                 source: ContactSource::Block {
-                    kind: ae::BlockKind::Solid,
+                    kind: ae::movement::BlockKind::Solid,
                     id: struck_id.clone(),
                 },
             });
@@ -2071,8 +2071,8 @@ mod tests {
         let block = reactive_block(
             hidden,
             "hidden_lantern_brick",
-            ae::Vec2::new(64.0, 64.0),
-            ae::Vec2::splat(32.0),
+            ae::movement::Vec2::new(64.0, 64.0),
+            ae::movement::Vec2::splat(32.0),
         );
         let struck_id = block.id.clone();
         assert_eq!(
@@ -2085,10 +2085,10 @@ mod tests {
             "a loaded brick is not breakable — the item would have nowhere to come from"
         );
 
-        let world = ae::World::new(
+        let world = ae::movement::World::new(
             "hidden brick fixture",
-            ae::Vec2::new(640.0, 480.0),
-            ae::Vec2::new(32.0, 400.0),
+            ae::movement::Vec2::new(640.0, 480.0),
+            ae::movement::Vec2::new(32.0, 400.0),
             vec![block],
         );
         let mut app = App::new();
@@ -2099,7 +2099,7 @@ mod tests {
         app.insert_resource(scope);
         app.world_mut().spawn((
             ambition_platformer2d::session::activation_room_root(session),
-            ae::RoomGeometry(world),
+            ae::world::RoomGeometry(world),
         ));
         app.world_mut().spawn((
             ambition_platformer2d::session::SessionRoot(session,
@@ -2112,17 +2112,17 @@ mod tests {
         frame
             .events
             .contacts
-            .push(ae::collision_semantics::Contact { met: None,
+            .push(ae::movement::Contact { met: None,
                 // A hand-built fixture contact: nothing arrived at this surface.
                 impact_speed: 0.0,
                 involuntary: false,
                 kind: ContactKind::Head,
-                point: ae::Vec2::ZERO,
-                normal: ae::Vec2::new(0.0, 1.0),
+                point: ae::movement::Vec2::ZERO,
+                normal: ae::movement::Vec2::new(0.0, 1.0),
                 toi: 0.0,
-                surface_velocity: ae::Vec2::ZERO,
+                surface_velocity: ae::movement::Vec2::ZERO,
                 source: ContactSource::Block {
-                    kind: ae::BlockKind::Solid,
+                    kind: ae::movement::BlockKind::Solid,
                     id: struck_id,
                 },
             });
@@ -2175,14 +2175,14 @@ mod tests {
         let block = reactive_block(
             coin_block,
             "hidden_coin",
-            ae::Vec2::new(64.0, 64.0),
-            ae::Vec2::splat(32.0),
+            ae::movement::Vec2::new(64.0, 64.0),
+            ae::movement::Vec2::splat(32.0),
         );
         let struck_id = block.id.clone();
-        let world = ae::World::new(
+        let world = ae::movement::World::new(
             "coin block fixture",
-            ae::Vec2::new(640.0, 480.0),
-            ae::Vec2::new(32.0, 400.0),
+            ae::movement::Vec2::new(640.0, 480.0),
+            ae::movement::Vec2::new(32.0, 400.0),
             vec![block],
         );
         let mut app = App::new();
@@ -2193,7 +2193,7 @@ mod tests {
         app.insert_resource(scope);
         app.world_mut().spawn((
             ambition_platformer2d::session::activation_room_root(session),
-            ae::RoomGeometry(world),
+            ae::world::RoomGeometry(world),
         ));
         app.world_mut().spawn((
             ambition_platformer2d::session::SessionRoot(session,
@@ -2206,17 +2206,17 @@ mod tests {
         frame
             .events
             .contacts
-            .push(ae::collision_semantics::Contact { met: None,
+            .push(ae::movement::Contact { met: None,
                 // A hand-built fixture contact: nothing arrived at this surface.
                 impact_speed: 0.0,
                 involuntary: false,
                 kind: ContactKind::Head,
-                point: ae::Vec2::ZERO,
-                normal: ae::Vec2::new(0.0, 1.0),
+                point: ae::movement::Vec2::ZERO,
+                normal: ae::movement::Vec2::new(0.0, 1.0),
                 toi: 0.0,
-                surface_velocity: ae::Vec2::ZERO,
+                surface_velocity: ae::movement::Vec2::ZERO,
                 source: ContactSource::Block {
-                    kind: ae::BlockKind::Solid,
+                    kind: ae::movement::BlockKind::Solid,
                     id: struck_id,
                 },
             });
@@ -2292,21 +2292,21 @@ mod tests {
 
     /// One hidden coin block in the activation room, and a second live room
     /// with the same geometry. Returns the app, the block and the second room.
-    fn two_room_coin_block_app() -> (App, ae::GeoId, LiveRoomInstance) {
+    fn two_room_coin_block_app() -> (App, ae::movement::GeoId, LiveRoomInstance) {
         use crate::ldtk_vocabulary::{MaryOBlock, MaryOBlockLook, reactive_block};
         use ambition_platformer2d::session::{ActiveSessionScope, spawn_live_room};
 
         let block = reactive_block(
             MaryOBlock::plain(MaryOBlockLook::Hidden),
             "hidden_coin",
-            ae::Vec2::new(64.0, 64.0),
-            ae::Vec2::splat(32.0),
+            ae::movement::Vec2::new(64.0, 64.0),
+            ae::movement::Vec2::splat(32.0),
         );
         let struck_id = block.id.clone();
-        let world = ae::World::new(
+        let world = ae::movement::World::new(
             "coin block fixture",
-            ae::Vec2::new(640.0, 480.0),
-            ae::Vec2::new(32.0, 400.0),
+            ae::movement::Vec2::new(640.0, 480.0),
+            ae::movement::Vec2::new(32.0, 400.0),
             vec![block],
         );
         let mut app = App::new();
@@ -2317,14 +2317,14 @@ mod tests {
         app.insert_resource(scope);
         app.world_mut().spawn((
             ambition_platformer2d::session::activation_room_root(session),
-            ae::RoomGeometry(world.clone()),
+            ae::world::RoomGeometry(world.clone()),
         ));
         app.world_mut().spawn((
             ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
         let second = LiveRoomInstance::ACTIVATION.next();
-        spawn_live_room(app.world_mut(), second, ae::RoomGeometry(world));
+        spawn_live_room(app.world_mut(), second, ae::world::RoomGeometry(world));
         app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
@@ -2335,7 +2335,7 @@ mod tests {
     /// A seat's body in `room`, bonking `id` this tick, with an empty wallet.
     /// The room is named: with two live rooms an unstamped body is in none.
     fn bonking_seat(
-        id: &ae::GeoId,
+        id: &ae::movement::GeoId,
         slot: u8,
         room: LiveRoomInstance,
     ) -> (
@@ -2346,17 +2346,17 @@ mod tests {
         ambition_platformer2d::observation::SimId,
     ) {
         let mut frame = BodyFrameOutput::default();
-        frame.events.contacts.push(ae::collision_semantics::Contact { met: None,
+        frame.events.contacts.push(ae::movement::Contact { met: None,
             // A hand-built fixture contact: nothing arrived at this surface.
             impact_speed: 0.0,
             involuntary: false,
             kind: ContactKind::Head,
-            point: ae::Vec2::ZERO,
-            normal: ae::Vec2::new(0.0, 1.0),
+            point: ae::movement::Vec2::ZERO,
+            normal: ae::movement::Vec2::new(0.0, 1.0),
             toi: 0.0,
-            surface_velocity: ae::Vec2::ZERO,
+            surface_velocity: ae::movement::Vec2::ZERO,
             source: ContactSource::Block {
-                kind: ae::BlockKind::Solid,
+                kind: ae::movement::BlockKind::Solid,
                 id: id.clone(),
             },
         });
@@ -2437,18 +2437,18 @@ mod tests {
         frame
             .events
             .contacts
-            .push(ae::collision_semantics::Contact { met: None,
+            .push(ae::movement::Contact { met: None,
                 // A hand-built fixture contact: nothing arrived at this surface.
                 impact_speed: 0.0,
                 involuntary: false,
                 kind: ContactKind::Head,
-                point: ae::Vec2::ZERO,
-                normal: ae::Vec2::new(0.0, 1.0),
+                point: ae::movement::Vec2::ZERO,
+                normal: ae::movement::Vec2::new(0.0, 1.0),
                 toi: 0.0,
-                surface_velocity: ae::Vec2::ZERO,
+                surface_velocity: ae::movement::Vec2::ZERO,
                 source: ContactSource::Block {
-                    kind: ae::BlockKind::Solid,
-                    id: ae::GeoId::anon(),
+                    kind: ae::movement::BlockKind::Solid,
+                    id: ae::movement::GeoId::anon(),
                 },
             });
         app.world_mut().spawn((PlayerEntity, PrimaryPlayer, frame));
@@ -2557,17 +2557,17 @@ mod loose_form_tests {
         let mut app = App::new();
         app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
-        let at = ae::Vec2::new(100.0, 100.0);
+        let at = ae::movement::Vec2::new(100.0, 100.0);
         let item = app
             .world_mut()
-            .spawn(WorldItem::equipping(star_wand(&crate::forms::shipped_forms()), at, ae::Vec2::splat(8.0)))
+            .spawn(WorldItem::equipping(star_wand(&crate::forms::shipped_forms()), at, ae::movement::Vec2::splat(8.0)))
             .id();
         app.world_mut().spawn((
             PrimaryPlayer,
             PlayerEntity,
-            ae::BodyKinematics {
+            ae::actor::BodyKinematics {
                 pos: at,
-                canonical_size: ae::Vec2::new(30.0, 48.0),
+                canonical_size: ae::movement::Vec2::new(30.0, 48.0),
                 ..Default::default()
             },
             WornEquipment::new(vec![cinder_beacon(&crate::forms::shipped_forms())]),
@@ -2588,14 +2588,14 @@ mod loose_form_tests {
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let item = app
             .world_mut()
-            .spawn(WorldItem::equipping(star_wand(&crate::forms::shipped_forms()), at, ae::Vec2::splat(8.0)))
+            .spawn(WorldItem::equipping(star_wand(&crate::forms::shipped_forms()), at, ae::movement::Vec2::splat(8.0)))
             .id();
         app.world_mut().spawn((
             PrimaryPlayer,
             PlayerEntity,
-            ae::BodyKinematics {
+            ae::actor::BodyKinematics {
                 pos: at,
-                canonical_size: ae::Vec2::new(30.0, 48.0),
+                canonical_size: ae::movement::Vec2::new(30.0, 48.0),
                 ..Default::default()
             },
         ));
@@ -2613,15 +2613,15 @@ mod loose_form_tests {
 mod discovery_tests {
     use super::*;
 
-    fn block(kind: ae::BlockKind, id: ae::GeoId, name: &str) -> ae::Block {
-        ae::Block {
+    fn block(kind: ae::movement::BlockKind, id: ae::movement::GeoId, name: &str) -> ae::movement::Block {
+        ae::movement::Block {
             id,
             name: name.to_string(),
-            aabb: ae::Aabb::new(ae::Vec2::new(48.0, 96.0), ae::Vec2::splat(8.0)),
+            aabb: ae::observation::Aabb::new(ae::movement::Vec2::new(48.0, 96.0), ae::movement::Vec2::splat(8.0)),
             kind,
-            drag: ae::Vec2::ZERO,
+            drag: ae::movement::Vec2::ZERO,
             art_color: None,
-            velocity: ae::Vec2::ZERO,
+            velocity: ae::movement::Vec2::ZERO,
         }
     }
 
@@ -2644,16 +2644,16 @@ mod discovery_tests {
             .into_iter()
             .zip(["hidden_coin_first", "hidden_coin_second"])
             .map(|(room, name)| {
-                let id = ae::GeoId::anon();
+                let id = ae::movement::GeoId::anon();
                 spent.in_room_mut(room).spend(id.clone());
-                let world = ae::World::new(
+                let world = ae::movement::World::new(
                     "hidden",
-                    ae::Vec2::new(400.0, 300.0),
-                    ae::Vec2::new(40.0, 40.0),
-                    vec![block(ae::BlockKind::BonkOnly, id, name)],
+                    ae::movement::Vec2::new(400.0, 300.0),
+                    ae::movement::Vec2::new(40.0, 40.0),
+                    vec![block(ae::movement::BlockKind::BonkOnly, id, name)],
                 );
                 app.world_mut()
-                    .spawn((RoomInstanceRoot, room, ae::RoomGeometry(world), FeatureEcsWorldOverlay::default(),
+                    .spawn((RoomInstanceRoot, room, ae::world::RoomGeometry(world), FeatureEcsWorldOverlay::default(),
                     ))
                     .id()
             })
@@ -2662,7 +2662,7 @@ mod discovery_tests {
         app.add_systems(bevy::prelude::Update, contribute_discovered_hidden_blocks_to_overlay,
         );
         app.update();
-        let written: Vec<(Vec<String>, Vec<(String, ae::BlockKind)>)> = roots
+        let written: Vec<(Vec<String>, Vec<(String, ae::movement::BlockKind)>)> = roots
             .iter()
             .map(|root| {
                 let overlay = app.world().get::<FeatureEcsWorldOverlay>(*root).expect("the root has an overlay");
@@ -2675,8 +2675,8 @@ mod discovery_tests {
         assert_eq!(
             written,
             vec![
-                (vec!["hidden_coin_first".to_string()], vec![("hidden_coin_first".to_string(), ae::BlockKind::Solid)]),
-                (vec!["hidden_coin_second".to_string()], vec![("hidden_coin_second".to_string(), ae::BlockKind::Solid)]),
+                (vec!["hidden_coin_first".to_string()], vec![("hidden_coin_first".to_string(), ae::movement::BlockKind::Solid)]),
+                (vec!["hidden_coin_second".to_string()], vec![("hidden_coin_second".to_string(), ae::movement::BlockKind::Solid)]),
             ],
             "(the authored blocks each room's overlay removes, the solids it adds), by live room"
         );
@@ -2690,8 +2690,8 @@ mod discovery_tests {
     /// never found.
     #[test]
     fn a_hidden_block_is_air_until_it_is_struck_and_solid_after() {
-        let id = ae::GeoId::anon();
-        let hidden = block(ae::BlockKind::BonkOnly, id.clone(), "hidden_coin_1");
+        let id = ae::movement::GeoId::anon();
+        let hidden = block(ae::movement::BlockKind::BonkOnly, id.clone(), "hidden_coin_1");
 
         assert!(
             discovered_solid(&RoomPowerBlocks::default(), &hidden).is_none(),
@@ -2705,7 +2705,7 @@ mod discovery_tests {
             discovered_solid(&spent, &hidden).expect("a struck hidden block becomes something");
         assert_eq!(
             solid.kind,
-            ae::BlockKind::Solid,
+            ae::movement::BlockKind::Solid,
             "a discovered block must be an ORDINARY solid — supports Mary-O, \
              supports enemies, blocks sideways"
         );
@@ -2724,8 +2724,8 @@ mod discovery_tests {
     /// put two blocks in one place.
     #[test]
     fn only_hidden_blocks_are_upgraded() {
-        let id = ae::GeoId::anon();
-        let question = block(ae::BlockKind::Solid, id.clone(), "question_1");
+        let id = ae::movement::GeoId::anon();
+        let question = block(ae::movement::BlockKind::Solid, id.clone(), "question_1");
         let mut spent = RoomPowerBlocks::default();
         spent.spend(id);
         assert!(
@@ -2739,10 +2739,10 @@ mod discovery_tests {
 mod multi_coin_counter_tests {
     use super::*;
 
-    fn id(name: &str) -> ae::GeoId {
+    fn id(name: &str) -> ae::movement::GeoId {
         // `GeoId::new` does not exist — the crate's `new` at that line belongs
         // to `PlacementId`. A block id is a placement or a tile-layer slot.
-        ae::GeoId::tile_layer(name, 0)
+        ae::movement::GeoId::tile_layer(name, 0)
     }
 
     /// The counter lives beside the spent set rather than replacing it, so the
@@ -2833,7 +2833,7 @@ mod block_dressing_tests {
     /// Spawn one render-side block the way the room build does — the ENCODED
     /// name, so the dresser decodes the same vocabulary the converter writes.
     fn block(app: &mut App, iid: &str, block: MaryOBlock) -> Entity {
-        let geo_id = ae::GeoId::placement(ae::PlacementId::new(iid.to_string()), 0);
+        let geo_id = ae::movement::GeoId::placement(ae::movement::PlacementId::new(iid.to_string()), 0);
         app.world_mut()
             .spawn(BlockVisual {
                 block_name: crate::ldtk_vocabulary::encoded_name(block, iid),
@@ -2894,8 +2894,8 @@ mod block_dressing_tests {
         {
             let mut spent = app.world_mut().resource_mut::<SpentPowerBlocks>();
             for iid in ["q_used", "h_used", "b_used"] {
-                spent.in_room_mut(LiveRoomInstance::ACTIVATION).spend(ae::GeoId::placement(
-                    ae::PlacementId::new(iid.to_string()),
+                spent.in_room_mut(LiveRoomInstance::ACTIVATION).spend(ae::movement::GeoId::placement(
+                    ae::movement::PlacementId::new(iid.to_string()),
                     0,
                 ));
             }
@@ -2963,7 +2963,7 @@ mod block_dressing_tests {
         app.world_mut()
             .resource_mut::<SpentPowerBlocks>()
             .in_room_mut(LiveRoomInstance::ACTIVATION)
-            .spend(ae::GeoId::placement(ae::PlacementId::new("q".to_string()), 0,
+            .spend(ae::movement::GeoId::placement(ae::movement::PlacementId::new("q".to_string()), 0,
             ));
         app.update();
         assert_eq!(art(&app, question), Some(EntitySprite::SpentBlockTile), "a block spent on a later frame");
@@ -3037,8 +3037,8 @@ mod scale_fallback_tests {
             super::mary_o_world_per_pixel(&sprite_content),
         )
         .expect("her small sheet resolves");
-        let ratio_x = small.collision.x / crate::ae::DEFAULT_PLAYER_BODY_WIDTH;
-        let ratio_y = small.collision.y / crate::ae::DEFAULT_PLAYER_BODY_HEIGHT;
+        let ratio_x = small.collision.x / crate::ae::movement::DEFAULT_PLAYER_BODY_WIDTH;
+        let ratio_y = small.collision.y / crate::ae::movement::DEFAULT_PLAYER_BODY_HEIGHT;
         assert!(
             (ratio_x - 1.0).abs() > 0.15 || (ratio_y - 1.0).abs() > 0.15,
             "her box ({:.2} x {:.2}) is close to the default guess after all — \

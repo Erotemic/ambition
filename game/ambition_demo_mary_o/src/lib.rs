@@ -68,7 +68,7 @@ pub use provider::{
     MARY_O_EXPERIENCE, MARY_O_GAMEPLAY_ROUTE, MARY_O_LAUNCHER_ROUTE,
 };
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::prelude::*;
 use ambition_platformer2d::world::rooms::{PropSpec, RoomSpec};
 use ldtk_vocabulary::{MaryOPipeMouth, MaryOPipeRole};
@@ -184,13 +184,13 @@ const ASCENT_LINK: &str = "ascent";
 /// walls are authored but its BOUNDS are computed here, and the two agree only
 /// because the generator emitted the walls from this. Deriving it from the
 /// authored `vault_wall_*` blocks is the obvious next move.
-pub fn vault_bounds() -> ae::Aabb {
+pub fn vault_bounds() -> ae::observation::Aabb {
     let ceiling = SURFACE_HEIGHT;
     let floor = SURFACE_HEIGHT + (VAULT_DEPTH_TILES - 2.0) * T;
     let left = 23.0 * T;
-    let size = ae::Vec2::new(18.0 * T, floor - ceiling);
-    let min = ae::Vec2::new(left, ceiling);
-    ae::Aabb::new(min + size * 0.5, size * 0.5)
+    let size = ae::movement::Vec2::new(18.0 * T, floor - ceiling);
+    let min = ae::movement::Vec2::new(left, ceiling);
+    ae::observation::Aabb::new(min + size * 0.5, size * 0.5)
 }
 
 /// How close to a pipe's open face counts as touching it: half a tile.
@@ -207,15 +207,15 @@ const MOUTH_SLACK: f32 = 0.5 * T;
 ///
 /// One rule, derived from the half's own geometry, for both ends of every tube: the mouth cannot
 /// drift away from the pipe it belongs to, and there is nothing to hand-measure.
-fn mouth_band(aabb: ae::Aabb, mouth: MaryOPipeMouth) -> ae::Aabb {
+fn mouth_band(aabb: ae::observation::Aabb, mouth: MaryOPipeMouth) -> ae::observation::Aabb {
     let (min, size) = (aabb.min, aabb.max - aabb.min);
     let face = match mouth {
         MaryOPipeMouth::Down => min.y + size.y,
         MaryOPipeMouth::Up => min.y,
     };
-    let band = ae::Vec2::new(size.x, 2.0 * MOUTH_SLACK);
-    let corner = ae::Vec2::new(min.x, face - MOUTH_SLACK);
-    ae::Aabb::new(corner + band * 0.5, band * 0.5)
+    let band = ae::movement::Vec2::new(size.x, 2.0 * MOUTH_SLACK);
+    let corner = ae::movement::Vec2::new(min.x, face - MOUTH_SLACK);
+    ae::observation::Aabb::new(corner + band * 0.5, band * 0.5)
 }
 
 #[derive(Clone, Debug)]
@@ -223,14 +223,14 @@ pub struct PipeHalf {
     /// The encoded block name, so a refusal can name the pipe an author sees.
     pub name: String,
     /// The block's own box — where the pipe IS. Everything below derives from it.
-    pub aabb: ae::Aabb,
+    pub aabb: ae::observation::Aabb,
     /// Which way its open face points.
     pub mouth: MaryOPipeMouth,
 }
 
 impl PipeHalf {
     /// This half's mouth is its OPEN FACE — the band you have to be touching.
-    pub fn mouth_band(&self) -> ae::Aabb {
+    pub fn mouth_band(&self) -> ae::observation::Aabb {
         mouth_band(self.aabb, self.mouth)
     }
 
@@ -242,7 +242,7 @@ impl PipeHalf {
     }
 
     /// The middle of the pipe: a point of the line a body slides along.
-    fn centre(&self) -> ae::Vec2 {
+    fn centre(&self) -> ae::movement::Vec2 {
         (self.aabb.min + self.aabb.max) * 0.5
     }
 
@@ -254,20 +254,20 @@ impl PipeHalf {
     /// `pub` since tubes became room-scoped: `vault_arrival` / `pipe_arrival`
     /// are 1-1's two answers by name, and a caller holding any other room's tube
     /// has no named function to ask. The whole type is already public data.
-    pub fn arrival(&self) -> ae::Vec2 {
+    pub fn arrival(&self) -> ae::movement::Vec2 {
         let x = (self.aabb.min.x + self.aabb.max.x) * 0.5;
         match self.mouth {
-            MaryOPipeMouth::Down => ae::Vec2::new(x, self.aabb.max.y + 0.5 * T),
-            MaryOPipeMouth::Up => ae::Vec2::new(x, self.aabb.min.y - T),
+            MaryOPipeMouth::Down => ae::movement::Vec2::new(x, self.aabb.max.y + 0.5 * T),
+            MaryOPipeMouth::Up => ae::movement::Vec2::new(x, self.aabb.min.y - T),
         }
     }
 
     /// The direction of travel INTO this mouth, in world space. Both of 1-1's
     /// tubes are vertical, so it is the press direction itself.
-    fn travel_axis(&self) -> ae::Vec2 {
+    fn travel_axis(&self) -> ae::movement::Vec2 {
         match self.mouth {
-            MaryOPipeMouth::Up => ae::DEFAULT_GRAVITY_DIR,
-            MaryOPipeMouth::Down => -ae::DEFAULT_GRAVITY_DIR,
+            MaryOPipeMouth::Up => ae::movement::DEFAULT_GRAVITY_DIR,
+            MaryOPipeMouth::Down => -ae::movement::DEFAULT_GRAVITY_DIR,
         }
     }
 }
@@ -441,7 +441,7 @@ fn authored_tube(room_id: &str, link: &str) -> PipeTube {
 }
 
 /// The mouth of 1-1's descent tube — the open top of the pipe you stand on.
-pub fn pipe_mouth() -> ae::Aabb {
+pub fn pipe_mouth() -> ae::observation::Aabb {
     authored_tube(LEVEL_1_1_ROOM_ID, DESCENT_LINK)
         .entrance
         .mouth_band()
@@ -449,7 +449,7 @@ pub fn pipe_mouth() -> ae::Aabb {
 
 /// Where 1-1's descent tube drops you: out of its VAULT half's mouth, so you
 /// fall out of a pipe you can see rather than materializing in open stone.
-pub fn vault_arrival() -> ae::Vec2 {
+pub fn vault_arrival() -> ae::movement::Vec2 {
     authored_tube(LEVEL_1_1_ROOM_ID, DESCENT_LINK)
         .exit
         .arrival()
@@ -458,14 +458,14 @@ pub fn vault_arrival() -> ae::Vec2 {
 /// Where 1-1's ascent tube puts you: on top of its SURFACE half, directly above
 /// the vault pipe you entered — twelve tiles further into the level than you
 /// went down.
-pub fn pipe_arrival() -> ae::Vec2 {
+pub fn pipe_arrival() -> ae::movement::Vec2 {
     authored_tube(LEVEL_1_1_ROOM_ID, ASCENT_LINK).exit.arrival()
 }
 
 /// The ascent tube's mouth — the open BOTTOM of the pipe hanging from the vault
 /// ceiling. The same [`mouth_band`] rule the descent uses, so both ends of a trip
 /// are one verb: touch the mouth, press into it.
-pub fn vault_exit() -> ae::Aabb {
+pub fn vault_exit() -> ae::observation::Aabb {
     authored_tube(LEVEL_1_1_ROOM_ID, ASCENT_LINK)
         .entrance
         .mouth_band()
@@ -741,7 +741,7 @@ fn dress_authored_blocks(room: &mut RoomSpec) {
 }
 
 /// Every authored block whose name starts with `prefix`, as `(name, min, size)`.
-fn authored_blocks_named(room: &RoomSpec, prefix: &str) -> Vec<(String, ae::Vec2, ae::Vec2)> {
+fn authored_blocks_named(room: &RoomSpec, prefix: &str) -> Vec<(String, ae::movement::Vec2, ae::movement::Vec2)> {
     let mut out: Vec<_> = room
         .world
         .blocks
@@ -788,7 +788,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
             "goal_pole_knob" => props.push(scenery::prop_over(
                 "goal_pole_finial_art",
                 scenery::POLE_TOP_SPRITE,
-                min - ae::Vec2::new(size.x * 0.5, size.y * 0.5),
+                min - ae::movement::Vec2::new(size.x * 0.5, size.y * 0.5),
                 size * 2.0,
             )),
             // The banner: wider than the pole and hung to the right of the shaft
@@ -797,8 +797,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 id: "goal_pole_banner_art".to_string(),
                 name: "goal_pole_banner_art".to_string(),
                 kind: scenery::FLAG_SPRITE.to_string(),
-                pos: min + ae::Vec2::new(T - size.x * 0.5, T - size.y * 0.5),
-                size: ae::Vec2::splat(1.5 * T),
+                pos: min + ae::movement::Vec2::new(T - size.x * 0.5, T - size.y * 0.5),
+                size: ae::movement::Vec2::splat(1.5 * T),
                 rotation_radians: 0.0,
                 flip_x: false, flip_y: false,
                 draw: Default::default(),
@@ -812,11 +812,11 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
     // The switch of a castle: its art is a square on the floor of its block,
     // and the top of its button is the top of the block.
     for (_, min, size) in authored_blocks_named(room, castle_end::GOAL_SWITCH) {
-        let art = ae::Vec2::splat(castle_end::SWITCH_ART_PX);
+        let art = ae::movement::Vec2::splat(castle_end::SWITCH_ART_PX);
         props.push(scenery::structure_prop(
             castle_end::SWITCH_ART,
             scenery::SWITCH_SPRITE,
-            ae::Vec2::new(min.x + (size.x - art.x) * 0.5, min.y + size.y - art.y),
+            ae::movement::Vec2::new(min.x + (size.x - art.x) * 0.5, min.y + size.y - art.y),
             art,
         ));
     }
@@ -864,8 +864,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
             } else {
                 min.y + laid - under
             };
-            let at = ae::Vec2::new(min.x, top);
-            let tile = ae::Vec2::new(size.x, height + under);
+            let at = ae::movement::Vec2::new(min.x, top);
+            let tile = ae::movement::Vec2::new(size.x, height + under);
             laid += height;
             row += 1;
             if row == 1 {
@@ -907,8 +907,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
             props.push(scenery::pipe_prop(
                 &format!("{name}_top_art_{column}"),
                 scenery::LAVA_TOP_SPRITE,
-                ae::Vec2::new(at_x, min.y - T * 0.5),
-                ae::Vec2::new(wide, T),
+                ae::movement::Vec2::new(at_x, min.y - T * 0.5),
+                ae::movement::Vec2::new(wide, T),
                 false,
             ));
             let deep = size.y - T * 0.5 + PIPE_TILE_OVERLAP;
@@ -916,8 +916,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 props.push(scenery::pipe_prop(
                     &format!("{name}_body_art_{column}"),
                     scenery::LAVA_BODY_SPRITE,
-                    ae::Vec2::new(at_x, min.y + T * 0.5 - PIPE_TILE_OVERLAP),
-                    ae::Vec2::new(wide, deep),
+                    ae::movement::Vec2::new(at_x, min.y + T * 0.5 - PIPE_TILE_OVERLAP),
+                    ae::movement::Vec2::new(wide, deep),
                     false,
                 ));
             }
@@ -937,7 +937,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
 // they do not.
 
 /// The authored block a CONTACT names, looked up in the room the player is in.
-pub fn authored_block_by_id<'a>(world: &'a ae::World, id: &ae::GeoId) -> Option<&'a ae::Block> {
+pub fn authored_block_by_id<'a>(world: &'a ae::movement::World, id: &ae::movement::GeoId) -> Option<&'a ae::movement::Block> {
     world.blocks.iter().find(|block| block.id == *id)
 }
 
@@ -1017,14 +1017,14 @@ pub fn pole_for_room(room_id: &str) -> flag::FlagPole {
 /// Where to put the middle of a body so that it takes the goal of a room: on
 /// the pole near its base, or in the air over the switch of a castle, so that
 /// it lands on it. For a harness that ends a level and does not play it.
-pub fn goal_entry_for_room(room_id: &str) -> ae::Vec2 {
+pub fn goal_entry_for_room(room_id: &str) -> ae::movement::Vec2 {
     if room_id != test_course::TEST_COURSE_ROOM_ID {
         if let Some(switch) = castle_end::room_switch(&authored_room(room_id)) {
-            return ae::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - 40.0);
+            return ae::movement::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - 40.0);
         }
     }
     let pole = pole_for_room(room_id);
-    ae::Vec2::new(pole.x, pole.base_y - 8.0)
+    ae::movement::Vec2::new(pole.x, pole.base_y - 8.0)
 }
 
 /// Start a fresh lap when the mode arrives in another room, or when the replay
@@ -1126,7 +1126,7 @@ pub fn register_mary_o_cast(app: &mut App) {
         .cast(provider::MARY_O_EXPERIENCE, Some(provider::MARY_O_CHARACTER_ID))
         // What a Mary-O character that states no verbs can do as an actor.
         .with_actor_default_abilities(
-            ambition_platformer2d::engine_core::AbilitySet::classic_actor(),
+            ambition_platformer2d::actor::AbilitySet::classic_actor(),
         )
         .register(app);
 }
@@ -1519,8 +1519,8 @@ impl Plugin for MaryORulesPlugin {
             // crate states the rules in `MaryORulesPlugin::build` and keeps only
             // what is genuinely hers.
             // Each on a death (a peek: see `a_message_waits`).
-            spend_lives_on_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
-            death::voice_her_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
+            spend_lives_on_death.run_if(ambition_platformer2d::sim::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
+            death::voice_her_death.run_if(ambition_platformer2d::sim::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
             death::play_death_music.run_if(death::death_music_is_owed),
             cosmic::the_sky_has_a_top,
             castle_end::the_robot_thanks_her.in_set(castle_end::CastleEnding),
@@ -1936,7 +1936,7 @@ fn warp_through_secret_pipe(
     mut bodies: bevy::prelude::Query<
         (
             bevy::prelude::Entity,
-            &ae::BodyKinematics,
+            &ae::actor::BodyKinematics,
             &ambition_platformer2d::actor::ActorControl,
             &mut pipe::PipeEntryLatch,
             bevy::prelude::Has<ambition_platformer2d::actor::PrimaryPlayer>,
@@ -1947,7 +1947,7 @@ fn warp_through_secret_pipe(
             bevy::prelude::Without<pipe::PipeTransit>,
             // A body that something holds does not go in: the transit would
             // take the pose from its holder, and give it to nobody at its end.
-            bevy::prelude::Without<ae::PoseOwnedExternally>,
+            bevy::prelude::Without<ae::actor::PoseOwnedExternally>,
         ),
     >,
     packs: ambition_platformer2d::content::SelectedPacks,
@@ -1981,7 +1981,7 @@ fn warp_through_secret_pipe(
         // A pipe to another level ends this one, and the run is the first
         // player's (`leave_through_a_warp_pipe`).
         let warps = room.filter(|_| first_player).map(warp_pipes).unwrap_or_default();
-        let body = ae::Aabb::new(kin.pos, kin.size() * 0.5);
+        let body = ae::observation::Aabb::new(kin.pos, kin.size() * 0.5);
 
         // every AUTHORED tube IN THIS ROOM, not two hand-named ones. Each
         // entrance answers only its own direction — the mouth field says which —
@@ -2019,7 +2019,7 @@ fn warp_through_secret_pipe(
         commands.entity(entity).try_insert(transit);
         // The transit has her pose and her control from this tick (see
         // `pipe.rs`).
-        ae::claim_pose_hold(&mut commands, entity, ae::PoseHold::Transit);
+        ae::actor::claim_pose_hold(&mut commands, entity, ae::actor::PoseHold::Transit);
         ambition_platformer2d::character::claim_control_hold(
             &mut commands,
             entity,
@@ -2095,7 +2095,7 @@ fn leave_through_a_warp_pipe(
 /// same ceiling with the same down-facing mouth, so geometry cannot tell the one
 /// you rise into from the one you fall out of — the authored `role` does.
 fn tube_entered<'a>(
-    body: ae::Aabb,
+    body: ae::observation::Aabb,
     down: bool,
     up: bool,
     tubes: &'a [PipeTube],
@@ -2117,7 +2117,7 @@ fn tube_entered<'a>(
 /// The second condition is the one that makes an overhead pipe honest: standing
 /// on the vault floor is not enough, you have to reach the lip — grown you touch
 /// it standing, small you hop into it.
-fn at_mouth(body: ae::Aabb, mouth: ae::Aabb) -> bool {
+fn at_mouth(body: ae::observation::Aabb, mouth: ae::observation::Aabb) -> bool {
     let centre = (body.min.x + body.max.x) * 0.5;
     centre >= mouth.min.x
         && centre <= mouth.max.x
@@ -2262,9 +2262,9 @@ mod tests {
     // Ask collision rather than art so floor appearance can change independently.
 
     /// Is any solid or one-way surface covering this world point?
-    fn solid_at(room: &RoomSpec, at: ae::Vec2) -> bool {
+    fn solid_at(room: &RoomSpec, at: ae::movement::Vec2) -> bool {
         room.world.blocks.iter().any(|b| {
-            !matches!(b.kind, ae::BlockKind::Hazard)
+            !matches!(b.kind, ae::movement::BlockKind::Hazard)
                 && b.aabb.min.x <= at.x
                 && b.aabb.max.x >= at.x
                 && b.aabb.min.y <= at.y
@@ -2280,7 +2280,7 @@ mod tests {
         let mut runs: Vec<(f32, f32)> = Vec::new();
         let mut x = 0.0f32;
         while x < room.world.size.x {
-            if solid_at(room, ae::Vec2::new(x, probe_y)) {
+            if solid_at(room, ae::movement::Vec2::new(x, probe_y)) {
                 match runs.last_mut() {
                     Some(run) if (run.1 - x).abs() < T * 0.5 => run.1 = x + T,
                     _ => runs.push((x, x + T)),
@@ -2298,7 +2298,7 @@ mod tests {
             .blocks
             .iter()
             .filter(|b| {
-                matches!(b.kind, ae::BlockKind::Solid)
+                matches!(b.kind, ae::movement::BlockKind::Solid)
                     && b.aabb.min.x <= x
                     && b.aabb.max.x >= x
                     && b.aabb.min.y < SURFACE_HEIGHT
@@ -2308,7 +2308,7 @@ mod tests {
     }
 
     /// The authored block with this exact name.
-    fn authored_named(room: &RoomSpec, name: &str) -> ae::Aabb {
+    fn authored_named(room: &RoomSpec, name: &str) -> ae::observation::Aabb {
         room.world
             .blocks
             .iter()
@@ -2378,8 +2378,8 @@ mod tests {
             .expect("Mary-O authors a grant list");
         assert_eq!(
             mary_o_kit,
-            ambition_platformer2d::engine_core::AbilitySet::compose(&[
-                ambition_platformer2d::engine_core::AbilityGrant::RunJump,
+            ambition_platformer2d::actor::AbilitySet::compose(&[
+                ambition_platformer2d::actor::AbilityGrant::RunJump,
             ]),
             "Mary-O Classic composes to ordinary horizontal movement + one variable jump"
         );
@@ -2414,7 +2414,7 @@ mod tests {
             .axis_tuning(provider::MARY_O_CHARACTER_ID)
             .expect("Mary-O authors an axis tuning");
         let horizontal = match mary_o_tuning.horizontal_law {
-            ambition_platformer2d::engine_core::AxisHorizontalLaw::Momentum(params) => params,
+            ambition_platformer2d::movement::AxisHorizontalLaw::Momentum(params) => params,
             other => panic!("Mary-O must use the momentum law, got {other:?}"),
         };
         assert_eq!(mary_o_tuning.max_run_speed, 300.0);
@@ -2430,7 +2430,7 @@ mod tests {
         assert_eq!(horizontal.air_coast_decel, 0.0);
 
         let jump = match mary_o_tuning.jump_law {
-            ambition_platformer2d::engine_core::AxisJumpLaw::PhasedGravity(params) => params,
+            ambition_platformer2d::movement::AxisJumpLaw::PhasedGravity(params) => params,
             other => panic!("Mary-O must use phased gravity, got {other:?}"),
         };
         assert_eq!(jump.speed_thresholds, [120.0, 187.5, 210.0]);
@@ -2546,7 +2546,7 @@ mod tests {
         let teach_x = (open_from + open_to) * 0.5;
         assert!(
             room.world.blocks.iter().any(|b| {
-                matches!(b.kind, ae::BlockKind::OneWay)
+                matches!(b.kind, ae::movement::BlockKind::OneWay)
                     && (b.aabb.min.y - teach_top).abs() < T
                     && b.aabb.min.x >= open_from
                     && b.aabb.max.x <= open_to
@@ -2568,7 +2568,7 @@ mod tests {
             .expect("the level has pits");
         assert!(
             room.world.blocks.iter().any(|b| {
-                matches!(b.kind, ae::BlockKind::OneWay)
+                matches!(b.kind, ae::movement::BlockKind::OneWay)
                     && b.aabb.min.x >= widest.0
                     && b.aabb.max.x <= widest.1
             }),
@@ -2597,7 +2597,7 @@ mod tests {
         //   rule was always about — "you get stuck under one" can only happen to
         //   something with air beneath it.
         let platform_top = SURFACE_HEIGHT - GROUND_TILES * T - 2.0 * T;
-        let floats = |block: &ae::Block| {
+        let floats = |block: &ae::movement::Block| {
             !room.world.blocks.iter().any(|other| {
                 other.aabb.min.x < block.aabb.max.x
                     && other.aabb.max.x > block.aabb.min.x
@@ -2608,12 +2608,12 @@ mod tests {
         for block in room.world.blocks.iter().filter(|b| {
             b.aabb.min.y < platform_top
                 && b.aabb.max.y - b.aabb.min.y <= T
-                && matches!(b.id.source, ae::GeoSource::TileLayer { .. })
+                && matches!(b.id.source, ae::movement::GeoSource::TileLayer { .. })
                 && floats(b)
         }) {
             checked += 1;
             assert!(
-                matches!(block.kind, ae::BlockKind::OneWay),
+                matches!(block.kind, ae::movement::BlockKind::OneWay),
                 "`{}` floats at jump height and is not a one-way — this grammar's \
                  platforms admit from below",
                 block.name
@@ -2697,11 +2697,11 @@ mod tests {
             "the level authors its enemies"
         );
         for spawn in &room.enemy_spawns {
-            use ae::AabbExt;
+            use ae::observation::AabbExt;
             let at = spawn.aabb.center();
             let ground = (0..40)
                 .map(|step| at.y + step as f32 * T)
-                .find(|y| solid_at(&room, ae::Vec2::new(at.x, *y)));
+                .find(|y| solid_at(&room, ae::movement::Vec2::new(at.x, *y)));
             assert!(
                 ground.is_some(),
                 "`{}` is authored at {at:?} with nothing under it — it falls out of \
@@ -2764,7 +2764,7 @@ mod tests {
     fn level_1_1_authors_the_bricks_the_break_runtime_expects() {
         use crate::ldtk_vocabulary::{block_look_of, MaryOBlockLook};
         let room = level_1_1(&crate::rules::shipped_rules());
-        let bricks: Vec<&ae::Block> = room
+        let bricks: Vec<&ae::movement::Block> = room
             .world
             .blocks
             .iter()
@@ -2773,7 +2773,7 @@ mod tests {
         assert!(!bricks.is_empty(), "the level authors a brick wall");
         for brick in bricks {
             assert!(
-                matches!(brick.kind, ae::BlockKind::Solid),
+                matches!(brick.kind, ae::movement::BlockKind::Solid),
                 "`{}` is a brick and must be solid geometry until a bonk breaks it",
                 brick.name
             );
@@ -2926,7 +2926,7 @@ mod tests {
         // A small body sitting exactly at a mouth. built from the AUTHORED
         // mouth rather than from a coordinate, so this asks the level where its
         // pipes are instead of restating it.
-        let at = |mouth: ae::Aabb| ae::Aabb::new(mouth.center(), ae::Vec2::splat(0.4 * T));
+        let at = |mouth: ae::observation::Aabb| ae::observation::Aabb::new(mouth.center(), ae::movement::Vec2::splat(0.4 * T));
         let on_descent = at(pipe_mouth());
         let under_ascent = at(vault_exit());
         let entered =
@@ -2983,7 +2983,7 @@ mod tests {
             "the pipe you SURFACE out of is not a second way down"
         );
         // Standing on no mouth: nothing warps whatever you press.
-        let nowhere = ae::Aabb::new(ae::Vec2::new(2.0 * T, 2.0 * T), ae::Vec2::splat(0.4 * T));
+        let nowhere = ae::observation::Aabb::new(ae::movement::Vec2::new(2.0 * T, 2.0 * T), ae::movement::Vec2::splat(0.4 * T));
         assert_eq!(entered(nowhere, true, true), None);
     }
 
@@ -3102,8 +3102,8 @@ mod tests {
             .y;
         // You enter a pipe by TOUCHING its mouth, so the pipe is hung at exactly
         // the height where a GROWN body standing on that floor reaches its lip.
-        let standing = |size: ae::Vec2, x: f32| {
-            ae::Aabb::new(ae::Vec2::new(x, vault_floor - size.y * 0.5), size * 0.5)
+        let standing = |size: ae::movement::Vec2, x: f32| {
+            ae::observation::Aabb::new(ae::movement::Vec2::new(x, vault_floor - size.y * 0.5), size * 0.5)
         };
         let under = vault_exit().center().x;
         assert!(
@@ -3131,7 +3131,7 @@ mod tests {
         // contact with the pipe, so a body that is not touching does not warp.
         // (While the mouth was a band on the FLOOR, every body standing anywhere
         // in the pipe's column warped, which is what read as loose.)
-        let small = ae::movement::default_player_body_size();
+        let small = ae::actor::default_body_size();
         assert!(
             !at_mouth(standing(small, under), vault_exit()),
             "the small form standing flat-footed is not touching a lip hung at \
@@ -3140,7 +3140,7 @@ mod tests {
         );
         let hopped = {
             let flat = standing(small, under);
-            ae::Aabb::new(flat.center() - ae::Vec2::new(0.0, T), flat.half_size())
+            ae::observation::Aabb::new(flat.center() - ae::movement::Vec2::new(0.0, T), flat.half_size())
         };
         assert!(
             at_mouth(hopped, vault_exit()),
@@ -3358,7 +3358,7 @@ mod tests {
         // and the merged blocks carry no `ground_*` name to match on — and the
         // question was never about names: is there slab over the secret at this
         // column, whatever drew it.
-        let slab_covers = |x: f32| solid_at(&room, ae::Vec2::new(x, ground_top + T * 0.5));
+        let slab_covers = |x: f32| solid_at(&room, ae::movement::Vec2::new(x, ground_top + T * 0.5));
         let mut x = vault.min.x;
         while x <= vault.max.x {
             assert!(
@@ -3994,7 +3994,7 @@ mod tests {
             pole.x
         );
         assert!(
-            matches!(block.kind, ae::BlockKind::OneWay),
+            matches!(block.kind, ae::movement::BlockKind::OneWay),
             "the pole is ONE-WAY: a flagpole you can walk into is a wall, and a \
              wall parks the body outside its own grab band"
         );
@@ -4169,7 +4169,7 @@ mod rollback_probes {
         };
         // The transit OWNS the body's position for its duration, so `elapsed`
         // alone is not the state — where it is going matters as much.
-        let point = |v: ae::Vec2| (v.x.to_bits() as u64) ^ ((v.y.to_bits() as u64) << 32);
+        let point = |v: ae::movement::Vec2| (v.x.to_bits() as u64) ^ ((v.y.to_bits() as u64) << 32);
         phase
             ^ ((transit.elapsed.to_bits() as u64) << 8)
             ^ point(transit.from).rotate_left(7)

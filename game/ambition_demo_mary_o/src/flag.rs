@@ -21,7 +21,7 @@
 //! body's POSITION each tick — it drives, rather than pauses. That is also what
 //! makes it testable without a physics step.
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use bevy::prelude::*;
 
 /// Where the pole is, how tall, and how thick: the authored `goal_pole` block of
@@ -66,7 +66,7 @@ impl FlagPole {
 /// body simply overlaps the pole before the band says so, which costs a frame at
 /// most. Sized off the engine default rather than a literal so a change to the
 /// standard body carries here.
-const GRAB_BODY_HALF_WIDTH: f32 = ae::DEFAULT_PLAYER_BODY_WIDTH * 0.5;
+const GRAB_BODY_HALF_WIDTH: f32 = ae::movement::DEFAULT_PLAYER_BODY_WIDTH * 0.5;
 
 /// Score for a grab at `height` (`0..=1`): the first band of the pack's
 /// `flag.score_bands` that the grab reaches. Admission holds the last band at
@@ -131,7 +131,7 @@ pub struct FlagSequence {
     /// re-read the body's live position, a gravity step landing between this system
     /// and the next would accumulate into the slide. Once the flag is grabbed, the
     /// body's own position stops being an input.
-    pub driven: Option<ae::Vec2>,
+    pub driven: Option<ae::movement::Vec2>,
 }
 
 impl FlagSequence {
@@ -189,10 +189,10 @@ impl FlagSequence {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FlagDrive {
     /// Where her centre is this tick.
-    pub pos: ae::Vec2,
+    pub pos: ae::movement::Vec2,
     /// How fast she is moving, imposed on the body so every reader of motion —
     /// the animation picker above all — is told the truth.
-    pub vel: ae::Vec2,
+    pub vel: ae::movement::Vec2,
     /// She is on the pole. Drives `BodyMode::Climbing`, which the picker reads.
     pub on_pole: bool,
 }
@@ -201,7 +201,7 @@ pub fn step_flag_sequence(
     rules: &crate::rules::MaryORules,
     seq: &mut FlagSequence,
     pole: &FlagPole,
-    body: ae::Vec2,
+    body: ae::movement::Vec2,
     body_half_height: f32,
     dt: f32,
 ) -> Option<FlagDrive> {
@@ -217,7 +217,7 @@ fn step_phase(
     rules: &crate::rules::MaryORules,
     seq: &mut FlagSequence,
     pole: &FlagPole,
-    body: ae::Vec2,
+    body: ae::movement::Vec2,
     body_half_height: f32,
     dt: f32,
 ) -> Option<FlagDrive> {
@@ -236,8 +236,8 @@ fn step_phase(
             // Snap onto the pole so the slide is straight. She is on it from
             // this tick, and already sliding.
             Some(FlagDrive {
-                pos: ae::Vec2::new(pole.x, body.y.max(pole.top_y)),
-                vel: ae::Vec2::new(0.0, rules.flag.slide_speed),
+                pos: ae::movement::Vec2::new(pole.x, body.y.max(pole.top_y)),
+                vel: ae::movement::Vec2::new(0.0, rules.flag.slide_speed),
                 on_pole: true,
             })
         }
@@ -252,14 +252,14 @@ fn step_phase(
                 };
                 // Her feet are down: off the pole, and walking from here.
                 return Some(FlagDrive {
-                    pos: ae::Vec2::new(pole.x, stand_y),
-                    vel: ae::Vec2::new(rules.flag.walk_off_speed, 0.0),
+                    pos: ae::movement::Vec2::new(pole.x, stand_y),
+                    vel: ae::movement::Vec2::new(rules.flag.walk_off_speed, 0.0),
                     on_pole: false,
                 });
             }
             Some(FlagDrive {
-                pos: ae::Vec2::new(pole.x, y),
-                vel: ae::Vec2::new(0.0, rules.flag.slide_speed),
+                pos: ae::movement::Vec2::new(pole.x, y),
+                vel: ae::movement::Vec2::new(0.0, rules.flag.slide_speed),
                 on_pole: true,
             })
         }
@@ -273,8 +273,8 @@ fn step_phase(
                 // a stand while she was still crossing ground. She stops in
                 // `Tallied`, on the tick she is actually still.
                 return Some(FlagDrive {
-                    pos: ae::Vec2::new(body.x + remaining, body.y),
-                    vel: ae::Vec2::new(rules.flag.walk_off_speed, 0.0),
+                    pos: ae::movement::Vec2::new(body.x + remaining, body.y),
+                    vel: ae::movement::Vec2::new(rules.flag.walk_off_speed, 0.0),
                     on_pole: false,
                 });
             }
@@ -283,8 +283,8 @@ fn step_phase(
                 remaining: remaining - step,
             };
             Some(FlagDrive {
-                pos: ae::Vec2::new(body.x + step, body.y),
-                vel: ae::Vec2::new(rules.flag.walk_off_speed, 0.0),
+                pos: ae::movement::Vec2::new(body.x + step, body.y),
+                vel: ae::movement::Vec2::new(rules.flag.walk_off_speed, 0.0),
                 on_pole: false,
             })
         }
@@ -292,7 +292,7 @@ fn step_phase(
         // castle is not a beat of a pole: `castle_end.rs` steps it.
         FlagPhase::Tallied { .. } | FlagPhase::Castle { .. } => Some(FlagDrive {
             pos: body,
-            vel: ae::Vec2::ZERO,
+            vel: ae::movement::Vec2::ZERO,
             on_pole: false,
         }),
     }
@@ -308,15 +308,15 @@ mod tests {
         use ambition_platformer2d::world::rooms::{insert_room_set, RoomSet};
         let mut app = App::new();
         let room = crate::authored_room(crate::LEVEL_1_1_ROOM_ID);
-        let at = ae::Vec2::new(crate::room_pole(&room).unwrap().x, 300.0);
+        let at = ae::movement::Vec2::new(crate::room_pole(&room).unwrap().x, 300.0);
         let id = room.id.clone();
         insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic(id, vec![room], vec![]));
-        let body = ae::BodyKinematics { pos: at, ..Default::default() };
-        let history = ae::SweepSample::at_tick_end(body, ae::Vec2::Y);
+        let body = ae::actor::BodyKinematics { pos: at, ..Default::default() };
+        let history = ae::movement::SweepSample::at_tick_end(body, ae::movement::Vec2::Y);
         let seat = ambition_platformer2d::sim::PlayerSlot::PRIMARY;
         let her = app
             .world_mut()
-            .spawn((body, history, CarriedAcceleration(ae::Vec2::splat(f32::NAN)),
+            .spawn((body, history, CarriedAcceleration(ae::movement::Vec2::splat(f32::NAN)),
                 ambition_platformer2d::sim::DrivingParticipant(seat)))
             .id();
         let before = FlagSequence {
@@ -332,11 +332,11 @@ mod tests {
         app.add_systems(Update, run_flag_sequence);
         app.update();
         assert_eq!(*app.world().get::<FlagSequence>(sequence).unwrap(), before);
-        assert_eq!(*app.world().get::<ae::BodyKinematics>(her).unwrap(), body);
-        assert_eq!(*app.world().get::<ae::SweepSample>(her).unwrap(), history);
+        assert_eq!(*app.world().get::<ae::actor::BodyKinematics>(her).unwrap(), body);
+        assert_eq!(*app.world().get::<ae::movement::SweepSample>(her).unwrap(), history);
         app.world_mut().entity_mut(her).remove::<CarriedAcceleration>();
         app.update();
-        assert!(app.world().get::<ae::BodyKinematics>(her).unwrap().pos.x > at.x);
+        assert!(app.world().get::<ae::actor::BodyKinematics>(her).unwrap().pos.x > at.x);
         assert_ne!(*app.world().get::<FlagSequence>(sequence).unwrap(), before);
     }
 
@@ -355,7 +355,7 @@ mod tests {
         }
     }
 
-    fn run_until_tallied(seq: &mut FlagSequence, pole: &FlagPole, start: ae::Vec2) -> u32 {
+    fn run_until_tallied(seq: &mut FlagSequence, pole: &FlagPole, start: ae::movement::Vec2) -> u32 {
         let mut body = start;
         for _ in 0..2000 {
             if let Some(next) = step_flag_sequence(&crate::rules::shipped_rules(), seq, pole, body, HALF_H, DT) {
@@ -392,7 +392,7 @@ mod tests {
         let p = pole();
         let mut seq = FlagSequence::default();
         // Grab high up.
-        let mut body = ae::Vec2::new(p.x, p.top_y + 10.0);
+        let mut body = ae::movement::Vec2::new(p.x, p.top_y + 10.0);
 
         let grab = step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, body, HALF_H, DT).expect("the grab drives her");
         assert!(grab.on_pole, "the grab must put her ON the pole");
@@ -441,7 +441,7 @@ mod tests {
             step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, body, HALF_H, DT).expect("tallied still drives");
         assert_eq!(
             done.vel,
-            ae::Vec2::ZERO,
+            ae::movement::Vec2::ZERO,
             "she keeps moving after the sequence"
         );
         assert!(!done.on_pole);
@@ -453,21 +453,21 @@ mod tests {
         let p = pole();
         let mut seq = FlagSequence::default();
         assert_eq!(
-            step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::Vec2::new(900.0, 300.0), HALF_H, DT),
+            step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::movement::Vec2::new(900.0, 300.0), HALF_H, DT),
             None
         );
         assert_eq!(seq.phase, FlagPhase::Idle);
 
         // Below the base: the player ran past the pole on the ground behind it.
         assert_eq!(
-            step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::Vec2::new(1000.0, 500.0), HALF_H, DT),
+            step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::movement::Vec2::new(1000.0, 500.0), HALF_H, DT),
             None
         );
         assert_eq!(seq.phase, FlagPhase::Idle);
 
         // On it.
         assert!(
-            step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::Vec2::new(1005.0, 300.0), HALF_H, DT).is_some()
+            step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::movement::Vec2::new(1005.0, 300.0), HALF_H, DT).is_some()
         );
         assert!(seq.active());
     }
@@ -478,12 +478,12 @@ mod tests {
     fn the_score_is_decided_at_the_moment_of_contact() {
         let p = pole();
         let mut seq = FlagSequence::default();
-        step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::Vec2::new(1000.0, 120.0), HALF_H, DT);
+        step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::movement::Vec2::new(1000.0, 120.0), HALF_H, DT);
         let at_grab = seq.score().unwrap();
         assert_eq!(at_grab, 5000, "caught it near the top");
 
         // Slide all the way down — the score never changes.
-        let final_score = run_until_tallied(&mut seq, &p, ae::Vec2::new(1000.0, 120.0));
+        let final_score = run_until_tallied(&mut seq, &p, ae::movement::Vec2::new(1000.0, 120.0));
         assert_eq!(final_score, at_grab);
     }
 
@@ -510,7 +510,7 @@ mod tests {
     fn the_sequence_runs_its_four_beats_in_order() {
         let p = pole();
         let mut seq = FlagSequence::default();
-        let mut body = ae::Vec2::new(1000.0, 200.0);
+        let mut body = ae::movement::Vec2::new(1000.0, 200.0);
         let mut seen: Vec<&'static str> = Vec::new();
 
         for _ in 0..2000 {
@@ -541,7 +541,7 @@ mod tests {
     fn the_slide_is_straight_and_the_walk_off_is_exact() {
         let p = pole();
         let mut seq = FlagSequence::default();
-        let mut body = ae::Vec2::new(1004.0, 200.0);
+        let mut body = ae::movement::Vec2::new(1004.0, 200.0);
 
         // Grab snaps onto the pole's x.
         body = step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, body, HALF_H, DT)
@@ -588,7 +588,7 @@ mod tests {
     #[test]
     fn a_grabbed_sequence_ignores_whatever_physics_does_to_the_body() {
         let p = pole();
-        let start = ae::Vec2::new(p.x, 130.0);
+        let start = ae::movement::Vec2::new(p.x, 130.0);
 
         let mut clean = FlagSequence::default();
         let clean_score = run_until_tallied(&mut clean, &p, start);
@@ -599,7 +599,7 @@ mod tests {
         for _ in 0..2000 {
             if let Some(next) = step_flag_sequence(&crate::rules::shipped_rules(), &mut kicked, &p, body, HALF_H, DT) {
                 // Physics runs after us and shoves the body a tile down and right.
-                body = next.pos + ae::Vec2::new(16.0, 16.0);
+                body = next.pos + ae::movement::Vec2::new(16.0, 16.0);
             }
             if let FlagPhase::Tallied { score: s } = kicked.phase {
                 score = Some(s);
@@ -618,7 +618,7 @@ mod tests {
     #[test]
     fn a_tallied_sequence_holds_still_forever() {
         let p = pole();
-        let body = ae::Vec2::new(1234.0, 400.0);
+        let body = ae::movement::Vec2::new(1234.0, 400.0);
         let mut seq = FlagSequence {
             phase: FlagPhase::Tallied { score: 800 },
             driven: Some(body),
@@ -640,7 +640,7 @@ mod tests {
     fn a_grab_from_above_the_top_starts_at_the_top() {
         let p = pole();
         let mut seq = FlagSequence::default();
-        let at = step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::Vec2::new(1000.0, 20.0), HALF_H, DT)
+        let at = step_flag_sequence(&crate::rules::shipped_rules(), &mut seq, &p, ae::movement::Vec2::new(1000.0, 20.0), HALF_H, DT)
             .unwrap()
             .pos;
         assert_eq!(at.y, p.top_y);
@@ -664,11 +664,11 @@ pub fn run_flag_sequence(
     mut commands: Commands,
     mut sequences: Query<(Entity, &ambition_platformer2d::session::LiveRoomInstance, &mut FlagSequence)>,
     participants: Query<(Entity, &ambition_platformer2d::sim::DrivingParticipant)>,
-    mut bodies: Query<(&mut ae::BodyKinematics, Option<&mut ae::SweepSample>)>,
+    mut bodies: Query<(&mut ae::actor::BodyKinematics, Option<&mut ae::movement::SweepSample>)>,
     mut holds: Query<&mut ambition_platformer2d::character::ControlHolds>,
     // Her body mode, so the pole can say she is CLIMBING and let the animation
     // picker choose the clip.
-    mut modes: Query<&mut ae::BodyModeState>,
+    mut modes: Query<&mut ae::actor::BodyModeState>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules = crate::rules::mary_o_rules(&packs);
@@ -776,11 +776,11 @@ pub(crate) fn drive_her(
     poses: &ambition_platformer2d::actor::BodyPoseAdmission,
     entity: Entity,
     drive: &FlagDrive,
-    kin: &mut ae::BodyKinematics,
-    sweep: Option<&mut ae::SweepSample>,
-    mode: Option<Mut<ae::BodyModeState>>,
-) -> Result<(), ae::frame::thread::Refusal> {
-    let desired = ae::BodyKinematics { pos: drive.pos, vel: drive.vel, ..*kin };
+    kin: &mut ae::actor::BodyKinematics,
+    sweep: Option<&mut ae::movement::SweepSample>,
+    mode: Option<Mut<ae::actor::BodyModeState>>,
+) -> Result<(), ae::movement::Refusal> {
+    let desired = ae::actor::BodyKinematics { pos: drive.pos, vel: drive.vel, ..*kin };
     poses.constrain(entity, kin, sweep, desired)?;
     // She looks the way she walks.
     if drive.vel.x.abs() > f32::EPSILON {
@@ -788,9 +788,9 @@ pub(crate) fn drive_her(
     }
     if let Some(mut mode) = mode {
         let wanted = if drive.on_pole {
-            ae::BodyMode::Climbing
+            ae::actor::BodyMode::Climbing
         } else {
-            ae::BodyMode::Standing
+            ae::actor::BodyMode::Standing
         };
         if mode.body_mode != wanted {
             mode.body_mode = wanted;

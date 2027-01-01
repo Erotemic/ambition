@@ -1,6 +1,6 @@
 # The inside of a railway car
 
-**Status:** not started. Read from the source and the maps on 2026-12-26; nothing was run. Numbers with "tune" are first guesses.
+**In progress.** Step 1 is in the game. Start with the cabin in step 2.
 **Related:** [trains that feel right](trains-that-feel-right.md) (motion, engines), [the railway](seamless-railway.md) (lines, timetable).
 
 Jon (2026-12-26): "for the train cars, [...] we don't treat them like one-way platforms. We keep track of how you entered the interior of the car.
@@ -24,22 +24,19 @@ So down and jump on the roof drops you in front of the train, onto the station p
   (`coach_1_roof`, y 480). A drop through the roof lands on the floor, and a jump from the floor goes out through the roof.
 - The near wall is a cover (`rendering/covers.rs`, `cover` in `prop_sheets/frontier.ron`). It fades while a player's feet are in its box. It does not know how the
   player got there. A body that is not in the box is already drawn in front of it.
-- The windows are paint. `coach` in `frontier_line_train.py` (sprite renderer) paints a grey-green pane with a fixed tan hill, so the land does not move past. `coach_outside` paints dark
-  panes with the backs of seats.
 
-## Step 1: real windows (art only; do it first)
+## Step 1. Windows
 
-In `coach`: make each pane a hole. Set its alpha to about 0.15 of the glass colour and remove the painted hill. Keep the frame, the middle bar, the blind and one
-weak streak of reflection. The backdrop and the land then show and move past.
+Renderer `45327675` cut through the far and near walls of the coaches,
+the parked cars and the caboose. The end panels and the box cars no
+longer show a false door on the near side. Keep the seats in the car.
+The painted hill on the glass hid the land behind the train.
 
-In `coach_outside`: make each pane a warm tint with an alpha of about 0.35 (tune). Remove the painted seats. The passengers and the lamps of the
-cutaway show through it, because actors in a closed car are drawn just behind the cover.
-
-Look at both in the 2D and the perspective view, by day and by night. If the perspective view cuts a pale pixel out or draws it opaque, use a full hole and draw only the
-streak. In `coach_outside` also remove the door at each end ("A door at each end"), and carry the wall, the belt rail and a panel on in its place: a door that is only paint
-looks like a way in. Look at the box cars' outsides (`loading_car_outside`) for the same.
-
-Publish `frontier_line_coach_1`, `_2` and their two `_outside` sheets. The Night Mail uses the same coach. Look also at `frontier_belt_passenger` (the parked coach) for the same fault.
+The 11 sheets passed the quality check. The local Medium captures
+`screenshots/jan-01-medium/coach-*.png` show the view at noon and 22:00
+in perspective and 2D. Use `world.wait_for_train frontier_siding_line`
+before you put Scout at the station. A time of day alone does not bring
+the coach to the station.
 
 ## Step 2: the cabin
 

@@ -104,6 +104,9 @@ impl Strip {
                 indices.extend([a, b, a + 1, a + 1, b, b + 1]);
             }
         }
+        if flat.is_empty() {
+            return None;
+        }
         let mesh = Mesh::new(
             PrimitiveTopology::TriangleList,
             RenderAssetUsages::default(),

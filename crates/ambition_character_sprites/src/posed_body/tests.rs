@@ -132,7 +132,7 @@ fn the_resize_holds_the_feet() {
             // Published with the posed body when it is granted.
             ActorRenderSize(geometry(&sprite_content, CharacterAnim::Idle).render),
             ActorSpriteOffset(geometry(&sprite_content, CharacterAnim::Idle).sprite_offset),
-            ActorAnimOverride(CharacterAnim::ShellIdle),
+            ActorAnimOverride(CharacterAnim::ShellIdle, None),
             ae::BodyKinematics { material: Default::default(),
                 pos: ae::Vec2::new(0.0, ground_y - walking.collision.y * 0.5),
                 vel: ae::Vec2::ZERO,
@@ -242,7 +242,7 @@ fn the_pose_pin_drives_the_geometry_the_renderer_is_told_about() {
 
     app.world_mut()
         .entity_mut(entity)
-        .insert(ActorAnimOverride(CharacterAnim::ShellIdle));
+        .insert(ActorAnimOverride(CharacterAnim::ShellIdle, None));
     app.update();
     let pinned = app
         .world()
@@ -403,7 +403,7 @@ fn the_resize_holds_the_face_of_the_bodys_own_gravity() {
             SpritePosedBody::new(SNAKE, SCALE),
             ActorRenderSize(walking.render),
             ActorSpriteOffset(walking.sprite_offset),
-            ActorAnimOverride(CharacterAnim::ShellIdle),
+            ActorAnimOverride(CharacterAnim::ShellIdle, None),
             ae::BodyKinematics { material: Default::default(),
                 pos: ae::Vec2::new(0.0, ceiling_y + walking.collision.y * 0.5),
                 vel: ae::Vec2::ZERO,

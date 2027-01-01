@@ -583,6 +583,7 @@ fn a_body_moved_past_its_record_in_sideways_gravity_crosses_the_zone_its_own_box
 
 fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
     RoomSpec {
+        sounds: Default::default(),
         id: id.into(),
         world: empty_world(id),
         loading_zones: Vec::new(),

@@ -727,6 +727,8 @@ pub(crate) struct BodyPoseHistory {
     stop: StopClock,
     climb_phase: f32,
     wall_secs: f32,
+    /// The row that a pose claim names ([`ActorAnimOverride`](ambition_sprite_sheet::character::ActorAnimOverride)).
+    clip: Option<&'static str>,
     #[cfg(feature = "simulation")]
     pub(crate) passage: Option<PassagePose>,
 }
@@ -972,6 +974,7 @@ pub(crate) fn advance_body_pose_history(
             stop,
             climb_phase,
             wall_secs,
+            clip: anim_override.and_then(|pose| pose.1),
             #[cfg(feature = "simulation")]
             passage: None,
         };
@@ -1139,6 +1142,7 @@ pub(crate) fn rebuild_body_pose_views(
             stop,
             climb_phase,
             wall_secs,
+            clip: named,
             ..
         } = *history;
         let turn_secs = turn.secs;
@@ -1208,6 +1212,7 @@ pub(crate) fn rebuild_body_pose_views(
             //  a MOVE names its row; failing that, a fighter STATE does — the
             // same two-step the actor road takes, so the two never disagree.
             clip: held_item_clip(holds_item, anim, free, crate::ClipRequest::with_pin(crate::anim_index::held_charge_clip(charge, playback, crate::ClipRequest::combat_action(playback, anim_facts, legs, anim, free)
+                .or_else(|| named.map(crate::ClipRequest::only))
                 .or_else(|| crate::ClipRequest::movement_blink(anim, anim_facts))
                 .or_else(|| {
                     // A row slaved to a fraction of the body's own: the turn,
@@ -2214,7 +2219,7 @@ mod pose_view_tests {
         let unpinned = app.world_mut().spawn((PlayerVisual, kin)).id();
         let pinned = app
             .world_mut()
-            .spawn((PlayerVisual, kin, ActorAnimOverride(CharacterAnim::Grow)))
+            .spawn((PlayerVisual, kin, ActorAnimOverride(CharacterAnim::Grow, Some("moon_spin"))))
             .id();
 
         app.update();
@@ -2229,6 +2234,8 @@ mod pose_view_tests {
             Some(CharacterAnim::Grow),
             "and a pinned one shows what the content pinned"
         );
+        let clip = app.world().get::<BodyPoseView>(pinned).and_then(|p| p.clip.clone());
+        assert_eq!(clip.as_ref().map(crate::ClipRequest::clip), Some("moon_spin"), "in the row of its own sheet that it names");
     }
 }
 

@@ -16,6 +16,7 @@ fn empty_world(name: &str) -> ae::World {
 
 fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
     RoomSpec {
+        sounds: Default::default(),
         id: id.into(),
         world: empty_world(id),
         loading_zones: Vec::new(),

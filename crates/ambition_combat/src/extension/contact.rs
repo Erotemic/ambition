@@ -193,10 +193,9 @@ pub fn lower_control_holds(world: &mut World) {
 }
 
 /// The body is drawn in one row of its sheet under the submitting
-/// attachment's pose claim, or that attachment withdraws its pose. A row the
-/// game does not know is refused.
+/// attachment's pose claim, or that attachment withdraws its pose.
 pub fn lower_pose_pins(world: &mut World) {
-    use ambition_sprite_sheet::character::{claim_pose, release_pose, CharacterAnim, PoseTerm, SCRIPT_POSE_PRIORITY};
+    use ambition_sprite_sheet::character::{claim_pose, release_pose, PoseTerm, SCRIPT_POSE_PRIORITY};
     let submitted: Vec<_> = world.resource_mut::<ExtensionOutbox>().drain::<PosePinPort>(&BODY_CONTACT);
     for submitted in submitted {
         if world.get_entity(submitted.scope).is_err() {
@@ -209,10 +208,7 @@ pub fn lower_pose_pins(world: &mut World) {
         let mut commands = world.commands();
         match submitted.value.row.as_deref() {
             None => release_pose(&mut commands, submitted.scope, key),
-            Some(row) => match CharacterAnim::from_name(row) {
-                Some(anim) => claim_pose(&mut commands, submitted.scope, key, PoseTerm { anim, priority: SCRIPT_POSE_PRIORITY }),
-                None => warn!("extension entry {} asked to pin the row {row:?}, which no sheet has; refused", submitted.entry),
-            },
+            Some(row) => claim_pose(&mut commands, submitted.scope, key, PoseTerm::named(row, SCRIPT_POSE_PRIORITY)),
         }
         world.flush();
     }

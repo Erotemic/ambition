@@ -67,7 +67,7 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | HUD | Rust | Rust | **no** | `DeclaredHudPlugin` | [Panels and looks](declared-panels-and-looks.md) |
 | Menu, dialogue and pause style | about 80 colours in the code of 12 files | **no** | no | dialogue only | The same page, then step 2 |
 | Font | one family, with its files fixed in `ui_fonts.rs` | **no** | no | no | The same page |
-| Animation clips | – | rows of the sheet | from a closed list of about 70 | no | Step 3 |
+| Animation clips | – | rows of the sheet | yes, any row of the sheet | no | A warning for a wrong name (step 3) |
 | Sound and music | yes | yes | yes | yes | Enough |
 
 A look belongs to a game, not to the process: a new look type is a field of `GameLook`, or is stated as `DeclaredRules<T>` for a `RulesScope`.
@@ -128,15 +128,12 @@ most of the world's parts. Cut it into one plugin for each part and one `PluginG
 
 ### 3. Clips by name
 
-A move can name any clip of a sheet. A pose claim, a script and a kernel can name only a `CharacterAnim`, which is a closed list.
+**Built.** A pose claim names any row of the body's sheet: `PoseTerm::named(row, priority)`, and the port `pose_pin` of a script uses it. The row comes
+after that of a move that plays. A sheet without the row draws the body at ease, and the collision box of a body that its sheet sizes is that of the
+pose `anim` in each case.
 
-- `PoseTerm { anim, priority }` gets `clip: Option<&'static str>`, kept by the interner that `ParallaxTheme` uses. The row pinned is
-  the clip, then the row of `anim`, then its `base_pose` chain. So a sheet without the clip shows a sensible pose.
-- `ClipRequest::named` already asks for a row from content. `rebuild_actor_anim_index` and the player's road put the winner's clip at the head of the chain.
-- `PoseClaims::checksum` adds the clip. The rollback row of the type keeps its name.
-- The content check knows the sheet of a character: a clip that no sheet of the pack has is a **warning** with the nearest names.
-
-**First users:** the wall run of the kernel example, and the port `actor_pose`. **Size** S.
+**Left:** a name that no sheet has is silent now. The content check knows the sheet of a character, so it can warn with the nearest names.
+**First user:** the wall run of the kernel example. **Size** S.
 
 ### 4. Engine rows, by name
 
@@ -179,5 +176,5 @@ They are in [the SDK guide](../../sdk/README.md#rules-for-a-new-feature).
 
 ## Order
 
-Steps 3 and 4 first (S each), then 2 with the
+Step 4 first (S), then 2 with the
 [panels and looks](declared-panels-and-looks.md) work, then 6. The kernel does not wait for any of them except step 3 for its pose.

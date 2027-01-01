@@ -41,10 +41,16 @@ cd tools/ambition_sprite2d_renderer
 ```
 
 The CSV gives the target, row and set of drawings. A turn can use
-several drawings. The list gives no timing or order. It combines
-the two facings of a row. The report covers the residents, the band
-agents, Alice, Bob, Oiler, Eve, Floyd, Fia and Mallory. For other rigs
-inspect the parts below.
+several drawings. The list gives no timing or order. It covers the
+residents, the band agents, Alice, Bob, Oiler, Eve, Floyd, Fia and
+Mallory. Scout and the costumes have separate rows for each facing.
+Scout uses `front_3q` for ordinary movement, `side` for the wall climb
+and `back` to walk away. A turn also uses `front`.
+
+For the polygons in both forms, Director, Performer, Medic and both
+Officers, the report gives the view ID from the SVG binding. The ID
+`side` can include a turn of the chest or face toward the camera.
+Inspect the parts below to see the angle of each part.
 
 ## Inspect the parts of a character (exploded view)
 

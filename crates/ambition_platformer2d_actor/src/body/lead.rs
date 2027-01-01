@@ -305,7 +305,7 @@ pub fn keep_the_lead(
                 };
                 // Keep one body width and the stopping distance before a jump or a stop.
                 let approach = at.size().x + model.ground_coast_distance(want);
-                let far_to_walk = brain.leg_approach().is_some_and(|end| (end - at.pos).dot(side).abs() > approach);
+                let far_to_walk = brain.leg_approach(side).is_some_and(|end| (end - at.pos).dot(side).abs() > approach);
                 if far_to_walk && ground.on_ground && own_top > 0.0 {
                     let limit = company.map_or(STRIDE_MAX, |c| c.stride_limit(see.gap));
                     if let (Some(c), Some(trip)) = (company.filter(|c| !c.catching), journey) {

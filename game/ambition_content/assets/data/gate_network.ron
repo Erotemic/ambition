@@ -51,14 +51,14 @@
         (id: "evil", name: "Evil"),
         (id: "unfinished", name: "Unfinished"),
         (id: "boss", name: "Boss"),
-        (id: "history", name: "Special place: History"),
-        (id: "sandbox", name: "Sandbox"),
+        // The places that the released game can lose, as on the map (`worlds.ron`).
+        (id: "development", name: "Development"),
     ],
     facilities: [
-        (id: "home_gate_station", name: "Home Gate Station", dimension: "sandbox"),
+        (id: "home_gate_station", name: "Home Gate Station", dimension: "development"),
         // The old gate stack under the hub: its own facility, so the public
         // gate can dial its rings.
-        (id: "home_gate_stack", name: "Home Gate Stack", dimension: "sandbox"),
+        (id: "home_gate_stack", name: "Home Gate Stack", dimension: "development"),
         (id: "military_gate_annex", name: "Military Gate Annex", dimension: "authority"),
         // Level 1's ring, in the clearing above Hobford: the hill country was
         // joined to the network last year (`docs/planning/game/level-1.md`).
@@ -88,9 +88,9 @@
         (id: "void_heart_arch", name: "Void Heart Arch", dimension: "magical"),
         (id: "museum_old_gates", name: "Museum of Superseded Things", dimension: "art"),
         (id: "art_painters_plaza", name: "Painter's Plaza Ring", dimension: "art"),
-        (id: "history_cradle", name: "Cradle Ring", dimension: "history"),
+        (id: "history_cradle", name: "Cradle Ring", dimension: "development"),
         // Haiti's ring, its own facility so it can dial the Cradle.
-        (id: "history_ayiti", name: "Ayiti Ring", dimension: "history"),
+        (id: "history_ayiti", name: "Ayiti Ring", dimension: "development"),
         // The final boss's dimension (`docs/planning/game/final-boss.md`).
         (id: "boss_lobby_ring", name: "Final Tour Lobby Ring", dimension: "boss"),
         // The Frontier's spaceport town (`docs/planning/game/leadensaddle.md`).

@@ -317,7 +317,7 @@ mod tests {
     }
 
     /// Every terminal lists a way home: from each ring with a terminal
-    /// outside the home dimension, following posted addresses alone (no
+    /// outside the home stations, following posted addresses alone (no
     /// knowledge) reaches a home ring. Every terminal posts LEGAL, the
     /// capital, and the capital's terminal posts the sandbox hub (Q185), so
     /// the walk is at most two dials. A portal arch is not held to it: it
@@ -327,9 +327,9 @@ mod tests {
     fn every_terminal_away_from_home_posts_a_way_home() {
         let (catalog, words) = lowered_gate_network_and_words(crate::pack::shipped());
         let directory = lowered_directory(crate::pack::shipped());
-        let dimension = |zone: &str| {
+        let at_home = |zone: &str| {
             let ring = catalog.ring(zone).expect("a ring");
-            catalog.facility(&ring.facility).expect("a facility").world.clone()
+            ["home_gate_station", "home_gate_stack"].contains(&ring.facility.as_str())
         };
         let posted_rings = |zone: &str| -> Vec<String> {
             directory
@@ -341,12 +341,12 @@ mod tests {
                 .collect()
         };
         for ring in catalog.rings.iter().filter(|ring| ring.terminal.is_some()) {
-            if dimension(&ring.zone) == "sandbox" || ring.kind == ambition_platformer2d::world::rooms::RingKind::Portal {
+            if at_home(&ring.zone) || ring.kind == ambition_platformer2d::world::rooms::RingKind::Portal {
                 continue;
             }
             let first = posted_rings(&ring.zone);
-            let home = first.iter().any(|zone| dimension(zone) == "sandbox")
-                || first.iter().any(|zone| posted_rings(zone).iter().any(|far| dimension(far) == "sandbox"));
+            let home = first.iter().any(|zone| at_home(zone))
+                || first.iter().any(|zone| posted_rings(zone).iter().any(|far| at_home(far)));
             assert!(home, "`{}` posts no way home within two dials: {:?}", ring.zone, directory.posted(&ring.zone));
         }
     }

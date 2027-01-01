@@ -21,7 +21,7 @@ Set `map_path` on an LDtk level to put the room in a group below the world.
 Use `/` between nested groups. Doors from a parent room into a group supply
 the group's map entrances. Use `map_title` in the world manifest for the
 world's display name. Use `map_place: Some(In("world.frontier_ldtk"))`
-to put a world below Frontier. Use `Under("Special Places")` for a group
+to put a world below Frontier. Use `Under("Development")` for a group
 at the root. Set `map_when_found: true` to hide the card until a visit.
 Games that supply their own room geometry can set
 `MapRoomNode::group_path` and `MapHierarchy` directly.

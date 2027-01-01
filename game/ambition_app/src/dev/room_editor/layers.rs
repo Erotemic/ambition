@@ -19,7 +19,11 @@ struct Layer {
 pub(super) struct Layers {
     all: Vec<Layer>,
     selected: String,
+    /// The cells as the files have them, and with what is not saved.
+    saved: Vec<i64>,
     cells: Vec<i64>,
+    /// What `cells` shows: the edits of the draft, while it is not compared.
+    with: Option<draft::Changes>,
     /// Show the cells while another tool is in the hand.
     show: bool,
 }
@@ -32,6 +36,7 @@ impl Layers {
     pub(super) fn clear(&mut self) {
         self.all.clear();
         self.cells.clear();
+        self.saved.clear();
     }
 
     pub(super) fn receive(
@@ -54,7 +59,8 @@ impl Layers {
         if cells.len() != layer.size[0] * layer.size[1] {
             return Err(format!("Incomplete cells for {}", layer.layer));
         }
-        self.cells = cells;
+        self.cells = cells.clone();
+        (self.saved, self.with) = (cells, None);
         Ok(())
     }
 }
@@ -62,6 +68,7 @@ impl Layers {
 fn select(editor: &mut RoomEditor, iid: String) {
     editor.layers.selected = iid.clone();
     editor.layers.cells.clear();
+    editor.layers.saved.clear();
     editor.paint_start = None;
     let Some(layer) = editor.layers.current() else {
         return;
@@ -139,20 +146,80 @@ impl RoomEditor {
         {
             return;
         }
-        self.send("apply", serde_json::json!([{"op":"paint","layer":l.layer,"layer_iid":l.iid,"value":self.paint_value,"rect":rect}]));
+        let stroke = Stroke { layer: l.layer.clone(), iid: l.iid.clone(), value: self.paint_value, rect };
+        let was = self.draft.now();
+        self.draft.paint(stroke);
+        self.draft.step(was);
+        self.tell_draft();
+    }
+
+    /// Put what the draft paints and carries on the cells that the files have.
+    pub(super) fn settle_cells(&mut self) {
+        let want = if self.draft.before { Default::default() } else { self.draft.now() };
+        if self.layers.saved.is_empty() || self.layers.with.as_ref().unwrap_or(&Default::default()) == &want {
+            return;
+        }
+        let strokes = if self.draft.before { Vec::new() } else { self.draft.strokes() };
+        let layers = &mut self.layers;
+        layers.cells.clone_from(&layers.saved);
+        let Some(l) = layers.all.iter().find(|l| l.iid == layers.selected) else { return };
+        for stroke in strokes.iter().filter(|stroke| stroke.iid == l.iid) {
+            stroke.onto(&mut layers.cells, l);
+        }
+        layers.with = Some(want);
+    }
+}
+
+/// A rectangle of cells that takes one value.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Stroke {
+    pub layer: String,
+    pub iid: String,
+    pub value: i64,
+    /// Room pixels: x, y, w, h.
+    pub rect: [i64; 4],
+}
+
+impl Stroke {
+    pub(super) fn op(&self) -> serde_json::Value {
+        serde_json::json!({"op": "paint", "layer": self.layer, "layer_iid": self.iid, "value": self.value, "rect": self.rect})
+    }
+
+    fn onto(&self, cells: &mut [i64], l: &Layer) {
+        let g = i64::from(l.grid.max(1));
+        let [x, y, w, h] = self.rect;
+        let span = |at: i64, long: i64, axis: usize| {
+            let first = at - i64::from(l.origin[axis]);
+            let cell = |edge: i64| edge.div_euclid(g).clamp(0, l.size[axis] as i64) as usize;
+            cell(first)..cell(first + long)
+        };
+        for row in span(y, h, 1) {
+            cells[row * l.size[0]..][span(x, w, 0)].fill(self.value);
+        }
     }
 }
 
 /// Ground that an object takes along.
 pub(super) struct Carry {
-    pub run: Run,
+    pub run: Stroke,
     /// It is no longer at its old place: a copy leaves it there.
     pub leaves: bool,
     pub to: Option<[i64; 2]>,
 }
 
 /// A run of cells of one value: its rectangle in the room, and the value.
-pub(super) type Run = ([i64; 4], i64);
+type Run = ([i64; 4], i64);
+
+/// Take each run from its place to the one that it goes to, or take it out.
+pub(super) fn carry(runs: &[Carry]) -> Vec<Stroke> {
+    // All of them leave before one arrives: two shelves can change places.
+    let away = runs.iter().filter(|carry| carry.leaves).map(|carry| Stroke { value: 0, ..carry.run.clone() });
+    let back = runs.iter().filter_map(|Carry { run, to, .. }| {
+        let ([x, y, w, h], [dx, dy]) = (run.rect, (*to)?);
+        Some(Stroke { rect: [x + dx, y + dy, w, h], ..run.clone() })
+    });
+    away.chain(back).collect()
+}
 
 impl Layers {
     /// The cells of a row from `x0` to `x1`, as runs of one value.
@@ -177,7 +244,7 @@ impl Layers {
     /// The ground that belongs to a prop: the cells inside its box (room
     /// pixels), when none of them goes on past its sides. A shelf of turf is a
     /// prop over such cells; a sign that stands on the meadow has none.
-    pub(super) fn ground_of(&self, min: Vec2, max: Vec2) -> Vec<Run> {
+    pub(super) fn ground_of(&self, min: Vec2, max: Vec2) -> Vec<Stroke> {
         let Some(l) = self.readable().filter(|l| l.layer == "Collision") else { return Vec::new() };
         let (g, origin) = (l.grid as f32, Vec2::new(l.origin[0] as f32, l.origin[1] as f32));
         // The cells whose middle is in the box.
@@ -191,20 +258,9 @@ impl Layers {
             if (x0 > 0 && inside(x0) && at(x0 - 1) != 0) || (x1 < l.size[0] && x1 > 0 && inside(x1 - 1) && at(x1) != 0) {
                 return Vec::new();
             }
-            out.extend(self.runs(l, y, x0, x1));
+            out.extend(self.runs(l, y, x0, x1).into_iter().map(|(rect, value)| Stroke { layer: l.layer.clone(), iid: l.iid.clone(), value, rect }));
         }
         out
-    }
-
-    /// The operations that take each run from its place to one that far away,
-    /// or take it out.
-    pub(super) fn carry(&self, runs: &[Carry]) -> Vec<serde_json::Value> {
-        let Some(l) = self.current() else { return Vec::new() };
-        let paint = |rect: [i64; 4], value: i64| serde_json::json!({"op": "paint", "layer": l.layer, "layer_iid": l.iid, "value": value, "rect": rect});
-        // All of them leave before one arrives: two shelves can change places.
-        let away = runs.iter().filter(|carry| carry.leaves).map(|carry| paint(carry.run.0, 0));
-        let back = runs.iter().filter_map(|Carry { run: ([x, y, w, h], value), to, .. }| to.map(|[dx, dy]| paint([x + dx, y + dy, *w, *h], *value)));
-        away.chain(back).collect()
     }
 
     /// The top (room pixels) that a box rests at on the floor nearest to it:
@@ -347,7 +403,7 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             editor.mode = if painting { Mode::Select } else { Mode::Paint };
             editor.paint_start = None;
         }
-        ui.weak("Each stroke saves, and leaves what you moved unsaved. It asks first when it would move scenery. Esc puts the brush down.");
+        ui.weak("A stroke waits for Save, and Ctrl+Z takes it back. Feet stand on it after the save. Esc puts the brush down.");
         ui.checkbox(&mut editor.layers.show, "Show the cells with every tool");
     });
 }
@@ -364,7 +420,7 @@ mod tests {
             all: vec![serde_json::from_value(layer).unwrap()],
             selected: "c".into(),
             cells: vec![0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
-            show: false,
+            ..Default::default()
         }
     }
 
@@ -372,11 +428,14 @@ mod tests {
     fn a_shelf_takes_its_own_ground_and_leaves_the_floor() {
         let layers = layers();
         let shelf = layers.ground_of(Vec2::new(16.0, -5.0), Vec2::new(48.0, 30.0));
-        assert_eq!(shelf, [([16, 0, 32, 16], 2)]);
+        assert_eq!(shelf, [Stroke { layer: "Collision".into(), iid: "c".into(), value: 2, rect: [16, 0, 32, 16] }]);
         assert!(layers.ground_of(Vec2::new(16.0, 20.0), Vec2::new(48.0, 48.0)).is_empty(), "the floor goes on past the box");
-        let ops = layers.carry(&[Carry { run: shelf[0], leaves: true, to: Some([16, 16]) }]);
-        assert_eq!((&ops[0]["value"], &ops[1]["value"]), (&0.into(), &2.into()));
-        assert_eq!(ops[1]["rect"], serde_json::json!([32, 16, 32, 16]));
+        let ops = carry(&[Carry { run: shelf[0].clone(), leaves: true, to: Some([16, 16]) }]);
+        assert_eq!((ops[0].value, ops[1].value), (0, 2));
+        assert_eq!(ops[1].rect, [32, 16, 32, 16]);
+        let mut cells = layers.cells.clone();
+        ops.iter().for_each(|stroke| stroke.onto(&mut cells, &layers.all[0]));
+        assert_eq!(cells[..12], [0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0]);
         assert_eq!(layers.floor(Vec2::new(64.0, 3.0), Vec2::new(20.0, 20.0)), Some(12.0));
         assert_eq!(layers.floor(Vec2::new(16.0, 3.0), Vec2::new(20.0, 20.0)), None, "the shelf is in its way");
     }

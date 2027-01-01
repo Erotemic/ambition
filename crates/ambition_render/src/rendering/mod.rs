@@ -326,7 +326,7 @@ pub use wielded_item_visuals::{
 };
 pub(crate) use world::{build_room_grids, has_open_room_grid, prop_sprite_bundle};
 pub use world::{
-    apply_entity_art, fit_tiled_block_tiles, flinch_struck_blocks, refresh_entity_sprite_handles_on_game_assets_change, TiledBlockTile,
+    added_prop_z, apply_entity_art, fit_tiled_block_tiles, flinch_struck_blocks, refresh_entity_sprite_handles_on_game_assets_change, TiledBlockTile,
     present_live_room_visuals, present_visiting_bodies, spawn_room_visuals, spawn_surface_chain_visuals,
     DOOR_SPRITE_ASPECT,
     a_room_has_removed_blocks, crumble_lock_wall_visuals, slide_lock_wall_visuals, sync_lock_wall_visuals, sync_removed_block_visuals,

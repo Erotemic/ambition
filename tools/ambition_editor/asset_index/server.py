@@ -143,6 +143,12 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     return self.reply(200, dress_palette(repo, query.get("room", ""), query.get("cells")))
                 except (ValueError, OSError, KeyError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
+            if path == "/api/dress-size":
+                try:
+                    query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    return self.reply(200, _map_tools(repo).size_of_new(query["room"], query["sort"], query["what"]))
+                except (ValueError, OSError, KeyError, SystemExit) as error:
+                    return self.reply(400, {"error": str(error)})
             if path == "/api/room-entity":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
@@ -359,6 +365,15 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
         do_POST = mutate
 
     return Handler
+
+
+def _map_tools(repo: Path):
+    tool = str(repo / "tools" / "ambition_ldtk_tools")
+    if tool not in sys.path:
+        sys.path.insert(0, tool)
+    from ambition_ldtk_tools import dressing
+
+    return dressing
 
 
 def _world_file(repo: Path, world: str) -> Path:

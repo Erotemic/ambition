@@ -693,10 +693,13 @@ def run_variants(selected, store, hashes, arguments, mode):
                 sha256, _ = copy_digest(store.root / source["path"], target)
                 if sha256 != source["sha256"]:
                     raise ValueError(f"Published source bytes changed at {logical}")
+        # A file: the plan of a full run is longer than one variable can be.
+        plan_file = staging / "outputs.json"
+        plan_file.write_text(json.dumps(scope["sources"]))
         env = dict(os.environ, AMBITION_PRODUCER_WORKER="variants",
                    AMBITION_GENERATION_ROOT=str(staging / "runtime/full"),
                    AMBITION_ART_PROVENANCE_ROOT=str(staging / "provenance"),
-                   AMBITION_QUALITY_OUTPUTS=json.dumps(scope["sources"]))
+                   AMBITION_QUALITY_OUTPUTS=str(plan_file))
         status = subprocess.call([*command, "--backgrounds-only", "--source-root", str(source_root),
                                   *(["--force"] if mode == BuildMode.FORCE else []), *job_arguments], cwd=ROOT, env=env)
         if status:

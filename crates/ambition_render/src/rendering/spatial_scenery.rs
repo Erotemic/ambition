@@ -158,6 +158,13 @@ pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnSc
     close(commands, &mut run);
 }
 
+/// A card that the room's list does not have yet, over the others at its depth.
+pub fn added_card(spec: SceneryCardSpec, room_size: Vec2) -> impl Bundle {
+    let card = SpatialSceneryCard { spec, room_size };
+    let at = Transform::from_translation(card.render_point(0.5, 0.5));
+    (at, DrawTie { occurrence: 0, ordinal: u32::MAX }, super::view_isolation::SeenByCaptures, card)
+}
+
 /// The cards of a batch, its lead first: still cards that differ only in
 /// place, adjacent in paint order. The lead's view draws them all.
 #[derive(Component, Clone, Debug)]

@@ -72,6 +72,7 @@ fn is_the_edit(request: &Value, change: &str) -> bool {
         // It hides each copy.
         (Some("hide_card"), Some(own)) => own == recipe_id(card),
         (Some("copy_card"), _) => op["new_id"] == recipe_id(card),
+        (Some("add_card"), Some(own)) => own == card,
         _ => false,
     })
 }
@@ -109,7 +110,7 @@ fn without_a_question(request: &Value, report: &Value) -> Option<Value> {
         // Only cards that this room moves or hides by itself, or copies in a
         // recipe of its own: another recipe edit reaches other rooms.
         let local = ops.iter().filter(|op| op["op"] == "move_local_card" || op["op"] == "hide_card"
-            || (op["op"] == "copy_card" && fits.len() == 1)).count();
+            || op["local"] == true || (op["op"] == "copy_card" && fits.len() == 1)).count();
         if local != cards || count("drift") > 0 || count("effect") > 0 {
             return None;
         }
@@ -243,6 +244,9 @@ mod tests {
         assert!(asked(card, json!({"drift": ["~ card b"], "effect": ["~ card a"]})).is_none());
         let copied = json!([{"op": "copy_card", "id": "a", "new_id": "b"}]);
         assert!(asked(copied, json!({"drift": [], "effect": ["+ card b", "+ card b~ground"]})).is_some());
+        let added = |local: bool| json!([{"op": "add_card", "id": "fir-1", "local": local}, {"op": "paint"}, {"op": "refit"}]);
+        let fir = json!({"drift": [], "effect": ["+ card fir-1"]});
+        assert!(asked(added(true), fir.clone()).is_some() && asked(added(false), fir).is_none());
         let hidden = json!([{"op": "hide_card", "id": "a"}]);
         assert!(asked(hidden, json!({"drift": [], "effect": ["- card a", "- card a@1"]})).is_some());
         assert!(asked(json!([{"op": "refit"}]), json!({"drift": [], "effect": []})).is_none());

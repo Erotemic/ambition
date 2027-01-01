@@ -206,7 +206,8 @@ class _Room:
 
     def add_card(self, op: dict) -> None:
         x, y = op["room_px"]
-        index = self.must_be_at(op, x, y - 1)
+        # A view sees past the edge of a room, so a card can stand there.
+        index = 0 if len(self.levels) == 1 else self.must_be_at(op, x, y - 1)
         self.give(index, {**op, "room_px": [x - self.at[index][0], y - self.at[index][1]]})
 
     def split(self, op: dict) -> None:

@@ -179,6 +179,8 @@ pub(crate) struct RoomEditor {
     /// The name a new mark takes.
     mark_name: String,
     add_filter: String,
+    /// The size of what the next click adds, when the server has told it.
+    add_size: Option<Vec2>,
     /// A new card's depth: negative is behind the play plane.
     card_depth: f32,
     cue: String,
@@ -263,6 +265,8 @@ enum Fetched {
     Palette(String, serde_json::Value),
     Cells(String, serde_json::Value),
     Content(u64, serde_json::Value),
+    /// The size of a new thing: its name, and the answer.
+    Size(AddKind, String, serde_json::Value),
     /// One entity's fields, for the selection named.
     Entity(u64, (Kind, String), serde_json::Value),
     Failed(String),
@@ -335,6 +339,7 @@ impl Default for RoomEditor {
             add_kind: AddKind::Prop,
             mark_name: String::new(),
             add_filter: String::new(),
+            add_size: None,
             card_depth: -60.0,
             cue: String::new(),
             listen: false,
@@ -395,7 +400,7 @@ impl RoomEditor {
     }
 
     /// The painted ground that a move of this prop takes along.
-    fn ground(&self, id: &str) -> Vec<layers::Run> {
+    fn ground(&self, id: &str) -> Vec<layers::Stroke> {
         let Some(prop) = self.objects.iter().find(|o| o.kind == Kind::Prop && o.id == id).filter(|_| self.carry_ground) else {
             return Vec::new();
         };
@@ -805,6 +810,7 @@ fn point(
     mouse: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     views: Query<&ResolvedCameraSnapshot, With<PartyLeaderFocus>>,
+    cards: Query<&SpatialSceneryCard>,
 ) {
     if !tools.room_editor_visible {
         return;
@@ -926,6 +932,30 @@ fn point(
 
     if notes::point(editor, &mut tools, &keys, &mouse, typing) { return; }
 
+    let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
+    let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+    // Steps go back and forward with each tool in the hand.
+    if !typing && editor.drag.is_none() && editor.paint_start.is_none() {
+        if ctrl && (keys.just_pressed(KeyCode::KeyY) || (shift && keys.just_pressed(KeyCode::KeyZ))) {
+            editor.draft.redo();
+            editor.tell_draft();
+            return;
+        }
+        if ctrl && keys.just_pressed(KeyCode::KeyZ) {
+            // First what is not saved, then the last save.
+            if editor.draft.can_undo() {
+                editor.draft.undo();
+                editor.tell_draft();
+            } else if editor.draft.can_redo() {
+                // One press too many must not take back a save.
+                editor.status = "All steps are taken back. \"Undo last edit\" takes back the last save.".into();
+            } else {
+                editor.send("undo", serde_json::json!([]));
+            }
+            return;
+        }
+    }
+
     // A click that adds, or a drag that paints, instead of one that selects.
     if !typing && keys.just_pressed(KeyCode::Escape) && editor.mode != Mode::Select {
         editor.mode = Mode::Select;
@@ -943,7 +973,9 @@ fn point(
             if mouse.just_released(MouseButton::Left) {
                 if let Some([x,y,w,h]) = editor.pointer.and_then(|end| editor.ledge(end)) {
                     editor.mode = Mode::Select;
-                    editor.send("apply", serde_json::json!([{"op":"add_prop","entity":{"type":"OneWayPlatform","px":[x,y],"size":[w,h]}}]));
+                    let op = serde_json::json!({"op":"add_prop","entity":{"type":"OneWayPlatform","px":[x,y],"size":[w,h]}});
+                    let size = Vec2::new(w as f32, h as f32);
+                    editor.make(Kind::Source, "OneWayPlatform", op, Vec2::new(x as f32 + size.x * 0.5, y as f32 + size.y), size, 0.0, [0.0; 4]);
                 }
                 editor.paint_start = None;
             }
@@ -952,6 +984,13 @@ fn point(
         Mode::Place { add, what } => {
             if let (Some(at), true) = (editor.pointer, mouse.just_pressed(MouseButton::Left)) {
                 let foot = editor.room_point(at).round();
+                let size = editor.add_size;
+                if matches!(add, AddKind::Prop | AddKind::Character | AddKind::Card) && size.is_none() {
+                    editor.status = format!("Still reading the size of {what}.");
+                    return;
+                }
+                let size = size.unwrap_or_default();
+                let haze = if add == AddKind::Card { haze_at(&cards, editor.card_depth) } else { [0.0; 4] };
                 let op = match add {
                     AddKind::Sound => serde_json::json!({"op":"add_prop","entity":{"type":"SoundSource","px":[foot.x as i64-12,foot.y as i64-12],"fields":{"cue":what}}}),
                     AddKind::Source => source::place(editor, &what, foot),
@@ -967,16 +1006,33 @@ fn point(
                     AddKind::Mark => serde_json::json!({"op": "add_prop", "entity": {"type": "DebugLabel", "foot": [foot.x, foot.y],
                         "size": [1, 1], "fields": {"name": what, "text": ""}}}),
                     AddKind::Card => {
-                        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
                         // The point of its plane that the view shows under the pointer.
                         let foot = editor.lens.and_then(|lens| lens.at_depth(at, editor.card_depth))
                             .map_or(foot, |at| editor.room_point(at).round());
-                        serde_json::json!({"op": "add_card", "id": format!("{what}-{stamp}"), "target": what,
-                            "room_px": [foot.x, foot.y], "z": editor.card_depth})
+                        // The fields of the file, for the haze that the draft shows.
+                        let ink = haze[..3].iter().map(|part| format!("{:02x}", (part * 255.0).round() as u8)).collect::<String>();
+                        let fields = if haze[3] > 0.0 { serde_json::json!({"haze": haze[3], "haze_color": format!("#{ink}")}) } else { serde_json::json!({}) };
+                        serde_json::json!({"op": "add_card", "local": true, "target": what, "size": [size.x, size.y],
+                            "room_px": [foot.x, foot.y], "z": editor.card_depth, "fields": fields})
                     }
                 };
-                editor.mode = Mode::Select;
-                editor.send("apply", serde_json::json!([op]));
+                let kind = match add {
+                    AddKind::Prop => Kind::Prop,
+                    AddKind::Character => Kind::Placement,
+                    AddKind::Card => Kind::Card,
+                    // Their fields say what they do, and only a saved one has fields.
+                    AddKind::Sound | AddKind::Source | AddKind::Mark => {
+                        editor.mode = Mode::Select;
+                        editor.send("apply", serde_json::json!([op]));
+                        return;
+                    }
+                };
+                // The brush of things stays in the hand: a meadow takes many flowers.
+                let (foot, depth) = match op["room_px"].as_array() {
+                    Some(at) => (Vec2::new(at[0].as_f64().unwrap_or_default() as f32, at[1].as_f64().unwrap_or_default() as f32), editor.card_depth),
+                    None => (foot, 0.0),
+                };
+                editor.make(kind, &what, op, foot, size, depth, haze);
             }
             return;
         }
@@ -995,7 +1051,6 @@ fn point(
 
     // Shift selects more: a click takes one object in or out, a drag takes
     // what is inside the box.
-    let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     if let Some(at) = editor.pointer.filter(|_| shift && mouse.just_pressed(MouseButton::Left)) {
         editor.boxed = Some(at);
         return;
@@ -1061,25 +1116,6 @@ fn point(
     if typing {
         return;
     }
-    let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
-    if ctrl && (keys.just_pressed(KeyCode::KeyY) || (shift && keys.just_pressed(KeyCode::KeyZ))) {
-        editor.draft.redo();
-        editor.tell_draft();
-        return;
-    }
-    if ctrl && keys.just_pressed(KeyCode::KeyZ) {
-        // First what is not saved, then the last save.
-        if editor.draft.can_undo() {
-            editor.draft.undo();
-            editor.tell_draft();
-        } else if editor.draft.can_redo() {
-            // One press too many must not take back a save.
-            editor.status = "All steps are taken back. \"Undo last edit\" takes back the last save.".into();
-        } else {
-            editor.send("undo", serde_json::json!([]));
-        }
-        return;
-    }
     if editor.selected.is_none() { return; }
     if keys.just_pressed(KeyCode::Escape) {
         editor.select(None);
@@ -1103,6 +1139,12 @@ fn point(
     if let Some((_, delta)) = nudge.into_iter().find(|(key, _)| keys.just_pressed(*key)) {
         editor.nudge(delta);
     }
+}
+
+/// The haze of the upright card that is nearest to `depth`.
+fn haze_at(cards: &Query<&SpatialSceneryCard>, depth: f32) -> [f32; 4] {
+    cards.iter().map(|card| &card.spec).filter(|spec| spec.plane == SceneryPlane::Xy)
+        .min_by(|a, b| (a.depth - depth).abs().total_cmp(&(b.depth - depth).abs())).map_or([0.0; 4], |spec| spec.haze)
 }
 
 /// The cells a drag from `a` to `b` (room points) covers, whole cells, as
@@ -1172,7 +1214,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             // Show what was written: the world reload the developer controls' Apply Reload does.
             actions.write(DeveloperAction::ApplyLdtkReload);
             // What was taken out is no longer there to be selected, and a copy has another name.
-            let kept: Vec<draft::Key> = editor.selected.iter().chain(&editor.also).filter(|key| !editor.draft.is_removed(key) && !editor.draft.is_copy(key)).cloned().collect();
+            let kept: Vec<draft::Key> = editor.selected.iter().chain(&editor.also).filter(|key| !editor.draft.is_removed(key) && !editor.draft.is_new(key)).cloned().collect();
             editor.select(None);
             editor.add(kept);
             let beside = (sent["beside"] == true).then(|| std::mem::take(&mut editor.draft));
@@ -1205,7 +1247,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
         editor.fetch(format!("/api/dress-palette?room={}", query_text(&room)), move |value| Fetched::Palette(for_room, value));
     }
     // The selected entity's fields, once per selection.
-    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card && editor.also.is_empty()).filter(|key| !editor.draft.is_copy(key));
+    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card && editor.also.is_empty()).filter(|key| !editor.draft.is_new(key));
     if want != editor.fields_asked {
         editor.selection_revision += 1;
         let revision = editor.selection_revision;
@@ -1267,6 +1309,15 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                 }
             }
             Fetched::Palette(..) => {}
+            Fetched::Size(kind, what, value) => if editor.mode == (Mode::Place { add: kind, what: what.clone() }) {
+                match value["size"].as_array().and_then(|size| Some(Vec2::new(size.first()?.as_f64()? as f32, size.get(1)?.as_f64()? as f32))) {
+                    Some(size) => editor.add_size = Some(size),
+                    None => {
+                        editor.mode = Mode::Select;
+                        editor.status = value["why"].as_str().map_or_else(|| format!("{what} has no size."), str::to_owned);
+                    }
+                }
+            },
             Fetched::Entity(revision, key, value) if editor.selection_revision == revision && editor.selected.as_ref() == Some(&key) => {
                 let mut rows: Vec<(String, serde_json::Value, String)> = value["fields"]
                     .as_object()
@@ -1357,6 +1408,9 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
         }
         if let (Mode::Place { .. }, Some(at)) = (&editor.mode, editor.pointer) {
             let colour = Color::srgb(0.5, 1.0, 0.6);
+            if let Some(size) = editor.add_size.filter(|_| !matches!(editor.mode, Mode::Place { add: AddKind::Card, .. }) || editor.card_depth == 0.0) {
+                outline(g, Rect::from_center_size(at + Vec2::Y * size.y * 0.5, size), colour);
+            }
             g.line_2d(at - Vec2::X * 12.0, at + Vec2::X * 12.0, colour);
             g.line_2d(at, at + Vec2::Y * 24.0, colour);
         }
@@ -1388,6 +1442,16 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
         // The outlines go while the author compares, and with the selection:
         // the picture alone says whether it is right.
         if editor.draft.before { return; }
+        // The game has no picture of these before the save.
+        for object in editor.objects.iter().filter(|o| matches!(o.kind, Kind::Placement | Kind::Source) && editor.draft.is_new(&(o.kind, o.id.clone()))) {
+            outline(g, object.rect, Color::srgb(0.5, 1.0, 0.6));
+        }
+        for stroke in editor.draft.painted().iter().filter(|_| editor.mode != Mode::Paint) {
+            let ([x, y, w, h], half) = (stroke.rect, editor.room_size * 0.5);
+            let top = Vec2::new(x as f32 - half.x, half.y - y as f32);
+            let colour = if stroke.value == 0 { Color::srgb(1.0, 0.4, 0.4) } else { Color::srgb(0.4, 0.8, 1.0) };
+            outline(g, Rect::from_corners(top, top + Vec2::new(w as f32, -(h as f32))), colour);
+        }
         source::draw(&editor, g);
         for key in editor.moving() {
             let Some(object) = editor.find(&key) else { continue };
@@ -1496,7 +1560,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     }
                     if object.kind == Kind::Prop {
                         let carried = std::mem::replace(&mut editor.carry_ground, true);
-                        let cells: i64 = editor.ground(&object.id).iter().map(|([_, _, w, h], _)| w * h).sum();
+                        let cells: i64 = editor.ground(&object.id).iter().map(|run| run.rect[2] * run.rect[3]).sum();
                         editor.carry_ground = carried;
                         if cells > 0 {
                             let g = editor.layers.grid() as i64;
@@ -1693,7 +1757,7 @@ fn depth_buttons(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     let writable = editor.selected.as_ref().is_some_and(|(kind,id)| *kind != Kind::Source || editor.can_move(id));
     let Some(view) = editor.fields.as_mut() else {
-        if editor.selected.as_ref().is_some_and(|key| editor.draft.is_copy(key)) {
+        if editor.selected.as_ref().is_some_and(|key| editor.draft.is_new(key)) {
             ui.weak("Its fields can be changed after the save.");
         } else if editor.selected.as_ref().is_some_and(|(kind, _)| *kind != Kind::Card) {
             ui.weak("Reading its fields…");
@@ -1816,14 +1880,18 @@ fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             .iter()
             .filter(|(id, name)| filter.is_empty() || id.to_lowercase().contains(&filter) || name.to_lowercase().contains(&filter))
             .collect();
-        ui.weak(format!("{} match; pick one, then click in the room where its feet go (Esc cancels)", matches.len()));
+        ui.weak(format!("{} match; pick one, then click in the room where its feet go (Esc ends)", matches.len()));
         egui::ScrollArea::vertical().id_salt("room_editor_add").max_height(160.0).show(ui, |ui| {
             for (id, name) in matches.into_iter().take(300) {
                 let label = if id == name { id.clone() } else { format!("{name} · {id}") };
                 let placing = editor.mode == Mode::Place { add: editor.add_kind, what: id.clone() };
                 if ui.selectable_label(placing, label).clicked() {
                     editor.mode = Mode::Place { add: editor.add_kind, what: id.clone() };
-                    editor.status = format!("Click in the room to place {name} (Esc cancels).");
+                    editor.add_size = None;
+                    let (kind, room) = (editor.add_kind, editor.room.clone());
+                    let (sort, name_of) = (match kind { AddKind::Character => "character", AddKind::Card => "card", _ => "prop" }, id.clone());
+                    editor.fetch(format!("/api/dress-size?room={}&sort={sort}&what={}", query_text(&room), query_text(id)), move |value| Fetched::Size(kind, name_of, value));
+                    editor.status = format!("Click in the room for each {name}. They wait for Save. Esc ends.");
                 }
             }
         });

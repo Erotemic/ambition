@@ -782,6 +782,11 @@ pub fn spawn_room_prop(
     }
 }
 
+/// Where a prop that the room's list does not have yet draws: over the others of its sort.
+pub fn added_prop_z(kind: &str, sheets: Option<&PropSheets>) -> f32 {
+    prop_depth(kind, PropDraw::Decoration, 4096, sheets)
+}
+
 pub(super) fn prop_depth(look: &str, draw: PropDraw, index: usize, sheets: Option<&PropSheets>) -> f32 {
     use ambition_sprite_sheet::prop_sheets::PropOver;
     let offset = SCENERY_Z_STEP * index as f32;

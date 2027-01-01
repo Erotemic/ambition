@@ -31,6 +31,14 @@ pub(super) struct Document {
     kind: String,
     key: String,
     file: String,
+    /// Where the game and the author's text editor find the file, and the line of this source in it.
+    #[serde(default)]
+    path: std::path::PathBuf,
+    #[serde(default)]
+    line: usize,
+    /// When the file was last written, as this was read.
+    #[serde(skip)]
+    written: Option<std::time::SystemTime>,
     revision: String,
     shared: Vec<String>,
     /// The rooms that the resident starts in, and the stops of the day that are nowhere.
@@ -50,8 +58,18 @@ impl Document {
         for f in &mut doc.fields {
             f.draft.clone_from(&f.value);
         }
+        doc.written = doc.stamp();
         Ok(doc)
     }
+    fn stamp(&self) -> Option<std::time::SystemTime> {
+        std::fs::metadata(&self.path).and_then(|file| file.modified()).ok()
+    }
+
+    /// Whether another program wrote the file since it was read.
+    pub(super) fn is_old(&self) -> bool {
+        self.stamp().is_some_and(|stamp| self.written != Some(stamp))
+    }
+
     pub(super) fn source(&self) -> (String, String) {
         (self.kind.clone(), self.key.clone())
     }
@@ -114,6 +132,45 @@ impl Document {
     }
 }
 
+/// The button that opens the source in the author's own text editor.
+pub(super) fn open_button(ui: &mut egui::Ui, doc: &Document, status: &mut String) {
+    let name = if doc.kind == "dialogue" { "Open the Yarn file" } else { "Open the file" };
+    let tip = "Opens it at this place in VS Code, or in the program that your system has for it. Set AMBITION_TEXT_EDITOR to a command for another one. What you save there is read again here.";
+    if ui.add_enabled(doc.path.is_file(), egui::Button::new(name)).on_hover_text(tip).clicked() {
+        *status = match open_file(&doc.path, doc.line.max(1)) {
+            Ok(program) => format!("Opened {} in {program}.", doc.file),
+            Err(error) => format!("Cannot open {}. {error}", doc.file),
+        };
+    }
+}
+
+/// Start a program with a window on `path`. Returns its name.
+fn open_file(path: &std::path::Path, line: usize) -> Result<String, String> {
+    let system = if cfg!(target_os = "macos") { "open" } else if cfg!(windows) { "explorer" } else { "xdg-open" };
+    let file = path.display().to_string();
+    let mut tries = Vec::new();
+    if let Ok(own) = std::env::var("AMBITION_TEXT_EDITOR") {
+        let mut words = own.split_whitespace().map(str::to_owned);
+        if let Some(program) = words.next() { tries.push((program, words.chain([file.clone()]).collect())); }
+    }
+    let code = if cfg!(windows) { "code.cmd" } else { "code" };
+    tries.push((code.to_owned(), vec!["-g".to_owned(), format!("{file}:{line}")]));
+    tries.push((system.to_owned(), vec![file]));
+    let mut why = String::new();
+    for (program, words) in tries {
+        let quiet = std::process::Stdio::null;
+        match std::process::Command::new(&program).args(words).stdin(quiet()).stdout(quiet()).stderr(quiet()).spawn() {
+            Ok(mut child) => {
+                // Reap it, so that it is not left as a zombie of the game.
+                std::thread::spawn(move || child.wait());
+                return Ok(program);
+            }
+            Err(error) => why = format!("{program}: {error}"),
+        }
+    }
+    Err(why)
+}
+
 pub(super) fn read(editor: &mut RoomEditor, kind: &str, key: &str) {
     editor.content_serial += 1;
     let serial = editor.content_serial;
@@ -173,8 +230,18 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
         let Some(doc) = e.content.as_mut() else {
             return;
         };
-        ui.strong(&doc.key);
+        ui.horizontal(|ui| {
+            ui.strong(&doc.key);
+            open_button(ui, doc, &mut e.status);
+        });
         ui.weak(&doc.file);
+        if doc.is_old() {
+            if doc.op().is_none() {
+                request = Some((match doc.kind.as_str() { "routine" => "routine", "waves" => "waves", _ => "dialogue" }, doc.key.clone()));
+            } else {
+                ui.colored_label(ui.visuals().warn_fg_color, "The file changed in another program. Discard your edits here to read it.");
+            }
+        }
         ui.weak("Save changes the shared source. Enable F12 to load content changes.");
         if !doc.shared.is_empty() {
             ui.label(format!("Schedule used by {}", doc.shared.join(", ")));

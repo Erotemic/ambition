@@ -51,16 +51,8 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **Outdoor room edges.** (T549) Review the Pirate Port, Dinosaur
-  and History. Pine Ridge ends at the limits of the shared paths. In Noodle,
-  seven rooms now use the open sky above each path (maps `490377d`).
-  Math Town has separate crossings above and below the aqueduct. The high
-  road stays open through the Takagi summit (maps `84d9ced`).
-  See ACT0-EDGES for the checks.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
-- **The first salt mine gallery is not dark.** (T605, partly) It is part of
-  `intro_wake_room`, which has no darkness.
 - **Sick people.** (T638, partly) No sick portrait expression, pose or gait. The
   tint names two characters in code.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,
@@ -85,8 +77,6 @@ None open.
   (2026-12-25). To let one fight, draw its swing and give its row a kit. Owner: item 6
   of the [cast queue](queues/cast-and-combat.md) and
   [combat quality](game/character-combat-quality.md).
-- **The message board fights back.** (T314, partly) Its `slash`, `hit` and `death`
-  art exists. It has no attack that uses it.
 - **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
   twice as large when it strikes. One is loose in the warehouse of Surprise
   Supplies, and the next is in a box in the Surprise Closet. It has one attack.

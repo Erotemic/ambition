@@ -624,6 +624,8 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
     spec.reward = parse_breakable_reward(entity)?;
     spec.break_banner = field_bool(entity, "break_banner").unwrap_or(false);
     spec.blast_only = field_bool(entity, "blast_only").unwrap_or(false);
+    spec.unbreakable = field_bool(entity, "unbreakable").unwrap_or(false);
+    spec.counter_damage = field_i32(entity, "counter_damage").unwrap_or(0);
     spec.solid_return = parse_solid_return(entity)?;
     let appearance = prop.appearance(0);
     if !appearance.is_valid() {
@@ -1021,7 +1023,10 @@ pub(super) fn switches_without_their_prop(
         .filter_map(|record| {
             let PlacementSchema::Interactable(interactable) = &record.schema else { return None };
             let named = interactable.prop.as_ref()?;
-            (!props.iter().any(|prop| &prop.name == named))
+            // A prop that takes hits has a placement and draws from its live state.
+            let permanent = placements.iter().any(|other| &other.name == named
+                && matches!(&other.schema, PlacementSchema::Breakable(spec) if spec.appearance.is_some() && spec.unbreakable));
+            (!permanent && !props.iter().any(|prop| &prop.name == named))
                 .then(|| format!("`{}` is worked through `{named}`, which is not a Prop name in this active area", record.id.as_str()))
         })
         .collect()
@@ -1571,6 +1576,7 @@ pub(super) fn convert_look_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
             aabb: object_aabb(min, size),
             terrain,
             bare: field_bool(entity, "bare").unwrap_or(false),
+            darkness_pct: field_i32(entity, "darkness").unwrap_or(0).clamp(0, 100) as u8,
             music_track: field_string(entity, "music_track")
                 .map(|value| value.trim().to_string())
                 .filter(|value| !value.is_empty()),

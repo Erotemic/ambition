@@ -245,6 +245,13 @@ Follow the [level connection rules](../../concepts/level-connections.md).
 The open sides use the height above the path for crossings
 (`7e3457f331`, `2510895887`). A live traveler aims its center above the
 path. An offscreen traveler aims its feet at the path (`3b7b5ba127`).
+T549 covers the open paths in Noodle, Math Town, the port, the ninja
+village, Dinosaur and History (maps `490377d`, `84d9ced`, `0a24927`,
+`33eed8a`). Keep the ceilings, rock between paths and the sealed
+amber vault. Pine Ridge already ends at the shared path limits.
+The crossing checks included 60 live trips, the walk through Jean's
+house and the mammoth steppe climb.
+
 Keep the following checks for changes to the terrain.
 
 1. Draw the connected terrain in world coordinates. For an open side
@@ -561,6 +568,10 @@ the first gallery use side exits (`2510895887`, `6c9c59bf6b`). The far
 end is a door on the raised forest's crag. With one jump it is only a way
 out. Run `the_mine_opens_at_the_cliff_and_lets_out_in_the_forest` with
 `AMBITION_WALK_EVERY_ROOM=1` to walk the six crossings.
+
+The gallery under the workshop uses the `darkness` field on its cave
+`LookZone` (T605, maps `2a0fdf6`). Check the lamps and the fade at the
+mine mouth. Keep the road and barn outside the dark area.
 
 Route the first gallery left, then down and back toward the woods. Check
 world coordinates and map endpoints. Reposition the five rally stops

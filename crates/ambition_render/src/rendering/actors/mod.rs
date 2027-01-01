@@ -647,6 +647,18 @@ pub fn sync_visuals(
             continue;
         };
         if let Some(prop) = prop {
+            if let Some(object) = view.breakable_state {
+                use ambition_sim_view::{ClipRequest, ClipTime};
+                use super::primitives::PropClip;
+                if let Some((row, elapsed)) = object.reaction {
+                    let time = ClipTime::Seconds { elapsed, looping: false };
+                    if clip.is_none_or(|clip| clip.0.time_for_row(row) != Some(time)) {
+                        commands.entity(entity).try_insert(PropClip(ClipRequest::only(row).timed(time)));
+                    }
+                } else if clip.is_some_and(|clip| ["hit", "slash"].iter().any(|row| clip.0.time_for_row(row).is_some())) {
+                    commands.entity(entity).try_remove::<PropClip>();
+                }
+            }
             let pos = view.pos + BVec2::from_array(prop.appearance.center_offset);
             let translation = world_to_bevy(&world.0, pos, prop.depth);
             let rotation = Quat::from_rotation_z(view.capture_roll);
@@ -776,7 +788,7 @@ fn state_aware_entity_sprite(view: &ambition_sim_view::FeatureView) -> Option<En
     match view.kind {
         FeatureVisualKind::Breakable => view
             .breakable_state
-            .map(game_assets::breakable_state_sprite),
+            .map(|object| game_assets::breakable_state_sprite(object.state)),
         FeatureVisualKind::Chest => Some(game_assets::chest_state_sprite(view.chest_opened)),
         // Switch shows its on/off button sprite (armed = on, disabled = off)
         // instead of a flat colored block (#57).

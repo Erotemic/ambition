@@ -460,6 +460,9 @@ pub struct LookZoneSpec {
     /// room, or a place where it would read as a thing of the play.
     #[serde(default)]
     pub bare: bool,
+    /// Add this percent of darkness inside the zone. Lamps reduce it.
+    #[serde(default)]
+    pub darkness_pct: u8,
     /// The track heard while a listener stands inside, in place of the room's
     /// own music, or `cue:state` for one state of an adaptive cue
     /// ([`cue_state`]). A fight, a scene and the radio outrank it as they do
@@ -520,7 +523,7 @@ mod look_tests {
     #[test]
     fn a_floor_is_cut_at_the_edge_of_a_look_zone() {
         let v = ae::Vec2::new;
-        let barn = LookZoneSpec { aabb: ae::Aabb { min: v(0.0, 0.0).into(), max: v(100.0, 80.0).into() }, terrain: "barn".into(), bare: false, music_track: None };
+        let barn = LookZoneSpec { aabb: ae::Aabb { min: v(0.0, 0.0).into(), max: v(100.0, 80.0).into() }, terrain: "barn".into(), bare: false, darkness_pct: 0, music_track: None };
         let pieces = look_pieces(std::slice::from_ref(&barn), v(0.0, 50.0), v(160.0, 90.0));
         assert_eq!(pieces, [
             (Some(0), v(0.0, 50.0), v(100.0, 80.0)),
@@ -538,6 +541,7 @@ mod look_tests {
             aabb: ae::Aabb { min: v(0.0, 0.0).into(), max: v(max, 80.0).into() },
             terrain: "barn".into(),
             bare: false,
+            darkness_pct: 0,
             music_track: music.map(str::to_owned),
         };
         let zones = [zone(200.0, None), zone(100.0, Some("workshop"))];

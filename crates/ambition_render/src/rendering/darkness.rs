@@ -1,6 +1,6 @@
 //! A mask that darkens the world below the UI.
 //!
-//! Each view has one mask. Soft pools reveal the art under the mask. Room
+//! Each view can have a room mask and local masks for look zones. Room
 //! lamps, player lights, and glowing actors can supply these pools. Actor
 //! halos and painted lamp glow have their own appearance.
 //! A room can set the radius of the reveal without a player light.
@@ -61,6 +61,9 @@ pub struct DarknessMaterial {
     pub veil: Vec4,
     #[uniform(1)]
     pub lamps: LampsUniform,
+    /// The two corners in render coordinates. Zero covers the full view.
+    #[uniform(2)]
+    pub zone: Vec4,
 }
 
 impl Material2d for DarknessMaterial {
@@ -106,7 +109,7 @@ fn lamp_light(lamp: &Lamp, p: Vec2) -> f32 {
     lamp.intensity.clamp(0.0, 1.0) * (1.0 - t * t * (3.0 - 2.0 * t)) * lamp.beam_part(p)
 }
 
-fn light_map(texels: UVec2, bounds: Rect, ambient: Vec4, lamps: &[Lamp]) -> Vec<u8> {
+fn light_map(texels: UVec2, bounds: Rect, ambient: Vec4, lamps: &[Lamp], zone: Option<Rect>) -> Vec<u8> {
     let mut darkness = vec![1.0f32; (texels.x * texels.y) as usize];
     let texel = bounds.size() / texels.as_vec2();
     let top_left = Vec2::new(bounds.min.x, bounds.max.y);
@@ -122,6 +125,16 @@ fn light_map(texels: UVec2, bounds: Rect, ambient: Vec4, lamps: &[Lamp]) -> Vec<
                 let p = Vec2::new(top_left.x + (x as f32 + 0.5) * texel.x, top_left.y - (y as f32 + 0.5) * texel.y);
                 darkness[(y * texels.x + x) as usize] *= 1.0 - lamp_light(lamp, p);
             }
+        }
+    }
+    if let Some(zone) = zone {
+        for (i, darkness) in darkness.iter_mut().enumerate() {
+            let x = i as u32 % texels.x;
+            let y = i as u32 / texels.x;
+            let p = top_left + Vec2::new(x as f32 + 0.5, -(y as f32 + 0.5)) * texel;
+            let distance = p.distance(p.clamp(zone.min, zone.max));
+            let t = (distance / FADE).min(1.0);
+            *darkness *= 1.0 - t * t * (3.0 - 2.0 * t);
         }
     }
     let [r, g, b] = ambient.truncate().to_array().map(|channel| (channel * 255.0).round() as u8);
@@ -141,10 +154,14 @@ fn light_map_image() -> Image {
     image
 }
 
-fn room_darkness(spec: &RoomSpec, preview: Option<&super::lamps::RoomVisualPreview>) -> Option<Color> {
+/// Fade outside the zone so the path inside stays dark up to its entrance.
+/// Use the same distance in darkness.wgsl.
+const FADE: f32 = 64.0;
+
+fn room_tint(spec: &RoomSpec, preview: Option<&super::lamps::RoomVisualPreview>) -> Color {
     let draft = preview.filter(|p| p.room == spec.id);
     let profile = &spec.metadata.visual_profile;
-    let pct = draft.and_then(|p| p.darkness).or(profile.darkness_pct).filter(|pct| *pct > 0)?;
+    let pct = draft.and_then(|p| p.darkness).or(profile.darkness_pct).unwrap_or(0);
     let ambient = profile
         .ambient
         .as_deref()
@@ -152,7 +169,7 @@ fn room_darkness(spec: &RoomSpec, preview: Option<&super::lamps::RoomVisualPrevi
         .map(Color::from)
         .unwrap_or(DEFAULT_AMBIENT);
     let ambient = draft.and_then(|p| p.ambient).unwrap_or(ambient);
-    Some(ambient.with_alpha(f32::from(pct) / 100.0))
+    ambient.with_alpha(f32::from(pct) / 100.0)
 }
 
 /// The veil's alpha that makes the room look `perceived` dark. The veil is
@@ -166,6 +183,7 @@ fn veil_alpha(perceived: f32) -> f32 {
 struct MapSample {
     room: LiveRoomInstance,
     bounds: Option<Rect>,
+    zone: Option<Rect>,
     ambient: Vec4,
     lamps: Vec<Lamp>,
 }
@@ -196,7 +214,7 @@ impl DarknessAssets<'_> {
             DarknessVeil, ChildOf(root), lighting_layers(), veil_transform(bounds), Name::new("Darkness veil"),
         ));
         let map = if let (Some(mesh), Some(materials)) = (self.mesh.as_deref(), self.materials.as_deref_mut()) {
-            let material = materials.add(DarknessMaterial { veil: Vec4::ZERO, lamps: LampsUniform::default() });
+            let material = materials.add(DarknessMaterial { veil: Vec4::ZERO, lamps: LampsUniform::default(), zone: Vec4::ZERO });
             veil.insert(PreparedPlanarMesh { mesh: mesh.0.clone(), material: material.clone() });
             ViewLightMap::Shader(material)
         } else {
@@ -211,12 +229,15 @@ impl DarknessAssets<'_> {
         match map {
             ViewLightMap::Texture(handle) => {
                 if let Some(mut image) = self.images.get_mut(handle) {
-                    image.data = Some(light_map(MAP_TEXELS, bounds, sample.ambient, &sample.lamps));
+                    image.data = Some(light_map(MAP_TEXELS, bounds, sample.ambient, &sample.lamps, sample.zone));
                 }
             }
             ViewLightMap::Shader(handle) => {
                 if let Some(mut material) = self.materials.as_deref_mut().and_then(|materials| materials.get_mut(handle)) {
                     material.veil = sample.ambient;
+                    material.zone = sample.zone.map_or(Vec4::ZERO, |rect| {
+                        Vec4::new(rect.min.x, rect.min.y, rect.max.x, rect.max.y)
+                    });
                     material.lamps = pack(&sample.lamps, bounds.center(), bounds.size());
                 }
             }
@@ -280,12 +301,28 @@ pub(crate) fn darken_the_room(
     player_light: Option<Res<PlayerLight>>,
     mut pictures: VeilPictures,
     mut assets: DarknessAssets,
-    mut retained: Local<HashMap<Entity, DarknessForView>>,
+    mut retained: Local<HashMap<(Entity, Option<usize>), DarknessForView>>,
 ) {
-    let mut dark = outputs.view_bounds();
-    dark.retain(|_, (frame, _)| rooms.as_ref()
-        .and_then(|rooms| rooms.definition_in(frame.room).map(|definition| rooms.rooms().spec(definition)))
-        .and_then(|spec| room_darkness(spec, preview.as_deref())).is_some());
+    let mut dark = std::collections::BTreeMap::new();
+    if let Some(rooms) = rooms.as_ref() {
+        for (view, (frame, bounds)) in outputs.view_bounds() {
+            let Some(definition) = rooms.definition_in(frame.room) else { continue };
+            let spec = rooms.rooms().spec(definition);
+            let tint = room_tint(spec, preview.as_deref());
+            if tint.alpha() > 0.0 {
+                dark.insert((view, None), (frame, bounds, spec, tint, None));
+            }
+            for (index, zone) in spec.look_zones.iter().enumerate() {
+                if zone.darkness_pct == 0 { continue; }
+                let a = world_to_bevy(&spec.world, zone.aabb.min.into(), 0.0).truncate();
+                let b = world_to_bevy(&spec.world, zone.aabb.max.into(), 0.0).truncate();
+                let area = Rect::from_corners(a, b);
+                if bounds.intersect(area.inflate(FADE)).is_empty() { continue; }
+                let shade = tint.with_alpha(f32::from(zone.darkness_pct) / 100.0);
+                dark.insert((view, Some(index)), (frame, bounds, spec, shade, Some(area)));
+            }
+        }
+    }
     retained.retain(|view, slot| {
         let keep = dark.contains_key(view) && roots.contains(slot.root);
         if !keep {
@@ -293,19 +330,10 @@ pub(crate) fn darken_the_room(
         }
         keep
     });
-    let Some(rooms) = rooms else {
-        return;
-    };
     let quality = quality.map_or(DarknessQuality::default(), |q| q.budget.glow.darkness);
-    for (view, (frame, bounds)) in dark {
-        let Some(spec) = rooms.definition_in(frame.room).map(|definition| rooms.rooms().spec(definition)) else {
-            continue;
-        };
-        let Some(tint) = room_darkness(spec, preview.as_deref()) else {
-            continue;
-        };
+    for (key @ (view, _), (frame, bounds, spec, tint, zone)) in dark {
         let bounds = Rect::from_center_size(bounds.center(), bounds.size() * MAP_MARGIN);
-        let slot = retained.entry(view).or_insert_with(|| assets.spawn(&mut commands, view, bounds));
+        let slot = retained.entry(key).or_insert_with(|| assets.spawn(&mut commands, view, bounds));
         let rgba = tint.to_srgba();
         let ambient = Vec4::new(rgba.red, rgba.green, rgba.blue,
             if quality == DarknessQuality::Flat { rgba.alpha.min(FLAT_CAP) } else { rgba.alpha });
@@ -338,7 +366,7 @@ pub(crate) fn darken_the_room(
                 lamps
             }
         };
-        let sample = MapSample { room: frame.room, bounds: (!lamps.is_empty()).then_some(bounds), ambient, lamps };
+        let sample = MapSample { room: frame.room, bounds: (zone.is_some() || !lamps.is_empty()).then_some(bounds), zone, ambient, lamps };
         if slot.drawn.as_ref() != Some(&sample) {
             assets.draw_map(&slot.map, &sample, bounds);
             slot.drawn = Some(sample);
@@ -378,7 +406,7 @@ mod tests {
         ];
         let texels = UVec2::new(160, 90);
         let size = Vec2::new(1600.0, 900.0);
-        let map = light_map(texels, Rect::from_center_size(Vec2::ZERO, size), Vec4::new(0.0, 0.0, 0.05, 0.7), &lamps);
+        let map = light_map(texels, Rect::from_center_size(Vec2::ZERO, size), Vec4::new(0.0, 0.0, 0.05, 0.7), &lamps, None);
         // The texel whose middle is at world `p`, its channel `c`.
         let texel = |p: Vec2, c: u32| {
             let x = ((p.x / size.x + 0.5) * texels.x as f32) as u32;

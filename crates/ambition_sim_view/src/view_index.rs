@@ -38,6 +38,13 @@ impl OrderBlock {
     }
 }
 
+/// The condition of a breakable and the clip of its response to a hit.
+#[derive(Clone, Copy, Debug)]
+pub struct BreakableView {
+    pub state: ambition_interaction::BreakableState,
+    pub reaction: Option<(&'static str, f32)>,
+}
+
 /// One feature's per-frame render snapshot — THE read-model row of [`FeatureViewIndex`].
 #[derive(Clone, Copy, Debug)]
 pub struct FeatureView {
@@ -96,7 +103,7 @@ pub struct FeatureView {
     /// For `FeatureVisualKind::Breakable`: the current authored breakable
     /// state, so presentation can select intact/cracked/broken art without
     /// querying live ECS feature components. `None` for every other kind.
-    pub breakable_state: Option<ambition_interaction::BreakableState>,
+    pub breakable_state: Option<BreakableView>,
     /// For `FeatureVisualKind::Chest`: true once the chest has been opened.
     /// Ignored for every other kind.
     pub chest_opened: bool,

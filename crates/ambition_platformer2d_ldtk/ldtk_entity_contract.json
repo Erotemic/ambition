@@ -887,6 +887,20 @@
           "sample": "false"
         },
         {
+          "name": "unbreakable",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "Let a breakable prop take hits without loss of health."
+        },
+        {
+          "name": "counter_damage",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "1",
+          "note": "A positive value makes an intact prop strike back after a hit. Give the sheet hit and slash rows."
+        },
+        {
           "name": "blast_only",
           "presence": "optional",
           "on_invalid": "open",
@@ -1822,6 +1836,13 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "no decor of a theme stands inside. Absent is false."
+        },
+        {
+          "name": "darkness",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "60",
+          "note": "Extra darkness in this zone, from 0 to 100 percent. Lamps reduce it."
         },
         {
           "name": "music_track",

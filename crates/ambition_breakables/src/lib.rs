@@ -45,6 +45,8 @@ pub struct BreakableFeature {
     sever: ambition_vfx::sever::SeverCuts,
     /// Only a blast breaks it (`BreakableSpec::blast_only`).
     blast_only: bool,
+    counter_damage: i32,
+    counter_age: Option<f32>,
     /// What it does when it returns to an occupied place. `None`: the game's
     /// rule (`BreakableSpec::solid_return`).
     solid_return: Option<ae::crush::SolidReturn>,
@@ -103,6 +105,8 @@ impl BreakableFeature {
             crack_origin: None,
             sever: Default::default(),
             blast_only: false,
+            counter_damage: 0,
+            counter_age: None,
             solid_return: None,
         }
     }

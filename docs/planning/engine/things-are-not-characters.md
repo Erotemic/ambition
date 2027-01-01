@@ -59,6 +59,9 @@ same tick as the actor push.
    The contest ended 36.9 to 19.0. See `dev_checks/the_kitchen_arena.rs`.
 2. **Talking props.** `c714652948` lets a board open a dialogue without
    a body. Only the listener turns. See [conversation facing](people-who-talk-look-at-each-other.md).
+   The market board (T314, maps `f41ec0b`) uses the prop hit system. A blow
+   makes it recoil and strike once. The attacker can move clear. The board
+   keeps its health and dialogue. Do not give it an actor body.
 3. **The crystals and the basis nodes.** Only if the boss script gets simpler. Otherwise keep the `thing` role and write the reason in the row.
 
 Delete each character row, its `pack.ron` line and its stand. A save does not matter (Jon, 2026-12-28).

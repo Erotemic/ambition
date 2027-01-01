@@ -244,8 +244,8 @@
     (name: "The Pawn Shop", subtitle: "The Write-Off", rooms: ["business_pawn_shop"]),
     (name: "The Paper Trail", subtitle: "Under Capital", rooms: ["business_paper_trail"]),
     // ---- the Neural dimension ----
-    (name: "The Concourse", subtitle: "The Central Hub", rooms: ["authority_concourse"]),
-    (name: "Authority Plaza", subtitle: "The Central Hub", rooms: ["authority_plaza"]),
+    (name: "The Concourse", subtitle: "Administration", rooms: ["authority_concourse"]),
+    (name: "Authority Plaza", subtitle: "Administration", rooms: ["authority_plaza"]),
     (name: "The Manifest Office", subtitle: "Authority Plaza", rooms: ["authority_manifest_office"]),
     (name: "The Staging Area", subtitle: "The Unfinished Dimension", rooms: ["unfinished_staging"]),
     (name: "The Draft", subtitle: "The Unfinished Dimension", rooms: ["unfinished_draft"]),

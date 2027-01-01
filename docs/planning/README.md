@@ -109,7 +109,7 @@ links to.
 - [`game/techno-western-frontier-first-slice.md`](game/techno-western-frontier-first-slice.md) — Halfway Siding, the freight and Clinker Flats: rooms and assets.
 - [`game/poker-stakes-and-hobford-war.md`](game/poker-stakes-and-hobford-war.md) — card tables: poker stakes and War.
 - Begun dimensions: [automaton](game/automaton-dimension.md),
-  [business](game/business-dimension.md), [Dr. Tad Small](game/tad-small.md), [central hub](game/central-hub-dimension.md),
+  [business](game/business-dimension.md), [Dr. Tad Small](game/tad-small.md), [central hub](game/administration-dimension.md),
   [noodle](game/noodle-dimension.md) and
   [unfinished](game/unfinished-dimension.md),
   [springtime](game/springtime.md).

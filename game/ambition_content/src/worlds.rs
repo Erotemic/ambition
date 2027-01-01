@@ -130,7 +130,7 @@ mod tests {
             }
         }
 
-        let last = r#"(id: "world.automaton_ldtk", file: "automaton.ldtk"),"#;
+        let last = r#"(id: "world.automaton_ldtk", file: "automaton.ldtk", map_art: Some("sprites/full/map/automaton")),"#;
         let with = |replacement: &'static str| {
             crate::pack::compile_pack_with(move |path, text| {
                 if path != "data/worlds.ron" {
@@ -548,7 +548,7 @@ mod tests {
             ("world.boss_ldtk", "the Boss dimension"),
             ("world.frontier_ldtk", "the Frontier dimension"),
             ("world.business_ldtk", "the Business dimension"),
-            ("world.authority_ldtk", "the Central Hub (the Gate Authority's capital)"),
+            ("world.authority_ldtk", "Administration (the Gate Authority's capital)"),
             ("world.unfinished_ldtk", "the Unfinished dimension"),
             ("world.automaton_ldtk", "the Automaton dimension"),
             ("world.legacy_rooms_ldtk", "the legacy rooms file moved out of fantasy"),

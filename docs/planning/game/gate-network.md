@@ -1,7 +1,7 @@
 # The gate network
 
 The terminal reads names and order from `dimensions` in `gate_network.ron`.
-Central Hub comes first. History is a special place after Boss. Sandbox
+Administration comes first. History is in Development, after Boss. Sandbox
 comes last. LATENT and CELLS both go to Automaton.
 
 **State:** built core. The interdimensional gate system and authored destinations are built and
@@ -220,7 +220,7 @@ from the start.
 | `SIDELINE` | `frontier_capital_gate` | `frontier_capital_civic` | Civic Concourse in the Western capital, with stairs to the heights. ([Iron Road](world-composition.md#western-capital)) | yes |
 | `DEALINGS` | `business_plaza_gate` | `business_founders_plaza` | Capital: Founders' Plaza, Records & Processing east of it, the Business College by a door ([business dimension](business-dimension.md)) | yes |
 | `LATENT` | `neural_callosum_gate` | `neural_callosum` | the Callosum: the Neural Cathedral west, the Weights east and the Echo Chamber in it ([Automaton](automaton-dimension.md#the-mind)) | yes |
-| `LEGAL` | `authority_concourse_gate` | `authority_concourse` | the Gate Authority's capital: the Concourse and the baggage hall under it, Authority Plaza east, the Manifest Office by a door ([central hub](central-hub-dimension.md)) | yes |
+| `LEGAL` | `authority_concourse_gate` | `authority_concourse` | the Gate Authority's capital: the Concourse and the baggage hall under it, Authority Plaza east, the Manifest Office by a door ([central hub](administration-dimension.md)) | yes |
 | `INSTALLING` | `unfinished_staging_gate` | `unfinished_staging` | the Staging Area, the Site Office by a door, the Draft east over the void ([unfinished dimension](unfinished-dimension.md)) | yes |
 | `CELLS` | `automaton_works_gate` | `automaton_works` | the Works, the Tape Room by a door, the Life field east ([automaton dimension](automaton-dimension.md)) | yes |
 | glyphs | `math_gate_home_zone` | `gate_stack_lower` (Ring 7) | the gate stack | when its breaker is on; `LEGAL` and `TANGENT` are posted on it |

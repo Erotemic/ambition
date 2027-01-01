@@ -1,7 +1,7 @@
 (
     characters: {
-        // The Central Hub, the Gate Authority's capital (gate address
-        // LEGAL, `docs/planning/game/central-hub-dimension.md`): its residents.
+        // Administration, the Gate Authority's capital (gate address
+        // LEGAL, `docs/planning/game/administration-dimension.md`): its residents.
         "npc_authority_information": (
             display_name: "Ottilie",
             ground_ring: Triangle,

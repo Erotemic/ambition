@@ -1,7 +1,10 @@
-# The Central Hub dimension: the Gate Authority's capital (started 2026-11-25)
+# The Administration dimension: the Gate Authority's capital (started 2026-11-25)
 
 **State:** BEGUN. Three rooms, two biomes, four residents and the gate are
 in the game. What is under "Next" is not built.
+
+The name is **Administration** (Jon, 2027-01-01). Before that it was the
+Central Hub, which is also the name of the hub room of the sandbox.
 
 Jon (2026-11-24): "The Central Hub Dimension (Home of the Gate Authority)".
 What the lore already says about the Authority

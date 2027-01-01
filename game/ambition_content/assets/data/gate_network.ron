@@ -36,7 +36,7 @@
         "two posts with a diagonal", "crossed lines", "top cap and a circle",
     ],
     dimensions: [
-        (id: "authority", name: "Central Hub"),
+        (id: "authority", name: "Administration"),
         (id: "fantasy", name: "Fantasy"),
         (id: "frontier", name: "Frontier"),
         (id: "math", name: "Math"),
@@ -105,8 +105,8 @@
         // The Mind's bridge between its two halves
         // (`docs/planning/game/automaton-dimension.md`).
         (id: "neural_callosum", name: "Callosum Gate", dimension: "automaton"),
-        // The Gate Administration's capital, the Central Hub: the Concourse
-        // (`docs/planning/game/central-hub-dimension.md`).
+        // The Gate Administration's capital, Administration: the Concourse
+        // (`docs/planning/game/administration-dimension.md`).
         (id: "authority_concourse", name: "Concourse Gate", dimension: "authority"),
         // The Unfinished dimension's gate, in the Staging Area
         // (`docs/planning/game/unfinished-dimension.md`).
@@ -550,7 +550,7 @@
             note: "Bridge gate. Living half west, built half east.",
         ),
         // The Gate Administration's capital: the arrival ring of the Concourse
-        // (`docs/planning/game/central-hub-dimension.md`). Home stays the
+        // (`docs/planning/game/administration-dimension.md`). Home stays the
         // sandbox hub's LEGAL (Q185).
         (
             zone: "authority_concourse_gate",

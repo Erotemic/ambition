@@ -330,7 +330,7 @@ Tests, for each place: one crime, one challenge, one way out; and the story's ow
 - `authority_gate_guards` is a friend group: a blow on one provokes all. `law.rs` must own that fight, or the guards fight to the death beside the law.
 - The Trooper and the Sentry also act in scenes of `cutscenes/west.ron`, and some guards are erased there. Skip a guard that a scene holds, and expect that one is not there. With no guard in any room, `Wanted` simply lasts until it is forgotten.
 - The Trooper is on the upper floor and Bertram on the lower. If the visit finds no route in 12 s, the guard goes back. Never move a guard by teleport.
-- `central-hub-dimension.md` says that nothing in the capital fights. This stays true until the player chooses "Resist arrest" or strikes a guard. Change that sentence in step 6.
+- `administration-dimension.md` says that nothing in the capital fights. This stays true until the player chooses "Resist arrest" or strikes a guard. Change that sentence in step 6.
 - A tick of a settled row can be from an earlier session. Use game hours, not ticks, for `forget_hours`.
 - `RoomProperty` and `goods` must not both price one thing. The property row wins.
 - Gallery and practice rooms (`gallery`, `practice: true`) have no law, also if a list names them.

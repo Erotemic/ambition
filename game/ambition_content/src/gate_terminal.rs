@@ -718,7 +718,7 @@ mod tests {
         let rows = ui.list(&catalog, &words, &directory().pages, &state, &known);
         assert!(!rows.iter().any(|row| matches!(row, ListRow::Address { .. })));
         assert_eq!(address_dimension(&catalog, &words.spell("SENTINEL").unwrap()), Some("authority"));
-        assert!(matches!(rows.first(), Some(ListRow::Dimension { name, .. }) if name == "Central Hub"));
+        assert!(matches!(rows.first(), Some(ListRow::Dimension { name, .. }) if name == "Administration"));
         // The places that the released game can lose are one row, and the last.
         let last = rows.iter().rev().find_map(|row| match row {
             ListRow::Dimension { id, .. } => Some(id.as_str()),

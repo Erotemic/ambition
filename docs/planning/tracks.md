@@ -746,7 +746,7 @@ its owner page; select it with the trigger named here.
   has a proposed long-range roadmap. Content work after Hobford polish.
   Owners: [automaton](game/automaton-dimension.md),
   [business](game/business-dimension.md),
-  [central hub](game/central-hub-dimension.md),
+  [central hub](game/administration-dimension.md),
   [unfinished](game/unfinished-dimension.md),
   [history roadmap](game/history-dimension-long-range-roadmap.md).
 

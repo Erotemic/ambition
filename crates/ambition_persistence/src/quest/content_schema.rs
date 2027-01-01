@@ -111,12 +111,11 @@ fn declare(facet: &FacetSource<'_>, book: &AuthoredQuestBook, out: &mut FacetOut
             }
         }
         for (index, step) in quest.steps.iter().enumerate() {
-            if condition_id(&step.condition).trim().is_empty() {
+            if condition_source(&step.condition).trim().is_empty() {
                 out.report(facet.diagnostic(
                     DiagnosticCode::MalformedSource,
                     format!(
-                        "quest {id:?} step {index} has a condition with an empty id; no \
-                         event can match it, so the quest stops there"
+                        "quest {id:?} step {index} has an empty id or condition line"
                     ),
                 ));
             }
@@ -124,14 +123,15 @@ fn declare(facet: &FacetSource<'_>, book: &AuthoredQuestBook, out: &mut FacetOut
     }
 }
 
-fn condition_id(condition: &QuestStepCondition) -> &str {
+fn condition_source(condition: &QuestStepCondition) -> &str {
     match condition {
         QuestStepCondition::NpcTalked(id)
         | QuestStepCondition::ItemCollected(id)
         | QuestStepCondition::BossDefeated(id)
         | QuestStepCondition::EncounterCleared(id)
         | QuestStepCondition::FlagSet(id)
-        | QuestStepCondition::RoomEntered(id) => id,
+        | QuestStepCondition::RoomEntered(id)
+        | QuestStepCondition::When(id) => id,
     }
 }
 

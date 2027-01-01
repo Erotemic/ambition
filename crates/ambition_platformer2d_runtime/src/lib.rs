@@ -96,7 +96,7 @@ mod portal_world;
 pub mod profile;
 mod progression_schedule;
 pub mod projectile_schedule;
-/// The room-entered quest producer: the progression schedule installs it.
+/// Room entry events and quest conditions for the progression schedule.
 pub mod quest;
 /// Backend-neutral rollback schema composition and exact prepared-content identity.
 pub mod rollback;

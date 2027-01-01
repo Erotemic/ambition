@@ -1,8 +1,6 @@
 //! Quest data types and progression rules.
 //!
-//! Progression is driven by *advance events* (the sandbox feeds them in from gameplay): talking
-//! to an NPC, defeating a boss, picking up an item, entering a room. Each step declares the
-//! events that satisfy it; when the current step's predicate is met, the quest advances.
+//! A step can wait for an event or ask a question about the current world.
 //!
 //! This module is intentionally Bevy-free so the same data can be
 //! serialized into the save file (`PersistedQuest`) and used from
@@ -11,8 +9,7 @@
 //! Failure paths (timed quests, mutually-exclusive choices, side
 //! quests that gate later content) are not modeled yet — the quest
 //! state machine only encodes the simplest "do these in order"
-//! pattern. When real quests demand more, extend `QuestStepCondition`
-//! with disjunction / failure variants.
+//! pattern.
 
 use serde::{Deserialize, Serialize};
 
@@ -58,7 +55,7 @@ impl QuestAdvanceEvent {
     }
 }
 
-/// What an event payload must look like for a step to advance.
+/// The event or condition that advances a step.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum QuestStepCondition {
     NpcTalked(String),
@@ -67,6 +64,8 @@ pub enum QuestStepCondition {
     EncounterCleared(String),
     FlagSet(String),
     RoomEntered(String),
+    /// A condition line that the game asks after the events of each tick.
+    When(String),
 }
 
 impl QuestStepCondition {
@@ -245,13 +244,12 @@ impl QuestState {
     /// Try to advance the quest with one event. Returns true when the
     /// event consumed a step (caller should refresh the save).
     pub fn try_advance(&mut self, event: &QuestAdvanceEvent) -> bool {
-        if !matches!(self.progression, PersistedQuestState::InProgress) {
-            return false;
-        }
-        let Some(step) = self.spec.steps.get(self.step as usize) else {
-            return false;
-        };
-        if !step.condition.matches(event) {
+        self.try_advance_if(|condition| condition.matches(event))
+    }
+
+    /// Advance only the active step when the caller confirms its condition.
+    pub fn try_advance_if(&mut self, satisfied: impl FnOnce(&QuestStepCondition) -> bool) -> bool {
+        if !self.is_active() || !self.current_step().is_some_and(|step| satisfied(&step.condition)) {
             return false;
         }
         let next = self.step.saturating_add(1);

@@ -462,14 +462,16 @@ pub fn update_boss_encounters(
             // the common one and names no encounter).
             if !alive && !matches!(phase.phase, crate::BossEncounterPhase::Death) {
                 phase_events.extend(phase.kill());
-                let room = rooms.live().of(boss_entity);
-                vfx.for_room(room).write(ambition_vfx::vfx::VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::BossLastBlow, feature.kin.pos)));
-                debris.write(ambition_vfx::vfx::DebrisBurstMessage {
-                    room,
-                    pos: feature.kin.pos,
-                    cue: ambition_vfx::vfx::PhysicsDebrisCue::BossRagdoll,
-                    tick: vfx.tick(),
-                });
+                if !spec.quiet_finish {
+                    let room = rooms.live().of(boss_entity);
+                    vfx.for_room(room).write(ambition_vfx::vfx::VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::BossLastBlow, feature.kin.pos)));
+                    debris.write(ambition_vfx::vfx::DebrisBurstMessage {
+                        room,
+                        pos: feature.kin.pos,
+                        cue: ambition_vfx::vfx::PhysicsDebrisCue::BossRagdoll,
+                        tick: vfx.tick(),
+                    });
+                }
             }
             phase_events.extend(phase.tick(dt, hp_fraction));
         }

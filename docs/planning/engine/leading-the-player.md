@@ -31,4 +31,8 @@ The rule and its numbers are in `body/lead.rs` (`ambition_platformer2d_actor`), 
   Scout. The view extends 313 px each way in the workshop and at least
   569 px outside. The shortcut and return to Oiler passed
   `the_outcrop_takes_one_part_of_a_joined_thing`.
-- Check the feet at up to 1.75 times the usual stride.
+- Bob ran faster than his feet could move. Renderer `4164df54` gives
+  him a longer sprint. The Medium perspective capture in Lower Meadow
+  shows a full cycle at 310 px/s. Both boots leave the ground between
+  contacts. The 38 frames start at tick 614. Check the other guides
+  at up to 1.75 times the usual speed.

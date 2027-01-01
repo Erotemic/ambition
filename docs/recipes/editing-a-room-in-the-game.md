@@ -290,8 +290,9 @@ F12 to take content changes. A save alone does not confirm a reload.
 ## Move objects with a ledge
 
 Select **Platforms** and click a one-way ledge. Open **Move with the
-ledge**. Check the props and cards to include. Distance sorts the list.
-It does not attach an object. Drag the ledge or use Shift and an arrow
+platform**. **Take what stands on it or holds it** selects the props that touch
+the ledge, such as a stall whose canopy it is. Check other props and cards to
+include: what touches the ledge is first, then what is near. Drag the ledge or use Shift and an arrow
 key for 16 pixels. The blue-green boxes show the group.
 
 Review the fit before you save. For a selected card, the room stores

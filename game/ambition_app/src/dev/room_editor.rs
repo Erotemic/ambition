@@ -247,6 +247,8 @@ pub(crate) struct RoomEditor {
     selection_revision: u64,
     /// A save was refused, and the map is read again.
     reread: bool,
+    /// The visual quality of this game draws no placed light.
+    lights_hidden: bool,
     fetched_tx: Sender<Fetched>,
     fetched_rx: Mutex<Receiver<Fetched>>,
 }
@@ -327,6 +329,8 @@ enum AddKind {
 /// The selected entity's own fields, as text a developer edits.
 struct FieldsView {
     inbound: Vec<String>,
+    /// The places in scripts and data that name its id.
+    mentions: Vec<String>,
     key: (Kind, String),
     iid: String,
     kind: String,
@@ -412,6 +416,7 @@ impl Default for RoomEditor {
             fields_asked: None,
             selection_revision: 0,
             reread: false,
+            lights_hidden: false,
             notes: notes::Notes::default(),
             fetched_tx,
             fetched_rx: Mutex::new(fetched_rx),
@@ -542,7 +547,7 @@ impl RoomEditor {
             .filter(|(name, _)| !fields.contains_key(*name)).map(|(name, def)| (name.clone(), def["default"].clone()));
         let mut rows: Vec<_> = defaults.chain(fields.clone()).map(|(name, value)| { let text = field_text(&value); (name, value, text) }).collect();
         rows.sort_by(|a, b| a.0.cmp(&b.0));
-        self.fields = Some(FieldsView { inbound: Vec::new(), iid: key.1.clone(), key, kind, rows });
+        self.fields = Some(FieldsView { inbound: Vec::new(), mentions: Vec::new(), iid: key.1.clone(), key, kind, rows });
     }
 
     /// What the author typed for a new thing goes in the draft.
@@ -1323,7 +1328,8 @@ fn show_bands(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, mut cards: Qu
     }
 }
 
-fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<DeveloperAction>, mut tools: ResMut<DeveloperTools>) {
+fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<DeveloperAction>, mut tools: ResMut<DeveloperTools>, quality: Option<Res<ambition_platformer2d::persistence::settings::ResolvedVisualQuality>>) {
+    editor.lights_hidden = quality.is_some_and(|quality| quality.budget.glow.darkness != ambition_platformer2d::persistence::settings::DarknessQuality::LightMap);
     let replies: Vec<Reply> = editor.inbox.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for reply in replies {
         let Some(sent) = editor.pending.take() else {continue};
@@ -1482,6 +1488,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                 }
                 editor.fields = Some(FieldsView {
                     inbound: serde_json::from_value(value["inbound"].clone()).unwrap_or_default(),
+                    mentions: serde_json::from_value(value["mentions"].clone()).unwrap_or_default(),
                     key,
                     iid: value["iid"].as_str().unwrap_or_default().to_owned(),
                     kind: value["kind"].as_str().unwrap_or_default().to_owned(),
@@ -1496,6 +1503,12 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             }
         }
     }
+}
+
+/// Why the room on the screen is not the one in the saved map.
+fn not_loaded(watch: &ambition_platformer2d::dev_tools::WorldSourceHotReload) -> Option<String> {
+    if watch.watch_path.is_none() { return Some(watch.last_status.clone()); }
+    (!watch.last_errors.is_empty()).then(|| watch.last_errors.iter().take(3).cloned().collect::<Vec<_>>().join(" "))
 }
 
 /// A field's value as the panel shows it: a string as it is, anything else as JSON.
@@ -1682,6 +1695,14 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                     notes::button(editor, ui);
                 }
             });
+            if let Some(why) = reload.as_deref().and_then(not_loaded) {
+                ui.colored_label(ui.visuals().error_fg_color, format!("The game does not show the saved map: {why}"));
+                ui.horizontal(|ui| {
+                    if ui.button("Load it again").on_hover_text("Undo last edit puts the files back as they were.").clicked() {
+                        actions.write(DeveloperAction::ApplyLdtkReload);
+                    }
+                });
+            }
             if !busy { draft::panel(ui, editor); }
             if !editor.shelf.is_empty() {
                 let rooms: Vec<String> = editor.shelf.iter().map(|(room, left)| {
@@ -1802,7 +1823,10 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
             let mut listed = None;
             let mut chosen = None;
             egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                for object in editor.objects.iter().filter(|o| o.is_called(&filter)) {
+                // A tab lists its own objects before the scenery that can go with them.
+                let own = |o: &&Object| editor.focus == source::Focus::Scene || o.kind == Kind::Source;
+                let (first, rest): (Vec<_>, Vec<_>) = editor.objects.iter().filter(|o| o.is_called(&filter)).partition(own);
+                for object in first.into_iter().chain(rest) {
                     let selected = editor.is_chosen(object);
                     let hidden = editor.hidden.contains(&object.band);
                     let text = if editor.draft.is_removed(&(object.kind, object.id.clone())) { egui::RichText::new(&object.label).strikethrough().weak() } else if hidden { egui::RichText::new(&object.label).weak() } else { egui::RichText::new(&object.label) };
@@ -1932,6 +1956,11 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     // Nothing names a new thing yet, so its id is free.
     let new = editor.draft.is_new(&view.key);
     for link in &view.inbound { ui.label(format!("Referenced by {link}")); }
+    if !view.mentions.is_empty() {
+        let more = view.mentions.len().saturating_sub(4);
+        ui.label(format!("Its id is named in {}{}", view.mentions[..view.mentions.len() - more].join(", "), if more > 0 { format!(" and {more} more") } else { String::new() }))
+            .on_hover_text(view.mentions.join("\n"));
+    }
     egui::CollapsingHeader::new(format!("{} fields ({})", view.kind, view.iid)).default_open(true).show(ui, |ui| {
         egui::Grid::new("room_editor_fields").num_columns(2).striped(true).show(ui, |ui| {
             // The words have their own box.

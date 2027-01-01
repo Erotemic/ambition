@@ -37,8 +37,9 @@ continue the implementation.
 - **Lighting and atmosphere** (`1784554ad`, `0ea0ad96d`). Use
   `room_editor/lighting.rs` and `RoomVisualPreview`. Lamp values, tint
   and darkness have a live preview. The room binding stores the haze
-  scale. Weather and particle opacity are temporary. Check day, night,
-  rain, room changes, reload and exit. Keep the renderer's beam support.
+  scale. Weather and particle opacity are temporary. A new light, not saved, is
+  checked at night and in rain at the High quality. Medium draws no placed
+  light, and the panel says so. Check room changes, reload and exit. Keep the renderer's beam support.
   It has no per-lamp shadow switch. The ring of a light is a handle, and
   each room value says whether the room or the theme gives it.
 - **NPC routines** (`d25ab3792`). The panel edits named places, integer

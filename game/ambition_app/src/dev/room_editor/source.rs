@@ -330,6 +330,9 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
             e.paint_start = None;
         }
     }
+    if e.focus == Focus::Lighting && e.lights_hidden {
+        ui.colored_label(ui.visuals().warn_fg_color, "This visual quality draws no placed light. Set it to High to see them.");
+    }
     if e.focus == Focus::Lighting
         && definitions["LightSource"].is_object()
         && ui.button("Place a light").clicked()
@@ -493,6 +496,23 @@ pub(super) fn info(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
     e.resize = (size != original).then(|| (id.to_owned(), size));
 }
 
+/// How an object touches a platform: what an author expects to go along.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Touch {
+    StandsOn,
+    /// The platform is a part of its picture, as a canopy of its stall.
+    Holds,
+    Apart,
+}
+
+fn touch(platform: Rect, object: Rect, depth: f32) -> Touch {
+    let across = object.min.x < platform.max.x && object.max.x > platform.min.x;
+    if depth.abs() > 1.0 || !across { Touch::Apart }
+    else if (object.min.y - platform.max.y).abs() <= 6.0 { Touch::StandsOn }
+    else if object.contains(platform.center()) { Touch::Holds }
+    else { Touch::Apart }
+}
+
 #[derive(Default)]
 pub(super) struct Group {
     platform: String,
@@ -527,7 +547,12 @@ pub(super) fn group_panel(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
     ui.collapsing(
         format!("Move with the platform ({})", group.members.len()),
         |ui| {
-            ui.weak("Select each prop or card to include. Nearby objects appear first.");
+            let near: Vec<_> = e.objects.iter().filter(|o| o.kind == Kind::Prop && touch(reference, o.rect, o.depth) != Touch::Apart)
+                .map(|o| (o.kind, o.id.clone())).filter(|key| !group.members.contains(key)).collect();
+            if !near.is_empty() && ui.button(format!("Take what stands on it or holds it ({})", near.len())).clicked() {
+                group.members.extend(near);
+            }
+            ui.weak("Or select each prop or card. What touches it is first, then what is near.");
             ui.add(egui::TextEdit::singleline(&mut group.search).hint_text("Find a prop or card"));
             let needle = group.search.to_lowercase();
             let mut items: Vec<_> = e
@@ -538,7 +563,7 @@ pub(super) fn group_panel(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
                         && o.label.to_lowercase().contains(&needle)
                 })
                 .collect();
-            items.sort_by_key(|o| o.rect.center().distance(reference.center()) as i64);
+            items.sort_by_key(|o| (touch(reference, o.rect, o.depth), o.rect.center().distance(reference.center()) as i64));
             egui::ScrollArea::vertical()
                 .id_salt("carry")
                 .max_height(165.)
@@ -546,7 +571,11 @@ pub(super) fn group_panel(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
                     for item in items {
                         let key = (item.kind, item.id.clone());
                         let mut checked = group.members.contains(&key);
-                        let row = ui.checkbox(&mut checked, &item.label);
+                        let row = ui.checkbox(&mut checked, match touch(reference, item.rect, item.depth) {
+                            Touch::StandsOn => format!("{} · stands on it", item.label),
+                            Touch::Holds => format!("{} · holds it", item.label),
+                            Touch::Apart => item.label.clone(),
+                        });
                         if row.hovered() {
                             e.listed = Some(key.clone());
                         }

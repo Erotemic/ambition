@@ -274,6 +274,29 @@ def validate_instance(project, kind, fields, size=None, original=None):
             raise SystemExit(f"Invalid {ty} for {kind}.{key}: {value!r}")
 
 
+def mentions(key) -> list[str]:
+    """Where a script, a conversation, a data file or a map generator names the
+    gameplay id `key`, as `file:line`. It is text: a match can be another thing
+    with that name. A short id, or one plain word, is not looked for."""
+    import re
+    import subprocess
+
+    if not key or "_" not in key or len(key) < 6:
+        return []
+    repo = Path(__file__).resolve().parents[3]
+    alone = re.compile(rf"(?<![\w.-]){re.escape(key)}(?![\w-])")
+    hits = []
+    for folder, where in ((repo, ["game/ambition_content", "game/ambition_content_modules"]),
+                          (repo / "game/ambition_map_assets", ["."])):
+        done = subprocess.run(["git", "grep", "-nIF", key, "--", *(f"{w}/*.{kind}" for w in where for kind in ("ron", "yarn", "rhai", "rs", "py"))],
+                              cwd=folder, capture_output=True, text=True, errors="replace")
+        for line in done.stdout.splitlines():
+            path, number, text = line.split(":", 2)
+            if alone.search(text):
+                hits.append(f"{Path(path).name}:{number}")
+    return hits
+
+
 def inbound(world, iid, gameplay_id=None, stage=None):
     """Find direct LDtk references and exact gameplay keys before removal."""
     from .ldtk.locate import world_files

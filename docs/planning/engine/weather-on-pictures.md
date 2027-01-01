@@ -23,9 +23,11 @@ glass. Try a storm halfway through the wash.
   The climate switch uses the usual region flags. The pigment has no
   save or rewind state. Rebuilding the room starts the picture again.
 
-Next, compare the wash at walking distance in 2.5D Medium and plane.
-Check the approach from the basement. Use the evidence below before
-deciding on a permanent state or a different drawing method.
+The first camera view cut off the pictures. Map commit `aa683fd` keeps
+both faces and all three controls in view at walking distance. We checked
+the basement entrance, wash and reset in 2.5D and the storm in plane
+view. Both captures used Medium quality. The test
+`only_the_exposed_lines_wash_off` checks the two finishes and the reset.
 
 ## Second use
 

@@ -68,8 +68,9 @@ continue the implementation.
 - **Playtest** (`0ea0ad96d`). Use `room_editor/playtest.rs`. A temporary
   checkpoint and 12 optional snapshots use the simulation rows. The
   fixed-step test moves the player and restores position and tick twice.
-  Check a local rollback session, a recreated opponent, a content reload,
-  a room change and a shared session. Check that a trace has the input
+  A retry brings an opponent back once, and a reload or another room clears
+  the points (`retry_brings_an_opponent_back_and_a_reload_ends_the_point`). A shared
+  session has no points. Check a local rollback session. Check that a trace has the input
   needed for replay. Disk saves and external effects stay outside Undo.
 
 Run `cargo test -p ambition_app --lib room_editor::playtest` for the

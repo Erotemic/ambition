@@ -48,6 +48,9 @@ impl std::ops::DerefMut for Changes {
     fn deref_mut(&mut self) -> &mut Self::Target { &mut self.things }
 }
 
+/// What the panel says while [`RoomEditor::waits`] holds an edit.
+pub(super) const READING: &str = "Reading the ground of the room…";
+
 /// An object as it was when the author first touched it.
 struct Home {
     object: Object,
@@ -430,6 +433,14 @@ impl RoomEditor {
         (self.room_point(Vec2::new(object.rect.min.x, object.rect.max.y)), object.rect.size())
     }
 
+    /// Whether an edit of `keys` must wait: the ground that goes with them, and
+    /// the floor under them, are not read yet.
+    pub(super) fn waits(&mut self, keys: &[Key]) -> bool {
+        let waits = self.layers.reading && keys.iter().any(|key| key.0 != Kind::Card && !self.draft.is_new(key));
+        if waits { self.status = READING.into(); }
+        waits
+    }
+
     /// The step that a move of `keys` keeps to: that of the grid, when one of
     /// them takes painted ground along.
     pub(super) fn step_of(&mut self, keys: &[Key]) -> Option<f32> {
@@ -466,6 +477,7 @@ impl RoomEditor {
     /// Move what is selected, as one step.
     pub(super) fn nudge(&mut self, delta: Vec3) {
         let (keys, was) = (self.moving(), self.draft.now());
+        if self.waits(&keys) { return; }
         self.shift(&keys, &was, delta);
         self.draft.step(was);
         self.tell_draft();
@@ -474,6 +486,7 @@ impl RoomEditor {
     /// Take out what is selected, or put it back when all of it is out.
     pub(super) fn drop_or_restore(&mut self) {
         let mut keys = self.chosen();
+        if self.waits(&keys) { return; }
         // A card is hidden by its name in the recipe, so with all its copies.
         let copies: Vec<Key> = keys.iter().filter(|(kind, _)| *kind == Kind::Card).flat_map(|(_, id)| {
             self.objects.iter().filter(move |o| o.kind == Kind::Card && recipe_id(&o.id) == recipe_id(id) && level_of(&o.id) == level_of(id))
@@ -501,6 +514,7 @@ impl RoomEditor {
     /// Copy all that is selected, a little to the right, and select the copies.
     pub(super) fn copy(&mut self) {
         let (keys, was) = (self.chosen(), self.draft.now());
+        if self.waits(&keys) { return; }
         let mut copies = Vec::new();
         for key in &keys {
             if !self.can_take(key) || self.draft.is_removed(key) || !self.remember(key) {

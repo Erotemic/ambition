@@ -13,15 +13,33 @@ struct Layer {
     grid: i32,
     size: [usize; 2],
     values: std::collections::BTreeMap<i64, String>,
+    /// The cells of a `Collision` layer come with the layer.
+    #[serde(default)]
+    csv: Option<Vec<i64>>,
+}
+
+impl Layer {
+    /// Its cells can be read by a place in the room.
+    fn plain(&self) -> bool {
+        self.grid > 0 && self.offset == [0, 0]
+    }
+}
+
+/// The cells of a layer as the files have them, and with what is not saved.
+struct Cells {
+    saved: Vec<i64>,
+    now: Vec<i64>,
 }
 
 #[derive(Default)]
 pub(super) struct Layers {
     all: Vec<Layer>,
     selected: String,
-    /// The cells as the files have them, and with what is not saved.
-    saved: Vec<i64>,
-    cells: Vec<i64>,
+    /// By the IID of the layer: each `Collision` layer, and those that were selected.
+    cells: std::collections::BTreeMap<String, Cells>,
+    /// The layers of the room are on their way from the server. Until then no
+    /// one knows which ground an object takes along.
+    pub(super) reading: bool,
     /// What `cells` shows: the edits of the draft, while it is not compared.
     with: Option<draft::Changes>,
     /// Show the cells while another tool is in the hand.
@@ -36,7 +54,25 @@ impl Layers {
     pub(super) fn clear(&mut self) {
         self.all.clear();
         self.cells.clear();
-        self.saved.clear();
+    }
+
+    /// The cells of the selected layer, with what is not saved.
+    fn shown(&self) -> &[i64] {
+        self.cells_of(&self.selected)
+    }
+
+    fn cells_of(&self, iid: &str) -> &[i64] {
+        self.cells.get(iid).map_or(&[], |cells| &cells.now)
+    }
+
+    fn keep(&mut self, iid: &str, csv: Vec<i64>) -> Result<(), String> {
+        let Some(layer) = self.all.iter().find(|l| l.iid == iid) else { return Ok(()) };
+        if csv.len() != layer.size[0] * layer.size[1] {
+            return Err(format!("Incomplete cells for {}", layer.layer));
+        }
+        self.cells.insert(iid.to_owned(), Cells { saved: csv.clone(), now: csv });
+        self.with = None;
+        Ok(())
     }
 
     pub(super) fn receive(
@@ -51,24 +87,13 @@ impl Layers {
         if value["revision"] != *revision {
             return Err("The map changed. Refresh the source layers.".into());
         }
-        let Some(layer) = self.current() else {
-            return Ok(());
-        };
-        let cells: Vec<i64> =
-            serde_json::from_value(value["csv"].take()).map_err(|e| e.to_string())?;
-        if cells.len() != layer.size[0] * layer.size[1] {
-            return Err(format!("Incomplete cells for {}", layer.layer));
-        }
-        self.cells = cells.clone();
-        (self.saved, self.with) = (cells, None);
-        Ok(())
+        let cells = serde_json::from_value(value["csv"].take()).map_err(|e| e.to_string())?;
+        self.keep(&iid, cells)
     }
 }
 
 fn select(editor: &mut RoomEditor, iid: String) {
     editor.layers.selected = iid.clone();
-    editor.layers.cells.clear();
-    editor.layers.saved.clear();
     editor.paint_start = None;
     let Some(layer) = editor.layers.current() else {
         return;
@@ -77,7 +102,7 @@ fn select(editor: &mut RoomEditor, iid: String) {
     if editor.paint_value != 0 && !layer.values.contains_key(&editor.paint_value) {
         editor.paint_value = layer.values.keys().next().copied().unwrap_or_default();
     }
-    if layer.kind == "IntGrid" {
+    if layer.kind == "IntGrid" && !editor.layers.cells.contains_key(&iid) {
         editor.fetch(
             format!(
                 "/api/dress-palette?room={}&cells={}",
@@ -90,12 +115,17 @@ fn select(editor: &mut RoomEditor, iid: String) {
 }
 
 pub(super) fn load(editor: &mut RoomEditor, value: &mut serde_json::Value) {
+    editor.layers.clear();
     match serde_json::from_value(value["layers"].take()) {
         Ok(all) => editor.layers.all = all,
         Err(e) => {
             editor.status = format!("Source layers unavailable. {e}");
             return;
         }
+    }
+    let ground: Vec<_> = editor.layers.all.iter_mut().filter_map(|l| Some((l.iid.clone(), l.csv.take()?))).collect();
+    for (iid, csv) in ground {
+        if let Err(e) = editor.layers.keep(&iid, csv) { editor.status = e; }
     }
     let layers = &editor.layers;
     if let Some(layer) = layers
@@ -110,7 +140,7 @@ pub(super) fn load(editor: &mut RoomEditor, value: &mut serde_json::Value) {
 impl RoomEditor {
     pub(super) fn stroke(&self, start: Vec2, end: Vec2) -> Option<[i64; 4]> {
         let l = self.layers.current()?;
-        if l.grid <= 0 || l.offset != [0, 0] || l.values.is_empty() || self.layers.cells.is_empty()
+        if l.grid <= 0 || l.offset != [0, 0] || l.values.is_empty() || self.layers.shown().is_empty()
         {
             return None;
         }
@@ -138,7 +168,7 @@ impl RoomEditor {
         let width = (rect[2] / g) as usize;
         if self
             .layers
-            .cells
+            .shown()
             .chunks_exact(l.size[0])
             .skip(y)
             .take((rect[3] / g) as usize)
@@ -156,15 +186,15 @@ impl RoomEditor {
     /// Put what the draft paints and carries on the cells that the files have.
     pub(super) fn settle_cells(&mut self) {
         let want = if self.draft.before { Default::default() } else { self.draft.now() };
-        if self.layers.saved.is_empty() || self.layers.with.as_ref().unwrap_or(&Default::default()) == &want {
+        if self.layers.cells.is_empty() || self.layers.with.as_ref().unwrap_or(&Default::default()) == &want {
             return;
         }
         let strokes = if self.draft.before { Vec::new() } else { self.draft.strokes() };
         let layers = &mut self.layers;
-        layers.cells.clone_from(&layers.saved);
-        let Some(l) = layers.all.iter().find(|l| l.iid == layers.selected) else { return };
-        for stroke in strokes.iter().filter(|stroke| stroke.iid == l.iid) {
-            stroke.onto(&mut layers.cells, l);
+        for (iid, cells) in &mut layers.cells {
+            let Some(l) = layers.all.iter().find(|l| l.iid == *iid) else { continue };
+            cells.now.clone_from(&cells.saved);
+            strokes.iter().filter(|stroke| stroke.iid == l.iid).for_each(|stroke| stroke.onto(&mut cells.now, l));
         }
         layers.with = Some(want);
     }
@@ -224,7 +254,7 @@ pub(super) fn carry(runs: &[Carry]) -> Vec<Stroke> {
 impl Layers {
     /// The cells of a row from `x0` to `x1`, as runs of one value.
     fn runs(&self, layer: &Layer, y: usize, x0: usize, x1: usize) -> Vec<Run> {
-        let row = &self.cells[y * layer.size[0]..][..layer.size[0]];
+        let row = &self.cells_of(&layer.iid)[y * layer.size[0]..][..layer.size[0]];
         let g = i64::from(layer.grid);
         let mut out: Vec<Run> = Vec::new();
         for (x, value) in row.iter().enumerate().take(x1).skip(x0).filter(|(_, value)| **value != 0) {
@@ -238,14 +268,23 @@ impl Layers {
     }
 
     fn readable(&self) -> Option<&Layer> {
-        self.current().filter(|l| l.grid > 0 && l.offset == [0, 0] && !self.cells.is_empty())
+        self.current().filter(|l| l.plain() && !self.shown().is_empty())
+    }
+
+    /// The ground of each level of the room, whichever layer is selected.
+    fn grounds(&self) -> impl Iterator<Item = (&Layer, &[i64])> {
+        self.all.iter().filter(|l| l.layer == "Collision" && l.plain())
+            .filter_map(|l| Some((l, self.cells.get(&l.iid)?.now.as_slice())))
     }
 
     /// The ground that belongs to a prop: the cells inside its box (room
     /// pixels), when none of them goes on past its sides. A shelf of turf is a
     /// prop over such cells; a sign that stands on the meadow has none.
     pub(super) fn ground_of(&self, min: Vec2, max: Vec2) -> Vec<Stroke> {
-        let Some(l) = self.readable().filter(|l| l.layer == "Collision") else { return Vec::new() };
+        self.grounds().flat_map(|(l, cells)| self.ground_in(l, cells, min, max)).collect()
+    }
+
+    fn ground_in(&self, l: &Layer, cells: &[i64], min: Vec2, max: Vec2) -> Vec<Stroke> {
         let (g, origin) = (l.grid as f32, Vec2::new(l.origin[0] as f32, l.origin[1] as f32));
         // The cells whose middle is in the box.
         let cell = |at: Vec2| ((at - origin) / g - Vec2::splat(0.5)).ceil().max(Vec2::ZERO);
@@ -253,7 +292,7 @@ impl Layers {
         let (x0, x1) = (a.x as usize, (b.x as usize).min(l.size[0]));
         let mut out = Vec::new();
         for y in a.y as usize..(b.y as usize).min(l.size[1]) {
-            let at = |x: usize| self.cells[y * l.size[0] + x];
+            let at = |x: usize| cells[y * l.size[0] + x];
             let inside = |x: usize| x0 < x1 && at(x) != 0;
             if (x0 > 0 && inside(x0) && at(x0 - 1) != 0) || (x1 < l.size[0] && x1 > 0 && inside(x1 - 1) && at(x1) != 0) {
                 return Vec::new();
@@ -267,24 +306,28 @@ impl Layers {
     /// ground under all of its width, and none inside it. The rule of
     /// `snap_entity_to_surface` in the writer.
     pub(super) fn floor(&self, top_left: Vec2, size: Vec2) -> Option<f32> {
-        let l = self.readable().filter(|l| l.layer == "Collision")?;
-        let g = l.grid as f32;
-        let at = top_left - Vec2::new(l.origin[0] as f32, l.origin[1] as f32);
-        let (x0, x1) = ((at.x / g).floor(), ((at.x + size.x) / g).ceil());
-        if x0 < 0.0 || x1 > l.size[0] as f32 || x1 <= x0 {
-            return None;
-        }
-        let row = |y: usize| &self.cells[y * l.size[0]..][x0 as usize..x1 as usize];
-        let body = (size.y / g).ceil().max(1.0) as usize;
-        (body..l.size[1])
-            .filter(|&y| row(y).iter().all(|value| matches!(value, 1 | 2)) && (y - body..y).all(|y| row(y).iter().all(|value| *value == 0)))
-            .map(|y| y as f32 * g - size.y + l.origin[1] as f32)
+        self.grounds().filter_map(|(l, cells)| floor_in(l, cells, top_left, size))
             .min_by(|a, b| (a - top_left.y).abs().total_cmp(&(b - top_left.y).abs()))
     }
 
     pub(super) fn grid(&self) -> f32 {
         self.current().map_or(16.0, |l| l.grid.max(1) as f32)
     }
+}
+
+fn floor_in(l: &Layer, cells: &[i64], top_left: Vec2, size: Vec2) -> Option<f32> {
+    let g = l.grid as f32;
+    let at = top_left - Vec2::new(l.origin[0] as f32, l.origin[1] as f32);
+    let (x0, x1) = ((at.x / g).floor(), ((at.x + size.x) / g).ceil());
+    if x0 < 0.0 || x1 > l.size[0] as f32 || x1 <= x0 {
+        return None;
+    }
+    let row = |y: usize| &cells[y * l.size[0]..][x0 as usize..x1 as usize];
+    let body = (size.y / g).ceil().max(1.0) as usize;
+    (body..l.size[1])
+        .filter(|&y| row(y).iter().all(|value| matches!(value, 1 | 2)) && (y - body..y).all(|y| row(y).iter().all(|value| *value == 0)))
+        .map(|y| y as f32 * g - size.y + l.origin[1] as f32)
+        .min_by(|a, b| (a - top_left.y).abs().total_cmp(&(b - top_left.y).abs()))
 }
 
 /// The cells of the layer over the room, under the panel: the game draws no
@@ -368,7 +411,7 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             ui.weak("Read only. Check the layer offset and definitions in LDtk.");
             return;
         }
-        if editor.layers.cells.is_empty() {
+        if editor.layers.shown().is_empty() {
             ui.weak("Waiting for layer cells.");
             return;
         }
@@ -377,7 +420,7 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             let x = ((point.x - l.origin[0] as f32) / l.grid as f32).floor() as i32;
             let y = ((point.y - l.origin[1] as f32) / l.grid as f32).floor() as i32;
             if x >= 0 && y >= 0 && (x as usize) < l.size[0] && (y as usize) < l.size[1] {
-                let v = editor.layers.cells[y as usize * l.size[0] + x as usize];
+                let v = editor.layers.shown()[y as usize * l.size[0] + x as usize];
                 ui.label(format!(
                     "Cell {x}, {y} · {v} {}",
                     l.values.get(&v).map(String::as_str).unwrap_or(if v == 0 {
@@ -419,21 +462,23 @@ mod tests {
         Layers {
             all: vec![serde_json::from_value(layer).unwrap()],
             selected: "c".into(),
-            cells: vec![0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+            cells: [("c".to_owned(), Cells { saved: Vec::new(), now: vec![0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1] })].into(),
             ..Default::default()
         }
     }
 
     #[test]
     fn a_shelf_takes_its_own_ground_and_leaves_the_floor() {
-        let layers = layers();
+        let mut layers = layers();
+        // The brush can have another layer in the hand.
+        layers.selected = "water".into();
         let shelf = layers.ground_of(Vec2::new(16.0, -5.0), Vec2::new(48.0, 30.0));
         assert_eq!(shelf, [Stroke { layer: "Collision".into(), iid: "c".into(), value: 2, rect: [16, 0, 32, 16] }]);
         assert!(layers.ground_of(Vec2::new(16.0, 20.0), Vec2::new(48.0, 48.0)).is_empty(), "the floor goes on past the box");
         let ops = carry(&[Carry { run: shelf[0].clone(), leaves: true, to: Some([16, 16]) }]);
         assert_eq!((ops[0].value, ops[1].value), (0, 2));
         assert_eq!(ops[1].rect, [32, 16, 32, 16]);
-        let mut cells = layers.cells.clone();
+        let mut cells = layers.cells_of("c").to_vec();
         ops.iter().for_each(|stroke| stroke.onto(&mut cells, &layers.all[0]));
         assert_eq!(cells[..12], [0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0]);
         assert_eq!(layers.floor(Vec2::new(64.0, 3.0), Vec2::new(20.0, 20.0)), Some(12.0));

@@ -264,4 +264,43 @@ mod tests {
             assert_eq!(position(world), before);
         }
     }
+
+    /// A retry makes an opponent that is gone again, once, where it was. What
+    /// the checkpoint was taken in ends with a reload of the map.
+    #[test]
+    fn retry_brings_an_opponent_back_and_a_reload_ends_the_point() {
+        use ambition_platformer2d::{dev_tools::WorldSourceHotReload, platformer::markers::PrimaryPlayer};
+        let mut sim = Platformer2dSimHarness::new_with_options(
+            crate::Platformer2dSimHarnessOptions::default().with_timestep(TimestepMode::fixed_60hz()).with_required_start_room("intro_high_meadow"),
+        ).unwrap();
+        sim.step_n(default(), 30);
+        let bodies = |world: &mut World| {
+            let mut all: Vec<_> = world.query_filtered::<(Entity, &ae::BodyKinematics), Without<PrimaryPlayer>>()
+                .iter(world).map(|(entity, body)| (body.pos, entity)).collect();
+            all.sort_by(|a, b| (a.0.x, a.0.y).partial_cmp(&(b.0.x, b.0.y)).unwrap());
+            all
+        };
+        let world = sim.world_mut();
+        world.insert_resource(Playtest { request: Some(Request::Save), ..default() });
+        update(world);
+        let before = bodies(world);
+        assert!(!before.is_empty(), "premise: the meadow has its sheep");
+        world.despawn(before[0].1);
+        sim.step_n(default(), 20);
+        let world = sim.world_mut();
+        assert_eq!(bodies(world).len(), before.len() - 1);
+        for _ in 0..2 {
+            world.resource_mut::<Playtest>().request = Some(Request::Retry);
+            update(world);
+            let places = |all: &[(Vec2, Entity)]| all.iter().map(|(at, _)| *at).collect::<Vec<_>>();
+            assert_eq!(places(&bodies(world)), places(&before));
+        }
+        sim.step_n(default(), 20);
+        let world = sim.world_mut();
+        assert_eq!(bodies(world).len(), before.len(), "one of it, and it goes on");
+        world.get_resource_or_insert_with(WorldSourceHotReload::default).applied_count += 1;
+        update(world);
+        let test = world.resource::<Playtest>();
+        assert!(test.saved.is_none() && test.status.starts_with("Points cleared"), "{}", test.status);
+    }
 }

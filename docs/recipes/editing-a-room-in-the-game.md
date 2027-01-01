@@ -49,6 +49,8 @@ once, and no file changes. The panel says how many things are not saved.
    **Find**, then use **Select all that Find shows**.
 2. Drag one of them, or use the arrows. All that is selected moves by the same
    distance in the room. A far card thus moves less on the screen.
+   When you open a room or save it, the panel reads the ground again. A drag of a prop
+   waits for that, and the panel says so.
 3. Judge it. Pan and zoom. Press Esc to take the outlines away. Hold **B** to
    see the room as saved.
 4. **Ctrl+Z** takes back one step and **Ctrl+Y** does it again.

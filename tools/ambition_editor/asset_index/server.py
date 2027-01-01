@@ -437,7 +437,8 @@ _PALETTE: dict = {}
 
 
 def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
-    """Read the source layers. Send cells only for the requested layer instance."""
+    """Read the source layers. Send the cells of each `Collision` layer with
+    them, and those of another layer when it is asked for by its IID."""
     import re
 
     from .tables import catalog_text, files, prop_sheets_text
@@ -512,6 +513,8 @@ def dress_palette(repo: Path, room: str = "", cells: str | None = None) -> dict:
                     origin=[x + dx, y + dy], offset=[dx, dy], grid=layer["__gridSize"],
                     size=[layer["__cWid"], layer["__cHei"]],
                     values=value_names(project, key) if key in grids else {}))
+                if key == "Collision" and key in grids:
+                    out["layers"][-1]["csv"] = grids[key]["csv"]
         if cells is not None:
             raise ValueError(f"{room} has no IntGrid with IID {cells}")
     return out

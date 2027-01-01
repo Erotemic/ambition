@@ -106,6 +106,9 @@ struct Road {
     battle: Option<BattleCall>,
     #[serde(default)]
     hurt: bool,
+    /// On each trip, say one of the lines in place of the full exchange.
+    #[serde(default)]
+    one_line: bool,
     /// The first speaker jumps once at the start of the line.
     #[serde(default)]
     jump: bool,

@@ -159,12 +159,16 @@
             lines: [("npc_fantasy_knight", "One last bite, lad!")],
         ),
         (
-            id: "mine_down", walks_on: true, far: true, earshot: 560.0, pace: 2.0,
-            road: Some((trip: "salt_mine_check", room: "intro_salt_cavern", span: (0.0, 1664.0), boss: Some(("intro_salt_run_great_slug", true)))),
-            speakers: ["npc_hobford_jean_claude", "npc_hobford_duckworth"],
+            id: "mine_down", walks_on: true, far: true, earshot: 720.0, pace: 1.4,
+            road: Some((trip: "salt_mine_check", room: "intro_salt_cavern", span: (0.0, 1664.0),
+                boss: Some(("intro_salt_run_great_slug", true)), one_line: true)),
+            speakers: ["npc_hobford_duckworth", "npc_hobford_caper", "npc_hobford_jean_claude", "npc_hobford_cricket", "npc_fantasy_knight"],
             lines: [
-                ("npc_hobford_jean_claude", "Did you see that?"),
-                ("npc_hobford_duckworth", "Good boy. Stay down."),
+                ("npc_hobford_duckworth", "Good boy. That's this week's rent."),
+                ("npc_hobford_caper", "See you next trip, you great lump?"),
+                ("npc_hobford_jean_claude", "He nearly had me! He always nearly has me!"),
+                ("npc_hobford_cricket", "Pet him, then. He's earned it as much as we have."),
+                ("npc_fantasy_knight", "We are paid to make the mine safe. It is safe until he wakes up."),
             ],
         ),
         (

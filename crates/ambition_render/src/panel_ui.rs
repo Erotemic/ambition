@@ -26,7 +26,8 @@ pub struct PanelRoot(pub u8);
 /// A row of a drawn panel: a press on it takes it.
 #[derive(Component)]
 pub struct PanelRowButton {
-    pub seat: u8,
+    /// A shell menu has no seat. Its route takes the press.
+    pub seat: Option<u8>,
     pub number: u16,
 }
 
@@ -68,7 +69,9 @@ impl Plugin for DefaultPanelPlugin {
 fn press_the_rows(rows: Query<(&PanelRowButton, &Interaction), Changed<Interaction>>, presses: Option<ResMut<SeatActivityPresses>>) {
     let Some(mut presses) = presses else { return };
     for (row, _) in rows.iter().filter(|(_, interaction)| **interaction == Interaction::Pressed) {
-        presses.press(PlayerSlot(row.seat), PanelPress::Pick(row.number).press());
+        if let Some(seat) = row.seat {
+            presses.press(PlayerSlot(seat), PanelPress::Pick(row.number).press());
+        }
     }
 }
 
@@ -82,13 +85,62 @@ fn first_line(from: usize, cursor: usize, lines: usize, shown: usize) -> usize {
     if cursor < from { cursor } else if cursor >= from + shown { cursor + 1 - shown } else { from }
 }
 
+/// The space for the picture at the top of a card, in logical pixels.
+pub type CardPainter<'a> = dyn Fn(&mut ChildSpawnerCommands, &PanelRowView, f32) + 'a;
+
+/// Draw a panel on a gameplay surface or a menu camera.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct PanelPainter<'w, 's> {
+    themes: UiThemes<'w, 's>,
+    fonts: Option<Res<'w, UiFonts>>,
+    engine: Option<Res<'w, EngineHudPictures>>,
+    assets: Option<Res<'w, AssetServer>>,
+    content: Option<Res<'w, ambition_sprite_sheet::SpriteContent>>,
+}
+
+impl PanelPainter<'_, '_> {
+    fn brush(&self, colors: UiColors, size: f32) -> Brush<'_> {
+        Brush { colors, size, fonts: self.fonts.as_deref(), engine: self.engine.as_deref(),
+            assets: self.assets.as_deref(), content: self.content.as_deref(), cards: None, exit: None }
+    }
+
+    /// Put a list row in a menu that owns its scroll window and controls.
+    /// The caller can put a symbol after the words, in the same ink.
+    pub fn list_row(
+        &self, parent: &mut ChildSpawnerCommands, row: &PanelRowView, height: f32,
+        selected: bool, hovered: bool, button: impl Bundle,
+        badge: impl FnOnce(&mut ChildSpawnerCommands, Color),
+    ) {
+        let mut colors = self.themes.here().colors;
+        if hovered && !selected {
+            colors.row = std::array::from_fn(|i| colors.row[i] * 0.75 + colors.cursor[i] * 0.25);
+        }
+        let brush = self.brush(colors, height / 3.25);
+        parent.spawn(Node { min_height: Val::Px(height), flex_shrink: 0., ..default() }).with_children(|line| {
+            draw_row(line, button, PanelKind::List, row, selected, &brush, badge);
+        });
+    }
+
+    /// The route owns its camera and reads [`PanelRowButton`] with no seat.
+    /// A game can paint the cards with parts from its own atlas.
+    pub fn menu(&self, parent: &mut ChildSpawnerCommands, size: Vec2, view: &PanelView, exit: Option<&str>, cards: Option<&CardPainter<'_>>) {
+        let em = (size.y / 23.).min(size.x / 35.).max(1.);
+        let brush = Brush { cards, exit, ..self.brush(self.themes.host().colors, em) };
+        let columns = view.kind.columns(view.rows.len());
+        let from = first_line(0, view.cursor / columns, view.rows.len().div_ceil(columns), lines_shown(view.kind));
+        draw_box(parent, None, view, from, &brush);
+    }
+}
+
 /// What the words and pictures of a panel are drawn with.
 struct Brush<'a> {
     colors: UiColors,
     /// The size of plain words.
     size: f32,
     fonts: Option<&'a UiFonts>,
-    engine: &'a EngineHudPictures,
+    engine: Option<&'a EngineHudPictures>,
+    cards: Option<&'a CardPainter<'a>>,
+    exit: Option<&'a str>,
     assets: Option<&'a AssetServer>,
     content: Option<&'a ambition_sprite_sheet::SpriteContent>,
 }
@@ -101,7 +153,7 @@ impl Brush<'_> {
     }
 
     fn picture(&self, name: &str) -> Option<Handle<Image>> {
-        self.engine.get(name).or_else(|| {
+        self.engine.and_then(|engine| engine.get(name)).or_else(|| {
             let path = match self.content {
                 Some(content) => ambition_sprite_sheet::baked_sheet_rons::current(content).image_path(name).unwrap_or(name).to_owned(),
                 None => name.to_owned(),
@@ -127,11 +179,7 @@ fn draw_panels(
     views: Res<PanelViews>,
     roots: Query<(Entity, &PanelRoot, &Drawn)>,
     surface: ParticipantSurface,
-    themes: UiThemes,
-    fonts: Option<Res<UiFonts>>,
-    engine: Res<EngineHudPictures>,
-    assets: Option<Res<AssetServer>>,
-    content: Option<Res<ambition_sprite_sheet::SpriteContent>>,
+    painter: PanelPainter,
     catalog: Res<CharacterCatalog>,
 ) {
     for (root, seat, _) in &roots {
@@ -139,9 +187,9 @@ fn draw_panels(
             commands.entity(root).despawn();
         }
     }
-    let colors = themes.here().colors;
+    let colors = painter.themes.here().colors;
     let peers: Vec<ParticipantId> = views.0.iter().map(|(seat, _)| ParticipantId(*seat)).collect();
-    let fonts_changed = fonts.as_ref().is_some_and(|fonts| fonts.is_changed());
+    let fonts_changed = painter.fonts.as_ref().is_some_and(|fonts| fonts.is_changed());
     for (seat, view) in &views.0 {
         let before = roots.iter().find(|(_, root, _)| root.0 == *seat);
         // A player of another machine has no place on this screen.
@@ -163,7 +211,7 @@ fn draw_panels(
         }
         // The same share of a split view as of a whole one.
         let size = (rect.height() / 32.0).min(rect.width() / 44.0).clamp(9.0, 30.0);
-        let brush = Brush { colors, size, fonts: fonts.as_deref(), engine: &engine, assets: assets.as_deref(), content: content.as_deref() };
+        let brush = painter.brush(colors, size);
         let portrait = view.portrait.as_deref().and_then(|id| portrait_of(id, &catalog, &brush));
         draw_one(&mut commands, *seat, now, &surface, &brush, portrait);
     }
@@ -186,11 +234,10 @@ fn portrait_of(id: &str, catalog: &CharacterCatalog, brush: &Brush) -> Option<Im
 }
 
 fn draw_one(commands: &mut Commands, seat: u8, drawn: Drawn, surface: &ParticipantSurface, brush: &Brush, portrait: Option<ImageNode>) {
-    let (view, colors, em) = (drawn.view.clone(), brush.colors, brush.size);
+    let (view, em) = (drawn.view.clone(), brush.size);
     let mut place = Node { align_items: AlignItems::Center, justify_content: JustifyContent::Center, column_gap: Val::Px(em), ..default() };
     surface.place(&mut place, drawn.rect);
     let from = drawn.from;
-    let wide = !matches!(view.kind, PanelKind::List | PanelKind::Ask);
     let mut root = commands.spawn((
         PanelRoot(seat),
         Name::new(format!("panel {} of player {}", view.panel, seat + 1)),
@@ -204,26 +251,32 @@ fn draw_one(commands: &mut Commands, seat: u8, drawn: Drawn, surface: &Participa
         if let Some(portrait) = portrait {
             root.spawn((Node { height: Val::Px(em * 16.0), flex_shrink: 0.0, ..default() }, portrait, Pickable::IGNORE));
         }
-        root.spawn((
-            Name::new("panel box"),
-            Node {
-                width: Val::Px(em * if wide { 32.0 } else { 26.0 }),
-                max_width: Val::Percent(94.0),
-                padding: UiRect::all(Val::Px(em * 0.9)),
-                border: UiRect::all(Val::Px((em * 0.16).max(1.5))),
-                border_radius: BorderRadius::all(Val::Px(em * 0.6)),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(em * 0.5),
-                ..default()
-            },
-            BackgroundColor(ink(colors.panel)),
-            BorderColor::all(ink(colors.panel_edge)),
-        ))
-        .with_children(|panel| fill_the_box(panel, seat, &view, from, brush));
+        draw_box(root, Some(seat), &view, from, brush);
     });
 }
 
-fn fill_the_box(panel: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, from: usize, brush: &Brush) {
+fn draw_box(root: &mut ChildSpawnerCommands, seat: Option<u8>, view: &PanelView, from: usize, brush: &Brush) {
+    let (colors, em) = (brush.colors, brush.size);
+    let wide = !matches!(view.kind, PanelKind::List | PanelKind::Ask);
+    root.spawn((
+        Name::new("panel box"),
+        Node {
+            width: Val::Px(em * if wide { 32.0 } else { 26.0 }),
+            max_width: Val::Percent(94.0),
+            padding: UiRect::all(Val::Px(em * 0.9)),
+            border: UiRect::all(Val::Px((em * 0.16).max(1.5))),
+            border_radius: BorderRadius::all(Val::Px(em * 0.6)),
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(em * 0.5),
+            ..default()
+        },
+        BackgroundColor(ink(colors.panel)),
+        BorderColor::all(ink(colors.panel_edge)),
+    ))
+    .with_children(|panel| fill_the_box(panel, seat, view, from, brush));
+}
+
+fn fill_the_box(panel: &mut ChildSpawnerCommands, seat: Option<u8>, view: &PanelView, from: usize, brush: &Brush) {
     let (colors, em) = (brush.colors, brush.size);
     let line = |gap: f32| Node { align_items: AlignItems::Center, justify_content: JustifyContent::SpaceBetween, column_gap: Val::Px(gap), ..default() };
     panel.spawn(line(em)).with_children(|head| {
@@ -241,7 +294,8 @@ fn fill_the_box(panel: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, fr
     for (index, rows) in view.rows.chunks(columns).enumerate().skip(from).take(shown) {
         panel.spawn(Node { column_gap: Val::Px(em * 0.5), ..default() }).with_children(|line| {
             for (at, row) in rows.iter().enumerate() {
-                draw_row(line, seat, view, row, index * columns + at == view.cursor, brush);
+                let button = PanelRowButton { seat, number: row.number };
+                draw_row(line, button, view.kind, row, index * columns + at == view.cursor, brush, |_, _| {});
             }
             // The cells of a short last line keep their size.
             if !matches!(view.kind, PanelKind::Ask) {
@@ -251,12 +305,35 @@ fn fill_the_box(panel: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, fr
             }
         });
     }
+    if let Some(exit) = brush.exit {
+        let number = view.rows.len();
+        let selected = view.cursor == number;
+        let fill = if selected { colors.cursor } else { colors.row };
+        let ink_color = if selected { colors.text_on_cursor } else { colors.text };
+        panel.spawn((
+            PanelRowButton { seat, number: number as u16 },
+            Button,
+            Node {
+                align_self: AlignSelf::Center,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                min_width: Val::Px(6.0 * em),
+                min_height: Val::Px((1.9 * em).max(44.0)),
+                border_radius: BorderRadius::all(Val::Px(0.3 * em)),
+                ..default()
+            },
+            BackgroundColor(ink(fill)),
+        )).with_children(|button| {
+            button.spawn(brush.words(exit.to_owned(), 0.94, UiFontWeight::Semibold, ink_color));
+        });
+        return;
+    }
     // What the player reads about the row under the cursor, in a line that is
     // always there, so that the rows do not move.
     let current = view.rows.get(view.cursor);
     let (words, color) = match current.map(|row| (&row.state, row)) {
         Some((PanelRowState::Off(why), _)) => (why.clone(), colors.text_dim),
-        Some((_, row)) if view.kind != PanelKind::List => (row.detail.clone(), colors.text_dim),
+        Some((_, row)) if !matches!(view.kind, PanelKind::List | PanelKind::Cards) => (row.detail.clone(), colors.text_dim),
         _ => (String::new(), colors.text_dim),
     };
     let more = if lines > shown { format!("{} / {}", view.cursor + 1, view.rows.len()) } else { String::new() };
@@ -266,7 +343,10 @@ fn fill_the_box(panel: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, fr
     });
 }
 
-fn draw_row(line: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, row: &PanelRowView, cursor: bool, brush: &Brush) {
+fn draw_row(
+    line: &mut ChildSpawnerCommands, button: impl Bundle, kind: PanelKind, row: &PanelRowView,
+    cursor: bool, brush: &Brush, badge: impl FnOnce(&mut ChildSpawnerCommands, Color),
+) {
     let (colors, em) = (brush.colors, brush.size);
     let off = row.state != PanelRowState::Open;
     let fill = if cursor { colors.cursor } else if off { colors.row_off } else { colors.row };
@@ -275,15 +355,15 @@ fn draw_row(line: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, row: &P
         color[3] *= 0.8;
         color
     };
-    let list = view.kind == PanelKind::List;
-    let picture = match view.kind {
+    let list = kind == PanelKind::List;
+    let picture = match kind {
         PanelKind::List => 1.9,
         PanelKind::Ask => 0.0,
         PanelKind::Grid { .. } => 3.0,
         PanelKind::Cards => 6.5,
     };
     line.spawn((
-        PanelRowButton { seat, number: row.number },
+        button,
         Button,
         Name::new(format!("panel row {}", row.key)),
         Node {
@@ -304,7 +384,11 @@ fn draw_row(line: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, row: &P
         BorderColor::all(ink(if cursor { colors.cursor_bright } else { fill })),
     ))
     .with_children(|cell| {
-        if let Some(image) = row.icon.as_deref().filter(|_| picture > 0.0).and_then(|icon| brush.picture(icon)) {
+        if let Some(paint) = brush.cards.filter(|_| kind == PanelKind::Cards) {
+            let height = em * picture;
+            cell.spawn((Node { width: Val::Percent(100.), height: Val::Px(height), flex_shrink: 0., ..default() }, Pickable::IGNORE))
+                .with_children(|picture| paint(picture, row, height));
+        } else if let Some(image) = row.icon.as_deref().filter(|_| picture > 0.0).and_then(|icon| brush.picture(icon)) {
             let mut image = ImageNode::new(image);
             image.color = Color::WHITE.with_alpha(if off { 0.45 } else { 1.0 });
             // The height is set, and the picture keeps its shape.
@@ -322,7 +406,7 @@ fn draw_row(line: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, row: &P
         ))
         .with_children(|text| {
             text.spawn((brush.words(row.text.clone(), 1.0, UiFontWeight::Semibold, words), TextLayout::justify(if list { Justify::Left } else { Justify::Center })));
-            if (list || view.kind == PanelKind::Cards) && !row.detail.is_empty() {
+            if (list || kind == PanelKind::Cards) && !row.detail.is_empty() {
                 text.spawn((brush.words(row.detail.clone(), 0.8, UiFontWeight::Regular, low(words)), TextLayout::justify(if list { Justify::Left } else { Justify::Center })));
             }
         });
@@ -334,6 +418,7 @@ fn draw_row(line: &mut ChildSpawnerCommands, seat: u8, view: &PanelView, row: &P
             let coins = if row.price < 0 { format!("+{}", row.price.unsigned_abs()) } else { row.price.to_string() };
             brush.coins(cell, coins, 1.0, words);
         }
+        badge(cell, ink(words));
     });
 }
 

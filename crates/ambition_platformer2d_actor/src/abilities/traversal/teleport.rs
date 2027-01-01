@@ -416,7 +416,7 @@ pub fn aim_held_teleports(
         let (from, half) = (clusters.kinematics.pos, clusters.kinematics.half_extent());
         let dt = world_time.sim_dt() * freeze.scale_of(entity);
         // He hangs: no speed, and no gravity until the next look.
-        clusters.kinematics.vel = ae::Vec2::ZERO;
+        ae::movement::pin_body_in_place(clusters.kinematics);
         model.set_gravity_modifier(clusters.effects, 0.0, dt * 2.0);
         if params.behind_nearest_foe {
             // An ambush is held to choose its side, and it has no mark.

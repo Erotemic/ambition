@@ -569,7 +569,7 @@ pub fn voices_follow_their_platforms(
             ae::movement::carry_body(&mut kin, None, away);
         }
         if kin.vel != ae::Vec2::ZERO {
-            kin.vel = ae::Vec2::ZERO;
+            ae::movement::pin_body_in_place(&mut kin);
         }
         if let Some(mut bounds) = bounds.filter(|bounds| bounds.center != kin.pos) {
             bounds.center = kin.pos;

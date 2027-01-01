@@ -13,7 +13,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_render::rendering::{ParallaxPresentationSet, PreparedSpriteFrame, RoomVisual, ViewCameraSet, WorldSpriteRaster};
+use ambition_render::rendering::{PropVisual, ParallaxPresentationSet, PreparedSpriteFrame, RoomVisual, ViewCameraSet, WorldSpriteRaster};
 use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
 
 const ART: &str = "backgrounds/sky_parts/mockingbird_moon.png";
@@ -103,7 +103,49 @@ fn move_the_moon(
     }
 }
 
+#[derive(Component)]
+struct DistantShip;
+
+/// One passage follows the sea. On the next passage the ship climbs into cloud.
+fn sail_past(
+    time: Res<Time>,
+    rooms: LiveRoomSpecs,
+    views: Query<&ResolvedCameraSnapshot>,
+    mut ships: Query<(&InRoomInstance, &PropVisual, &mut Transform, WorldSpriteRaster), With<DistantShip>>,
+) {
+    let now = (time.elapsed_secs_wrapped() + 11.).rem_euclid(72.);
+    let phase = now.rem_euclid(36.) / 25.;
+    let climb = if now >= 36. { crate::sky::smoothstep([0.32, 0.86], phase) } else { 0. };
+    let x = phase * 1.32 - 0.66;
+    let y = 0.34 + 0.20 * climb + 0.008 * (now * 1.6).sin();
+    let seen = (phase.min(1. - phase) * 9.).clamp(0., 1.) * (1. - climb);
+    for (stamp, prop, mut transform, mut raster) in &mut ships {
+        let Some(definition) = rooms.definition_in(stamp.0) else { continue };
+        let Some(frame) = views.iter().filter_map(|view| view.frame()).find(|frame| frame.room == stamp.0) else {
+            continue;
+        };
+        let view = frame.snapshot.visible_view;
+        let middle = world_to_bevy(&definition.spec().world, frame.snapshot.center_world, Z);
+        let place = middle + Vec3::new(view.x * x, view.y * y, 0.);
+        let scale = view.y * (0.22 - 0.06 * climb) / prop.size.x;
+        transform.set_if_neq(Transform::from_translation(place)
+            .with_scale(Vec3::new(scale, scale, 1.))
+            .with_rotation(Quat::from_rotation_z(0.22 * climb + 0.025 * (now * 1.6).cos())));
+        let color = Color::srgba(0.78, 0.88, 1., 0.76 * seen);
+        raster.edit(|sprite| {
+            if sprite.color != color { sprite.color = color; }
+        });
+    }
+}
+
 pub fn install(app: &mut App) {
+    app.add_observer(|added: On<Add, PropVisual>, props: Query<&PropVisual>, mut commands: Commands| {
+        if props.get(added.entity).is_ok_and(|prop| prop.kind == "port_sky_ship_distant") {
+            commands.entity(added.entity).try_insert(DistantShip);
+        }
+    });
+    app.add_systems(Update, sail_past.after(ViewCameraSet).after(ParallaxPresentationSet)
+        .run_if(any_with_component::<DistantShip>));
     let under_it = super::in_a_room(|room| has_this_sky(&room.id, room.metadata.biome.as_deref()));
     bevy_system_sleep::sleep_until(app, &[], under_it, |app| {
         app.add_systems(

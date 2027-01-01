@@ -606,6 +606,23 @@ pub fn pin_body_in_place(kinematics: &mut crate::body_clusters::BodyKinematics) 
     kinematics.vel = Vec2::ZERO;
 }
 
+impl MotionModel {
+    /// Apply steering before contact resolution. An attached body moves
+    /// along its surface. Only its surface solver can change that speed.
+    /// A hit that can remove the body from a surface must use a staged launch.
+    pub fn steer(&self, body: &mut crate::BodyKinematics, drive: impl FnOnce(Vec2) -> Vec2) {
+        if !self.riding_surface() && !self.crawler_attached() {
+            body.vel = drive(body.vel);
+        }
+    }
+}
+
+/// Give a free object, such as a projectile or a loose part, its flight velocity.
+/// Actors have a motion model. Use [`MotionModel::steer`] for them.
+pub fn propel_object(body: &mut crate::BodyKinematics, velocity: Vec2) {
+    body.vel = velocity;
+}
+
 /// Sweep a displacement while ordinary body integration is held.
 /// SDI during hitlag and passage scenes use this path. Full solid geometry
 /// stops the shift. Velocity and movement state stay unchanged.

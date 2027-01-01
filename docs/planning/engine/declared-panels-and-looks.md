@@ -1,6 +1,7 @@
 # Panels, HUD and looks that a game declares
 
-**Status:** design (2026-12-27), read from the code. The colours of A, B, and C but for two customers, are built. Items R8 and R10 of the
+The theme colours, HUD, panels and looks are in the engine. The theme
+comparisons and the fixture game remain. See R8 and R10 of the
 [architecture review](architecture-review-2026-12-27.md).
 
 **Rulings (Jon, 2026-12-27).** Games declare simple panels. Defaults look good, and presentation can always be replaced.
@@ -48,11 +49,6 @@ so there is no `body.breath`.
 
 ## C. `panels`
 
-### Now
-
-The hand-made screens are the largest group of Rust in our games: the gate terminal (884 lines of model and 1,181 of drawing), Smash's select screen
-(about 5,200), the choice of a card game (373), the lift's keypad. A shop exists only as dialogue lines.
-
 ### Built
 
 [The guide for an author](../../sdk/panels.md): `panels.ron` with `List`, `Ask`, `Grid` and `Cards`, trades, stock, conditions, commands, portraits, two
@@ -60,10 +56,14 @@ players at one counter, and rows that a script gives (`open_panel`, `panel_chose
 The simulation is `ambition_platformer2d_runtime::panels`, and the drawing `ambition_render::panel_ui`. Buttons, keys, a mouse and a finger press by
 `SeatActivityPresses`, so `ControlFrame` needed no new field. The tests are `a_panel_in_the_world`.
 
-### Left
+`227aa36b0d` moved the choice of a card game to `Cards` and removed the
+separate drawer. `the_cards_row_offers_each_game_and_comes_back_to_the_choice`
+checks each game and the return to its tile. The exit fits at 800 by 600.
 
-1. **The choice of a card game** as `Cards`; then `choice.rs` goes. **M.**
-2. **The list page of the gate terminal**, with rows from its script. Its wheel stays Rust. **M.**
+`e253adde86` moved the list order to the `rows` script in
+`gate_directory.ron`. The pack prepares all 16 combinations of page,
+connection and history. The list uses the panel row painter. The wheel
+stays in Rust. The 13 `gate_terminal` checks passed.
 
 Smash's select screen is **not** a customer. It is a cursor of each player on a shared board. Do not bend this format to it.
 
@@ -88,6 +88,13 @@ Decisions that differ from the first design:
   Scripts already hold statuses, and a rewind gives them back. So there is no `LookClaims` and no request `look`.
 - **The row says who has it** (`worn_by`), as the ignition looks do. No character schema changed.
 - **The pack refuses a shader that does not compile**, with its line. The last good one stays in the game.
+
+**Open in perspective.** Apply `Saturate(0.72)` and `Tint("#daeaff")` to
+the prop `port_sky_ship_distant` in `pirate_cove`. At tick 93, from
+`674,404`, the moving ship disappears in Medium perspective. It shows in
+2D. The card was in view at all seven depths in a temporary check. The
+ordinary sprite at `561e0203db` works in perspective. Check the effect
+again before you give it to a moving prop.
 
 Left, when a game needs them: a second texture for a shader, `Palette`, and the look of a projectile. Mary-O's quasar and shimmer and the other shaders of
 our games move when somebody changes them. The quasar needs a status that the star holds.

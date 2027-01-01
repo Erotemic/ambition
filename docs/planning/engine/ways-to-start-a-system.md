@@ -47,11 +47,13 @@ or **Voyage / board Musgrave**. See `e07a7b8759` and the
    machine in the session it is refused, for the same reason. A dialogue row has no such limit: it goes on the narrative-input ledger.
 6. A row in the story is written as story. The talker has a reason to say yes.
 
-## Verification that remains
+## Verification
 
-Exercise a request through the menu with a local seat, then check that a
-remote peer prevents the same request. Replay the request across a rewind
-and check for one call.
+A headless check of the menu action at `1640a3d958` gave the local seat
+seven coins. The balance went from zero to seven with and without a rewind.
+Both ends of a loopback peer session refused the same row. The check used
+`AskLine::choose` and the session ledger. Keep the refusal at the time of
+the press even if the menu already shows the row as unavailable.
 
 A headless check at `e07a7b8759` sent `band.play` and `band.stop` through
 the host request queue at 08:00. The Wet Whistle trio, Quine and the

@@ -8,7 +8,7 @@ use ambition_platformer2d::combat::components::FeatureName;
 use ambition_platformer2d::world::rooms::live_room_definition_in;
 use ambition_platformer2d_core::{self as ae, replay_messages::ReplayMessageReader};
 use ambition_platformer2d_shared_tangle::{
-    gravity::GravityCtx, lifecycle::{BrokenCommitted, ObjectIndex, SessionScopeId, InRoomInstance},
+    frame_env::{FrameEnv, ResolvedMotionFrame}, lifecycle::{BrokenCommitted, ObjectIndex, SessionScopeId, InRoomInstance},
     schedule::{BreakSlot, GameplayGated, SimScheduleExt},
 };
 use bevy::prelude::*;
@@ -63,24 +63,31 @@ fn unpack(name: &str, at: Vec2, art: &PropAppearance, pack: &Packing, down: Vec2
 }
 
 type Reads = bevy::ecs::system::SystemState<(
-    ReplayMessageReader<'static, 'static, BrokenCommitted>, GravityCtx<'static, 'static>,
+    ReplayMessageReader<'static, 'static, BrokenCommitted>, FrameEnv<'static, 'static>,
 )>;
 
 fn leave_pieces(world: &mut World, mut state: Local<Option<Reads>>) {
     let state = state.get_or_insert_with(|| Reads::new(world));
-    let Ok((mut breaks, gravity)) = state.get_mut(world) else { return };
-    let mut events: Vec<_> = breaks.read().map(|fact| {
-        (fact.clone(), gravity.dir_at(Some(fact.room), fact.at))
-    }).collect();
+    let Ok((mut breaks, _)) = state.get_mut(world) else { return };
+    let mut events: Vec<_> = breaks.read().cloned().collect();
     if events.is_empty() { return; }
-    events.sort_by(|(a, _), (b, _)| (a.room, &a.thing).cmp(&(b.room, &b.thing)));
+    events.sort_by(|a, b| (a.room, &a.thing).cmp(&(b.room, &b.thing)));
     let objects = ObjectIndex::capture(world);
     let mut names = std::collections::BTreeSet::new();
     for (room, feature) in world.query::<(&InRoomInstance, &BreakableFeature)>().iter(world) {
         if let Some(key) = &feature.creation_key { names.insert((room.0, key.clone())); }
     }
-    for (fact, down) in events {
+    for fact in events {
         let Ok(entity) = objects.resolve(SessionScopeId(fact.object.session), fact.object) else { continue };
+        let down = if let Some(frame) = world.get::<ResolvedMotionFrame>(entity) {
+            frame.down()
+        } else {
+            // A static prop can break before its first motion step.
+            let bounds = world.get::<ae::BodyKinematics>(entity).map_or_else(
+                || ae::Aabb::new(fact.at, ae::Vec2::ZERO), |body| body.aabb());
+            let Ok((_, env)) = state.get_mut(world) else { continue };
+            env.reference_basis(bounds, Some(fact.room)).down
+        };
         let Some(feature) = world.get::<BreakableFeature>(entity) else { continue };
         let name = feature.creation_key.as_deref().unwrap_or_else(||
             world.get::<FeatureName>(entity).map_or(fact.thing.as_str(), |label| label.0.as_str()));
@@ -104,7 +111,7 @@ fn leave_pieces(world: &mut World, mut state: Local<Option<Reads>>) {
             Ok(made) => for child in made {
                 if let Some(&speed) = speeds.get(&child.key) {
                     if let Some(mut body) = world.get_mut::<ae::BodyKinematics>(child.entity) {
-                        body.vel = speed;
+                        ae::movement::propel_object(&mut body, speed);
                     }
                     if let Some(mut feature) = world.get_mut::<BreakableFeature>(child.entity) {
                         feature.spin_in_flight(speed.perp_dot(down) * 0.035);

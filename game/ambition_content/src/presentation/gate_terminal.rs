@@ -78,10 +78,6 @@ const INK: Color = Color::srgb(0.90, 0.96, 0.98);
 const DIM_INK: Color = Color::srgb(0.54, 0.64, 0.68);
 const REFUSED: Color = Color::srgb(1.0, 0.45, 0.40);
 const ROW: Color = Color::srgb(0.10, 0.15, 0.19);
-const ROW_SELECTED: Color = Color::srgb(0.13, 0.30, 0.36);
-/// A row under the pointer: lighter than a row, never the cursor's colour.
-const ROW_HOVERED: Color = Color::srgb(0.14, 0.20, 0.25);
-
 /// The panel's root. Rebuilt whole when the model changes.
 #[derive(Component)]
 struct GateTerminalRoot { owner: Entity }
@@ -441,7 +437,7 @@ fn drive_gate_terminal(
             let no_words = Default::default();
             let words = words.as_deref().map(|words| &words.0).unwrap_or(&no_words);
             let known = known_addresses(&catalog, words, directory, positions.as_deref().unwrap_or(&none), &ring, knows);
-            let mut rows = ui.list(&catalog, words, &state, &known);
+            let mut rows = ui.list(&catalog, words, &directory.pages, &state, &known);
             let count = catalog.symbols();
             let mut effects = Vec::new();
             // Mouse and touch: on the wheel a moving pointer points and a press
@@ -533,7 +529,7 @@ fn drive_gate_terminal(
                 }
             }
             if tapped.is_some() {
-                rows = ui.list(&catalog, words, &state, &known);
+                rows = ui.list(&catalog, words, &directory.pages, &state, &known);
             }
             // A mouse wheel or a drag over the screen scrolls the list's window,
             // not its cursor.
@@ -628,6 +624,7 @@ fn draw_gate_terminal(
         Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     ),
     roots: Query<(Entity, &GateTerminalRoot, &ComputedNode)>,
+    painter: ambition_render::panel_ui::PanelPainter,
     ui_fonts: Option<Res<UiFonts>>,
     icons: Option<Res<GlyphIcons>>,
 ) {
@@ -646,7 +643,7 @@ fn draw_gate_terminal(
                 let no_words = Default::default();
                 let words = words.as_deref().map(|words| &words.0).unwrap_or(&no_words);
                 let known = known_addresses(catalog, words, directory, positions.as_deref().unwrap_or(&none), ring, knows);
-                Some(ui.model(catalog, words, &state, &known))
+                Some(ui.model(catalog, words, &directory.pages, &state, &known))
             }
             _ => None,
         };
@@ -705,7 +702,7 @@ fn draw_gate_terminal(
                     Name::new("Gate Terminal Panel"),
                 ))
                 .with_children(|panel| match model.focus {
-                    TerminalFocus::List => spawn_list(panel, &model, glyphs, &font, text_scale),
+                    TerminalFocus::List => spawn_list(panel, &model, glyphs, &font, text_scale, &painter),
                     TerminalFocus::Wheel => {
                         // The wheel shrinks to fit a short screen (a phone held
                         // sideways); its layout stays the ring's.
@@ -984,6 +981,25 @@ fn spawn_wheel(
         });
 }
 
+fn directory_row(index: usize, row: &ListRow) -> ambition_platformer2d::world::panels::PanelRowView {
+    use ambition_platformer2d::world::panels::{PanelRowState, PanelRowView};
+    let (text, detail) = match row {
+        ListRow::Dimension { name, destinations, .. } => (
+            format!("{name}  ›"), format!("{destinations} {}", if *destinations == 1 { "gate" } else { "gates" }),
+        ),
+        ListRow::Recent { destinations } => (format!("Recent addresses ({destinations})  ›"), String::new()),
+        ListRow::Dimensions => ("◀  All dimensions".into(), String::new()),
+        ListRow::Address { name, recent, .. } => (name.clone(), if *recent { "recent".into() } else { String::new() }),
+        ListRow::Dial => ("Dial an address…".into(), String::new()),
+        ListRow::Hangup => ("Hang up".into(), String::new()),
+        ListRow::Close => ("Leave".into(), String::new()),
+    };
+    PanelRowView {
+        number: index as u16, key: format!("gate_{index}"), text, detail, icon: None,
+        price: 0, left: None, state: PanelRowState::Open,
+    }
+}
+
 /// The terminal's main view: the ring, the status, and the destinations,
 /// as many rows as the screen holds, big enough for a finger.
 fn spawn_list(
@@ -992,6 +1008,7 @@ fn spawn_list(
     glyphs: &GlyphIcons,
     font: &impl Fn(f32, UiFontWeight) -> TextFont,
     scale: f32,
+    painter: &ambition_render::panel_ui::PanelPainter,
 ) {
     panel
         .spawn((
@@ -1017,76 +1034,17 @@ fn spawn_list(
                 side.spawn(more(shown.start, true));
             }
             for (index, row) in model.list.iter().enumerate().skip(shown.start).take(shown.len()) {
-                let selected = model.focus == TerminalFocus::List && model.list_cursor == index;
-                let hovered = model.list_hover == Some(index);
-                side.spawn((
-                    Button,
-                    Node {
-                        flex_direction: FlexDirection::Row,
-                        align_items: AlignItems::Center,
-                        column_gap: Val::Px(12.0),
-                        padding: UiRect::axes(Val::Px(12.0), Val::Px(6.0)),
-                        min_height: Val::Px(ROW_HEIGHT * scale),
-                        flex_shrink: 0.0,
-                        border: UiRect::all(Val::Px(2.0)),
-                        border_radius: BorderRadius::all(Val::Px(6.0)),
-                        ..default()
-                    },
-                    BackgroundColor(if selected {
-                        ROW_SELECTED
-                    } else if hovered {
-                        ROW_HOVERED
-                    } else {
-                        ROW
-                    }),
-                    BorderColor::all(if selected { CYAN } else { Color::NONE }),
-                    ListButton(index),
-                    Name::new(format!("Gate dial row {index}")),
-                ))
-                .with_children(|line| match row {
-                    ListRow::Dimension { name, destinations, .. } => {
-                        line.spawn((
-                            Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, ..default() },
-                        )).with_children(|text| {
-                            text.spawn((Text::new(name.clone()), font(19.0, UiFontWeight::Semibold), TextColor(INK)));
-                            text.spawn((Text::new(format!("{destinations} {}", if *destinations == 1 { "gate" } else { "gates" })), font(13.0, UiFontWeight::Regular), TextColor(DIM_INK)));
-                        });
-                        line.spawn((Text::new("›"), font(25.0, UiFontWeight::Semibold), TextColor(CYAN)));
-                    }
-                    ListRow::Recent { destinations } => {
-                        line.spawn((Text::new(format!("Recent addresses ({destinations})  ›")), font(17.0, UiFontWeight::Semibold), TextColor(INK)));
-                    }
-                    ListRow::Dimensions => {
-                        line.spawn((Text::new("◀  All dimensions"), font(17.0, UiFontWeight::Semibold), TextColor(CYAN)));
-                    }
-                    ListRow::Address { address, name, recent, .. } => {
-                        line.spawn((
-                            Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, ..default() },
-                        ))
-                        .with_children(|text| {
-                            text.spawn((Text::new(name.clone()), font(19.0, UiFontWeight::Semibold), TextColor(INK)));
-                            if *recent {
-                                text.spawn((Text::new("recent"), font(13.0, UiFontWeight::Regular), TextColor(DIM_INK)));
-                            }
-                        });
-                        line.spawn(Node { flex_direction: FlexDirection::Row, column_gap: Val::Px(1.0), ..default() }).with_children(
-                            |chevrons| {
+                let label = directory_row(index, row);
+                painter.list_row(side, &label, ROW_HEIGHT * scale, model.list_cursor == index,
+                    model.list_hover == Some(index), ListButton(index), |line, ink| {
+                        if let ListRow::Address { address, .. } = row {
+                            line.spawn(Node { column_gap: Val::Px(1.), ..default() }).with_children(|chevrons| {
                                 for chevron in address {
-                                    chevrons.spawn(glyphs.node(*chevron, 20.0, CYAN_DIM, 0.0));
+                                    chevrons.spawn(glyphs.node(*chevron, 20. * scale, ink, 0.));
                                 }
-                            },
-                        );
-                    }
-                    ListRow::Dial => {
-                        line.spawn((Text::new("Dial an address\u{2026}"), font(17.0, UiFontWeight::Regular), TextColor(CYAN)));
-                    }
-                    ListRow::Hangup => {
-                        line.spawn((Text::new("Hang up"), font(17.0, UiFontWeight::Semibold), TextColor(INK)));
-                    }
-                    ListRow::Close => {
-                        line.spawn((Text::new("Leave"), font(17.0, UiFontWeight::Semibold), TextColor(INK)));
-                    }
-                });
+                            });
+                        }
+                    });
             }
             if shown.end < model.list.len() {
                 side.spawn(more(model.list.len() - shown.end, false));

@@ -26,9 +26,11 @@ routes.
 To add a game:
 1. Write its rules crate on `bevy_cards_core`.
 2. Give it a `TableGame` in `bevy_cards`, if none of Hold'em, piles and hands fits.
-3. Add a row to `CardGame` (`game/ambition_cards/src/choice.rs`) and its table
-   to `open_the_game`.
-4. Write its rules in `game/ambition_cards/assets/data/rules.ron`.
+3. Add the game to `CardGame` in `game/ambition_cards/src/lib.rs`. Add its
+   table to `open_the_game` and its hand to `CardGame::fan`.
+4. Add a row to `game/ambition_cards/assets/data/panels.ron`. Use the key
+   from `CardGame::key`. The order of the rows sets the order on the screen.
+5. Write its rules in `game/ambition_cards/assets/data/rules.ron`.
 
 ## Launch
 

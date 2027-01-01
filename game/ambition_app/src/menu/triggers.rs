@@ -25,7 +25,11 @@ fn remote(network: Option<&NetworkMenuPause>, rollback: Option<&RollbackSessionO
 }
 
 impl AskLine<'_, '_> {
-    pub(super) fn ask(&mut self, line: &str) -> bool {
+    pub(super) fn choose(&mut self, menu: &DeveloperTriggers, index: usize) -> bool {
+        menu.rows.get(index).is_some_and(|row| row.refusal.is_none() && self.ask(&row.line))
+    }
+
+    fn ask(&mut self, line: &str) -> bool {
         if remote(self.network.as_deref(), self.rollback.as_deref()) {
             warn!("Only a local session can run a developer command.");
             return false;

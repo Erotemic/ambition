@@ -114,7 +114,7 @@ fn bend(
         }
         for (whose, mut kin, mut shot, look) in &mut flying {
             let Some(ways) = bent(kin.vel, pane.side, &pane.params).filter(|_| whose.0 == owner) else { continue };
-            kin.vel = ways[0];
+            ae::movement::propel_object(&mut kin, ways[0]);
             shot.damage = ((shot.damage as f32 * pane.params.part).ceil() as i32).max(1);
             vfx.for_room(room.map(|room| room.0)).write(VfxMessage::Effect { pos: kin.pos, fx: FxId::new(&pane.params.vfx), scale: 1.2, pose: FxPose::UPRIGHT });
             for way in &ways[1..] {

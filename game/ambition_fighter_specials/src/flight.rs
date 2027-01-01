@@ -290,7 +290,7 @@ fn burn(
             round_the_edge(kin.aabb(), stick.x, params.rounds_edge, world.blocks.iter().map(|block| block.aabb))
         });
         let way = out.map_or(tank.way, |side| ae::Vec2::new(side, -0.35).normalize());
-        kin.vel = way * params.speed;
+        motion.steer(&mut kin, |_| way * params.speed);
         motion.set_gravity_modifier(&mut effects, 0.0, dt * 2.0);
         motion.hold_velocity(dt * 2.0);
         let marks = |t: f32| (t / params.every_s).floor();
@@ -312,7 +312,7 @@ fn burn(
         }
         tank.burned_s += dt;
         if tank.burned_s >= params.fuel_s {
-            kin.vel *= 0.5;
+            motion.steer(&mut kin, |speed| speed * 0.5);
         }
     }
 }
@@ -346,11 +346,11 @@ fn show_the_kept_speed(
 fn lift(
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
-    mut bodies: Query<(Entity, &mut MomentumLift, &mut ae::BodyKinematics, Option<&MovePlayback>, Option<&InRoomInstance>, &BodyCombat)>,
+    mut bodies: Query<(Entity, &mut MomentumLift, &mut ae::BodyKinematics, &ae::MotionModel, Option<&MovePlayback>, Option<&InRoomInstance>, &BodyCombat)>,
     mut vfx: engine::vfx::vfx::VfxWriter,
 ) {
     let dt = time.sim_dt();
-    for (entity, mut held, mut kin, playback, room, combat) in &mut bodies {
+    for (entity, mut held, mut kin, motion, playback, room, combat) in &mut bodies {
         if playback.is_none_or(|playback| playback.instance != held.instance) {
             commands.entity(entity).try_remove::<MomentumLift>();
             continue;
@@ -363,7 +363,7 @@ fn lift(
             continue;
         }
         let (side, rise) = held.params.velocity(held.speed.x, held.speed.y);
-        kin.vel = ae::Vec2::new(side, rise);
+        motion.steer(&mut kin, |_| ae::Vec2::new(side, rise));
         // The ring is as large as the speed that she kept.
         vfx.for_room(room.map(|room| room.0)).write(VfxMessage::Effect {
             pos: kin.pos,
@@ -573,7 +573,7 @@ pub(crate) fn fly(
         flight.pressed_s = if control.0.special_pressed() && (flight.leg > 0 || flight.t > 0.0) { 0.0 } else { (flight.pressed_s + dt).min(1.0) };
         if leg.needs_press && flight.t <= 0.0 {
             // Its wait is time before zero.
-            kin.vel = ae::Vec2::ZERO;
+            ae::movement::pin_body_in_place(&mut kin);
             if flight.pressed_s < 0.1 {
                 (flight.t, flight.pressed_s) = (0.0, 1.0);
             } else if flight.t > -catalog::PRESS_WAITS_S {
@@ -616,11 +616,11 @@ pub(crate) fn fly(
         let way = ae::Vec2::new(way.x * flight.side, way.y);
         let (sin, cos) = bend.sin_cos();
         // To the right is clockwise on the screen, whichever way he goes.
-        kin.vel = ae::Vec2::new(way.x * cos - way.y * sin, way.x * sin + way.y * cos) / dt;
+        motion.steer(&mut kin, |_| ae::Vec2::new(way.x * cos - way.y * sin, way.x * sin + way.y * cos) / dt);
         flight.t += dt;
         let lets_go = params.leaves_on_release && (flight.leg > 0 || flight.t > 0.05) && !control.0.special_held();
         if lets_go && params.leave_speed > 0.0 {
-            kin.vel = kin.vel.normalize_or(ae::Vec2::NEG_Y) * params.leave_speed;
+            motion.steer(&mut kin, |way| way.normalize_or(ae::Vec2::NEG_Y) * params.leave_speed);
             motion.set_gravity_modifier(&mut effects, 1.0, 0.0);
             motion.hold_velocity(0.0);
             commands.entity(entity).try_remove::<Flight>();
@@ -638,11 +638,11 @@ pub(crate) fn fly(
                 let before = leg.at(0.9);
                 let speed = ae::Vec2::new((last.0 - before.0) * flight.side, last.1 - before.1) / (leg.seconds * 0.1);
                 let speed = ae::Vec2::from_angle(flight.turn).rotate(speed);
-                kin.vel = if params.leave_speed > 0.0 {
+                motion.steer(&mut kin, |_| if params.leave_speed > 0.0 {
                     speed.normalize_or(ae::Vec2::NEG_Y) * params.leave_speed
                 } else {
                     speed * params.keeps
-                };
+                });
                 motion.set_gravity_modifier(&mut effects, 1.0, 0.0);
                 motion.hold_velocity(0.0);
                 if params.ends_move {

@@ -927,6 +927,12 @@ give the cars of a train another form, a row of their sheet; they are no footing
 - `<seconds>` (Number): how long the change takes: the row plays once in that time. With 0 it loops
 - `<riders>` (Name): `wait`: refuse while a body stands on it; `drop`: they fall off; `crush`: its moving works kill a player who is on them
 
+### `world.checkpoint `
+
+request a checkpoint at the lowest occupied seat in this room or the primary seat for a world command
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+
 ### `world.erase <placement>`
 
 erase an authored placement by id (a prop, a pickup or a body); it stays erased until restored

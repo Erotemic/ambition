@@ -4179,7 +4179,7 @@ fn each_game_of_the_launcher_names_its_own_look() {
 #[cfg(feature = "render")]
 #[test]
 fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
-    use ambition_cards::choice::GameChoice;
+    use ambition_cards::GameChoice;
     use ambition_cards::{CardGame, CardSession, TableCommand, TableGame};
     use ambition_platformer2d::input::MenuControlFrame;
     let take = MenuControlFrame { select: true, ..default() };
@@ -4190,7 +4190,7 @@ fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
     assert_eq!(active_route(&app).as_deref(), Some(ambition_cards::CARDS_ROUTE));
     assert!(app.world().get_resource::<CardSession>().is_none(), "no game is open before the player takes one");
     for (place, game) in CardGame::ALL.into_iter().enumerate() {
-        assert_eq!(app.world().resource::<GameChoice>().place, place, "{game:?} is marked");
+        assert_eq!(app.world().resource::<GameChoice>().panel.cursor, place, "{game:?} is marked");
         press_menu(&mut app, take);
         settle(&mut app);
         assert!(app.world().get_resource::<GameChoice>().is_none(), "the table is in place of the choice");
@@ -4215,7 +4215,7 @@ fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
         app.world_mut().write_message(TableCommand::Close);
         settle(&mut app);
         assert!(app.world().get_resource::<CardSession>().is_none());
-        assert_eq!(app.world().resource::<GameChoice>().place, place, "a closed table goes back to its tile");
+        assert_eq!(app.world().resource::<GameChoice>().panel.cursor, place, "a closed table goes back to its tile");
         press_menu(&mut app, MenuControlFrame { right: true, ..default() });
     }
     press_menu(&mut app, MenuControlFrame { down: true, ..default() });

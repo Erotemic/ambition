@@ -1,0 +1,9 @@
+(
+    kind: Cards,
+    title: "Choose a game",
+    rows: [
+        (key: "poker", text: "Texas Hold'em", detail: "Bet, bluff and read the table at the saloon"),
+        (key: "war", text: "War", detail: "Turn up a card. The highest takes them all"),
+        (key: "rummy", text: "Rummy", detail: "Draw, throw, and lay down sets and runs before the rest"),
+    ],
+)

@@ -12,20 +12,53 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 
 use super::retained_entities::RetainedEntities;
-use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+use super::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
+use bevy::render::render_resource::AsBindGroup;
+use bevy::shader::ShaderRef;
+use bevy::sprite_render::{AlphaMode2d, Material2d};
 
 /// Marks the visual for a [`GravityZone`].
 #[derive(Component)]
 #[require(crate::rendering::WorldSprite)]
 pub struct GravityZoneVisual;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub(super) enum ZoneSprite {
-    Fill,
-    DirectionBand,
+type ZoneDrawKey = (Entity, LiveRoomInstance, Option<SessionScopeId>);
+
+#[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
+pub(super) struct FieldMaterial {
+    #[uniform(0)]
+    ink: Vec4,
+    #[uniform(1)]
+    field: Vec4,
 }
 
-type ZoneDrawKey = (Entity, LiveRoomInstance, Option<SessionScopeId>, ZoneSprite);
+impl Material2d for FieldMaterial {
+    fn fragment_shader() -> ShaderRef {
+        "embedded://ambition_render/rendering/gravity.wgsl".into()
+    }
+
+    fn alpha_mode(&self) -> AlphaMode2d {
+        AlphaMode2d::Blend
+    }
+}
+
+#[cfg(feature = "card_view")]
+impl super::card_view::CardMaterialSource for FieldMaterial {}
+
+pub(super) fn install(app: &mut App) {
+    if app.get_sub_app(bevy::render::RenderApp).is_none() || !app.world().contains_resource::<Assets<Mesh>>() {
+        return;
+    }
+    ambition_sprite_fx::install_mesh_fragment_shader(app);
+    bevy::asset::embedded_asset!(app, "gravity.wgsl");
+    install_planar_material::<FieldMaterial>(app);
+    #[cfg(feature = "card_view")]
+    super::card_view::install_card_mesh_material::<FieldMaterial>(app);
+    app.add_systems(Update, sync_gravity_zone_visual
+        .run_if(a_zone_or_its_visual_stands)
+        .run_if(super::session_presentation_is_ready)
+        .after(super::actors::sync_visuals));
+}
 
 /// The hue of a zone that pulls along `dir`, by the axis it pulls along most:
 /// up violet, down teal, left amber, right green. Each way its own, so two
@@ -64,14 +97,16 @@ pub(super) fn sync_gravity_zone_visual(
     // Each zone is drawn in its own live room, by that room's geometry.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<RoomGeometry>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut visuals: Query<(&mut Transform, WorldSpriteRaster), With<GravityZoneVisual>>,
+    mut visuals: Query<(&mut Transform, &PreparedPlanarMesh<FieldMaterial>), With<GravityZoneVisual>>,
+    quad: Res<PlanarUnitQuad>,
+    mut materials: ResMut<Assets<FieldMaterial>>,
     zones: Query<(Entity, &GravityZone)>,
     mut retained: Local<RetainedEntities<ZoneDrawKey>>,
 ) {
     let scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
-    retained.reconcile(&mut commands, |(zone, room, session, _)| {
+    retained.reconcile(&mut commands, |(zone, room, session)| {
         scope.is_some_and(|scope| scope.id() == *session)
-            && zones.contains(*zone)
+            && zones.get(*zone).is_ok_and(|(_, zone)| zone.dir != ae::Vec2::ZERO)
             && rooms.room_of(*zone) == Some(*room)
             && rooms.in_room(*room).is_some()
     });
@@ -87,45 +122,30 @@ pub(super) fn sync_gravity_zone_visual(
         if zone.dir == ae::Vec2::ZERO {
             continue;
         }
-        let hue = zone_hue(zone.dir);
-        let color = hue.with_alpha(0.16);
         let center = (zone.aabb.min + zone.aabb.max) * 0.5;
         let size = zone.aabb.max - zone.aabb.min;
         let translation = ambition_platformer2d_core::config::world_to_bevy(&world.0, center, 7.5);
-        // A brighter band on the edge gravity pulls toward, so the zone shows a
-        // direction: you can see which way you will fall before stepping in.
-        let band_color = hue.with_alpha(0.55);
-        let half_along = (size.x * zone.dir.x.abs() + size.y * zone.dir.y.abs()) * 0.5;
-        let thickness = 10.0_f32.min(half_along * 0.8);
-        let band_center = center + zone.dir * (half_along - thickness * 0.5);
-        let band_size = ae::Vec2::new(
-            if zone.dir.x != 0.0 { thickness } else { size.x },
-            if zone.dir.y != 0.0 { thickness } else { size.y },
-        );
-        let band_translation =
-            ambition_platformer2d_core::config::world_to_bevy(&world.0, band_center, 7.6);
-        for (piece, color, size, at, name) in [
-            (ZoneSprite::Fill, color, size, translation, "Gravity zone visual"),
-            (ZoneSprite::DirectionBand, band_color, band_size, band_translation, "Gravity zone direction band"),
-        ] {
-            let key = (entity, room, session_scope.id(), piece);
-            if let Some((mut transform, mut art)) =
-                retained.get(&key).and_then(|id| visuals.get_mut(*id).ok())
-            {
-                transform.set_if_neq(Transform::from_translation(at));
-                art.set_size_and_color(size, color);
-            } else {
-                let drawable = commands.spawn_session_scoped(
-                    session_scope.in_room(Some(room)),
-                    (
-                        GravityZoneVisual,
-                        PreparedSpriteFrame::colored(color, size).with_plane(),
-                        Transform::from_translation(at),
-                        Name::new(name),
-                    ),
-                ).id();
-                retained.insert(key, drawable);
+        let place = Transform::from_translation(translation).with_scale(Vec3::new(size.x, size.y, 1.0));
+        let dir = zone.dir.normalize_or_zero();
+        let field = FieldMaterial {
+            ink: zone_hue(dir).to_linear().to_vec4(),
+            field: Vec4::new(size.x, size.y, dir.x, dir.y),
+        };
+        let key = (entity, room, session_scope.id());
+        if let Some((mut transform, mesh)) = retained.get(&key).and_then(|id| visuals.get_mut(*id).ok()) {
+            transform.set_if_neq(place);
+            if materials.get(&mesh.material) != Some(&field) {
+                if let Some(mut material) = materials.get_mut(&mesh.material) {
+                    *material = field;
+                }
             }
+        } else {
+            let drawable = commands.spawn_session_scoped(
+                session_scope.in_room(Some(room)),
+                (GravityZoneVisual, super::RoomVisual, quad.prepare(materials.add(field)), place,
+                    Visibility::Inherited, Name::new("Gravity zone visual")),
+            ).id();
+            retained.insert(key, drawable);
         }
     }
 }
@@ -146,6 +166,7 @@ mod tests {
         let world_of = |size: ae::Vec2| ae::World::new("gravity room", size, ae::Vec2::new(40.0, 40.0), Vec::new());
         let (big, small) = (ae::Vec2::new(800.0, 600.0), ae::Vec2::new(400.0, 300.0));
         let mut app = App::new();
+        app.init_resource::<Assets<Mesh>>().init_resource::<PlanarUnitQuad>().init_resource::<Assets<FieldMaterial>>();
         insert_live_room_component(app.world_mut(), RoomGeometry(world_of(big)));
         let second = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(app.world_mut(), second, RoomGeometry(world_of(small)));
@@ -159,11 +180,10 @@ mod tests {
         app.update();
 
         let world = app.world_mut();
-        let mut q = world.query_filtered::<(&Transform, Option<&InRoomInstance>, &Name), With<GravityZoneVisual>>();
+        let mut q = world.query_filtered::<(&Transform, Option<&InRoomInstance>), With<GravityZoneVisual>>();
         let mut drawn: Vec<(Option<u32>, (i32, i32))> = q
             .iter(world)
-            .filter(|(_, _, name)| name.as_str() == "Gravity zone visual")
-            .map(|(transform, stamp, _)| {
+            .map(|(transform, stamp)| {
                 (
                     stamp.map(|stamp| stamp.0.ordinal()),
                     (transform.translation.x as i32, transform.translation.y as i32),
@@ -198,6 +218,7 @@ mod tests {
     fn a_moving_zone_keeps_its_visuals() {
         let world = ae::World::new("gravity room", ae::Vec2::new(800.0, 600.0), ae::Vec2::new(40.0, 40.0), Vec::new());
         let mut app = App::new();
+        app.init_resource::<Assets<Mesh>>().init_resource::<PlanarUnitQuad>().init_resource::<Assets<FieldMaterial>>();
         insert_live_room_component(app.world_mut(), RoomGeometry(world));
         let zone = app.world_mut().spawn((
             GravityZone {
@@ -216,14 +237,8 @@ mod tests {
         };
         app.update();
         let first = visuals(&mut app);
-        assert_eq!(first.len(), 2, "a zone draws a fill and a band");
-        let fill = *first.iter().find(|entity| {
-            app.world().get::<Name>(**entity).is_some_and(|name| name.as_str() == "Gravity zone visual")
-        }).unwrap();
+        let &[fill] = first.as_slice() else { panic!("a zone needs one field") };
         let old = app.world().get::<Transform>(fill).unwrap().translation;
-        for drawable in &first {
-            app.world_mut().entity_mut(*drawable).remove::<Sprite>();
-        }
         {
             let mut zone = app.world_mut().get_mut::<GravityZone>(zone).unwrap();
             zone.aabb.min.x += 16.0;
@@ -233,7 +248,12 @@ mod tests {
         app.update();
         assert_eq!(visuals(&mut app), first);
         assert_eq!(app.world().get::<Transform>(fill).unwrap().translation, old + Vec3::X * 16.0);
-        let frame = app.world().get::<PreparedSpriteFrame>(fill).unwrap();
-        assert_eq!(frame.raster.color, zone_hue(ae::Vec2::X).with_alpha(0.16));
+        let draw = app.world().get::<PreparedPlanarMesh<FieldMaterial>>(fill).unwrap();
+        let field = app.world().resource::<Assets<FieldMaterial>>().get(&draw.material).unwrap();
+        assert_eq!(field.ink, zone_hue(ae::Vec2::X).to_linear().to_vec4());
+        assert_eq!(field.field.zw(), Vec2::X);
+        app.world_mut().get_mut::<GravityZone>(zone).unwrap().dir = ae::Vec2::ZERO;
+        app.update();
+        assert!(visuals(&mut app).is_empty(), "a round well has its own picture");
     }
 }

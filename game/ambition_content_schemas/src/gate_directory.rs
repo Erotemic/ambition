@@ -29,12 +29,70 @@ pub enum GateStartKnowledge {
     All,
 }
 
+/// The local directory has one page. A long distance ring has three.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Page { Local, Dimensions, Gates, Recent }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Rows { Dimensions, Addresses, History, Recent, Back, Dial, Hangup, Leave }
+
+/// Prepare each possible page once. The cursor and the dial use the same
+/// rows, even if the game reloads a different script.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Pages(BTreeMap<(Page, bool, bool), Vec<Rows>>);
+
+impl Pages {
+    pub fn rows(&self, page: Page, connected: bool, recent: bool) -> &[Rows] {
+        self.0.get(&(page, connected, recent)).map(Vec::as_slice).unwrap_or(&[Rows::Dial, Rows::Leave])
+    }
+
+    fn compile(text: &str) -> Result<Self, String> {
+        use ambition_extension_rhai::{engine, from_dynamic, DEFAULT_MAX_OPERATIONS};
+        use ambition_extension_sdk::script::ScriptValue;
+        let engine = engine(DEFAULT_MAX_OPERATIONS);
+        let script = engine.compile(text).map_err(|e| e.to_string())?;
+        let mut pages = Self::default();
+        for (page, name) in [(Page::Local, "local"), (Page::Dimensions, "dimensions"),
+            (Page::Gates, "gates"), (Page::Recent, "recent")] {
+            for connected in [false, true] {
+                for recent in [false, true] {
+                    let args = (name, connected, recent);
+                    let result = engine.call_fn(&mut Default::default(), &script, "rows", args)
+                        .map_err(|e| format!("rows{args:?} failed with {e}"))?;
+                    let ScriptValue::List(result) = from_dynamic(result)? else {
+                        return Err(format!("rows{args:?} must return a list"));
+                    };
+                    let mut rows = Vec::new();
+                    for value in result {
+                        let ScriptValue::Text(step) = value else {
+                            return Err(format!("rows{args:?} must return the names of rows"));
+                        };
+                        let step = Rows::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(&step))
+                            .map_err(|e| format!("rows{args:?} returned {step:?} ({e})"))?;
+                        rows.push(step);
+                    }
+                    pages.0.insert((page, connected, recent), rows);
+                }
+            }
+        }
+        Ok(pages)
+    }
+}
+
+impl<'de> Deserialize<'de> for Pages {
+    fn deserialize<D: serde::Deserializer<'de>>(reader: D) -> Result<Self, D::Error> {
+        Self::compile(&String::deserialize(reader)?).map_err(serde::de::Error::custom)
+    }
+}
+
 /// What Ambition's terminals list.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GateDirectory {
     #[serde(default)]
     pub start_known: GateStartKnowledge,
+    pub pages: Pages,
     /// The addresses written on each ring's terminal (by the ring's zone),
     /// listed first and known without learning: every terminal away from home
     /// posts a way home.

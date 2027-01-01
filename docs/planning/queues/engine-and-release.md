@@ -251,5 +251,4 @@ owner page. None has a new failing test yet.
   a head.
 - **Arrivals inside a painted wall.** (static review S56, looked at 2026-12-25) Not worth a map change now. The
   game moves the body out. The sealed exit of `orbital_station_tether_terminus` is only the place where the
-  lift stops. Most of the others are 1 to 13 px. Two are 16 px: `clearing_from_meadow` and
-  `frontier_freight_tail_rail_west`.
+  lift stops. Most of the others are 1 to 13 px. At `clearing_from_meadow` the overlap is 16 px.

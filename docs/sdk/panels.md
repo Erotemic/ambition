@@ -75,3 +75,21 @@ have is refused.
 `world::panels::PanelViews`: for each player, the title, the rows, their prices, and
 why a row is off. To press, give a `PanelPress` to `SeatActivityPresses`; buttons and
 keys do that without it.
+
+## Use the same rows in a menu
+
+For a menu outside a room, pass a `PanelView` to `PanelPainter::menu`. Supply
+the parent node and the size of the menu in logical pixels. The painter uses
+the host theme. For `Cards`, a function can draw the picture from the atlas of
+the game. See `ambition_cards/src/launcher.rs` and its `assets/data/panels.ron`.
+
+A menu button has a `PanelRowButton` with `seat: None`. The menu reads the row
+number and acts on the row key. A room button has a seat and sends a press
+to the simulation.
+
+Pass an exit label to add a button below the rows. Its number is the length
+of the row list. Use this number for the cursor when the exit has focus.
+
+Use `PanelPainter::list_row` if the menu has its own scroll controls. Pass the
+button component and a function that draws a symbol after the text. The gate
+directory uses this function for the address.

@@ -113,10 +113,9 @@ castle use `worlds/fascist.md` and `adventures/supreme-leader.md`.
   direction logic. Keep the departure and arrival times with the capture.
 - [Conversation facing](engine/people-who-talk-look-at-each-other.md)
   uses the shared body rule. Head motion has its own art requirements.
-- Medium and Ultra are different visual checks. Two Medium captures on
-  llvmpipe logged `bevy_render::slab_allocator` errors about a copy to
-  an unallocated key. Surface rain is off in Medium. No cause was proved.
-  Repeat with a current capture tool and check the log as well as the image.
+- Medium and Ultra are different visual checks. The empty lamp mesh
+  caused the two slab errors in Medium. After `bcc0202543`, the Hotel
+  in perspective and the two caboose rooms in 2D opened without them.
 
 ```sh
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_hobford \

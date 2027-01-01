@@ -142,7 +142,8 @@ report to load regions on demand.
   `alpha_blend_mesh_pipeline` cannot identify the effect. The card
   pipelines now give the material type. Use the same labels in the
   graphics diagnostics and show the uniform budget of the device.
-- **Inspect the lifetime of card data at the Hotel.** At the first room
-  Bevy reports a copy for an unallocated key in `slab_allocator.rs`.
-  The room opens. Trace the removal and reuse of the material slots at
-  the change from the launcher to the room. Check both visits.
+- **Hotel renderer check.** `bcc0202543` reserves the lamp handle until a
+  standing lamp needs it. An empty mesh caused two copies to unallocated
+  slots on entry. Medium perspective went from the square to the courtyard
+  and back without a slab error. Keep hidden meshes out of the upload
+  queue until they have vertices.

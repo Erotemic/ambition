@@ -89,5 +89,4 @@ deck moves with the sea. The collision floor stays fixed.
 
 The Medium perspective captures are local in `screenshots/jan-01-medium/`.
 See `sailing`, `banking`, `follow2` and `stars3` for the ascent and
-`bay10` and `rooftop10` for the view from land. The last two show the
-ship before the change to a blue tint.
+`bay11` and `rooftop11` for the view from land.

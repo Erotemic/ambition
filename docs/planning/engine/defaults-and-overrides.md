@@ -132,7 +132,12 @@ most of the world's parts. Cut it into one plugin for each part and one `PluginG
 after that of a move that plays. A sheet without the row draws the body at ease, and the collision box of a body that its sheet sizes is that of the
 pose `anim` in each case.
 
-**Left:** a name that no sheet has is silent now. The content check knows the sheet of a character, so it can warn with the nearest names.
+`216c5aed62` added warnings for a missing `actor.pose` row. Run
+`ambition_content_check PACK --inspect-art --sheet-root SHEETS` and
+read `warnings`. The report names the scene, character, sheet and up to
+three nearest rows. It checks direct references and roles with a known
+character. A script can still compute a name at run time. Check that case
+when the kernel uses `pose_pin`.
 **First user:** the wall run of the kernel example. **Size** S.
 
 ### 4. Engine rows, by name

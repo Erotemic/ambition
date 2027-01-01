@@ -1,6 +1,6 @@
 # Badely's ship flies, and the raids are on it
 
-**In progress.** Jon requested the flight and the two decks on 2026-12-29.
+**In the game.** Jon requested the flight and the two decks on 2026-12-29.
 
 > Badely's ship needs to be able to fly in the sky, and the raid attack / defense encounters happen there, and we have a plank between the two ships that are raiding. We likely have backgrounds for "at sea" and "in air", especially as we have the ships climb higher into the atmosphere.
 
@@ -80,12 +80,14 @@ fight and that the first crew stays beaten on the second deck.
 
 ### 6. She is seen from elsewhere
 
-In the port and at the cove she sails over the far sea, and sometimes goes up into the clouds. The prop `port_sky_ship` is there already.
+At `561e0203db` the ship crosses the sea at the port and the cove.
+On alternate trips she climbs out of view. Use `port_sky_ship_distant`
+so the fire on the full ship does not appear over the town. The view on
+deck moves with the sea. The collision floor stays fixed.
 
-## Tests
+## Views
 
-- With the player's inputs: board, defend, cross the plank, beat the captain, open the hold, go home.
-- Die in the defence, and die on the rival's deck: the fight starts again and nobody is shut out.
-- Fall off each side of both ships and off the plank.
-- A rewind across a change of the sky, and a second player who joins high up.
-- Frames for Jon: at sea, in the cloud, the plank with both ships, and the stars.
+The Medium perspective captures are local in `screenshots/jan-01-medium/`.
+See `sailing`, `banking`, `follow2` and `stars3` for the ascent and
+`bay10` and `rooftop10` for the view from land. The last two show the
+ship before the change to a blue tint.

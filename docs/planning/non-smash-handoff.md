@@ -60,9 +60,9 @@ on that list have only verification or art work left.
    composed characters at close zoom. The CPU probe excludes composition
    and draw time. Do not vary a drop's speed with wetness.
 5. **[Badely's ship](game/badelys-ship-flies.md).** The two decks now
-   share a room. Use the voyage plan for the remaining work. Check the
-   captain's introduction with the story active. The route check
-   suppresses the talk so it can exercise the hatch and ladder.
+   share a room. The story check `scout_makes_a_film_and_takes_the_booty`
+   completes both fights, takes the loot and returns for the film. See the
+   voyage plan for the death, fall, guest and rewind checks.
 6. **[Cast and combat](queues/cast-and-combat.md).** The dog stride and
    turn work is in the renderer. Check a patrol turn under the NPC
    controller. For a new robot, check joint travel and planted feet

@@ -95,6 +95,8 @@ The review shows the same.
 If a write fails, correct the field or the cause of the error and select
 **Save** again. **Discard** drops the local edit. It does not undo an
 edit that is already in the source.
+If another program saved the map, **Save** is refused once. The panel reads the
+map again and the room shows it, with your changes on it. Select **Save** again.
 Without the editor server the game runs `scripts/regen/dress.sh` (slower).
 
 The brush stops at the edge of the selected grid. Layers with an offset

@@ -2,9 +2,8 @@
 //! The module names the pack once, and this plays the game and sees each act.
 #![cfg(feature = "visible")]
 
-use ambition_platformer2d::actor::{BodyKinematics, PrimaryPlayer};
-use ambition_platformer2d::characters::actor::BodyWallet;
-use ambition_platformer2d::combat::feel::{Feels, FeelTuning};
+use ambition_platformer2d::actor::{BodyKinematics, BodyWallet, PrimaryPlayer};
+use ambition_platformer2d::sim::{FeelTuning, Feels};
 use ambition_platformer2d::world::looks::{look_of_cast, Looks};
 use ambition_platformer2d::world::panels::PanelViews;
 use ambition_platformer2d::world::scoped_rules::DeclaredRules;

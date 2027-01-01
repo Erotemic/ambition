@@ -1600,7 +1600,7 @@ pub mod actor {
     /// How a body came to exist — ADR 0030's construction provenance.
     pub use ambition_platformer2d_construction::ActorConstructionRegistry;
 
-    pub use ambition_characters::actor::{BodyCombat, BodyHealth, Health};
+    pub use ambition_characters::actor::{BodyCombat, BodyHealth, BodyWallet, Health};
     /// THE MOVES THE BODY WEARS, with the verbs of the game it is in. A seat
     /// on a platform-fighter stage wears its fighter's verbs; the prepared
     /// character has those of its home game. A driver that asks which move a
@@ -1781,6 +1781,8 @@ pub mod character {
 
 /// The simulation schedule a game joins its own systems to.
 pub mod sim {
+    /// The numbers of the game's feel, as the rules of a room give them.
+    pub use ambition_combat::feel::{FeelTuning, Feels};
     /// The dev-only physics overrides a sandbox host may install.
     pub use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
     pub use ambition_platformer2d_shared_tangle::schedule::{

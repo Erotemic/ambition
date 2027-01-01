@@ -62,6 +62,11 @@ static_content = []
 # A package: its own files and the standard pictures are in the program.
 standard_pictures = ["visible", "static_content", "ambition_standard_game/static_content"]
 
+# Seven test programs link the whole engine. With debug information they are
+# 100 GB, and a backtrace names its functions without it.
+[profile.dev]
+debug = false
+
 [dependencies]
 # Slice H: capability edges are features now. Outlander DRAWS and its library /
 # integration tests explicitly exercise the public rollback promise, so it asks

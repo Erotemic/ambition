@@ -74,6 +74,7 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
     gif_lock = threading.Lock()
     scene_lock = threading.Lock()
     dress_lock = threading.Lock()
+    dress_answers = {}  # the last ones, by request: an editor that lost its reply asks again
     started = _code_stamp()
     from . import preflight
 
@@ -146,6 +147,11 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     return self.reply(200, dress_palette(repo, query.get("room", ""), query.get("cells")))
                 except (ValueError, OSError, KeyError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
+            if path == "/api/dress-answer":
+                request = parse_qs(url.query, max_num_fields=1).get("request", [""])[0]
+                with dress_lock:  # an edit that is not finished has no answer yet
+                    answer = dress_answers.get(request)
+                return self.reply(200, answer) if answer else self.reply(404, {"error": "no such request"})
             if path == "/api/dress-size":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
@@ -315,8 +321,15 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                         # A dress edit and a music edit write one world file, so
                         # each also holds the edit lock.
                         with dress_lock, lock:
-                            return self.reply(200, dress(repo, data))
-                    except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+                            try:
+                                ok, answer = True, dress(repo, data)
+                            except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+                                ok, answer = False, {"error": str(error)}
+                            dress_answers[str(data.get("request"))] = {"ok": ok, "answer": answer}
+                            for old in list(dress_answers)[:-16]:
+                                del dress_answers[old]
+                        return self.reply(200 if ok else 400, answer)
+                    except OSError as error:
                         return self.reply(400, {"error": str(error)})
                 if path == "/api/scene-authoring":
                     from . import scene_authoring

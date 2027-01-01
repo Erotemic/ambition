@@ -245,6 +245,8 @@ pub(crate) struct RoomEditor {
     /// The selection whose fields were asked for (asked once).
     fields_asked: Option<(Kind, String)>,
     selection_revision: u64,
+    /// A save was refused, and the map is read again.
+    reread: bool,
     fetched_tx: Sender<Fetched>,
     fetched_rx: Mutex<Receiver<Fetched>>,
 }
@@ -409,6 +411,7 @@ impl Default for RoomEditor {
             new_room_field: (String::new(), String::new()),
             fields_asked: None,
             selection_revision: 0,
+            reread: false,
             notes: notes::Notes::default(),
             fetched_tx,
             fetched_rx: Mutex::new(fetched_rx),
@@ -644,7 +647,8 @@ impl RoomEditor {
     fn submit(&mut self, mut body: serde_json::Value) {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(1);
-        body["request"] = NEXT.fetch_add(1, Ordering::Relaxed).into();
+        // The server can outlive a game, and keeps the last answers by this name.
+        body["request"] = format!("{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)).into();
         if body["action"] != "review" && body["base"].is_null() && body["source"].is_null() && body["room"] == self.room {
             if let Some(p) = &self.palette { body["source"] = p["revision"].clone(); }
         }
@@ -1353,6 +1357,10 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             editor.next_room();
         } else {
             editor.round = Default::default();
+            // Another program can have saved the map. Read its revision again:
+            // the next Save is made on that one, and what the author changed stays.
+            editor.palette_room.clear();
+            editor.reread = true;
             // Keep editable text on failure. A direct operation needs its original request.
             if sent["base"].is_string() {
                 let mut request = sent;
@@ -1360,9 +1368,11 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                 request["action"] = "review".into();
                 editor.proposal = Some(review::Proposal {request,report:serde_json::Value::Null});
             } else if !transfer && editor.changed().is_empty() {
-                editor.failed = Some(sent);
+                let mut request = sent;
+                request["source"] = serde_json::Value::Null;
+                editor.failed = Some(request);
             }
-            editor.status = format!("Save unconfirmed for {}. {}", editor.room, reply.text);
+            editor.status = format!("{}: {}", editor.room, reply.text);
         }
     }
     if !tools.room_editor_visible { return; }
@@ -1425,6 +1435,10 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                     Err(error) => editor.status = format!("Cannot read LDtk instances. {error}"),
                 }
                 layers::load(&mut editor, &mut value);
+                if std::mem::take(&mut editor.reread) && editor.palette.as_ref().is_some_and(|old| old["revision"] != value["revision"]) {
+                    // Show what the other program saved, under the draft.
+                    actions.write(DeveloperAction::ApplyLdtkReload);
+                }
                 editor.palette = Some(value);
             }
             Fetched::Content(serial, value) => {
@@ -2074,7 +2088,14 @@ fn room_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 
 /// Post one dress request to the editor server. `Err` when it is not there.
 fn post_dress(body: &serde_json::Value) -> Result<Reply, String> {
-    let (ok, json) = http("POST", "/api/dress", Some(&body.to_string()))?;
+    let (mut ok, mut json) = http("POST", "/api/dress", Some(&body.to_string()))?;
+    if !ok && serde_json::from_str::<serde_json::Value>(&json).is_err() {
+        // The reply was lost, and the edit can be saved. The server knows.
+        let asked = http("GET", &format!("/api/dress-answer?request={}", query_text(body["request"].as_str().unwrap_or_default())), None);
+        if let Some(known) = asked.ok().filter(|(found, _)| *found).and_then(|(_, text)| serde_json::from_str::<serde_json::Value>(&text).ok()) {
+            (ok, json) = (known["ok"] == true, known["answer"].to_string());
+        }
+    }
     if ok && serde_json::from_str::<serde_json::Value>(&json).ok().is_none_or(|v|v["request"]!=body["request"]) {
         return Ok(Reply{ok:false,text:"Request ID mismatch. Check the saved source.".into()});
     }

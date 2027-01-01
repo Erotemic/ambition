@@ -429,6 +429,8 @@ dependencies = [
  "ambition_time",
  "bevy",
  "blake3",
+ "ron 0.11.0",
+ "serde",
 ]
 
 [[package]]
@@ -626,6 +628,7 @@ dependencies = [
  "ambition_platformer2d_construction",
  "ambition_platformer2d_core",
  "ambition_platformer2d_interaction",
+ "ambition_platformer2d_session",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_sprite_sheet",
@@ -711,6 +714,7 @@ dependencies = [
  "ambition_world_returns",
  "bevy",
  "notify",
+ "serde",
 ]
 
 [[package]]
@@ -956,6 +960,7 @@ dependencies = [
  "ambition_character_sprites",
  "ambition_characters",
  "ambition_combat",
+ "ambition_combat_port",
  "ambition_damage",
  "ambition_dev_tools",
  "ambition_durable_sections",
@@ -1312,6 +1317,7 @@ dependencies = [
  "ambition_interaction",
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
+ "ambition_platformer2d_world",
  "ambition_time",
  "bevy",
 ]

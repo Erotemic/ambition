@@ -1250,6 +1250,10 @@ MODULE_ALLOWLISTS: list[dict] = [
             "app",
             "bevy",
             "character",
+            # The files of a game: `docs/sdk/README.md`, Your files.
+            "content",
+            "content_pack",
+            "content_text",
             "rollback",
             "sim",
             "view",
@@ -1505,7 +1509,8 @@ def featureless_facade_report(root: Path) -> tuple[list[str], list[str]]:
 # ⭐ THE SDK GAME LINKS NO CAPABILITY IT OMITS (SDK-GAME). Outlander is the small
 # independent game on the public facade: its own workspace and lockfile, so the
 # resolver sees exactly what a third party gets. It selects the renderer and
-# rollback, and nothing below. Measured in BOTH builds, because a windowed build
+# rollback, one of its rooms is an LDtk map, and it selects nothing below. In a
+# window `ambition_standard_game` gives it the settings pages. Measured in BOTH builds, because a windowed build
 # that links what the headless one omits is presentation changing capability:
 # until 2026-10-09 the monolith's `visible` turned on portals and the LDtk crate,
 # so the windowed Outlander linked both (61 crates; 59 after the cut).
@@ -1517,8 +1522,6 @@ SDK_GAME_OMITS = (
     "ambition_inventory_ui",
     "ambition_portal2d",
     "ambition_portal2d_presentation",
-    "ambition_platformer2d_ldtk",
-    "ambition_settings_menu",
     "ambition_touch_input",
     "ambition_relativity",
     "ambition_relativity2d",

@@ -638,7 +638,7 @@ def editor_revision(room, stage=None):
 
 def _check_source(room, source, stage=None):
     if source and source != editor_revision(room, stage):
-        raise SystemExit("Room sources changed. Reload the saved world and select again.")
+        raise SystemExit("Another program changed the map. It is read again, and your changes stay. Look at the room, then save again.")
 
 
 def review(room, ops):

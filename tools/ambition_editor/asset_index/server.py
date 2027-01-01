@@ -540,6 +540,7 @@ def room_entity(repo: Path, room: str, iid: str) -> dict:
                 collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
                 return {**item, "px": [item["px"][0] + left, item["px"][1] + top], "room": room, "world": rooms["world"],
                         "inbound": model.inbound(world, item["iid"], item["fields"].get("id")),
+                        "mentions": model.mentions(item["fields"].get("id")),
                         "cell_values": (collision or {}).get("values", {})}
     raise ValueError(f"{room} has no entity {iid!r}")
 

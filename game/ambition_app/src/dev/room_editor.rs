@@ -327,6 +327,8 @@ enum AddKind {
 /// The selected entity's own fields, as text a developer edits.
 struct FieldsView {
     inbound: Vec<String>,
+    /// The places in scripts and data that name its id.
+    mentions: Vec<String>,
     key: (Kind, String),
     iid: String,
     kind: String,
@@ -542,7 +544,7 @@ impl RoomEditor {
             .filter(|(name, _)| !fields.contains_key(*name)).map(|(name, def)| (name.clone(), def["default"].clone()));
         let mut rows: Vec<_> = defaults.chain(fields.clone()).map(|(name, value)| { let text = field_text(&value); (name, value, text) }).collect();
         rows.sort_by(|a, b| a.0.cmp(&b.0));
-        self.fields = Some(FieldsView { inbound: Vec::new(), iid: key.1.clone(), key, kind, rows });
+        self.fields = Some(FieldsView { inbound: Vec::new(), mentions: Vec::new(), iid: key.1.clone(), key, kind, rows });
     }
 
     /// What the author typed for a new thing goes in the draft.
@@ -1482,6 +1484,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                 }
                 editor.fields = Some(FieldsView {
                     inbound: serde_json::from_value(value["inbound"].clone()).unwrap_or_default(),
+                    mentions: serde_json::from_value(value["mentions"].clone()).unwrap_or_default(),
                     key,
                     iid: value["iid"].as_str().unwrap_or_default().to_owned(),
                     kind: value["kind"].as_str().unwrap_or_default().to_owned(),
@@ -1496,6 +1499,12 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             }
         }
     }
+}
+
+/// Why the room on the screen is not the one in the saved map.
+fn not_loaded(watch: &ambition_platformer2d::dev_tools::WorldSourceHotReload) -> Option<String> {
+    if watch.watch_path.is_none() { return Some(watch.last_status.clone()); }
+    (!watch.last_errors.is_empty()).then(|| watch.last_errors.iter().take(3).cloned().collect::<Vec<_>>().join(" "))
 }
 
 /// A field's value as the panel shows it: a string as it is, anything else as JSON.
@@ -1682,6 +1691,14 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                     notes::button(editor, ui);
                 }
             });
+            if let Some(why) = reload.as_deref().and_then(not_loaded) {
+                ui.colored_label(ui.visuals().error_fg_color, format!("The game does not show the saved map: {why}"));
+                ui.horizontal(|ui| {
+                    if ui.button("Load it again").on_hover_text("Undo last edit puts the files back as they were.").clicked() {
+                        actions.write(DeveloperAction::ApplyLdtkReload);
+                    }
+                });
+            }
             if !busy { draft::panel(ui, editor); }
             if !editor.shelf.is_empty() {
                 let rooms: Vec<String> = editor.shelf.iter().map(|(room, left)| {
@@ -1932,6 +1949,11 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     // Nothing names a new thing yet, so its id is free.
     let new = editor.draft.is_new(&view.key);
     for link in &view.inbound { ui.label(format!("Referenced by {link}")); }
+    if !view.mentions.is_empty() {
+        let more = view.mentions.len().saturating_sub(4);
+        ui.label(format!("Its id is named in {}{}", view.mentions[..view.mentions.len() - more].join(", "), if more > 0 { format!(" and {more} more") } else { String::new() }))
+            .on_hover_text(view.mentions.join("\n"));
+    }
     egui::CollapsingHeader::new(format!("{} fields ({})", view.kind, view.iid)).default_open(true).show(ui, |ui| {
         egui::Grid::new("room_editor_fields").num_columns(2).striped(true).show(ui, |ui| {
             // The words have their own box.

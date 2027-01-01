@@ -1120,6 +1120,23 @@ def concerns(before: list[dict], after: list[dict], touched: set[str]) -> list[s
     return out
 
 
+def left_behind(before: list[dict], after: list[dict]) -> list[str]:
+    """Each gameplay id that an edit took away, and the files that still name it."""
+    def ids(levels):
+        return {e["iid"]: f.get("__value") for level in levels for li in level.get("layerInstances") or []
+                for e in li.get("entityInstances") or [] for f in e.get("fieldInstances") or []
+                if f["__identifier"] == "id" and f.get("__value")}
+
+    now, out = ids(after), []
+    for iid, old in ids(before).items():
+        if now.get(iid) != old and old not in now.values():
+            named = room_model.mentions(old)
+            if named:
+                more = f" and {len(named) - 4} more" if len(named) > 4 else ""
+                out.append(f"{old} is still named in {', '.join(named[:4])}{more}")
+    return out
+
+
 def edge_check(world_file: Path, room: str, touched: dict[str, str], annotations_file: Path = ANNOTATIONS) -> list[dict]:
     """Whether a straight cut of a card an edit touched (`touched`: card iid
     -> kind) shows in play, from the staged world (`scenery_edges`)."""
@@ -1684,7 +1701,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                        cards_changed=sorted(k for k in set(after_cards) & set(before_cards) if after_cards[k] != before_cards[k]))
         report = dict(room=room, world=world.name, stage=stage, lines=lines, worlds=worlds, edited=edited,
                       files=[{"file": _rel(real), "why": _why(real)} for real, _ in stage.changed()],
-                      concerns=concerns(before_levels, levels, touched_props),
+                      concerns=concerns(before_levels, levels, touched_props) + left_behind(before_levels, levels),
                       changes=changes, fit=fit, touched_cards=sorted(touched_cards), touched_props=sorted(touched_props))
         if pictures:
             report.update(before=before_level, after=levels[0])

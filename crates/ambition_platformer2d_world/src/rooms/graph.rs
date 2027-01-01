@@ -786,6 +786,20 @@ impl RoomSet {
             exits.iter().filter_map(move |exit| Some((from, exit, self.room_index_by_id(&exit.to_room)?)))
         })
     }
+    /// The exits that lead to no room, or to no zone of a catalog room.
+    pub fn dead_exits(&self) -> Vec<UnresolvedLink> {
+        let link = |from: usize, exit: &RoomExit| RoomLink::one_way((&self.rooms[from].id, &exit.zone), (&exit.to_room, &exit.to_zone));
+        self.exits.iter().enumerate().flat_map(|(from, exits)| exits.iter().map(move |exit| (from, exit))).filter_map(|(from, exit)| {
+            let end = match self.room_index_by_id(&exit.to_room) {
+                Some(to) if self.rooms[to].loading_zones.iter().any(|zone| zone.id == exit.to_zone) => return None,
+                Some(_) => UnresolvedEnd::TargetZone,
+                None if self.sources.owner_of(&exit.to_room).is_some() => return None,
+                None => UnresolvedEnd::TargetRoom,
+            };
+            Some(UnresolvedLink { link: link(from, exit), end })
+        }).collect()
+    }
+
     pub fn layout_warnings(&self) -> Vec<String> {
         let mut warnings = Vec::new();
         for (room_index, room) in self.rooms.iter().enumerate() {

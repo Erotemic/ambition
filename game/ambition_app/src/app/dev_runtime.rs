@@ -409,6 +409,7 @@ pub(super) struct WorldReloadTransaction {
 /// can be played there. Nothing here writes the world.
 pub(super) fn prepare_world_reload_transaction(
     source: ambition_platformer2d::runtime::PreparedPlatformerSource,
+    running: &world_rooms::RoomSet,
     current_room_id: &str,
     preserved_pos: ae::Vec2,
     player_size: ae::Vec2,
@@ -423,14 +424,14 @@ pub(super) fn prepare_world_reload_transaction(
     }
     let next_spec = next_room_set.activation_spec().clone();
 
-    let mut hard_errors = Vec::new();
     for warning in next_room_set.layout_warnings() {
-        if warning.contains("references missing") {
-            hard_errors.push(format!("world reload graph error: {warning}"));
-        } else {
-            bevy::log::debug!(target: "ambition_platformer2d::room_layout", "world reload: {warning}");
-        }
+        bevy::log::debug!(target: "ambition_platformer2d::room_layout", "world reload: {warning}");
     }
+    // A door that the edit made dead. One that the running world has already
+    // does not hold back an edit of another place.
+    let known = running.dead_exits();
+    let hard_errors: Vec<String> =
+        next_room_set.dead_exits().into_iter().filter(|exit| !known.contains(exit)).map(|exit| format!("{exit}.")).collect();
     if !hard_errors.is_empty() {
         return Err(hard_errors);
     }
@@ -607,6 +608,7 @@ pub(super) fn reload_ldtk_world_from_disk(
     let preserved_pos = clusters.kinematics.pos;
     let transaction = prepare_world_reload_transaction(
         candidate_source,
+        room_set,
         &current_room_id,
         preserved_pos,
         clusters.kinematics.size(),

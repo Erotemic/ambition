@@ -6,6 +6,8 @@ mod parallax_residency;
 #[cfg(feature = "audio")]
 mod music_preparation;
 #[cfg(feature = "audio")]
+pub use music_preparation::TitleRoomMusic;
+#[cfg(feature = "audio")]
 mod room_alert;
 mod room_transition_assets;
 mod room_transition_presentation;
@@ -30,6 +32,8 @@ impl bevy::prelude::Plugin for RoomLoadingPresentationPlugin {
             app.add_plugins(crate::load_presentation::MinimalLoadPresentationPlugins);
         }
         room_transition_presentation::install_room_transition_presentation(app);
+        #[cfg(feature = "audio")]
+        app.add_systems(bevy::prelude::PostStartup, music_preparation::prepare_title_music);
     }
 }
 

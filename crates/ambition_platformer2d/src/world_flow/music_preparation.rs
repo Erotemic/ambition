@@ -62,17 +62,15 @@ impl RoomMusicSources {
     }
 }
 
-pub(super) fn room_music_sources(
+fn entry_sources(
     catalog: &PreparedMusicCatalog,
-    room: &RoomSpec,
-    // `None` in a composition without the boss domain: its rooms place no boss.
-    bosses: Option<&BossCatalog>,
-    waves: Option<&crate::encounter::EncounterWaveBook>,
+    room_id: &str,
+    room_track: Option<&str>,
     phase: Option<&str>,
 ) -> RoomMusicSources {
     let cues = catalog.cues.as_ref();
-    let binding = cues.and_then(|cues| cues.binding_for_room(&room.id));
-    let mut sources = if let Some((cues, binding)) = cues.zip(binding) {
+    let binding = cues.and_then(|cues| cues.binding_for_room(room_id));
+    if let Some((cues, binding)) = cues.zip(binding) {
         let mut sources = RoomMusicSources::state_sources(
             cues,
             &binding.cue_id,
@@ -91,22 +89,67 @@ pub(super) fn room_music_sources(
         }
         sources
     } else {
-        let track = cues
-            .zip(phase)
-            .and_then(|(cues, phase)| cues.room_phase_track(&room.id, phase))
-            .or(room.metadata.music_track.as_deref())
-            .and_then(|id| RoomMusicSources::track(catalog, id))
-            .or_else(|| {
-                catalog
-                    .music
-                    .as_ref()
-                    .and_then(|music| RoomMusicSources::track(catalog, &music.default_track))
-            });
-        RoomMusicSources {
-            opening: track.into_iter().collect(),
+        let track = |phase: Option<&str>| {
+            cues.zip(phase)
+                .and_then(|(cues, phase)| cues.room_phase_track(room_id, phase))
+                .or(room_track)
+                .and_then(|id| RoomMusicSources::track(catalog, id))
+                .or_else(|| {
+                    let music = catalog.music.as_ref()?;
+                    RoomMusicSources::track(catalog, &music.default_track)
+                })
+        };
+        let mut sources = RoomMusicSources {
+            opening: track(phase).into_iter().collect(),
             ..Default::default()
+        };
+        if cues.is_some_and(|cues| cues.room_follows_the_day(room_id)) {
+            let phases = crate::time::DayPhase::ALL;
+            if let Some(index) = phases.iter().position(|p| Some(p.key()) == phase) {
+                let next = phases[(index + 1) % phases.len()];
+                sources.anticipated.extend(track(Some(next.key())));
+            }
         }
+        sources
+    }
+}
+
+/// A host that knows the opening room can start its music load at the title.
+#[derive(Resource)]
+pub struct TitleRoomMusic {
+    pub provider_id: String,
+    pub room_id: String,
+    pub track: Option<String>,
+}
+
+pub(super) fn prepare_title_music(
+    title: Option<Res<TitleRoomMusic>>,
+    registry: Option<Res<crate::audio::catalog::AudioCatalogRegistry>>,
+    catalogs: Option<Res<AdaptiveMusicCatalogRegistry>>,
+    cycle: Option<Res<crate::time::DayCycle>>,
+    mut preparation: ResMut<RoomMusicPreparation>,
+) {
+    let Some(title) = title else { return };
+    let provider = title.provider_id.as_str();
+    let catalog = PreparedMusicCatalog {
+        provider_id: title.provider_id.clone(),
+        music: registry.and_then(|r| r.music_for(provider).cloned()),
+        cues: catalogs.and_then(|r| r.catalog_for(provider).cloned()),
     };
+    let phase = crate::platformer_audio::music::room_phase(cycle.as_deref(), None);
+    preparation.title = entry_sources(&catalog, &title.room_id, title.track.as_deref(), phase).opening;
+}
+
+pub(super) fn room_music_sources(
+    catalog: &PreparedMusicCatalog,
+    room: &RoomSpec,
+    // `None` in a composition without the boss domain: its rooms place no boss.
+    bosses: Option<&BossCatalog>,
+    waves: Option<&crate::encounter::EncounterWaveBook>,
+    phase: Option<&str>,
+) -> RoomMusicSources {
+    let cues = catalog.cues.as_ref();
+    let mut sources = entry_sources(catalog, &room.id, room.metadata.music_track.as_deref(), phase);
     // A place in the room with music of its own is a walk away.
     sources.anticipated.extend(
         room.look_zones
@@ -135,7 +178,8 @@ pub(super) fn room_music_sources(
         } else if let Some((cues, (cue, state))) = cues.zip(adaptive) {
             sources.anticipate(RoomMusicSources::state_sources(cues, cue, state));
         } else if let Some((cues, binding, state)) =
-            cues.zip(binding).and_then(|(cues, binding)| {
+            cues.and_then(|cues| {
+                let binding = cues.binding_for_room(&room.id)?;
                 binding
                     .fight_state
                     .as_deref()
@@ -191,6 +235,7 @@ pub(super) fn room_music_sources(
 
 #[derive(Resource, Default)]
 pub(super) struct RoomMusicPreparation {
+    title: BTreeSet<String>,
     incoming: BTreeMap<crate::load::LoadId, RoomMusicSources>,
     rooms: BTreeMap<String, RoomMusicSources>,
     phase: Option<String>,
@@ -235,13 +280,9 @@ pub(super) fn prepare_room_music(
     if audio_sources.is_none() {
         return;
     }
-    let phase = day
-        .as_deref()
-        .zip(cycle.as_deref())
-        .filter(|(day, _)| day.day > 0)
-        .map(|(day, cycle)| day.phase(cycle).key());
+    let phase = crate::platformer_audio::music::room_phase(cycle.as_deref(), day.as_deref());
     let phase_changed = preparation.phase.as_deref() != phase;
-    if phase_changed || waves.as_ref().is_some_and(|waves| waves.is_changed()) {
+    if phase_changed || cycle.as_ref().is_some_and(|cycle| cycle.is_changed()) || waves.as_ref().is_some_and(|waves| waves.is_changed()) {
         preparation.incoming.clear();
         preparation.rooms.clear();
         preparation.phase = phase.map(str::to_owned);
@@ -264,7 +305,7 @@ pub(super) fn prepare_room_music(
                     prepared.content.source().room_set().activation_spec(),
                     prepared.bosses.as_ref().map(|bosses| &bosses.0),
                     waves.as_deref(),
-                    phase,
+                    crate::platformer_audio::music::room_phase(cycle.as_deref(), None),
                 )
             });
             wanted.extend(sources.paths().map(str::to_owned));
@@ -353,6 +394,9 @@ pub(super) fn prepare_room_music(
         }
     }
     preparation.rooms.retain(|room, _| resident.contains(room));
+    if preparation.incoming.is_empty() && preparation.rooms.is_empty() {
+        wanted.extend(preparation.title.iter().cloned());
+    }
     preparation.reconcile(wanted, &server);
 }
 

@@ -274,6 +274,12 @@ pub struct FailedSfxBankLoads {
     errors: BTreeMap<String, String>,
 }
 
+impl FailedSfxBankLoads {
+    pub fn failed(&self, provider: &str) -> bool {
+        self.errors.contains_key(provider)
+    }
+}
+
 pub struct SfxBankAssetPlugin;
 
 impl Plugin for SfxBankAssetPlugin {

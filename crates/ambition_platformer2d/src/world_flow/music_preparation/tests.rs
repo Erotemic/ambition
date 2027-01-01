@@ -63,6 +63,11 @@ fn catalog() -> PreparedMusicCatalog {
                     })
                     .collect(),
             }],
+            room_phase_tracks: vec![RoomPhaseTrack {
+                room_id: "square".into(),
+                phase: "morning".into(),
+                track: "away".into(),
+            }],
             room_bindings: vec![RoomMusicBinding {
                 room_id: "chapel".into(),
                 cue_id: "guard".into(),
@@ -362,4 +367,26 @@ fn a_room_prepares_the_stings_of_its_game() {
     let sources = room_music_sources(&catalog, &room("yard"), None, None, None);
     assert_eq!(sources.opening, BTreeSet::from(["audio/ambient.wav".to_string()]));
     assert_eq!(sources.anticipated, BTreeSet::from(["audio/sting.wav".to_string()]));
+}
+
+#[test]
+fn the_first_room_prepares_the_track_for_the_start_hour() {
+    use crate::time::{DayClock, DayCycle};
+    let cycle = DayCycle {
+        day_length_s: 120., start_hour: 8., morning_at: 6., day_at: 10.,
+        evening_at: 18., night_at: 22.,
+    };
+    let mut square = room("square");
+    square.metadata.music_track = Some("ambient".into());
+    let catalog = catalog();
+    let opening = |clock: Option<&DayClock>| {
+        let phase = crate::platformer_audio::music::room_phase(Some(&cycle), clock);
+        room_music_sources(&catalog, &square, None, None, phase).opening
+    };
+    let morning = room_music_sources(&catalog, &square, None, None, Some("morning"));
+    assert!(morning.anticipated.contains("audio/ambient.wav"));
+    assert_eq!(opening(None), BTreeSet::from(["audio/away.wav".into()]));
+    assert_eq!(opening(None), opening(Some(&DayClock::at_hour(&cycle, 8.))));
+    assert_eq!(opening(Some(&DayClock::at_hour(&cycle, 14.))),
+        BTreeSet::from(["audio/ambient.wav".into()]));
 }

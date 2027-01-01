@@ -1359,6 +1359,8 @@ pub fn run_web() {
         super::visible_composition::VisibleGameSpec::browser(asset_config),
         |_| {},
     );
+    #[cfg(feature = "web_audio")]
+    browser_sound::install(&mut app);
     app.run();
 }
 
@@ -1503,5 +1505,49 @@ impl WithoutWinit for bevy::app::PluginGroupBuilder {
         return self.disable::<bevy::winit::WinitPlugin>();
         #[cfg(not(any(feature = "desktop_platform", feature = "android_platform", feature = "web_platform")))]
         self
+    }
+}
+
+#[cfg(all(target_arch = "wasm32", feature = "web_platform", feature = "web_audio"))]
+mod browser_sound {
+    use ambition_platformer2d::audio::web_unlock::BrowserAudioStartup;
+    use ambition_platformer2d::persistence::settings::UserSettings;
+    use bevy::prelude::*;
+    use wasm_bindgen::prelude::wasm_bindgen;
+
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = window, js_name = ambitionAudioStatus)]
+        fn audio_status(waiting: bool, effects: bool, music: bool, failed: bool) -> u32;
+    }
+
+    pub(super) fn install(app: &mut App) {
+        if let Some(demo) = ambition_content::worlds::distribution() {
+            app.insert_resource(ambition_platformer2d::world_flow::TitleRoomMusic {
+                provider_id: ambition_content::AMBITION_CONTENT_PROVIDER.into(),
+                room_id: demo.spec.entry_room.clone(),
+                track: demo.entry_track.clone(),
+            });
+        }
+        app.init_resource::<BrowserAudioStartup>()
+            .add_systems(PreUpdate, poll);
+    }
+
+    fn poll(mut state: ResMut<BrowserAudioStartup>, mut settings: ResMut<UserSettings>) {
+        let flags = audio_status(
+            state.waiting, state.bank_pending, state.music_pending, state.failed,
+        );
+        if flags & 4 != 0 && !settings.audio.muted {
+            settings.audio.toggle_mute();
+        }
+        let audio = &settings.audio;
+        let muted = audio.muted || audio.master_volume <= 0.;
+        *state = BrowserAudioStartup {
+            running: flags & 1 != 0,
+            retry: flags & 2 != 0,
+            skip_music: muted || audio.music_volume <= 0.,
+            skip_effects: muted || audio.sfx_volume <= 0.,
+            ..default()
+        };
     }
 }

@@ -11,7 +11,7 @@
 //! A swallow is squashed from above as a walker is
 //! (`ai_slop::bounce_squash_ai_slop`).
 
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+use ambition_platformer2d::character::CharacterBrain;
 
 /// The brain key a level placement carries beside `character_id`: the key
 /// its module binds.

@@ -2,7 +2,7 @@
 //!
 //! The ?-block powerup ([`crate::powerups`]) was the FIRST consumer of
 //! `ContactSource::Block { id: GeoId }`: a head-bonk answers "*which* authored block
-//! did I strike" by the block's durable [`GeoId`](ae::GeoId), with no point-matching.
+//! did I strike" by the block's durable [`GeoId`](ae::movement::GeoId), with no point-matching.
 //! A brick reuses that exact seam for the OPPOSITE effect — where the ?-block ADDS a
 //! wand pickup, a bonked brick SUBTRACTS itself from the world. Two consumers, one
 //! primitive, add vs subtract: the engine-for-other-games oracle wants a second user
@@ -10,7 +10,7 @@
 //! engine edits beyond the render reconcile the subtraction always wanted.
 //!
 //! The removal is a mid-run World-mutation done the elegant way: the authored
-//! [`RoomGeometry`](ae::RoomGeometry) stays immutable (it is swapped at room
+//! [`RoomGeometry`](ae::world::RoomGeometry) stays immutable (it is swapped at room
 //! boundaries, never edited mid-room), and a broken brick's name is contributed to
 //! the collision overlay's per-frame `removed_block_names` — the SAME immutable-base
 //! subtraction seam encounter gates use to drop authored blocks. Collision and
@@ -18,12 +18,12 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::actors::body::BodyFrameOutput;
-use ambition_platformer2d::characters::equipment::WornEquipment;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
-use ambition_platformer2d::platformer::lifecycle::LiveRoomInstance;
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::actor::BodyFrameOutput;
+use ambition_platformer2d::item::WornEquipment;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::movement::{ContactKind, ContactSource};
+use ambition_platformer2d::session::LiveRoomInstance;
+use ambition_platformer2d::actor::PlayerEntity;
 
 use crate::ldtk_vocabulary::{block_of, MaryOBlockLook};
 
@@ -70,7 +70,7 @@ impl BrokenBricks {
         use std::hash::{Hash, Hasher};
         self.0.iter().fold(0u64, |acc, (room, names)| {
             names.iter().fold(acc, |acc, name| {
-                let mut hasher = ambition_platformer2d::engine_core::snapshot::PortableHasher::new();
+                let mut hasher = ambition_platformer2d::sim::PortableHasher::new();
                 room.ordinal().hash(&mut hasher);
                 name.hash(&mut hasher);
                 acc ^ hasher.finish()
@@ -111,8 +111,8 @@ impl BrokenBricks {
 /// argument, not a missing concept.
 pub fn break_bricks(
     mut broken: ResMut<BrokenBricks>,
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     // Every body of the player population strikes, each in its own live room,
     // so a second seat breaks masonry too. Her FORM rides the same query,
     // `Option` because a body with no equipment component at all is small —
@@ -122,17 +122,17 @@ pub fn break_bricks(
             Entity,
             &BodyFrameOutput,
             Option<&WornEquipment>,
-            Option<&ambition_platformer2d::platformer::sim_id::SimId>,
+            Option<&ambition_platformer2d::observation::SimId>,
             // Her ultimate form is not a rung of her ladder, so her equipment
             // does not say she is in it.
-            Option<&ambition_platformer2d::characters::actor::CharacterForm>,
+            Option<&ambition_platformer2d::character::CharacterForm>,
         ),
         With<PlayerEntity>,
     >,
     // A `GeoId` names a block; only the room can say which one. The room is
     // the live room of the body that struck it, and the shards are drawn
     // there.
-    geometry: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<ae::RoomGeometry>,
+    geometry: ambition_platformer2d::session::LiveRoomOf<ae::world::RoomGeometry>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -142,7 +142,7 @@ pub fn break_bricks(
     // Two bodies can strike one brick in one tick. The first breaks it, so the
     // order decides which strike draws the shards, and a rewind must give the
     // same order: stable `SimId`, not query order.
-    let strikers = ambition_platformer2d::platformer::sim_selection::in_deterministic_order(
+    let strikers = ambition_platformer2d::sim::in_deterministic_order(
         players.iter(),
         |_| 0.0,
         |(_, _, _, id, _)| *id,
@@ -167,10 +167,10 @@ pub fn break_bricks(
 /// The bricks one body's head contacts break in its live room `room`.
 fn break_bricks_struck_by(rules: &crate::rules::MaryORules, frame: &BodyFrameOutput,
     room: LiveRoomInstance,
-    room_geometry: &ae::RoomGeometry,
+    room_geometry: &ae::world::RoomGeometry,
     broken: &mut BrokenBricks,
-    vfx: &mut ambition_platformer2d::vfx::VfxWriter,
-    sfx: &mut ambition_platformer2d::sfx::BodySfxWriter,
+    vfx: &mut ambition_platformer2d::effects::VfxWriter,
+    sfx: &mut ambition_platformer2d::effects::BodySfxWriter,
 ) {
     for contact in &frame.events.contacts {
         if contact.kind != ContactKind::Head {
@@ -210,7 +210,7 @@ fn break_bricks_struck_by(rules: &crate::rules::MaryORules, frame: &BodyFrameOut
             // smasher.
             sfx.write_from(
                 crate::provider::MARY_O_EXPERIENCE,
-                ambition_platformer2d::sfx::SfxMessage::Hit { pos: center },
+                ambition_platformer2d::effects::SfxMessage::Hit { pos: center },
             );
         }
     }
@@ -220,8 +220,8 @@ fn break_bricks_struck_by(rules: &crate::rules::MaryORules, frame: &BodyFrameOut
 pub fn planks_left<'a>(
     broken: &'a BrokenBricks,
     room: LiveRoomInstance,
-    geometry: &'a ae::RoomGeometry,
-) -> impl Iterator<Item = &'a ae::Block> + 'a {
+    geometry: &'a ae::world::RoomGeometry,
+) -> impl Iterator<Item = &'a ae::movement::Block> + 'a {
     geometry.0.blocks.iter().filter(move |block| {
         crate::ldtk_vocabulary::block_look_of(&block.name) == Some(MaryOBlockLook::Plank)
             && !broken.is_broken(room, &block.name)
@@ -247,12 +247,12 @@ pub fn planks_left<'a>(
 /// breaks them all in one tick.
 pub fn drop_planks_when_the_goal_is_taken(
     mut broken: ResMut<BrokenBricks>,
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
-    mut explosions: MessageWriter<ambition_platformer2d::vfx::FxRequest>,
-    sequences: Query<(&ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &crate::flag::FlagSequence)>,
-    geometry: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<ae::RoomGeometry>,
-    tick: Option<Res<ambition_platformer2d::time::SimTick>>,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
+    mut explosions: MessageWriter<ambition_platformer2d::effects::FxRequest>,
+    sequences: Query<(&ambition_platformer2d::session::LiveRoomInstance, &crate::flag::FlagSequence)>,
+    geometry: ambition_platformer2d::session::LiveRoomOf<ae::world::RoomGeometry>,
+    tick: Option<Res<ambition_platformer2d::sim::SimTick>>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -271,7 +271,7 @@ pub fn drop_planks_when_the_goal_is_taken(
         continue;
     };
     // The names and the middles, so the list does not hold the set it marks.
-    let mut planks: Vec<(String, ae::Vec2)> = planks_left(&broken, room, room_geometry)
+    let mut planks: Vec<(String, ae::movement::Vec2)> = planks_left(&broken, room, room_geometry)
         .map(|block| (block.name.clone(), (block.aabb.min + block.aabb.max) * 0.5))
         .collect();
     // Where she is at the goal, and the tick: with both, one plank at a time.
@@ -289,7 +289,7 @@ pub fn drop_planks_when_the_goal_is_taken(
         let effects = &rules.effects;
         vfx.for_room(Some(room)).write(effects.plank_break.at(center));
         explosions.write(
-            ambition_platformer2d::vfx::FxRequest::classic(Some(room), center)
+            ambition_platformer2d::effects::FxRequest::classic(Some(room), center)
                 .with_scale(effects.plank_explosion_scale)
                 .from_source(crate::provider::MARY_O_EXPERIENCE.into()),
         );
@@ -298,7 +298,7 @@ pub fn drop_planks_when_the_goal_is_taken(
         if index == 0 {
             sfx.write_from(
                 crate::provider::MARY_O_EXPERIENCE,
-                ambition_platformer2d::sfx::SfxMessage::Hit { pos: center },
+                ambition_platformer2d::effects::SfxMessage::Hit { pos: center },
             );
         }
     }
@@ -324,7 +324,7 @@ impl ambition_platformer2d::session::reset::AttemptScoped for BrokenBricks {
 /// encounter gates use to DROP authored blocks without editing the base). This is
 /// what actually removes a broken brick from every collision read AND, via the
 /// render reconcile, from the drawn world. Runs AFTER
-/// [`rebuild_feature_ecs_world_overlay`](ambition_platformer2d::runtime::world_overlay::rebuild_feature_ecs_world_overlay)
+/// [`rebuild_feature_ecs_world_overlay`](ambition_platformer2d::sim::world_overlay::rebuild_feature_ecs_world_overlay)
 /// clears the list (its clean-slate-per-frame contract), exactly as
 /// `contribute_encounter_lock_walls` does for `gate_solids`.
 pub fn contribute_broken_bricks_to_overlay(
@@ -333,7 +333,7 @@ pub fn contribute_broken_bricks_to_overlay(
 ) {
     // Each room's bricks go into that room's own overlay.
     for (room, names) in broken.0.iter() {
-        let stamp = ambition_platformer2d::platformer::lifecycle::InRoomInstance(room);
+        let stamp = ambition_platformer2d::session::InRoomInstance(room);
         let Some(mut overlay) = overlays.for_room(Some(&stamp)) else {
             continue;
         };
@@ -375,7 +375,7 @@ mod tests {
         (names[0].clone(), names[1].clone())
     }
 
-    fn authored_brick_id(name: &str) -> ae::GeoId {
+    fn authored_brick_id(name: &str) -> ae::movement::GeoId {
         crate::level_1_1(&crate::rules::shipped_rules())
             .world
             .blocks
@@ -399,22 +399,22 @@ mod tests {
         WornEquipment::new(vec![crate::powerups::star_wand(&crate::forms::shipped_forms())])
     }
 
-    fn head_bonk_frame(id: ae::GeoId) -> BodyFrameOutput {
+    fn head_bonk_frame(id: ae::movement::GeoId) -> BodyFrameOutput {
         let mut frame = BodyFrameOutput::default();
         frame
             .events
             .contacts
-            .push(ae::collision_semantics::Contact { met: None,
+            .push(ae::movement::Contact { met: None,
                 // A hand-built fixture contact: nothing arrived at this surface.
                 impact_speed: 0.0,
                 involuntary: false,
                 kind: ContactKind::Head,
-                point: ae::Vec2::ZERO,
-                normal: ae::Vec2::new(0.0, 1.0),
+                point: ae::movement::Vec2::ZERO,
+                normal: ae::movement::Vec2::new(0.0, 1.0),
                 toi: 0.0,
-                surface_velocity: ae::Vec2::ZERO,
+                surface_velocity: ae::movement::Vec2::ZERO,
                 source: ContactSource::Block {
-                    kind: ae::BlockKind::Solid,
+                    kind: ae::movement::BlockKind::Solid,
                     id,
                 },
             });
@@ -424,14 +424,14 @@ mod tests {
     fn break_app() -> App {
         let mut app = App::new();
         app.init_resource::<BrokenBricks>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         // the REAL level, because `break_bricks` asks the room what it hit.
         // A fixture with no room answers nothing, which is a green test about an
         // empty world rather than a test about bricks.
-        ambition_platformer2d::platformer::lifecycle::insert_live_room_component(
+        ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),
-            ae::RoomGeometry(crate::level_1_1(&crate::rules::shipped_rules()).world.clone()),
+            ae::world::RoomGeometry(crate::level_1_1(&crate::rules::shipped_rules()).world.clone()),
         );
         app.add_systems(Update, break_bricks);
         app
@@ -439,9 +439,9 @@ mod tests {
 
     fn drain_bursts(app: &mut App) -> usize {
         app.world_mut()
-            .resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::vfx::VfxInRoom>>()
+            .resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::effects::VfxInRoom>>()
             .drain().map(|m| m.vfx)
-            .filter(|m| matches!(m, ambition_platformer2d::vfx::VfxMessage::Burst { .. }))
+            .filter(|m| matches!(m, ambition_platformer2d::effects::VfxMessage::Burst { .. }))
             .count()
     }
 
@@ -490,7 +490,7 @@ mod tests {
         let stated = crate::rules::burst_shape(&crate::rules::shipped_rules().effects.brick_break.at((block.min + block.max) * 0.5));
         let played: Vec<_> = app
             .world_mut()
-            .resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::vfx::VfxInRoom>>()
+            .resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::effects::VfxInRoom>>()
             .drain()
             .filter_map(|message| crate::rules::burst_shape(&message.vfx))
             .collect();
@@ -513,28 +513,28 @@ mod tests {
                 MaryOBlockContents::Always(MaryOPickup::Lantern),
             ),
             "loaded_brick",
-            ae::Vec2::new(64.0, 64.0),
-            ae::Vec2::splat(32.0),
+            ae::movement::Vec2::new(64.0, 64.0),
+            ae::movement::Vec2::splat(32.0),
         );
         let empty = reactive_block(
             MaryOBlock::new(MaryOBlockLook::Brick, MaryOBlockContents::Empty),
             "empty_brick",
-            ae::Vec2::new(128.0, 64.0),
-            ae::Vec2::splat(32.0),
+            ae::movement::Vec2::new(128.0, 64.0),
+            ae::movement::Vec2::splat(32.0),
         );
         let (loaded_id, empty_id) = (loaded.id.clone(), empty.id.clone());
         let (loaded_name, empty_name) = (loaded.name.clone(), empty.name.clone());
 
         let mut app = App::new();
         app.init_resource::<BrokenBricks>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
-        ambition_platformer2d::platformer::lifecycle::insert_live_room_component(
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
+        ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),
-            ae::RoomGeometry(ae::World::new(
+            ae::world::RoomGeometry(ae::movement::World::new(
                 "loaded brick fixture",
-                ae::Vec2::new(640.0, 480.0),
-                ae::Vec2::new(32.0, 400.0),
+                ae::movement::Vec2::new(640.0, 480.0),
+                ae::movement::Vec2::new(32.0, 400.0),
                 vec![loaded, empty],
             )),
         );
@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn only_a_tall_or_fire_mary_o_breaks_a_brick() {
         use crate::powerups::{cinder_beacon, star_wand};
-        use ambition_platformer2d::characters::equipment::WornEquipment;
+        use ambition_platformer2d::item::WornEquipment;
 
         // ONE brick, three forms, three FRESH worlds. 1-1 authors exactly
         // two breakable bricks, so a form-per-brick fixture would have had to
@@ -635,7 +635,7 @@ mod tests {
     fn a_head_bonk_on_a_non_brick_breaks_nothing() {
         let mut app = break_app();
         app.world_mut()
-            .spawn((PlayerEntity, head_bonk_frame(ae::GeoId::anon()), tall()));
+            .spawn((PlayerEntity, head_bonk_frame(ae::movement::GeoId::anon()), tall()));
         app.update();
         assert_eq!(
             app.world()
@@ -731,7 +731,7 @@ mod tests {
     /// two rooms were live no broken brick left the collision world.
     #[test]
     fn each_live_room_subtracts_only_its_own_broken_bricks() {
-        use ambition_platformer2d::platformer::lifecycle::spawn_live_room;
+        use ambition_platformer2d::session::spawn_live_room;
         let mut app = App::new();
         let alices = ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),
@@ -762,14 +762,14 @@ mod tests {
     /// primary seat is in or of the sole room.
     #[test]
     fn a_brick_breaks_in_the_strikers_room() {
-        use ambition_platformer2d::platformer::lifecycle::{spawn_live_room, InRoomInstance};
+        use ambition_platformer2d::session::{spawn_live_room, InRoomInstance};
         let (struck, _) = two_authored_bricks();
         let mut app = break_app();
         let bob = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(
             app.world_mut(),
             bob,
-            ae::RoomGeometry(crate::level_1_1(&crate::rules::shipped_rules()).world.clone()),
+            ae::world::RoomGeometry(crate::level_1_1(&crate::rules::shipped_rules()).world.clone()),
         );
         app.world_mut().spawn((
             PlayerEntity,
@@ -795,15 +795,15 @@ mod tests {
     /// control: it shows the system ran for the primary seat in the same tick.
     #[test]
     fn a_second_seats_strike_breaks_in_its_own_room() {
-        use ambition_platformer2d::platformer::lifecycle::{spawn_live_room, InRoomInstance};
-        use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+        use ambition_platformer2d::session::{spawn_live_room, InRoomInstance};
+        use ambition_platformer2d::actor::PrimaryPlayer;
         let (alices_brick, bobs_brick) = two_authored_bricks();
         let mut app = break_app();
         let bob = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(
             app.world_mut(),
             bob,
-            ae::RoomGeometry(crate::level_1_1(&crate::rules::shipped_rules()).world.clone()),
+            ae::world::RoomGeometry(crate::level_1_1(&crate::rules::shipped_rules()).world.clone()),
         );
         app.world_mut().spawn((
             PlayerEntity,
@@ -832,7 +832,7 @@ mod tests {
     /// takes its broken bricks with it. Another live room keeps its own.
     #[test]
     fn a_room_that_is_no_longer_live_takes_its_bricks_with_it() {
-        use ambition_platformer2d::platformer::lifecycle::spawn_live_room;
+        use ambition_platformer2d::session::spawn_live_room;
         let mut app = App::new();
         let alices = ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),
@@ -874,7 +874,7 @@ mod tests {
     /// keeps them. The control is a frame with no activation.
     #[test]
     fn a_session_activation_forgets_the_broken_bricks() {
-        use ambition_platformer2d::platformer::lifecycle::{SessionScopeActivated, SessionScopeId};
+        use ambition_platformer2d::session::{SessionScopeActivated, SessionScopeId};
         let mut app = App::new();
         ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),

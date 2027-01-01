@@ -1,7 +1,7 @@
 //! Mary-O scenery props — the flagpole and the warp pipes, drawn from their
 //! generated construction sheets instead of flat placeholder quads.
 //!
-//! The goal pole and the pipes are `ae::Block`s: the pole is the level-end
+//! The goal pole and the pipes are `ae::movement::Block`s: the pole is the level-end
 //! grab target (`flag.rs`) and the pipes are solid warp geometry (`warp_through
 //! _secret_pipe`). Their COLLISION lives on those blocks and never moves — this
 //! module only supplies the LOOK. Each block is made visually transparent (a
@@ -16,7 +16,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::world::rooms::{PropDraw, PropSpec};
 
 /// The pipe's mouth lip (the wide rim you stand on) — a distinct sheet from the
@@ -55,12 +55,12 @@ pub const TRANSPARENT: [f32; 4] = [0.0, 0.0, 0.0, 0.0];
 /// One decorative prop for a rectangular region given by a block's top-left
 /// `min` and `size`. Blocks are min-anchored; a `PropSpec` is CENTER-anchored,
 /// so convert once here.
-pub fn prop_over(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> PropSpec {
+pub fn prop_over(id: &str, kind: &str, min: ae::movement::Vec2, size: ae::movement::Vec2) -> PropSpec {
     PropSpec {
         id: id.to_string(),
         name: id.to_string(),
         kind: kind.to_string(),
-        pos: ae::Vec2::new(min.x + size.x * 0.5, min.y + size.y * 0.5),
+        pos: ae::movement::Vec2::new(min.x + size.x * 0.5, min.y + size.y * 0.5),
         size,
         rotation_radians: 0.0,
         flip_x: false, flip_y: false,
@@ -78,7 +78,7 @@ pub fn prop_over(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> PropSpe
 /// front of the cast so it can swallow a body sliding through. The mirror is
 /// what makes one pipe-head sheet serve both a pipe standing on the ground and
 /// one hanging from a ceiling.
-pub fn pipe_prop(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2, flip_y: bool) -> PropSpec {
+pub fn pipe_prop(id: &str, kind: &str, min: ae::movement::Vec2, size: ae::movement::Vec2, flip_y: bool) -> PropSpec {
     PropSpec {
         flip_y,
         draw: PropDraw::Enclosure,
@@ -94,7 +94,7 @@ pub fn pipe_prop(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2, flip_y: bo
 /// was drawn EIGHTEEN tiles wide because character sizing derives its width from
 /// the box's LONGEST side, and the shaft's box is nine tiles TALL), while
 /// staying behind the cast — a body climbing the pole has to be visible on it.
-pub fn structure_prop(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> PropSpec {
+pub fn structure_prop(id: &str, kind: &str, min: ae::movement::Vec2, size: ae::movement::Vec2) -> PropSpec {
     PropSpec {
         draw: PropDraw::Structure,
         draw_order: None,
@@ -114,8 +114,8 @@ pub fn register_mary_o_construction_props(app: &mut App) {
 
 /// Each pit of lava of a room: the name and the box of each damage volume the
 /// level names as lava. The top of the box is the top of the lava.
-pub fn lava_pools_of(room: &ambition_platformer2d::world::rooms::RoomSpec) -> Vec<(String, ae::Aabb)> {
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
+pub fn lava_pools_of(room: &ambition_platformer2d::world::rooms::RoomSpec) -> Vec<(String, ae::observation::Aabb)> {
+    use ambition_platformer2d::character::PlacementSchema;
     let mut pools: Vec<_> = room
         .placements
         .iter()
@@ -146,16 +146,16 @@ pub fn dress_fire(
     mut commands: Commands,
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     visuals: Query<
-        (Entity, &ambition_platformer2d::render::rendering::FeatureVisual),
+        (Entity, &ambition_platformer2d::view::FeatureVisual),
         (
-            Without<ambition_platformer2d::render::rendering::EntityArt>,
+            Without<ambition_platformer2d::view::EntityArt>,
             Without<LavaVisual>,
         ),
     >,
 ) {
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
-    use ambition_platformer2d::render::rendering::EntityArt;
-    use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
+    use ambition_platformer2d::character::PlacementSchema;
+    use ambition_platformer2d::view::EntityArt;
+    use ambition_platformer2d::view::EntitySprite;
     let Some(rooms) = rooms else {
         return;
     };

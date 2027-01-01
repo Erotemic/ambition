@@ -7,8 +7,8 @@
 //! Encoded form: `maryo_block:<kind>:<iid>`. The LDtk IID provides durable
 //! identity across moves and reordering; ordinals do not.
 
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::ldtk_map::{LdtkEntityCtx, RoomEmission};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::world::{LdtkEntityCtx, RoomEmission};
 
 /// What one of Mary-O's reactive blocks LOOKS LIKE.
 ///
@@ -257,16 +257,16 @@ pub fn encoded_name(block: MaryOBlock, iid: &str) -> String {
 
 /// A reactive block, built the way [`convert_mary_o_block`] builds one: encoded
 /// name, and the durable placement identity that `Block::solid` does not set.
-pub fn reactive_block(block: MaryOBlock, iid: &str, min: ae::Vec2, size: ae::Vec2) -> ae::Block {
-    let mut lowered = ae::Block::solid(encoded_name(block, iid), min, size);
-    lowered.id = ae::GeoId::placement(ae::PlacementId::new(iid.to_string()), 0);
+pub fn reactive_block(block: MaryOBlock, iid: &str, min: ae::movement::Vec2, size: ae::movement::Vec2) -> ae::movement::Block {
+    let mut lowered = ae::movement::Block::solid(encoded_name(block, iid), min, size);
+    lowered.id = ae::movement::GeoId::placement(ae::movement::PlacementId::new(iid.to_string()), 0);
     // not "no collision": the bonk is a `ContactKind::Head` contact the
     // collision system produces, so a block with nothing to hit cannot be struck
     // and the reward disappears with the floor. `BlockKind::BonkOnly` is the
     // mirror of `OneWay` — solid ONLY against a head coming up into it — which
     // keeps the strike and removes the ledge.
     if block.look == MaryOBlockLook::Hidden {
-        lowered.kind = ae::BlockKind::BonkOnly;
+        lowered.kind = ae::movement::BlockKind::BonkOnly;
     }
     lowered
 }
@@ -300,7 +300,7 @@ pub fn block_look_of(name: &str) -> Option<MaryOBlockLook> {
 pub fn convert_mary_o_block(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, _name, min, size) = ctx.parts();
     let authored =
-        ambition_platformer2d::ldtk_map::field_string(entity, "kind").unwrap_or_default();
+        ambition_platformer2d::world::field_string(entity, "kind").unwrap_or_default();
     let Some(look) = MaryOBlockLook::parse(&authored) else {
         // the retired word gets its own sentence. `Quasar` was a real
         // authored value in this very file until, so an author who
@@ -318,7 +318,7 @@ pub fn convert_mary_o_block(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Str
         ));
     };
     // An author opts in to a hidden powerup; nobody has to migrate.
-    let contents = match ambition_platformer2d::ldtk_map::field_string(entity, "contents") {
+    let contents = match ambition_platformer2d::world::field_string(entity, "contents") {
         Some(authored) if !authored.trim().is_empty() => {
             let Some(contents) = MaryOBlockContents::parse(&authored) else {
                 return Err(format!(
@@ -480,9 +480,9 @@ pub fn pipe_encoded_name(pipe: &MaryOPipe, iid: &str) -> String {
 
 /// A pipe half, built the way [`convert_mary_o_pipe`] builds one: encoded name,
 /// and the durable placement identity that `Block::solid` does not set.
-pub fn pipe_block(pipe: &MaryOPipe, iid: &str, min: ae::Vec2, size: ae::Vec2) -> ae::Block {
-    let mut solid = ae::Block::solid(pipe_encoded_name(pipe, iid), min, size);
-    solid.id = ae::GeoId::placement(ae::PlacementId::new(iid.to_string()), 0);
+pub fn pipe_block(pipe: &MaryOPipe, iid: &str, min: ae::movement::Vec2, size: ae::movement::Vec2) -> ae::movement::Block {
+    let mut solid = ae::movement::Block::solid(pipe_encoded_name(pipe, iid), min, size);
+    solid.id = ae::movement::GeoId::placement(ae::movement::PlacementId::new(iid.to_string()), 0);
     solid
 }
 
@@ -515,7 +515,7 @@ pub fn pipe_of(name: &str) -> Option<MaryOPipe> {
 /// is the load-time check that a link has both its halves.
 pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, _name, min, size) = ctx.parts();
-    let link = ambition_platformer2d::ldtk_map::field_string(entity, "link")
+    let link = ambition_platformer2d::world::field_string(entity, "link")
         .unwrap_or_default()
         .trim()
         .to_string();
@@ -535,7 +535,7 @@ pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         ));
     }
     let authored_mouth =
-        ambition_platformer2d::ldtk_map::field_string(entity, "mouth").unwrap_or_default();
+        ambition_platformer2d::world::field_string(entity, "mouth").unwrap_or_default();
     let Some(mouth) = MaryOPipeMouth::parse(&authored_mouth) else {
         return Err(format!(
             "MaryOPipe `{}` has mouth {authored_mouth:?}, which is not Up or \
@@ -545,7 +545,7 @@ pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         ));
     };
     let authored_role =
-        ambition_platformer2d::ldtk_map::field_string(entity, "role").unwrap_or_default();
+        ambition_platformer2d::world::field_string(entity, "role").unwrap_or_default();
     let Some(role) = MaryOPipeRole::parse(&authored_role) else {
         return Err(format!(
             "MaryOPipe `{}` has role {authored_role:?}, which is not Entrance, \
@@ -575,15 +575,15 @@ pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
 /// or get nine refusals. Handing it over at the load is what makes that
 /// impossible to forget, where a build-time install was something you could
 /// simply not have done yet.
-pub fn vocabulary() -> ambition_platformer2d::ldtk_map::LdtkVocabulary {
-    ambition_platformer2d::ldtk_map::LdtkVocabulary::extended_by([
+pub fn vocabulary() -> ambition_platformer2d::world::LdtkVocabulary {
+    ambition_platformer2d::world::LdtkVocabulary::extended_by([
         (
             MARY_O_BLOCK.to_string(),
-            convert_mary_o_block as ambition_platformer2d::ldtk_map::LdtkEntityConverter,
+            convert_mary_o_block as ambition_platformer2d::world::LdtkEntityConverter,
         ),
         (
             MARY_O_PIPE.to_string(),
-            convert_mary_o_pipe as ambition_platformer2d::ldtk_map::LdtkEntityConverter,
+            convert_mary_o_pipe as ambition_platformer2d::world::LdtkEntityConverter,
         ),
     ])
 }
@@ -633,22 +633,22 @@ fn a_hidden_block_is_the_only_one_that_is_not_a_floor() {
         let block = reactive_block(
             MaryOBlock::plain(look),
             "iid",
-            ae::Vec2::ZERO,
-            ae::Vec2::splat(32.0),
+            ae::movement::Vec2::ZERO,
+            ae::movement::Vec2::splat(32.0),
         );
         assert!(
-            matches!(block.kind, ae::BlockKind::Solid),
+            matches!(block.kind, ae::movement::BlockKind::Solid),
             "{look:?} stopped being a floor, and only Hidden should have"
         );
     }
     let hidden = reactive_block(
         MaryOBlock::plain(MaryOBlockLook::Hidden),
         "iid",
-        ae::Vec2::ZERO,
-        ae::Vec2::splat(32.0),
+        ae::movement::Vec2::ZERO,
+        ae::movement::Vec2::splat(32.0),
     );
     assert!(
-        matches!(hidden.kind, ae::BlockKind::BonkOnly),
+        matches!(hidden.kind, ae::movement::BlockKind::BonkOnly),
         "a hidden block is still a floor you cannot see"
     );
 }

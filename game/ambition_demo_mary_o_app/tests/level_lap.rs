@@ -9,8 +9,8 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::level_1_2::LEVEL_1_2_ROOM_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 const LEVEL_1_3_ROOM_ID: &str = "mary_o_1_3";
 const LEVEL_1_4_ROOM_ID: &str = "mary_o_1_4";
@@ -25,10 +25,10 @@ fn room_id(app: &mut App) -> Option<String> {
 }
 
 /// Where the controlled body is, if she exists at all.
-fn body_pos(app: &mut App) -> Option<ae::Vec2> {
+fn body_pos(app: &mut App) -> Option<ae::movement::Vec2> {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     let world = app.world_mut();
     q.iter(world).next().map(|kin| kin.pos)
 }
@@ -44,17 +44,17 @@ fn finish_at_the_pole(app: &mut App, from: &str) -> String {
     {
         let mut q = app
             .world_mut()
-            .query_filtered::<(ae::BodyClusterQueryData,
+            .query_filtered::<(ae::actor::BodyClusterQueryData,
                 &mut ambition_platformer2d::actor::MotionModel,
-                &mut ambition_platformer2d::characters::actor::BodyHealth), With<PrimaryPlayer>>();
+                &mut ambition_platformer2d::actor::BodyHealth), With<PrimaryPlayer>>();
         let world = app.world_mut();
         let (mut body, mut model, mut health) = q.single_mut(world)
             .unwrap_or_else(|_| panic!("no controlled body in '{from}' to carry to its pole"));
         assert!(health.alive(), "the departure fixture needs a living body");
         health.health.invulnerable.set(
-            ambition_platformer2d::characters::actor::Invulnerability::SCRIPTED, true);
-        ae::movement::transit_body(&mut model, &mut body.as_clusters_mut(), goal,
-            ae::movement::TransitVelocity::Zero);
+            ambition_platformer2d::actor::Invulnerability::SCRIPTED, true);
+        ae::actor::transit_body(&mut model, &mut body.as_clusters_mut(), goal,
+            ae::actor::TransitVelocity::Zero);
     }
     for _ in 0..COMMIT_CAP {
         app.update();

@@ -9,7 +9,7 @@
 //! save→mutate→restore coverage from registration theater.
 
 use ambition_demo_mary_o::{MaryOExperiencePlugin, MaryOLevelState, MARY_O_GAMEPLAY_ROUTE};
-use ambition_platformer2d::game_shell::{
+use ambition_platformer2d::session::{
     ShellHostConfiguration, ShellHostSpec, ShellExperienceId, ShellRouteCatalog, ShellRouteSpec,
 };
 use bevy::prelude::*;
@@ -23,17 +23,17 @@ fn build_rollback_demo_app() -> App {
     ambition_platformer2d::engine::add_headless_foundation(&mut app);
     app.add_plugins(ambition_platformer2d::rollback::RollbackEnginePlugin);
     app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    app.add_plugins(ambition_platformer2d::game_shell::MinimalShellPlugins);
+    app.add_plugins(ambition_platformer2d::session::MinimalShellPlugins);
     app.insert_resource(
-        ambition_platformer2d::audio::selection::FrontendAudioRegistry::direct(
-            ambition_platformer2d::audio::selection::FrontendAudioProfile::new(
+        ambition_platformer2d::effects::FrontendAudioRegistry::direct(
+            ambition_platformer2d::effects::FrontendAudioProfile::new(
                 ambition_demo_mary_o::MARY_O_EXPERIENCE,
             ),
         ),
     );
     // No `AmbitionLoadPlugin` here — the engine group supplies it (the
     // room-transition transaction is a load plan), and a duplicate panics.
-    app.add_plugins(ambition_platformer2d::load_presentation::MinimalShellLoadPresentationPlugins);
+    app.add_plugins(ambition_platformer2d::windowed_host::MinimalShellLoadPresentationPlugins);
     app.add_plugins(MaryOExperiencePlugin);
     app.world_mut()
         .resource_mut::<ShellRouteCatalog>()
@@ -70,7 +70,7 @@ fn a_dirty_level_state_mutation_is_rolled_back_by_restore() {
         app.update();
         let session_active = app
             .world()
-            .get_resource::<ambition_platformer2d::game_shell::ActiveGameplaySession>()
+            .get_resource::<ambition_platformer2d::session::ActiveGameplaySession>()
             .is_some_and(|session| session.0.is_some());
         if session_active {
             activated = true;
@@ -154,16 +154,16 @@ fn a_dirty_level_state_mutation_is_rolled_back_by_restore() {
     let her = {
         let world = app.world_mut();
         world
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .query_filtered::<Entity, With<ambition_platformer2d::actor::PrimaryPlayer>>()
             .iter(world)
             .next()
             .expect("her body under the rollback host")
     };
-    let held = |app: &App| app.world().get::<ambition_platformer2d::engine_core::PoseOwnedExternally>(her).copied();
+    let held = |app: &App| app.world().get::<ambition_platformer2d::actor::PoseOwnedExternally>(her).copied();
     assert_eq!(held(&app), None, "the premise: nothing holds her pose");
-    ambition_platformer2d::engine_core::claim_pose_hold_on(
+    ambition_platformer2d::actor::claim_pose_hold_on(
         &mut app.world_mut().entity_mut(her),
-        ambition_platformer2d::engine_core::PoseHold::Ride,
+        ambition_platformer2d::actor::PoseHold::Ride,
     );
     assert!(held(&app).is_some(), "the premise: the poke is on her");
     for _ in 0..6 {

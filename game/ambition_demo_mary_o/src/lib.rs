@@ -68,7 +68,7 @@ pub use provider::{
     MARY_O_EXPERIENCE, MARY_O_GAMEPLAY_ROUTE, MARY_O_LAUNCHER_ROUTE,
 };
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::prelude::*;
 use ambition_platformer2d::world::rooms::{PropSpec, RoomSpec};
 use ldtk_vocabulary::{MaryOPipeMouth, MaryOPipeRole};
@@ -83,8 +83,8 @@ pub const LEVEL_1_1_ROOM_ID: &str = "mary_o_1_1";
 /// The engine capabilities Mary-O's rooms use (see the declaration in
 /// `MaryORulesPlugin`). A host of several games leaves out what none of them
 /// uses.
-pub const USED_CAPABILITIES: ambition_platformer2d::platformer::capability::UsedCapabilities = {
-    use ambition_platformer2d::platformer::capability::{Capability, UsedCapabilities};
+pub const USED_CAPABILITIES: ambition_platformer2d::app::UsedCapabilities = {
+    use ambition_platformer2d::app::{Capability, UsedCapabilities};
     UsedCapabilities::ALL
         .without(Capability::BossEncounters)
         .without(Capability::Dialogue)
@@ -184,13 +184,13 @@ const ASCENT_LINK: &str = "ascent";
 /// walls are authored but its BOUNDS are computed here, and the two agree only
 /// because the generator emitted the walls from this. Deriving it from the
 /// authored `vault_wall_*` blocks is the obvious next move.
-pub fn vault_bounds() -> ae::Aabb {
+pub fn vault_bounds() -> ae::observation::Aabb {
     let ceiling = SURFACE_HEIGHT;
     let floor = SURFACE_HEIGHT + (VAULT_DEPTH_TILES - 2.0) * T;
     let left = 23.0 * T;
-    let size = ae::Vec2::new(18.0 * T, floor - ceiling);
-    let min = ae::Vec2::new(left, ceiling);
-    ae::Aabb::new(min + size * 0.5, size * 0.5)
+    let size = ae::movement::Vec2::new(18.0 * T, floor - ceiling);
+    let min = ae::movement::Vec2::new(left, ceiling);
+    ae::observation::Aabb::new(min + size * 0.5, size * 0.5)
 }
 
 /// How close to a pipe's open face counts as touching it: half a tile.
@@ -207,15 +207,15 @@ const MOUTH_SLACK: f32 = 0.5 * T;
 ///
 /// One rule, derived from the half's own geometry, for both ends of every tube: the mouth cannot
 /// drift away from the pipe it belongs to, and there is nothing to hand-measure.
-fn mouth_band(aabb: ae::Aabb, mouth: MaryOPipeMouth) -> ae::Aabb {
+fn mouth_band(aabb: ae::observation::Aabb, mouth: MaryOPipeMouth) -> ae::observation::Aabb {
     let (min, size) = (aabb.min, aabb.max - aabb.min);
     let face = match mouth {
         MaryOPipeMouth::Down => min.y + size.y,
         MaryOPipeMouth::Up => min.y,
     };
-    let band = ae::Vec2::new(size.x, 2.0 * MOUTH_SLACK);
-    let corner = ae::Vec2::new(min.x, face - MOUTH_SLACK);
-    ae::Aabb::new(corner + band * 0.5, band * 0.5)
+    let band = ae::movement::Vec2::new(size.x, 2.0 * MOUTH_SLACK);
+    let corner = ae::movement::Vec2::new(min.x, face - MOUTH_SLACK);
+    ae::observation::Aabb::new(corner + band * 0.5, band * 0.5)
 }
 
 #[derive(Clone, Debug)]
@@ -223,14 +223,14 @@ pub struct PipeHalf {
     /// The encoded block name, so a refusal can name the pipe an author sees.
     pub name: String,
     /// The block's own box — where the pipe IS. Everything below derives from it.
-    pub aabb: ae::Aabb,
+    pub aabb: ae::observation::Aabb,
     /// Which way its open face points.
     pub mouth: MaryOPipeMouth,
 }
 
 impl PipeHalf {
     /// This half's mouth is its OPEN FACE — the band you have to be touching.
-    pub fn mouth_band(&self) -> ae::Aabb {
+    pub fn mouth_band(&self) -> ae::observation::Aabb {
         mouth_band(self.aabb, self.mouth)
     }
 
@@ -242,7 +242,7 @@ impl PipeHalf {
     }
 
     /// The middle of the pipe: a point of the line a body slides along.
-    fn centre(&self) -> ae::Vec2 {
+    fn centre(&self) -> ae::movement::Vec2 {
         (self.aabb.min + self.aabb.max) * 0.5
     }
 
@@ -254,20 +254,20 @@ impl PipeHalf {
     /// `pub` since tubes became room-scoped: `vault_arrival` / `pipe_arrival`
     /// are 1-1's two answers by name, and a caller holding any other room's tube
     /// has no named function to ask. The whole type is already public data.
-    pub fn arrival(&self) -> ae::Vec2 {
+    pub fn arrival(&self) -> ae::movement::Vec2 {
         let x = (self.aabb.min.x + self.aabb.max.x) * 0.5;
         match self.mouth {
-            MaryOPipeMouth::Down => ae::Vec2::new(x, self.aabb.max.y + 0.5 * T),
-            MaryOPipeMouth::Up => ae::Vec2::new(x, self.aabb.min.y - T),
+            MaryOPipeMouth::Down => ae::movement::Vec2::new(x, self.aabb.max.y + 0.5 * T),
+            MaryOPipeMouth::Up => ae::movement::Vec2::new(x, self.aabb.min.y - T),
         }
     }
 
     /// The direction of travel INTO this mouth, in world space. Both of 1-1's
     /// tubes are vertical, so it is the press direction itself.
-    fn travel_axis(&self) -> ae::Vec2 {
+    fn travel_axis(&self) -> ae::movement::Vec2 {
         match self.mouth {
-            MaryOPipeMouth::Up => ae::DEFAULT_GRAVITY_DIR,
-            MaryOPipeMouth::Down => -ae::DEFAULT_GRAVITY_DIR,
+            MaryOPipeMouth::Up => ae::movement::DEFAULT_GRAVITY_DIR,
+            MaryOPipeMouth::Down => -ae::movement::DEFAULT_GRAVITY_DIR,
         }
     }
 }
@@ -441,7 +441,7 @@ fn authored_tube(room_id: &str, link: &str) -> PipeTube {
 }
 
 /// The mouth of 1-1's descent tube — the open top of the pipe you stand on.
-pub fn pipe_mouth() -> ae::Aabb {
+pub fn pipe_mouth() -> ae::observation::Aabb {
     authored_tube(LEVEL_1_1_ROOM_ID, DESCENT_LINK)
         .entrance
         .mouth_band()
@@ -449,7 +449,7 @@ pub fn pipe_mouth() -> ae::Aabb {
 
 /// Where 1-1's descent tube drops you: out of its VAULT half's mouth, so you
 /// fall out of a pipe you can see rather than materializing in open stone.
-pub fn vault_arrival() -> ae::Vec2 {
+pub fn vault_arrival() -> ae::movement::Vec2 {
     authored_tube(LEVEL_1_1_ROOM_ID, DESCENT_LINK)
         .exit
         .arrival()
@@ -458,14 +458,14 @@ pub fn vault_arrival() -> ae::Vec2 {
 /// Where 1-1's ascent tube puts you: on top of its SURFACE half, directly above
 /// the vault pipe you entered — twelve tiles further into the level than you
 /// went down.
-pub fn pipe_arrival() -> ae::Vec2 {
+pub fn pipe_arrival() -> ae::movement::Vec2 {
     authored_tube(LEVEL_1_1_ROOM_ID, ASCENT_LINK).exit.arrival()
 }
 
 /// The ascent tube's mouth — the open BOTTOM of the pipe hanging from the vault
 /// ceiling. The same [`mouth_band`] rule the descent uses, so both ends of a trip
 /// are one verb: touch the mouth, press into it.
-pub fn vault_exit() -> ae::Aabb {
+pub fn vault_exit() -> ae::observation::Aabb {
     authored_tube(LEVEL_1_1_ROOM_ID, ASCENT_LINK)
         .entrance
         .mouth_band()
@@ -649,7 +649,7 @@ fn levels_and_links_of(rules: &crate::rules::MaryORules, text: &str,
 /// The rooms the world text `text` converts to with Mary-O's vocabulary, or
 /// every reason it does not.
 fn room_set_of(text: &str) -> Result<ambition_platformer2d::world::rooms::RoomSet, Vec<String>> {
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(text).map_err(|error| {
+    let project = ambition_platformer2d::world::LdtkProject::from_json_str(text).map_err(|error| {
         vec![format!(
             "mary_o.ldtk: {error} (regen: game/ambition_demo_mary_o/tools/author_mary_o_ldtk.py)"
         )]
@@ -741,7 +741,7 @@ fn dress_authored_blocks(room: &mut RoomSpec) {
 }
 
 /// Every authored block whose name starts with `prefix`, as `(name, min, size)`.
-fn authored_blocks_named(room: &RoomSpec, prefix: &str) -> Vec<(String, ae::Vec2, ae::Vec2)> {
+fn authored_blocks_named(room: &RoomSpec, prefix: &str) -> Vec<(String, ae::movement::Vec2, ae::movement::Vec2)> {
     let mut out: Vec<_> = room
         .world
         .blocks
@@ -788,7 +788,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
             "goal_pole_knob" => props.push(scenery::prop_over(
                 "goal_pole_finial_art",
                 scenery::POLE_TOP_SPRITE,
-                min - ae::Vec2::new(size.x * 0.5, size.y * 0.5),
+                min - ae::movement::Vec2::new(size.x * 0.5, size.y * 0.5),
                 size * 2.0,
             )),
             // The banner: wider than the pole and hung to the right of the shaft
@@ -797,8 +797,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 id: "goal_pole_banner_art".to_string(),
                 name: "goal_pole_banner_art".to_string(),
                 kind: scenery::FLAG_SPRITE.to_string(),
-                pos: min + ae::Vec2::new(T - size.x * 0.5, T - size.y * 0.5),
-                size: ae::Vec2::splat(1.5 * T),
+                pos: min + ae::movement::Vec2::new(T - size.x * 0.5, T - size.y * 0.5),
+                size: ae::movement::Vec2::splat(1.5 * T),
                 rotation_radians: 0.0,
                 flip_x: false, flip_y: false,
                 draw: Default::default(),
@@ -812,11 +812,11 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
     // The switch of a castle: its art is a square on the floor of its block,
     // and the top of its button is the top of the block.
     for (_, min, size) in authored_blocks_named(room, castle_end::GOAL_SWITCH) {
-        let art = ae::Vec2::splat(castle_end::SWITCH_ART_PX);
+        let art = ae::movement::Vec2::splat(castle_end::SWITCH_ART_PX);
         props.push(scenery::structure_prop(
             castle_end::SWITCH_ART,
             scenery::SWITCH_SPRITE,
-            ae::Vec2::new(min.x + (size.x - art.x) * 0.5, min.y + size.y - art.y),
+            ae::movement::Vec2::new(min.x + (size.x - art.x) * 0.5, min.y + size.y - art.y),
             art,
         ));
     }
@@ -864,8 +864,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
             } else {
                 min.y + laid - under
             };
-            let at = ae::Vec2::new(min.x, top);
-            let tile = ae::Vec2::new(size.x, height + under);
+            let at = ae::movement::Vec2::new(min.x, top);
+            let tile = ae::movement::Vec2::new(size.x, height + under);
             laid += height;
             row += 1;
             if row == 1 {
@@ -907,8 +907,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
             props.push(scenery::pipe_prop(
                 &format!("{name}_top_art_{column}"),
                 scenery::LAVA_TOP_SPRITE,
-                ae::Vec2::new(at_x, min.y - T * 0.5),
-                ae::Vec2::new(wide, T),
+                ae::movement::Vec2::new(at_x, min.y - T * 0.5),
+                ae::movement::Vec2::new(wide, T),
                 false,
             ));
             let deep = size.y - T * 0.5 + PIPE_TILE_OVERLAP;
@@ -916,8 +916,8 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 props.push(scenery::pipe_prop(
                     &format!("{name}_body_art_{column}"),
                     scenery::LAVA_BODY_SPRITE,
-                    ae::Vec2::new(at_x, min.y + T * 0.5 - PIPE_TILE_OVERLAP),
-                    ae::Vec2::new(wide, deep),
+                    ae::movement::Vec2::new(at_x, min.y + T * 0.5 - PIPE_TILE_OVERLAP),
+                    ae::movement::Vec2::new(wide, deep),
                     false,
                 ));
             }
@@ -937,7 +937,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
 // they do not.
 
 /// The authored block a CONTACT names, looked up in the room the player is in.
-pub fn authored_block_by_id<'a>(world: &'a ae::World, id: &ae::GeoId) -> Option<&'a ae::Block> {
+pub fn authored_block_by_id<'a>(world: &'a ae::movement::World, id: &ae::movement::GeoId) -> Option<&'a ae::movement::Block> {
     world.blocks.iter().find(|block| block.id == *id)
 }
 
@@ -1017,14 +1017,14 @@ pub fn pole_for_room(room_id: &str) -> flag::FlagPole {
 /// Where to put the middle of a body so that it takes the goal of a room: on
 /// the pole near its base, or in the air over the switch of a castle, so that
 /// it lands on it. For a harness that ends a level and does not play it.
-pub fn goal_entry_for_room(room_id: &str) -> ae::Vec2 {
+pub fn goal_entry_for_room(room_id: &str) -> ae::movement::Vec2 {
     if room_id != test_course::TEST_COURSE_ROOM_ID {
         if let Some(switch) = castle_end::room_switch(&authored_room(room_id)) {
-            return ae::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - 40.0);
+            return ae::movement::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - 40.0);
         }
     }
     let pole = pole_for_room(room_id);
-    ae::Vec2::new(pole.x, pole.base_y - 8.0)
+    ae::movement::Vec2::new(pole.x, pole.base_y - 8.0)
 }
 
 /// Start a fresh lap when the mode arrives in another room, or when the replay
@@ -1055,7 +1055,7 @@ fn begin_a_lap_on_arrival(
         &ambition_platformer2d::session::ModeVisit,
     )>,
     mut sequences: bevy::prelude::Query<(
-        &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        &ambition_platformer2d::session::LiveRoomInstance,
         &mut flag::FlagSequence,
         Option<&ambition_platformer2d::session::Departure>,
     )>,
@@ -1101,8 +1101,8 @@ fn start_a_lap(rules: &crate::rules::MaryORules, level: &mut MaryOLevelState) {
 /// sheet rows without the whole provider (the transformation beat reads them to
 /// time itself against the art).
 pub fn mary_o_character_catalog(
-) -> ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog {
-    use ambition_platformer2d::characters::actor::character_catalog::{lowered_catalog, CharacterCatalog};
+) -> ambition_platformer2d::character::CharacterCatalog {
+    use ambition_platformer2d::character::{lowered_catalog, CharacterCatalog};
     CharacterCatalog::from_data(
         lowered_catalog(&pack::PACK.prepared())
             .expect("the Mary-O pack states her cast")
@@ -1126,7 +1126,7 @@ pub fn register_mary_o_cast(app: &mut App) {
         .cast(provider::MARY_O_EXPERIENCE, Some(provider::MARY_O_CHARACTER_ID))
         // What a Mary-O character that states no verbs can do as an actor.
         .with_actor_default_abilities(
-            ambition_platformer2d::engine_core::AbilitySet::classic_actor(),
+            ambition_platformer2d::actor::AbilitySet::classic_actor(),
         )
         .register(app);
 }
@@ -1147,7 +1147,7 @@ pub fn install_mary_o_content(app: &mut App) {
         bevy::prelude::Update,
         bevy::prelude::IntoScheduleConfigs::run_if(
             MaryOPresentationSet,
-            ambition_platformer2d::game_shell::shell_scope_is_on_screen_or_routing(provider::MARY_O_EXPERIENCE),
+            ambition_platformer2d::session::shell_scope_is_on_screen_or_routing(provider::MARY_O_EXPERIENCE),
         ),
     );
     register_mary_o_cast(app);
@@ -1197,9 +1197,9 @@ pub fn install_mary_o_content(app: &mut App) {
             // The switch of a castle, up or down, and its gate.
             castle_end::dress_the_goal,
             pipe::draw_inside_the_pipe
-                .after(ambition_platformer2d::render::rendering::BodySpritesPlaced)
-                .before(ambition_platformer2d::render::rendering::actors::rigged::RiggedDriveSet)
-                .before(ambition_platformer2d::render::rendering::BodyOwnedDrawableSync),
+                .after(ambition_platformer2d::view::BodySpritesPlaced)
+                .before(ambition_platformer2d::view::RiggedDriveSet)
+                .before(ambition_platformer2d::view::BodyOwnedDrawableSync),
         ), MaryOPresentationSet),
     );
 
@@ -1361,7 +1361,7 @@ impl Plugin for MaryORulesPlugin {
         // govern, and a hosted game's player is the same body from room to
         // room.
         app.register_required_components::<
-            ambition_platformer2d::platformer::markers::PlayerEntity,
+            ambition_platformer2d::actor::PlayerEntity,
             pipe::PipeEntryLatch,
         >();
 
@@ -1389,7 +1389,7 @@ impl Plugin for MaryORulesPlugin {
         for module in ambition_demo_mary_o_modules::modules() {
             ambition_platformer2d::extension::ExtensionAppExt::add_extension_module(app, module);
         }
-        let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);
+        let sim = ambition_platformer2d::sim::SimScheduleExt::sim_schedule(app);
 
         // `AMBITION_AUTOPLAY=mary_o`: this game's policy, run only when a host
         // selected it (`scripted_input::install_autoplay`).
@@ -1405,12 +1405,12 @@ impl Plugin for MaryORulesPlugin {
         // full sim-core resources (every one of this crate's own test apps) still
         // runs `bonk_power_blocks`, and an unregistered message fails parameter
         // validation rather than being ignored.
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         // The authoritative attempt-lost fact `spend_lives_on_death` reads. The
         // engine registers it in `SimCoreResourcesPlugin`; a rules-only harness
         // does not, and a missing message is a hard system-param panic rather
         // than a skip. Idempotent, same as the rest of this block.
-        app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+        app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
         // `WhenNoParticipantRemains` is the CO-OP value too. With a roster of one that
         // condition is met by the first death, so single player needs no special case — it is
         // the one-element case of the co-op rule, not the base case the co-op rule is an
@@ -1451,7 +1451,7 @@ impl Plugin for MaryORulesPlugin {
             // wears it (see `run_technique`).
             app.declare_rules(
                 scope,
-                ambition_platformer2d::characters::action_scheme::DrivenTechniques(vec![
+                ambition_platformer2d::actor::DrivenTechniques(vec![
                     movement::run_technique("Run"),
                     // Her ultimate form, on the Utility control.
                     cosmic::transform_technique(),
@@ -1465,25 +1465,25 @@ impl Plugin for MaryORulesPlugin {
         app.add_message::<ambition_platformer2d::actor::SpawnActorRequest>();
         // The snake reset listens to the engine's ONE "put this room back"
         // signal, which a full host emits and a rules-only harness does not.
-        app.add_message::<ambition_platformer2d::combat::events::RoomReplayAdmitted>();
+        app.add_message::<ambition_platformer2d::sim::RoomReplayAdmitted>();
         // The snake squash pops a dust burst through the engine's vfx seam; a full
         // app registers this via the presentation plugins, but a thin rules-only
         // harness may not, and `add_message` is idempotent.
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         // Same story for the cue queue: the brick-break voices through the shared
         // sfx seam, a full app registers this via the audio plugins, and a thin
         // rules-only harness may not. `add_message` is idempotent.
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         // A sliding snake shell deals damage through the shared `HitEvent` pipeline
         // (the shell module's kinetic hazard); the full app registers this via the engine's damage
         // plugin, but a thin rules-only harness may not. `add_message` is idempotent.
-        app.add_message::<ambition_platformer2d::combat::events::HitEvent>();
+        app.add_message::<ambition_platformer2d::sim::HitEvent>();
         // Level progression lives in the canonical gameplay-effects phase. The
         // flag runs before the clock; the cycle emitter runs last so it sees the
         // settled tally and its clock reset is not immediately decremented.
         // The level clock and the flag sequence live on the mode's owner, which
         // the engine brings into being the first tick the mode is live.
-        ambition_platformer2d::runtime::install_mode_owner_with::<ambition_platformer2d::content::SelectedPacks, _>(
+        ambition_platformer2d::sim::install_mode_owner_with::<ambition_platformer2d::content::SelectedPacks, _>(
             app,
             self.scope,
             MARY_O_MODE,
@@ -1519,28 +1519,28 @@ impl Plugin for MaryORulesPlugin {
             // crate states the rules in `MaryORulesPlugin::build` and keeps only
             // what is genuinely hers.
             // Each on a death (a peek: see `a_message_waits`).
-            spend_lives_on_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>),
-            death::voice_her_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>),
+            spend_lives_on_death.run_if(ambition_platformer2d::sim::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
+            death::voice_her_death.run_if(ambition_platformer2d::sim::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
             death::play_death_music.run_if(death::death_music_is_owed),
             cosmic::the_sky_has_a_top,
             castle_end::the_robot_thanks_her.in_set(castle_end::CastleEnding),
             cycle_level_on_flag_tally,
         )
             .chain()
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::GameplayEffects)
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects)
             // The level begins on the tick its owner is born.
-            .after(ambition_platformer2d::runtime::ModeOwnersSpawned)
+            .after(ambition_platformer2d::sim::ModeOwnersSpawned)
             // A level that asks to leave is carried out the same tick.
             .before(ambition_platformer2d::session::DepartureSet);
         // A checkpoint restore's replay, at its publication, before the
         // departures answer it.
         app.add_systems(
-            ambition_platformer2d::combat::events::RestoreConsequences,
+            ambition_platformer2d::sim::RestoreConsequences,
             begin_a_lap_on_arrival
-                .in_set(ambition_platformer2d::combat::events::RestoreConsequenceSet::Gameplay)
+                .in_set(ambition_platformer2d::sim::RestoreConsequenceSet::Gameplay)
                 .after(ambition_platformer2d::session::DepartureOutcomeSet)
                 .before(ambition_platformer2d::session::DepartureSet)
-                .run_if(ambition_platformer2d::runtime::in_rules_scope(self.scope)),
+                .run_if(ambition_platformer2d::sim::in_rules_scope(self.scope)),
         );
         // Pipe input is authoritative rollback state on the player body. Entry
         // and transit run after ordinary WorldPrep movement, so the scripted
@@ -1551,8 +1551,8 @@ impl Plugin for MaryORulesPlugin {
             leave_through_a_warp_pipe,
         )
             .chain()
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::PlayerSimulation)
-            .after(ambition_platformer2d::damage::PlayerHitResolutionSet);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::PlayerSimulation)
+            .after(ambition_platformer2d::actor::PlayerHitResolutionSet);
         // The walkers are registered by `install_mary_o_content`, the single
         // authored-content composition seam shared by direct and shell hosts.
         // Rules consume the staged actors; they do not mutate construction
@@ -1580,8 +1580,8 @@ impl Plugin for MaryORulesPlugin {
         let cronies = plant::run_snake_plants
             // Both edges are PHASES now, which is the same statement without a
             // game crate reaching for two engine function names.
-            .in_set(ambition_platformer2d::platformer::schedule::WorldPrepSet::AfterIntegrate)
-            .before(ambition_platformer2d::platformer::schedule::WorldPrepSet::ContactDamage);
+            .in_set(ambition_platformer2d::sim::WorldPrepSet::AfterIntegrate)
+            .before(ambition_platformer2d::sim::WorldPrepSet::ContactDamage);
         // The powerup rules on the two engine primitives: re-arm the ?-blocks on
         // (re)load, pop wand on a head-bonk, and keep the tall form in sync with
         // wearing the wand. The engine's `collect_world_items` (touch → equip) sits
@@ -1601,12 +1601,12 @@ impl Plugin for MaryORulesPlugin {
         // ⭐ The slot exists for exactly this: same schedule, between motion and
         // collection, so the edge is a real one.
         let pre_collect_sim =
-            ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);
+            ambition_platformer2d::sim::SimScheduleExt::sim_schedule(app);
         app.add_systems(
             pre_collect_sim,
             powerups::refuse_a_weaker_form_pickup
-                .in_set(ambition_platformer2d::platformer::schedule::WorldItemSet::PreCollect)
-                .run_if(ambition_platformer2d::runtime::in_rules_scope(self.scope)),
+                .in_set(ambition_platformer2d::sim::WorldItemSet::PreCollect)
+                .run_if(ambition_platformer2d::sim::in_rules_scope(self.scope)),
         );
         let powerups = (
             powerups::bonk_power_blocks,
@@ -1618,7 +1618,7 @@ impl Plugin for MaryORulesPlugin {
             star::begin_star_power,
         )
             .chain()
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::FeatureInteraction);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::FeatureInteraction);
         // The star's theme is released on the frame `Empowered` leaves the
         // body rather than one frame later, so it follows the engine's
         // `EmpowermentExpiry` (in `GameplayEffects`).
@@ -1634,8 +1634,8 @@ impl Plugin for MaryORulesPlugin {
             star::play_star_music.run_if(star::star_music_is_owed),
         )
             .chain()
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::GameplayEffects)
-            .after(ambition_platformer2d::combat::empowerment::EmpowermentExpiry);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects)
+            .after(ambition_platformer2d::actor::EmpowermentExpiry);
         // Contact harm in the combat phase, before `CombatSet::Resolve` reads
         // its hit: the hit channel is cleared on a rewind, so a hit is read in
         // the tick that wrote it or never (the in-tick contract). It reads the
@@ -1644,22 +1644,22 @@ impl Plugin for MaryORulesPlugin {
         app.add_scoped_systems(
             sim,
             self.scope,
-            ambition_platformer2d::combat::empowerment::apply_contact_harm
-                .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Materialize),
+            ambition_platformer2d::actor::apply_contact_harm
+                .in_set(ambition_platformer2d::sim::CombatSet::Materialize),
         );
         // Mary-O's locomotion POLICY and her spark's press edge. Both read the
         // `run` technique edge the control gate accepted; the throttle they set
         // flows through the ordinary body path, replay and rollback included.
-        ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, movement::RUN,
+        ambition_platformer2d::actor::declare_native_technique_route(app, movement::RUN,
             "ambition_demo_mary_o", "walk_by_default_run_while_held and fire_spark_on_run_press read the held edge");
-        ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, cosmic::TRANSFORM_TECHNIQUE_ID,
+        ambition_platformer2d::actor::declare_native_technique_route(app, cosmic::TRANSFORM_TECHNIQUE_ID,
             "ambition_demo_mary_o", "toggle_cosmic_form reads the press");
         let gait = (
             movement::walk_by_default_run_while_held(self.scope),
             movement::fire_spark_on_run_press,
         )
             .chain()
-            .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders);
+            .in_set(ambition_platformer2d::actor::AcceptedControlReaders);
         // The bricks — the reactive-block primitive's SECOND consumer: re-arm on
         // (re)load, break the bonked one, and contribute broken bricks to the
         // collision overlay's `removed_block_names` so they stop colliding (and, via
@@ -1667,22 +1667,22 @@ impl Plugin for MaryORulesPlugin {
         // overlay rebuild clears that list — the same slot `contribute_encounter_lock_walls`
         // takes — so the removals survive the per-frame clean slate.
         let bricks = bricks::break_bricks
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::FeatureInteraction);
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::FeatureInteraction);
         let brick_overlay = (
             bricks::contribute_broken_bricks_to_overlay,
             // A struck hidden block stops being pass-through in the SAME slot a
             // broken brick stops being solid — one overlay, both directions.
             powerups::contribute_discovered_hidden_blocks_to_overlay,
         )
-            .in_set(ambition_platformer2d::platformer::schedule::FeatureWorldOverlayContributions);
+            .in_set(ambition_platformer2d::sim::FeatureWorldOverlayContributions);
         // Aliased: the fully-qualified path wraps three ways at every call and
         // rustfmt then hides which type is being installed.
         use ambition_platformer2d::session::reset::install_attempt_scoped;
         // Each rule is in her `RulesScopeSet`, whose one condition is asked
         // once a run: a condition on each system was asked once a system
         // (findings F34, P18).
-        use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;
-        let gate = ambition_platformer2d::runtime::in_rules_scope(self.scope);
+        use ambition_platformer2d::sim::ScopedSystemsAppExt as _;
+        let gate = ambition_platformer2d::sim::in_rules_scope(self.scope);
         app.add_scoped_systems(sim, self.scope, rules);
         app.add_scoped_systems(sim, self.scope, pipe_rules);
         app.add_scoped_systems(sim, self.scope, cronies);
@@ -1696,19 +1696,19 @@ impl Plugin for MaryORulesPlugin {
             self.scope,
             (
                 cosmic::toggle_cosmic_form,
-                cosmic::update_cosmic_return_clip.run_if(bevy::prelude::any_with_component::<ambition_platformer2d::combat::transform_beat::TransformBeat>),
+                cosmic::update_cosmic_return_clip.run_if(bevy::prelude::any_with_component::<ambition_platformer2d::actor::TransformBeat>),
                 // Only a body whose form is changing has a beat.
                 cosmic::come_back_from_the_form
-                    .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::combat::transform_beat::TransformBeat>),
+                    .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::actor::TransformBeat>),
             )
                 .chain()
-                .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders),
+                .in_set(ambition_platformer2d::actor::AcceptedControlReaders),
         );
         app.add_scoped_systems(
             sim,
             self.scope,
             (cosmic::shorten_her_hit_stop, cosmic::play_cosmic_music.run_if(cosmic::cosmic_music_is_owed))
-                .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::GameplayEffects),
+                .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects),
         );
         app.add_scoped_systems(sim, self.scope, brick_overlay);
         // Mary-O's per-attempt block state. Which bricks are smashed and which
@@ -1733,16 +1733,16 @@ fn mary_o_level_owner(packs: &ambition_platformer2d::content::SelectedPacks) -> 
 /// The level clock runs on the SIM clock, so pause and bullet-time slow it exactly
 /// as they slow everything else. It clamps at zero rather than going negative.
 fn tick_level_clock(
-    time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
+    time: bevy::prelude::Res<ambition_platformer2d::sim::WorldTime>,
     mut level: bevy::prelude::Query<(bevy::prelude::Entity, &mut MaryOLevelState)>,
     // The engine's death window, on the BODY (ADR 0033). A level-owned beat
     // could not say which participant is dying once there are two.
-    dying: bevy::prelude::Query<&ambition_platformer2d::combat::death_rules::DeathInterlude>,
+    dying: bevy::prelude::Query<&ambition_platformer2d::actor::DeathInterlude>,
     // The run is the first player's: its clock stops when her room's level
     // has ended.
-    her: bevy::prelude::Query<bevy::prelude::Entity, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>,
-    sequences: bevy::prelude::Query<(&ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &flag::FlagSequence)>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    her: bevy::prelude::Query<bevy::prelude::Entity, ambition_platformer2d::actor::PrimaryPlayerOnly>,
+    sequences: bevy::prelude::Query<(&ambition_platformer2d::session::LiveRoomInstance, &flag::FlagSequence)>,
+    live: ambition_platformer2d::session::LiveRooms,
 ) {
     let anybody_dying = dying.iter().any(|window| window.open());
     for (owner, mut state) in &mut level {
@@ -1797,16 +1797,16 @@ fn spend_lives_on_death(
     mut level: bevy::prelude::Query<&mut MaryOLevelState>,
     bodies: bevy::prelude::Query<
         bevy::prelude::Entity,
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+        ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
-    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>,
-    mut deaths: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<
-        ambition_platformer2d::combat::death_rules::ActorDiedMessage,
+    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::actor::PlayerEntity>>,
+    mut deaths: ambition_platformer2d::sim::ReplayMessageReader<
+        ambition_platformer2d::actor::ActorDiedMessage,
     >,
     mut worn: bevy::prelude::Query<
-        &mut ambition_platformer2d::characters::equipment::WornEquipment,
+        &mut ambition_platformer2d::item::WornEquipment,
     >,
-    grants: bevy::prelude::Query<Option<&ambition_platformer2d::combat::empowerment::Empowered>>,
+    grants: bevy::prelude::Query<Option<&ambition_platformer2d::actor::Empowered>>,
     mut commands: bevy::prelude::Commands,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -1879,15 +1879,15 @@ fn publish_timeout_death(
     bodies: bevy::prelude::Query<
         (
             bevy::prelude::Entity,
-            Option<&ambition_platformer2d::engine_core::BodyKinematics>,
+            Option<&ambition_platformer2d::actor::BodyKinematics>,
         ),
         (
-            ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
-            bevy::prelude::Without<ambition_platformer2d::combat::death_rules::OutOfPlay>,
+            ambition_platformer2d::actor::PrimaryPlayerOnly,
+            bevy::prelude::Without<ambition_platformer2d::actor::OutOfPlay>,
         ),
     >,
     mut deaths: bevy::prelude::MessageWriter<
-        ambition_platformer2d::combat::death_rules::ActorDiedMessage,
+        ambition_platformer2d::actor::ActorDiedMessage,
     >,
 ) {
     let Ok(level) = level.single() else {
@@ -1903,7 +1903,7 @@ fn publish_timeout_death(
         return;
     };
     deaths.write(
-        ambition_platformer2d::combat::death_rules::ActorDiedMessage {
+        ambition_platformer2d::actor::ActorDiedMessage {
             victim: body,
             // Where she stood when the clock beat her, or the origin when nothing
             // can say. The position is presentation — a cue and a VFX burst — and a
@@ -1914,8 +1914,8 @@ fn publish_timeout_death(
             // `death_source_of` gives: no vocabulary exists for "the rules ended
             // your attempt", and inventing one would only be honest if something
             // read it.
-            cause: ambition_platformer2d::combat::death_rules::DeathCause {
-                source: ambition_platformer2d::combat::HitSource::Hazard,
+            cause: ambition_platformer2d::actor::DeathCause {
+                source: ambition_platformer2d::sim::HitSource::Hazard,
                 attacker: None,
             },
         },
@@ -1930,24 +1930,24 @@ fn publish_timeout_death(
 /// already in transit are excluded.
 fn warp_through_secret_pipe(
     mut commands: bevy::prelude::Commands,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     // The tubes of the room each body is in.
     room_set: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     mut bodies: bevy::prelude::Query<
         (
             bevy::prelude::Entity,
-            &ae::BodyKinematics,
-            &ambition_platformer2d::characters::control::ActorControl,
+            &ae::actor::BodyKinematics,
+            &ambition_platformer2d::actor::ActorControl,
             &mut pipe::PipeEntryLatch,
-            bevy::prelude::Has<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+            bevy::prelude::Has<ambition_platformer2d::actor::PrimaryPlayer>,
         ),
         (
             // Every player, so a second one can follow into the bonus area.
-            bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>,
+            bevy::prelude::With<ambition_platformer2d::actor::PlayerEntity>,
             bevy::prelude::Without<pipe::PipeTransit>,
             // A body that something holds does not go in: the transit would
             // take the pose from its holder, and give it to nobody at its end.
-            bevy::prelude::Without<ae::PoseOwnedExternally>,
+            bevy::prelude::Without<ae::actor::PoseOwnedExternally>,
         ),
     >,
     packs: ambition_platformer2d::content::SelectedPacks,
@@ -1981,7 +1981,7 @@ fn warp_through_secret_pipe(
         // A pipe to another level ends this one, and the run is the first
         // player's (`leave_through_a_warp_pipe`).
         let warps = room.filter(|_| first_player).map(warp_pipes).unwrap_or_default();
-        let body = ae::Aabb::new(kin.pos, kin.size() * 0.5);
+        let body = ae::observation::Aabb::new(kin.pos, kin.size() * 0.5);
 
         // every AUTHORED tube IN THIS ROOM, not two hand-named ones. Each
         // entrance answers only its own direction — the mouth field says which —
@@ -2019,17 +2019,17 @@ fn warp_through_secret_pipe(
         commands.entity(entity).try_insert(transit);
         // The transit has her pose and her control from this tick (see
         // `pipe.rs`).
-        ae::claim_pose_hold(&mut commands, entity, ae::PoseHold::Transit);
-        ambition_platformer2d::characters::control::claim_control_hold(
+        ae::actor::claim_pose_hold(&mut commands, entity, ae::actor::PoseHold::Transit);
+        ambition_platformer2d::character::claim_control_hold(
             &mut commands,
             entity,
-            ambition_platformer2d::characters::control::ControlHold::Transit,
+            ambition_platformer2d::character::ControlHold::Transit,
         );
         // H2: the warp is the entering BODY's — she is the one sliding down it.
         sfx.write_for(
             entity,
-            ambition_platformer2d::sfx::SfxMessage::Play {
-                id: ambition_platformer2d::sfx::SfxId::new(pipe::PIPE_WARP_SFX),
+            ambition_platformer2d::effects::SfxMessage::Play {
+                id: ambition_platformer2d::effects::SfxId::new(pipe::PIPE_WARP_SFX),
                 emitter: (kin.pos).into(),
             },
         );
@@ -2046,7 +2046,7 @@ fn leave_through_a_warp_pipe(
     room_set: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     bodies: bevy::prelude::Query<
         (bevy::prelude::Entity, &pipe::PipeTransit),
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+        ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
     // The mode owner's: a room root carries the departure of its level's end.
     mut owners: bevy::prelude::Query<&mut ambition_platformer2d::session::Departure, bevy::prelude::With<MaryOLevelState>>,
@@ -2075,7 +2075,7 @@ fn leave_through_a_warp_pipe(
         let Ok(mut departure) = owners.single_mut() else {
             continue;
         };
-        ambition_platformer2d::platformer::world_log::world_event(format_args!(
+        ambition_platformer2d::sim::world_event(format_args!(
             "mary-o warp pipe: `{}` to `{}`",
             spec.id, warp.room
         ));
@@ -2095,7 +2095,7 @@ fn leave_through_a_warp_pipe(
 /// same ceiling with the same down-facing mouth, so geometry cannot tell the one
 /// you rise into from the one you fall out of — the authored `role` does.
 fn tube_entered<'a>(
-    body: ae::Aabb,
+    body: ae::observation::Aabb,
     down: bool,
     up: bool,
     tubes: &'a [PipeTube],
@@ -2117,7 +2117,7 @@ fn tube_entered<'a>(
 /// The second condition is the one that makes an overhead pipe honest: standing
 /// on the vault floor is not enough, you have to reach the lip — grown you touch
 /// it standing, small you hop into it.
-fn at_mouth(body: ae::Aabb, mouth: ae::Aabb) -> bool {
+fn at_mouth(body: ae::observation::Aabb, mouth: ae::observation::Aabb) -> bool {
     let centre = (body.min.x + body.max.x) * 0.5;
     centre >= mouth.min.x
         && centre <= mouth.max.x
@@ -2156,20 +2156,20 @@ fn ready_to_leave(rules: &crate::rules::MaryORules, sequence: &flag::FlagSequenc
 /// on arrival or on the admitted replay (`begin_a_lap_on_arrival`), and here
 /// when the trip ends with neither.
 fn cycle_level_on_flag_tally(
-    time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
+    time: bevy::prelude::Res<ambition_platformer2d::sim::WorldTime>,
     mut owners: bevy::prelude::Query<&mut MaryOLevelState>,
     // ⛔ THE DWELL IS THE ROOM'S SEQUENCE'S, NOT THIS SYSTEM'S. It was a
     // `Local`, and a Bevy local does not rewind: see
     // [`flag::FlagSequence::tally_dwell`].
     mut rooms: bevy::prelude::Query<(
-        &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        &ambition_platformer2d::session::LiveRoomInstance,
         &mut flag::FlagSequence,
         &mut ambition_platformer2d::session::Departure,
     )>,
     seats: bevy::prelude::Query<(
-        &ambition_platformer2d::platformer::sim_id::SimId,
-        &ambition_platformer2d::characters::control::DrivingParticipant,
-        &ambition_platformer2d::platformer::lifecycle::InRoomInstance,
+        &ambition_platformer2d::observation::SimId,
+        &ambition_platformer2d::sim::DrivingParticipant,
+        &ambition_platformer2d::session::InRoomInstance,
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -2208,7 +2208,7 @@ fn cycle_level_on_flag_tally(
             // ⭐ Jon, 2026-08-23, on 1-1 replaying itself: *"logs that indicate
             // major sequences of events is very likely a good idea to have
             // something that is enabled by default."* One line per level.
-            ambition_platformer2d::platformer::world_log::world_event(format_args!(
+            ambition_platformer2d::sim::world_event(format_args!(
                 "mary-o level-complete (score {})",
                 level.score
             ));
@@ -2262,9 +2262,9 @@ mod tests {
     // Ask collision rather than art so floor appearance can change independently.
 
     /// Is any solid or one-way surface covering this world point?
-    fn solid_at(room: &RoomSpec, at: ae::Vec2) -> bool {
+    fn solid_at(room: &RoomSpec, at: ae::movement::Vec2) -> bool {
         room.world.blocks.iter().any(|b| {
-            !matches!(b.kind, ae::BlockKind::Hazard)
+            !matches!(b.kind, ae::movement::BlockKind::Hazard)
                 && b.aabb.min.x <= at.x
                 && b.aabb.max.x >= at.x
                 && b.aabb.min.y <= at.y
@@ -2280,7 +2280,7 @@ mod tests {
         let mut runs: Vec<(f32, f32)> = Vec::new();
         let mut x = 0.0f32;
         while x < room.world.size.x {
-            if solid_at(room, ae::Vec2::new(x, probe_y)) {
+            if solid_at(room, ae::movement::Vec2::new(x, probe_y)) {
                 match runs.last_mut() {
                     Some(run) if (run.1 - x).abs() < T * 0.5 => run.1 = x + T,
                     _ => runs.push((x, x + T)),
@@ -2298,7 +2298,7 @@ mod tests {
             .blocks
             .iter()
             .filter(|b| {
-                matches!(b.kind, ae::BlockKind::Solid)
+                matches!(b.kind, ae::movement::BlockKind::Solid)
                     && b.aabb.min.x <= x
                     && b.aabb.max.x >= x
                     && b.aabb.min.y < SURFACE_HEIGHT
@@ -2308,7 +2308,7 @@ mod tests {
     }
 
     /// The authored block with this exact name.
-    fn authored_named(room: &RoomSpec, name: &str) -> ae::Aabb {
+    fn authored_named(room: &RoomSpec, name: &str) -> ae::observation::Aabb {
         room.world
             .blocks
             .iter()
@@ -2319,13 +2319,13 @@ mod tests {
 
     #[test]
     fn mary_o_experience_plugin_installs_her_cast() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let mut app = App::new();
         app.insert_resource(sprite_content.clone());
         app.add_plugins(provider::MaryOExperiencePlugin);
         let catalog = app
             .world()
-            .resource::<ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>();
+            .resource::<ambition_platformer2d::character::CharacterCatalog>();
         assert!(catalog.get(provider::MARY_O_CHARACTER_ID).is_some());
         // Her three power forms are all catalog characters — the small starting
         // sheet, the grown (star wand) sheet, and the fire (cinder beacon) sheet.
@@ -2349,7 +2349,7 @@ mod tests {
             .expect("Solid Snake is a catalog row");
         assert_eq!(snake.display_name, pack::PACK.display_name("solid_snake"), "the installed row is the pack's");
         assert!(
-            ambition_platformer2d::assets::character_sprites::sheet_for_character_id_in(&sprite_content,
+            ambition_platformer2d::character::sheet_for_character_id_in(&sprite_content,
                 &Default::default(),
                 catalog,
                 "solid_snake"
@@ -2362,7 +2362,7 @@ mod tests {
         let ai_slop_row = catalog.get("ai_slop").expect("AI Slop is a catalog row");
         assert_eq!(ai_slop_row.display_name, pack::PACK.display_name("ai_slop"), "the installed row is the pack's");
         assert!(
-            ambition_platformer2d::assets::character_sprites::sheet_for_character_id_in(&sprite_content,
+            ambition_platformer2d::character::sheet_for_character_id_in(&sprite_content,
                 &Default::default(),
                 catalog,
                 "ai_slop"
@@ -2378,8 +2378,8 @@ mod tests {
             .expect("Mary-O authors a grant list");
         assert_eq!(
             mary_o_kit,
-            ambition_platformer2d::engine_core::AbilitySet::compose(&[
-                ambition_platformer2d::engine_core::AbilityGrant::RunJump,
+            ambition_platformer2d::actor::AbilitySet::compose(&[
+                ambition_platformer2d::actor::AbilityGrant::RunJump,
             ]),
             "Mary-O Classic composes to ordinary horizontal movement + one variable jump"
         );
@@ -2414,7 +2414,7 @@ mod tests {
             .axis_tuning(provider::MARY_O_CHARACTER_ID)
             .expect("Mary-O authors an axis tuning");
         let horizontal = match mary_o_tuning.horizontal_law {
-            ambition_platformer2d::engine_core::AxisHorizontalLaw::Momentum(params) => params,
+            ambition_platformer2d::movement::AxisHorizontalLaw::Momentum(params) => params,
             other => panic!("Mary-O must use the momentum law, got {other:?}"),
         };
         assert_eq!(mary_o_tuning.max_run_speed, 300.0);
@@ -2430,7 +2430,7 @@ mod tests {
         assert_eq!(horizontal.air_coast_decel, 0.0);
 
         let jump = match mary_o_tuning.jump_law {
-            ambition_platformer2d::engine_core::AxisJumpLaw::PhasedGravity(params) => params,
+            ambition_platformer2d::movement::AxisJumpLaw::PhasedGravity(params) => params,
             other => panic!("Mary-O must use phased gravity, got {other:?}"),
         };
         assert_eq!(jump.speed_thresholds, [120.0, 187.5, 210.0]);
@@ -2485,7 +2485,7 @@ mod tests {
         );
         let defaults = app
             .world()
-            .resource::<ambition_platformer2d::characters::actor::character_catalog::CharacterCatalogDefaults>(
+            .resource::<ambition_platformer2d::character::CharacterCatalogDefaults>(
         );
         assert_eq!(
             defaults.for_provider(provider::MARY_O_EXPERIENCE),
@@ -2546,7 +2546,7 @@ mod tests {
         let teach_x = (open_from + open_to) * 0.5;
         assert!(
             room.world.blocks.iter().any(|b| {
-                matches!(b.kind, ae::BlockKind::OneWay)
+                matches!(b.kind, ae::movement::BlockKind::OneWay)
                     && (b.aabb.min.y - teach_top).abs() < T
                     && b.aabb.min.x >= open_from
                     && b.aabb.max.x <= open_to
@@ -2568,7 +2568,7 @@ mod tests {
             .expect("the level has pits");
         assert!(
             room.world.blocks.iter().any(|b| {
-                matches!(b.kind, ae::BlockKind::OneWay)
+                matches!(b.kind, ae::movement::BlockKind::OneWay)
                     && b.aabb.min.x >= widest.0
                     && b.aabb.max.x <= widest.1
             }),
@@ -2597,7 +2597,7 @@ mod tests {
         //   rule was always about — "you get stuck under one" can only happen to
         //   something with air beneath it.
         let platform_top = SURFACE_HEIGHT - GROUND_TILES * T - 2.0 * T;
-        let floats = |block: &ae::Block| {
+        let floats = |block: &ae::movement::Block| {
             !room.world.blocks.iter().any(|other| {
                 other.aabb.min.x < block.aabb.max.x
                     && other.aabb.max.x > block.aabb.min.x
@@ -2608,12 +2608,12 @@ mod tests {
         for block in room.world.blocks.iter().filter(|b| {
             b.aabb.min.y < platform_top
                 && b.aabb.max.y - b.aabb.min.y <= T
-                && matches!(b.id.source, ae::GeoSource::TileLayer { .. })
+                && matches!(b.id.source, ae::movement::GeoSource::TileLayer { .. })
                 && floats(b)
         }) {
             checked += 1;
             assert!(
-                matches!(block.kind, ae::BlockKind::OneWay),
+                matches!(block.kind, ae::movement::BlockKind::OneWay),
                 "`{}` floats at jump height and is not a one-way — this grammar's \
                  platforms admit from below",
                 block.name
@@ -2649,7 +2649,7 @@ mod tests {
     /// The trench between the double stairs is somewhere an enemy can PACE.
     #[test]
     fn the_trench_between_the_double_stairs_is_wide_enough_to_patrol() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let room = level_1_1(&crate::rules::shipped_rules());
         let ground_top = SURFACE_HEIGHT - GROUND_TILES * T;
         let raised: Vec<f32> = (0..(room.world.size.x / T) as i32)
@@ -2697,11 +2697,11 @@ mod tests {
             "the level authors its enemies"
         );
         for spawn in &room.enemy_spawns {
-            use ae::AabbExt;
+            use ae::observation::AabbExt;
             let at = spawn.aabb.center();
             let ground = (0..40)
                 .map(|step| at.y + step as f32 * T)
-                .find(|y| solid_at(&room, ae::Vec2::new(at.x, *y)));
+                .find(|y| solid_at(&room, ae::movement::Vec2::new(at.x, *y)));
             assert!(
                 ground.is_some(),
                 "`{}` is authored at {at:?} with nothing under it — it falls out of \
@@ -2764,7 +2764,7 @@ mod tests {
     fn level_1_1_authors_the_bricks_the_break_runtime_expects() {
         use crate::ldtk_vocabulary::{block_look_of, MaryOBlockLook};
         let room = level_1_1(&crate::rules::shipped_rules());
-        let bricks: Vec<&ae::Block> = room
+        let bricks: Vec<&ae::movement::Block> = room
             .world
             .blocks
             .iter()
@@ -2773,7 +2773,7 @@ mod tests {
         assert!(!bricks.is_empty(), "the level authors a brick wall");
         for brick in bricks {
             assert!(
-                matches!(brick.kind, ae::BlockKind::Solid),
+                matches!(brick.kind, ae::movement::BlockKind::Solid),
                 "`{}` is a brick and must be solid geometry until a bonk breaks it",
                 brick.name
             );
@@ -2801,7 +2801,7 @@ mod tests {
     /// ground (Jon, 2026-10-11).
     #[test]
     fn each_area_says_its_mode_and_its_biome_in_data() {
-        use ambition_platformer2d::sprite_sheet::game_assets::ParallaxTheme;
+        use ambition_platformer2d::view::ParallaxTheme;
         for room in authored_levels(&crate::rules::shipped_rules()) {
             assert_eq!(room.metadata.mode.as_deref(), Some(MARY_O_MODE), "{} claims no mode", room.id);
             // One of Mary-O's biomes: a room that names another one, or
@@ -2843,13 +2843,13 @@ mod tests {
         }
         fn shell(rules: MaryORulesPlugin, mode: Option<&str>, dt: f32) -> App {
             let mut app = App::new();
-            app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+            app.insert_resource(ambition_platformer2d::character::shared_sprites());
             ambition_platformer2d::engine::add_headless_foundation(&mut app);
             ambition_platformer2d::world::rooms::insert_room_set(
                 app.world_mut(),
                 rooms_in_mode(mode),
             );
-            app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, dt));
+            app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, dt));
             app.add_plugins(rules);
             app
         }
@@ -2920,13 +2920,13 @@ mod tests {
     /// which is neither direction, or the wrong direction) no longer warps you.
     #[test]
     fn the_pipe_only_answers_the_correct_directional_press() {
-        use ambition_platformer2d::engine_core::AabbExt;
+        use ambition_platformer2d::observation::AabbExt;
 
         let tubes = &tubes_of(&authored_room(LEVEL_1_1_ROOM_ID));
         // A small body sitting exactly at a mouth. built from the AUTHORED
         // mouth rather than from a coordinate, so this asks the level where its
         // pipes are instead of restating it.
-        let at = |mouth: ae::Aabb| ae::Aabb::new(mouth.center(), ae::Vec2::splat(0.4 * T));
+        let at = |mouth: ae::observation::Aabb| ae::observation::Aabb::new(mouth.center(), ae::movement::Vec2::splat(0.4 * T));
         let on_descent = at(pipe_mouth());
         let under_ascent = at(vault_exit());
         let entered =
@@ -2983,7 +2983,7 @@ mod tests {
             "the pipe you SURFACE out of is not a second way down"
         );
         // Standing on no mouth: nothing warps whatever you press.
-        let nowhere = ae::Aabb::new(ae::Vec2::new(2.0 * T, 2.0 * T), ae::Vec2::splat(0.4 * T));
+        let nowhere = ae::observation::Aabb::new(ae::movement::Vec2::new(2.0 * T, 2.0 * T), ae::movement::Vec2::splat(0.4 * T));
         assert_eq!(entered(nowhere, true, true), None);
     }
 
@@ -3038,8 +3038,8 @@ mod tests {
     /// overlap a body standing where the player would be.
     #[test]
     fn the_pipe_leads_into_a_sealed_vault_and_back_out() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-        use ambition_platformer2d::engine_core::AabbExt;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+        use ambition_platformer2d::observation::AabbExt;
 
         let vault = vault_bounds();
         let arrival = vault_arrival();
@@ -3102,8 +3102,8 @@ mod tests {
             .y;
         // You enter a pipe by TOUCHING its mouth, so the pipe is hung at exactly
         // the height where a GROWN body standing on that floor reaches its lip.
-        let standing = |size: ae::Vec2, x: f32| {
-            ae::Aabb::new(ae::Vec2::new(x, vault_floor - size.y * 0.5), size * 0.5)
+        let standing = |size: ae::movement::Vec2, x: f32| {
+            ae::observation::Aabb::new(ae::movement::Vec2::new(x, vault_floor - size.y * 0.5), size * 0.5)
         };
         let under = vault_exit().center().x;
         assert!(
@@ -3131,7 +3131,7 @@ mod tests {
         // contact with the pipe, so a body that is not touching does not warp.
         // (While the mouth was a band on the FLOOR, every body standing anywhere
         // in the pipe's column warped, which is what read as loose.)
-        let small = ae::movement::default_player_body_size();
+        let small = ae::actor::default_body_size();
         assert!(
             !at_mouth(standing(small, under), vault_exit()),
             "the small form standing flat-footed is not touching a lip hung at \
@@ -3140,7 +3140,7 @@ mod tests {
         );
         let hopped = {
             let flat = standing(small, under);
-            ae::Aabb::new(flat.center() - ae::Vec2::new(0.0, T), flat.half_size())
+            ae::observation::Aabb::new(flat.center() - ae::movement::Vec2::new(0.0, T), flat.half_size())
         };
         assert!(
             at_mouth(hopped, vault_exit()),
@@ -3196,7 +3196,7 @@ mod tests {
                 let at = p.aabb.center();
                 matches!(
                     p.schema,
-                    ambition_platformer2d::entity_catalog::placements::PlacementSchema::Pickup(_)
+                    ambition_platformer2d::character::PlacementSchema::Pickup(_)
                 ) && at.x > vault.min.x
                     && at.x < vault.max.x
                     && at.y > vault.min.y
@@ -3231,7 +3231,7 @@ mod tests {
     /// property of these tubes, not of every pipe the engine will ever host.
     #[test]
     fn a_pipe_you_enter_always_has_a_pipe_you_come_out_of() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let room = level_1_1(&crate::rules::shipped_rules());
         let vault = vault_bounds();
         let ground_top = SURFACE_HEIGHT - GROUND_TILES * T;
@@ -3358,7 +3358,7 @@ mod tests {
         // and the merged blocks carry no `ground_*` name to match on — and the
         // question was never about names: is there slab over the secret at this
         // column, whatever drew it.
-        let slab_covers = |x: f32| solid_at(&room, ae::Vec2::new(x, ground_top + T * 0.5));
+        let slab_covers = |x: f32| solid_at(&room, ae::movement::Vec2::new(x, ground_top + T * 0.5));
         let mut x = vault.min.x;
         while x <= vault.max.x {
             assert!(
@@ -3376,33 +3376,33 @@ mod tests {
     #[test]
     fn a_standalone_mary_o_refuses_a_weaker_form_pickup() {
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
         ambition_platformer2d::world::rooms::insert_room_set(
             app.world_mut(),
             rooms_in_mode(None),
         );
-        app.insert_resource(ambition_platformer2d::time::WorldTime::default());
-        app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::default());
+        app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
         app.add_plugins(MaryORulesPlugin::global());
-        let at = ambition_platformer2d::engine_core::Vec2::new(100.0, 100.0);
+        let at = ambition_platformer2d::observation::Vec2::new(100.0, 100.0);
         let item = app
             .world_mut()
-            .spawn(ambition_platformer2d::world_items::WorldItem::equipping(
+            .spawn(ambition_platformer2d::item::WorldItem::equipping(
                 powerups::star_wand(&crate::forms::shipped_forms()),
                 at,
-                ambition_platformer2d::engine_core::Vec2::splat(8.0),
+                ambition_platformer2d::observation::Vec2::splat(8.0),
             ))
             .id();
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
-            ambition_platformer2d::platformer::markers::PlayerEntity,
-            ambition_platformer2d::engine_core::BodyKinematics {
+            ambition_platformer2d::actor::PrimaryPlayer,
+            ambition_platformer2d::actor::PlayerEntity,
+            ambition_platformer2d::actor::BodyKinematics {
                 pos: at,
-                canonical_size: ambition_platformer2d::engine_core::Vec2::new(30.0, 48.0),
+                canonical_size: ambition_platformer2d::observation::Vec2::new(30.0, 48.0),
                 ..Default::default()
             },
-            ambition_platformer2d::characters::equipment::WornEquipment::new(vec![
+            ambition_platformer2d::item::WornEquipment::new(vec![
                 powerups::cinder_beacon(&crate::forms::shipped_forms()),
             ]),
         ));
@@ -3427,19 +3427,19 @@ mod tests {
 
         fn shell(dt: f32) -> App {
             let mut app = App::new();
-            app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+            app.insert_resource(ambition_platformer2d::character::shared_sprites());
             ambition_platformer2d::engine::add_headless_foundation(&mut app);
             ambition_platformer2d::world::rooms::insert_room_set(
                 app.world_mut(),
                 rooms_in_mode(None),
             );
-            app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, dt));
-            app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+            app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, dt));
+            app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
             app.add_plugins(MaryORulesPlugin::global());
             app.world_mut().spawn((
-                ambition_platformer2d::engine_core::BodyLifeStats::default(),
-                ambition_platformer2d::platformer::markers::PlayerEntity,
-                ambition_platformer2d::platformer::markers::PrimaryPlayer,
+                ambition_platformer2d::actor::BodyLifeStats::default(),
+                ambition_platformer2d::actor::PlayerEntity,
+                ambition_platformer2d::actor::PrimaryPlayer,
             ));
             app
         }
@@ -3448,16 +3448,16 @@ mod tests {
             // body died — an unattributed death now spends nothing, correctly.
             let victim = app
                 .world_mut()
-                .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+                .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_platformer2d::actor::PrimaryPlayer>>()
                 .iter(app.world())
                 .next()
                 .expect("the fixture spawns the primary player before killing it");
             app.world_mut().write_message(
-                ambition_platformer2d::combat::death_rules::ActorDiedMessage {
+                ambition_platformer2d::actor::ActorDiedMessage {
                     victim,
-                    pos: ambition_platformer2d::engine_core::Vec2::ZERO,
-                    cause: ambition_platformer2d::combat::death_rules::DeathCause {
-                        source: ambition_platformer2d::combat::HitSource::Hazard,
+                    pos: ambition_platformer2d::observation::Vec2::ZERO,
+                    cause: ambition_platformer2d::actor::DeathCause {
+                        source: ambition_platformer2d::sim::HitSource::Hazard,
                         attacker: None,
                     },
                 },
@@ -3535,21 +3535,21 @@ mod tests {
     fn a_replay_reset_is_not_a_death_so_lives_cannot_drain() {
 
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
         ambition_platformer2d::world::rooms::insert_room_set(
             app.world_mut(),
             rooms_in_mode(None),
         );
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 0.0));
-        app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 0.0));
+        app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
         app.add_plugins(MaryORulesPlugin::global());
         let body = app
             .world_mut()
             .spawn((
-                ambition_platformer2d::engine_core::BodyLifeStats::default(),
-                ambition_platformer2d::platformer::markers::PlayerEntity,
-                ambition_platformer2d::platformer::markers::PrimaryPlayer,
+                ambition_platformer2d::actor::BodyLifeStats::default(),
+                ambition_platformer2d::actor::PlayerEntity,
+                ambition_platformer2d::actor::PrimaryPlayer,
             ))
             .id();
         app.update();
@@ -3564,7 +3564,7 @@ mod tests {
         // rebuild. None of them is a death.
         for _ in 0..8 {
             app.world_mut()
-                .get_mut::<ambition_platformer2d::engine_core::BodyLifeStats>(body)
+                .get_mut::<ambition_platformer2d::actor::BodyLifeStats>(body)
                 .unwrap()
                 .resets += 1;
             app.update();
@@ -3602,7 +3602,7 @@ mod tests {
     fn the_flag_is_the_pole_of_the_room_she_is_in() {
         fn grabs_at(at: flag::FlagPole) -> bool {
             let mut app = App::new();
-            app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+            app.insert_resource(ambition_platformer2d::character::shared_sprites());
             ambition_platformer2d::engine::add_headless_foundation(&mut app);
             ambition_platformer2d::world::rooms::insert_room_set(
                 app.world_mut(),
@@ -3612,21 +3612,21 @@ mod tests {
                     Vec::new(),
                 ),
             );
-            app.init_resource::<ambition_platformer2d::time::WorldTime>();
+            app.init_resource::<ambition_platformer2d::sim::WorldTime>();
             app.add_plugins(MaryORulesPlugin::global());
             let body = app
                 .world_mut()
-                .spawn(ambition_platformer2d::engine_core::BodyKinematics { material: Default::default(),
-                    pos: ambition_platformer2d::engine_core::Vec2::new(
+                .spawn(ambition_platformer2d::actor::BodyKinematics { material: Default::default(),
+                    pos: ambition_platformer2d::observation::Vec2::new(
                         at.x,
                         (at.top_y + at.base_y) * 0.5,
                     ),
-                    vel: ambition_platformer2d::engine_core::Vec2::ZERO,
-                    canonical_size: ambition_platformer2d::engine_core::Vec2::new(24.0, 40.0),
+                    vel: ambition_platformer2d::observation::Vec2::ZERO,
+                    canonical_size: ambition_platformer2d::observation::Vec2::new(24.0, 40.0),
                     facing: 1.0,
                 })
-                .insert(ambition_platformer2d::characters::control::DrivingParticipant(
-                    ambition_platformer2d::characters::control::PlayerSlot::PRIMARY,
+                .insert(ambition_platformer2d::sim::DrivingParticipant(
+                    ambition_platformer2d::sim::PlayerSlot::PRIMARY,
                 ))
                 .id();
             let _ = body;
@@ -3651,8 +3651,8 @@ mod tests {
     /// Seat a body that took the live room's goal: the tally sends the taker's
     /// body on, so a level with no taker in its room asks nobody to leave.
     fn seat_a_taker(app: &mut App) {
-        use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
-        use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
+        use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
+        use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
         let world = app.world_mut();
         let mut rooms = world.query::<(&LiveRoomInstance, &mut flag::FlagSequence)>();
         let (room, mut sequence) = rooms.single_mut(world).expect("the live room's sequence");
@@ -3661,7 +3661,7 @@ mod tests {
         let mut seated = world.query::<&DrivingParticipant>();
         if seated.iter(world).next().is_none() {
             world.spawn((
-                ambition_platformer2d::platformer::sim_id::SimId::placement("fixture_taker"),
+                ambition_platformer2d::observation::SimId::placement("fixture_taker"),
                 DrivingParticipant(PlayerSlot::PRIMARY),
                 InRoomInstance(room),
             ));
@@ -3684,7 +3684,7 @@ mod tests {
     fn a_dropped_level_transition_does_not_hand_control_back() {
 
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
         ambition_platformer2d::world::rooms::insert_room_set(
             app.world_mut(),
@@ -3698,7 +3698,7 @@ mod tests {
                 Vec::new(),
             ),
         );
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, crate::rules::shipped_rules().level.cycle_dwell_seconds * 0.5));
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, crate::rules::shipped_rules().level.cycle_dwell_seconds * 0.5));
         app.add_plugins(MaryORulesPlugin::global());
 
         app.update();
@@ -3757,14 +3757,14 @@ mod tests {
         use ambition_platformer2d::session::{Departure, DepartureState, Destination};
 
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
         ambition_platformer2d::world::rooms::insert_room_set(
             app.world_mut(),
             rooms_in_mode(None),
         );
         // Half the dwell per frame: frame 1 arms nothing, frame 2 crosses it.
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, crate::rules::shipped_rules().level.cycle_dwell_seconds * 0.5));
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, crate::rules::shipped_rules().level.cycle_dwell_seconds * 0.5));
         app.add_plugins(MaryORulesPlugin::global());
         app.update();
 
@@ -3792,8 +3792,8 @@ mod tests {
         }
         fn admit_a_replay(app: &mut App) {
             app.world_mut().write_message(
-                ambition_platformer2d::combat::events::RoomReplayAdmitted::because(
-                    ambition_platformer2d::combat::RoomResetReason::Manual,
+                ambition_platformer2d::sim::RoomReplayAdmitted::because(
+                    ambition_platformer2d::sim::RoomResetReason::Manual,
                 ),
             );
         }
@@ -3855,13 +3855,13 @@ mod tests {
         use ambition_platformer2d::session::{Departure, DepartureState, Destination};
 
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
         ambition_platformer2d::world::rooms::insert_room_set(
             app.world_mut(),
             rooms_in_mode(None),
         );
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, crate::rules::shipped_rules().level.cycle_dwell_seconds));
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, crate::rules::shipped_rules().level.cycle_dwell_seconds));
         app.add_plugins(MaryORulesPlugin::global());
         app.update();
         {
@@ -3994,7 +3994,7 @@ mod tests {
             pole.x
         );
         assert!(
-            matches!(block.kind, ae::BlockKind::OneWay),
+            matches!(block.kind, ae::movement::BlockKind::OneWay),
             "the pole is ONE-WAY: a flagpole you can walk into is a wall, and a \
              wall parks the body outside its own grab band"
         );
@@ -4023,7 +4023,7 @@ mod tests {
     fn each_shader_is_served_as_its_file_is_saved() {
         use bevy::prelude::{AssetApp, AssetPlugin, AssetServer, MinimalPlugins};
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.add_plugins((MinimalPlugins, AssetPlugin::default()))
             .init_asset::<bevy::shader::Shader>();
         quasar_shader::install(&mut app);
@@ -4169,7 +4169,7 @@ mod rollback_probes {
         };
         // The transit OWNS the body's position for its duration, so `elapsed`
         // alone is not the state — where it is going matters as much.
-        let point = |v: ae::Vec2| (v.x.to_bits() as u64) ^ ((v.y.to_bits() as u64) << 32);
+        let point = |v: ae::movement::Vec2| (v.x.to_bits() as u64) ^ ((v.y.to_bits() as u64) << 32);
         phase
             ^ ((transit.elapsed.to_bits() as u64) << 8)
             ^ point(transit.from).rotate_left(7)

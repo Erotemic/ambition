@@ -5,10 +5,10 @@
 //! awake so the test can distinguish a moving world from a frozen one.
 
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::actors::body::dormancy::Dormant;
+use ambition_platformer2d::actor::Dormant;
 use ambition_platformer2d::actor::ActorFaction;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// The frames on which the world was told to put its features back.
@@ -25,7 +25,7 @@ struct FrameCounter(usize);
 fn record_resets(
     frame: Res<FrameCounter>,
     mut seen: ResMut<ResetFrames>,
-    mut resets: ambition_platformer2d::combat::AdmittedReplays,
+    mut resets: ambition_platformer2d::sim::AdmittedReplays,
 ) {
     for _ in resets.read() {
         seen.0.push(frame.0);
@@ -44,7 +44,7 @@ fn boot() -> App {
     app.init_resource::<ResetFrames>();
     app.init_resource::<FrameCounter>();
     app.add_systems(Last, (record_resets, advance_frame).chain());
-    app.add_systems(ambition_platformer2d::combat::RestoreConsequences, record_resets);
+    app.add_systems(ambition_platformer2d::sim::RestoreConsequences, record_resets);
     app
 }
 
@@ -53,7 +53,7 @@ fn settle_until_playable(app: &mut App) {
         app.update();
         let mut query = app
             .world_mut()
-            .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+            .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
         if query.iter(app.world()).next().is_some() {
             return;
         }
@@ -66,7 +66,7 @@ fn settle_until_playable(app: &mut App) {
 /// position — the same reason `room_replay.rs` does it this way.
 fn displace(app: &mut App, to: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -75,11 +75,11 @@ fn displace(app: &mut App, to: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         to,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 
@@ -92,7 +92,7 @@ fn displace(app: &mut App, to: Vec2) {
 pub(crate) fn beat_remaining(app: &mut App) -> Option<f32> {
     let mut query = app
         .world_mut()
-        .query::<&ambition_platformer2d::combat::death_rules::DeathInterlude>();
+        .query::<&ambition_platformer2d::actor::DeathInterlude>();
     query.iter(app.world()).next().map(|s| s.remaining)
 }
 
@@ -114,7 +114,7 @@ pub(crate) fn beat_remaining(app: &mut App) -> Option<f32> {
 /// in the frames around a room load lands on nothing. Swinging until the beat
 /// arms means no caller has to know which frame that boundary fell on.
 pub(crate) fn deal_a_lethal_hit(app: &mut App) -> usize {
-    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    use ambition_platformer2d::sim::{HitEvent, HitMode, HitSource, HitTarget};
 
     for frame in 0..600 {
         if beat_remaining(app).unwrap_or(0.0) > 0.0 {
@@ -123,8 +123,8 @@ pub(crate) fn deal_a_lethal_hit(app: &mut App) -> usize {
         let (her, at, hp) = {
             let mut query = app.world_mut().query_filtered::<(
                 Entity,
-                &ae::BodyKinematics,
-                &ambition_platformer2d::characters::actor::BodyHealth,
+                &ae::actor::BodyKinematics,
+                &ambition_platformer2d::actor::BodyHealth,
             ), With<PrimaryPlayer>>();
             let (her, kin, health) = query
                 .iter(app.world())
@@ -132,7 +132,7 @@ pub(crate) fn deal_a_lethal_hit(app: &mut App) -> usize {
                 .expect("gameplay has a primary player to kill");
             (her, kin.pos, health.current())
         };
-        let volume: ae::CombatVolume = ae::Aabb::new(at, Vec2::new(40.0, 40.0)).into();
+        let volume: ae::observation::CombatVolume = ae::observation::Aabb::new(at, Vec2::new(40.0, 40.0)).into();
         app.world_mut().write_message(HitEvent { status: None,
             origin: None,
             properties: Default::default(),
@@ -193,7 +193,7 @@ fn awake_bodies(app: &mut App) -> (usize, usize) {
 fn enemy_signature(app: &mut App) -> (usize, i64) {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, Without<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, Without<PrimaryPlayer>>();
     let mut count = 0usize;
     let mut sum = 0i64;
     for kin in query.iter(app.world()) {
@@ -432,10 +432,10 @@ fn the_pinned_death_pose_reflags_the_world_reset_every_frame_of_the_beat() {
 /// `apply_home_reset_policy` turns into a room-feature reset in the hosted app.
 fn kernel_reset_flag(
     app: &mut App,
-) -> Option<ambition_platformer2d::actors::body::BodyReset> {
+) -> Option<ambition_platformer2d::actor::BodyReset> {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::actors::body::BodyFrameOutput, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyFrameOutput, With<PrimaryPlayer>>();
     query.iter(app.world()).next().and_then(|out| out.reset)
 }
 
@@ -443,7 +443,7 @@ fn kernel_reset_flag(
 fn player_pos(app: &mut App) -> Option<Vec2> {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     query.iter(app.world()).next().map(|kin| kin.pos)
 }
 

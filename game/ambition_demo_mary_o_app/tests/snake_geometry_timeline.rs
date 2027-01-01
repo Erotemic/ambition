@@ -30,9 +30,9 @@
 //!   cargo test -p ambition_demo_mary_o_app --test mary_o_it \
 //!     snake_geometry_timeline -- --nocapture
 
-use ambition_platformer2d::combat::components::{ActorRenderSize, ActorSpriteOffset, CenteredAabb};
-use ambition_platformer2d::engine_core::BodyKinematics;
-use ambition_platformer2d::sprite_sheet::character::SpritePosedBody;
+use ambition_platformer2d::actor::{ActorRenderSize, ActorSpriteOffset, CenteredAabb};
+use ambition_platformer2d::actor::BodyKinematics;
+use ambition_platformer2d::character::SpritePosedBody;
 
 /// Every geometry fact presentation reads, as one comparable line.
 fn geometry_row(

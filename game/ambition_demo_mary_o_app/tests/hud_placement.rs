@@ -8,7 +8,7 @@
 //! build one.
 #![cfg(feature = "visible")]
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::presentation::gameplay_presentation::ResolvedGameplayPresentation;
 use ambition_platformer2d::presentation::DeclaredHudRoot;
 use ambition_demo_mary_o_app::{build_windowed_demo_app, RenderMode};
@@ -16,7 +16,7 @@ use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, Window, WindowResolution};
 
 /// An ordinary widescreen monitor.
-const DISPLAY: ae::Vec2 = ae::Vec2::new(1920.0, 1080.0);
+const DISPLAY: ae::movement::Vec2 = ae::movement::Vec2::new(1920.0, 1080.0);
 
 fn windowed_app() -> App {
     let mut app = build_windowed_demo_app(RenderMode::Headless);
@@ -37,7 +37,7 @@ fn windowed_app() -> App {
     for _ in 0..120 {
         app.update();
         let mut bodies = app.world_mut().query_filtered::<Entity,
-            With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+            With<ambition_platformer2d::actor::PrimaryPlayer>>();
         if bodies.iter(app.world()).next().is_some() {
             ready = true;
             break;
@@ -106,7 +106,7 @@ fn the_readouts_sit_in_the_surround_and_the_card_is_actually_centred() {
             let Val::Px(top) = node.top else {
                 panic!("HUD nodes are placed in pixels; got {:?}", node.top);
             };
-            let overlay = ambition_platformer2d::render::hud::OVERLAY_ANCHOR;
+            let overlay = ambition_platformer2d::view::OVERLAY_ANCHOR;
             assert!(
                 (left - overlay.x).abs() > 0.5 || (top - overlay.y).abs() > 0.5,
                 "readout {text:?} is still at the OVERLAY anchor {overlay:?} — it \

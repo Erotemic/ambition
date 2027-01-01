@@ -248,27 +248,16 @@ library: `add_shipped_script` refuses each other one, and all 19 installs of the
 
 ### C3 — one shipped game on the public SDK
 
-**Now (97%).** The facade has 27 modules of its own and 64 mirrors of whole crates. Paths in the games, mirror against module: Mary-O 668 to 229,
-Sanic 246 to 120, Smash 478 to 247. Ambition goes around the facade 1,740 times. The one consumer that uses the modules is a fixture. The number of mirrors rises.
+Mary-O built its own host and used internal crate paths. `403f3d8253`
+mounts its module in `PlatformerApp`. `fd0be70f00`, `11b31340e8` and
+`f1a76f1f9c` move the game, tools and tests to public modules. The SDK
+hides the remaining whole-crate aliases. The guards are `shell_cycle`,
+`ov1_draws_the_world` and the check of all targets with capture and
+card view. Place the label probe inside the view.
 
-**Steps**
-1. Mark the mirrors `#[doc(hidden)]`. The documentation then shows only what we support. (S, now.)
-2. After G1, move the Mary-O app to `PlatformerApp` and delete its hand-made composition. This is the real test of G1.
-3. Make Mary-O use zero mirrors. Each name that it needs gets a home in a module, or shows a missing word in `ModuleDraft`.
-   Three or more games use these, and no module names them (by regex; check each):
-
-   | Meaning | Names |
-   | --- | --- |
-   | Live rooms | `LiveRooms`, `LiveRoomOf`, `LiveRoomInstance`, `InRoomInstance`, `RoomSet`, `RoomGeometry` |
-   | Rules of a room | `DeclareRulesExt`, `RulesScope`, `RoomRules` |
-   | Control and people | `ActorControl`, `ControlledSubject`, `PlayerEntity`, `OutOfPlay`, `BodyWallet` |
-   | Effects | `VfxWriter`, `VfxInRoom`, `VfxMessage`, `SfxMessage`, `OwnedSfxMessage`, `BodySfxWriter`, `HitEvent` |
-   | Replay | `ReplayMessageReader`, `RoomReplayAdmitted` |
-
-4. Delete a mirror when its last user goes. Then Sanic. Do not start a campaign in `ambition_content`: change a file there when
-   other work opens it.
-
-**Done when** Mary-O names no mirror. **Size** L.
+Next, move Sanic to the same SDK. Remove a whole-crate alias after
+its last caller moves. Change `ambition_content` when other work
+opens a file there.
 
 ### C5 — which closed lists to open
 

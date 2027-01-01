@@ -7,23 +7,23 @@ use super::*;
 #[cfg(feature = "render")]
 #[test]
 fn the_terrain_covers_the_body_at_the_back_of_the_pipe() {
-    use ambition_platformer2d::render::rendering::{BODY_DEPTH_BAND, PlayerVisual};
+    use ambition_platformer2d::view::{BODY_DEPTH_BAND, PlayerVisual};
 
     let mut app = App::new();
     app.add_systems(Update, draw_inside_the_pipe);
     let body = app.world_mut().spawn((
         PlayerVisual,
-        Transform::from_xyz(32.0, 32.0, ae::config::WORLD_Z_PLAYER),
+        Transform::from_xyz(32.0, 32.0, ae::view::WORLD_Z_PLAYER),
         PipeTransit { phase: TransitPhase::Centering, ..descent() },
     )).id();
     app.update();
-    assert_eq!(app.world().get::<Transform>(body).unwrap().translation.z, ae::config::WORLD_Z_PLAYER);
+    assert_eq!(app.world().get::<Transform>(body).unwrap().translation.z, ae::view::WORLD_Z_PLAYER);
 
     for phase in [TransitPhase::Swallowing, TransitPhase::Emerging, TransitPhase::Leaving] {
         app.world_mut().get_mut::<PipeTransit>(body).unwrap().phase = phase;
         app.update();
         let position = app.world().get::<Transform>(body).unwrap().translation;
-        assert!(position.z + BODY_DEPTH_BAND < ae::config::WORLD_Z_BLOCK);
+        assert!(position.z + BODY_DEPTH_BAND < ae::view::WORLD_Z_BLOCK);
         assert_eq!(position.truncate(), Vec2::splat(32.0));
     }
 }
@@ -34,19 +34,19 @@ const TILE: f32 = 32.0;
 /// The descent tube: sink from the surface mouth, come out of the vault pipe.
 fn descent() -> PipeTransit {
     PipeTransit::begin(&crate::rules::shipped_rules(), 
-        ae::Vec2::new(100.0, 100.0),
+        ae::movement::Vec2::new(100.0, 100.0),
         // The mouth is under her: she stands on the pipe's centre line.
-        ae::Vec2::new(100.0, 132.0),
-        ae::Vec2::new(500.0, 900.0),
+        ae::movement::Vec2::new(100.0, 132.0),
+        ae::movement::Vec2::new(500.0, 900.0),
         // `+y` is DOWN: you sink INTO a surface pipe.
-        ae::Vec2::new(0.0, 1.0),
+        ae::movement::Vec2::new(0.0, 1.0),
         TILE,
     )
 }
 
 /// Run a transit to completion, returning every position it passed through and
 /// the tick index at which it crossed.
-fn run(mut transit: PipeTransit) -> (Vec<ae::Vec2>, Option<usize>) {
+fn run(mut transit: PipeTransit) -> (Vec<ae::movement::Vec2>, Option<usize>) {
     let mut path = Vec::new();
     let mut crossed_at = None;
     for tick in 0..600 {
@@ -99,12 +99,12 @@ fn the_body_is_swallowed_before_it_crosses_and_emerges_from_inside_the_far_pipe(
     let travel = crate::rules::shipped_rules().pipe.travel_tiles * TILE;
     assert_eq!(
         t.to,
-        t.from + ae::Vec2::new(0.0, travel),
+        t.from + ae::movement::Vec2::new(0.0, travel),
         "the swallow sinks a whole pipe-length in"
     );
     assert_eq!(
         t.throat,
-        t.arrival - ae::Vec2::new(0.0, travel),
+        t.arrival - ae::movement::Vec2::new(0.0, travel),
         "and the emergence starts a whole pipe-length BEHIND the arrival, inside \
          the far pipe"
     );
@@ -120,13 +120,13 @@ fn the_body_is_swallowed_before_it_crosses_and_emerges_from_inside_the_far_pipe(
 #[test]
 fn the_emergence_travels_the_same_way_as_the_entry() {
     for (axis, what) in [
-        (ae::Vec2::new(0.0, 1.0), "down a descent tube"),
-        (ae::Vec2::new(0.0, -1.0), "up an ascent tube"),
+        (ae::movement::Vec2::new(0.0, 1.0), "down a descent tube"),
+        (ae::movement::Vec2::new(0.0, -1.0), "up an ascent tube"),
     ] {
         let t = PipeTransit::begin(&crate::rules::shipped_rules(), 
-            ae::Vec2::new(100.0, 400.0),
-            ae::Vec2::new(100.0, 400.0),
-            ae::Vec2::new(500.0, 900.0),
+            ae::movement::Vec2::new(100.0, 400.0),
+            ae::movement::Vec2::new(100.0, 400.0),
+            ae::movement::Vec2::new(500.0, 900.0),
             axis,
             TILE,
         );
@@ -163,10 +163,10 @@ fn the_slide_eases_in_and_out_rather_than_moving_at_a_constant_rate() {
 #[test]
 fn an_ascent_is_the_same_machine_pointed_the_other_way() {
     let up = PipeTransit::begin(&crate::rules::shipped_rules(), 
-        ae::Vec2::new(500.0, 900.0),
-        ae::Vec2::new(500.0, 868.0),
-        ae::Vec2::new(100.0, 100.0),
-        ae::Vec2::new(0.0, -1.0),
+        ae::movement::Vec2::new(500.0, 900.0),
+        ae::movement::Vec2::new(500.0, 868.0),
+        ae::movement::Vec2::new(100.0, 100.0),
+        ae::movement::Vec2::new(0.0, -1.0),
         TILE,
     );
     assert!(
@@ -213,9 +213,9 @@ fn the_slide_never_overshoots_either_end_of_its_segment() {
 /// she went down the pipe's wall.
 #[test]
 fn she_steps_to_the_centre_of_the_pipe_before_she_sinks() {
-    let at = ae::Vec2::new(112.0, 100.0);
-    let mouth = ae::Vec2::new(100.0, 132.0);
-    let transit = PipeTransit::begin(&crate::rules::shipped_rules(), at, mouth, ae::Vec2::new(500.0, 900.0), ae::Vec2::new(0.0, 1.0), TILE);
+    let at = ae::movement::Vec2::new(112.0, 100.0);
+    let mouth = ae::movement::Vec2::new(100.0, 132.0);
+    let transit = PipeTransit::begin(&crate::rules::shipped_rules(), at, mouth, ae::movement::Vec2::new(500.0, 900.0), ae::movement::Vec2::new(0.0, 1.0), TILE);
     assert_eq!(transit.phase, TransitPhase::Centering);
 
     let (path, crossed_at) = run(transit);
@@ -254,12 +254,12 @@ fn a_body_on_the_centre_line_sinks_at_once() {
 #[test]
 fn a_pipe_to_another_level_swallows_her_and_keeps_her() {
     let mut transit = PipeTransit::begin_leaving(&crate::rules::shipped_rules(), 
-        ae::Vec2::new(100.0, 100.0),
-        ae::Vec2::new(100.0, 132.0),
-        ae::Vec2::new(0.0, 1.0),
+        ae::movement::Vec2::new(100.0, 100.0),
+        ae::movement::Vec2::new(100.0, 132.0),
+        ae::movement::Vec2::new(0.0, 1.0),
         TILE,
     );
-    let swallowed = ae::Vec2::new(100.0, 100.0 + crate::rules::shipped_rules().pipe.travel_tiles * TILE);
+    let swallowed = ae::movement::Vec2::new(100.0, 100.0 + crate::rules::shipped_rules().pipe.travel_tiles * TILE);
     let mut crossed_at = None;
     for tick in 0..600 {
         let fx = step_pipe_transit(&crate::rules::shipped_rules(), transit, DT);

@@ -3,10 +3,10 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::empowerment::Empowered;
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::characters::equipment::WornEquipment;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::Empowered;
+use ambition_platformer2d::character::CharacterForm;
+use ambition_platformer2d::item::WornEquipment;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// The demo in 1-1 with her seated and settled.
 fn seated() -> (App, Entity) {
@@ -26,7 +26,7 @@ fn seated() -> (App, Entity) {
 
 /// Equip `row` on `body`, run some ticks, and read what she wears and
 /// whether the quasar burns.
-fn after_equipping(app: &mut App, body: Entity, row: ambition_platformer2d::characters::equipment::EquipmentRow) -> (String, bool) {
+fn after_equipping(app: &mut App, body: Entity, row: ambition_platformer2d::item::EquipmentRow) -> (String, bool) {
     let mut entity = app.world_mut().entity_mut(body);
     if !entity.contains::<WornEquipment>() {
         entity.insert(WornEquipment::default());

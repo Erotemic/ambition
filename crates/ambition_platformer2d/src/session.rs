@@ -6,6 +6,15 @@
 //! root does not exist, so gameplay-world access is structurally unavailable.
 //! No process-resident projection or synchronization bridge exists.
 
+pub use ambition_game_shell::{
+    ActiveGameplaySession, MinimalShellPlugins, ShellCommand, ShellExperienceId,
+    ShellHostConfiguration, ShellHostSpec, ShellLauncherCommand, ShellRouteCatalog,
+    ShellRouteSpec, ShellRouter, shell_scope_is_on_screen_or_routing,
+};
+pub use ambition_load::{AmbitionLoadPlugin, LoadCoordinator};
+pub use ambition_platformer2d_construction::mechanics::SessionMechanics;
+pub use ambition_platformer2d_shared_tangle::{binding::BindingLedger, construction::RootScope};
+
 /// ⭐ THE DURABLE STATE A SESSION RESUMES FROM is a SESSION concept, not a
 /// crate-shaped `persistence::` path. The sim harness can boot a session with a
 /// save file already loaded — the shape the shipped binary has, where
@@ -40,7 +49,13 @@ pub use ambition_platformer2d_shared_tangle::lifecycle::{
 /// root rather than on it (OW1 cut 3).
 pub use ambition_platformer2d_shared_tangle::lifecycle::{
     insert_live_room_component, sole_live_room_component, sole_live_room_component_mut,
-    RoomInstanceRoot, SoleLiveRoom,
+    activation_room_root, object_scope_room, sole_live_room_entity, spawn_live_room,
+    InRoomInstance, LiveRoomInstance, LiveRoomOf, LiveRooms, RoomFreeze, RoomInstanceRoot, SoleLiveRoom,
+};
+/// Entities and visuals that leave with a session.
+pub use ambition_platformer2d_shared_tangle::lifecycle::{
+    ActiveSessionScope, PlayerVisual, PresentationOf, RoomVisual, SessionCommands, SessionScopeActivated,
+    SessionScopeId, SessionScopeSet, SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt, SpawnedThisAttempt,
 };
 /// The primary seat's live room: what one developer control serves while two
 /// rooms are live, and the music's tie-break (Q150).

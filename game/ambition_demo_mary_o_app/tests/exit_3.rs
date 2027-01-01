@@ -25,18 +25,18 @@ fn clock_remaining(app: &mut App) -> Option<f32> {
     q.iter(app.world()).next().map(|s| s.time_remaining)
 }
 
-fn player_body(app: &mut App) -> Option<ambition_platformer2d::engine_core::BodyKinematics> {
+fn player_body(app: &mut App) -> Option<ambition_platformer2d::actor::BodyKinematics> {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<
-            ambition_platformer2d::platformer::markers::PrimaryPlayer,
+        .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<
+            ambition_platformer2d::actor::PrimaryPlayer,
         >>();
     q.iter(app.world()).next().copied()
 }
 
 fn sim_tick(app: &App) -> u64 {
     app.world()
-        .resource::<ambition_platformer2d::runtime::SimTick>()
+        .resource::<ambition_platformer2d::sim::SimTick>()
         .get()
 }
 
@@ -58,7 +58,7 @@ fn align_post_activation_fixed_timeline(app: &mut App) {
     panic!("the fixed timeline did not advance after gameplay activation");
 }
 
-fn activate_player(app: &mut App) -> ambition_platformer2d::engine_core::BodyKinematics {
+fn activate_player(app: &mut App) -> ambition_platformer2d::actor::BodyKinematics {
     for _ in 0..16 {
         app.update();
         if let Some(body) = player_body(app) {
@@ -75,7 +75,7 @@ fn the_demo_shell_boots_from_the_engine_and_host_groups_alone() {
 
     assert!(
         app.world()
-            .resource::<ambition_platformer2d::game_shell::ActiveGameplaySession>()
+            .resource::<ambition_platformer2d::session::ActiveGameplaySession>()
             .0
             .is_some(),
         "the standalone shell must authorize the prepared gameplay session"
@@ -175,7 +175,7 @@ fn the_demos_own_rules_run_because_its_room_claims_its_mode() {
 /// the thing that makes any row possible at all.
 #[test]
 fn a_demo_host_gets_the_census_clock_the_engine_group_reports_on() {
-    use ambition_platformer2d::dev_tools::runtime_census::RuntimeCensus;
+    use ambition_platformer2d::windowed_host::RuntimeCensus;
 
     let mut app = build_demo_app();
     app.update();

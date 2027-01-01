@@ -25,16 +25,16 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::transform_beat::TransformBeat;
-use ambition_platformer2d::combat::transform_beat::TransformBeatPolicy;
-use ambition_platformer2d::combat::transform_beat::TransformBeatRequested;
-use ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges;
-use ambition_platformer2d::characters::actor::{CharacterForm, WornSkin};
-use ambition_platformer2d::combat::wear::wear_look_with_beat;
-use ambition_platformer2d::entity_catalog::CharacterId;
-use ambition_platformer2d::characters::equipment::WornEquipment;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+use ambition_platformer2d::actor::TransformBeat;
+use ambition_platformer2d::actor::TransformBeatPolicy;
+use ambition_platformer2d::actor::TransformBeatRequested;
+use ambition_platformer2d::actor::ResolvedTechniqueEdges;
+use ambition_platformer2d::{actor::WornSkin, character::CharacterForm};
+use ambition_platformer2d::actor::wear_look_with_beat;
+use ambition_platformer2d::character::CharacterId;
+use ambition_platformer2d::item::WornEquipment;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::actor::CharacterAnim;
 
 /// The catalog id of the form.
 pub const COSMIC_CHARACTER_ID: &str = "mary_o_cosmic";
@@ -73,8 +73,8 @@ pub fn is_cosmic(character_id: &str) -> bool {
 
 /// The transformation's identity in the action scheme: a technique on the
 /// Utility control.
-pub(crate) fn transform_technique() -> ambition_platformer2d::entity_catalog::action_scheme::ActionSpec {
-    use ambition_platformer2d::entity_catalog::action_scheme as sch;
+pub(crate) fn transform_technique() -> ambition_platformer2d::character::action_scheme::ActionSpec {
+    use ambition_platformer2d::character::action_scheme as sch;
     sch::ActionSpec {
         id: sch::ActionId::new(TRANSFORM_TECHNIQUE_ID),
         slot: sch::ControlSlot::Utility,
@@ -85,13 +85,13 @@ pub(crate) fn transform_technique() -> ambition_platformer2d::entity_catalog::ac
 }
 
 /// Resolve a named transition through the cosmic sheet's authored timing.
-fn cosmic_beat(rules: &crate::rules::MaryORules, content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+fn cosmic_beat(rules: &crate::rules::MaryORules, content: &ambition_platformer2d::character::SpriteContent,
     catalog: Option<&ambition_platformer2d::character::CharacterCatalog>,
     authored: Option<&ambition_platformer2d::character::AuthoredSheets>,
     clip: &str,
     anim: CharacterAnim,
 ) -> Option<TransformBeatPolicy> {
-    let spec = ambition_platformer2d::sprite_sheet::character::catalog_join::sheet_for_character_id_from_data(
+    let spec = ambition_platformer2d::character::sheet_for_character_id_from_data(
         content, authored?, catalog?.data(), COSMIC_CHARACTER_ID,
     )?;
     let seconds = spec.named_clip_seconds(clip)?;
@@ -113,20 +113,20 @@ fn is_leaving(beat: &TransformBeat) -> bool {
 /// ladder, on a press of the technique. A press while she changes into the
 /// form ends the change: she is in the form at once. A press while she
 /// changes out of it ends that change: she is out of it on the next tick.
-pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer2d::character::SpriteContent>,
     mut bodies: Query<(
         Entity,
         &ResolvedTechniqueEdges,
         &mut CharacterForm,
-        &ae::BodyKinematics,
+        &ae::actor::BodyKinematics,
         Option<&WornEquipment>,
         Option<&mut TransformBeat>,
         Option<&WornSkin>,
     )>,
-    cast: ambition_platformer2d::characters::prepared::SessionCast,
+    cast: ambition_platformer2d::character::SessionCast,
     catalog: Option<Res<ambition_platformer2d::character::CharacterCatalog>>,
     authored: Option<Res<ambition_platformer2d::character::AuthoredSheets>>,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     mut commands: Commands,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -181,8 +181,8 @@ pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer
         };
         sfx.write_for(
             body,
-            ambition_platformer2d::sfx::SfxMessage::Play {
-                id: ambition_platformer2d::sfx::SfxId::from_static(cue),
+            ambition_platformer2d::effects::SfxMessage::Play {
+                id: ambition_platformer2d::effects::SfxId::from_static(cue),
                 emitter: (kin.pos).into(),
             },
         );
@@ -191,7 +191,7 @@ pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer
 
 /// A pickup during the exit changes its destination without restarting the beat.
 pub fn update_cosmic_return_clip(
-    content: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+    content: Res<ambition_platformer2d::character::SpriteContent>,
     catalog: Option<Res<ambition_platformer2d::character::CharacterCatalog>>,
     authored: Option<Res<ambition_platformer2d::character::AuthoredSheets>>,
     mut bodies: Query<(&CharacterForm, Option<&WornEquipment>, &mut TransformBeat)>,
@@ -222,9 +222,9 @@ pub fn update_cosmic_return_clip(
 /// it still has the time of its hold, or the time of two ticks when a tick is
 /// longer than the hold: a beat is not gone before this sees its end.
 pub fn come_back_from_the_form(
-    time: Res<ambition_platformer2d::time::WorldTime>,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
     mut bodies: Query<(Entity, &mut CharacterForm, Option<&WornEquipment>, &TransformBeat, Option<&WornSkin>)>,
-    cast: ambition_platformer2d::characters::prepared::SessionCast,
+    cast: ambition_platformer2d::character::SessionCast,
     mut commands: Commands,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -260,11 +260,11 @@ pub fn come_back_from_the_form(
 /// A level with a sky zone has a higher sky: she goes up out of the view as
 /// far as the zone (`crate::sky_top`), and the zone takes her.
 pub fn the_sky_has_a_top(
-    poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
+    poses: ambition_platformer2d::actor::BodyPoseAdmission,
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     mut bodies: Query<
-        (Entity, &mut ae::BodyKinematics, Option<&mut ae::SweepSample>, &ae::BodyGroundState),
-        With<ambition_platformer2d::platformer::markers::PlayerEntity>,
+        (Entity, &mut ae::actor::BodyKinematics, Option<&mut ae::movement::SweepSample>, &ae::actor::BodyGroundState),
+        With<ambition_platformer2d::actor::PlayerEntity>,
     >,
 ) {
     for (entity, mut kin, mut sweep, ground) in &mut bodies {
@@ -277,9 +277,9 @@ pub fn the_sky_has_a_top(
         }
         // The top holds her as a ceiling does: at the line, with no speed up.
         // The sweep moves with her, so the next step does not see a jump.
-        let at = ae::Vec2::new(kin.pos.x, top + half);
-        let vel = ae::Vec2::new(kin.vel.x, kin.vel.y.max(0.0));
-        let desired = ae::BodyKinematics { pos: at, vel, ..*kin };
+        let at = ae::movement::Vec2::new(kin.pos.x, top + half);
+        let vel = ae::movement::Vec2::new(kin.vel.x, kin.vel.y.max(0.0));
+        let desired = ae::actor::BodyKinematics { pos: at, vel, ..*kin };
         if poses.constrain(entity, &mut kin, sweep.as_deref_mut(), desired).is_err() { continue; }
     }
 }
@@ -288,7 +288,7 @@ pub fn the_sky_has_a_top(
 /// runs after the hits of the tick are resolved, and the clock reads the
 /// timer on the next tick. Each body in the form, not only the first player.
 pub fn shorten_her_hit_stop(
-    mut bodies: Query<(&CharacterForm, &mut ambition_platformer2d::characters::actor::BodyCombat)>,
+    mut bodies: Query<(&CharacterForm, &mut ambition_platformer2d::actor::BodyCombat)>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -305,8 +305,8 @@ pub fn shorten_her_hit_stop(
 pub fn cosmic_music_is_owed(
     bodies: Query<&CharacterForm>,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldRef<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+        ambition_platformer2d::session::SessionWorldRef<
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
 ) -> bool {
@@ -320,10 +320,10 @@ pub fn cosmic_music_is_owed(
 /// here of what it was.
 pub fn play_cosmic_music(
     bodies: Query<(Entity, &CharacterForm)>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    live: ambition_platformer2d::session::LiveRooms,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+        ambition_platformer2d::session::SessionWorldMut<
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
     // The tick, which dates a music claim.

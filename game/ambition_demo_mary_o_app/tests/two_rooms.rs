@@ -12,10 +12,10 @@ use ambition_demo_mary_o::powerups::{SpentPowerBlocks, STAR_WAND_ID};
 use ambition_demo_mary_o::provider::MARY_O_CHARACTER_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::observation::AabbExt;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::world::rooms::RoomSet;
 use bevy::prelude::*;
 
@@ -53,7 +53,7 @@ fn press_down() -> ControlFrame {
 fn player_pos(app: &mut App) -> Vec2 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<PrimaryPlayer>>(
+        .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<PrimaryPlayer>>(
         );
     query
         .iter(app.world())
@@ -73,7 +73,7 @@ fn active_room(app: &mut App) -> String {
 
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -82,11 +82,11 @@ fn place_player(app: &mut App, pos: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ambition_platformer2d::engine_core::movement::transit_body(
+    ambition_platformer2d::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         pos,
-        ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+        ambition_platformer2d::actor::TransitVelocity::Zero,
     );
 }
 
@@ -213,7 +213,7 @@ fn a_body_standing_on_the_ferry_is_carried_by_it() {
     let feet_offset = {
         let mut query = app
             .world_mut()
-            .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<PrimaryPlayer>>();
+            .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<PrimaryPlayer>>();
         let size = query
             .iter(app.world())
             .next()
@@ -353,7 +353,7 @@ fn the_run_survives_the_crossing() {
 fn wallet(app: &mut App) -> i32 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::BodyWallet, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyWallet, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -530,7 +530,7 @@ pub(crate) fn earn_the_star_wand(app: &mut App) {
 ///  found by what the AUTHOR marked it, never by an id reconstructed from a
 /// Rust constant — the same rule `power_loop`'s harness follows, and for the
 /// same reason: a ?-block is wherever the level says it is.
-fn first_power_block() -> ae::world::Block {
+fn first_power_block() -> ae::movement::Block {
     let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
     room.world
         .blocks
@@ -546,7 +546,7 @@ fn first_power_block() -> ae::world::Block {
 fn player_body(app: &mut App) -> (Vec2, Vec2) {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     let kin = query
         .iter(app.world())
         .next()
@@ -562,7 +562,7 @@ fn with_jump(mut frame: ControlFrame) -> ControlFrame {
     frame
 }
 
-fn block_is_spent(app: &App, id: &ae::GeoId) -> bool {
+fn block_is_spent(app: &App, id: &ae::movement::GeoId) -> bool {
     app.world()
         .get_resource::<SpentPowerBlocks>()
         .is_some_and(|spent| spent.is_spent(live_room(app.world()), id))
@@ -572,7 +572,7 @@ fn block_is_spent(app: &App, id: &ae::GeoId) -> bool {
 fn pending_item_pos(app: &mut App) -> Option<Vec2> {
     let mut query = app
         .world_mut()
-        .query::<&ambition_platformer2d::world_items::WorldItem>();
+        .query::<&ambition_platformer2d::item::WorldItem>();
     query.iter(app.world()).next().map(|item| item.pos)
 }
 
@@ -581,7 +581,7 @@ fn pending_item_pos(app: &mut App) -> Option<Vec2> {
 fn wears(app: &mut App, row_id: &str) -> bool {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::equipment::WornEquipment, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::item::WornEquipment, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -592,7 +592,7 @@ fn wears(app: &mut App, row_id: &str) -> bool {
 fn worn_character(app: &mut App) -> String {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::CharacterForm, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::character::CharacterForm, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -602,6 +602,6 @@ fn worn_character(app: &mut App) -> String {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }

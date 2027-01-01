@@ -25,13 +25,13 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::powerups::cinder_beacon;
 use ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID;
-use ambition_platformer2d::characters::actor::Landmark;
-use ambition_platformer2d::characters::equipment::WornEquipment;
-use ambition_platformer2d::combat::body_landmarks::{rig_landmark, rig_point_in_world, LandmarkPose};
-use ambition_platformer2d::combat::body_rig::BodyRig;
-use ambition_platformer2d::engine_core::BodyKinematics;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::Landmark;
+use ambition_platformer2d::item::WornEquipment;
+use ambition_platformer2d::actor::{rig_landmark, rig_point_in_world, LandmarkPose};
+use ambition_platformer2d::actor::BodyRig;
+use ambition_platformer2d::actor::BodyKinematics;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// The row a firing body shows, and the part of it the shot leaves the hand
 /// in: the rule of the engine's own hand muzzle (`SHOOT_CLIPS`,
@@ -177,7 +177,7 @@ fn throw_facing(app: &mut App, body: Entity, facing: f32) -> Throw {
     // what that pose draws.
     let shows = app
         .world()
-        .get::<ambition_platformer2d::characters::actor::BodyAnimFacts>(body)
+        .get::<ambition_platformer2d::actor::BodyAnimFacts>(body)
         .map(|anim| anim.shoot_anim_timer);
     assert!(
         shows.is_some_and(|timer| timer > 0.0),
@@ -231,10 +231,10 @@ fn her_spark_is_born_at_her_throwing_hand() {
 /// fighter's state draws (`grab_hold`). Those are their owners' to guard.
 #[test]
 fn her_fire_sheet_has_the_row_a_firing_body_shows() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    use ambition_platformer2d::actor::CharacterAnim;
 
-    let sheets = ambition_platformer2d::sprite_sheet::shared_baked_sheet_registry(&sprite_content);
+    let sheets = ambition_platformer2d::character::shared_baked_sheet_registry(&sprite_content);
     let fire = sheets.get("mary_o_v2_fire").expect("her fire sheet is published");
     let rows: Vec<&str> = fire.rows.iter().map(|row| row.animation.as_str()).collect();
     assert!(
@@ -253,8 +253,8 @@ fn her_fire_sheet_has_the_row_a_firing_body_shows() {
 #[test]
 fn her_throw_is_drawn() {
     use ambition_demo_mary_o_app::{build_windowed_demo_app_entering, RenderMode};
-    use ambition_platformer2d::characters::actor::BodyAnimFacts;
-    use ambition_platformer2d::sprite_sheet::character::{CharacterAnim, CharacterAnimator};
+    use ambition_platformer2d::actor::BodyAnimFacts;
+    use ambition_platformer2d::{actor::CharacterAnim, character::CharacterAnimator};
 
     let mut app = build_windowed_demo_app_entering(
         RenderMode::Headless,
@@ -277,11 +277,11 @@ fn her_throw_is_drawn() {
     // An enemy of 1-1 walks to where she stands, and a hit takes the form
     // (measured: she was small again 180 frames after she wore the beacon).
     app.world_mut()
-        .get_mut::<ambition_platformer2d::characters::actor::BodyHealth>(body)
+        .get_mut::<ambition_platformer2d::actor::BodyHealth>(body)
         .expect("her health")
         .health
         .invulnerable
-        .set(ambition_platformer2d::characters::actor::Invulnerability::SCRIPTED, true);
+        .set(ambition_platformer2d::actor::Invulnerability::SCRIPTED, true);
     let shown = |app: &App| {
         let animator = app.world().get::<CharacterAnimator>(body).expect("her animator");
         (animator.current, animator.drawn_row())

@@ -5,13 +5,13 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::empowerment::Empowered;
+use ambition_platformer2d::actor::Empowered;
 use ambition_platformer2d::character::Empowerment;
-use ambition_platformer2d::characters::equipment::{EquipmentRow, WornEquipment};
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::item::{EquipmentRow, WornEquipment};
+use ambition_platformer2d::actor::PlayerEntity;
 // The tests seat the first player.
 #[cfg(test)]
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// Row id of the pocket quasar. Unlike the wand and the beacon this row is NOT a
 /// power form: it takes no `exclusive_slot`, because becoming briefly untouchable
@@ -31,7 +31,7 @@ const STAR_MUSIC_OWNER: &str = "mary_o_star";
 /// It carries no modifier, no grant and no armor, because what it does is not
 /// expressible as equipment — it is a TIMED body state. The row exists only so
 /// the quasar can ride the same "touch it → it's yours" pickup the wand and the
-/// beacon ride ([`ambition_platformer2d::world_items::collect_world_items`]),
+/// beacon ride ([`ambition_platformer2d::item::collect_world_items`]),
 /// and [`begin_star_power`] converts it into that state and takes the token back
 /// on the very next tick.
 pub fn pocket_quasar() -> EquipmentRow {
@@ -118,8 +118,8 @@ pub fn begin_star_power(
 /// empowerment clock does, and the quasar burns out at zero.
 pub fn burn_pocket_quasars(
     mut commands: Commands,
-    time: Res<ambition_platformer2d::time::WorldTime>,
-    freeze: ambition_platformer2d::platformer::lifecycle::RoomFreeze,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
+    freeze: ambition_platformer2d::session::RoomFreeze,
     mut quasars: Query<(Entity, &mut PocketQuasar, Option<&Empowered>)>,
 ) {
     let dt = time.sim_dt();
@@ -154,7 +154,7 @@ pub fn burn_pocket_quasars(
 /// room is the one that ends.
 pub fn end_star_power_at_victory(
     mut commands: Commands,
-    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    rooms: ambition_platformer2d::session::LiveRooms,
     sequences: Query<(Entity, &crate::flag::FlagSequence)>,
     quasars: Query<(Entity, Option<&Empowered>), (With<PocketQuasar>, With<PlayerEntity>)>,
 ) {
@@ -179,8 +179,8 @@ pub fn end_star_power_at_victory(
 pub fn star_music_is_owed(
     stars: Query<(), With<PocketQuasar>>,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldRef<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+        ambition_platformer2d::session::SessionWorldRef<
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
 ) -> bool {
@@ -194,10 +194,10 @@ pub fn star_music_is_owed(
 /// The claim is in the live room of each body with a burning quasar.
 pub fn play_star_music(
     stars: Query<Entity, With<PocketQuasar>>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    live: ambition_platformer2d::session::LiveRooms,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+        ambition_platformer2d::session::SessionWorldMut<
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
     // The tick, which dates a music claim.
@@ -217,24 +217,24 @@ pub fn play_star_music(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d::characters::actor::BodyHealth;
+    use ambition_platformer2d::actor::BodyHealth;
 
     fn app_with_body() -> (App, Entity) {
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
         let body = app
             .world_mut()
             .spawn((
                 PrimaryPlayer,
                 PlayerEntity,
                 WornEquipment::default(),
-                ambition_platformer2d::characters::actor::BodyHealth::new(
-                    ambition_platformer2d::characters::actor::Health::new(1),
+                ambition_platformer2d::actor::BodyHealth::new(
+                    ambition_platformer2d::actor::Health::new(1),
                 ),
-                ambition_platformer2d::engine_core::BodyKinematics { material: Default::default(),
-                    pos: ambition_platformer2d::engine_core::Vec2::ZERO,
-                    vel: ambition_platformer2d::engine_core::Vec2::ZERO,
-                    canonical_size: ambition_platformer2d::engine_core::Vec2::new(30.0, 48.0),
+                ambition_platformer2d::actor::BodyKinematics { material: Default::default(),
+                    pos: ambition_platformer2d::observation::Vec2::ZERO,
+                    vel: ambition_platformer2d::observation::Vec2::ZERO,
+                    canonical_size: ambition_platformer2d::observation::Vec2::new(30.0, 48.0),
                     facing: 1.0,
                 },
             ))
@@ -245,11 +245,11 @@ mod tests {
         // point of.
         app.add_systems(Update, (begin_star_power, burn_pocket_quasars).chain());
         app.add_plugins(
-            ambition_platformer2d::combat::empowerment::EmpowermentLifecyclePlugin,
+            ambition_platformer2d::actor::EmpowermentLifecyclePlugin,
         );
         app.configure_sets(
             Update,
-            ambition_platformer2d::combat::empowerment::EmpowermentExpiry
+            ambition_platformer2d::actor::EmpowermentExpiry
                 .after(begin_star_power),
         );
         (app, body)
@@ -283,7 +283,7 @@ mod tests {
                 .unwrap()
                 .health
                 .invulnerable
-                .holds(ambition_platformer2d::characters::actor::Invulnerability::EMPOWERED),
+                .holds(ambition_platformer2d::actor::Invulnerability::EMPOWERED),
             "the star lights the EMPOWERED reason — the one the overlay draws from,\
              and not the one a transformation holds"
         );
@@ -408,7 +408,7 @@ mod victory_tests {
     /// player of another: the course that ends is the course of that room.
     #[test]
     fn a_flag_ends_the_quasar_of_its_own_room_only() {
-        use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+        use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
         let mut app = App::new();
         let (won, other) = (LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next());
         for room in [won, other] {

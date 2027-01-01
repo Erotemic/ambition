@@ -13,12 +13,12 @@ use ambition_demo_mary_o::ldtk_vocabulary::MaryOPipeMouth;
 use ambition_demo_mary_o::pipe::PipeTransit;
 use ambition_demo_mary_o::PipeTube;
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxMessage};
-use ambition_platformer2d::vfx::{VfxInRoom, VfxMessage};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::observation::AabbExt;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::effects::{OwnedSfxMessage, SfxMessage};
+use ambition_platformer2d::effects::{VfxInRoom, VfxMessage};
 
 fn step(app: &mut App, frame: ControlFrame) {
     app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = frame;
@@ -26,7 +26,7 @@ fn step(app: &mut App, frame: ControlFrame) {
 }
 
 fn player_body(app: &mut App) -> (Vec2, Vec2) {
-    let mut query = app.world_mut().query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+    let mut query = app.world_mut().query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     let kin = query.iter(app.world()).next().expect("gameplay has a primary player");
     (kin.pos, kin.size())
 }
@@ -39,11 +39,11 @@ fn in_a_pipe(app: &mut App) -> bool {
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app
         .world_mut()
-        .query_filtered::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), With<PrimaryPlayer>>();
+        .query_filtered::<(ae::actor::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), With<PrimaryPlayer>>();
     let world = app.world_mut();
     let (mut cluster_item, mut motion_model) = query.iter_mut(world).next().expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ae::movement::transit_body(&mut motion_model, &mut clusters, pos, ae::movement::TransitVelocity::Zero);
+    ae::actor::transit_body(&mut motion_model, &mut clusters, pos, ae::actor::TransitVelocity::Zero);
 }
 
 /// Effects emitted while the simulation holds the body in a pipe.
@@ -58,7 +58,7 @@ fn observe_transit_effects(
     mut effects: ResMut<TransitEffects>,
     mut sound: MessageReader<OwnedSfxMessage>,
     mut visuals: MessageReader<VfxInRoom>,
-    player: Query<(&ae::BodyKinematics, Option<&PipeTransit>), With<PrimaryPlayer>>,
+    player: Query<(&ae::actor::BodyKinematics, Option<&PipeTransit>), With<PrimaryPlayer>>,
 ) {
     let at = player.single().ok()
         .and_then(|(kin, transit)| transit.map(|_| kin.pos));
@@ -68,13 +68,13 @@ fn observe_transit_effects(
             if at.is_some_and(|at| pos.distance(at) < 96.0))
     }).count();
     effects.puffs += visuals.read().filter(|message| {
-        matches!(message.vfx, VfxMessage::Cue(ambition_platformer2d::vfx::CueAt { cue: ambition_platformer2d::vfx::ParticleCue::FootLand, pos, .. })
+        matches!(message.vfx, VfxMessage::Cue(ambition_platformer2d::effects::CueAt { cue: ambition_platformer2d::effects::ParticleCue::FootLand, pos, .. })
             if at.is_some_and(|at| pos.distance(at) < 96.0))
     }).count();
 }
 
 fn observe_each_simulation_tick(app: &mut App) {
-    use ambition_platformer2d::platformer::schedule::{SimScheduleExt, Platformer2dSimulationPhase};
+    use ambition_platformer2d::sim::{SimScheduleExt, Platformer2dSimulationPhase};
     let sim = app.sim_schedule();
     app.init_resource::<TransitEffects>();
     // Read movement effects before gameplay starts or ends a pipe transit.
@@ -210,8 +210,8 @@ fn a_grown_mary_o_rides_a_pipe_with_no_landing_cue() {
 /// down it with the same press.
 #[test]
 fn a_second_player_goes_down_the_pipe() {
-    use ambition_platformer2d::characters::{actor::control::ActorControlFrame, control::ActorControl};
-    use ambition_platformer2d::platformer::schedule::{Platformer2dSimulationPhase, SimScheduleExt};
+    use ambition_platformer2d::actor::{ActorControlFrame, ActorControl};
+    use ambition_platformer2d::sim::{Platformer2dSimulationPhase, SimScheduleExt};
     #[derive(Component)]
     struct Second;
     let mut app = boot();
@@ -219,7 +219,7 @@ fn a_second_player_goes_down_the_pipe() {
     // Nobody drives this body, so its press is written after each brain ran.
     app.add_systems(sim, (|mut second: Query<&mut ActorControl, With<Second>>| {
         for mut control in &mut second {
-            control.0 = ActorControlFrame { locomotion: ae::LocalAxes::from_vec(ae::Vec2::new(0.0, 1.0)), ..Default::default() };
+            control.0 = ActorControlFrame { locomotion: ae::movement::LocalAxes::from_vec(ae::movement::Vec2::new(0.0, 1.0)), ..Default::default() };
         }
     }).after(Platformer2dSimulationPhase::CoreSimulation).before(Platformer2dSimulationPhase::GameplayEffects));
     let tubes = ambition_demo_mary_o::tubes_of(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), ambition_demo_mary_o::LEVEL_1_1_ROOM_ID));
@@ -228,12 +228,12 @@ fn a_second_player_goes_down_the_pipe() {
     let (_, size) = player_body(&mut app);
     let second = {
         let world = app.world_mut();
-        let mut primary = world.query_filtered::<(&ae::BodyKinematics, &ambition_platformer2d::platformer::lifecycle::InRoomInstance), With<PrimaryPlayer>>();
+        let mut primary = world.query_filtered::<(&ae::actor::BodyKinematics, &ambition_platformer2d::session::InRoomInstance), With<PrimaryPlayer>>();
         let (kin, room) = primary.single(world).expect("one primary");
         let mut kin = *kin;
         kin.pos = Vec2::new(band.center().x, band.center().y - size.y * 0.5);
         let room = *room;
-        world.spawn((ambition_platformer2d::platformer::markers::PlayerEntity, Second, kin, room, ActorControl::default())).id()
+        world.spawn((ambition_platformer2d::actor::PlayerEntity, Second, kin, room, ActorControl::default())).id()
     };
     for _ in 0..10 {
         step(&mut app, ControlFrame::default());

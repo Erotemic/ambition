@@ -33,7 +33,7 @@ fn mary_o_plays_the_test_course_to_its_pole_by_herself() {
     }
     let world = app.world_mut();
     let at = world
-        .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+        .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<ambition_platformer2d::actor::PrimaryPlayer>>()
         .iter(world)
         .next()
         .map(|kin| kin.pos);

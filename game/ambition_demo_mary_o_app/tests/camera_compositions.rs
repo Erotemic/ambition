@@ -1,14 +1,11 @@
 //! Camera policies run on the real Mary-o host and observe its native movement.
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::{
-    engine_core as ae,
+    self as ae,
     extension::ExtensionGeneration,
-    input::ControlFrame,
-    platformer::markers::PrimaryPlayer,
-    sim_view::{
-        camera_policy::CameraPolicyState,
-        camera_snapshot::{CameraSnapshot2d, ResolvedCameraSnapshot},
-    },
+    sim::ControlFrame,
+    actor::PrimaryPlayer,
+    view::{CameraPolicyState, CameraSnapshot2d, ResolvedCameraSnapshot},
 };
 use bevy::prelude::*;
 
@@ -33,15 +30,15 @@ fn boot_room(files: Vec<std::path::PathBuf>, room: &str) -> (App, Entity) {
 fn pin(app: &mut App, body: Entity, at: Vec2) {
     let world = app.world_mut();
     let mut q = world.query::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     )>();
     let (mut item, mut model) = q.get_mut(world, body).unwrap();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut model,
         &mut item.as_clusters_mut(),
         at,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 fn step(app: &mut App, frame: ControlFrame) {
@@ -75,7 +72,7 @@ fn ride_up(app: &mut App, body: Entity) {
         .aabb();
     let half = app
         .world()
-        .get::<ae::BodyKinematics>(body)
+        .get::<ae::actor::BodyKinematics>(body)
         .unwrap()
         .size()
         .y
@@ -119,10 +116,10 @@ fn roof_entry(app: &mut App, body: Entity) {
                 ..Default::default()
             },
         );
-        let kin = app.world().get::<ae::BodyKinematics>(body).unwrap();
+        let kin = app.world().get::<ae::actor::BodyKinematics>(body).unwrap();
         let ground = app
             .world()
-            .get::<ae::BodyGroundState>(body)
+            .get::<ae::actor::BodyGroundState>(body)
             .unwrap()
             .on_ground;
         let feet = kin.pos.y + kin.size().y * 0.5;
@@ -178,11 +175,11 @@ fn a_rising_platform_drives_a_frame_clock_transition() {
     let mut sampled_between_ticks = false;
     for _ in 0..260 {
         app.update();
-        let y = app.world().get::<ae::BodyKinematics>(body).unwrap().pos.y;
+        let y = app.world().get::<ae::actor::BodyKinematics>(body).unwrap().pos.y;
         let snap = camera(&mut app);
         let w = app.world_mut();
         let ease = w
-            .query::<&ambition_platformer2d::camera_presentation::CameraEaseState>()
+            .query::<&ambition_platformer2d::view::CameraEaseState>()
             .single(w)
             .unwrap();
         if snap.active_camera_zone.as_deref() == Some("mary_o_1_2_upper")
@@ -215,7 +212,7 @@ fn an_ordinary_room_keeps_grounded_follow_during_a_jump() {
         );
         let supported = app
             .world()
-            .get::<ae::BodyGroundState>(body)
+            .get::<ae::actor::BodyGroundState>(body)
             .unwrap()
             .on_ground;
         let snapshot = camera(&mut app);
@@ -309,14 +306,14 @@ fn rhai_camera_reload_changes_the_view_without_changing_gameplay_generation() {
         app.update();
     }
     camera(&mut app);
-    use ambition_platformer2d::platformer::schedule::GameMode;
+    use ambition_platformer2d::sim::GameMode;
     app.world_mut()
         .resource_mut::<NextState<GameMode>>()
         .set(GameMode::Paused);
     app.update();
     assert_eq!(
         app.world()
-            .resource::<ambition_platformer2d::time::WorldTime>()
+            .resource::<ambition_platformer2d::sim::WorldTime>()
             .sim_dt(),
         0.0
     );
@@ -352,7 +349,7 @@ fn the_independent_rust_wasm_camera_policy_runs_on_the_native_host() {
 
 #[test]
 fn two_views_keep_separate_script_memory_and_retire_independently() {
-    use ambition_platformer2d::sim_view::local_view::{LocalView, LocalViewId, ViewSubject};
+    use ambition_platformer2d::view::{LocalView, LocalViewId, ViewSubject};
     let file = ScriptFile::new();
     let (mut app, body) = boot(vec![file.0.clone()]);
     let first = app
@@ -366,7 +363,7 @@ fn two_views_keep_separate_script_memory_and_retire_independently() {
             LocalView,
             LocalViewId(1),
             ViewSubject(body),
-            ambition_platformer2d::sim_view::camera_snapshot::local_view_facts(),
+            ambition_platformer2d::view::local_view_facts(),
         ))
         .id();
     for _ in 0..3 {

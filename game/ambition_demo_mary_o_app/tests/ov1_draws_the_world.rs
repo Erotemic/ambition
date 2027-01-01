@@ -23,8 +23,8 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::game_shell::{ShellCommand, ShellLauncherCommand, ShellRouter};
-use ambition_platformer2d::platformer::lifecycle::{RoomVisual, SessionScopedEntity};
+use ambition_platformer2d::session::{ShellCommand, ShellLauncherCommand, ShellRouter};
+use ambition_platformer2d::session::{RoomVisual, SessionScopedEntity};
 
 use ambition_demo_mary_o_app::{build_windowed_demo_app, RenderMode};
 
@@ -34,7 +34,7 @@ fn drawn_demo() -> App {
 
 fn settle(app: &mut App) {
     use ambition_platformer2d::presentation::gameplay_presentation::PresentationCover;
-    use ambition_platformer2d::render::rendering::room_transition_cover::RoomTransitionCover;
+    use ambition_platformer2d::view::RoomTransitionCover;
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f64(1.0 / 60.0),
     ));
@@ -50,7 +50,7 @@ fn settle(app: &mut App) {
     }
     let router = app.world().resource::<ShellRouter>();
     let barrier = router.pending.as_ref().and_then(|pending| {
-        app.world().resource::<ambition_platformer2d::load::LoadCoordinator>()
+        app.world().resource::<ambition_platformer2d::session::LoadCoordinator>()
             .snapshot(&pending.barrier.load_id, &pending.barrier.barrier_id)
     });
     panic!(
@@ -160,7 +160,7 @@ fn the_demo_spawns_the_rooms_static_visuals() {
     let room_visuals = {
         let mut q = app
             .world_mut()
-            .query::<&ambition_platformer2d::platformer::lifecycle::RoomVisual>();
+            .query::<&ambition_platformer2d::session::RoomVisual>();
         q.iter(app.world()).count()
     };
     assert!(
@@ -190,12 +190,20 @@ fn the_demo_spawns_the_rooms_static_visuals() {
 /// working — presence is not behaviour.
 #[test]
 fn the_generic_presentation_face_places_world_labels() {
-    use ambition_platformer2d::render::rendering::{WorldLabel, WorldLabelFamily};
+    use ambition_platformer2d::view::{WorldLabel, WorldLabelFamily};
 
     let mut app = drawn_demo();
     settle(&mut app);
 
-    let anchor = Vec3::new(96.0, 96.0, 40.0);
+    // The placement pass skips labels far outside the current view.
+    let frame = app.world_mut()
+        .query::<&ambition_platformer2d::view::ResolvedCameraSnapshot>()
+        .iter(app.world()).find_map(|view| view.frame()).expect("the camera has a frame");
+    let (room, center) = (frame.room, frame.snapshot.center_world);
+    let (_, geometry) = app.world_mut()
+        .query::<(&ambition_platformer2d::session::LiveRoomInstance, &ambition_platformer2d::world::RoomGeometry)>()
+        .iter(app.world()).find(|(id, _)| **id == room).expect("the view has a room");
+    let anchor = ambition_platformer2d::view::world_to_bevy(&geometry.0, center, 40.0);
     let spawn_label = |app: &mut App, id: &str, family: WorldLabelFamily| {
         app.world_mut()
             .spawn((
@@ -240,14 +248,14 @@ fn the_demo_spawns_a_main_camera_and_publishes_it() {
     let cameras = {
         let mut q = app
             .world_mut()
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::camera_layers::MainCamera>>();
+            .query_filtered::<Entity, With<ambition_platformer2d::view::MainCamera>>();
         q.iter(app.world()).count()
     };
     assert_eq!(cameras, 1, "exactly one main camera");
 
     assert!(
         app.world()
-            .get_resource::<ambition_platformer2d::platformer::camera_layers::MainCameraEntity>()
+            .get_resource::<ambition_platformer2d::view::MainCameraEntity>()
             .is_some(),
         "`MainCameraEntity` must be published — the host's camera-follow and the \
          portal viewer both resolve the camera through it"
@@ -294,14 +302,14 @@ fn the_presentation_plugin_adds_no_hud_and_no_menu() {
     // `spawn_room_visuals` reads it to pick sprite variants.
     assert!(app
         .world()
-        .get_resource::<ambition_platformer2d::render::quality::ResolvedVisualQuality>()
+        .get_resource::<ambition_platformer2d::settings::ResolvedVisualQuality>()
         .is_some(),);
 }
 
 #[test]
 fn the_windowed_demo_selects_its_libraries_part_pages() {
     let app = drawn_demo();
-    let libraries = app.world().resource::<ambition_platformer2d::asset_manager::content_library::ContentLibraries>();
+    let libraries = app.world().resource::<ambition_platformer2d::app::ContentLibraries>();
     let page = libraries.resolve("content://ambition_shared/sprites/full/mary_o_v2_parts.png").expect("the demo selected its library");
     assert!(page.native_path().unwrap().is_file(), "generate the demo's selected part pages");
 }
@@ -319,9 +327,9 @@ fn the_windowed_demo_selects_its_libraries_part_pages() {
 /// and `scripts/measure/measure_rigged_parity.py`.
 #[test]
 fn mary_o_is_realized_from_her_parts_with_no_baked_page_requested() {
-    use ambition_platformer2d::characters::actor::CharacterForm;
-    use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-    use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
+    use ambition_platformer2d::character::CharacterForm;
+    use ambition_platformer2d::actor::PrimaryPlayer;
+    use ambition_platformer2d::view::GameAssets;
 
     let mut app = drawn_demo();
     let mut worn = None;
@@ -452,8 +460,8 @@ fn visible_mary_o_presentation_retires_and_relaunches_with_the_session() {
 #[test]
 fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
     const FRAME_SECONDS: f32 = 1.0 / 60.0;
-    use ambition_platformer2d::render::fx::ParticleVisual;
-    use ambition_platformer2d::vfx::{VfxInRoom, VfxMessage};
+    use ambition_platformer2d::view::ParticleVisual;
+    use ambition_platformer2d::effects::{VfxInRoom, VfxMessage};
 
     let mut app = drawn_demo();
     // One frame is one sixtieth of a second, whatever the machine is doing.
@@ -494,7 +502,7 @@ fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
     );
 
     app.world_mut().write_message(VfxInRoom { room: None, vfx: VfxMessage::CoinPop {
-        pos: ambition_platformer2d::engine_core::Vec2::new(64.0, 64.0),
+        pos: ambition_platformer2d::observation::Vec2::new(64.0, 64.0),
     } });
     settle(&mut app);
 
@@ -508,7 +516,7 @@ fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
         let mut q = app
             .world_mut()
             .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<
-                ambition_platformer2d::platformer::lifecycle::SessionRoot,
+                ambition_platformer2d::session::SessionRoot,
             >>();
         q.iter(app.world()).count()
     };
@@ -528,9 +536,9 @@ fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
 
 #[test]
 fn the_standalone_session_waits_for_its_first_images_and_music() {
-    use ambition_platformer2d::platformer::lifecycle::SessionRoot;
-    use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
-    use ambition_platformer2d::audio::library::KiraAudioSource;
+    use ambition_platformer2d::session::SessionRoot;
+    use ambition_platformer2d::view::GameAssets;
+    use ambition_platformer2d::effects::KiraAudioSource;
     let mut app = drawn_demo();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f64(1.0 / 60.0),
@@ -554,7 +562,7 @@ fn the_standalone_session_waits_for_its_first_images_and_music() {
     for image in images {
         assert!(server.is_loaded_with_dependencies(image.id()), "the first room cannot activate before its images load");
     }
-    let catalogs = app.world().resource::<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>();
+    let catalogs = app.world().resource::<ambition_platformer2d::effects::AudioCatalogRegistry>();
     let music = catalogs.music_for(ambition_demo_mary_o::MARY_O_EXPERIENCE).unwrap();
     let track = music.track(&music.default_track).unwrap();
     let handle = server.get_handle::<KiraAudioSource>(track.resolved_asset_path())

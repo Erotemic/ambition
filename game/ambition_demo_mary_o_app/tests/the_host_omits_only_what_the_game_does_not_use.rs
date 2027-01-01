@@ -2,8 +2,8 @@
 //! leave out only what Mary-O's rooms declare they do not use.
 
 use ambition_platformer2d::world::scoped_rules::{ActiveRoom, DeclaredRules};
-use ambition_platformer2d::platformer::capability::UsedCapabilities;
-use ambition_platformer2d::runtime::profile::CapabilityComposition as _;
+use ambition_platformer2d::app::UsedCapabilities;
+use ambition_platformer2d::app::profile::CapabilityComposition as _;
 
 /// Each capability the profile omits is one the game's rooms (its mode's) do
 /// not use, and the host installs none of them.

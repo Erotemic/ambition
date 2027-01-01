@@ -6,13 +6,13 @@ use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::cosmic::COSMIC_CHARACTER_ID;
-use ambition_platformer2d::combat::transform_beat::TransformBeat;
-use ambition_platformer2d::characters::actor::{BodyCombat, BodyHealth, Invulnerability, CharacterForm};
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::combat::impact_hitstop::ImpactHitstop;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
+use ambition_platformer2d::actor::TransformBeat;
+use ambition_platformer2d::{actor::{BodyCombat, BodyHealth, Invulnerability}, character::CharacterForm};
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::sim::ImpactHitstop;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 
 fn step(app: &mut App, frame: ControlFrame) {
     app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = frame;
@@ -56,7 +56,7 @@ fn in_the_form() -> (App, Entity) {
 /// of form gives a home body the row's verbs.
 fn lent(app: &App, body: Entity) -> bool {
     app.world()
-        .get::<ae::BodyAbilities>(body)
+        .get::<ae::actor::BodyAbilities>(body)
         .is_some_and(|abilities| abilities.abilities.double_jump)
 }
 
@@ -64,7 +64,7 @@ fn lent(app: &App, body: Entity) -> bool {
 fn wear(app: &mut App, body: Entity, character: &str) {
     let mut entity = app.world_mut().entity_mut(body);
     entity.insert(CharacterForm::new(character));
-    entity.insert(ambition_platformer2d::characters::actor::RecharacterizeBody);
+    entity.insert(ambition_platformer2d::actor::RecharacterizeBody);
 }
 
 /// ⭐ A6: a body in the form that is not the first player has the jump in
@@ -90,8 +90,8 @@ fn a_hit_in_the_form_stops_her_less_and_not_the_world() {
     let (mut app, body) = in_the_form();
     let enemy = {
         let world = app.world_mut();
-        let at = world.get::<ae::BodyKinematics>(body).unwrap().pos;
-        let mut q = world.query_filtered::<(Entity, &ae::BodyKinematics, &BodyHealth), (With<ActorConfig>, Without<PlayerEntity>)>();
+        let at = world.get::<ae::actor::BodyKinematics>(body).unwrap().pos;
+        let mut q = world.query_filtered::<(Entity, &ae::actor::BodyKinematics, &BodyHealth), (With<ActorConfig>, Without<PlayerEntity>)>();
         q.iter(world)
             .filter(|(_, _, health)| health.alive())
             .min_by(|a, b| a.1.pos.distance(at).total_cmp(&b.1.pos.distance(at)))
@@ -105,9 +105,9 @@ fn a_hit_in_the_form_stops_her_less_and_not_the_world() {
         if let Some(mut health) = app.world_mut().get_mut::<BodyHealth>(body) {
             health.health.invulnerable.set(Invulnerability::SCRIPTED, true);
         }
-        let to = app.world().get::<ae::BodyKinematics>(enemy).map(|kin| kin.pos);
+        let to = app.world().get::<ae::actor::BodyKinematics>(enemy).map(|kin| kin.pos);
         if let (Some(to), false) = (to, hit) {
-            let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(body).unwrap();
+            let mut kin = app.world_mut().get_mut::<ae::actor::BodyKinematics>(body).unwrap();
             kin.pos = to;
             kin.vel = Vec2::ZERO;
         }
@@ -115,7 +115,7 @@ fn a_hit_in_the_form_stops_her_less_and_not_the_world() {
         let alive = app.world().get::<BodyHealth>(enemy).is_some_and(|health| health.alive());
         hit |= !alive;
         most_stop = most_stop.max(app.world().get::<BodyCombat>(body).unwrap().hitstop_timer);
-        let now = *app.world().resource::<ambition_platformer2d::time::SimTick>();
+        let now = *app.world().resource::<ambition_platformer2d::sim::SimTick>();
         world_stopped |= app.world().resource::<ImpactHitstop>().is_freezing(now);
     }
     assert!(hit, "the premise: her touch in the form beat the enemy");

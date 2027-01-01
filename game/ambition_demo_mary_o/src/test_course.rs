@@ -15,7 +15,7 @@
 //! it is Rust-built on purpose, which is the opposite of the rule for a real level. A fixture
 //! that lives in the editor is a fixture one drag away from being a different test.
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d as ae;
 use ambition_platformer2d::world::rooms::RoomSpec;
 
 use crate::ldtk_vocabulary::{reactive_block, MaryOBlock, MaryOBlockLook};
@@ -50,9 +50,9 @@ fn ground_top() -> f32 {
 }
 
 /// The one ?-block's box — exposed so a test can aim at it without restating it.
-pub fn course_block_aabb() -> ae::Aabb {
-    let min = ae::Vec2::new(COURSE_BLOCK_COLUMN * T, ground_top() - 4.0 * T);
-    ae::Aabb::new(min + ae::Vec2::splat(T * 0.5), ae::Vec2::splat(T * 0.5))
+pub fn course_block_aabb() -> ae::observation::Aabb {
+    let min = ae::movement::Vec2::new(COURSE_BLOCK_COLUMN * T, ground_top() - 4.0 * T);
+    ae::observation::Aabb::new(min + ae::movement::Vec2::splat(T * 0.5), ae::movement::Vec2::splat(T * 0.5))
 }
 
 pub fn course_pole_x() -> f32 {
@@ -64,26 +64,26 @@ pub fn test_course() -> RoomSpec {
     let ground_top = ground_top();
     let mut blocks = vec![
         // Unbroken ground: nothing to fall into, so no jump has to be timed.
-        ae::Block::solid_tiled(
+        ae::movement::Block::solid_tiled(
             "course_ground",
-            ae::Vec2::new(0.0, ground_top),
-            ae::Vec2::new(WIDTH_TILES * T, GROUND_TILES * T),
+            ae::movement::Vec2::new(0.0, ground_top),
+            ae::movement::Vec2::new(WIDTH_TILES * T, GROUND_TILES * T),
             "mary_o_course",
             0,
         ),
         // A wall at each end, so a runaway script cannot walk out of the world
         // and turn a routing bug into a fall death.
-        ae::Block::solid_tiled(
+        ae::movement::Block::solid_tiled(
             "course_wall_left",
-            ae::Vec2::new(-T, ground_top - 8.0 * T),
-            ae::Vec2::new(T, 10.0 * T),
+            ae::movement::Vec2::new(-T, ground_top - 8.0 * T),
+            ae::movement::Vec2::new(T, 10.0 * T),
             "mary_o_course",
             1,
         ),
-        ae::Block::solid_tiled(
+        ae::movement::Block::solid_tiled(
             "course_wall_right",
-            ae::Vec2::new(WIDTH_TILES * T, ground_top - 8.0 * T),
-            ae::Vec2::new(T, 10.0 * T),
+            ae::movement::Vec2::new(WIDTH_TILES * T, ground_top - 8.0 * T),
+            ae::movement::Vec2::new(T, 10.0 * T),
             "mary_o_course",
             2,
         ),
@@ -98,16 +98,16 @@ pub fn test_course() -> RoomSpec {
         block.min,
         block.max - block.min,
     ));
-    blocks.push(ae::Block::one_way(
+    blocks.push(ae::movement::Block::one_way(
         "goal_pole",
-        ae::Vec2::new(COURSE_POLE_COLUMN * T, ground_top - POLE_TILES * T),
-        ae::Vec2::new(POLE_WIDTH, POLE_TILES * T),
+        ae::movement::Vec2::new(COURSE_POLE_COLUMN * T, ground_top - POLE_TILES * T),
+        ae::movement::Vec2::new(POLE_WIDTH, POLE_TILES * T),
     ));
 
-    let spawn = ae::Vec2::new(2.0 * T, ground_top - 2.0 * T);
-    let world = ae::World::new(
+    let spawn = ae::movement::Vec2::new(2.0 * T, ground_top - 2.0 * T);
+    let world = ae::movement::World::new(
         "Mary-O test course",
-        ae::Vec2::new(WIDTH_TILES * T, SURFACE_HEIGHT),
+        ae::movement::Vec2::new(WIDTH_TILES * T, SURFACE_HEIGHT),
         spawn,
         blocks,
     );
@@ -125,12 +125,12 @@ pub fn test_course() -> RoomSpec {
         .push(ambition_platformer2d::world::rooms::Authored::new(
             "course_snake",
             crate::pack::PACK.display_name("solid_snake"),
-            ae::Aabb::new(
-                ae::Vec2::new(COURSE_SNAKE_COLUMN * T, ground_top - T),
-                ae::Vec2::new(14.0, 16.0),
+            ae::observation::Aabb::new(
+                ae::movement::Vec2::new(COURSE_SNAKE_COLUMN * T, ground_top - T),
+                ae::movement::Vec2::new(14.0, 16.0),
             ),
             ambition_platformer2d::world::rooms::EnemySpawnSpec::new(
-                ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom(
+                ambition_platformer2d::character::CharacterBrain::Custom(
                     crate::snake::SNAKE_BRAIN_KEY.to_string(),
                 ),
                 crate::snake::SNAKE_SHEET_TARGET,

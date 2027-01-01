@@ -1,12 +1,12 @@
 //! Check that authored body geometry reaches live actors.
 
-use ambition_platformer2d::character_sprites::posed_body_geometry;
-use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+use ambition_platformer2d::character::posed_body_geometry;
+use ambition_platformer2d::actor::CharacterAnim;
 
 /// The AI Slop uses the collision shape and width from its authored row.
 #[test]
 fn the_ai_slops_box_has_the_shape_its_sheet_publishes() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let sheet = posed_body_geometry(&sprite_content,
         ambition_demo_mary_o::ai_slop::AI_SLOP_SHEET_TARGET,
         CharacterAnim::Idle,
@@ -32,7 +32,7 @@ fn the_ai_slops_box_has_the_shape_its_sheet_publishes() {
         .get(ambition_demo_mary_o::ai_slop::AI_SLOP_SHEET_TARGET)
         .and_then(|row| row.posed_body.clone())
     {
-        Some(ambition_platformer2d::characters::actor::character_catalog::PosedBodyScale::Width(
+        Some(ambition_platformer2d::character::PosedBodyScale::Width(
             width,
         )) => width,
         other => panic!("the ai_slop row authors its width, not {other:?}"),
@@ -62,7 +62,7 @@ fn the_ai_slops_box_has_the_shape_its_sheet_publishes() {
 /// a booted app.
 #[test]
 fn a_live_ai_slop_wears_the_size_its_character_authors() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = ambition_demo_mary_o_app::build_demo_app();
     for _ in 0..400 {
         app.update();
@@ -70,9 +70,9 @@ fn a_live_ai_slop_wears_the_size_its_character_authors() {
 
     let authored = ambition_demo_mary_o::ai_slop::ai_slop_half_size(&sprite_content);
     let mut q = app.world_mut().query::<(
-        &ambition_platformer2d::engine_core::BodyKinematics,
-        &ambition_platformer2d::combat::components::CenteredAabb,
-        &ambition_platformer2d::combat::actor_tuning::ActorConfig,
+        &ambition_platformer2d::actor::BodyKinematics,
+        &ambition_platformer2d::actor::CenteredAabb,
+        &ambition_platformer2d::actor::ActorConfig,
     )>();
     let live: Vec<(bevy::prelude::Vec2, bevy::prelude::Vec2)> = q
         .iter(app.world())

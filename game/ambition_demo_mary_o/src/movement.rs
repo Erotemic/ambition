@@ -17,11 +17,11 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges;
-use ambition_platformer2d::characters::control::ActorControl;
-use ambition_platformer2d::characters::equipment::{EquipmentGrant, WornEquipment};
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::actor::ResolvedTechniqueEdges;
+use ambition_platformer2d::actor::ActorControl;
+use ambition_platformer2d::item::{EquipmentGrant, WornEquipment};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::actor::PlayerEntity;
 use ambition_platformer2d::world::governing_rules::LiveRuleRooms;
 use ambition_platformer2d::world::scoped_rules::{ActiveRoom, RulesScope};
 
@@ -90,7 +90,7 @@ fn governs(scope: RulesScope, rooms: &LiveRuleRooms, body: Entity) -> bool {
 /// and no count of its own.
 pub fn fire_spark_on_run_press(
     mut bodies: Query<
-        (&mut ActorControl, &ResolvedTechniqueEdges, &ae::BodyKinematics, &WornEquipment),
+        (&mut ActorControl, &ResolvedTechniqueEdges, &ae::actor::BodyKinematics, &WornEquipment),
         With<PlayerEntity>,
     >,
 ) {
@@ -102,8 +102,8 @@ pub fn fire_spark_on_run_press(
         // Primarily along her facing; the shot's own authored gravity supplies the
         // arc, so no launch angle is baked in here.
         frame.fire = Some(
-            ambition_platformer2d::characters::actor::control::ActorFireRequest::controlled_body_local(
-                ae::Vec2::new(kin.facing.signum(), 0.0),
+            ambition_platformer2d::actor::ActorFireRequest::controlled_body_local(
+                ae::movement::Vec2::new(kin.facing.signum(), 0.0),
             ),
         );
     }
@@ -127,8 +127,8 @@ fn armed(worn: &WornEquipment) -> bool {
 /// (`EquipmentGrant::Technique`). Declaring it as a technique is what puts it
 /// in the action scheme, so the physical binding stays configurable and the
 /// shared control prompt draws it with no demo-side UI code.
-pub(crate) fn run_technique(label: &str) -> ambition_platformer2d::entity_catalog::action_scheme::ActionSpec {
-    use ambition_platformer2d::entity_catalog::action_scheme as sch;
+pub(crate) fn run_technique(label: &str) -> ambition_platformer2d::character::action_scheme::ActionSpec {
+    use ambition_platformer2d::character::action_scheme as sch;
     sch::ActionSpec {
         id: sch::ActionId::new(RUN),
         slot: sch::ControlSlot::Attack,

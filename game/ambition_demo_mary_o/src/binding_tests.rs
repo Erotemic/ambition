@@ -7,8 +7,8 @@
 
 use bevy::prelude::App;
 
-use ambition_platformer2d::platformer::binding::BindingLedger;
-use ambition_platformer2d::platformer::world_item_art::{WorldItemArtManifest, WorldItemSpriteRef};
+use ambition_platformer2d::session::BindingLedger;
+use ambition_platformer2d::item::{WorldItemArtManifest, WorldItemSpriteRef};
 
 use crate::powerups::{CINDER_BEACON_SPRITE, STAR_WAND_SPRITE};
 
@@ -17,14 +17,14 @@ use crate::powerups::{CINDER_BEACON_SPRITE, STAR_WAND_SPRITE};
 /// would prove nothing about the game. Hand the assertions to `check`, because
 /// the registry is read in place rather than cloned out.
 fn with_mary_o_prepared_cast(
-    check: impl FnOnce(&ambition_platformer2d::characters::prepared::PreparedCharacterRegistry),
+    check: impl FnOnce(&ambition_platformer2d::character::PreparedCharacterRegistry),
 ) {
     let mut app = App::new();
     crate::install_mary_o_content(&mut app);
-    ambition_platformer2d::platformer::app_finalization::finalize(&mut app);
+    ambition_platformer2d::app::finalize(&mut app);
     check(
         app.world()
-            .get_resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>(
+            .get_resource::<ambition_platformer2d::character::PreparedCharacterRegistry>(
             )
             .expect("installing this demo's content registers its characters"),
     );
@@ -58,12 +58,12 @@ fn mary_o_world_item_art() -> WorldItemArtManifest {
 /// pinned.
 #[test]
 fn the_two_enemies_author_the_bodies_their_roster_rows_used_to() {
-    use ambition_platformer2d::characters::brain::{CharacterBrainTemplate, MoveStyleSpec};
-    use ambition_platformer2d::characters::prepared::PreparedCharacterRegistry;
+    use ambition_platformer2d::character::{CharacterBrainTemplate, MoveStyleSpec};
+    use ambition_platformer2d::character::PreparedCharacterRegistry;
 
     let mut app = bevy::prelude::App::new();
     crate::install_mary_o_content(&mut app);
-    ambition_platformer2d::platformer::app_finalization::finalize(&mut app);
+    ambition_platformer2d::app::finalize(&mut app);
     let registry = app
         .world()
         .get_resource::<PreparedCharacterRegistry>()
@@ -174,7 +174,7 @@ fn every_authored_enemy_is_named_something_that_has_a_sheet() {
 /// unification chose.
 #[test]
 fn both_snake_plane_swarms_assemble_as_flyers() {
-    use ambition_platformer2d::characters::brain::{CharacterBrainTemplate, MoveStyleSpec};
+    use ambition_platformer2d::character::{CharacterBrainTemplate, MoveStyleSpec};
 
     with_mary_o_prepared_cast(|registry| {
         for (id, run_speed, max_health) in [
@@ -230,7 +230,7 @@ fn a_carried_component_for_a_character_the_pack_does_not_state_is_refused() {
     let mut app = App::new();
     crate::pack::PACK
         .cast(crate::provider::MARY_O_EXPERIENCE, Some(crate::provider::MARY_O_CHARACTER_ID))
-        .carrying::<ambition_platformer2d::combat::actor_tuning::ContactThreatWithdrawn>("solid_snak")
+        .carrying::<ambition_platformer2d::actor::ContactThreatWithdrawn>("solid_snak")
         .register(&mut app);
 }
 
@@ -287,8 +287,8 @@ fn a_running_reader_plays_its_apps_selection() {
 fn every_schema_of_the_pack_reloads_between_sessions() {
     use bevy::prelude::*;
     let mut app = App::new();
-    app.add_plugins(ambition_platformer2d::game_shell::MinimalShellPlugins);
-    app.add_plugins(ambition_platformer2d::load::AmbitionLoadPlugin);
+    app.add_plugins(ambition_platformer2d::session::MinimalShellPlugins);
+    app.add_plugins(ambition_platformer2d::session::AmbitionLoadPlugin);
     app.add_plugins(crate::provider::MaryOExperiencePlugin);
     let unwatched = app
         .world()

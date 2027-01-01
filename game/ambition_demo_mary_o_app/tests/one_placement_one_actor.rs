@@ -6,8 +6,8 @@ use bevy::prelude::*;
 use ambition_demo_mary_o::ai_slop::is_ai_slop_brain;
 use ambition_demo_mary_o::snake::{is_snake_brain, SnakeShell};
 use ambition_demo_mary_o::snake::{set_shell, shell_of};
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::combat::components::FeatureId;
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::actor::FeatureId;
 
 fn booted() -> App {
     let mut app = ambition_demo_mary_o_app::build_demo_app();
@@ -106,16 +106,16 @@ fn every_snake_wears_the_shell_state_its_brain_promises() {
 /// each authored enemy is a body that rule reaches, and the far ones sleep.
 #[test]
 fn every_authored_enemy_sleeps_when_she_is_far() {
-    use ambition_platformer2d::actors::body::dormancy::wake_radius;
-use ambition_platformer2d::actors::body::dormancy::Dormant;
-    use ambition_platformer2d::combat::dormancy_rule::DormancyRule;
-    use ambition_platformer2d::characters::actor::limb::Limb;
-    use ambition_platformer2d::characters::control::DrivingParticipant;
-    use ambition_platformer2d::combat::components::EncounterMob;
+    use ambition_platformer2d::actor::wake_radius;
+use ambition_platformer2d::actor::Dormant;
+    use ambition_platformer2d::actor::DormancyRule;
+    use ambition_platformer2d::actor::Limb;
+    use ambition_platformer2d::sim::DrivingParticipant;
+    use ambition_platformer2d::actor::EncounterMob;
     use ambition_platformer2d::actor::ActorFaction;
     use ambition_platformer2d::world::scoped_rules::DeclaredRules;
-    use ambition_platformer2d::engine_core::BodyKinematics;
-    use ambition_platformer2d::mount::Mountable;
+    use ambition_platformer2d::actor::BodyKinematics;
+    use ambition_platformer2d::actor::Mountable;
 
     let mut app = booted();
     // Her rooms carry her mode; the rule declared for it governs them.
@@ -190,8 +190,8 @@ use ambition_platformer2d::actors::body::dormancy::Dormant;
 
 #[test]
 fn two_walkers_meet_without_overlap_and_turn_away() {
-    use ambition_platformer2d::characters::actor::CharacterForm;
-    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::character::CharacterForm;
+    use ambition_platformer2d::actor::BodyKinematics;
     let mut app = ambition_demo_mary_o_app::build_demo_app();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::from_secs_f64(1.0 / 60.0)));
     for _ in 0..120 { app.update(); }
@@ -202,8 +202,8 @@ fn two_walkers_meet_without_overlap_and_turn_away() {
     let pair = [slops[0], slops[1]];
     for (entity, x, facing) in [(pair[0], 350.0, 1.0), (pair[1], 410.0, -1.0)] {
         let mut kin = app.world_mut().get_mut::<BodyKinematics>(entity).unwrap();
-        kin.pos = ambition_platformer2d::engine_core::Vec2::new(x, 416.0 - kin.size().y * 0.5);
-        kin.vel = ambition_platformer2d::engine_core::Vec2::ZERO;
+        kin.pos = ambition_platformer2d::observation::Vec2::new(x, 416.0 - kin.size().y * 0.5);
+        kin.vel = ambition_platformer2d::observation::Vec2::ZERO;
         kin.facing = facing;
     }
     let mut touched = false;
@@ -224,8 +224,8 @@ fn two_walkers_meet_without_overlap_and_turn_away() {
 
 #[test]
 fn authored_enemy_starts_do_not_overlap_their_constructed_bodies() {
-    use ambition_platformer2d::engine_core::{Aabb, AabbExt};
-    use ambition_platformer2d::platformer::body::SpawnBaseline;
+    use ambition_platformer2d::observation::{Aabb, AabbExt};
+    use ambition_platformer2d::actor::SpawnBaseline;
     let mut overlaps = Vec::new();
     for room in ambition_demo_mary_o::authored_levels(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared())) {
         if room.enemy_spawns.is_empty() { continue; }
@@ -260,9 +260,9 @@ fn authored_enemy_starts_do_not_overlap_their_constructed_bodies() {
 
 #[test]
 fn a_walker_hurts_mary_o_without_turning_away() {
-    use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
-    use ambition_platformer2d::engine_core::BodyKinematics;
-    use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+    use ambition_platformer2d::{actor::BodyHealth, character::CharacterForm};
+    use ambition_platformer2d::actor::BodyKinematics;
+    use ambition_platformer2d::actor::PrimaryPlayer;
     let mut app = ambition_demo_mary_o_app::build_demo_app();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::from_secs_f64(1.0 / 60.0)));
     for _ in 0..120 { app.update(); }
@@ -276,8 +276,8 @@ fn a_walker_hurts_mary_o_without_turning_away() {
     let enemy_size = app.world().get::<BodyKinematics>(enemy).unwrap().size();
     for (entity, x, facing) in [(player, 350.0, 1.0), (enemy, 350.0 + (player_size.x + enemy_size.x) * 0.5, -1.0)] {
         let mut kin = app.world_mut().get_mut::<BodyKinematics>(entity).unwrap();
-        kin.pos = ambition_platformer2d::engine_core::Vec2::new(x, 416.0 - kin.size().y * 0.5);
-        kin.vel = ambition_platformer2d::engine_core::Vec2::ZERO;
+        kin.pos = ambition_platformer2d::observation::Vec2::new(x, 416.0 - kin.size().y * 0.5);
+        kin.vel = ambition_platformer2d::observation::Vec2::ZERO;
         kin.facing = facing;
     }
     let mut others = app.world_mut().query::<(Entity, &mut ActorConfig)>();
@@ -293,9 +293,9 @@ fn a_walker_hurts_mary_o_without_turning_away() {
 
 #[test]
 fn walking_into_a_boxed_snake_still_kicks_it() {
-    use ambition_platformer2d::characters::actor::CharacterForm;
-    use ambition_platformer2d::engine_core::BodyKinematics;
-    use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+    use ambition_platformer2d::character::CharacterForm;
+    use ambition_platformer2d::actor::BodyKinematics;
+    use ambition_platformer2d::actor::PrimaryPlayer;
     let mut app = ambition_demo_mary_o_app::build_demo_app();
     ambition_platformer2d::scripted_input::drive_the_local_participant(&mut app);
     app.insert_resource(ambition_demo_mary_o::provider::MaryOEntryRoom(ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID.into()));
@@ -307,15 +307,15 @@ fn walking_into_a_boxed_snake_still_kicks_it() {
     let snake = q.iter(app.world()).find(|(_, worn)| worn.id() == "solid_snake").unwrap().0;
     set_shell(app.world_mut(), snake, SnakeShell::Boxed(100.0), None);
     app.world_mut().entity_mut(snake).insert(
-        ambition_platformer2d::characters::control::ControlHolds::only(
-            ambition_platformer2d::characters::control::ControlHold::Sequence));
+        ambition_platformer2d::character::ControlHolds::only(
+            ambition_platformer2d::character::ControlHold::Sequence));
     for _ in 0..4 { app.update(); }
     for (entity, x) in [(player, 350.0), (snake, 420.0)] {
         let mut kin = app.world_mut().get_mut::<BodyKinematics>(entity).unwrap();
-        kin.pos = ambition_platformer2d::engine_core::Vec2::new(x, 416.0 - kin.size().y * 0.5);
-        kin.vel = ambition_platformer2d::engine_core::Vec2::ZERO;
+        kin.pos = ambition_platformer2d::observation::Vec2::new(x, 416.0 - kin.size().y * 0.5);
+        kin.vel = ambition_platformer2d::observation::Vec2::ZERO;
     }
-    app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = ambition_platformer2d::input::ControlFrame { axis_x: 1.0, ..Default::default() };
+    app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = ambition_platformer2d::sim::ControlFrame { axis_x: 1.0, ..Default::default() };
     let mut kicked = false;
     for _ in 0..90 {
         app.update();
@@ -330,8 +330,8 @@ fn walking_into_a_boxed_snake_still_kicks_it() {
 }
 
 fn contact_course() -> (App, Entity, Vec<Entity>) {
-    use ambition_platformer2d::characters::actor::CharacterForm;
-    use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+    use ambition_platformer2d::character::CharacterForm;
+    use ambition_platformer2d::actor::PrimaryPlayer;
     let mut app = ambition_demo_mary_o_app::build_demo_app();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::from_secs_f64(1.0 / 60.0)));
     ambition_platformer2d::scripted_input::drive_the_local_participant(&mut app);
@@ -346,28 +346,28 @@ fn contact_course() -> (App, Entity, Vec<Entity>) {
 }
 
 fn retain_contact_walkers(app: &mut App, keep: &[Entity]) {
-    let removed: Vec<_> = app.world_mut().query::<(Entity, &ambition_platformer2d::characters::actor::CharacterForm)>()
+    let removed: Vec<_> = app.world_mut().query::<(Entity, &ambition_platformer2d::character::CharacterForm)>()
         .iter(app.world()).filter(|(entity, worn)| matches!(worn.id(), "ai_slop" | "solid_snake") && !keep.contains(entity))
         .map(|(entity, _)| entity).collect();
     for entity in removed { app.world_mut().despawn(entity); }
 }
 
 fn place_contact_body(app: &mut App, body: Entity, x: f32, facing: f32) {
-    let mut kin = app.world_mut().get_mut::<ambition_platformer2d::engine_core::BodyKinematics>(body).unwrap();
-    kin.pos = ambition_platformer2d::engine_core::Vec2::new(x, 416.0 - kin.size().y * 0.5);
-    kin.vel = ambition_platformer2d::engine_core::Vec2::ZERO;
+    let mut kin = app.world_mut().get_mut::<ambition_platformer2d::actor::BodyKinematics>(body).unwrap();
+    kin.pos = ambition_platformer2d::observation::Vec2::new(x, 416.0 - kin.size().y * 0.5);
+    kin.vel = ambition_platformer2d::observation::Vec2::ZERO;
     kin.facing = facing;
-    if let Some(mut ground) = app.world_mut().get_mut::<ambition_platformer2d::engine_core::BodyGroundState>(body) {
+    if let Some(mut ground) = app.world_mut().get_mut::<ambition_platformer2d::actor::BodyGroundState>(body) {
         ground.on_ground = true;
     }
 }
 
 #[test]
 fn a_dead_walker_does_not_block_or_turn_a_live_walker() {
-    use ambition_platformer2d::characters::actor::BodyHealth;
-    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::actor::BodyHealth;
+    use ambition_platformer2d::actor::BodyKinematics;
     let (mut app, _, walkers) = contact_course();
-    let slops: Vec<_> = walkers.into_iter().filter(|body| app.world().get::<ambition_platformer2d::characters::actor::CharacterForm>(*body).unwrap().id() == "ai_slop").collect();
+    let slops: Vec<_> = walkers.into_iter().filter(|body| app.world().get::<ambition_platformer2d::character::CharacterForm>(*body).unwrap().id() == "ai_slop").collect();
     let (live, dead) = (slops[0], slops[1]);
     retain_contact_walkers(&mut app, &[live, dead]);
     place_contact_body(&mut app, live, 350.0, 1.0);
@@ -387,10 +387,10 @@ fn a_dead_walker_does_not_block_or_turn_a_live_walker() {
 
 #[test]
 fn cosmic_and_quasar_contact_kill_walkers_that_approach_or_walk_away() {
-    use ambition_platformer2d::combat::empowerment::Empowered;
-    use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
-    use ambition_platformer2d::engine_core::BodyKinematics;
-    use ambition_platformer2d::input::ControlFrame;
+    use ambition_platformer2d::actor::Empowered;
+    use ambition_platformer2d::{actor::BodyHealth, character::CharacterForm};
+    use ambition_platformer2d::actor::BodyKinematics;
+    use ambition_platformer2d::sim::ControlFrame;
     for (cosmic, character, facing) in [(true, "ai_slop", -1.0), (true, "solid_snake", 1.0), (false, "ai_slop", 1.0), (false, "solid_snake", -1.0)] {
         let (mut app, player, walkers) = contact_course();
         let enemy = *walkers.iter().find(|body| app.world().get::<CharacterForm>(**body).unwrap().id() == character).unwrap();

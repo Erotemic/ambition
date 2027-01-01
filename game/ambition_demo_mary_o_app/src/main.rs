@@ -72,7 +72,7 @@ fn parse_room() -> Option<String> {
 fn report(app: &mut App, requested: u32) {
     let tick = app
         .world()
-        .resource::<ambition_platformer2d::runtime::SimTick>()
+        .resource::<ambition_platformer2d::sim::SimTick>()
         .get();
 
     let remaining = {
@@ -83,8 +83,8 @@ fn report(app: &mut App, requested: u32) {
     let body = {
         let mut q = app
             .world_mut()
-            .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<
-                ambition_platformer2d::platformer::markers::PrimaryPlayer,
+            .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<
+                ambition_platformer2d::actor::PrimaryPlayer,
             >>();
         q.iter(app.world()).next().copied()
     };

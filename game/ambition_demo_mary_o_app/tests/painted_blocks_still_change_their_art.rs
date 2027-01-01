@@ -27,11 +27,11 @@ use ambition_demo_mary_o::rules::mary_o_rules_of;
 use ambition_demo_mary_o_app::{build_windowed_demo_app_entering, RenderMode};
 use ambition_platformer2d::actor::ActorFaction;
 use ambition_platformer2d::view::EntitySprite;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::render::rendering::BlockVisual;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::observation::AabbExt;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::view::BlockVisual;
 use ambition_platformer2d::view::GameAssets;
 
 // Copied from `two_rooms.rs`, whose header explains why both edges are load-bearing: a
@@ -73,7 +73,7 @@ fn hold_jump() -> ControlFrame {
 }
 
 /// The leftmost block of `look` that 1-2 authors.
-fn authored(look: MaryOBlockLook) -> ae::world::Block {
+fn authored(look: MaryOBlockLook) -> ae::movement::Block {
     let room = level_1_2(&mary_o_rules_of(PACK.prepared()));
     room.world
         .blocks
@@ -92,7 +92,7 @@ fn authored(look: MaryOBlockLook) -> ae::world::Block {
 ///
 /// `Option`, not a panic, because "there is no visual" is an ANSWER here.
 /// helper that panics on the absent case reports it as a broken probe.
-fn drawn_image_opt(app: &mut App, geo_id: &ae::GeoId) -> Option<Handle<Image>> {
+fn drawn_image_opt(app: &mut App, geo_id: &ae::movement::GeoId) -> Option<Handle<Image>> {
     let mut query = app.world_mut().query::<(&BlockVisual, &Sprite)>();
     let world = app.world();
     query
@@ -101,7 +101,7 @@ fn drawn_image_opt(app: &mut App, geo_id: &ae::GeoId) -> Option<Handle<Image>> {
         .map(|(_, sprite)| sprite.image.clone())
 }
 
-fn drawn_image(app: &mut App, geo_id: &ae::GeoId) -> Handle<Image> {
+fn drawn_image(app: &mut App, geo_id: &ae::movement::GeoId) -> Handle<Image> {
     drawn_image_opt(app, geo_id).unwrap_or_else(|| panic!("no block visual is drawing {geo_id:?}"))
 }
 
@@ -222,7 +222,7 @@ fn the_invisible_brick_triggers_from_below() {
 }
 
 fn world_item_count(app: &mut App) -> usize {
-    let mut query = app.world_mut().query::<&ambition_platformer2d::world_items::WorldItem>();
+    let mut query = app.world_mut().query::<&ambition_platformer2d::item::WorldItem>();
     query.iter(app.world()).count()
 }
 
@@ -309,14 +309,14 @@ struct Strike {
 /// never gets her off the ground reports "the block is broken" — a falsifier
 /// watching the wrong thing, and this beat is precisely where that mistake is
 /// cheap to make.
-fn jump_into_from_below(app: &mut App, block: &ae::world::Block) -> Strike {
+fn jump_into_from_below(app: &mut App, block: &ae::movement::Block) -> Strike {
     let column = block.aabb.center().x;
     let underside = block.aabb.max.y;
     let floor_top = level_1_2(&mary_o_rules_of(PACK.prepared()))
         .world
         .blocks
         .iter()
-        .filter(|candidate| !matches!(candidate.kind, ae::BlockKind::BonkOnly))
+        .filter(|candidate| !matches!(candidate.kind, ae::movement::BlockKind::BonkOnly))
         .filter(|candidate| candidate.aabb.min.x <= column && column <= candidate.aabb.max.x)
         .filter(|candidate| candidate.aabb.min.y > underside)
         .map(|candidate| candidate.aabb.min.y)
@@ -389,7 +389,7 @@ fn jump_into_from_below(app: &mut App, block: &ae::world::Block) -> Strike {
 fn clear_the_hostile_bodies(app: &mut App) {
     let mut query = app
         .world_mut()
-        .query_filtered::<(Entity, &ActorFaction), With<ae::BodyKinematics>>();
+        .query_filtered::<(Entity, &ActorFaction), With<ae::actor::BodyKinematics>>();
     let hostile: Vec<Entity> = query
         .iter(app.world())
         .filter(|(_, faction)| **faction == ActorFaction::Enemy)
@@ -404,7 +404,7 @@ fn clear_the_hostile_bodies(app: &mut App) {
 fn hostile_bodies_near(app: &mut App, pos: Vec2) -> Vec<(String, Vec2)> {
     let mut query = app
         .world_mut()
-        .query::<(&ActorFaction, &ae::BodyKinematics, Option<&Name>)>();
+        .query::<(&ActorFaction, &ae::actor::BodyKinematics, Option<&Name>)>();
     query
         .iter(app.world())
         .filter(|(faction, kin, _)| {
@@ -421,7 +421,7 @@ fn hostile_bodies_near(app: &mut App, pos: Vec2) -> Vec<(String, Vec2)> {
 
 fn player_alive(app: &mut App) -> bool {
     let mut query = app.world_mut().query_filtered::<
-        &ambition_platformer2d::characters::actor::BodyHealth,
+        &ambition_platformer2d::actor::BodyHealth,
         With<PrimaryPlayer>,
     >();
     query
@@ -433,7 +433,7 @@ fn player_alive(app: &mut App) -> bool {
 fn player_pos(app: &mut App) -> Vec2 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -446,7 +446,7 @@ fn player_pos(app: &mut App) -> Vec2 {
 fn player_box(app: &mut App) -> Vec2 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -457,7 +457,7 @@ fn player_box(app: &mut App) -> Vec2 {
 fn player_on_ground(app: &mut App) -> bool {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyGroundState, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyGroundState, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -469,7 +469,7 @@ fn player_on_ground(app: &mut App) -> bool {
 fn player_purse(app: &mut App) -> i32 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::BodyWallet, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyWallet, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -479,7 +479,7 @@ fn player_purse(app: &mut App) -> i32 {
 
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -488,24 +488,24 @@ fn place_player(app: &mut App, pos: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         pos,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }
 
 /// A brick keeps its own art in a room with terrain skin, before and after use.
 #[test]
 fn a_brick_keeps_its_own_art_when_spent_in_a_skinned_room() {
-    use ambition_platformer2d::render::rendering::terrain_skin::RoomTerrain;
+    use ambition_platformer2d::view::RoomTerrain;
 
     const SKY_LEVEL: &str = "mary_o_1_3";
     let mut app = build_windowed_demo_app_entering(
@@ -529,7 +529,7 @@ fn a_brick_keeps_its_own_art_when_spent_in_a_skinned_room() {
         .expect("1-3 authors a brick");
 
     /// The quads of the skin of its room that the block's visual has now.
-    fn skin_pieces(app: &mut App, geo_id: &ae::GeoId) -> usize {
+    fn skin_pieces(app: &mut App, geo_id: &ae::movement::GeoId) -> usize {
         let mut blocks = app.world_mut().query::<(Entity, &BlockVisual)>();
         let Some(block) = blocks.iter(app.world()).find(|(_, visual)| &visual.geo_id == geo_id).map(|(entity, _)| entity) else {
             return 0;

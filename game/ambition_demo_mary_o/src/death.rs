@@ -24,7 +24,7 @@
 //! music that plays over it, and the lives it costs.
 
 use bevy::prelude::*;
-use ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader;
+use ambition_platformer2d::sim::ReplayMessageReader;
 
 /// How long the level holds on her death before it starts again (s): the
 /// interlude of her pack's death rule (`assets/data/room_rules.ron`, where
@@ -39,10 +39,10 @@ pub fn death_dwell() -> f32 {
 /// Run condition of [`play_death_music`]: a body's death interlude is open, or
 /// a death claim stands that may be owed a release.
 pub fn death_music_is_owed(
-    dying: Query<&ambition_platformer2d::combat::death_rules::DeathInterlude>,
+    dying: Query<&ambition_platformer2d::actor::DeathInterlude>,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldRef<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+        ambition_platformer2d::session::SessionWorldRef<
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
 ) -> bool {
@@ -69,11 +69,11 @@ pub fn death_music_is_owed(
 /// The claim is in the live room of each dying body, and released in every
 /// other room.
 pub fn play_death_music(
-    dying: Query<(Entity, &ambition_platformer2d::combat::death_rules::DeathInterlude)>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    dying: Query<(Entity, &ambition_platformer2d::actor::DeathInterlude)>,
+    live: ambition_platformer2d::session::LiveRooms,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+        ambition_platformer2d::session::SessionWorldMut<
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
     // The tick, which dates a music claim.
@@ -104,24 +104,24 @@ const DEATH_MUSIC_OWNER: &str = "mary_o_death";
 /// nothing plays a cue for it. The music the beat runs over is
 /// [`play_death_music`] above.
 pub fn voice_her_death(
-    mut deaths: ReplayMessageReader<ambition_platformer2d::combat::death_rules::ActorDiedMessage>,
+    mut deaths: ReplayMessageReader<ambition_platformer2d::actor::ActorDiedMessage>,
     subject: Option<
-        bevy::prelude::Res<ambition_platformer2d::platformer::markers::ControlledSubject>,
+        bevy::prelude::Res<ambition_platformer2d::actor::ControlledSubject>,
     >,
-    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::actor::PlayerEntity>>,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
 ) {
     let mine = subject.as_deref().and_then(|subject| subject.0);
     for death in deaths.read() {
         if mine == Some(death.victim) || players.contains(death.victim) {
             // H2: the cue belongs to the body that died: hers, or a second player's.
-            sfx.write_for(death.victim, ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos });
+            sfx.write_for(death.victim, ambition_platformer2d::effects::SfxMessage::Reset { pos: death.pos });
         } else if mine.is_none() {
             // I3: the COURSE, not the session. A shell host's session provider is the
             // launcher, which does not author this cue.
             sfx.write_from(
                 crate::provider::MARY_O_EXPERIENCE,
-                ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos },
+                ambition_platformer2d::effects::SfxMessage::Reset { pos: death.pos },
             );
         }
     }

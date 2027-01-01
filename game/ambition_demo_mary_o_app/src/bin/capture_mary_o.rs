@@ -18,8 +18,8 @@
 
 use std::path::PathBuf;
 
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::render::capture::{
+use ambition_platformer2d as ae;
+use ambition_platformer2d::capture::{
     install_capture_cameras, CaptureCameraSet, finish_after_capture, request_capture, setup_capture_target,
     CaptureProgress, CaptureSettings, CaptureTarget,
 };
@@ -47,7 +47,7 @@ struct Warmup {
     /// what a brick looks like were made from screenshots that did not contain a
     /// brick. Walking there means surviving the route; `capture_scene` takes an
     /// X,Y for exactly this reason and Mary-O's own capture binary did not.
-    at: Option<ae::Vec2>,
+    at: Option<ae::movement::Vec2>,
     /// Press the Utility key (D) when this many frames of the warmup are left:
     /// her way into her cosmic form. A shot `N` frames after the press is frame
     /// `N` of the transformation; a shot more than 3.5 s after it is the form.
@@ -57,7 +57,7 @@ struct Warmup {
 }
 
 fn main() {
-    ambition_platformer2d::render::capture::name_capture_quality_profile();
+    ambition_platformer2d::capture::name_capture_quality_profile();
     let mut args = std::env::args().skip(1);
     let mut output = PathBuf::from("mary_o.png");
     let mut size = UVec2::new(960, 540);
@@ -65,7 +65,7 @@ fn main() {
     let mut include_ui = true;
     let mut walk = 0u32;
     let mut debug_boxes = false;
-    let mut at: Option<ae::Vec2> = None;
+    let mut at: Option<ae::movement::Vec2> = None;
     let mut transform_at: Option<u32> = None;
     let mut return_at = None;
     let mut form = None;
@@ -128,7 +128,7 @@ fn main() {
                 let (Ok(x), Ok(y)) = (x.trim().parse(), y.trim().parse()) else {
                     fail(&format!("expected --at X,Y, got '{raw}'"));
                 };
-                at = Some(ae::Vec2::new(x, y));
+                at = Some(ae::movement::Vec2::new(x, y));
             }
             "--form" => {
                 let id = args.next().unwrap_or_else(|| fail("--form needs a base character id"));
@@ -207,7 +207,7 @@ fn main() {
         app.add_systems(
             bevy::prelude::Startup,
             |mut dev: bevy::prelude::ResMut<
-                ambition_platformer2d::dev_tools::DeveloperRuntimeState,
+                ambition_platformer2d::windowed_host::DeveloperRuntimeState,
             >| {
                 dev.debug = true;
             },
@@ -244,12 +244,12 @@ fn main() {
     // it goes where simulation events go, and the contacts it invalidates are
     // re-acquired by the very next sim tick.
     {
-        use ambition_platformer2d::platformer::schedule::SimScheduleExt;
+        use ambition_platformer2d::sim::SimScheduleExt;
         let sim = app.sim_schedule();
         app.add_systems(sim, (prepare_capture_form, place_before_the_shutter).chain());
     }
     // the synthetic input must be written BEFORE the frame collects it.
-    // These sat in `Update` with no edge to `ambition_platformer2d::input::InputSet::Collect`,
+    // These sat in `Update` with no edge to `ambition_platformer2d::sim::InputSet::Collect`,
     // which is also in `Update` — so whether a press written here was seen by
     // the same frame or the next one was left to whatever order Bevy happened to
     // pick. Ambiguity in a measuring instrument is worse than a known offset:
@@ -257,7 +257,7 @@ fn main() {
     install_capture_cameras(&mut app);
     app.add_systems(
         Update,
-        (hold_right_while_walking, press_the_utility_key_for_her_form).chain().before(ambition_platformer2d::input::InputSet::Collect),
+        (hold_right_while_walking, press_the_utility_key_for_her_form).chain().before(ambition_platformer2d::sim::InputSet::Collect),
     );
     app.add_systems(
         Update,
@@ -350,14 +350,14 @@ fn report_body_against_sprite(
     // proximity heuristic.
     bodies: Query<(
         bevy::prelude::Entity,
-        &ae::BodyKinematics,
-        Option<&ambition_platformer2d::combat::components::FeatureId>,
+        &ae::actor::BodyKinematics,
+        Option<&ambition_platformer2d::actor::FeatureId>,
     )>,
     drawn: Query<(
         Entity,
         &GlobalTransform,
         &Sprite,
-        Has<ambition_platformer2d::platformer::lifecycle::PlayerVisual>,
+        Has<ambition_platformer2d::session::PlayerVisual>,
         // ⭐ THE JOIN KEY. The drawable is a DIFFERENT entity from the body -- measured,
         // ids 684..695 against 824..946, disjoint -- and only some drawables carry
         // `PresentationOf` (the effect overlays do; the actor sprite does not). What
@@ -365,8 +365,8 @@ fn report_body_against_sprite(
         // and the body carries the same id as `FeatureId`. That is a REAL link rather
         // than a position heuristic, which is the difference between a table that is
         // right and one that is usually right.
-        Option<&ambition_platformer2d::render::rendering::FeatureVisual>,
-        Option<&ambition_platformer2d::platformer::lifecycle::PresentationOf>,
+        Option<&ambition_platformer2d::view::FeatureVisual>,
+        Option<&ambition_platformer2d::session::PresentationOf>,
         // The ANCHOR, because size and anchor arrive together from the trimmed
         // basis and only one of them can be checked against the box by eye.
         Option<&bevy::sprite::Anchor>,
@@ -378,8 +378,8 @@ fn report_body_against_sprite(
     // know whether a placement came from the sheet or from the feet-anchor
     // fallback, which is a distinction four of my hypotheses turned on.
     poses: Query<
-        &ambition_platformer2d::sim_view::BodyPoseView,
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+        &ambition_platformer2d::actor::BodyPoseView,
+        ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
     // ⭐ THE WORLD'S SIZE, which is what turns `space_sum` from a RELATIVE metric into
     // an ABSOLUTE one. `world_size_to_bevy(size, p) = (p.x - size.x/2, size.y/2 - p.y)`,
@@ -387,12 +387,12 @@ fn report_body_against_sprite(
     // `body_feet + sprite_feet == size.y / 2` EXACTLY. Calibrating against "where other
     // sheets cluster" only proves Mary-O agrees with them -- a systematic offset shared
     // by every sheet reads as perfect. Jon's screenshot is that case.
-    world: ambition_platformer2d::platformer::lifecycle::SoleLiveRoom<
-        ambition_platformer2d::engine_core::RoomGeometry,
+    world: ambition_platformer2d::session::SoleLiveRoom<
+        ambition_platformer2d::world::RoomGeometry,
     >,
     // Membership test for "is this body the player", so the marker pairing above can
     // ask it of a body it already has rather than running a second positional query.
-    player_body: Query<(), ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>,
+    player_body: Query<(), ambition_platformer2d::actor::PrimaryPlayerOnly>,
     mut reported: Local<bool>,
 ) {
     // ⛔⛔ THE SHUTTER'S OWN CONDITION, NOT AN APPROXIMATION OF IT. This gated on
@@ -420,10 +420,10 @@ fn report_body_against_sprite(
     }
     let mut rows: Vec<(
         bevy::prelude::Entity,
-        ae::Vec2,
-        ae::Vec2,
+        ae::movement::Vec2,
+        ae::movement::Vec2,
         Option<String>,
-        ae::Vec2,
+        ae::movement::Vec2,
     )> = bodies
         .iter()
         .map(|(e, kin, id)| (e, kin.pos, kin.size(), id.map(|i| i.0.clone()), kin.vel))
@@ -606,10 +606,10 @@ fn place_before_the_shutter(
     target: Option<Res<CaptureTarget>>,
     mut bodies: Query<
         (
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         ),
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+        ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
 ) {
     if target.is_none_or(|target| target.adopted == 0) {
@@ -622,11 +622,11 @@ fn place_before_the_shutter(
         return;
     };
     let mut clusters = item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut model,
         &mut clusters,
         pos,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
     warmup.at = None;
 }
@@ -639,9 +639,9 @@ fn prepare_capture_form(
     packs: ambition_platformer2d::content::SelectedPacks,
     mut bodies: Query<(
         Entity,
-        Option<&mut ambition_platformer2d::characters::equipment::WornEquipment>,
-        &ambition_platformer2d::characters::actor::CharacterForm,
-    ), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
+        Option<&mut ambition_platformer2d::item::WornEquipment>,
+        &ambition_platformer2d::character::CharacterForm,
+    ), With<ambition_platformer2d::actor::PrimaryPlayer>>,
 ) {
     if target.is_none_or(|target| target.adopted == 0) { return; }
     let Some(id) = warmup.form.as_deref() else { return; };
@@ -652,7 +652,7 @@ fn prepare_capture_form(
     }
     let forms = ambition_demo_mary_o::forms::mary_o_forms(&packs);
     let rung = forms.ladder.iter().find(|rung| rung.character == id).expect("validated base form");
-    let mut equipment = ambition_platformer2d::characters::equipment::WornEquipment::default();
+    let mut equipment = ambition_platformer2d::item::WornEquipment::default();
     if let Some(row) = &rung.row { equipment.equip(forms.row(&row.id).unwrap()); }
     match worn {
         Some(mut worn) => { if *worn != equipment { *worn = equipment; } }

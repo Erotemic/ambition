@@ -39,10 +39,10 @@
 use ambition_demo_mary_o::level_1_2::LEVEL_1_2_ROOM_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
 use ambition_demo_mary_o::{MaryOExperiencePlugin, MaryOLevelState, MARY_O_GAMEPLAY_ROUTE};
-use ambition_platformer2d::game_shell::{
+use ambition_platformer2d::session::{
     ShellHostConfiguration, ShellHostSpec, ShellExperienceId, ShellRouteCatalog, ShellRouteSpec,
 };
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// The demo shell on the GGRS host. Same composition as
@@ -53,15 +53,15 @@ fn build_rollback_demo_app() -> App {
     ambition_platformer2d::engine::add_headless_foundation(&mut app);
     app.add_plugins(ambition_platformer2d::rollback::RollbackEnginePlugin);
     app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    app.add_plugins(ambition_platformer2d::game_shell::MinimalShellPlugins);
+    app.add_plugins(ambition_platformer2d::session::MinimalShellPlugins);
     app.insert_resource(
-        ambition_platformer2d::audio::selection::FrontendAudioRegistry::direct(
-            ambition_platformer2d::audio::selection::FrontendAudioProfile::new(
+        ambition_platformer2d::effects::FrontendAudioRegistry::direct(
+            ambition_platformer2d::effects::FrontendAudioProfile::new(
                 ambition_demo_mary_o::MARY_O_EXPERIENCE,
             ),
         ),
     );
-    app.add_plugins(ambition_platformer2d::load_presentation::MinimalShellLoadPresentationPlugins);
+    app.add_plugins(ambition_platformer2d::windowed_host::MinimalShellLoadPresentationPlugins);
     app.add_plugins(MaryOExperiencePlugin);
     app.world_mut()
         .resource_mut::<ShellRouteCatalog>()
@@ -103,7 +103,7 @@ fn active_room(app: &mut App) -> Option<String> {
 
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -111,11 +111,11 @@ fn place_player(app: &mut App, pos: Vec2) {
         panic!("gameplay has no primary player to place");
     };
     let mut clusters = cluster_item.as_clusters_mut();
-    ambition_platformer2d::engine_core::movement::transit_body(
+    ambition_platformer2d::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         pos,
-        ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+        ambition_platformer2d::actor::TransitVelocity::Zero,
     );
 }
 
@@ -163,7 +163,7 @@ fn boot_to_gameplay_in(entry: Option<&str>) -> App {
         app.update();
         if app
             .world()
-            .get_resource::<ambition_platformer2d::game_shell::ActiveGameplaySession>()
+            .get_resource::<ambition_platformer2d::session::ActiveGameplaySession>()
             .is_some_and(|session| session.0.is_some())
         {
             activated = true;
@@ -307,7 +307,7 @@ fn the_end_of_a_castle_resimulates_identically() {
     let lizards_alive = |app: &mut App| {
         let world = app.world_mut();
         world
-            .query::<(&ambition_platformer2d::combat::actor_tuning::ActorConfig, &ambition_platformer2d::characters::actor::BodyHealth)>()
+            .query::<(&ambition_platformer2d::actor::ActorConfig, &ambition_platformer2d::actor::BodyHealth)>()
             .iter(world)
             .filter(|(config, health)| ambition_demo_mary_o::void_lizard::is_void_lizard_brain(&config.brain) && health.alive())
             .count()

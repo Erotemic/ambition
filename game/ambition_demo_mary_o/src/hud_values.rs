@@ -2,8 +2,8 @@
 //! engine's: her score, her clock, her lives, the cards and the boss.
 
 use ambition_platformer2d::content::hole;
-use ambition_platformer2d::platformer::gameplay_presentation::{HudSourceAppExt, HudSubject, HudValue, HudWhose};
-use ambition_platformer2d::platformer::lifecycle::{object_scope_room, LiveRoomInstance};
+use ambition_platformer2d::presentation::gameplay_presentation::{HudSourceAppExt, HudSubject, HudValue, HudWhose};
+use ambition_platformer2d::session::{object_scope_room, LiveRoomInstance};
 use bevy::prelude::*;
 
 type Value = Option<HudValue>;
@@ -36,13 +36,13 @@ fn level(world: &World) -> Option<&crate::MaryOLevelState> {
     world.try_query::<&crate::MaryOLevelState>()?.single(world).ok()
 }
 
-fn health(world: &World, body: Entity) -> Option<&ambition_platformer2d::characters::actor::BodyHealth> {
+fn health(world: &World, body: Entity) -> Option<&ambition_platformer2d::actor::BodyHealth> {
     world.get(body)
 }
 
 /// The boss that she is near, while it is alive.
 fn boss(world: &World, her: HudSubject) -> Option<Entity> {
-    use ambition_platformer2d::{combat::actor_tuning::ActorConfig, engine_core::BodyKinematics};
+    use ambition_platformer2d::{actor::{ActorConfig, BodyKinematics}};
     let her = her.body?;
     let (at, room) = (world.get::<BodyKinematics>(her)?.pos.x, object_scope_room(world, her));
     let mut bodies = world.try_query::<(Entity, &ActorConfig, &BodyKinematics)>()?;

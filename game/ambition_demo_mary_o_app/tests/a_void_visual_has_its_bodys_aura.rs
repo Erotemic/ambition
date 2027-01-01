@@ -6,10 +6,10 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::combat::components::FeatureId;
-use ambition_platformer2d::render::rendering::FeatureVisual;
-use ambition_platformer2d::render::void_field::VoidAura;
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::actor::FeatureId;
+use ambition_platformer2d::view::FeatureVisual;
+use ambition_platformer2d::view::VoidAura;
 
 /// ⭐ Each void body of 1-3 has a visual with an aura. A headless drawn demo
 /// has no render app, so `void_look::install` adds nothing: the system is

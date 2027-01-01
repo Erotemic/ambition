@@ -27,11 +27,11 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d},
 };
 
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
-use ambition_platformer2d::render::rendering::{ActorOverlaySet, PlayerVisual};
-use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
+use ambition_platformer2d::character::CharacterForm;
+use ambition_platformer2d::settings::ResolvedVisualQuality;
+use ambition_platformer2d::view::{install_planar_material, PlanarUnitQuad};
+use ambition_platformer2d::view::{ActorOverlaySet, PlayerVisual};
+use ambition_platformer2d::character::CharacterAnimator;
 
 /// The side of the quad, as a part of the height of her frame.
 const AURA_SIZE: f32 = 1.6;
@@ -59,7 +59,7 @@ pub struct MaryOCosmicAuraMaterial {
 }
 
 #[cfg(feature = "card_view")]
-impl ambition_platformer2d::render::rendering::card_view::CardMaterialSource for MaryOCosmicAuraMaterial {
+impl ambition_platformer2d::view::CardMaterialSource for MaryOCosmicAuraMaterial {
     fn paints_in_scene_order(&self) -> bool {
         true
     }
@@ -108,7 +108,7 @@ pub fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         install_planar_material::<MaryOCosmicAuraMaterial>(app);
         #[cfg(feature = "card_view")]
-        ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOCosmicAuraMaterial>(app);
+        ambition_platformer2d::view::install_card_mesh_material::<MaryOCosmicAuraMaterial>(app);
     }
     app.add_systems(
         Update,
@@ -186,7 +186,7 @@ fn light_her_while_she_is_cosmic(
                     .spawn((
                         quad.prepare(material),
                         place,
-                        ambition_platformer2d::platformer::lifecycle::PresentationOf(body),
+                        ambition_platformer2d::session::PresentationOf(body),
                         Name::new("mary-o cosmic aura"),
                     ))
                     .id();

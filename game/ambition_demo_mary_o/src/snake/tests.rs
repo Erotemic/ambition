@@ -15,11 +15,11 @@
 /// answer to the same scale.
 #[test]
 fn both_snake_forms_follow_one_scale() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    use ambition_platformer2d::actor::CharacterAnim;
 
     let at = |wpp: f32, anim: CharacterAnim| {
-        ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+        ambition_platformer2d::character::posed_body_geometry(&sprite_content,
             super::SNAKE_SHEET_TARGET,
             anim,
             wpp,
@@ -80,10 +80,10 @@ fn both_snake_forms_follow_one_scale() {
 /// demo actually runs.
 #[test]
 fn the_snake_is_sized_by_its_art_and_not_by_the_no_sheet_fallback() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let geometry = ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    let geometry = ambition_platformer2d::character::posed_body_geometry(&sprite_content,
         super::SNAKE_SHEET_TARGET,
-        ambition_platformer2d::sprite_sheet::character::CharacterAnim::Idle,
+        ambition_platformer2d::actor::CharacterAnim::Idle,
         1.0,
     );
     assert!(
@@ -127,8 +127,8 @@ fn the_snake_is_sized_by_its_art_and_not_by_the_no_sheet_fallback() {
 /// error here; it is one silhouette wearing another's collision.
 #[test]
 fn every_pose_the_snake_plays_resolves() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+    use ambition_platformer2d::actor::CharacterAnim;
 
     for anim in [
         CharacterAnim::Idle,
@@ -137,7 +137,7 @@ fn every_pose_the_snake_plays_resolves() {
         CharacterAnim::Retreat,
         CharacterAnim::ShellIdle,
     ] {
-        let resolved = ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+        let resolved = ambition_platformer2d::character::posed_body_geometry(&sprite_content,
             super::SNAKE_SHEET_TARGET,
             anim,
             crate::pack::PACK.posed_body_world_per_pixel(&sprite_content, super::SNAKE_SHEET_TARGET),

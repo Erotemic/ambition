@@ -11,7 +11,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+use ambition_platformer2d::character::CharacterBrain;
 
 pub use ambition_demo_mary_o_modules::shell::{SnakeShell, SNAKE_BRAIN_KEY};
 
@@ -65,12 +65,12 @@ pub fn shell_of(world: &World, snake: Entity) -> Option<SnakeShell> {
 /// writer states a snake's: a snake does not fade. (Its record is no witness:
 /// the host stores no record that is still a walker's initial one.)
 pub fn is_served(world: &World, snake: Entity) -> bool {
-    world.get::<ambition_platformer2d::combat::actor_tuning::ContactThreatWithdrawn>(snake).is_some()
+    world.get::<ambition_platformer2d::actor::ContactThreatWithdrawn>(snake).is_some()
 }
 
 /// Every Solid Snake body, each with where its shell is, in entity order.
 pub fn snakes(world: &mut World) -> Vec<(Entity, SnakeShell)> {
-    let mut bodies = world.query::<(Entity, &ambition_platformer2d::combat::actor_tuning::ActorConfig)>();
+    let mut bodies = world.query::<(Entity, &ambition_platformer2d::actor::ActorConfig)>();
     let mut found: Vec<Entity> =
         bodies.iter(world).filter(|(_, config)| is_snake_brain(&config.brain)).map(|(body, _)| body).collect();
     found.sort();
@@ -90,7 +90,7 @@ pub fn shell_credit(world: &mut World, snake: Entity) -> Option<Entity> {
         .flatten()?
         .as_ref_id()?
         .to_owned();
-    let mut bodies = world.query::<(Entity, &ambition_platformer2d::platformer::sim_id::SimId)>();
+    let mut bodies = world.query::<(Entity, &ambition_platformer2d::observation::SimId)>();
     bodies.iter(world).find(|(_, sim)| sim.as_str() == id).map(|(body, _)| body)
 }
 
@@ -100,7 +100,7 @@ pub fn set_shell(world: &mut World, snake: Entity, phase: SnakeShell, kicker: Op
     use ambition_demo_mary_o_modules::shell::{shell_schema, SHELL};
     use ambition_platformer2d::extension::sdk::{FieldRef, Value};
     let credit = kicker
-        .and_then(|kicker| world.get::<ambition_platformer2d::platformer::sim_id::SimId>(kicker))
+        .and_then(|kicker| world.get::<ambition_platformer2d::observation::SimId>(kicker))
         .map(|sim| Box::new(Value::Ref(sim.as_str().to_owned())));
     let mut body = world.entity_mut(snake);
     let mut records = body.get::<ambition_platformer2d::extension::BodyRecords>().cloned().unwrap_or_default();

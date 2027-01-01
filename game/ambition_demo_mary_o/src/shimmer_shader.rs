@@ -30,15 +30,15 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d},
 };
 
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::config::world_to_bevy;
-use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
-use ambition_platformer2d::platformer::lifecycle::{
+use ambition_platformer2d as ae;
+use ambition_platformer2d::view::world_to_bevy;
+use ambition_platformer2d::settings::ResolvedVisualQuality;
+use ambition_platformer2d::view::{install_planar_material, PlanarUnitQuad};
+use ambition_platformer2d::session::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
-use ambition_platformer2d::render::rendering::RoomVisual;
-use ambition_platformer2d::sprite_sheet::game_assets::ParallaxTheme;
+use ambition_platformer2d::view::RoomVisual;
+use ambition_platformer2d::view::ParallaxTheme;
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
 
 /// Above the parallax panels (`-18.0..=-15.0`), below the blocks.
@@ -151,7 +151,7 @@ pub struct MaryOShimmerMaterial {
 }
 
 #[cfg(feature = "card_view")]
-impl ambition_platformer2d::render::rendering::card_view::CardMaterialSource for MaryOShimmerMaterial {}
+impl ambition_platformer2d::view::CardMaterialSource for MaryOShimmerMaterial {}
 
 impl Material2d for MaryOShimmerMaterial {
     fn fragment_shader() -> ShaderRef {
@@ -197,7 +197,7 @@ pub fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         install_planar_material::<MaryOShimmerMaterial>(app);
         #[cfg(feature = "card_view")]
-        ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOShimmerMaterial>(app);
+        ambition_platformer2d::view::install_card_mesh_material::<MaryOShimmerMaterial>(app);
     }
     app.add_systems(
         Update,
@@ -282,7 +282,7 @@ fn present_shimmers(
             session_scope.in_room(Some(room)),
             (
                 quad.prepare(material),
-                Transform::from_translation(world_to_bevy(world, ae::Vec2::new(size.x * 0.5, size.y * 0.5), SHIMMER_Z))
+                Transform::from_translation(world_to_bevy(world, ae::movement::Vec2::new(size.x * 0.5, size.y * 0.5), SHIMMER_Z))
                     .with_scale(Vec3::new(size.x + SHIMMER_PAD * 2.0, size.y + SHIMMER_PAD * 2.0, 1.0)),
                 Name::new(format!("mary-o shimmer: {}", theme.key())),
                 RoomVisual,

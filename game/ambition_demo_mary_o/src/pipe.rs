@@ -2,7 +2,7 @@
 //!
 //! ## How it is composed, with no engine edits
 //!
-//! * The motion is [`ambition_platformer2d::engine_core::movement::transit_body`] re-issued
+//! * The motion is [`ambition_platformer2d::actor::transit_body`] re-issued
 //!   every tick along an eased path, rather than once at the end. That is the
 //!   engine's authority for discretely relocating a body (ADR 0024) and it
 //!   reconciles the motion model's private attachment/maneuver state each time, so
@@ -13,7 +13,7 @@
 //! * Pipe props use `PropDraw::Enclosure`. Their art covers the collider.
 //!   During the slide, the terrain also covers the body at the back of the pipe.
 //! * The body says that its pose is not its own: it has
-//!   [`ae::PoseOwnedExternally`] for each tick of the transit, the fact a
+//!   [`ae::actor::PoseOwnedExternally`] for each tick of the transit, the fact a
 //!   rider on a mount has. The movement step still runs for it (its clocks
 //!   go on), and that step gives a held body no pull and reports no landing
 //!   for it. Without the fact the step took her as a body that fell: with her
@@ -33,10 +33,10 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::characters::control::{claim_control_hold, release_control_hold, ControlHold, ControlHolds};
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::character::{claim_control_hold, release_control_hold, ControlHold, ControlHolds};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
+use ambition_platformer2d::actor::PlayerEntity;
 
 /// A body this near the centre line (px) is on it.
 const ON_THE_LINE: f32 = 0.5;
@@ -81,16 +81,16 @@ pub struct PipeTransit {
     /// Seconds elapsed in the CURRENT phase.
     pub elapsed: f32,
     /// Where this phase's slide begins...
-    pub from: ae::Vec2,
+    pub from: ae::movement::Vec2,
     /// ...and where it ends.
-    pub to: ae::Vec2,
+    pub to: ae::movement::Vec2,
     /// Where the swallow ends: inside the near pipe, on its centre line.
-    pub swallowed: ae::Vec2,
+    pub swallowed: ae::movement::Vec2,
     /// The far pipe's throat — where the body reappears when the swallow ends,
     /// and where the emergence slide starts from.
-    pub throat: ae::Vec2,
+    pub throat: ae::movement::Vec2,
     /// Where the body finally stands when the whole transit is over.
-    pub arrival: ae::Vec2,
+    pub arrival: ae::movement::Vec2,
     /// The pipe has no far pipe: the far end is another level. The swallow
     /// ends in [`TransitPhase::Leaving`], and the room she arrives in ends the
     /// transit.
@@ -112,7 +112,7 @@ impl PipeTransit {
     /// point of the near pipe's centre line. A mouth is wider than a body, so
     /// she can press into it off the line; a slide from there would go down
     /// the pipe's wall.
-    pub fn begin(rules: &crate::rules::MaryORules, at: ae::Vec2, mouth: ae::Vec2, arrival: ae::Vec2, axis: ae::Vec2, tile: f32) -> Self {
+    pub fn begin(rules: &crate::rules::MaryORules, at: ae::movement::Vec2, mouth: ae::movement::Vec2, arrival: ae::movement::Vec2, axis: ae::movement::Vec2, tile: f32) -> Self {
         let travel = axis * (rules.pipe.travel_tiles * tile);
         // Across the mouth only: the part of the way to `mouth` that is not
         // along the pipe.
@@ -142,7 +142,7 @@ impl PipeTransit {
     /// Begin the transit into a pipe that goes to another level: the same step
     /// to the centre line and the same slide down, and no far pipe. She stays
     /// where the swallow ends.
-    pub fn begin_leaving(rules: &crate::rules::MaryORules, at: ae::Vec2, mouth: ae::Vec2, axis: ae::Vec2, tile: f32) -> Self {
+    pub fn begin_leaving(rules: &crate::rules::MaryORules, at: ae::movement::Vec2, mouth: ae::movement::Vec2, axis: ae::movement::Vec2, tile: f32) -> Self {
         let swallowed = Self::begin(rules, at, mouth, at, axis, tile).swallowed;
         Self {
             throat: swallowed,
@@ -157,7 +157,7 @@ impl PipeTransit {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransitEffects {
     /// Where to put the body this tick.
-    pub pos: ae::Vec2,
+    pub pos: ae::movement::Vec2,
     /// The transit's next state, or `None` when it is over (unlock the body).
     pub next: Option<PipeTransit>,
     /// This tick is the CROSSING — the body left the near pipe's throat and
@@ -251,12 +251,12 @@ fn smoothstep(t: f32) -> f32 {
 /// Put the body and its overlays behind the terrain that covers the back of the pipe.
 #[cfg(feature = "render")]
 pub(crate) fn draw_inside_the_pipe(
-    mut bodies: Query<(&PipeTransit, &mut Transform), With<ambition_platformer2d::render::rendering::PlayerVisual>>,
+    mut bodies: Query<(&PipeTransit, &mut Transform), With<ambition_platformer2d::view::PlayerVisual>>,
 ) {
-    use ambition_platformer2d::render::rendering::BODY_DEPTH_BAND;
+    use ambition_platformer2d::view::BODY_DEPTH_BAND;
     for (transit, mut transform) in &mut bodies {
         if transit.phase != TransitPhase::Centering {
-            transform.translation.z = ae::config::WORLD_Z_BLOCK - BODY_DEPTH_BAND - 0.5;
+            transform.translation.z = ae::view::WORLD_Z_BLOCK - BODY_DEPTH_BAND - 0.5;
         }
     }
 }
@@ -274,15 +274,15 @@ pub(crate) fn draw_inside_the_pipe(
 /// 2026-10-12: "the warp seems to drop you in the middle of the level").
 pub fn run_pipe_transits(
     mut commands: Commands,
-    world_time: Res<ambition_platformer2d::time::WorldTime>,
+    world_time: Res<ambition_platformer2d::sim::WorldTime>,
     mut bodies: Query<
         (
             Entity,
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
             &mut PipeTransit,
             Option<&mut ControlHolds>,
-            Option<&ae::PoseOwnedExternally>,
+            Option<&ae::actor::PoseOwnedExternally>,
             Option<&InRoomInstance>,
         ),
         With<PlayerEntity>,
@@ -300,7 +300,7 @@ pub fn run_pipe_transits(
         if transit.room != here {
             commands.entity(entity).remove::<PipeTransit>();
             release_control_hold(&mut commands, entity, control_holds.as_deref_mut(), ControlHold::Transit);
-            ae::release_pose_hold(&mut commands, entity, ae::PoseHold::Transit);
+            ae::actor::release_pose_hold(&mut commands, entity, ae::actor::PoseHold::Transit);
             continue;
         }
         let fx = step_pipe_transit(rules, *transit, dt);
@@ -308,11 +308,11 @@ pub fn run_pipe_transits(
         let mut clusters = item.as_clusters_mut();
         // Re-issued every tick, not once at the end: this is what keeps the body
         // ON the scripted path while the shared movement phase runs around it.
-        ambition_platformer2d::engine_core::movement::transit_body(
+        ambition_platformer2d::actor::transit_body(
             &mut model,
             &mut clusters,
             fx.pos,
-            ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+            ambition_platformer2d::actor::TransitVelocity::Zero,
         );
         match fx.next {
             Some(next) => {
@@ -323,8 +323,8 @@ pub fn run_pipe_transits(
                 if !control_holds.as_deref().is_some_and(|holds| holds.holds(ControlHold::Transit)) {
                     claim_control_hold(&mut commands, entity, ControlHold::Transit);
                 }
-                if !pose_holds.is_some_and(|holds| holds.holds(ae::PoseHold::Transit)) {
-                    ae::claim_pose_hold(&mut commands, entity, ae::PoseHold::Transit);
+                if !pose_holds.is_some_and(|holds| holds.holds(ae::actor::PoseHold::Transit)) {
+                    ae::actor::claim_pose_hold(&mut commands, entity, ae::actor::PoseHold::Transit);
                 }
             }
             None => {
@@ -332,7 +332,7 @@ pub fn run_pipe_transits(
                 // The transit's holds only: a recoil, a script or a mount
                 // keeps its own.
                 release_control_hold(&mut commands, entity, control_holds.as_deref_mut(), ControlHold::Transit);
-                ae::release_pose_hold(&mut commands, entity, ae::PoseHold::Transit);
+                ae::actor::release_pose_hold(&mut commands, entity, ae::actor::PoseHold::Transit);
             }
         }
     }

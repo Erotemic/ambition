@@ -3,7 +3,7 @@
 //! What stays is what this crate still owns: the music, and its authorization.
 
 use super::*;
-use ambition_platformer2d::combat::death_rules::DeathInterlude;
+use ambition_platformer2d::actor::DeathInterlude;
 
 /// The death track is DECLARED, not just requested.
 ///
@@ -18,7 +18,7 @@ fn the_death_track_is_authorized_by_the_provider_fragment() {
     app.add_plugins(crate::provider::MaryOExperiencePlugin);
     let registry = app
         .world()
-        .resource::<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>()
+        .resource::<ambition_platformer2d::effects::AudioCatalogRegistry>()
         .combined_music_registry(crate::provider::MARY_O_EXPERIENCE)
         .expect("Mary-O's audio fragment assembles");
     assert!(
@@ -45,7 +45,7 @@ fn her_rules_hold_the_level_for_the_length_of_the_death_music() {
     let rules = app
         .world()
         .get_resource::<ambition_platformer2d::world::scoped_rules::DeclaredRules<
-            ambition_platformer2d::combat::death_rules::DeathRules,
+            ambition_platformer2d::actor::DeathRules,
         >>()
         .expect("Mary-O states her death rules")
         // Standalone, the demo IS the game, so an untagged fixture room is hers.
@@ -57,7 +57,7 @@ fn her_rules_hold_the_level_for_the_length_of_the_death_music() {
     );
     assert_eq!(
         rules.level_reset,
-        ambition_platformer2d::combat::death_rules::LevelReset::WhenNoParticipantRemains,
+        ambition_platformer2d::actor::LevelReset::WhenNoParticipantRemains,
         "the level goes back when nobody is left in play — the same value NSMB \
          co-op would use, with a roster of one"
     );
@@ -74,8 +74,8 @@ fn the_death_music_claims_the_priority_tier_and_releases_it() {
     let root = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::lifecycle::SessionRoot(session_scope_for_test()),
-            ambition_platformer2d::encounter::EncounterMusicRequest::default(),
+            ambition_platformer2d::session::SessionRoot(session_scope_for_test()),
+            ambition_platformer2d::effects::EncounterMusicRequest::default(),
         ))
         .id();
     let body = app.world_mut().spawn(()).id();
@@ -113,13 +113,13 @@ fn the_death_music_claims_the_priority_tier_and_releases_it() {
 }
 
 /// A session scope id for a bare test root.
-fn session_scope_for_test() -> ambition_platformer2d::platformer::lifecycle::SessionScopeId {
-    let mut scope = ambition_platformer2d::platformer::lifecycle::ActiveSessionScope::default();
+fn session_scope_for_test() -> ambition_platformer2d::session::SessionScopeId {
+    let mut scope = ambition_platformer2d::session::ActiveSessionScope::default();
     scope.begin()
 }
 
 fn requested(app: &App, root: bevy::prelude::Entity) -> Option<String> {
     app.world()
-        .get::<ambition_platformer2d::encounter::EncounterMusicRequest>(root)
+        .get::<ambition_platformer2d::effects::EncounterMusicRequest>(root)
         .and_then(|music| music.priority_track(None).map(str::to_owned))
 }

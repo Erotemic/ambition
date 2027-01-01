@@ -11,10 +11,10 @@ use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_platformer2d::autopilot::{AutopilotOrder, NavGoal};
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::character::CharacterForm;
+use ambition_platformer2d as ae;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::world::rooms::{LiveRoomSpecs, RoomSpec};
 
 use crate::cosmic::COSMIC_CHARACTER_ID;
@@ -69,9 +69,9 @@ pub fn play_mary_o(
 
 /// Where a level ends: on top of a castle's switch, or at the foot of the
 /// pole (a body there is in the pole's grab).
-fn level_goal(room: &RoomSpec) -> Option<ae::Vec2> {
+fn level_goal(room: &RoomSpec) -> Option<ae::movement::Vec2> {
     if let Some(switch) = crate::castle_end::room_switch(room) {
-        return Some(ae::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y));
+        return Some(ae::movement::Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y));
     }
-    crate::room_pole(room).map(|pole| ae::Vec2::new(pole.x, pole.base_y))
+    crate::room_pole(room).map(|pole| ae::movement::Vec2::new(pole.x, pole.base_y))
 }

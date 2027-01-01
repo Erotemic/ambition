@@ -14,11 +14,11 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::characters::actor::BodyHealth;
-use ambition_platformer2d::combat::actor_tuning::{ActorConfig, ContactThreatWithdrawn};
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
-use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
+use ambition_platformer2d::actor::BodyHealth;
+use ambition_platformer2d::actor::{ActorConfig, ContactThreatWithdrawn};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::character::CharacterBrain;
+use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 
 use crate::ldtk_vocabulary::{pipe_of, MaryOPipeMouth};
 
@@ -78,7 +78,7 @@ pub fn next_out(rules: &crate::rules::MaryORules, now: f32, wanted: f32, shy: bo
 
 /// The pipe a plant at `pos` stands in: the pipe with its mouth up whose width
 /// has the plant in it, and whose mouth is nearest to the plant.
-fn pot_of(world: &ae::World, pos: ae::Vec2) -> Option<ae::Aabb> {
+fn pot_of(world: &ae::movement::World, pos: ae::movement::Vec2) -> Option<ae::observation::Aabb> {
     world
         .blocks
         .iter()
@@ -109,19 +109,19 @@ fn pot_of(world: &ae::World, pos: ae::Vec2) -> Option<ae::Aabb> {
 /// (MEASURED 2026-10-12, 400 ticks at one height). The plant now gets it here.
 pub fn run_snake_plants(
     mut commands: Commands,
-    time: Res<ambition_platformer2d::time::WorldTime>,
-    pace: ambition_platformer2d::platformer::lifecycle::RoomFreeze,
-    geometry: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<ae::RoomGeometry>,
-    players: Query<(Entity, &ae::BodyKinematics), With<PlayerEntity>>,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
+    pace: ambition_platformer2d::session::RoomFreeze,
+    geometry: ambition_platformer2d::session::LiveRoomOf<ae::world::RoomGeometry>,
+    players: Query<(Entity, &ae::actor::BodyKinematics), With<PlayerEntity>>,
     mut plants: Query<
         (
             Entity,
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
             &ActorConfig,
             &BodyHealth,
             Option<&mut ContactThreatWithdrawn>,
-            Option<&ae::PoseOwnedExternally>,
+            Option<&ae::actor::PoseOwnedExternally>,
             Option<&mut SnakePlantOut>,
         ),
         (Without<PrimaryPlayer>, Without<PlayerEntity>),
@@ -133,7 +133,7 @@ pub fn run_snake_plants(
     for (entity, clusters, mut model, config, health, mut withdrawn, holds, mut out_state) in
         &mut plants
     {
-        let held = holds.is_some_and(|holds| holds.holds(ae::PoseHold::Path));
+        let held = holds.is_some_and(|holds| holds.holds(ae::actor::PoseHold::Path));
         let mut item = clusters;
         let mut clusters = item.as_clusters_mut();
         let (pos, half_height) = (clusters.kinematics.pos, clusters.kinematics.size().y * 0.5);
@@ -142,7 +142,7 @@ pub fn run_snake_plants(
             .flatten();
         let Some(pot) = pot else {
             if held {
-                ae::release_pose_hold(&mut commands, entity, ae::PoseHold::Path);
+                ae::actor::release_pose_hold(&mut commands, entity, ae::actor::PoseHold::Path);
             }
             continue;
         };
@@ -186,14 +186,14 @@ pub fn run_snake_plants(
                 });
             }
         }
-        ambition_platformer2d::engine_core::movement::transit_body(
+        ambition_platformer2d::actor::transit_body(
             &mut model,
             &mut clusters,
-            ae::Vec2::new(
+            ae::movement::Vec2::new(
                 (pot.min.x + pot.max.x) * 0.5,
                 hidden_y + (out_y - hidden_y) * out,
             ),
-            ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+            ambition_platformer2d::actor::TransitVelocity::Zero,
         );
         let harmless = out < rules.snake_plant.harmless_below;
         match withdrawn.as_deref_mut() {
@@ -206,7 +206,7 @@ pub fn run_snake_plants(
             }
         }
         if !held {
-            ae::claim_pose_hold(&mut commands, entity, ae::PoseHold::Path);
+            ae::actor::claim_pose_hold(&mut commands, entity, ae::actor::PoseHold::Path);
         }
     }
 }

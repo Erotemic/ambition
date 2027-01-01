@@ -12,7 +12,7 @@
 //! bridge when the goal of the room is taken
 //! (`bricks::drop_planks_when_the_goal_is_taken`).
 
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+use ambition_platformer2d::character::CharacterBrain;
 
 /// The brain key a level placement carries beside `character_id`: the key
 /// its module binds.

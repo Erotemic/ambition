@@ -48,11 +48,11 @@ use ambition_demo_mary_o_app::build_demo_app;
 // ⛔ NOT `actors::items::…`. `actors` IS the actor monolith, and the touched
 // collectible left it in D33 (2026-09-02) — importing it from there would name
 // the kernel for something the kernel no longer owns.
-use ambition_platformer2d::world_items::{WorldItem, WorldItemPayload};
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::item::{WorldItem, WorldItemPayload};
+use ambition_platformer2d as ae;
+use ambition_platformer2d::observation::AabbExt;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 // ── harness ─────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ fn with_jump(mut frame: ControlFrame) -> ControlFrame {
 fn player_body(app: &mut App) -> (Vec2, Vec2) {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     let kin = query
         .iter(app.world())
         .next()
@@ -94,7 +94,7 @@ fn player_body(app: &mut App) -> (Vec2, Vec2) {
 
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -103,11 +103,11 @@ fn place_player(app: &mut App, pos: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ambition_platformer2d::engine_core::movement::transit_body(
+    ambition_platformer2d::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         pos,
-        ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+        ambition_platformer2d::actor::TransitVelocity::Zero,
     );
 }
 
@@ -115,7 +115,7 @@ fn place_player(app: &mut App, pos: Vec2) {
 fn wears(app: &mut App, row_id: &str) -> bool {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::equipment::WornEquipment, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::item::WornEquipment, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -125,7 +125,7 @@ fn wears(app: &mut App, row_id: &str) -> bool {
 fn wallet(app: &mut App) -> i32 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::BodyWallet, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyWallet, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -133,7 +133,7 @@ fn wallet(app: &mut App) -> i32 {
         .balance
 }
 
-fn block_is_spent(app: &App, id: &ae::GeoId) -> bool {
+fn block_is_spent(app: &App, id: &ae::movement::GeoId) -> bool {
     app.world()
         .get_resource::<SpentPowerBlocks>()
         .is_some_and(|spent| spent.is_spent(live_room(app.world()), id))
@@ -168,9 +168,9 @@ fn item_of(app: &mut App, entity: Entity) -> Option<Vec2> {
 /// LOOK identical (a quasar block is a `Question` whose contents say so), and a
 /// quasar is not on the form ladder at all, so bonking one would pay a pocket
 /// quasar and level her nowhere.
-fn laddered_blocks() -> Vec<ae::world::Block> {
+fn laddered_blocks() -> Vec<ae::movement::Block> {
     let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
-    let mut blocks: Vec<ae::world::Block> = room
+    let mut blocks: Vec<ae::movement::Block> = room
         .world
         .blocks
         .iter()
@@ -201,7 +201,7 @@ const DROP_HEIGHT_PX: f32 = 100.0;
 /// The WALK to the block is skipped — the same concession `two_rooms.rs` makes,
 /// for the same reason: 1-1 is 3328px of platforming and this is not a
 /// playthrough. The strike is played.
-fn bonk(app: &mut App, block: &ae::world::Block) {
+fn bonk(app: &mut App, block: &ae::movement::Block) {
     // `+y` is screen-down, so the block's `max.y` is the face she bonks.
     let underside = block.aabb.max.y;
 
@@ -492,6 +492,6 @@ fn a_small_mary_o_still_collects_the_very_same_wand() {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }

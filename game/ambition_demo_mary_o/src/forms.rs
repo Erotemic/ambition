@@ -10,10 +10,10 @@
 //! [`EquipmentRow`] the engine equips. The cues say which sound each change
 //! of form plays.
 
-use ambition_platformer2d::characters::brain::action_set::RangedActionSpec;
-use ambition_platformer2d::characters::equipment::{EquipmentGrant, EquipmentRow, OnHit, ParamModifier};
+use ambition_platformer2d::character::RangedActionSpec;
+use ambition_platformer2d::item::{EquipmentGrant, EquipmentRow, OnHit, ParamModifier};
 use ambition_platformer2d::content::{lowered_rules, rules_schema, SchemaRegistration};
-use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+use ambition_platformer2d::actor::CharacterAnim;
 use serde::Deserialize;
 
 /// The authored FILE kind.

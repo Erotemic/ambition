@@ -86,10 +86,9 @@ None open.
   use the new reach (`ae152e32ba`, renderer `660de1ac`). The 15 sheets
   passed the quality check. The clerk, Stargan, Noether and GNU-ton
   now reach in stride (renderer `0314de47`, `93a86efd`). All four
-  sheets passed the quality check. Another nine moves use the standing
-  grab, including the demo duelist.
-- **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
-  back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
+  sheets passed the quality check. The three oni leader sheets passed
+  with a separate reach (renderer `c306b0ea`). Eight moves still use
+  the standing grab, including the demo duelist.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).
@@ -99,14 +98,20 @@ None open.
 - **Terrain dressing and foreground.** (T15, T282, T289, T679, partly) All five parts
   exist. More rooms need them. Owner:
   [environmental composition](game/collision-guided-environmental-composition.md).
-- **New math and magic scenery.** (T858, partly) The town street,
-  Tessellation Commons and Zeno Aqueduct have cards in `math.scenery.json`.
-  The Mobius mine and the fractal roots have cave layers (map `6db3ade`).
-  Review the gate hall, conjectures, Tower of Hanoi and observatory.
 - **The Monte Carlo player who stays.** (T21, open) Not started.
 
 ## 3. Done in source, not seen in play yet
 
+- **Math and magic scenery (T858).** The gate hall has its frame and
+  banners. Keep the chalk diagrams in Conjectures and the count marks
+  behind the disks in the Tower of Hanoi. The telescope pointed at the
+  wall. Renderer `ab64fcd8` and map `befab28` open the shutters along
+  its axis. The floor and gallery views passed at Medium in perspective.
+  The size of the dome was the only change to the room.
+- **Transformations (T849).** `451362a4a9` and renderer `e98cbd71` let
+  Jeff take the armor off and let Wolfenstein use both arrival rows.
+  Both changes passed in the Hall on one body per character. Keep
+  the instant switch from base to Malice in Smash.
 - **Pause pages (T708).** `ab6d1de6cb` shares Video and Rebind across
   the four standalone hosts. `4596bd93b9` repairs the Twintrack map
   input. Both pages loaded in offscreen Smash and Twintrack. Pocket

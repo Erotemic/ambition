@@ -107,7 +107,7 @@ impl Canvas {
     }
 
     /// The outline of a thing that stands in the room: a block with a roof.
-    fn landmark(&mut self, min: Vec2, max: Vec2, colour: Rgb) {
+    fn landmark(&mut self, min: Vec2, max: Vec2, colour: Rgb, lamp: Rgb) {
         let roof = ((max.x - min.x) * 0.3).min((max.y - min.y) * 0.3);
         for y in self.span(min.y, max.y, self.height) {
             let down = ((y as f32 + 0.5) * self.cell - min.y) / roof;
@@ -115,6 +115,40 @@ impl Canvas {
             let columns = self.span(min.x + inset, max.x - inset, self.width);
             self.pixels[y * self.width..][columns].fill(colour);
         }
+        // Lit windows, when it is large enough to be a house.
+        let (columns, rows) = (self.span(min.x, max.x, self.width), self.span(min.y + roof, max.y, self.height));
+        if columns.len() >= 9 && rows.len() >= 7 {
+            for y in rows.clone().skip(2).step_by(4).filter(|y| y + 3 < rows.end) {
+                for x in columns.clone().skip(2).step_by(3).filter(|x| x + 2 < columns.end && (x * 7 + y * 3) % 5 != 0) {
+                    self.pixels[y * self.width + x] = lamp;
+                }
+            }
+        }
+    }
+
+    /// Give the ground its depth: it goes dark away from the air, with a layer
+    /// of stone here and there. The result is where the ground is.
+    fn earth(&mut self, ground: Rgb, night: Rgb) -> Vec<bool> {
+        let earth: Vec<bool> = self.pixels.iter().map(|pixel| *pixel == ground).collect();
+        let (wide, count) = (self.width, self.pixels.len());
+        let mut deep: Vec<usize> = earth.iter().map(|&earth| if earth { 99 } else { 0 }).collect();
+        for index in 0..count {
+            let up = if index >= wide { deep[index - wide] } else { 99 };
+            let left = if index % wide > 0 { deep[index - 1] } else { 99 };
+            deep[index] = deep[index].min(up.min(left) + 1);
+        }
+        for index in (0..count).rev() {
+            let down = if index + wide < count { deep[index + wide] } else { 99 };
+            let right = if index % wide + 1 < wide { deep[index + 1] } else { 99 };
+            deep[index] = deep[index].min(down.min(right) + 1);
+        }
+        for index in (0..count).filter(|&index| earth[index]) {
+            let (x, y) = (index % wide, index / wide);
+            let layer = (y * 2 + (x / 7 + y * 5) % 3) % 11 == 0;
+            let dark = 0.07 * deep[index].min(8) as f32 + if layer { 0.10 } else { 0.0 };
+            self.pixels[index] = mix(ground, night, dark);
+        }
+        earth
     }
 
     fn image(self) -> Image {
@@ -147,12 +181,25 @@ fn chart(room: &RoomSpec, tint: Rgb) -> Canvas {
     let (width, height) = ((size.x / cell).ceil() as usize, (size.y / cell).ceil() as usize);
     let mut canvas = Canvas { width, height, cell, pixels: vec![sky; width * height] };
 
+    // The sky is pale low down, and hills are far behind a wide room.
+    let lamp = mix(far, (255, 214, 130), 0.62);
+    let low = mix(night, tint, 0.34);
+    let phase = room.id.bytes().map(f32::from).sum::<f32>();
+    for y in 0..height {
+        let down = y as f32 / height as f32;
+        for x in 0..width {
+            let along = x as f32 + phase;
+            let hill = 0.66 + 0.07 * (along * 0.055).sin() + 0.045 * (along * 0.13 + 1.0).sin();
+            let back = width > 60 && down > hill;
+            canvas.pixels[y * width + x] = if back { mix(night, tint, 0.29) } else { mix(sky, low, down * down) };
+        }
+    }
     for prop in &room.props {
         let (at, half) = (Vec2::new(prop.pos.x, prop.pos.y), Vec2::new(prop.size.x, prop.size.y) * 0.5);
         // A wall behind the whole room is a backdrop, and not a landmark.
         let whole = prop.size.x > size.x * 0.45 || prop.size.y > size.y * 0.85;
         if half.cmpge(LANDMARK * 0.5).all() && !whole {
-            canvas.landmark(at - half, at + half, far);
+            canvas.landmark(at - half, at + half, far, lamp);
         }
     }
     let corners = |aabb: &ambition_platformer2d::engine_core::Aabb| {
@@ -161,6 +208,7 @@ fn chart(room: &RoomSpec, tint: Rgb) -> Canvas {
     for region in &room.world.water_regions {
         let (min, max) = corners(&region.aabb);
         canvas.fill(min, max, water);
+        canvas.fill(min, Vec2::new(max.x, min.y + 1.0), mix(water, (235, 250, 255), 0.45));
     }
     for region in &room.world.climbable_regions {
         let (min, max) = corners(&region.aabb);
@@ -178,10 +226,11 @@ fn chart(room: &RoomSpec, tint: Rgb) -> Canvas {
             _ => canvas.fill(min, max, ground),
         }
     }
+    let earth = canvas.earth(ground, night);
     // The line that one walks on.
     for index in width..canvas.pixels.len() {
         let above = canvas.pixels[index - width];
-        if canvas.pixels[index] == ground && above != ground && above != edge {
+        if earth[index] && !earth[index - width] && above != edge {
             canvas.pixels[index] = edge;
         }
     }

@@ -207,6 +207,24 @@ selected, or else the player. The game waits and the view goes near the body.
 This tool looks only. Change a clip in the sprite renderer. A boss with a sheet
 of its own is not held.
 
+## Tune a character
+
+Select a resident or an enemy and press **Values** under **NPC routines ·
+Dialogue · Encounter waves · Values**, or type the ID of a character. **Player
+values** opens the movement of the player (`platformer_defaults.ron`).
+
+- The panel has each number and switch of the file, and the rooms and encounters
+  that use the character. A change is for all of them.
+- The room shows one run and jump with the values of now (blue) and with the draft
+  (yellow). Both use the movement code of the game, the same input and the ground
+  of the room. The table compares speed, height, length and time.
+- **was** puts one value back. Save writes the file and Undo puts it back. Enable
+  F12 to load it into the game.
+
+A value that the file does not state is not in the list. Add it with **Open the
+file**. Only a body that walks and jumps has a comparison. A change of damage or
+health shows as a number.
+
 ## Frame the camera
 
 Turn on **Camera** in the panel. The pointer then finds only the camera zones (blue) and the **stand-in**, a cross that is a player.

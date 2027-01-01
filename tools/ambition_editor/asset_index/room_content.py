@@ -1,4 +1,4 @@
-"""Edit the source values of a resident, conversation or encounter in a room."""
+"""Edit the source values of a resident, conversation, encounter or character in a room."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -50,6 +50,19 @@ class Edit:
             number = float(value)
             if not math.isfinite(number) or abs(number) > 3.4e38 or self.kind == "delay" and number < 0:
                 raise ValueError(f"Invalid {self.label}")
+            return repr(number)
+        if self.kind == "flag":
+            if value not in ("true", "false"):
+                raise ValueError(f"{self.label} is true or false")
+            return value
+        if self.kind == "number":
+            number = float(value)
+            if not math.isfinite(number) or abs(number) > 3.4e38:
+                raise ValueError(f"Invalid {self.label}")
+            if re.fullmatch(r"[+-]?\d+", self.value):
+                if number != int(number):
+                    raise ValueError(f"{self.label} is a whole number")
+                return str(int(number))
             return repr(number)
         raise ValueError(f"{self.label} is read only")
 
@@ -128,6 +141,42 @@ def _waves(text, trigger):
     return fields, []
 
 
+def _numbers(doc, opening, path=""):
+    """Each number and switch of a record, by its path. Lists and text stay in the file."""
+    for name, (start, end) in doc.entries(opening).items():
+        label = f"{path}{name}"
+        while doc[start] == "Some" and doc[start + 1] == "(":
+            start, end = start + 2, end - 1
+            if doc[start] == "(" and doc.ends[start] != end:
+                break
+        token = doc[start]
+        if token in ("true", "false"):
+            yield _field(doc, label, "flag", start, end)
+        elif token[0].isdigit() or token in "+-":
+            text = doc.text[doc.tokens[start].start():doc.tokens[end].end()]
+            if re.fullmatch(r"[+-]?\d+(\.\d*)?([eE][+-]?\d+)?", text):
+                yield replace(_field(doc, label, "number", start, end), value=text)
+        elif token == "(" and (start + 1 == doc.ends[start] or doc[start + 2] == ":"):
+            yield from _numbers(doc, start, label + ".")
+
+
+def _flag_text(fields):
+    return [replace(field, value=field.value.lower()) if field.kind == "flag" else field for field in fields]
+
+
+def _character(text, who):
+    if json.dumps(who) not in text:
+        return [], []
+    doc = Document(text)
+    rows = doc.entries(doc.entries(doc.root())["characters"][0])
+    return (_flag_text(_numbers(doc, rows[who][0])), []) if who in rows else ([], [])
+
+
+def _defaults(text, _key):
+    doc = Document(text)
+    return _flag_text(_numbers(doc, doc.root())), []
+
+
 def _change_rows(text, trigger, row):
     """Copy a wave or a mob after itself, or take it out. Comments stay."""
     doc = Document(text)
@@ -200,6 +249,12 @@ def sources(repo: Path, kind, key, stage=None):
     elif kind == "waves":
         paths = sorted((assets / "data/encounters").glob("*.ron"))
         read = _waves
+    elif kind == "character":
+        paths = sorted((assets / "data/characters").glob("*.ron"), key=lambda path: path.stem != key)
+        read = _character
+    elif kind == "defaults":
+        paths = [assets / "ambition/platformer_defaults.ron"]
+        read = _defaults
     elif kind == "dialogue":
         paths = sorted((assets / "dialogue/sandbox").glob("*.yarn"))
         titles = {}
@@ -209,7 +264,7 @@ def sources(repo: Path, kind, key, stage=None):
         paths = [titles[key]] if key in titles else []
         read = lambda text, key: _dialogue(text, key, tuple(titles))
     else:
-        raise ValueError("Choose routine, dialogue or waves")
+        raise ValueError("Choose routine, dialogue, waves, character or defaults")
     for path in paths:
         if not path.is_file() or not path.resolve().is_relative_to(assets.resolve()):
             continue
@@ -234,6 +289,11 @@ def inspect(repo, kind, key):
             from .life_places import check
             doc = Document(text)
             day = check(repo, key, doc.value(doc.root()))
+        elif kind == "character":
+            from .life_places import rooms
+            day["home"] = sorted(room for room, has in rooms(repo).items() if key in has["people"])
+            waves = repo / "game/ambition_content/assets/data/encounters"
+            shared = [path.stem for path in sorted(waves.glob("*.ron")) if json.dumps(key) in path.read_text()]
         return dict(wrong=day["wrong"], home=[room for room in day["home"] if not room.startswith("hall_of_")],
                     kind=kind, key=key, file=str(path.relative_to(repo)), path=str(path.resolve()), line=_line(text, kind, key, fields), revision=revision, shared=shared,
                     fields=[dict(label=f.label, kind=f.kind, value=f.value, wave=f.wave, mob=f.mob, size=list(f.size), indent=f.indent, tail=f.tail,

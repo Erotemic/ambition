@@ -207,6 +207,7 @@ pub fn install_map_menu_systems(app: &mut bevy::prelude::App) {
                 pointer::map_menu_pointer_dismiss,
                 // The view uses the same ordering as the hotkey: after the
                 // simulation phase, while a session world exists.
+                ui::paint_map_frame,
                 ui::sync_map_menu,
             )
                 .after(

@@ -525,6 +525,7 @@ impl Plugin for HostCameraPlugin {
         // its provider and publishing readouts; a route that declared none
         // spawns nothing, so this is inert for every game that has no HUD.
         app.add_plugins(ambition_render::hud::declared::DeclaredHudPlugin);
+        ambition_render::themed::install(app);
         app.add_plugins(ambition_render::panel_ui::DefaultPanelPlugin);
         if !app.is_plugin_added::<ambition_camera_presentation::CameraSettlePlugin>() {
             app.add_plugins(ambition_camera_presentation::CameraSettlePlugin);

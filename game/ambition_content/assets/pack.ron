@@ -32,6 +32,7 @@
     requires: [],
     sources: [
         (path: "data/game_look.ron", schema: "game_look", version: 1),
+        (path: "data/ui_theme.ron", schema: "ui_theme", version: 1),
         (path: "data/looks.ron", schema: "looks", version: 1),
         (path: "data/actor_creation_rules.ron", schema: "actor_creation_rules", version: 1),
         (path: "data/breakable_creation_rules.ron", schema: "breakable_creation_rules", version: 1),

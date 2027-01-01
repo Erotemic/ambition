@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
+use crate::ui_theme::{Ink, UiColors, UiThemes};
 use super::{MapMenuState, MapRoomNode, MAP_ZOOM_MAX, MAP_ZOOM_MIN};
 use ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope;
 
@@ -54,10 +55,46 @@ pub struct MapRoomBox {
     /// canvases that render no label (minimap).
     current_label: Option<String>,
     current_font_size: f32,
+    current_ink: Option<Color>,
 }
 
 #[derive(Component)]
 pub struct MapRoomLabel;
+
+/// A box of the map, and how much of the panel's alpha it has.
+#[derive(Component)]
+pub struct MapFrame(f32);
+
+/// Words of the map, with their role in the theme.
+#[derive(Component)]
+pub struct MapWords(fn(&UiColors) -> Ink);
+
+fn ink([r, g, b, a]: Ink) -> Color {
+    Color::srgba(r, g, b, a)
+}
+
+/// The frame of the map has the theme of the game.
+pub fn paint_map_frame(
+    themes: UiThemes,
+    mut drawn: Local<Option<UiColors>>,
+    added: Query<(), Or<(Added<MapFrame>, Added<MapWords>)>>,
+    mut frames: Query<(&MapFrame, &mut BackgroundColor, &mut BorderColor)>,
+    mut words: Query<(&MapWords, &mut TextColor)>,
+) {
+    let colors = themes.here().colors;
+    if *drawn == Some(colors) && added.is_empty() {
+        return;
+    }
+    *drawn = Some(colors);
+    for (frame, mut fill, mut edge) in &mut frames {
+        let clear = |[r, g, b, a]: Ink| ink([r, g, b, a * frame.0]);
+        fill.0 = clear(colors.panel);
+        *edge = BorderColor::all(clear(colors.panel_edge));
+    }
+    for (role, mut text) in &mut words {
+        text.0 = ink(role.0(&colors));
+    }
+}
 
 /// Spawn the map and minimap under an explicit gameplay-session owner.
 ///
@@ -84,8 +121,9 @@ pub fn spawn_map_menu_with_scope(commands: &mut Commands, scope: SessionSpawnSco
             row_gap: Val::Px(8.0),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.04, 0.06, 0.10, 0.96)),
-        BorderColor::all(Color::srgba(0.42, 0.78, 1.00, 0.85)),
+        BackgroundColor::default(),
+        BorderColor::default(),
+        MapFrame(1.0),
         ZIndex(60),
         Visibility::Hidden,
         MapMenuRoot,
@@ -100,7 +138,7 @@ pub fn spawn_map_menu_with_scope(commands: &mut Commands, scope: SessionSpawnSco
                 font_size: FontSize::Px(22.0),
                 ..default()
             },
-            TextColor(Color::srgba(0.92, 0.96, 1.0, 0.98)),
+            MapWords(|colors| colors.title),
             Name::new("Map title"),
         ))
         .id();
@@ -111,7 +149,7 @@ pub fn spawn_map_menu_with_scope(commands: &mut Commands, scope: SessionSpawnSco
                 font_size: FontSize::Px(14.0),
                 ..default()
             },
-            TextColor(Color::srgba(0.78, 0.86, 0.96, 0.9)),
+            MapWords(|colors| colors.text_dim),
             MapMenuStatus,
             Name::new("Map status"),
         ))
@@ -124,7 +162,7 @@ pub fn spawn_map_menu_with_scope(commands: &mut Commands, scope: SessionSpawnSco
                 flex_grow: 1.0,
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.02, 0.03, 0.06, 0.65)),
+            BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.25)),
             MapMenuCanvas,
             Name::new("Map canvas"),
         ))
@@ -141,8 +179,10 @@ pub fn spawn_map_menu_with_scope(commands: &mut Commands, scope: SessionSpawnSco
             padding: UiRect::all(Val::Px(MINIMAP_PADDING)),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.04, 0.06, 0.10, 0.78)),
-        BorderColor::all(Color::srgba(0.42, 0.78, 1.00, 0.65)),
+        BackgroundColor::default(),
+        BorderColor::default(),
+        // The game shows through the small map.
+        MapFrame(0.85),
         ZIndex(40),
         Visibility::Hidden,
         MinimapRoot,
@@ -182,6 +222,7 @@ struct RoomVisual {
 }
 
 struct RoomLabel {
+    ink: Color,
     text: String,
     font_size: f32,
 }
@@ -191,7 +232,8 @@ pub fn sync_map_menu(
     mut commands: Commands,
     map: Res<MapMenuState>,
     room: ambition_platformer2d_world::rooms::PrimaryLiveRoomSpec,
-    mut shown: Local<String>,
+    mut shown: Local<(String, Option<UiColors>)>,
+    themes: UiThemes,
     mut roots: Query<&mut Visibility, (With<MapMenuRoot>, Without<MinimapRoot>)>,
     mut minimap_roots: Query<&mut Visibility, (With<MinimapRoot>, Without<MapMenuRoot>)>,
     canvases: Query<Entity, With<MapMenuCanvas>>,
@@ -205,7 +247,7 @@ pub fn sync_map_menu(
         &mut BorderColor,
         Option<&Children>,
     )>,
-    mut labels: Query<(&mut Text, &mut TextFont), (With<MapRoomLabel>, Without<MapMenuStatus>)>,
+    mut labels: Query<(&mut Text, &mut TextFont, &mut TextColor), (With<MapRoomLabel>, Without<MapMenuStatus>)>,
 ) {
     if let Ok(mut visibility) = roots.single_mut() {
         visibility.set_if_neq(if map.open { Visibility::Visible } else { Visibility::Hidden });
@@ -259,16 +301,18 @@ pub fn sync_map_menu(
     // they're cheap and depend on inputs not all covered by `is_changed`.
     // The active room changes when the primary body crosses, which changes
     // no resource here, so the last active room is kept.
-    if !map.is_changed() && !room.is_changed() && *shown == active_id {
+    let colors = themes.here().colors;
+    if !map.is_changed() && !room.is_changed() && shown.0 == active_id && shown.1 == Some(colors) {
         return;
     }
-    shown.clone_from(&active_id);
+    *shown = (active_id.clone(), Some(colors));
 
     // Compute desired (kind, room_id) → RoomVisual for every enabled canvas.
     let mut desired: HashMap<(MapRoomBoxKind, String), RoomVisual> = HashMap::new();
     if map.open {
         compute_canvas_visuals(
             &mut desired,
+            &colors,
             MapRoomBoxKind::Map,
             &map,
             &active_id,
@@ -281,6 +325,7 @@ pub fn sync_map_menu(
     if map.minimap_enabled {
         compute_canvas_visuals(
             &mut desired,
+            &colors,
             MapRoomBoxKind::Minimap,
             &map,
             &active_id,
@@ -351,23 +396,26 @@ fn reconcile_label(
     children: Option<&Children>,
     room_box: &mut MapRoomBox,
     visual: &RoomVisual,
-    labels: &mut Query<(&mut Text, &mut TextFont), (With<MapRoomLabel>, Without<MapMenuStatus>)>,
+    labels: &mut Query<(&mut Text, &mut TextFont, &mut TextColor), (With<MapRoomLabel>, Without<MapMenuStatus>)>,
 ) {
     match &visual.label {
         Some(label) => {
             if room_box.current_label.as_deref() == Some(label.text.as_str())
                 && (room_box.current_font_size - label.font_size).abs() < 0.01
+                && room_box.current_ink == Some(label.ink)
             {
                 return;
             }
             // Find the existing label child, if any, and mutate it.
             if let Some(children) = children {
                 for child in children.iter() {
-                    if let Ok((mut text, mut font)) = labels.get_mut(child) {
+                    if let Ok((mut text, mut font, mut color)) = labels.get_mut(child) {
+                        color.0 = label.ink;
                         **text = label.text.clone();
                         font.font_size = FontSize::Px(label.font_size);
                         room_box.current_label = Some(label.text.clone());
                         room_box.current_font_size = label.font_size;
+                        room_box.current_ink = Some(label.ink);
                         return;
                     }
                 }
@@ -380,13 +428,14 @@ fn reconcile_label(
                         font_size: FontSize::Px(label.font_size),
                         ..default()
                     },
-                    TextColor(Color::srgba(0.04, 0.06, 0.10, 0.95)),
+                    TextColor(label.ink),
                     MapRoomLabel,
                 ))
                 .id();
             commands.entity(box_entity).add_child(label_entity);
             room_box.current_label = Some(label.text.clone());
             room_box.current_font_size = label.font_size;
+            room_box.current_ink = Some(label.ink);
         }
         None => {
             // No label desired (minimap). Despawn any existing label child.
@@ -420,13 +469,14 @@ fn spawn_room_box(
             room_id: room_id.clone(),
             kind,
             current_label: visual.label.as_ref().map(|l| l.text.clone()),
+            current_ink: visual.label.as_ref().map(|l| l.ink),
             current_font_size: visual.label.as_ref().map(|l| l.font_size).unwrap_or(0.0),
         },
         Name::new(format!("MapRoom {}", room_id)),
     ));
     if let Some(label) = &visual.label {
         let text = label.text.clone();
-        let font_size = label.font_size;
+        let (font_size, label_ink) = (label.font_size, label.ink);
         entity.with_children(|parent| {
             parent.spawn((
                 Text::new(text),
@@ -434,7 +484,7 @@ fn spawn_room_box(
                     font_size: FontSize::Px(font_size),
                     ..default()
                 },
-                TextColor(Color::srgba(0.04, 0.06, 0.10, 0.95)),
+                TextColor(label_ink),
                 MapRoomLabel,
             ));
         });
@@ -457,6 +507,7 @@ enum MapLabelStyle {
 #[allow(clippy::too_many_arguments)]
 fn compute_canvas_visuals(
     desired: &mut HashMap<(MapRoomBoxKind, String), RoomVisual>,
+    colors: &UiColors,
     kind: MapRoomBoxKind,
     map: &MapMenuState,
     active: &str,
@@ -479,18 +530,18 @@ fn compute_canvas_visuals(
 
     for room in &view.rooms {
         let color = if room.here {
-            Color::srgba(0.55, 0.92, 0.62, 0.95)
+            ink(colors.map_here)
         } else if room.visited {
-            Color::srgba(0.42, 0.78, 1.00, 0.78)
+            ink(colors.map_seen)
         } else {
-            Color::srgba(0.30, 0.32, 0.42, 0.45)
+            ink(colors.map_unseen)
         };
         let border = if room.here {
-            Color::srgba(1.0, 1.0, 1.0, 1.0)
+            ink(colors.title)
         } else if room.visited {
-            Color::srgba(0.78, 0.92, 1.00, 0.85)
+            ink(colors.panel_edge)
         } else {
-            Color::srgba(0.55, 0.58, 0.66, 0.55)
+            ink(colors.map_unseen)
         };
         let min = place(room.min);
         let size = room.size * canvas * zoom;
@@ -498,6 +549,7 @@ fn compute_canvas_visuals(
         let label = match label_style {
             MapLabelStyle::None => None,
             MapLabelStyle::Short => Some(RoomLabel {
+                ink: ink(colors.map_text),
                 text: short_room_label(&room.id),
                 font_size: 10.0,
             }),
@@ -509,7 +561,7 @@ fn compute_canvas_visuals(
                     short_room_label(&room.id)
                 };
                 let font_size = if size.x >= 120.0 { 12.0 } else { 9.0 };
-                Some(RoomLabel { text, font_size })
+                Some(RoomLabel { text, font_size, ink: ink(colors.map_text) })
             }
         };
 

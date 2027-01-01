@@ -48,7 +48,7 @@ fn hex(text: &str) -> Option<Ink> {
 
 macro_rules! ui_roles {
     ($($(#[$doc:meta])* $role:ident = $ink:expr;)*) => {
-        /// The colour of each role.
+        /// The colour of each role. The defaults are `engine.night`.
         #[derive(Clone, Copy, Debug, PartialEq)]
         pub struct UiColors { $($(#[$doc])* pub $role: Ink,)* }
 
@@ -72,30 +72,49 @@ macro_rules! ui_roles {
 
 ui_roles! {
     /// Behind the box of a menu.
-    backdrop = [0.0, 0.0, 0.0, 0.55];
+    backdrop = [0.000, 0.000, 0.000, 0.549];
     /// A box, and its border.
-    panel = [0.07, 0.09, 0.14, 0.90];
-    panel_edge = [0.42, 0.78, 1.0, 0.86];
+    panel = [0.106, 0.125, 0.161, 0.941];
+    panel_edge = [0.357, 0.420, 0.502, 1.000];
     /// A row at rest.
-    row = [0.09, 0.12, 0.26, 0.96];
+    row = [0.165, 0.192, 0.239, 1.000];
     /// A row that asks to be seen.
-    row_important = [0.20, 0.30, 0.50, 0.96];
+    row_important = [0.231, 0.282, 0.349, 1.000];
     /// A chosen value. Never the colour of the cursor.
-    row_chosen = [0.16, 0.42, 0.46, 0.96];
+    row_chosen = [0.184, 0.365, 0.341, 1.000];
     /// A row that is not available.
-    row_off = [0.28, 0.28, 0.34, 0.72];
+    row_off = [0.137, 0.153, 0.180, 0.722];
     /// Where the player is.
-    cursor = [0.85, 0.70, 0.20, 0.96];
+    cursor = [0.663, 0.780, 0.910, 1.000];
     /// The cursor on a chosen value, a focus ring, and a line of ornament.
-    cursor_bright = [0.99, 0.82, 0.34, 0.98];
+    cursor_bright = [0.827, 0.902, 0.980, 1.000];
     /// A tab at rest. The open tab has the colour of the cursor.
-    tab = [0.10, 0.13, 0.22, 0.94];
-    scroll_track = [0.10, 0.11, 0.16, 0.92];
-    scroll_thumb = [0.85, 0.78, 0.30, 0.96];
-    text = [0.90, 0.94, 1.0, 0.98];
-    text_dim = [0.75, 0.80, 0.95, 1.0];
-    text_on_cursor = [0.0, 0.0, 0.0, 1.0];
-    title = [1.0, 1.0, 1.0, 1.0];
+    tab = [0.133, 0.157, 0.196, 1.000];
+    scroll_track = [0.078, 0.094, 0.122, 1.000];
+    scroll_thumb = [0.498, 0.584, 0.678, 1.000];
+    text = [0.902, 0.922, 0.949, 1.000];
+    text_dim = [0.667, 0.706, 0.761, 1.000];
+    text_on_cursor = [0.063, 0.082, 0.110, 1.000];
+    title = [1.000, 1.000, 1.000, 1.000];
+    /// A whole screen with nothing behind it: a load.
+    screen = [0.055, 0.067, 0.086, 1.000];
+    /// Behind words that are over the game.
+    plate = [0.078, 0.094, 0.122, 0.722];
+    /// A meter, the same when it is full, and the part that is empty.
+    meter = [0.663, 0.780, 0.910, 1.000];
+    meter_full = [0.902, 0.949, 1.000, 1.000];
+    meter_empty = [0.078, 0.094, 0.122, 0.749];
+    /// A button on a touch screen, over the game: at rest, held, and not ready.
+    touch = [0.165, 0.192, 0.239, 0.502];
+    touch_held = [0.663, 0.780, 0.910, 0.784];
+    touch_off = [0.106, 0.125, 0.161, 0.251];
+    touch_text = [1.000, 1.000, 1.000, 1.000];
+    /// A room of the map: the one the player is in, one that they saw, and one
+    /// that they did not. `map_text` is its name.
+    map_here = [0.663, 0.780, 0.910, 1.000];
+    map_seen = [0.498, 0.584, 0.678, 1.000];
+    map_unseen = [0.231, 0.282, 0.349, 0.600];
+    map_text = [0.063, 0.082, 0.110, 1.000];
 }
 
 /// How the screens of one game look.
@@ -112,24 +131,7 @@ impl UiTheme {
     pub fn engine(name: &str) -> Option<Self> {
         let ink = |text| hex(text).expect("an engine colour is a colour");
         let colors = match name {
-            "engine.night" => UiColors {
-                backdrop: ink("#0000008c"),
-                panel: ink("#1b2029f0"),
-                panel_edge: ink("#5b6b80"),
-                row: ink("#2a313d"),
-                row_important: ink("#3b4859"),
-                row_chosen: ink("#2f5d57"),
-                row_off: ink("#23272eb8"),
-                cursor: ink("#a9c7e8"),
-                cursor_bright: ink("#d3e6fa"),
-                tab: ink("#222832"),
-                scroll_track: ink("#14181f"),
-                scroll_thumb: ink("#7f95ad"),
-                text: ink("#e6ebf2"),
-                text_dim: ink("#aab4c2"),
-                text_on_cursor: ink("#10151c"),
-                title: ink("#ffffff"),
-            },
+            "engine.night" => UiColors::default(),
             "engine.paper" => UiColors {
                 backdrop: ink("#2a201466"),
                 panel: ink("#f4ecd8f5"),
@@ -147,6 +149,19 @@ impl UiTheme {
                 text_dim: ink("#5f4f3a"),
                 text_on_cursor: ink("#fff6e6"),
                 title: ink("#2e2418"),
+                screen: ink("#f4ecd8"),
+                plate: ink("#f4ecd8d0"),
+                meter: ink("#9c2f1d"),
+                meter_full: ink("#d9482b"),
+                meter_empty: ink("#8a6d4b66"),
+                touch: ink("#f4ecd8a0"),
+                touch_held: ink("#e0a08cd8"),
+                touch_off: ink("#dcd5c650"),
+                touch_text: ink("#2e2418"),
+                map_here: ink("#e0a08c"),
+                map_seen: ink("#d9c49a"),
+                map_unseen: ink("#8a6d4b66"),
+                map_text: ink("#2e2418"),
             },
             "engine.arcade" => UiColors {
                 backdrop: ink("#000000b3"),
@@ -165,6 +180,19 @@ impl UiTheme {
                 text_dim: ink("#9adfff"),
                 text_on_cursor: ink("#000000"),
                 title: ink("#ff5fa2"),
+                screen: ink("#000000"),
+                plate: ink("#000000c0"),
+                meter: ink("#00d0ff"),
+                meter_full: ink("#ffe600"),
+                meter_empty: ink("#303030c0"),
+                touch: ink("#101010a0"),
+                touch_held: ink("#ff5fa2d0"),
+                touch_off: ink("#10101050"),
+                touch_text: ink("#ffffff"),
+                map_here: ink("#ffe600"),
+                map_seen: ink("#00d0ff"),
+                map_unseen: ink("#40404099"),
+                map_text: ink("#000000"),
             },
             _ => return None,
         };
@@ -184,6 +212,9 @@ impl UiTheme {
             ("text_on_cursor", c.text_on_cursor, "cursor", c.cursor),
             ("text_on_cursor", c.text_on_cursor, "cursor_bright", c.cursor_bright),
             ("title", c.title, "panel", c.panel),
+            ("text", c.text, "screen", c.screen),
+            ("map_text", c.map_text, "map_here", c.map_here),
+            ("map_text", c.map_text, "map_seen", c.map_seen),
         ]
         .into_iter()
         .filter(|(_, text, _, on)| contrast(*text, *on) < LEAST_CONTRAST)

@@ -295,7 +295,8 @@ pub fn spawn_declared_hud(
                     DeclaredHudRoot,
                     DeclaredHudPlate(key.clone()),
                     Node { position_type: PositionType::Absolute, border_radius: BorderRadius::all(Val::Px(spec.font_size * 0.35)), ..default() },
-                    BackgroundColor(PANEL_PLATE),
+                    BackgroundColor::default(),
+                    crate::themed::Themed::fill(|colors| colors.plate),
                     ZIndex(-1),
                     Visibility::Hidden,
                     Name::new(format!("Declared HUD plate ({})", spec.id.as_str())),
@@ -323,7 +324,8 @@ pub fn spawn_declared_hud(
                         border: UiRect::left(Val::Px(PANEL_ACCENT)),
                         ..default()
                     },
-                    BackgroundColor(PANEL_PLATE),
+                    BackgroundColor::default(),
+                    crate::themed::Themed::fill(|colors| colors.plate),
                     BorderColor::all(Color::srgba(r, g, b, a)),
                     UiTransform::default(),
                     // Under the slot's own text, which is a separate root.
@@ -399,7 +401,8 @@ pub fn spawn_declared_hud(
                             height: Val::Px(METER_H),
                             ..default()
                         },
-                        BackgroundColor(Color::srgba(0.08, 0.06, 0.12, 0.75)),
+                        BackgroundColor::default(),
+                        crate::themed::Themed::fill(|colors| colors.meter_empty),
                         Visibility::Hidden,
                         Name::new(format!("Declared HUD meter ({})", spec.id.as_str())),
                     ))
@@ -411,7 +414,7 @@ pub fn spawn_declared_hud(
                                 height: Val::Percent(100.0),
                                 ..default()
                             },
-                            BackgroundColor(METER_FILL),
+                            BackgroundColor::default(),
                             Name::new(format!("Declared HUD meter fill ({})", spec.id.as_str())),
                         ));
                     });
@@ -741,8 +744,6 @@ const PORTRAIT_PX: f32 = 84.0;
 /// The bar at a panel's edge, in the fighter's colour.
 const PANEL_ACCENT: f32 = 5.0;
 const PANEL_GAP: f32 = 7.0;
-/// Behind the face and the numbers, so that a bright stage does not hide them.
-const PANEL_PLATE: Color = Color::srgba(0.05, 0.04, 0.10, 0.72);
 /// The face of a fighter that has no stocks left.
 const OUT_OF_THE_MATCH: Color = Color::srgba(0.45, 0.45, 0.5, 0.45);
 const STOCK_ICON_PX: f32 = 14.0;
@@ -1059,13 +1060,12 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
     }
 }
 
-const METER_FILL: Color = Color::srgb(0.95, 0.72, 0.22);
-const METER_FULL: Color = Color::srgb(1.0, 0.95, 0.62);
 
 /// Each panel's meter: shown when its standing has one, filled to it, and
 /// brighter when full.
 pub fn update_declared_hud_meters(
     readouts: Res<HudReadouts>,
+    themes: ambition_platformer2d_world::ui_theme::UiThemes,
     mut tracks: Query<(&DeclaredHudMeterTrack, &mut Visibility)>,
     mut fills: Query<(&DeclaredHudMeterFill, &mut Node, &mut BackgroundColor)>,
 ) {
@@ -1083,6 +1083,7 @@ pub fn update_declared_hud_meters(
             set_hidden(&mut visibility);
         }
     }
+    let colors = themes.here().colors;
     for (fill, mut node, mut colour) in &mut fills {
         let Some(level) = meter_of(&fill.0) else {
             continue;
@@ -1091,7 +1092,7 @@ pub fn update_declared_hud_meters(
         if node.width != width {
             node.width = width;
         }
-        let next = if level >= 1.0 { METER_FULL } else { METER_FILL };
+        let next = crate::themed::color(if level >= 1.0 { colors.meter_full } else { colors.meter });
         if colour.0 != next {
             colour.0 = next;
         }

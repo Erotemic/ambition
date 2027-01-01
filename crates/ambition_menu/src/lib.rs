@@ -67,7 +67,6 @@ impl MenuColor {
     pub const TRANSPARENT: Self = Self::rgba(0.0, 0.0, 0.0, 0.0);
     pub const WHITE: Self = Self::rgba(1.0, 1.0, 1.0, 1.0);
     pub const BLACK: Self = Self::rgba(0.0, 0.0, 0.0, 1.0);
-    pub const DISABLED: Self = Self::rgba(0.28, 0.28, 0.34, 0.72);
     pub const BLUE_PANEL: Self = Self::rgba(0.03, 0.05, 0.16, 0.94);
 
     pub const fn rgba(r: f32, g: f32, b: f32, a: f32) -> Self {

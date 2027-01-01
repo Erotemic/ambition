@@ -1171,18 +1171,17 @@ fn hover_keeps_the_four_control_styles_apart() {
     ] {
         assert_ne!(hovered_plain, other);
     }
-    // Hover keeps a selected control teal and a focused control gold: it
-    // lightens the fill and keeps its hue order.
-    let teal = control_bg(&UiTheme::default().colors, k, false, true, true, false).to_srgba();
-    assert!(
-        teal.green > teal.red && teal.blue > teal.red,
-        "still teal: {teal:?}"
-    );
-    let gold = control_bg(&UiTheme::default().colors, k, true, false, true, false).to_srgba();
-    assert!(
-        gold.red > gold.blue && gold.green > gold.blue,
-        "still gold: {gold:?}"
-    );
+    // Hover lightens the fill and keeps the colour of its role.
+    let theme = UiTheme::default().colors;
+    for (hovered, role) in [
+        (control_bg(&theme, k, false, true, true, false), theme.row_chosen),
+        (control_bg(&theme, k, true, false, true, false), theme.cursor),
+    ] {
+        let hovered = hovered.to_srgba();
+        for (now, was) in [hovered.red, hovered.green, hovered.blue].into_iter().zip(role) {
+            assert!(now >= was && now - was < 0.3, "{hovered:?} is {role:?}, lighter");
+        }
+    }
 }
 
 /// The colour of the text of a control.
@@ -1399,7 +1398,7 @@ fn greyed_out_cell_app(focus: Option<usize>) -> (App, Entity) {
 /// cursor moves onto it and off it again.
 #[test]
 fn a_greyed_out_cell_draws_the_cursor_when_it_has_it() {
-    let grey = to_color(MenuColor::DISABLED);
+    let grey = to_color(UiTheme::default().colors.row_off.into());
     let focus = control_bg(&UiTheme::default().colors, MenuControlKind::Item, true, false, false, false);
 
     let (app, locked) = greyed_out_cell_app(Some(1));

@@ -48,3 +48,4 @@ pub mod bubble_shield_fx;
 pub mod gate_portal_fx;
 pub mod spirit_field;
 pub mod void_field;
+pub mod themed;

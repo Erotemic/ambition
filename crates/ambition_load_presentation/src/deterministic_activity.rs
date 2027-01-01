@@ -31,7 +31,9 @@ fn spawn_activity(
     mut commands: Commands,
     presentations: Res<LoadPresentations>,
     existing: Query<&DeterministicActivityView>,
+    themes: ambition_game_shell::ui_theme::UiThemes,
 ) {
+    let [r, g, b, a] = themes.here().colors.text_dim;
     for active in presentations.iter().filter_map(|entry| entry.activity.as_ref()) {
     if active.activity_id.as_str() != DETERMINISTIC_LOADING_ACTIVITY_ID
         || existing
@@ -52,7 +54,7 @@ fn spawn_activity(
             DeterministicActivityView { activation_id: active.activation_id, edges: 0, engaged: false },
             Text::new("Loading practice: tap up/down four times (0/4)"),
             TextFont { font_size: FontSize::Px(18.0), ..default() },
-            TextColor(Color::srgb(0.78, 0.84, 1.0)),
+            TextColor(Color::srgba(r, g, b, a)),
             Node { position_type: PositionType::Absolute, bottom: Val::Percent(12.0),
                 width: Val::Percent(100.0), justify_content: JustifyContent::Center, ..default() },
         ));

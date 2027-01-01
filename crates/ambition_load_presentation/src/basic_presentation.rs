@@ -1,5 +1,6 @@
 //! Show load status and the controls needed to continue or recover.
 
+use ambition_game_shell::ui_theme::{Ink, UiThemes};
 use ambition_game_shell::{FrontendOwnedEntity, FrontendPresentationKind};
 use ambition_platformer2d_shared_tangle::developer_hotkeys::{
     DeveloperAction, DeveloperActionLabels,
@@ -80,10 +81,13 @@ fn basic_load_keyboard(
 fn render_basic_load(
     mut commands: Commands,
     presentations: Res<LoadPresentations>,
+    themes: UiThemes,
     hotkeys: Option<Res<DeveloperActionLabels>>,
     roots: Query<(Entity, &BasicLoadOwner), With<BasicLoadRoot>>,
     mut prior: Local<std::collections::BTreeMap<LoadPresentationOwnerId, String>>,
 ) {
+    let colors = themes.here().colors;
+    let ink = |[r, g, b, a]: Ink| Color::srgba(r, g, b, a);
     let quit_label = hotkeys.as_deref()
         .and_then(|bindings| bindings.label_for(DeveloperAction::QuitToHome))
         .unwrap_or_else(|| "Quit to home".to_owned());
@@ -120,7 +124,7 @@ fn render_basic_load(
                 align_items: AlignItems::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.015, 0.02, 0.035)),
+            BackgroundColor(ink(colors.screen)),
             GlobalZIndex(1000),
             Name::new("basic load presentation"),
         ))
@@ -132,7 +136,7 @@ fn render_basic_load(
                     font_size: FontSize::Px(32.0),
                     ..default()
                 },
-                TextColor(Color::srgb(0.93, 0.95, 1.0)),
+                TextColor(ink(colors.text)),
             ));
             root.spawn((
                 Text::new(text),
@@ -140,7 +144,7 @@ fn render_basic_load(
                     font_size: FontSize::Px(24.0),
                     ..default()
                 },
-                TextColor(Color::srgb(0.93, 0.95, 1.0)),
+                TextColor(ink(colors.text)),
                 TextLayout::justify(Justify::Center),
             ));
         });

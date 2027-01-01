@@ -141,8 +141,6 @@ None open.
   look has them all the time.
 - **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
   now gets the generic pale crescent.
-- **The song id `liberated_dinosaur_libertarians`.** (T879, partly) The title is new
-  and the id is not. Rename it in the score, its script and the map together.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).
@@ -234,6 +232,9 @@ None of these stops other work.
 
 ## 5. Replaced or not an ask
 
+- **Primeval cue (T879).** Renderer `16026bc` and maps `468db66` use
+  `liberated_dinosaur_stomp`. The eight room references match the
+  published registry. Use `music --registry-only` after a cue rename.
 - **Victor (T100).** His blue coat and yellow scarf looked like Ramen
   Nujan's clothes. Renderer `7905ecc7` gives him a burgundy coat,
   brass buttons and a mint scarf. The quality check passed.

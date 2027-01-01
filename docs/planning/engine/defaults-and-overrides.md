@@ -56,7 +56,7 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 
 | Area | 1 Value | 2 Row | 3 Script | 4 Part | Missing |
 | --- | --- | --- | --- | --- | --- |
-| Movement | yes, ~100 numbers for each character | yes | velocity only | **no** | The kernel; buttons for scripts |
+| Movement | yes, ~100 numbers for each character | yes | velocity only | yes, [a controller](../../sdk/own-movement.md) | Enough |
 | Combat rules | yes, `room_rules` | yes, for each game | yes | no | Enough |
 | Moves, characters, bosses | yes | yes | yes | techniques | Enough |
 | Held items | yes | yes, `like` too | yes, `script` | – | Enough |
@@ -147,7 +147,7 @@ shader look, dust, rules and cast as files of `content/` (rungs 1 and 2), and it
 The module names the pack once (`ModuleDraft::content_pack`), and the engine states each file. `tests/looks_and_rules_are_files.rs` plays about 10 seconds.
 An item of the hand as a row is proved by `held_item_tests` in `ambition_platformer2d`.
 
-**Left,** each S: a scripted rule (rung 3) and a kernel of its own (rung 4) in the same game.
+Its scripted rule (rung 3) is `content/rules.rhai`, stated with `ModuleDraft::script`, and its own movement (rung 4) is `src/movement.rs`.
 
 ## What an author cannot override
 

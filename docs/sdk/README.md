@@ -328,12 +328,32 @@ other call is necessary:
 | `portal_rules` | `min_exit_speed` (the least speed out of a portal), `teleport_cooldown_s` (the wait before the same pair again) and `emission_time_s` (the guard of the input at an exit) |
 | [`held_items`, `held_item_art`](held-items.md), `world_item_art` | items of the hand |
 
-Two games in one program each keep their own. Put `static_content = []` in the
-`[features]` of your `Cargo.toml`: a build with that feature has the files in the
-program. Without it the game reads them from your folder, and an edit shows
-while the game runs.
+Two games in one program each keep their own. The game reads the files from your
+folder, and an edit shows while it runs. For a package, put the files in the program:
+put `static_content = []` in the `[features]` of your `Cargo.toml` and
+`ambition_content_pack` in its `[build-dependencies]`, and write this `build.rs`:
+
+```rust
+fn main() {
+    ambition_content_pack::embed::embed_pack("content", &[], &[]);
+}
+```
+
+A build with `--features static_content` then needs no folder.
+
+**A rule of your own** is a script. With the engine's `script_modules` feature:
+
+```rust
+module.script(ambition_platformer2d::content_text!("content/rules.rhai"));
+```
+
+The script declares itself and names the event that starts it, such as a
+[hit](hit-receptions.md) or a changed [world value](world-values.md). `hud.ron` can show what it
+counts. An edit acts while the game runs. A script that does not load stops the
+start, and the error names the file.
 
 `fixtures/external_consumer/content/` has a small example of most of them.
+`rules.rhai` there counts the blows that the player takes.
 
 ### Observing what the engine drew
 

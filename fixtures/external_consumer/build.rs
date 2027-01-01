@@ -13,8 +13,8 @@
 //!
 //! ## Why a PNG encoder lives in a fixture
 //!
-//! Because the fixture's dependency rule is `ambition_platformer2d` + `bevy` and nothing
-//! else — that rule is the evidence it exists to produce, and reaching for
+//! Because the fixture's dependency rule is `ambition_platformer2d` + `bevy`, and here
+//! the function that embeds a pack — that rule is the evidence it exists to produce, and reaching for
 //! `image` to draw a rectangle would spend it. A build script may use `std`
 //! alone, and a PNG of one uncompressed block is about eighty lines: signature,
 //! IHDR, an IDAT holding a zlib stream of STORED deflate blocks, IEND, each
@@ -27,6 +27,7 @@ const WIDTH: u32 = 32;
 const HEIGHT: u32 = 48;
 
 fn main() {
+    ambition_content_pack::embed::embed_pack("content", &[], &[]);
     println!("cargo:rerun-if-changed=build.rs");
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/sprites/outlander_spritesheet.png");
     if let Some(parent) = out.parent() {

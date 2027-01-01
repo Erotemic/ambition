@@ -59,8 +59,21 @@ fn the_files_of_the_pack_act_in_the_game() {
     assert_eq!(coins, 1, "the map costs 2 shells; the panel is {:?}", app.world().resource::<PanelViews>());
     assert!(words(&mut app).iter().any(|text| text.contains("West to the hollow")));
 
+    // rules.rhai: a touch of the sentry is a blow, and the ridge counts it.
+    assert!(!words(&mut app).iter().any(|text| text.contains("BLOWS")), "premise: no blow yet");
+    // Goodbye closes the shop.
+    tap(&mut app, KeyCode::ArrowDown);
+    tap(&mut app, KeyCode::Enter);
+    assert!(app.world().resource::<PanelViews>().0.is_empty(), "premise: the shop is shut");
+    let world = app.world_mut();
+    let sentry = world.query_filtered::<&BodyKinematics, Without<PrimaryPlayer>>().iter(world).next().expect("the sentry").pos;
+    world.get_mut::<BodyKinematics>(body).unwrap().pos = sentry;
+    steps(&mut app, 30);
+    let hud = words(&mut app);
+    assert!(hud.iter().any(|text| text == "BLOWS 1"), "rules.rhai: {hud:?}");
+
     // The rest of ten seconds of play.
-    steps(&mut app, 480);
+    steps(&mut app, 450);
 }
 
 /// A game draws its panels itself. Its drawer reads `PanelViews` and nothing

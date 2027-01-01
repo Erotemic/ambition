@@ -86,9 +86,8 @@ Check the current tree before acting on those findings.
 
 ## Extensions for later
 
-- **Connections.** Show the destination room beside the current room. Drag
-  the seam, inspect each exit and test both directions. Keep deliberate
-  one-way links. See [level connections](../../concepts/level-connections.md).
+- **Connections.** Built: **Exits**, **Show both rooms** and **Go through**
+  ([recipe](../../recipes/editing-a-room-in-the-game.md#follow-an-exit)).
 - **Animation.** Select a body, pause its motion and scrub a clip. Show
   joints, attachment sockets and contact points on the body in the scene.
   Check the opposite view and the transition into the next action.

@@ -29,6 +29,11 @@ use std::time::{Duration, SystemTime};
 
 use ambition_platformer2d::engine_core::{MechanicalDomain, MechanicalEditAdmission, MechanicalEditSet, PendingMechanicalEdits};
 use ambition_platformer2d::platformer::lifecycle::{Departure, Destination};
+use ambition_platformer2d::engine_core::ConfirmedFrameBoundary;
+use ambition_platformer2d::platformer::lifecycle::{LiveBodyId, LiveRooms, SessionWorldRef};
+use ambition_platformer2d::platformer::{markers::PrimaryPlayerOnly, sim_id::SimId};
+use ambition_platformer2d::session::lifecycle_commit::{LifecycleIntent, PendingLifecycleCommit, RoomTransitionIntent};
+use ambition_platformer2d::world::rooms::RoomSet;
 use bevy::prelude::*;
 
 /// How often the request file is looked at.
@@ -48,8 +53,11 @@ struct RoomJumpCarrier;
 
 #[derive(Clone, Debug)]
 struct Request {
+    /// Empty for a request of the room editor, which reads no status file.
     id: String,
     room: String,
+    /// The zone of the room on screen to go through. `None` goes to the room's start.
+    through: Option<String>,
     screenshot: Option<PathBuf>,
     /// Photograph through the developer overview camera at this scale of the
     /// ordinary view (a whole room: its size over the view's), then put the
@@ -98,7 +106,16 @@ pub(crate) fn install(app: &mut App) {
         .add_systems(Update, follow_room_jump.run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists));
 }
 
+impl RoomJump {
+    /// Send the player through the exit `zone` of `room`, the room they are in.
+    #[cfg(feature = "render")]
+    pub(crate) fn go_through(&mut self, room: &str, zone: &str) {
+        self.waiting = Some(Request { id: String::new(), room: room.to_owned(), through: Some(zone.to_owned()), screenshot: None, overview: None });
+    }
+}
+
 fn write_status(jump: &RoomJump, id: &str, room: &str, state: &str, detail: &str) {
+    if id.is_empty() { return; }
     let _ = std::fs::create_dir_all(&jump.dir);
     let body = serde_json::json!({"id": id, "room": room, "state": state, "detail": detail});
     let path = jump.dir.join("goto_room.status.json");
@@ -145,6 +162,7 @@ fn read_request(time: Res<Time<Real>>, dir: Res<DevRequestDir>, mut jump: ResMut
     let request = Request {
         id: id.to_string(),
         room: room.to_string(),
+        through: None,
         screenshot: value["screenshot"].as_str().map(PathBuf::from),
         overview: value["overview"].as_f64().map(|scale| scale as f32),
     };
@@ -178,12 +196,37 @@ fn propose_room_jump(jump: Res<RoomJump>, mut pending: ResMut<PendingMechanicalE
     }
 }
 
+/// What a trip through one exit needs: the player, the rooms and the slot of
+/// the lifecycle commit.
+#[derive(bevy::ecs::system::SystemParam)]
+struct Crossing<'w, 's> {
+    rooms: Option<SessionWorldRef<'w, 's, RoomSet>>,
+    player: Query<'w, 's, (Entity, &'static SimId), PrimaryPlayerOnly>,
+    live: LiveRooms<'w, 's>,
+    pending: Option<ResMut<'w, PendingLifecycleCommit>>,
+    boundary: Option<Res<'w, ConfirmedFrameBoundary>>,
+}
+
+impl Crossing<'_, '_> {
+    /// Cross as a body that walked into `zone` of `room` does. A lock on the
+    /// zone does not hold a developer.
+    fn go(&mut self, room: &str, zone: &str) {
+        let (Some(rooms), Some(pending), Ok((entity, id))) = (&self.rooms, &mut self.pending, self.player.single()) else { return };
+        let Some(way) = rooms.resolve(room).ok().and_then(|from| rooms.transition_through(&from, zone)) else { return };
+        let body = LiveBodyId::new(id.clone(), self.live.of(entity));
+        let frame = self.boundary.as_deref().map_or(0, |boundary| boundary.current);
+        let intent = RoomTransitionIntent::through_zone(body, None, way.target.id(), &way.target_zone);
+        let _ = pending.record(frame, LifecycleIntent::Transition(intent));
+    }
+}
+
 fn publish_room_jump(
     mut commands: Commands,
     mut jump: ResMut<RoomJump>,
     admission: Option<Res<MechanicalEditAdmission>>,
     mut pending: ResMut<PendingMechanicalEdits>,
     mut carriers: Query<&mut Departure, With<RoomJumpCarrier>>,
+    mut crossing: Crossing,
 ) {
     if !pending.is_pending(domain()) {
         return;
@@ -196,6 +239,10 @@ fn publish_room_jump(
     }
     pending.take(domain());
     let Some(request) = jump.waiting.take() else { return };
+    if let Some(zone) = &request.through {
+        crossing.go(&request.room, zone);
+        return;
+    }
     match carriers.single_mut() {
         Ok(mut departure) => departure.leave(Destination::Room(request.room.clone())),
         Err(_) => {

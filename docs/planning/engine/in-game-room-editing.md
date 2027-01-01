@@ -132,7 +132,7 @@ tile set painting, free rotation, a new renderer or replacing LDtk.
   a fitted floor, support under individual cards, clipping, exclusions
   and room dimensions. A refit can change the number of cards. A fixed
   origin does not exclude all terrain effects. The resolver decides.
-- [F11](../../../game/ambition_app/src/dev/room_editor.rs) already
+- [F11](../../../crates/ambition_dev_ui/src/room_editor.rs) already
   moves objects, edits fields, duplicates and deletes, adjusts card
   depth, paints Collision and supports undo. Building moves can carry
   doors. Side exits can move their partners. These are specific relations.

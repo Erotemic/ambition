@@ -2515,7 +2515,7 @@ pub fn resolve_camera_observation(
             cutscene: None,
             pull: pull.copied(),
             world: &room_geometry.0,
-            camera_zones: &active_spec.camera_zones,
+            camera_zones: if debug_view.look_at.is_some() { &[] } else { &active_spec.camera_zones },
             focus,
             base_view,
             viewport_px: viewport.px,
@@ -2545,7 +2545,12 @@ pub fn resolve_camera_observation(
             // overwrites afterwards.
             chart_transit: presentation.chart_transit,
             must_frame_world,
-            view_box,
+            // The room editor looks past the sides of the room too: at the room
+            // next door, and at what stands outside.
+            view_box: debug_view.look_at.map_or(view_box, |_| {
+                let past = ae::Vec2::splat(8192.0);
+                Some(ae::Aabb { min: (-past).into(), max: (room_geometry.0.size + past).into() })
+            }),
         };
         resolve_input.cutscene = cutscene.as_deref().and_then(|scenes| scenes.camera_in(room.ordinal()));
         let program = active_spec

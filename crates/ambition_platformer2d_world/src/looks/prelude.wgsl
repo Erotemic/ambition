@@ -1,5 +1,5 @@
 // What a look shader gets. An author writes `fn look(in: LookIn) -> vec4<f32>`
-// and can use `sprite` and `noise`. Colours are linear, with straight alpha.
+// and can use `sprite`, `picture` and `noise`. Colours are linear, with straight alpha.
 
 struct LookIn {
     // The place on the picture as it is in the sheet: 0 to 1, from the top
@@ -39,6 +39,9 @@ struct LookRow {
 @group(#{MATERIAL_BIND_GROUP}) @binding(1) var look_image: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(2) var look_sampler: sampler;
 
+@group(#{MATERIAL_BIND_GROUP}) @binding(3) var look_picture: texture_2d<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(4) var look_picture_sampler: sampler;
+
 // A number of the row's `params`, from 0.
 fn param(index: i32) -> f32 {
     return row.params[index / 4][index % 4];
@@ -55,6 +58,11 @@ fn sprite(uv: vec2<f32>) -> vec4<f32> {
     let texel = textureSampleLevel(look_image, look_sampler, mix(row.image_rect.xy, row.image_rect.zw, clamp(at, vec2<f32>(0.0), vec2<f32>(1.0))), 0.0);
     let inside = step(vec2<f32>(0.0), at) * step(at, vec2<f32>(1.0));
     return vec4<f32>(texel.rgb, texel.a * inside.x * inside.y);
+}
+
+// The `picture` of the row. It repeats past 0 and 1. A row without one has white.
+fn picture(uv: vec2<f32>) -> vec4<f32> {
+    return textureSampleLevel(look_picture, look_picture_sampler, fract(uv), 0.0);
 }
 
 fn hash(p: vec2<f32>) -> f32 {

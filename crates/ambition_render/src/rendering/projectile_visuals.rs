@@ -374,7 +374,7 @@ fn projectiles_or_their_visuals(
     !views.is_empty() || !visuals.is_empty()
 }
 
-fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
+pub(super) fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: Commands,
     // Each row is placed by the geometry of its own live room.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<

@@ -13,6 +13,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_platformer2d_world::governing_rules::RulesOf;
 use ambition_platformer2d_world::looks::{look_of_cast, Look, LookEffect, Looks, MAX_EFFECTS, SHADER_PRELUDE};
 use ambition_platformer2d_world::scoped_rules::DeclaredRules;
+use ambition_projectiles::ProjectileVisualId;
 use ambition_sim_view::{BodyStatusFacts, FeatureViewIndex};
 use ambition_sprite_sheet::character::rigged::{ComposedBodyDemand, ComposedBodyDemandSet};
 use bevy::mesh::MeshVertexBufferLayoutRef;
@@ -24,6 +25,7 @@ use bevy::shader::Shader;
 use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey};
 
 use super::body_image::{BodyImageReader, BodySurfaceOverlay, WithBodyImageSource};
+use super::projectile_visuals::ProjectileVisual;
 use super::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use super::world::PropTile;
 use super::{ActorOverlaySet, BodyOwnedDrawableSync, CharacterAnimation, FeatureVisual, PropVisual, SpriteVisualSync, WorldSpriteRaster};
@@ -53,6 +55,9 @@ pub struct LookMaterial {
     #[texture(1)]
     #[sampler(2)]
     image: Handle<Image>,
+    #[texture(3)]
+    #[sampler(4)]
+    picture: Option<Handle<Image>>,
     shader: Handle<Shader>,
 }
 
@@ -103,6 +108,23 @@ impl LookShaderTexts {
     }
 }
 
+/// The second picture of each look that has one, by its path.
+#[derive(Resource, Default)]
+struct LookPictures(HashMap<String, Handle<Image>>);
+
+impl LookPictures {
+    fn of(&self, look: &Look) -> Option<Handle<Image>> {
+        self.0.get(look.row.picture.as_ref()?).cloned()
+    }
+
+    /// Whether the look can be drawn now. It asks for the picture that it needs.
+    fn ready(&mut self, look: &Look, assets: &AssetServer, images: &Assets<Image>) -> bool {
+        let Some(path) = &look.row.picture else { return true };
+        let picture = self.0.entry(path.clone()).or_insert_with(|| assets.load(path.clone()));
+        images.contains(&*picture)
+    }
+}
+
 /// A picture that has a look, or had one until it is gone.
 #[derive(Component, Debug)]
 struct Worn {
@@ -129,10 +151,10 @@ pub(super) fn install(app: &mut App) {
     install_planar_material::<LookMaterial>(app);
     #[cfg(feature = "card_view")]
     super::card_view::install_card_mesh_material::<LookMaterial>(app);
-    app.init_resource::<LookShaderTexts>();
+    app.init_resource::<LookShaderTexts>().init_resource::<LookPictures>();
     app.add_systems(
         Update,
-        wear.after(CharacterAnimation).after(super::actors::animate_props).in_set(ComposedBodyDemandSet).in_set(SpriteVisualSync)
+        wear.after(CharacterAnimation).after(super::actors::animate_props).after(super::projectile_visuals::sync_projectile_visuals).in_set(ComposedBodyDemandSet).in_set(SpriteVisualSync)
             .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync),
     );
     bevy_system_sleep::sleep_until(app, &[], bevy_system_sleep::any::<With<Worn>>(), |app| {
@@ -143,8 +165,8 @@ pub(super) fn install(app: &mut App) {
 type Pictures<'w, 's> = Query<
     'w,
     's,
-    (Entity, Option<&'static FeatureVisual>, Has<PlayerVisual>, Option<&'static PropVisual>, Option<&'static mut Worn>, WorldSpriteRaster),
-    (WithBodyImageSource, Without<PropTile>, Or<(With<FeatureVisual>, With<PlayerVisual>, With<PropVisual>)>),
+    (Entity, Option<&'static FeatureVisual>, Has<PlayerVisual>, Option<&'static PropVisual>, Option<&'static ProjectileVisualId>, Option<&'static mut Worn>, WorldSpriteRaster),
+    (WithBodyImageSource, Without<PropTile>, Or<(With<FeatureVisual>, With<PlayerVisual>, With<PropVisual>, With<ProjectileVisual>)>),
 >;
 
 /// Give each picture the look that it has now, and hide what is under it.
@@ -162,15 +184,20 @@ fn wear(
     mut pictures: Pictures,
     mut engine: Local<Looks>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
+    (mut second, assets, images): (ResMut<LookPictures>, Res<AssetServer>, Res<Assets<Image>>),
 ) {
     let plain = quality.is_some_and(|quality| !quality.budget.shaders.allow_expensive_materials);
     let engine = &mut *engine;
     let dt = time.wall_dt().clamp(0.0, 0.1);
-    for (entity, feature, player, prop, worn, mut raster) in &mut pictures {
+    for (entity, feature, player, prop, shot, worn, mut raster) in &mut pictures {
         let room = rooms.of(entity);
         let looks = rules.in_live_room(room).unwrap_or(engine);
         let wanted = if let Some(prop) = prop {
             looks.of_prop(&prop.kind)
+        } else if let Some(shot) = shot {
+            // A shot keeps its look in the room of another game, as it keeps its art.
+            looks.of_projectile(shot.as_str())
+                .or_else(|| declared.as_ref()?.declared().find_map(|looks| looks.of_projectile(shot.as_str())))
         } else {
             let body = if player { Some(entity) } else {
                 feature.and_then(|feature| features.as_ref()?.source_in(&feature.id, room))
@@ -184,20 +211,19 @@ fn wear(
                     .or_else(|| form.and_then(|(form, skin)| skin.and_then(|skin| cast(skin.id())).or_else(|| cast(form.id()))))
             })
         };
+        let wanted = wanted.map(|look| drawn(look, plain)).filter(|look| second.ready(look, &assets, &images));
         let Some(mut worn) = worn else {
             if let Some(look) = wanted {
-                commands.entity(entity).try_insert(Worn { look: drawn(look, plain), amount: 0.0, time: 0.0, alpha: 1.0, written: f32::NAN });
+                commands.entity(entity).try_insert(Worn { look, amount: 0.0, time: 0.0, alpha: 1.0, written: f32::NAN });
             }
             continue;
         };
-        if let Some(look) = wanted {
-            let look = drawn(look, plain);
-            if worn.look != look { worn.look = look; }
-        }
+        let is_wanted = wanted.is_some();
+        if let Some(look) = wanted.filter(|look| worn.look != *look) { worn.look = look; }
         let step = if worn.look.row.fade_s > 0.0 { dt / worn.look.row.fade_s } else { 1.0 };
-        worn.amount = (worn.amount + if wanted.is_some() { step } else { -step }).clamp(0.0, 1.0);
+        worn.amount = (worn.amount + if is_wanted { step } else { -step }).clamp(0.0, 1.0);
         worn.time = (worn.time + dt) % 3600.0;
-        let gone = wanted.is_none() && worn.amount <= 0.0;
+        let gone = !is_wanted && worn.amount <= 0.0;
         // The animators write the colour again each frame, and a prop that
         // does not move keeps what was written here.
         let (before, mut alpha, mut written) = (worn.written, worn.alpha, worn.written);
@@ -213,7 +239,7 @@ fn wear(
         (worn.alpha, worn.written) = (alpha, written);
         if gone {
             commands.entity(entity).try_remove::<(Worn, WornQuad)>();
-        } else if prop.is_none() {
+        } else if prop.is_none() && shot.is_none() {
             // A body of parts is one image under a look.
             demand.declare(entity);
         }
@@ -227,7 +253,7 @@ fn drawn(look: &Look, plain: bool) -> Look {
         Some(color) => {
             let mut look = look.clone();
             look.shader = None;
-            (look.row.shader, look.row.mix, look.row.reach) = (None, vec![LookEffect::Tint(color)], 0.0);
+            (look.row.shader, look.row.picture, look.row.mix, look.row.reach) = (None, None, vec![LookEffect::Tint(color)], 0.0);
             // The colours of the shader would be drawn in place of the tint.
             look.row.colors.clear();
             look
@@ -242,11 +268,12 @@ fn attach(
     mut texts: ResMut<LookShaderTexts>,
     mut shaders: ResMut<Assets<Shader>>,
     mut materials: ResMut<Assets<LookMaterial>>,
+    second: Res<LookPictures>,
     sources: Query<(Entity, &Worn, Option<&SessionScopedEntity>, Option<&InRoomInstance>), Without<WornQuad>>,
 ) {
     for (source, worn, session, room) in &sources {
         let shader = texts.of(&worn.look, &mut shaders);
-        let material = materials.add(LookMaterial { row: LookUniform::default(), image: Handle::default(), shader });
+        let material = materials.add(LookMaterial { row: LookUniform::default(), image: Handle::default(), picture: second.of(&worn.look), shader });
         let scope = SessionSpawnScope::new(session.map(|owner| owner.0)).in_room(room.map(|room| room.0));
         commands.spawn_session_scoped(scope, (
             Name::new("Look"), RoomVisual, quad.prepare(material), Transform::IDENTITY, Visibility::Hidden,
@@ -265,6 +292,7 @@ fn draw(
     mut texts: ResMut<LookShaderTexts>,
     mut shaders: ResMut<Assets<Shader>>,
     mut materials: ResMut<Assets<LookMaterial>>,
+    second: Res<LookPictures>,
 ) {
     for (entity, quad, mut transform, mut visibility, mesh) in &mut quads {
         let source = quad.0;
@@ -304,7 +332,7 @@ fn draw(
         place.scale.x *= grow.x;
         place.scale.y *= grow.y;
         transform.set_if_neq(place);
-        let next = LookMaterial { row: uniform, image: image.image, shader: texts.of(look, &mut shaders) };
+        let next = LookMaterial { row: uniform, image: image.image, picture: second.of(look), shader: texts.of(look, &mut shaders) };
         if materials.get(&mesh.material).is_some_and(|now| *now != next) {
             if let Some(mut material) = materials.get_mut(&mesh.material) { *material = next; }
         }

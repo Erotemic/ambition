@@ -60,11 +60,7 @@ fn vertex(vertex: Vertex) -> CardVertex {
 @fragment
 fn fragment(in: CardVertex) -> @location(0) vec4<f32> {
 #ifdef CARD_PAINTED
-    let at = card.paint.mask_uv;
-    let mask = textureSample(mask_texture, card_sampler, in.uv * at[0].xy + at[0].zw);
-    let more_mask = textureSample(more_mask_texture, card_sampler, in.uv * at[1].xy + at[1].zw);
-    let color = part_painted(textureSample(card_texture, card_sampler, in.uv), mask.rgb, more_mask.rgb,
-        card.paint.colours) * in.color;
+    let color = part_painted(card_texture, mask_texture, more_mask_texture, card_sampler, in.uv, card.paint) * in.color;
 #else
     let color = textureSample(card_texture, card_sampler, in.uv) * in.color;
 #endif

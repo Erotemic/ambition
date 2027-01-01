@@ -80,7 +80,6 @@ pub struct PaintedPartMaterial {
     #[uniform(0)]
     pub part: PaintedPartUniform,
     #[texture(1)]
-    #[sampler(2)]
     pub neutral: Handle<Image>,
     #[texture(3)]
     #[sampler(4)]

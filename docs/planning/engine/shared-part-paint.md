@@ -68,7 +68,12 @@ drawing names, and recolour in the engine.
 - Eve is the first, 2027-01-01. Her six palettes were pictures of their own, and are now 9.6 MB of masks that all of them
   read, and 0.4 MB of tables for each. In a match she is the same, and sharper: the palettes were published at a lower texel
   density. Four Eves in four palettes take no more time for a frame than four plain Eves (software rendering, 2 runs each).
-- Next: the other characters of `SWAPS`. Alice and Bob have their own `render`, and need the marks there.
+- Alice, Bob, Fia, Galwah, the two Oilers and the three Mallorys followed on the same day. Their 40 looks went from 379 MB
+  to 71 MB, in all quality sizes and without the portraits. Names that have one colour in every look share a mask slot.
+- The shader paints the four texels round a point and then blends them. It first blended the art and the masks and then painted.
+  Where two colours meet, that gave a line that was too bright, such as a ring round the light in Alice's white hair. The
+  renderer's own test cannot see this, because it does not draw with the GPU: look at a capture. The frame time did not go up
+  (four recoloured Eves 60 to 63 ms, four plain ones 70 ms, software rendering, 2 runs each).
 
 ## What is left
 

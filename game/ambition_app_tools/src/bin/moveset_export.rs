@@ -722,8 +722,19 @@ fn coverage_json(
     use serde_json::json;
 
     let room_set = session_world_component::<RoomSet>(world);
+    let bosses = world.get_resource::<ambition_platformer2d::boss_encounter::BossCatalog>();
+    let mut boss_placements = BTreeMap::<String, Vec<serde_json::Value>>::new();
     let mut placements = BTreeMap::<&str, Vec<serde_json::Value>>::new();
     for room in room_set.into_iter().flat_map(RoomSet::rooms) {
+        if let Some(catalog) = bosses {
+            for boss in &room.boss_spawns {
+                let profile = catalog.resolve(&boss.name, &boss.payload.brain).behavior;
+                boss_placements.entry(profile.character.to_string()).or_default().push(json!({
+                    "room": room.id, "id": boss.id, "placement": "boss",
+                    "profile": profile.id, "attacks": profile.attack_pattern.attacks(),
+                }));
+            }
+        }
         for enemy in &room.enemy_spawns {
             placements.entry(enemy.payload.character_id.as_str()).or_default().push(json!({
                 "room": room.id, "id": enemy.id, "placement": "enemy",
@@ -771,6 +782,8 @@ fn coverage_json(
                 "provoked_profile": prepared.provoked_profile_id,
                 "practice_target": prepared.practice_target,
                 "placements": room_set.map(|_| placements.get(id).map(Vec::as_slice).unwrap_or(&[])),
+                "boss_placements": room_set.and(bosses).map(|_| boss_placements.remove(id).unwrap_or_default()),
+                "published_rows": sheet.map(|sheet| sheet.rows.iter().map(|row| &row.animation).collect::<Vec<_>>()),
                 "moves": moves,
                 "live_controller": "not_exercised", "live_contact": "not_exercised",
             })

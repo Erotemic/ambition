@@ -155,12 +155,7 @@ pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_
     }
 }
 
-/// A look whose sheet has a `transform` row plays it when the body changes
-/// into the look, and a look with no such row changes at once.
-///
-/// The armor of Jeff Hinter closes on him in that row (Jon, 2026-10-13: "The
-/// armor transform should look like a manifold shrinkwrapping over to 'fit'
-/// his body"). The sheet he wears with no armor has no `transform` row.
+/// The armor closes on Jeff. The same parts open in reverse order.
 #[test]
 pub(crate) fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it() {
     use ambition_platformer2d::combat::transform_beat::TransformBeat;
@@ -184,10 +179,14 @@ pub(crate) fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it
     sim.step_n(base(), frames);
     assert!(sim.world().get::<TransformBeat>(body).is_none(), "the beat did not end with its row");
 
-    // The way back: his own sheet has no `transform` row, so he changes at once.
     ask(&mut sim, body, "npc_jeff_hinter");
     sim.step_n(base(), 4);
-    assert!(sim.world().get::<TransformBeat>(body).is_none(), "a sheet with no `transform` row asked for a beat");
+    let release = sim.world().get::<TransformBeat>(body).expect("the armor comes off on the same body");
+    assert_eq!(release.policy.anim, CharacterAnim::Transform);
+    let frames = (release.policy.duration * 60.0).ceil() as u32 + 4;
+    sim.step_n(base(), frames);
+    assert!(sim.world().get::<TransformBeat>(body).is_none());
+    assert_eq!(wearers(&mut sim, "npc_jeff_hinter"), [body]);
 }
 
 #[test]

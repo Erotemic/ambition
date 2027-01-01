@@ -858,6 +858,9 @@ pub struct CharacterCatalogEntry {
     /// character.
     #[serde(default)]
     pub form_of: Option<String>,
+    /// Play this row when the body changes to this look. The default is `transform`.
+    #[serde(default)]
+    pub transform_clip: Option<String>,
     /// The reviewed era this row draws as a skin of `form_of`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generation: Option<CharacterGeneration>,

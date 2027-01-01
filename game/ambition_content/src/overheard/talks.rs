@@ -305,9 +305,12 @@ pub(super) fn jump_on_cue(
     mut bodies: Query<(&SimId, &ae::BodyGroundState, &mut ambition_platformer2d::characters::control::ActorControl), Without<DrivingParticipant>>,
 ) {
     for (room, talk) in talks.playing() {
-        if talk.line != 0 || talk.began != tick.0 || !scenes.0[talk.scene].road.as_ref().is_some_and(|r| r.jump)
+        let scene = &scenes.0[talk.scene];
+        if talk.began != tick.0 || !scene.road.as_ref().is_some_and(|r| r.jump && (talk.line == 0 || r.one_line))
             || replay.as_ref().is_some_and(|r| !r.allows(Some(room))) { continue; }
-        if let Some((_, ground, mut control)) = bodies.iter_mut().find(|(id, ..)| Some(*id) == talk.cast.first()) {
+        let speaker = scene.speakers.iter().position(|name| name == &scene.lines[talk.line].0)
+            .and_then(|index| talk.cast.get(index));
+        if let Some((_, ground, mut control)) = bodies.iter_mut().find(|(id, ..)| Some(*id) == speaker) {
             if ground.on_ground {
                 control.0.set_jump_pressed(true);
                 control.0.set_jump_held(true);
@@ -473,7 +476,7 @@ pub(super) fn conduct_room_talks(
             let goes_on = told[talk.scene] && cast.is_some_and(|cast| heard_by_one(&cast, scene.earshot * 1.5)
                 && (!scene.walks_on || scene.road.as_ref().is_some_and(|road| road.battle.is_some())
                     || !cast.iter().any(|at| fighting.contains(people[*at].body))));
-            let last = talk.line + 1 >= scene.lines.len();
+            let last = talk.line + 1 >= scene.lines.len() || scene.road.as_ref().is_some_and(|road| road.one_line);
             if goes_on && now >= talk.ends && !last {
                 talk.line += 1;
                 talk.listener = addressed(scene, talk.line, &talk.cast).unwrap_or(ambition_characters::control::PlayerSlot::PRIMARY);
@@ -510,9 +513,15 @@ pub(super) fn conduct_room_talks(
             if let Some((index, cast)) = next.and_then(|index| Some((index, casts[index].as_ref()?))) {
                 let scene = &scenes.0[index];
                 let ids: Vec<_> = cast.iter().map(|at| people[*at].id.clone()).collect();
+                let line = scene.road.as_ref().filter(|road| road.one_line)
+                    .and_then(|road| ledger.as_deref()?.trip(&road.trip))
+                    .map_or(0, |(start, _)| {
+                        let seed = start ^ ae::snapshot::checksum_bytes(scene.id.as_bytes());
+                        (ae::navigation::mix(seed) % scene.lines.len() as u64) as usize
+                    });
                 talks.play(at, Some(RoomTalk {
-                    listener: addressed(scene, 0, &ids).unwrap_or(ambition_characters::control::PlayerSlot::PRIMARY),
-                    scene: index, line: 0, began: now, ends: now + line_ticks(scene, 0, period),
+                    listener: addressed(scene, line, &ids).unwrap_or(ambition_characters::control::PlayerSlot::PRIMARY),
+                    scene: index, line, began: now, ends: now + line_ticks(scene, line, period),
                     cast: ids,
                 }));
                 for (speaker, member) in scene.speakers.iter().zip(cast) {
@@ -559,8 +568,12 @@ pub(super) fn conduct_room_talks(
             let who = |line: &(String, String)| scene.speakers.iter().position(|name| *name == line.0).and_then(|place| find(&talk.cast[place]));
             if let Some(speaker) = who(&scene.lines[talk.line]) {
                 let other = |body: &usize| *body != speaker;
-                let before = scene.lines[..talk.line].iter().rev().filter_map(who).find(other);
-                let next = scene.lines[talk.line..].iter().filter_map(who).find(other);
+                let (before, next) = if scene.road.as_ref().is_some_and(|road| road.one_line) {
+                    (None, None)
+                } else {
+                    (scene.lines[..talk.line].iter().rev().filter_map(who).find(other),
+                     scene.lines[talk.line + 1..].iter().filter_map(who).find(other))
+                };
                 // The others of the group listen too, when they stand by the talk.
                 let by_the_talk = |me: &usize| cast.contains(me)
                     || cast.iter().any(|member| people[*member].pos.distance(people[*me].pos) <= GROUP_REACH);

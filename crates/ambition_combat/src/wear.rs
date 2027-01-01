@@ -13,10 +13,9 @@
 //! applied again ([`RecharacterizeBody`]). It does not change what the body
 //! is to talk to: its conversation stays the one authored on its placement.
 //!
-//! When the sheet of the new look has a `transform` row, the request also
-//! asks for a transform beat ([`TransformBeatRequested`]) as long as that
-//! row, so the body plays its change. A sheet with no such row changes at
-//! once.
+//! The new look uses its `transform_clip` or the sheet's `transform` row.
+//! The beat ([`TransformBeatRequested`]) lasts for the duration of that
+//! row. If the sheet has no such row, the body changes at once.
 //!
 //! ⭐ ADMITTED AGAINST THE SESSION'S CAST (FORM-REBIND). The look and its
 //! sheet are resolved in the cast this session was prepared with
@@ -58,7 +57,7 @@ pub struct WearRequested {
 /// body and its active beats are as they were. A body that already wears the
 /// character is left as it is.
 ///
-/// The body is untouchable while it plays the `transform` row of its new
+/// The body is untouchable while it plays the arrival row of its new
 /// look (`arrival_beat`), read from the sheet the admitted cast names.
 pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: Commands,
@@ -123,8 +122,8 @@ impl std::fmt::Display for WearRefusal {
 /// The look is admitted against the session's cast (`cast`) before anything
 /// is written. A skin of the worn character is put on as a skin; any other
 /// look becomes the body's [`CharacterForm`], its template is applied again
-/// on the next tick ([`RecharacterizeBody`]), and when its sheet has a
-/// `transform` row the body plays it ([`TransformBeatRequested`]). A body
+/// on the next tick ([`RecharacterizeBody`]). If the sheet has the arrival
+/// row, the body plays it ([`TransformBeatRequested`]). A body
 /// that already wears `character` is left as it is.
 #[allow(clippy::too_many_arguments)]
 pub fn wear_look(
@@ -137,13 +136,13 @@ pub fn wear_look(
     worn: &mut CharacterForm,
     skin: Option<&WornSkin>,
 ) -> Result<(), WearRefusal> {
-    put_on(commands, entity, character, cast, worn, skin, |sheet| {
-        arrival_beat(sprite_content, authored, sheet)
+    put_on(commands, entity, character, cast, worn, skin, |look| {
+        arrival_beat(sprite_content, authored, look)
     })
 }
 
 /// [`wear_look`], with the beat the body plays on its arrival given by the
-/// game instead of read off the look's `transform` row: a game whose change
+/// game instead of read from the arrival row: a game whose change
 /// of form has a clip, a length or a hold of its own (Mary-O's ladder and her
 /// cosmic form). Everything else is [`wear_look`]'s: the admission against
 /// the cast, the skin, the form and the template applied again.
@@ -183,7 +182,7 @@ fn put_on(
     cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
     worn: &mut CharacterForm,
     skin: Option<&WornSkin>,
-    beat: impl FnOnce(Option<&str>) -> Option<TransformBeatPolicy>,
+    beat: impl FnOnce(&ambition_characters::prepared::PreparedCharacterDefinition) -> Option<TransformBeatPolicy>,
 ) -> Result<(), WearRefusal> {
     let Some(admitted) = cast.and_then(|cast| cast.get(character.as_str())) else {
         return Err(WearRefusal::NotInTheCast(character.clone()));
@@ -216,36 +215,41 @@ fn put_on(
         body.try_insert(WornSkin(palette));
     }
     body.try_insert(RecharacterizeBody);
-    if let Some(beat) = beat(admitted.sheet.as_deref()) {
+    if let Some(beat) = beat(admitted) {
         body.try_insert(TransformBeatRequested(beat));
     }
     Ok(())
 }
 
-/// The beat of a body's arrival in a look: the `transform` row of the sheet
-/// the admitted cast names for it (`sheet`), for as long as the row takes to
-/// draw. The row's timing does not depend on the gameplay tuning a catalog row
-/// adds to a sheet (collision scale, sample inset, feet anchor).
-///
-/// `None` when the sheet has no row of its own for [`CharacterAnim::Transform`]
-/// (a fallback row is not a change to play), or when the look names no sheet.
-fn arrival_beat(sprite_content: &ambition_sprite_sheet::SpriteContent,
+/// Use the arrival row from the admitted look. A fallback such as idle
+/// must not delay a change of form or make the body untouchable.
+fn arrival_beat(
+    sprite_content: &ambition_sprite_sheet::SpriteContent,
     authored: Option<&AuthoredSheets>,
-    sheet: Option<&str>,
+    look: &ambition_characters::prepared::PreparedCharacterDefinition,
 ) -> Option<TransformBeatPolicy> {
     let spec = ambition_sprite_sheet::character::sheets::try_load_spec_for_target_authored(
         sprite_content,
         authored?,
-        sheet?,
+        look.sheet.as_deref()?,
         &Default::default(),
     )?;
-    spec.row_for_anim(CharacterAnim::Transform)?;
+    let duration = if let Some(clip) = &look.transform_clip {
+        let Some(seconds) = spec.named_clip_seconds(clip) else {
+            bevy::log::warn!("The sheet {:?} has no transformation clip {clip:?}", look.sheet);
+            return None;
+        };
+        seconds
+    } else {
+        spec.row_for_anim(CharacterAnim::Transform)?;
+        spec.clip_seconds(CharacterAnim::Transform)
+    };
     Some(TransformBeatPolicy {
-        duration: spec.clip_seconds(CharacterAnim::Transform),
+        duration,
         anim: CharacterAnim::Transform,
         clock_scale: 1.0,
         untouchable: true,
-        clip: None,
+        clip: look.transform_clip.clone(),
     })
 }
 

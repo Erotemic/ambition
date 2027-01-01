@@ -433,6 +433,28 @@ def ground_tops(level: dict, floor: float) -> list[float]:
         while 0 < y < ch and cells[(y - 1) * cw + x] == 1:
             y -= 1
         out.append(float(y * cell))
+    return _over_the_holes(out, cell)
+
+
+# A gap in the ground that is not wider than this is a hole: a shaft, a well.
+HOLE = 256.0
+
+
+def _over_the_holes(tops: list[float], cell: float) -> list[float]:
+    """`tops`, where a hole has the lower of the grounds beside it: scenery
+    stands behind a shaft and not at the foot of it."""
+    out, x = list(tops), 1
+    while x < len(tops):
+        edge = out[x - 1]
+        if tops[x] <= edge + HOLE / 2:
+            x += 1
+            continue
+        end = next((n for n in range(x, len(tops)) if tops[n] <= edge + HOLE / 2), None)
+        if end is None:
+            break
+        if (end - x) * cell <= HOLE:
+            out[x:end] = [max(edge, tops[end])] * (end - x)
+        x = end
     return out
 
 

@@ -13,6 +13,8 @@ colour of the engine theme that `like` names.
 (
     like: "engine.paper",
     colors: ( cursor: "#d9482b", panel: "#f4ecd8f0" ),
+    font: ( regular: "fonts/book.ttf", semibold: "fonts/book_bold.ttf" ),
+    panel_picture: ( image: "ui/box.png", border: 24.0 ),
 )
 ```
 
@@ -20,6 +22,19 @@ colour of the engine theme that `like` names.
   and `engine.arcade` (black and bright). Without `like`, and with no file, a
   game has `engine.night`.
 - A colour is `"#rrggbb"`, or `"#rrggbbaa"` with an alpha.
+
+- **`font`**: the files for all words on the screen, as `regular`, `semibold` and
+  `mono`. Only `regular` is necessary: it also draws a weight that is absent.
+  An absent `mono` is the engine's.
+- **`panel_picture`**: a picture over the box of a menu, a panel and the default
+  dialogue box, in place of `panel` and `panel_edge`. The corners, `border`
+  pixels of the picture wide, keep their size, and the rest stretches.
+- A path is a path of the game's assets. While a file is not loaded, or if it is
+  missing, the engine's font and the colours stay.
+- **The sounds of a menu are not in this file.** State the cues
+  `ui.menu.move_icon`, `ui.menu.accept` and `ui.menu.back` in the game's
+  [`sfx_registry`](pictures-and-sounds.md).
+- Menus and boxes fit their words to the space. A readout states its `font_size`.
 
 | Role | Used for |
 | --- | --- |

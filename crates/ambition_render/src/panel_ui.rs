@@ -55,6 +55,7 @@ pub struct DefaultPanelPlugin;
 
 impl Plugin for DefaultPanelPlugin {
     fn build(&self, app: &mut App) {
+        crate::themed::picture_the_boxes::<PanelBox>(app);
         app.init_resource::<PanelViews>().init_resource::<PanelDrawer>().init_resource::<EngineHudPictures>().add_systems(
             Update,
             (press_the_rows, draw_panels)
@@ -255,11 +256,16 @@ fn draw_one(commands: &mut Commands, seat: u8, drawn: Drawn, surface: &Participa
     });
 }
 
+/// The box of a panel, which the theme's picture goes on.
+#[derive(Component)]
+struct PanelBox;
+
 fn draw_box(root: &mut ChildSpawnerCommands, seat: Option<u8>, view: &PanelView, from: usize, brush: &Brush) {
     let (colors, em) = (brush.colors, brush.size);
     let wide = !matches!(view.kind, PanelKind::List | PanelKind::Ask);
     root.spawn((
         Name::new("panel box"),
+        PanelBox,
         Node {
             width: Val::Px(em * if wide { 32.0 } else { 26.0 }),
             max_width: Val::Percent(94.0),

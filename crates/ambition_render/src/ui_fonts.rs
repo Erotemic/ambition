@@ -10,6 +10,7 @@
 use bevy::log::{info, warn};
 use bevy::prelude::*;
 
+use ambition_platformer2d_world::ui_theme::{FontFiles, UiThemes};
 use ambition_asset_manager::AssetId;
 
 use ambition_asset_manager::platformer_assets::{ids, Platformer2dAssetCatalog};
@@ -24,6 +25,41 @@ pub struct UiFonts {
     pub regular: Option<Handle<Font>>,
     pub semibold: Option<Handle<Font>>,
     pub mono: Option<Handle<Font>>,
+}
+
+/// The faces that the theme on the screen states, in place of [`UiFonts`]'s.
+#[derive(Resource, Clone, Debug, Default)]
+pub struct ThemeFonts {
+    files: Option<FontFiles>,
+    regular: Option<Handle<Font>>,
+    semibold: Option<Handle<Font>>,
+    mono: Option<Handle<Font>>,
+}
+
+/// Load the fonts of the theme on the screen.
+fn load_theme_fonts(
+    themes: UiThemes,
+    assets: Option<Res<AssetServer>>,
+    loaded: Res<Assets<Font>>,
+    mut fonts: ResMut<ThemeFonts>,
+    engine: Option<ResMut<UiFonts>>,
+) {
+    // A game with none of the engine's font files still has a family to name.
+    if let Some(mut engine) = engine.filter(|engine| engine.regular.is_none()) {
+        if let Some(regular) = fonts.regular.as_ref().filter(|font| loaded.contains(*font)) {
+            engine.regular = Some(regular.clone());
+        }
+    }
+    let wanted = themes.files().and_then(|files| files.font.as_ref());
+    if fonts.files.as_ref() == wanted { return; }
+    let Some(assets) = assets else { return };
+    let load = |path: &String| assets.load(path.clone());
+    *fonts = ThemeFonts {
+        files: wanted.cloned(),
+        regular: wanted.map(|files| load(&files.regular)),
+        semibold: wanted.and_then(|files| files.semibold.as_ref()).map(load),
+        mono: wanted.and_then(|files| files.mono.as_ref()).map(load),
+    };
 }
 
 impl UiFonts {
@@ -140,7 +176,8 @@ impl bevy::prelude::Plugin for UiFontsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         use bevy::prelude::IntoScheduleConfigs;
         app.add_systems(bevy::prelude::Startup, load_ui_fonts.in_set(UiFontsLoaded));
-        app.add_systems(PostUpdate, bind_ui_font_families
+        app.init_resource::<ThemeFonts>();
+        app.add_systems(PostUpdate, (load_theme_fonts, bind_ui_font_families).chain()
             // A headless composition has no text pipeline.
             .run_if(bevy::prelude::resource_exists::<Assets<Font>>)
             .run_if(bevy::prelude::resource_exists::<bevy::text::FontCx>)
@@ -312,6 +349,7 @@ pub fn load_ui_fonts(
 /// Bind loaded faces to the semantic families before text layout.
 pub fn bind_ui_font_families(
     selected: Option<Res<UiFonts>>,
+    theme: Res<ThemeFonts>,
     fonts: Res<Assets<Font>>,
     mut context: ResMut<bevy::text::FontCx>,
     mut seen: Local<Vec<(bevy::asset::AssetId<Font>, u64, &'static str)>>,
@@ -319,7 +357,16 @@ pub fn bind_ui_font_families(
 ) {
     let Some(selected) = selected else { return; };
     let mut current = Vec::new();
-    for (handle, family) in [(&selected.regular, PRODUCT_FAMILY), (&selected.semibold, PRODUCT_FAMILY), (&selected.mono, DEBUG_MONO_FAMILY)] {
+    // The engine's face stays until the theme's is loaded, and when its file
+    // is missing (the asset server says so in the log).
+    let loaded = |handle: &Option<Handle<Font>>| handle.as_ref().is_some_and(|handle| fonts.contains(handle));
+    let (regular, semibold) = if loaded(&theme.regular) {
+        (&theme.regular, &theme.semibold)
+    } else {
+        (&selected.regular, &selected.semibold)
+    };
+    let mono = if loaded(&theme.mono) { &theme.mono } else { &selected.mono };
+    for (handle, family) in [(regular, PRODUCT_FAMILY), (semibold, PRODUCT_FAMILY), (mono, DEBUG_MONO_FAMILY)] {
         if let Some((handle, font)) = handle.as_ref().and_then(|handle| fonts.get(handle).map(|font| (handle, font))) {
             let entry = (handle.id(), font.data.id(), family);
             if !current.contains(&entry) { current.push(entry); }

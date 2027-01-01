@@ -1,6 +1,6 @@
 //! Nodes that take their colours from the theme of the game on the screen.
 
-use ambition_platformer2d_world::ui_theme::{Ink, UiColors, UiTheme, UiThemes};
+use ambition_platformer2d_world::ui_theme::{Ink, PanelPicture, UiColors, UiTheme, UiThemes};
 use bevy::prelude::*;
 
 /// A role of the theme.
@@ -27,6 +27,63 @@ impl Themed {
 
 pub fn color([r, g, b, a]: Ink) -> Color {
     Color::srgba(r, g, b, a)
+}
+
+/// What a box had before the picture of the theme.
+#[derive(Component)]
+struct Pictured {
+    picture: PanelPicture,
+    fill: BackgroundColor,
+    edge: Option<BorderColor>,
+}
+
+/// Put the theme's `panel_picture` on each box with `M`, in place of its fill
+/// and its border. Until the picture is loaded the box keeps them.
+pub fn picture_the_boxes<M: Component>(app: &mut App) {
+    app.add_systems(PostUpdate, picture::<M>
+        .run_if(any_with_component::<M>.and_then(resource_exists::<Assets<Image>>))
+        .before(bevy::ui::UiSystems::Content));
+}
+
+fn picture<M: Component>(
+    mut commands: Commands,
+    themes: UiThemes,
+    assets: Option<Res<AssetServer>>,
+    images: Res<Assets<Image>>,
+    mut held: Local<Option<(String, Handle<Image>)>>,
+    mut boxes: Query<(Entity, &mut BackgroundColor, Option<&mut BorderColor>, Option<&Pictured>), With<M>>,
+) {
+    let wanted = themes.files().and_then(|files| files.panel_picture.as_ref());
+    if held.as_ref().map(|(path, _)| path) != wanted.map(|wanted| &wanted.image) {
+        *held = wanted.zip(assets).map(|(wanted, assets)| (wanted.image.clone(), assets.load(wanted.image.clone())));
+    }
+    let ready = wanted.zip(held.as_ref().map(|(_, image)| image).filter(|image| images.contains(*image)));
+    for (entity, mut fill, edge, pictured) in &mut boxes {
+        if pictured.map(|pictured| &pictured.picture) == ready.map(|(picture, _)| picture) {
+            continue;
+        }
+        let (old_fill, old_edge) = match pictured {
+            Some(pictured) => (pictured.fill, pictured.edge),
+            None => (*fill, edge.as_deref().copied()),
+        };
+        if let Some((picture, image)) = ready {
+            *fill = BackgroundColor(Color::NONE);
+            if let Some(mut edge) = edge {
+                *edge = BorderColor::all(Color::NONE);
+            }
+            let slices = TextureSlicer { border: BorderRect::all(picture.border), ..default() };
+            commands.entity(entity).insert((
+                ImageNode::new(image.clone()).with_mode(NodeImageMode::Sliced(slices)),
+                Pictured { picture: picture.clone(), fill: old_fill, edge: old_edge },
+            ));
+        } else {
+            *fill = old_fill;
+            if let (Some(mut edge), Some(old)) = (edge, old_edge) {
+                *edge = old;
+            }
+            commands.entity(entity).remove::<(ImageNode, Pictured)>();
+        }
+    }
 }
 
 struct ThemedPlugin;

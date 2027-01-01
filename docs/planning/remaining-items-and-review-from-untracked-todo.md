@@ -83,21 +83,10 @@ None open.
   actions on each body. The SVG rigs use one drawing per part.
   Keep the jumps and falls. Add profile drawings for the fast moves.
   Review the other residents in groups.
-- **Grabs.** (T890, partly) The three polygon fighters use a running
-  grab in both forms (`deddff6f26`, renderer `1f74dd27`). Ramen and Sanic use a
-  separate reach (`d99a713922`, renderer `0f29153d`). Dennis and Geppetto
-  use the new reach (`ae152e32ba`, renderer `660de1ac`). The 15 sheets
-  passed the quality check. The clerk, Stargan, Noether and GNU-ton
-  now reach in stride (renderer `0314de47`, `93a86efd`). All four
-  sheets passed the quality check. The three oni leader sheets passed
-  with a separate reach (renderer `c306b0ea`). Mary-O and the cellular
-  automaton reach in stride (renderer `8cdc7c24`, `aa8bbd2f`). All seven
-  sheets passed the quality check. Galwah also reaches in stride on
-  all six sheets (renderer `76e6c2e1`). The admiral passed the same
-  check (renderer `4fbd8e5a`). The robot and the demo duelist use
-  the running grab (renderer `72455fc6`). All five sheets and four
-  atlas tiers passed. The three goblins use the running reach
-  (renderer `3d51ebd9`). Only Oiler still uses the standing grab.
+- **Grabs.** (T890, done) The dash grabs now show a running reach.
+  Oiler was the last fighter to use the standing grab (`dcb8420342`,
+  renderer `aac114b6`). All six Oiler sheets passed the quality check.
+  The renderer tests check the frame counts and poses for each side.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).

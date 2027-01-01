@@ -73,8 +73,9 @@ tabs are written at once, and leave the draft as it is.
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 
-**Save** sends the draft, the room fields and the entity fields together. A
-save that would move other scenery asks for a review first. **Cancel** there keeps the draft. You can
+**Save** sends the draft, the room fields and the entity fields together. **Save all rooms**
+saves what you left in other rooms too; a room whose save moves other scenery stays, and the
+panel names it. A save that would move other scenery asks for a review first. **Cancel** there keeps the draft. You can
 pan and zoom during the review. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 

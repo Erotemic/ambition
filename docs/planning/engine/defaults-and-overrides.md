@@ -158,9 +158,10 @@ defaults prove the road. Start with particles, the UI theme and portals. **Size*
 
 ### 5. The last resort
 
-Each engine part and phase is in a **public** set. A game can order against it, and with Bevy 0.19's `App::remove_systems_in_set` it can
-remove it and add its own. Write this in `docs/sdk/` as the last road, with two warnings: a removed simulation set changes rollback, and both
-players must have the same build. The sets that games order on are published (`MoveStep`, `EntityArtApplied` and others). **Size** S.
+`836b6b4a72` added [Replace a system](../../sdk/replace-a-system.md).
+The example compiled against the renderer and its Bevy build. Keep the
+set when you replace its systems. The guide gives the rollback and
+network requirements. Check the public sets as you convert each feature.
 
 ### 6. The proof: a game that is not Ambition
 

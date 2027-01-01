@@ -48,7 +48,8 @@ continue the implementation.
   resident's path at a shift change. Start with `npc_hobford_bard_mara`.
 - **Encounters** (`d25ab3792`). The panel places markers and edits
   waves: names, mobs, positions and delays, with copy, remove and drag.
-  Next: trigger condition controls with `goblin_encounter`. Check the trigger ID fallback. Repeat a
+  Conditions of entities have rows with live answers (`room_editor/conditions.rs`). An
+  `EncounterTrigger` has no condition of its own. Next: check the trigger ID fallback. Repeat a
   wave after a retry and check actors, rewards and room records.
 - **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
   loops. Check gain and range with two sources, the pointer listener

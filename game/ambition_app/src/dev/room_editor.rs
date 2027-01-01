@@ -40,6 +40,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext};
 
+mod conditions;
 mod camera;
 mod draft;
 mod notes;
@@ -110,6 +111,11 @@ struct Object {
 }
 
 impl Object {
+    /// Whether Find shows it. `filter` is in lower case.
+    fn is_called(&self, filter: &str) -> bool {
+        filter.is_empty() || self.label.to_lowercase().contains(filter) || self.id.to_lowercase().contains(filter)
+    }
+
     fn hit(&self, at: Vec2) -> bool {
         if !self.rect.contains(at) {
             return false;
@@ -222,6 +228,7 @@ pub(crate) struct RoomEditor {
     palette: Option<serde_json::Value>,
     palette_room: String,
     fields: Option<FieldsView>,
+    conditions: conditions::Conditions,
     /// The room's own fields (music, darkness, backdrop, ...), as text, and
     /// a new field's name and value.
     room_rows: Vec<(String, serde_json::Value, String)>,
@@ -278,6 +285,8 @@ enum Fetched {
     Size(AddKind, String, serde_json::Value),
     /// One entity's fields, for the selection named.
     Entity(u64, (Kind, String), serde_json::Value),
+    /// The flags that the content names.
+    Flags(serde_json::Value),
     Failed(String),
 }
 
@@ -376,6 +385,7 @@ impl Default for RoomEditor {
             camera: Default::default(),
             palette: None,
             palette_room: String::new(),
+            conditions: Default::default(),
             fields: None,
             room_rows: Vec::new(),
             new_room_field: (String::new(), String::new()),
@@ -609,6 +619,7 @@ pub(crate) fn install(app: &mut App) {
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(Update, draft::show_placements.in_set(ambition_platformer2d::render::rendering::card_view::PicturesPlaced))
         .add_systems(PostUpdate, draft::show_names.before(bevy::transform::TransformSystems::Propagate))
+        .add_systems(Update, conditions::answer.run_if(editor_open))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
 }
 
@@ -1307,9 +1318,16 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             editor.fetch(path, move |value| Fetched::Entity(revision, key, value));
         }
     }
+    if !editor.conditions.asked && editor.fields.as_ref().is_some_and(|view| view.rows.iter().any(|row| conditions::is_line(&row.0))) {
+        editor.conditions.asked = true;
+        editor.fetch("/api/condition-names".into(), Fetched::Flags);
+    }
     let fetched: Vec<Fetched> = editor.fetched_rx.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for answer in fetched {
         match answer {
+            Fetched::Flags(value) => {
+                editor.conditions.flags = value["flags"].as_array().into_iter().flatten().filter_map(|flag| flag.as_str().map(str::to_owned)).collect();
+            }
             Fetched::Palette(room, mut value) if room == editor.room => {
                 let mut rows: Vec<(String, serde_json::Value, String)> = value["room_fields"]
                     .as_object()
@@ -1689,7 +1707,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
             let mut listed = None;
             let mut chosen = None;
             egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                for object in editor.objects.iter().filter(|o| filter.is_empty() || o.label.to_lowercase().contains(&filter)) {
+                for object in editor.objects.iter().filter(|o| o.is_called(&filter)) {
                     let selected = editor.is_chosen(object);
                     let hidden = editor.hidden.contains(&object.band);
                     let text = if editor.draft.is_removed(&(object.kind, object.id.clone())) { egui::RichText::new(&object.label).strikethrough().weak() } else if hidden { egui::RichText::new(&object.label).weak() } else { egui::RichText::new(&object.label) };
@@ -1710,7 +1728,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                 }
             }
             if !filter.is_empty() && ui.add_enabled(!editor.locked(), egui::Button::new("Select all that Find shows")).clicked() {
-                let found = editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band) && o.label.to_lowercase().contains(&filter))
+                let found = editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band) && o.is_called(&filter))
                     .map(|o| (o.kind, o.id.clone())).filter(|key| editor.draftable(key)).collect();
                 editor.select(None);
                 editor.add(found);
@@ -1834,7 +1852,10 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                     lighting::light_field(ui, name, text);
                 } else {
                     let editable = writable && (scalar || def.is_some_and(has_choices)) && !matches!(name.as_str(), "path_id" | "id");
-                    ui.add_enabled_ui(editable, |ui| ui.horizontal(|ui| value_editor(ui, name, def, text)));
+                    ui.add_enabled_ui(editable, |ui| ui.vertical(|ui| {
+                        ui.horizontal(|ui| value_editor(ui, name, def, text));
+                        if conditions::is_line(name) { conditions::rows(ui, name, text, &editor.conditions); }
+                    }));
                 }
                 ui.end_row();
             }

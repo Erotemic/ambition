@@ -93,7 +93,8 @@ None open.
   with a separate reach (renderer `c306b0ea`). Mary-O and the cellular
   automaton reach in stride (renderer `8cdc7c24`, `aa8bbd2f`). All seven
   sheets passed the quality check. Galwah also reaches in stride on
-  all six sheets (renderer `76e6c2e1`). Five moves still use
+  all six sheets (renderer `76e6c2e1`). The admiral passed the same
+  check (renderer `4fbd8e5a`). Four moves still use
   the standing grab, including the demo duelist.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and

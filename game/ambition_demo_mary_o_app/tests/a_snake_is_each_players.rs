@@ -8,7 +8,7 @@ use ambition_platformer2d::actor::{BodyHealth, Invulnerability};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
-use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
+use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 
 fn her(app: &mut App) -> Entity {
     let world = app.world_mut();
@@ -33,7 +33,7 @@ fn a_walking_snake() -> (App, Entity) {
 /// A second player body in `room`, driven by a seat.
 fn a_player_body(app: &mut App, room: LiveRoomInstance) -> Entity {
     use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
-    use ambition_platformer2d::platformer::{frame_env::ResolvedMotionFrame, lifecycle::SessionScopedEntity, sim_id::SimId};
+    use ambition_platformer2d::{world::ResolvedMotionFrame, session::SessionScopedEntity, observation::SimId};
     let first = her(app);
     let session = *app.world().get::<SessionScopedEntity>(first).unwrap();
     app.world_mut()
@@ -112,7 +112,7 @@ fn a_snake_is_stomped_by_each_player_of_its_room_and_by_no_other() {
 fn a_stomp_shells_a_snake_alive_it_never_dies() {
     use ambition_platformer2d::actor::BodyCombat;
     use ambition_platformer2d::character::{ControlHold, ControlHolds};
-    use ambition_platformer2d::combat::actor_tuning::{ActorConfig, ContactThreatWithdrawn};
+    use ambition_platformer2d::actor::{ActorConfig, ContactThreatWithdrawn};
     let (mut app, snake) = a_walking_snake();
     let threat = |app: &App| app.world().get::<ContactThreatWithdrawn>(snake).is_some_and(|withdrawn| withdrawn.0);
     assert!(!threat(&app), "the premise: a walker is a contact threat");
@@ -190,7 +190,7 @@ fn joined_shell_party() -> (App, Entity, [Entity; 2]) {
 }
 
 fn shell_contacts(app: &mut App, snake: Entity, bodies: [Entity; 2]) -> Vec<ambition_platformer2d::sim::HitEvent> {
-    use ambition_platformer2d::combat::events::{HitEvent, HitSource};
+    use ambition_platformer2d::sim::{HitEvent, HitSource};
     let mut cursor = app.world().resource::<Messages<HitEvent>>().get_cursor_current();
     let mut hits = Vec::new();
     for _ in 0..3 {
@@ -204,7 +204,7 @@ fn shell_contacts(app: &mut App, snake: Entity, bodies: [Entity; 2]) -> Vec<ambi
 
 #[test]
 fn a_sliding_shell_uses_body_contacts_for_both_local_participants() {
-    use ambition_platformer2d::combat::events::HitTarget;
+    use ambition_platformer2d::sim::HitTarget;
     let (mut app, snake, bodies) = joined_shell_party();
     set_shell(app.world_mut(), snake, SnakeShell::Sliding { dir: 1.0, grace: 0.0 }, None);
     let hits = shell_contacts(&mut app, snake, bodies);
@@ -221,7 +221,7 @@ fn a_sliding_shell_uses_body_contacts_for_both_local_participants() {
 
 #[test]
 fn a_fresh_shell_kick_protects_only_the_body_that_kicked_it() {
-    use ambition_platformer2d::combat::events::HitTarget;
+    use ambition_platformer2d::sim::HitTarget;
     let (mut app, snake, bodies) = joined_shell_party();
     set_shell(app.world_mut(), snake, SnakeShell::Boxed(100.0), None);
     let hits = shell_contacts(&mut app, snake, bodies);
@@ -244,7 +244,7 @@ fn a_fresh_shell_kick_protects_only_the_body_that_kicked_it() {
 
 #[test]
 fn a_shell_stays_in_its_emission_room_when_its_kicker_is_in_another_room() {
-    use ambition_platformer2d::combat::events::HitTarget;
+    use ambition_platformer2d::sim::HitTarget;
     use ambition_platformer2d::world::rooms::LiveRoomDefinition;
     let (mut app, snake, bodies @ [alice, bob]) = joined_shell_party();
     let emission = app.world().get::<InRoomInstance>(snake).unwrap().0;

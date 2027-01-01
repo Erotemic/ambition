@@ -21,7 +21,7 @@ use ambition_demo_mary_o::MaryOLevelState;
 use ambition_platformer2d::world_items::WorldItem;
 use ambition_platformer2d::{actor::BodyHealth, character::CharacterForm};
 use ambition_platformer2d::item::WornEquipment;
-use ambition_platformer2d::combat::components::CenteredAabb;
+use ambition_platformer2d::actor::CenteredAabb;
 use ambition_platformer2d::engine_core::{self as ae, AabbExt};
 use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;

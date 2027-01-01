@@ -7,7 +7,7 @@
 
 use ambition_demo_mary_o_app::{build_demo_app, build_demo_app_with_body_rigs};
 use ambition_platformer2d::actor::{HAND_FAR, HAND_NEAR, HEAD};
-use ambition_platformer2d::combat::body_rig::BodyRig;
+use ambition_platformer2d::actor::BodyRig;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt};
 use bevy::prelude::*;
@@ -70,7 +70,7 @@ fn the_shipped_demo_admits_no_rig() {
 /// with no renderer in the app.
 #[test]
 fn an_admitted_rig_is_posed_by_the_simulation() {
-    use ambition_platformer2d::combat::body_rig::BodyRigPose;
+    use ambition_platformer2d::actor::BodyRigPose;
     let mut app = build_demo_app_with_body_rigs();
     let mut resolved = None;
     for _ in 0..600 {
@@ -101,8 +101,8 @@ fn an_admitted_rig_is_posed_by_the_simulation() {
 /// the head on top, the legs down at her feet.
 #[test]
 fn an_admitted_rig_is_mary_os_default_hurt_geometry() {
-    use ambition_platformer2d::combat::components::{CenteredAabb, DamageableVolumes};
-    use ambition_platformer2d::combat::hurtbox_resolution::{HurtboxSelection, ResolvedHurtboxes};
+    use ambition_platformer2d::actor::{CenteredAabb, DamageableVolumes};
+    use ambition_platformer2d::actor::{HurtboxSelection, ResolvedHurtboxes};
 
     let mut app = build_demo_app_with_body_rigs();
     let mut found = None;
@@ -151,8 +151,8 @@ fn an_admitted_rig_is_mary_os_default_hurt_geometry() {
 /// frame advances on the gait clock.
 #[test]
 fn a_walking_mary_o_is_posed_from_her_walk_clip() {
-    use ambition_platformer2d::combat::body_rig::BodyRigPose;
-    use ambition_platformer2d::combat::hurtbox_resolution::{BodyPoseClock, Gait};
+    use ambition_platformer2d::actor::BodyRigPose;
+    use ambition_platformer2d::actor::{BodyPoseClock, Gait};
     use ambition_platformer2d::input::ControlFrame;
 
     let mut app = build_demo_app_with_body_rigs();

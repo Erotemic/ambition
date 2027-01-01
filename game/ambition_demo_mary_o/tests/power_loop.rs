@@ -22,20 +22,20 @@ use ambition_platformer2d::actor::EncounterMobSeed;
 use bevy::prelude::*;
 
 use ambition_platformer2d::actors::body::BodyFrameOutput;
-use ambition_platformer2d::combat::transform_beat::TransformBeat;
-use ambition_platformer2d::combat::transform_beat::TransformBeatPolicy;
-use ambition_platformer2d::combat::transform_beat::TransformBeatRequested;
+use ambition_platformer2d::actor::TransformBeat;
+use ambition_platformer2d::actor::TransformBeatPolicy;
+use ambition_platformer2d::actor::TransformBeatRequested;
 use ambition_platformer2d::world_items::{collect_world_items, WorldItem};
 use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::character::{ActionSet, IdentityKit};
 use ambition_platformer2d::actor::ActorControl;
 use ambition_platformer2d::item::WornEquipment;
-use ambition_platformer2d::combat::moveset::{ActorMoveset, RANGED_VERB};
+use ambition_platformer2d::actor::{ActorMoveset, RANGED_VERB};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
 use ambition_platformer2d::engine_core::BodyBaseSize;
-use ambition_platformer2d::combat::hand::reconcile_effective_repertoire;
-use ambition_platformer2d::platformer::markers::ControlledSubject;
+use ambition_platformer2d::actor::reconcile_effective_repertoire;
+use ambition_platformer2d::actor::ControlledSubject;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::{actor::CharacterAnim, character::{SheetTuning, try_load_spec_for_target}};
 
@@ -103,7 +103,7 @@ impl Loop {
         );
         // `sync_grown_form` now voices a transform chime through `SfxWriter`.
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
 
         let size = ae::movement::default_player_body_size();
@@ -117,7 +117,7 @@ impl Loop {
                 // through possession" — so a body that is neither collects
                 // nothing, exactly as an autonomous actor standing on a
                 // mushroom collects nothing.
-                ambition_platformer2d::platformer::markers::PlayerEntity,
+                ambition_platformer2d::actor::PlayerEntity,
                 CharacterForm::new(MARY_O_CHARACTER_ID),
                 BodyBaseSize { base_size: size },
                 ae::BodyKinematics { material: Default::default(),
@@ -646,8 +646,8 @@ fn her_spark_damages_a_snake_through_the_shared_hit_pipeline() {
     let sprite_content = ambition_platformer2d::character::shared_sprites();
     use ambition_platformer2d::actors::body::apply_feature_hit_events;
 use ambition_platformer2d::actor::spawn_encounter_mob_into;
-    use ambition_platformer2d::combat::components::ActorIdentity;
-    use ambition_platformer2d::combat::events::{GameplayBanner, HitEvent, SetFlagsRequested};
+    use ambition_platformer2d::actor::ActorIdentity;
+    use ambition_platformer2d::sim::{GameplayBanner, HitEvent, SetFlagsRequested};
     use ambition_platformer2d::world::FeatureEcsWorldOverlay;
     // ⛔ `ProjectileBody` belongs to the projectile MODEL crate; the monolith's
     // glob forward of it was deleted, and no gate builds this target.
@@ -689,18 +689,18 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
     app.add_message::<HitEvent>();
     app.add_message::<ambition_platformer2d::effects::FxRequest>();
     app.add_message::<SetFlagsRequested>();
-    app.add_message::<ambition_platformer2d::combat::events::ActorStimulus>();
+    app.add_message::<ambition_platformer2d::sim::ActorStimulus>();
     app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
     // A body reaching zero says so through `BodyKnockedOut` whether or not a
     // stocks ruleset is listening. This fixture hand-picks its systems, so it
     // hand-registers their messages; `CombatSchedulePlugin` covers the apps that
     // install the whole schedule.
-    app.add_message::<ambition_platformer2d::combat::stocks::BodyKnockedOut>();
+    app.add_message::<ambition_platformer2d::actor::BodyKnockedOut>();
     app.add_message::<ambition_platformer2d::damage::BodyHitResolved>();
     app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
     app.add_message::<ambition_platformer2d::effects::DebrisBurstMessage>();
     app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+    app.add_message::<ambition_platformer2d::world::BlockStruck>();
     app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
     app.add_message::<ambition_platformer2d::damage::healing::BodyHealRequested>();
 
@@ -831,7 +831,7 @@ fn pipe_shell(room_id: &str) -> App {
         app.insert_resource(ambition_platformer2d::character::shared_sprites());
     app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
     app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
-    app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+    app.add_message::<ambition_platformer2d::world::BlockStruck>();
     app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
     app.add_plugins(ambition_demo_mary_o::MaryORulesPlugin::global());
     ambition_platformer2d::session::insert_session_world_component(
@@ -853,14 +853,14 @@ fn body_standing_at(app: &mut App, pos: ae::Vec2) -> Entity {
         .world_mut()
         .spawn((
             PrimaryPlayer,
-            ambition_platformer2d::platformer::markers::PlayerEntity,
+            ambition_platformer2d::actor::PlayerEntity,
             ae::BodyKinematics { material: Default::default(),
                 pos,
                 vel: ae::Vec2::ZERO,
                 canonical_size: ae::movement::default_player_body_size(),
                 facing: 1.0,
             },
-            ambition_platformer2d::platformer::body::AncillaryMovementBundle::from_scratch(
+            ambition_platformer2d::actor::AncillaryMovementBundle::from_scratch(
                 ae::BodyClusterScratch::new_with_abilities(pos, ae::AbilitySet::sandbox_all()),
             ),
             ambition_platformer2d::actor::MotionModel::default(),

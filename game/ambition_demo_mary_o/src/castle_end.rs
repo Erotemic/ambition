@@ -19,7 +19,7 @@
 
 use ambition_platformer2d::{actor::{BodyHealth, Invulnerability}, character::CharacterForm};
 use ambition_platformer2d::character::{claim_control_hold, ControlHold, ControlHolds};
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
+use ambition_platformer2d::actor::ActorConfig;
 use ambition_platformer2d::cutscene::{CutsceneBeat, CutsceneScript, CutsceneTriggerQueue};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::sim::DrivingParticipant;
@@ -368,7 +368,7 @@ fn castles<'a>(
 /// falls with its plank.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn run_castle_ending(
-    poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
+    poses: ambition_platformer2d::actor::BodyPoseAdmission,
     time: Res<ambition_platformer2d::sim::WorldTime>,
     rooms: Option<LiveRoomSpecs>,
     live: LiveRooms,
@@ -539,7 +539,7 @@ fn charges_go_off_in(
 /// held it up.
 #[allow(clippy::type_complexity)]
 pub fn the_lava_takes_the_boss(
-    poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
+    poses: ambition_platformer2d::actor::BodyPoseAdmission,
     sequences: Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
     rooms: Option<LiveRoomSpecs>,
     live: LiveRooms,

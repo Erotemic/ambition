@@ -443,7 +443,7 @@ fn her_sparks_leave_at_their_authored_cadence_and_two_fly_at_once() {
 /// also shows the shipped composition installs the answer.
 #[test]
 fn a_restart_gives_her_weapon_back_ready() {
-    use ambition_platformer2d::combat::components::RangedRefire;
+    use ambition_platformer2d::actor::RangedRefire;
 
     let mut app = boot();
     let body = seated(&mut app).expect("Mary-O is seated");

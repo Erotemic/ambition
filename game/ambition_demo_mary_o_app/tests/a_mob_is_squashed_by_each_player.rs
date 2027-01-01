@@ -7,12 +7,12 @@ use bevy::prelude::*;
 use ambition_demo_mary_o::ai_slop::is_ai_slop_brain;
 use ambition_platformer2d::actor::{BodyHealth, Invulnerability};
 use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
-use ambition_platformer2d::platformer::{sim_id::SimId, lifecycle::SessionScopedEntity, frame_env::ResolvedMotionFrame};
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
+use ambition_platformer2d::{world::ResolvedMotionFrame, session::SessionScopedEntity, observation::SimId};
+use ambition_platformer2d::actor::ActorConfig;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
-use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
+use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 
 fn her(app: &mut App) -> Entity {
     let world = app.world_mut();

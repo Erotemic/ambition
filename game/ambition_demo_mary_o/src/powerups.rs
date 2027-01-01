@@ -20,7 +20,7 @@ use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
 use ambition_platformer2d::session::LiveRoomInstance;
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::actor::PlayerEntity;
 use ambition_platformer2d::world_items::{ItemMotionPlan, WorldItem, spawn_moving_world_item};
 // The tests seat the first player.
 #[cfg(test)]
@@ -395,7 +395,7 @@ pub fn bonk_power_blocks(
     mut commands: ambition_platformer2d::session::SessionCommands,
     mut spent: ResMut<SpentPowerBlocks>,
     mut struck: bevy::prelude::MessageWriter<
-        ambition_platformer2d::platformer::block_nudge::BlockStruck,
+        ambition_platformer2d::world::BlockStruck,
     >,
     // The coin a struck coin block visibly pays. Presentation only — the purse
     // is credited below whether or not anything is drawing.
@@ -412,7 +412,7 @@ pub fn bonk_power_blocks(
             &BodyFrameOutput,
             Option<&WornEquipment>,
             Option<&mut ambition_platformer2d::actor::BodyWallet>,
-            Option<&ambition_platformer2d::platformer::sim_id::SimId>,
+            Option<&ambition_platformer2d::observation::SimId>,
         ),
         With<PlayerEntity>,
     >,
@@ -437,7 +437,7 @@ pub fn bonk_power_blocks(
     // Two bodies can bonk one block in one tick. The first spends it and is
     // paid, so the order is a gameplay decision and a rewind must give the
     // same order: stable `SimId`, not query order.
-    let strikers = ambition_platformer2d::platformer::sim_selection::in_deterministic_order(
+    let strikers = ambition_platformer2d::sim::in_deterministic_order(
         players.iter_mut(),
         |_| 0.0,
         |(_, _, _, _, id)| *id,
@@ -492,7 +492,7 @@ pub fn bonk_power_blocks(
             }
             // Used blocks flinch in presentation only; moving collision geometry would lift bodies
             // standing on the block. This records which block was struck.
-            struck.write(ambition_platformer2d::platformer::block_nudge::BlockStruck::new(id.clone()),
+            struck.write(ambition_platformer2d::world::BlockStruck::new(id.clone()),
             );
             // from the block's OWN centre, so a block the author dragged pops its reward where
             // it now sits.
@@ -547,7 +547,7 @@ pub fn bonk_power_blocks(
                 // durable identity of the block that owes this payout, a block pops at
                 // most one item per attempt, and the room reload that re-arms the block
                 // is the same one that despawns the old item.
-                ambition_platformer2d::platformer::sim_id::SimId::geometry(id),
+                ambition_platformer2d::observation::SimId::geometry(id),
                 rooms.of(striker),
                 // it starts INSIDE the block and climbs out. Spawned at the block's own centre
                 // rather than above it, so the first frame shows nothing and the pickup rises into view
@@ -910,7 +910,7 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
             power_tier(forms, target_id),
         );
         let rung = ambition_platformer2d::entity_catalog::CharacterId::new(target_id);
-        if let Err(refusal) = ambition_platformer2d::combat::wear::wear_look_with_beat(
+        if let Err(refusal) = ambition_platformer2d::actor::wear_look_with_beat(
             &mut commands, body, &rung, cast.get(), &mut worn_char, skin, beat,
         ) {
             warn!(target: "ambition_demo_mary_o::powerups", "her form `{target_id}` is refused: {refusal}");
@@ -954,7 +954,7 @@ fn transform_beat_policy(forms: &crate::forms::MaryOForms, rules: &crate::rules:
     target_id: &str,
     from_tier: u8,
     to_tier: u8,
-) -> ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
+) -> ambition_platformer2d::actor::TransformBeatPolicy {
     let anim = transition_anim(forms, from_tier, to_tier);
     // A step UP is a moment to savour, so it ASKS the regime to slow the world
     // (`ClockScaleRequest`; a regime with a second participant may refuse). A
@@ -965,7 +965,7 @@ fn transform_beat_policy(forms: &crate::forms::MaryOForms, rules: &crate::rules:
     } else {
         1.0
     };
-    ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
+    ambition_platformer2d::actor::TransformBeatPolicy {
         duration: clip_seconds(&sprite_content, catalog, authored, target_id, anim) / clock_scale,
         anim,
         clock_scale,
@@ -1301,7 +1301,7 @@ mod tests {
     #[test]
     fn the_cinder_beacon_grants_a_scaled_bouncing_spark() {
         use ambition_platformer2d::character::ActionSet;
-        use ambition_platformer2d::combat::moveset::{RANGED_VERB, build_actor_moveset};
+        use ambition_platformer2d::actor::{RANGED_VERB, build_actor_moveset};
 
         let worn = WornEquipment::new(vec![cinder_beacon(&crate::forms::shipped_forms())]);
 
@@ -1935,7 +1935,7 @@ mod tests {
         // The bonk announces the strike so the render layer can flinch the block;
         // an unregistered message fails parameter validation rather than being
         // ignored, so even a fixture that draws nothing has to declare it.
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
@@ -2009,7 +2009,7 @@ mod tests {
         ));
         let bob = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(app.world_mut(), bob, ae::RoomGeometry(room.world.clone()));
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
@@ -2105,7 +2105,7 @@ mod tests {
             ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
@@ -2199,7 +2199,7 @@ mod tests {
             ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
@@ -2325,7 +2325,7 @@ mod tests {
         ));
         let second = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(app.world_mut(), second, ae::RoomGeometry(world));
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         app.add_systems(Update, bonk_power_blocks);
@@ -2343,7 +2343,7 @@ mod tests {
         PlayerEntity,
         BodyFrameOutput,
         ambition_platformer2d::actor::BodyWallet,
-        ambition_platformer2d::platformer::sim_id::SimId,
+        ambition_platformer2d::observation::SimId,
     ) {
         let mut frame = BodyFrameOutput::default();
         frame.events.contacts.push(ae::collision_semantics::Contact { met: None,
@@ -2365,7 +2365,7 @@ mod tests {
             PlayerEntity,
             frame,
             ambition_platformer2d::actor::BodyWallet { balance: 0 },
-            ambition_platformer2d::platformer::sim_id::SimId::player_slot(slot),
+            ambition_platformer2d::observation::SimId::player_slot(slot),
         )
     }
 
@@ -2430,7 +2430,7 @@ mod tests {
         // The bonk announces the strike so the render layer can flinch the block;
         // an unregistered message fails parameter validation rather than being
         // ignored, so even a fixture that draws nothing has to declare it.
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
         app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();

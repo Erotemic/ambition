@@ -351,7 +351,7 @@ fn report_body_against_sprite(
     bodies: Query<(
         bevy::prelude::Entity,
         &ae::BodyKinematics,
-        Option<&ambition_platformer2d::combat::components::FeatureId>,
+        Option<&ambition_platformer2d::actor::FeatureId>,
     )>,
     drawn: Query<(
         Entity,

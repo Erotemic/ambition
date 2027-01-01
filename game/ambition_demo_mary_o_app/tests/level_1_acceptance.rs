@@ -89,10 +89,10 @@ fn world_items(app: &mut App) -> Vec<(String, ae::Vec2)> {
 
 fn body(app: &mut App) -> Option<Body> {
     let mut hostiles = app.world_mut().query_filtered::<(
-        &ambition_platformer2d::combat::components::CenteredAabb,
+        &ambition_platformer2d::actor::CenteredAabb,
         &ambition_platformer2d::actor::BodyHealth,
     ), (
-        With<ambition_platformer2d::combat::components::ActorDisposition>,
+        With<ambition_platformer2d::actor::ActorDisposition>,
         Without<PrimaryPlayer>,
     )>();
     let threats: Vec<ae::Aabb> = hostiles
@@ -957,8 +957,8 @@ fn snake_by_id(
 ) -> Option<(ae::Aabb, ambition_demo_mary_o::snake::SnakeShell)> {
     let mut q = app.world_mut().query::<(
         bevy::prelude::Entity,
-        &ambition_platformer2d::combat::components::FeatureId,
-        &ambition_platformer2d::combat::components::CenteredAabb,
+        &ambition_platformer2d::actor::FeatureId,
+        &ambition_platformer2d::actor::CenteredAabb,
     )>();
     let (snake, aabb) = q
         .iter(app.world())
@@ -976,8 +976,8 @@ fn some_snake(
 ) -> Option<(String, ae::Aabb, ambition_demo_mary_o::snake::SnakeShell)> {
     let snakes = ambition_demo_mary_o::snake::snakes(app.world_mut());
     let mut q = app.world_mut().query::<(
-        &ambition_platformer2d::combat::components::FeatureId,
-        &ambition_platformer2d::combat::components::CenteredAabb,
+        &ambition_platformer2d::actor::FeatureId,
+        &ambition_platformer2d::actor::CenteredAabb,
     )>();
     let mut found: Vec<_> = snakes
         .into_iter()

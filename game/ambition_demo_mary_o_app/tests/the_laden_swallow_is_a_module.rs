@@ -14,7 +14,7 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o_modules::laden_swallow::{drops_on, over, DROP_DIRECTION, DROP_EVERY_TICKS};
 use ambition_platformer2d::{actor::ActorControl, character::{ControlHold, ControlHolds}};
-use ambition_platformer2d::combat::components::FeatureId;
+use ambition_platformer2d::actor::FeatureId;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt, WorldPrepSet};
@@ -37,7 +37,7 @@ struct Frames(Vec<Seen>);
 fn record(
     mut frames: ResMut<Frames>,
     tick: Res<ambition_platformer2d::sim::SimTick>,
-    birds: Query<(&ambition_platformer2d::combat::actor_tuning::ActorConfig, &FeatureId, &ActorControl, &ae::BodyKinematics)>,
+    birds: Query<(&ambition_platformer2d::actor::ActorConfig, &FeatureId, &ActorControl, &ae::BodyKinematics)>,
     her: Query<&ae::BodyKinematics, With<PrimaryPlayer>>,
 ) {
     let Ok(her) = her.single() else {
@@ -75,7 +75,7 @@ fn two_periods_loading(held: bool, files: Vec<std::path::PathBuf>) -> Vec<Seen> 
             app.update();
             let world = app.world_mut();
             let seated = world.query_filtered::<(), With<PrimaryPlayer>>().iter(world).next().is_some();
-            let mut q = world.query::<(Entity, &ambition_platformer2d::combat::actor_tuning::ActorConfig, &FeatureId)>();
+            let mut q = world.query::<(Entity, &ambition_platformer2d::actor::ActorConfig, &FeatureId)>();
             let mut birds: Vec<(String, Entity)> = q
                 .iter(world)
                 .filter(|(_, config, _)| ambition_demo_mary_o::swallow::is_laden_swallow_brain(&config.brain))
@@ -219,7 +219,7 @@ fn coat() {
 #[test]
 fn a_status_a_brain_puts_on_its_body_outlives_a_change_of_driver() {
     use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
-    use ambition_platformer2d::combat::extension::status::BodyStatuses;
+    use ambition_platformer2d::actor::BodyStatuses;
     use ambition_platformer2d::extension::sdk::{FieldRef, SchemaKey, Value};
     use ambition_platformer2d::extension::BodyRecords;
 
@@ -235,7 +235,7 @@ fn a_status_a_brain_puts_on_its_body_outlives_a_change_of_driver() {
         .find_map(|_| {
             app.update();
             let world = app.world_mut();
-            let mut q = world.query::<(Entity, &ambition_platformer2d::combat::actor_tuning::ActorConfig, &FeatureId)>();
+            let mut q = world.query::<(Entity, &ambition_platformer2d::actor::ActorConfig, &FeatureId)>();
             q.iter(world)
                 .filter(|(_, config, _)| ambition_demo_mary_o::swallow::is_laden_swallow_brain(&config.brain))
                 .min_by(|a, b| a.2.as_str().cmp(b.2.as_str()))

@@ -6,8 +6,8 @@ use bevy::prelude::*;
 use ambition_demo_mary_o::ai_slop::is_ai_slop_brain;
 use ambition_demo_mary_o::snake::{is_snake_brain, SnakeShell};
 use ambition_demo_mary_o::snake::{set_shell, shell_of};
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::combat::components::FeatureId;
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::actor::FeatureId;
 
 fn booted() -> App {
     let mut app = ambition_demo_mary_o_app::build_demo_app();
@@ -108,10 +108,10 @@ fn every_snake_wears_the_shell_state_its_brain_promises() {
 fn every_authored_enemy_sleeps_when_she_is_far() {
     use ambition_platformer2d::actors::body::dormancy::wake_radius;
 use ambition_platformer2d::actors::body::dormancy::Dormant;
-    use ambition_platformer2d::combat::dormancy_rule::DormancyRule;
+    use ambition_platformer2d::actor::DormancyRule;
     use ambition_platformer2d::actor::Limb;
     use ambition_platformer2d::sim::DrivingParticipant;
-    use ambition_platformer2d::combat::components::EncounterMob;
+    use ambition_platformer2d::actor::EncounterMob;
     use ambition_platformer2d::actor::ActorFaction;
     use ambition_platformer2d::world::scoped_rules::DeclaredRules;
     use ambition_platformer2d::actor::BodyKinematics;
@@ -225,7 +225,7 @@ fn two_walkers_meet_without_overlap_and_turn_away() {
 #[test]
 fn authored_enemy_starts_do_not_overlap_their_constructed_bodies() {
     use ambition_platformer2d::engine_core::{Aabb, AabbExt};
-    use ambition_platformer2d::platformer::body::SpawnBaseline;
+    use ambition_platformer2d::actor::SpawnBaseline;
     let mut overlaps = Vec::new();
     for room in ambition_demo_mary_o::authored_levels(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared())) {
         if room.enemy_spawns.is_empty() { continue; }
@@ -387,7 +387,7 @@ fn a_dead_walker_does_not_block_or_turn_a_live_walker() {
 
 #[test]
 fn cosmic_and_quasar_contact_kill_walkers_that_approach_or_walk_away() {
-    use ambition_platformer2d::combat::empowerment::Empowered;
+    use ambition_platformer2d::actor::Empowered;
     use ambition_platformer2d::{actor::BodyHealth, character::CharacterForm};
     use ambition_platformer2d::actor::BodyKinematics;
     use ambition_platformer2d::input::ControlFrame;

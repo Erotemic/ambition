@@ -22,7 +22,7 @@ struct RoomResetsSeen(usize);
 /// in `Last` and in `RestoreConsequences`.
 fn count_room_resets(
     mut seen: ResMut<RoomResetsSeen>,
-    mut resets: ambition_platformer2d::combat::AdmittedReplays,
+    mut resets: ambition_platformer2d::sim::AdmittedReplays,
 ) {
     seen.0 += resets.read().count();
 }
@@ -35,11 +35,11 @@ fn count_room_resets(
 /// `HitSource::LeftTheWorld` on the controlled body is written by exactly one
 /// system, `publish_kernel_reset_death`, from `BodyFrameOutput.reset`.
 #[derive(Resource, Default)]
-struct DeathsSeen(Vec<(Entity, ambition_platformer2d::combat::HitSource)>);
+struct DeathsSeen(Vec<(Entity, ambition_platformer2d::sim::HitSource)>);
 
 fn record_deaths(
     mut seen: ResMut<DeathsSeen>,
-    mut deaths: MessageReader<ambition_platformer2d::combat::death_rules::ActorDiedMessage>,
+    mut deaths: MessageReader<ambition_platformer2d::actor::ActorDiedMessage>,
 ) {
     seen.0.extend(
         deaths
@@ -56,7 +56,7 @@ fn boot() -> App {
     app.init_resource::<RoomResetsSeen>();
     app.init_resource::<DeathsSeen>();
     app.add_systems(Last, (count_room_resets, record_deaths));
-    app.add_systems(ambition_platformer2d::combat::RestoreConsequences, count_room_resets);
+    app.add_systems(ambition_platformer2d::sim::RestoreConsequences, count_room_resets);
     app
 }
 
@@ -417,7 +417,7 @@ fn a_pit_death_returns_her_to_spawn_and_rearms_a_spent_block() {
     let deaths = app.world().resource::<DeathsSeen>().0.clone();
     assert!(
         deaths.iter().any(|(victim, source)| *victim == her
-            && *source == ambition_platformer2d::combat::HitSource::LeftTheWorld),
+            && *source == ambition_platformer2d::sim::HitSource::LeftTheWorld),
         "the beat armed on f{armed_after} but no death charged to the controlled \
          body ({her:?}) came from the kernel's out-of-bounds gate — this fixture \
          is NOT exercising publish_kernel_reset_death, whatever it goes on to \

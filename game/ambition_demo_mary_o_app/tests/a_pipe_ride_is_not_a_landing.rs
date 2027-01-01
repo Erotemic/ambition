@@ -233,7 +233,7 @@ fn a_second_player_goes_down_the_pipe() {
         let mut kin = *kin;
         kin.pos = Vec2::new(band.center().x, band.center().y - size.y * 0.5);
         let room = *room;
-        world.spawn((ambition_platformer2d::platformer::markers::PlayerEntity, Second, kin, room, ActorControl::default())).id()
+        world.spawn((ambition_platformer2d::actor::PlayerEntity, Second, kin, room, ActorControl::default())).id()
     };
     for _ in 0..10 {
         step(&mut app, ControlFrame::default());

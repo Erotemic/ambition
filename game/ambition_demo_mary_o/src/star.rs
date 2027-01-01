@@ -5,10 +5,10 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::empowerment::Empowered;
+use ambition_platformer2d::actor::Empowered;
 use ambition_platformer2d::character::Empowerment;
 use ambition_platformer2d::item::{EquipmentRow, WornEquipment};
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::actor::PlayerEntity;
 // The tests seat the first player.
 #[cfg(test)]
 use ambition_platformer2d::actor::PrimaryPlayer;
@@ -245,11 +245,11 @@ mod tests {
         // point of.
         app.add_systems(Update, (begin_star_power, burn_pocket_quasars).chain());
         app.add_plugins(
-            ambition_platformer2d::combat::empowerment::EmpowermentLifecyclePlugin,
+            ambition_platformer2d::actor::EmpowermentLifecyclePlugin,
         );
         app.configure_sets(
             Update,
-            ambition_platformer2d::combat::empowerment::EmpowermentExpiry
+            ambition_platformer2d::actor::EmpowermentExpiry
                 .after(begin_star_power),
         );
         (app, body)

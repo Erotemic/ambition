@@ -23,7 +23,7 @@ use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
 use ambition_platformer2d::session::LiveRoomInstance;
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::actor::PlayerEntity;
 
 use crate::ldtk_vocabulary::{block_of, MaryOBlockLook};
 
@@ -122,7 +122,7 @@ pub fn break_bricks(
             Entity,
             &BodyFrameOutput,
             Option<&WornEquipment>,
-            Option<&ambition_platformer2d::platformer::sim_id::SimId>,
+            Option<&ambition_platformer2d::observation::SimId>,
             // Her ultimate form is not a rung of her ladder, so her equipment
             // does not say she is in it.
             Option<&ambition_platformer2d::character::CharacterForm>,
@@ -142,7 +142,7 @@ pub fn break_bricks(
     // Two bodies can strike one brick in one tick. The first breaks it, so the
     // order decides which strike draws the shards, and a rewind must give the
     // same order: stable `SimId`, not query order.
-    let strikers = ambition_platformer2d::platformer::sim_selection::in_deterministic_order(
+    let strikers = ambition_platformer2d::sim::in_deterministic_order(
         players.iter(),
         |_| 0.0,
         |(_, _, _, id, _)| *id,

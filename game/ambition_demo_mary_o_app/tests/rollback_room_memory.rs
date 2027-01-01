@@ -307,7 +307,7 @@ fn the_end_of_a_castle_resimulates_identically() {
     let lizards_alive = |app: &mut App| {
         let world = app.world_mut();
         world
-            .query::<(&ambition_platformer2d::combat::actor_tuning::ActorConfig, &ambition_platformer2d::actor::BodyHealth)>()
+            .query::<(&ambition_platformer2d::actor::ActorConfig, &ambition_platformer2d::actor::BodyHealth)>()
             .iter(world)
             .filter(|(config, health)| ambition_demo_mary_o::void_lizard::is_void_lizard_brain(&config.brain) && health.alive())
             .count()

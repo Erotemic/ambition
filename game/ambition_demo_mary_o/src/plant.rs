@@ -15,10 +15,10 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d::actor::BodyHealth;
-use ambition_platformer2d::combat::actor_tuning::{ActorConfig, ContactThreatWithdrawn};
+use ambition_platformer2d::actor::{ActorConfig, ContactThreatWithdrawn};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
-use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
+use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 
 use crate::ldtk_vocabulary::{pipe_of, MaryOPipeMouth};
 

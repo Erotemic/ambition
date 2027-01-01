@@ -304,7 +304,7 @@ mod tests {
 
     #[test]
     fn a_refused_flag_pose_retains_progress_and_resumes_after_recovery() {
-        use ambition_platformer2d::platformer::frame_env::CarriedAcceleration;
+        use ambition_platformer2d::world::CarriedAcceleration;
         use ambition_platformer2d::world::rooms::{insert_room_set, RoomSet};
         let mut app = App::new();
         let room = crate::authored_room(crate::LEVEL_1_1_ROOM_ID);
@@ -656,7 +656,7 @@ mod tests {
 /// sequence simply overrules them. Blanking the control frame is what stops a
 /// player mashing jump from fighting the slide.
 pub fn run_flag_sequence(
-    poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
+    poses: ambition_platformer2d::actor::BodyPoseAdmission,
     time: Res<ambition_platformer2d::sim::WorldTime>,
     // The pole of each live room.
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
@@ -773,7 +773,7 @@ pub(crate) fn hold_her_while_the_sequence_runs(
 /// not a clip: the picker turns `Climbing` into the climb clip, as it does
 /// on a ladder.
 pub(crate) fn drive_her(
-    poses: &ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
+    poses: &ambition_platformer2d::actor::BodyPoseAdmission,
     entity: Entity,
     drive: &FlagDrive,
     kin: &mut ae::BodyKinematics,

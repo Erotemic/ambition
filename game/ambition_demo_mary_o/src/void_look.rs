@@ -14,8 +14,8 @@ use std::collections::HashSet;
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::combat::components::FeatureId;
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::actor::FeatureId;
 use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
 use ambition_platformer2d::projectiles::ProjectileVisualId;
 use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisual;

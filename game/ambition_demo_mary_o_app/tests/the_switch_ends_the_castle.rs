@@ -28,7 +28,7 @@ fn room_id(app: &mut App) -> Option<String> {
 fn living_lizards(app: &mut App) -> usize {
     let world = app.world_mut();
     let mut bodies = world.query::<(
-        &ambition_platformer2d::combat::actor_tuning::ActorConfig,
+        &ambition_platformer2d::actor::ActorConfig,
         &ambition_platformer2d::actor::BodyHealth,
     )>();
     bodies
@@ -246,7 +246,7 @@ fn her_x(app: &mut App) -> f32 {
 fn lizard_feet(app: &mut App) -> Vec<f32> {
     let world = app.world_mut();
     let mut bodies = world.query::<(
-        &ambition_platformer2d::combat::actor_tuning::ActorConfig,
+        &ambition_platformer2d::actor::ActorConfig,
         &ambition_platformer2d::actor::BodyHealth,
         &ae::BodyKinematics,
     )>();
@@ -330,7 +330,7 @@ fn the_boss_gauge_names_the_boss_as_the_cast_does() {
     }
     let lizard = {
         let world = app.world_mut();
-        let mut bodies = world.query::<(&ambition_platformer2d::combat::actor_tuning::ActorConfig, &ae::BodyKinematics)>();
+        let mut bodies = world.query::<(&ambition_platformer2d::actor::ActorConfig, &ae::BodyKinematics)>();
         bodies
             .iter(world)
             .find(|(config, _)| ambition_demo_mary_o::void_lizard::is_void_lizard_brain(&config.brain))

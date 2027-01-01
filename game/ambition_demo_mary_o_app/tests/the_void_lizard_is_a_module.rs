@@ -38,7 +38,7 @@ fn record(
     mut frames: ResMut<Frames>,
     tick: Res<ambition_platformer2d::sim::SimTick>,
     lizards: Query<(
-        &ambition_platformer2d::combat::actor_tuning::ActorConfig,
+        &ambition_platformer2d::actor::ActorConfig,
         &ActorControl,
         &ae::BodyKinematics,
         &ae::BodyGroundState,
@@ -75,7 +75,7 @@ fn a_round(held: bool, loaded: Option<&std::path::Path>) -> Vec<Seen> {
         .find_map(|_| {
             app.update();
             let world = app.world_mut();
-            let mut q = world.query::<(Entity, &ambition_platformer2d::combat::actor_tuning::ActorConfig)>();
+            let mut q = world.query::<(Entity, &ambition_platformer2d::actor::ActorConfig)>();
             let found = q
                 .iter(world)
                 .find(|(_, config)| ambition_demo_mary_o::void_lizard::is_void_lizard_brain(&config.brain))

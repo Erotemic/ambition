@@ -6,8 +6,8 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::combat::components::FeatureId;
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::actor::FeatureId;
 use ambition_platformer2d::render::rendering::FeatureVisual;
 use ambition_platformer2d::render::void_field::VoidAura;
 

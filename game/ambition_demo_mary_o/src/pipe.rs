@@ -36,7 +36,7 @@ use bevy::prelude::*;
 use ambition_platformer2d::character::{claim_control_hold, release_control_hold, ControlHold, ControlHolds};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
-use ambition_platformer2d::platformer::markers::PlayerEntity;
+use ambition_platformer2d::actor::PlayerEntity;
 
 /// A body this near the centre line (px) is on it.
 const ON_THE_LINE: f32 = 0.5;

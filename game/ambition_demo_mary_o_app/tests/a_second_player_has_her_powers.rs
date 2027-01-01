@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::combat::empowerment::Empowered;
+use ambition_platformer2d::actor::Empowered;
 use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::actor::PrimaryPlayer;

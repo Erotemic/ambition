@@ -25,7 +25,7 @@ struct FrameCounter(usize);
 fn record_resets(
     frame: Res<FrameCounter>,
     mut seen: ResMut<ResetFrames>,
-    mut resets: ambition_platformer2d::combat::AdmittedReplays,
+    mut resets: ambition_platformer2d::sim::AdmittedReplays,
 ) {
     for _ in resets.read() {
         seen.0.push(frame.0);
@@ -44,7 +44,7 @@ fn boot() -> App {
     app.init_resource::<ResetFrames>();
     app.init_resource::<FrameCounter>();
     app.add_systems(Last, (record_resets, advance_frame).chain());
-    app.add_systems(ambition_platformer2d::combat::RestoreConsequences, record_resets);
+    app.add_systems(ambition_platformer2d::sim::RestoreConsequences, record_resets);
     app
 }
 
@@ -92,7 +92,7 @@ fn displace(app: &mut App, to: Vec2) {
 pub(crate) fn beat_remaining(app: &mut App) -> Option<f32> {
     let mut query = app
         .world_mut()
-        .query::<&ambition_platformer2d::combat::death_rules::DeathInterlude>();
+        .query::<&ambition_platformer2d::actor::DeathInterlude>();
     query.iter(app.world()).next().map(|s| s.remaining)
 }
 
@@ -114,7 +114,7 @@ pub(crate) fn beat_remaining(app: &mut App) -> Option<f32> {
 /// in the frames around a room load lands on nothing. Swinging until the beat
 /// arms means no caller has to know which frame that boundary fell on.
 pub(crate) fn deal_a_lethal_hit(app: &mut App) -> usize {
-    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    use ambition_platformer2d::sim::{HitEvent, HitMode, HitSource, HitTarget};
 
     for frame in 0..600 {
         if beat_remaining(app).unwrap_or(0.0) > 0.0 {

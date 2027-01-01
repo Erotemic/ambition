@@ -3,7 +3,7 @@
 //! What stays is what this crate still owns: the music, and its authorization.
 
 use super::*;
-use ambition_platformer2d::combat::death_rules::DeathInterlude;
+use ambition_platformer2d::actor::DeathInterlude;
 
 /// The death track is DECLARED, not just requested.
 ///
@@ -45,7 +45,7 @@ fn her_rules_hold_the_level_for_the_length_of_the_death_music() {
     let rules = app
         .world()
         .get_resource::<ambition_platformer2d::world::scoped_rules::DeclaredRules<
-            ambition_platformer2d::combat::death_rules::DeathRules,
+            ambition_platformer2d::actor::DeathRules,
         >>()
         .expect("Mary-O states her death rules")
         // Standalone, the demo IS the game, so an untagged fixture room is hers.
@@ -57,7 +57,7 @@ fn her_rules_hold_the_level_for_the_length_of_the_death_music() {
     );
     assert_eq!(
         rules.level_reset,
-        ambition_platformer2d::combat::death_rules::LevelReset::WhenNoParticipantRemains,
+        ambition_platformer2d::actor::LevelReset::WhenNoParticipantRemains,
         "the level goes back when nobody is left in play — the same value NSMB \
          co-op would use, with a roster of one"
     );

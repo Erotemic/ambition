@@ -6,13 +6,13 @@ use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::cosmic::COSMIC_CHARACTER_ID;
-use ambition_platformer2d::combat::transform_beat::TransformBeat;
+use ambition_platformer2d::actor::TransformBeat;
 use ambition_platformer2d::{actor::{BodyCombat, BodyHealth, Invulnerability}, character::CharacterForm};
-use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::combat::impact_hitstop::ImpactHitstop;
+use ambition_platformer2d::actor::ActorConfig;
+use ambition_platformer2d::sim::ImpactHitstop;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
+use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 
 fn step(app: &mut App, frame: ControlFrame) {
     app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = frame;

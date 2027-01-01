@@ -71,8 +71,8 @@ fn a_live_ai_slop_wears_the_size_its_character_authors() {
     let authored = ambition_demo_mary_o::ai_slop::ai_slop_half_size(&sprite_content);
     let mut q = app.world_mut().query::<(
         &ambition_platformer2d::actor::BodyKinematics,
-        &ambition_platformer2d::combat::components::CenteredAabb,
-        &ambition_platformer2d::combat::actor_tuning::ActorConfig,
+        &ambition_platformer2d::actor::CenteredAabb,
+        &ambition_platformer2d::actor::ActorConfig,
     )>();
     let live: Vec<(bevy::prelude::Vec2, bevy::prelude::Vec2)> = q
         .iter(app.world())

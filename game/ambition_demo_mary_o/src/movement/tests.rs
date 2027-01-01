@@ -11,7 +11,7 @@ fn body(app: &mut App) -> Entity {
     app.world_mut()
         .spawn((
             // A player body, not the first player: the policy is for each player.
-            ambition_platformer2d::platformer::markers::PlayerEntity,
+            ambition_platformer2d::actor::PlayerEntity,
             ActorControl::default(),
             ResolvedTechniqueEdges::default(),
             ae::BodyKinematics { material: Default::default(),

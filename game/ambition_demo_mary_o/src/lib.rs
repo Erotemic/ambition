@@ -1361,7 +1361,7 @@ impl Plugin for MaryORulesPlugin {
         // govern, and a hosted game's player is the same body from room to
         // room.
         app.register_required_components::<
-            ambition_platformer2d::platformer::markers::PlayerEntity,
+            ambition_platformer2d::actor::PlayerEntity,
             pipe::PipeEntryLatch,
         >();
 
@@ -1405,12 +1405,12 @@ impl Plugin for MaryORulesPlugin {
         // full sim-core resources (every one of this crate's own test apps) still
         // runs `bonk_power_blocks`, and an unregistered message fails parameter
         // validation rather than being ignored.
-        app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
+        app.add_message::<ambition_platformer2d::world::BlockStruck>();
         // The authoritative attempt-lost fact `spend_lives_on_death` reads. The
         // engine registers it in `SimCoreResourcesPlugin`; a rules-only harness
         // does not, and a missing message is a hard system-param panic rather
         // than a skip. Idempotent, same as the rest of this block.
-        app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+        app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
         // `WhenNoParticipantRemains` is the CO-OP value too. With a roster of one that
         // condition is met by the first death, so single player needs no special case — it is
         // the one-element case of the co-op rule, not the base case the co-op rule is an
@@ -1465,7 +1465,7 @@ impl Plugin for MaryORulesPlugin {
         app.add_message::<ambition_platformer2d::actor::SpawnActorRequest>();
         // The snake reset listens to the engine's ONE "put this room back"
         // signal, which a full host emits and a rules-only harness does not.
-        app.add_message::<ambition_platformer2d::combat::events::RoomReplayAdmitted>();
+        app.add_message::<ambition_platformer2d::sim::RoomReplayAdmitted>();
         // The snake squash pops a dust burst through the engine's vfx seam; a full
         // app registers this via the presentation plugins, but a thin rules-only
         // harness may not, and `add_message` is idempotent.
@@ -1519,8 +1519,8 @@ impl Plugin for MaryORulesPlugin {
             // crate states the rules in `MaryORulesPlugin::build` and keeps only
             // what is genuinely hers.
             // Each on a death (a peek: see `a_message_waits`).
-            spend_lives_on_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>),
-            death::voice_her_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>),
+            spend_lives_on_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
+            death::voice_her_death.run_if(ambition_platformer2d::engine_core::a_message_waits::<ambition_platformer2d::actor::ActorDiedMessage>),
             death::play_death_music.run_if(death::death_music_is_owed),
             cosmic::the_sky_has_a_top,
             castle_end::the_robot_thanks_her.in_set(castle_end::CastleEnding),
@@ -1535,9 +1535,9 @@ impl Plugin for MaryORulesPlugin {
         // A checkpoint restore's replay, at its publication, before the
         // departures answer it.
         app.add_systems(
-            ambition_platformer2d::combat::events::RestoreConsequences,
+            ambition_platformer2d::sim::RestoreConsequences,
             begin_a_lap_on_arrival
-                .in_set(ambition_platformer2d::combat::events::RestoreConsequenceSet::Gameplay)
+                .in_set(ambition_platformer2d::sim::RestoreConsequenceSet::Gameplay)
                 .after(ambition_platformer2d::session::DepartureOutcomeSet)
                 .before(ambition_platformer2d::session::DepartureSet)
                 .run_if(ambition_platformer2d::runtime::in_rules_scope(self.scope)),
@@ -1635,7 +1635,7 @@ impl Plugin for MaryORulesPlugin {
         )
             .chain()
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects)
-            .after(ambition_platformer2d::combat::empowerment::EmpowermentExpiry);
+            .after(ambition_platformer2d::actor::EmpowermentExpiry);
         // Contact harm in the combat phase, before `CombatSet::Resolve` reads
         // its hit: the hit channel is cleared on a rewind, so a hit is read in
         // the tick that wrote it or never (the in-tick contract). It reads the
@@ -1644,7 +1644,7 @@ impl Plugin for MaryORulesPlugin {
         app.add_scoped_systems(
             sim,
             self.scope,
-            ambition_platformer2d::combat::empowerment::apply_contact_harm
+            ambition_platformer2d::actor::apply_contact_harm
                 .in_set(ambition_platformer2d::sim::CombatSet::Materialize),
         );
         // Mary-O's locomotion POLICY and her spark's press edge. Both read the
@@ -1696,10 +1696,10 @@ impl Plugin for MaryORulesPlugin {
             self.scope,
             (
                 cosmic::toggle_cosmic_form,
-                cosmic::update_cosmic_return_clip.run_if(bevy::prelude::any_with_component::<ambition_platformer2d::combat::transform_beat::TransformBeat>),
+                cosmic::update_cosmic_return_clip.run_if(bevy::prelude::any_with_component::<ambition_platformer2d::actor::TransformBeat>),
                 // Only a body whose form is changing has a beat.
                 cosmic::come_back_from_the_form
-                    .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::combat::transform_beat::TransformBeat>),
+                    .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::actor::TransformBeat>),
             )
                 .chain()
                 .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders),
@@ -1737,7 +1737,7 @@ fn tick_level_clock(
     mut level: bevy::prelude::Query<(bevy::prelude::Entity, &mut MaryOLevelState)>,
     // The engine's death window, on the BODY (ADR 0033). A level-owned beat
     // could not say which participant is dying once there are two.
-    dying: bevy::prelude::Query<&ambition_platformer2d::combat::death_rules::DeathInterlude>,
+    dying: bevy::prelude::Query<&ambition_platformer2d::actor::DeathInterlude>,
     // The run is the first player's: its clock stops when her room's level
     // has ended.
     her: bevy::prelude::Query<bevy::prelude::Entity, ambition_platformer2d::actor::PrimaryPlayerOnly>,
@@ -1799,14 +1799,14 @@ fn spend_lives_on_death(
         bevy::prelude::Entity,
         ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
-    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>,
-    mut deaths: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<
-        ambition_platformer2d::combat::death_rules::ActorDiedMessage,
+    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::actor::PlayerEntity>>,
+    mut deaths: ambition_platformer2d::sim::ReplayMessageReader<
+        ambition_platformer2d::actor::ActorDiedMessage,
     >,
     mut worn: bevy::prelude::Query<
         &mut ambition_platformer2d::item::WornEquipment,
     >,
-    grants: bevy::prelude::Query<Option<&ambition_platformer2d::combat::empowerment::Empowered>>,
+    grants: bevy::prelude::Query<Option<&ambition_platformer2d::actor::Empowered>>,
     mut commands: bevy::prelude::Commands,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -1883,11 +1883,11 @@ fn publish_timeout_death(
         ),
         (
             ambition_platformer2d::actor::PrimaryPlayerOnly,
-            bevy::prelude::Without<ambition_platformer2d::combat::death_rules::OutOfPlay>,
+            bevy::prelude::Without<ambition_platformer2d::actor::OutOfPlay>,
         ),
     >,
     mut deaths: bevy::prelude::MessageWriter<
-        ambition_platformer2d::combat::death_rules::ActorDiedMessage,
+        ambition_platformer2d::actor::ActorDiedMessage,
     >,
 ) {
     let Ok(level) = level.single() else {
@@ -1903,7 +1903,7 @@ fn publish_timeout_death(
         return;
     };
     deaths.write(
-        ambition_platformer2d::combat::death_rules::ActorDiedMessage {
+        ambition_platformer2d::actor::ActorDiedMessage {
             victim: body,
             // Where she stood when the clock beat her, or the origin when nothing
             // can say. The position is presentation — a cue and a VFX burst — and a
@@ -1914,8 +1914,8 @@ fn publish_timeout_death(
             // `death_source_of` gives: no vocabulary exists for "the rules ended
             // your attempt", and inventing one would only be honest if something
             // read it.
-            cause: ambition_platformer2d::combat::death_rules::DeathCause {
-                source: ambition_platformer2d::combat::HitSource::Hazard,
+            cause: ambition_platformer2d::actor::DeathCause {
+                source: ambition_platformer2d::sim::HitSource::Hazard,
                 attacker: None,
             },
         },
@@ -1943,7 +1943,7 @@ fn warp_through_secret_pipe(
         ),
         (
             // Every player, so a second one can follow into the bonus area.
-            bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>,
+            bevy::prelude::With<ambition_platformer2d::actor::PlayerEntity>,
             bevy::prelude::Without<pipe::PipeTransit>,
             // A body that something holds does not go in: the transit would
             // take the pose from its holder, and give it to nobody at its end.
@@ -2075,7 +2075,7 @@ fn leave_through_a_warp_pipe(
         let Ok(mut departure) = owners.single_mut() else {
             continue;
         };
-        ambition_platformer2d::platformer::world_log::world_event(format_args!(
+        ambition_platformer2d::sim::world_event(format_args!(
             "mary-o warp pipe: `{}` to `{}`",
             spec.id, warp.room
         ));
@@ -2167,7 +2167,7 @@ fn cycle_level_on_flag_tally(
         &mut ambition_platformer2d::session::Departure,
     )>,
     seats: bevy::prelude::Query<(
-        &ambition_platformer2d::platformer::sim_id::SimId,
+        &ambition_platformer2d::observation::SimId,
         &ambition_platformer2d::sim::DrivingParticipant,
         &ambition_platformer2d::session::InRoomInstance,
     )>,
@@ -2208,7 +2208,7 @@ fn cycle_level_on_flag_tally(
             // ⭐ Jon, 2026-08-23, on 1-1 replaying itself: *"logs that indicate
             // major sequences of events is very likely a good idea to have
             // something that is enabled by default."* One line per level.
-            ambition_platformer2d::platformer::world_log::world_event(format_args!(
+            ambition_platformer2d::sim::world_event(format_args!(
                 "mary-o level-complete (score {})",
                 level.score
             ));
@@ -3383,7 +3383,7 @@ mod tests {
             rooms_in_mode(None),
         );
         app.insert_resource(ambition_platformer2d::sim::WorldTime::default());
-        app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+        app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
         app.add_plugins(MaryORulesPlugin::global());
         let at = ambition_platformer2d::observation::Vec2::new(100.0, 100.0);
         let item = app
@@ -3396,7 +3396,7 @@ mod tests {
             .id();
         app.world_mut().spawn((
             ambition_platformer2d::actor::PrimaryPlayer,
-            ambition_platformer2d::platformer::markers::PlayerEntity,
+            ambition_platformer2d::actor::PlayerEntity,
             ambition_platformer2d::actor::BodyKinematics {
                 pos: at,
                 canonical_size: ambition_platformer2d::observation::Vec2::new(30.0, 48.0),
@@ -3434,11 +3434,11 @@ mod tests {
                 rooms_in_mode(None),
             );
             app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, dt));
-            app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+            app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
             app.add_plugins(MaryORulesPlugin::global());
             app.world_mut().spawn((
                 ambition_platformer2d::actor::BodyLifeStats::default(),
-                ambition_platformer2d::platformer::markers::PlayerEntity,
+                ambition_platformer2d::actor::PlayerEntity,
                 ambition_platformer2d::actor::PrimaryPlayer,
             ));
             app
@@ -3453,11 +3453,11 @@ mod tests {
                 .next()
                 .expect("the fixture spawns the primary player before killing it");
             app.world_mut().write_message(
-                ambition_platformer2d::combat::death_rules::ActorDiedMessage {
+                ambition_platformer2d::actor::ActorDiedMessage {
                     victim,
                     pos: ambition_platformer2d::observation::Vec2::ZERO,
-                    cause: ambition_platformer2d::combat::death_rules::DeathCause {
-                        source: ambition_platformer2d::combat::HitSource::Hazard,
+                    cause: ambition_platformer2d::actor::DeathCause {
+                        source: ambition_platformer2d::sim::HitSource::Hazard,
                         attacker: None,
                     },
                 },
@@ -3542,13 +3542,13 @@ mod tests {
             rooms_in_mode(None),
         );
         app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 0.0));
-        app.add_message::<ambition_platformer2d::combat::death_rules::ActorDiedMessage>();
+        app.add_message::<ambition_platformer2d::actor::ActorDiedMessage>();
         app.add_plugins(MaryORulesPlugin::global());
         let body = app
             .world_mut()
             .spawn((
                 ambition_platformer2d::actor::BodyLifeStats::default(),
-                ambition_platformer2d::platformer::markers::PlayerEntity,
+                ambition_platformer2d::actor::PlayerEntity,
                 ambition_platformer2d::actor::PrimaryPlayer,
             ))
             .id();
@@ -3661,7 +3661,7 @@ mod tests {
         let mut seated = world.query::<&DrivingParticipant>();
         if seated.iter(world).next().is_none() {
             world.spawn((
-                ambition_platformer2d::platformer::sim_id::SimId::placement("fixture_taker"),
+                ambition_platformer2d::observation::SimId::placement("fixture_taker"),
                 DrivingParticipant(PlayerSlot::PRIMARY),
                 InRoomInstance(room),
             ));
@@ -3792,8 +3792,8 @@ mod tests {
         }
         fn admit_a_replay(app: &mut App) {
             app.world_mut().write_message(
-                ambition_platformer2d::combat::events::RoomReplayAdmitted::because(
-                    ambition_platformer2d::combat::RoomResetReason::Manual,
+                ambition_platformer2d::sim::RoomReplayAdmitted::because(
+                    ambition_platformer2d::sim::RoomResetReason::Manual,
                 ),
             );
         }

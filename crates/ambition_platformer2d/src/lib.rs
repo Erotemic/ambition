@@ -1609,6 +1609,33 @@ pub mod settings {
 /// Closed list, like [`world`]. Adding a type to a mirrored crate does not
 /// silently become public API.
 pub mod actor {
+    pub use ambition_combat::actor_tuning::ContactThreatWithdrawn;
+    pub use ambition_combat::body_landmarks::{LandmarkPose, rig_landmark, rig_point_in_world};
+    pub use ambition_combat::body_rig::{BodyRig, BodyRigPose};
+    pub use ambition_combat::components::{
+        ActorDisposition, ActorRenderSize, ActorSpriteOffset, CenteredAabb, DamageableVolumes,
+        EncounterMob, FeatureId, RangedRefire,
+    };
+    pub use ambition_combat::death_rules::{
+        ActorDiedMessage, DeathCause, DeathInterlude, DeathRules, LevelReset, OutOfPlay,
+    };
+    pub use ambition_combat::dormancy_rule::DormancyRule;
+    pub use ambition_combat::empowerment::{
+        Empowered, EmpowermentExpiry, EmpowermentLifecyclePlugin, apply_contact_harm,
+    };
+    pub use ambition_combat::extension::status::BodyStatuses;
+    pub use ambition_combat::hand::reconcile_effective_repertoire;
+    pub use ambition_combat::hurtbox_resolution::{
+        BodyPoseClock, Gait, HurtboxSelection, ResolvedHurtboxes,
+    };
+    pub use ambition_combat::moveset::{RANGED_VERB, build_actor_moveset};
+    pub use ambition_combat::transform_beat::{
+        TransformBeat, TransformBeatPolicy, TransformBeatRequested,
+    };
+    pub use ambition_combat::wear::wear_look_with_beat;
+    pub use ambition_platformer2d_shared_tangle::markers::{ControlledSubject, PlayerEntity};
+    pub use ambition_platformer2d_shared_tangle::body::{AncillaryMovementBundle, SpawnBaseline};
+    pub use ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission;
     pub use ambition_characters::actor::{
         BodyAnimFacts, Invulnerability, Landmark, RecharacterizeBody, WornSkin,
     };
@@ -1899,6 +1926,15 @@ pub mod character {
 
 /// The simulation schedule a game joins its own systems to.
 pub mod sim {
+    pub use ambition_combat::{
+        ActorStimulus, AdmittedReplays, GameplayBanner, HitMode, HitSource, HitTarget,
+        RestoreConsequenceSet, RestoreConsequences, RoomReplayAdmitted, RoomResetReason,
+        SetFlagsRequested,
+    };
+    pub use ambition_combat::impact_hitstop::ImpactHitstop;
+    pub use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
+    pub use ambition_platformer2d_shared_tangle::sim_selection::in_deterministic_order;
+    pub use ambition_platformer2d_shared_tangle::world_log::world_event;
     pub use ambition_combat::events::HitEvent;
     pub use ambition_platformer2d_shared_tangle::schedule::{CombatSet, PlayerInputSet, WorldPrepSet};
     /// The numbers of the game's feel, as the rules of a room give them.
@@ -2101,6 +2137,10 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
+    #[cfg(feature = "content_pack")]
+    pub use ambition_combat::room_rules::{RoomRules, lowered_room_rules};
+    pub use ambition_platformer2d_shared_tangle::frame_env::CarriedAcceleration;
+    pub use ambition_platformer2d_shared_tangle::block_nudge::BlockStruck;
     pub use ambition_platformer2d_core::RoomGeometry;
     pub use ambition_platformer2d_world::rooms::RoomSet;
     pub use ambition_platformer2d_world::{area_cards, cabins, game_look, governing_rules, looks, panels, portal_rules, scoped_rules, ui_theme};

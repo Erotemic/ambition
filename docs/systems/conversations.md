@@ -82,7 +82,9 @@ body (`AttentionSource` is in the order of priority). Do not write `facing` in a
 - In a cutscene the roles within 300 px of the last speaker look at that one, and the speaker at the nearest of them
   (`listeners.rs` of the cutscene playback). A body that a player drives turns too while the scene holds it. `actor.face` and `actor.pose` win.
 - The sources are the overheard scenes, the cutscenes, the cue at a table (`gathering.rs`), the
-  hand-over of an office (`office.rs`) and a resident's `say`. The conversation still turns its pair itself (`talk_spacing.rs`).
+  hand-over of an office (`office.rs`) and a resident's `say`. In a conversation, all other members look at the current speaker
+  (`talk_spacing.rs`). The speaker looks at the initiator. When the initiator speaks,
+  the initiator looks at the original talker.
 
 The body that speaks is drawn so in any posture (`social_row`): the talk row of its
 posture (`talk`, `chair_talk`, `lie_talk`), or else the face of `talk` on the row it has,

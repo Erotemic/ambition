@@ -51,10 +51,6 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **The ridge sign still says Dennis.** (T528) `make_specs.py:529` in the intro
-  generator of the map repository, and the built map.
-- **Talkers face each other as a rule.** ([The plan](engine/people-who-talk-look-at-each-other.md); T506, T566, partly) The valley's people turn (`turn_to_visitors`). What remains: a third
-  speaker does not turn, and a cutscene line turns nobody.
 - **Outdoor room edges.** (T549, partly) Pine Ridge (`hobford_ga_viaduct`) has a
   solid column above both side zones. Review the outdoor rooms in Noodle, Math
   Town, the Pirate Port, Dinosaur and History. Owner for Act Zero only:

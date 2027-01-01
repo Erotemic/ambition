@@ -141,7 +141,6 @@ None open.
   look has them all the time.
 - **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
   now gets the generic pale crescent.
-- **Victor looks like Ramen Nujan.** (T100, open) Change at least his coat and scarf.
 - **The song id `liberated_dinosaur_libertarians`.** (T879, partly) The title is new
   and the id is not. Rename it in the score, its script and the map together.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
@@ -235,6 +234,9 @@ None of these stops other work.
 
 ## 5. Replaced or not an ask
 
+- **Victor (T100).** His blue coat and yellow scarf looked like Ramen
+  Nujan's clothes. Renderer `7905ecc7` gives him a burgundy coat,
+  brass buttons and a mint scarf. The quality check passed.
 - **Bandit lettering (T885).** Both slot cabinets have separate facing
   rows in renderer `6928c78b` and game `1ae120614e`. The left-facing
   One-Armed Bandit reads JACKPOT on the sorting car.

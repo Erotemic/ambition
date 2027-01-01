@@ -151,10 +151,9 @@ starter of G6 are for our own use until then.
 
 ### G9 — a movement kernel of your own
 
-**Now (95%).** `MotionModel` (`crates/ambition_platformer2d_core/src/movement/model.rs`) is a closed list of three. A game tunes them with numbers and cannot add one. Its own movement then has to fight the engine's, or edit it.
-
-**Plan:** [a movement kernel of your own](own-movement-kernel.md). A small Rust type takes over only when it wants to, and the normal walker does the rest; or it does all of it.
-**Done when** the fixture has a wall runner and a top-down mover that cross a portal, take a hit, ride a lift and rewind. **Size** L.
+A game can register its own controller. The two external examples in
+`86d38debe4` cross a portal, ride a lift, take a hit and rewind.
+See [the checks and remaining stage measurement](own-movement-kernel.md).
 
 ---
 

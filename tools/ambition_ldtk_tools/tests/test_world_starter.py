@@ -54,7 +54,7 @@ def test_planks_have_ends_and_a_ladder_has_a_top():
 def made(tmp_path):
     picture = tmp_path / "mine.png"
     Image.new("RGBA", (tiles.COLUMNS * 16, tiles.ROWS * 16)).save(picture)
-    target = tmp_path / "game" / "worlds" / "cave.ldtk"
+    target = tmp_path / "game" / "maps" / "cave.ldtk"
     source = REPO / "examples/projects/bridge_warden/worlds/warden.ldtk"
     assert world_starter.main([str(target), "--tileset", str(picture), "--source", str(source)]) == 0
     return target

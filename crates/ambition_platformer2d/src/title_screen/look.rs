@@ -4,6 +4,7 @@ use bevy::prelude::*;
 
 /// The layers of a scene from the far one to the near one. How much each one
 /// drifts is the look's (`TitleLook::layer_drift`).
+#[cfg(feature = "title_screen")]
 const LAYER_IDS: [&str; 4] = ["sky", "far_backplate", "near_background", "foreground_atmosphere"];
 
 /// The title screen's look: the drifting scene behind the menu, and the menu's
@@ -12,7 +13,7 @@ const LAYER_IDS: [&str; 4] = ["sky", "far_backplate", "near_background", "foregr
 #[derive(Resource, Clone, Debug, PartialEq, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TitleLook {
-    /// How much each layer drifts, far to near ([`LAYER_IDS`]): the near
+    /// How much each layer drifts, far to near: the near
     /// ones more, as they do when a camera moves.
     pub layer_drift: [f32; 4],
     /// How wide a layer is, in parts of a hundred of the view's width. A
@@ -84,10 +85,12 @@ impl Default for TitleLook {
     }
 }
 
+#[cfg(feature = "title_screen")]
 fn rgba([r, g, b, a]: [f32; 4]) -> Color {
     Color::srgba(r, g, b, a)
 }
 
+#[cfg(feature = "title_screen")]
 impl TitleLook {
     pub(super) fn layers(&self) -> [(&'static str, f32); 4] {
         std::array::from_fn(|index| (LAYER_IDS[index], self.layer_drift[index]))
@@ -112,7 +115,9 @@ impl TitleLook {
         let [r, g, b] = self.cursor_edge;
         Color::srgb(r, g, b)
     }
+}
 
+impl TitleLook {
     /// Each value the title screen cannot use, named by its field.
     pub(super) fn problems(&self) -> Vec<String> {
         let mut problems = Vec::new();

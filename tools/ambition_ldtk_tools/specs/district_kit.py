@@ -87,10 +87,12 @@ def pad(zone, name, x, floor):
                   target_room="", target_zone="", bidirectional=False)
 
 
-def edge(zone, name, x, floor, to_room, to_zone, h=96):
-    """An edge exit 16 wide at `x`, from `floor` up `h`."""
-    return entity("LoadingZone", x, floor - h, 16, h, id=zone, name=name, activation="EdgeExit",
-                  target_room=to_room, target_zone=to_zone, bidirectional=True)
+def edge(zone, name, x, floor, to_room, to_zone, h=96, *, open_from=None):
+    """Use open_from for a continuous crossing from that height to the floor."""
+    top = floor - h if open_from is None else open_from
+    fields = {} if open_from is None else {"presentation": "Continuous"}
+    return entity("LoadingZone", x, top, WALL, floor - top, id=zone, name=name, activation="EdgeExit",
+                  target_room=to_room, target_zone=to_zone, bidirectional=True, **fields)
 
 
 def start(rid, x, floor):

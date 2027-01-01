@@ -245,6 +245,13 @@ Follow the [level connection rules](../../concepts/level-connections.md).
 The open sides use the height above the path for crossings
 (`7e3457f331`, `2510895887`). A live traveler aims its center above the
 path. An offscreen traveler aims its feet at the path (`3b7b5ba127`).
+T549 covers the open paths in Noodle, Math Town, the port, the ninja
+village, Dinosaur and History (maps `490377d`, `84d9ced`, `0a24927`,
+`33eed8a`). Keep the ceilings, rock between paths and the sealed
+amber vault. Pine Ridge already ends at the shared path limits.
+The crossing checks included 60 live trips, the walk through Jean's
+house and the mammoth steppe climb.
+
 Keep the following checks for changes to the terrain.
 
 1. Draw the connected terrain in world coordinates. For an open side

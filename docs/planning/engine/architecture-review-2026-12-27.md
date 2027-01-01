@@ -276,7 +276,7 @@ A closed list is not wrong. Open one only where a game needs a new member.
 
 | List | Verdict |
 | --- | --- |
-| Quest steps (6: talked, collected, defeated, cleared, flag, room) | **Open**: let a step state a condition line. 87 conditions exist already. S |
+| Quest steps | The six event types could only wait for changes. `2431964630` adds [condition lines](../../systems/persistence-settings-and-progression.md#content-and-runtime). See `a_live_question_advances_once_per_tick_only_on_a_definite_yes`. |
 | Placement kinds (6) | Open: a [template](object-templates.md) of them needs no Rust |
 | Buttons (12) | **Open** by `input_actions`: R11 |
 | Animation rows (about 70) | **Open** for a clip that a move or a script names; keep the fixed names for the states that the engine selects: [clips by name](defaults-and-overrides.md#3-clips-by-name) |

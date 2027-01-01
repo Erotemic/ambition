@@ -10,7 +10,7 @@ use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::actor::PrimaryPlayer;
-use ambition_platformer2d::sim_view::{BodyPoseView, PoseGeometry};
+use ambition_platformer2d::{actor::BodyPoseView, view::PoseGeometry};
 use bevy::prelude::*;
 
 #[test]

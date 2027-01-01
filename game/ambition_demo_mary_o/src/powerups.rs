@@ -15,13 +15,13 @@ use ambition_platformer2d::item::{
     EquipmentRow, WornEquipment};
 
 use crate::ldtk_vocabulary::{MaryOBlockContents, MaryOPickup};
-use ambition_platformer2d::actors::body::BodyFrameOutput;
+use ambition_platformer2d::actor::BodyFrameOutput;
 use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d as ae;
 use ambition_platformer2d::movement::{ContactKind, ContactSource};
 use ambition_platformer2d::session::LiveRoomInstance;
 use ambition_platformer2d::actor::PlayerEntity;
-use ambition_platformer2d::world_items::{ItemMotionPlan, WorldItem, spawn_moving_world_item};
+use ambition_platformer2d::item::{ItemMotionPlan, WorldItem, spawn_moving_world_item};
 // The tests seat the first player.
 #[cfg(test)]
 use ambition_platformer2d::actor::PrimaryPlayer;
@@ -234,7 +234,7 @@ pub(crate) fn mary_o_world_per_pixel(sprite_content: &ambition_platformer2d::cha
 /// — the scale above cannot report that, since its fallback is a real number.
 #[cfg(test)]
 pub(crate) fn small_form_pixel_height(sprite_content: &ambition_platformer2d::character::SpriteContent) -> Option<f32> {
-    ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+    ambition_platformer2d::character::posed_body_geometry(&sprite_content,
         SMALL_SHEET_TARGET,
         CharacterAnim::Idle,
         1.0,
@@ -260,7 +260,7 @@ pub(crate) const FIRE_SHEET_TARGET: &str = "mary_o_v2_fire";
 /// the body that walks into it cannot disagree.
 #[cfg(test)]
 pub(crate) fn form_body_size(sprite_content: &ambition_platformer2d::character::SpriteContent, target: &str) -> ae::movement::Vec2 {
-    ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+    ambition_platformer2d::character::posed_body_geometry(&sprite_content,
         target,
         CharacterAnim::Idle,
         mary_o_world_per_pixel(&sprite_content),
@@ -294,7 +294,7 @@ pub(crate) fn tall_body_size(sprite_content: &ambition_platformer2d::character::
 /// statement about this game's progression.
 pub fn refuse_a_weaker_form_pickup(
     mut commands: Commands,
-    items: Query<(Entity, &ambition_platformer2d::world_items::WorldItem)>,
+    items: Query<(Entity, &ambition_platformer2d::item::WorldItem)>,
     mut players: Query<
         (
             Entity,
@@ -322,7 +322,7 @@ pub fn refuse_a_weaker_form_pickup(
             if taken.contains(&entity) || live.of(player) != live.of(entity) || !body_aabb.strict_intersects(item.aabb()) {
                 continue;
             }
-            let ambition_platformer2d::world_items::WorldItemPayload::Equip(row) = &item.payload;
+            let ambition_platformer2d::item::WorldItemPayload::Equip(row) = &item.payload;
             let is_form = is_form_row(forms, row);
             if !is_form || form_rank(forms, &row.id) > rank {
                 continue;
@@ -909,7 +909,7 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
             power_tier(forms, &previous_id),
             power_tier(forms, target_id),
         );
-        let rung = ambition_platformer2d::entity_catalog::CharacterId::new(target_id);
+        let rung = ambition_platformer2d::character::CharacterId::new(target_id);
         if let Err(refusal) = ambition_platformer2d::actor::wear_look_with_beat(
             &mut commands, body, &rung, cast.get(), &mut worn_char, skin, beat,
         ) {
@@ -1046,11 +1046,11 @@ pub fn dress_power_blocks(
     rooms: ambition_platformer2d::session::LiveRooms,
     blocks: Query<(
         Entity,
-        Ref<ambition_platformer2d::render::rendering::BlockVisual>,
-        Option<Ref<ambition_platformer2d::render::rendering::EntityArt>>,
+        Ref<ambition_platformer2d::view::BlockVisual>,
+        Option<Ref<ambition_platformer2d::view::EntityArt>>,
     )>,
     // A block whose art goes is dressed again: its art is an input too.
-    mut unarted: RemovedComponents<ambition_platformer2d::render::rendering::EntityArt>,
+    mut unarted: RemovedComponents<ambition_platformer2d::view::EntityArt>,
 ) {
     // The look of a block is a function of its name, its art and the spent
     // set. With none of them changed, the answer of the last run holds: 1-2
@@ -1064,7 +1064,7 @@ pub fn dress_power_blocks(
     // also names it. This demo enables no `content_pack` feature, so it compiled
     // only when something else in the workspace unified the feature on: `cargo
     // build -p ambition_demo_mary_o` alone has been red on main.
-    use ambition_platformer2d::render::rendering::EntityArt;
+    use ambition_platformer2d::view::EntityArt;
     use ambition_platformer2d::view::EntitySprite;
     for (entity, visual, art) in &blocks {
         if !all
@@ -2138,7 +2138,7 @@ mod tests {
             .query::<&WorldItem>()
             .iter(app.world())
             .map(|item| match &item.payload {
-                ambition_platformer2d::world_items::WorldItemPayload::Equip(row) => row.id.clone(),
+                ambition_platformer2d::item::WorldItemPayload::Equip(row) => row.id.clone(),
             })
             .collect();
         assert_eq!(
@@ -2549,7 +2549,7 @@ mod tests {
 mod loose_form_tests {
     use super::*;
     use ambition_platformer2d::item::WornEquipment;
-    use ambition_platformer2d::world_items::WorldItem;
+    use ambition_platformer2d::item::WorldItem;
 
     /// A wand lying on the floor cannot demote fire Mary-O.
     #[test]
@@ -2826,7 +2826,7 @@ mod block_dressing_tests {
 
     use super::*;
     use crate::ldtk_vocabulary::{MaryOBlock, MaryOBlockContents, MaryOBlockLook, MaryOPickup};
-    use ambition_platformer2d::render::rendering::{BlockVisual, EntityArt};
+    use ambition_platformer2d::view::{BlockVisual, EntityArt};
     use ambition_platformer2d::view::EntitySprite;
     use bevy::prelude::{App, Entity, Update};
 
@@ -3031,7 +3031,7 @@ mod scale_fallback_tests {
     fn the_default_body_guess_is_nowhere_near_her_real_box() {
 
     let sprite_content = ambition_platformer2d::character::shared_sprites();
-        let small = ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+        let small = ambition_platformer2d::character::posed_body_geometry(&sprite_content,
             super::SMALL_SHEET_TARGET,
             ambition_platformer2d::actor::CharacterAnim::Idle,
             super::mary_o_world_per_pixel(&sprite_content),
@@ -3077,7 +3077,7 @@ mod scale_fallback_tests {
             poses
                 .iter()
                 .filter_map(|anim| {
-                    ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+                    ambition_platformer2d::character::posed_body_geometry(&sprite_content,
                         target, *anim, 1.0,
                     )
                 })
@@ -3166,7 +3166,7 @@ mod scale_fallback_tests {
             super::FIRE_SHEET_TARGET,
         ] {
             for anim in played {
-                if ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+                if ambition_platformer2d::character::posed_body_geometry(&sprite_content,
                     target, anim, 1.0)
                 .is_none()
                 {
@@ -3194,7 +3194,7 @@ mod scale_fallback_tests {
             super::FIRE_SHEET_TARGET,
         ] {
             assert!(
-                ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+                ambition_platformer2d::character::posed_body_geometry(&sprite_content,
                     target,
                     ambition_platformer2d::actor::CharacterAnim::Idle,
                     1.0,

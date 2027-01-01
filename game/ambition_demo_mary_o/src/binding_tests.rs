@@ -7,8 +7,8 @@
 
 use bevy::prelude::App;
 
-use ambition_platformer2d::platformer::binding::BindingLedger;
-use ambition_platformer2d::platformer::world_item_art::{WorldItemArtManifest, WorldItemSpriteRef};
+use ambition_platformer2d::session::BindingLedger;
+use ambition_platformer2d::item::{WorldItemArtManifest, WorldItemSpriteRef};
 
 use crate::powerups::{CINDER_BEACON_SPRITE, STAR_WAND_SPRITE};
 
@@ -21,7 +21,7 @@ fn with_mary_o_prepared_cast(
 ) {
     let mut app = App::new();
     crate::install_mary_o_content(&mut app);
-    ambition_platformer2d::platformer::app_finalization::finalize(&mut app);
+    ambition_platformer2d::app::finalize(&mut app);
     check(
         app.world()
             .get_resource::<ambition_platformer2d::character::PreparedCharacterRegistry>(
@@ -63,7 +63,7 @@ fn the_two_enemies_author_the_bodies_their_roster_rows_used_to() {
 
     let mut app = bevy::prelude::App::new();
     crate::install_mary_o_content(&mut app);
-    ambition_platformer2d::platformer::app_finalization::finalize(&mut app);
+    ambition_platformer2d::app::finalize(&mut app);
     let registry = app
         .world()
         .get_resource::<PreparedCharacterRegistry>()
@@ -287,8 +287,8 @@ fn a_running_reader_plays_its_apps_selection() {
 fn every_schema_of_the_pack_reloads_between_sessions() {
     use bevy::prelude::*;
     let mut app = App::new();
-    app.add_plugins(ambition_platformer2d::game_shell::MinimalShellPlugins);
-    app.add_plugins(ambition_platformer2d::load::AmbitionLoadPlugin);
+    app.add_plugins(ambition_platformer2d::session::MinimalShellPlugins);
+    app.add_plugins(ambition_platformer2d::session::AmbitionLoadPlugin);
     app.add_plugins(crate::provider::MaryOExperiencePlugin);
     let unwatched = app
         .world()

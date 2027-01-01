@@ -29,6 +29,11 @@ use crate::world::rooms::{RoomLink, RoomMetadata, RoomSet, RoomSpec};
 #[cfg(feature = "perf_probe")]
 pub use ambition_dev_tools::perf_probe::CountingAlloc;
 pub use ambition_platformer2d_runtime::profile;
+pub use ambition_platformer2d_provider::{AuthoredCatalogFragments, PlatformerExperienceAuthoring};
+pub use ambition_asset_manager::content_library::ContentLibraries;
+pub use ambition_platformer2d_shared_tangle::{
+    app_finalization::finalize, capability::{Capability, UsedCapabilities},
+};
 
 /// Curated imports for a game's `main`.
 ///

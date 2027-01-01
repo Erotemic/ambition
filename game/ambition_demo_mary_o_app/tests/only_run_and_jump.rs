@@ -19,7 +19,7 @@ use ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID;
 use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::actor::MovePlayback;
 use ambition_platformer2d as ae;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// `app.update()` is a FRAME, not a tick — every loop here runs to a
@@ -284,8 +284,8 @@ fn the_run_button_throws_a_spark_only_while_she_wears_the_lantern() {
 
     fn run_label(app: &App) -> Option<String> {
         app.world()
-            .resource::<ambition_platformer2d::sim_view::ControlPrompt>()
-            .label_for(ambition_platformer2d::entity_catalog::action_scheme::ControlSlot::Attack)
+            .resource::<ambition_platformer2d::view::ControlPrompt>()
+            .label_for(ambition_platformer2d::character::action_scheme::ControlSlot::Attack)
             .map(str::to_owned)
     }
 
@@ -557,7 +557,7 @@ fn a_jump_emits_the_voice_declared_by_its_body() {
         if heard { break; }
     }
     assert!(heard, "the real movement path emits the body's jump cue");
-    let catalog = app.world().resource::<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>();
+    let catalog = app.world().resource::<ambition_platformer2d::effects::AudioCatalogRegistry>();
     let registry = catalog.sfx_for(source.as_str()).expect("the body source names its authored SFX registry");
     let spec = registry.spec_for_id(ambition_platformer2d::effects::SfxId::from_static("player.jump"))
         .expect("the body's registry authorizes and voices the emitted jump");

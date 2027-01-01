@@ -29,9 +29,9 @@ use ambition_platformer2d::actor::ActorFaction;
 use ambition_platformer2d::view::EntitySprite;
 use ambition_platformer2d as ae;
 use ambition_platformer2d::observation::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
-use ambition_platformer2d::render::rendering::BlockVisual;
+use ambition_platformer2d::view::BlockVisual;
 use ambition_platformer2d::view::GameAssets;
 
 // Copied from `two_rooms.rs`, whose header explains why both edges are load-bearing: a
@@ -222,7 +222,7 @@ fn the_invisible_brick_triggers_from_below() {
 }
 
 fn world_item_count(app: &mut App) -> usize {
-    let mut query = app.world_mut().query::<&ambition_platformer2d::world_items::WorldItem>();
+    let mut query = app.world_mut().query::<&ambition_platformer2d::item::WorldItem>();
     query.iter(app.world()).count()
 }
 
@@ -505,7 +505,7 @@ fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance 
 /// A brick keeps its own art in a room with terrain skin, before and after use.
 #[test]
 fn a_brick_keeps_its_own_art_when_spent_in_a_skinned_room() {
-    use ambition_platformer2d::render::rendering::terrain_skin::RoomTerrain;
+    use ambition_platformer2d::view::RoomTerrain;
 
     const SKY_LEVEL: &str = "mary_o_1_3";
     let mut app = build_windowed_demo_app_entering(

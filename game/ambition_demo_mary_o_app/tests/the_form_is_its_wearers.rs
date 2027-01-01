@@ -11,7 +11,7 @@ use ambition_platformer2d::{actor::{BodyCombat, BodyHealth, Invulnerability}, ch
 use ambition_platformer2d::actor::ActorConfig;
 use ambition_platformer2d::sim::ImpactHitstop;
 use ambition_platformer2d as ae;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 
 fn step(app: &mut App, frame: ControlFrame) {

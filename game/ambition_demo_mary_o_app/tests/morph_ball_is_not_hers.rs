@@ -5,7 +5,7 @@
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::actor::{AbilityBase, BodyAbilities};
 use ambition_platformer2d as ae;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 

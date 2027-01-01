@@ -106,7 +106,7 @@ fn the_readouts_sit_in_the_surround_and_the_card_is_actually_centred() {
             let Val::Px(top) = node.top else {
                 panic!("HUD nodes are placed in pixels; got {:?}", node.top);
             };
-            let overlay = ambition_platformer2d::render::hud::OVERLAY_ANCHOR;
+            let overlay = ambition_platformer2d::view::OVERLAY_ANCHOR;
             assert!(
                 (left - overlay.x).abs() > 0.5 || (top - overlay.y).abs() > 0.5,
                 "readout {text:?} is still at the OVERLAY anchor {overlay:?} — it \

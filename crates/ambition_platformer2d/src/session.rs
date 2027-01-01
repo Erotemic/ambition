@@ -6,6 +6,15 @@
 //! root does not exist, so gameplay-world access is structurally unavailable.
 //! No process-resident projection or synchronization bridge exists.
 
+pub use ambition_game_shell::{
+    ActiveGameplaySession, MinimalShellPlugins, ShellCommand, ShellExperienceId,
+    ShellHostConfiguration, ShellHostSpec, ShellLauncherCommand, ShellRouteCatalog,
+    ShellRouteSpec, ShellRouter, shell_scope_is_on_screen_or_routing,
+};
+pub use ambition_load::{AmbitionLoadPlugin, LoadCoordinator};
+pub use ambition_platformer2d_construction::mechanics::SessionMechanics;
+pub use ambition_platformer2d_shared_tangle::{binding::BindingLedger, construction::RootScope};
+
 /// ⭐ THE DURABLE STATE A SESSION RESUMES FROM is a SESSION concept, not a
 /// crate-shaped `persistence::` path. The sim harness can boot a session with a
 /// save file already loaded — the shape the shipped binary has, where

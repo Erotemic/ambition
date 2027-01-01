@@ -32,12 +32,12 @@ use bevy::{
 
 use ambition_platformer2d as ae;
 use ambition_platformer2d::view::world_to_bevy;
-use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
+use ambition_platformer2d::settings::ResolvedVisualQuality;
+use ambition_platformer2d::view::{install_planar_material, PlanarUnitQuad};
 use ambition_platformer2d::session::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
-use ambition_platformer2d::render::rendering::RoomVisual;
+use ambition_platformer2d::view::RoomVisual;
 use ambition_platformer2d::view::ParallaxTheme;
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
 
@@ -151,7 +151,7 @@ pub struct MaryOShimmerMaterial {
 }
 
 #[cfg(feature = "card_view")]
-impl ambition_platformer2d::render::rendering::card_view::CardMaterialSource for MaryOShimmerMaterial {}
+impl ambition_platformer2d::view::CardMaterialSource for MaryOShimmerMaterial {}
 
 impl Material2d for MaryOShimmerMaterial {
     fn fragment_shader() -> ShaderRef {
@@ -197,7 +197,7 @@ pub fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         install_planar_material::<MaryOShimmerMaterial>(app);
         #[cfg(feature = "card_view")]
-        ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOShimmerMaterial>(app);
+        ambition_platformer2d::view::install_card_mesh_material::<MaryOShimmerMaterial>(app);
     }
     app.add_systems(
         Update,

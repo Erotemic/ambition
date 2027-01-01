@@ -127,8 +127,8 @@ fn armed(worn: &WornEquipment) -> bool {
 /// (`EquipmentGrant::Technique`). Declaring it as a technique is what puts it
 /// in the action scheme, so the physical binding stays configurable and the
 /// shared control prompt draws it with no demo-side UI code.
-pub(crate) fn run_technique(label: &str) -> ambition_platformer2d::entity_catalog::action_scheme::ActionSpec {
-    use ambition_platformer2d::entity_catalog::action_scheme as sch;
+pub(crate) fn run_technique(label: &str) -> ambition_platformer2d::character::action_scheme::ActionSpec {
+    use ambition_platformer2d::character::action_scheme as sch;
     sch::ActionSpec {
         id: sch::ActionId::new(RUN),
         slot: sch::ControlSlot::Attack,

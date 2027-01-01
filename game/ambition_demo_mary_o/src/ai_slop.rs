@@ -13,7 +13,7 @@
 //! Every type it names comes through the `ambition_platformer2d` umbrella — the E9 oracle.
 
 use ambition_platformer2d as ae;
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+use ambition_platformer2d::character::CharacterBrain;
 
 /// The roster brain key the AI Slop archetype is filed under, namespaced so it
 /// never collides with a host provider's roster. The squash module binds it.
@@ -42,7 +42,7 @@ pub const AI_SLOP_SHEET_TARGET: &str = "ai_slop";
 /// compares against the body the cast builds, not a second derivation.
 pub fn ai_slop_half_size(sprite_content: &ambition_platformer2d::character::SpriteContent) -> ae::movement::Vec2 {
     let scale = crate::pack::PACK.posed_body_world_per_pixel(&sprite_content, AI_SLOP_SHEET_TARGET);
-    ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+    ambition_platformer2d::character::posed_body_geometry(&sprite_content,
         AI_SLOP_SHEET_TARGET,
         ambition_platformer2d::actor::CharacterAnim::Idle,
         scale,

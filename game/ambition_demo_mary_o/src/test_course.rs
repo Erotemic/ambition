@@ -130,7 +130,7 @@ pub fn test_course() -> RoomSpec {
                 ae::movement::Vec2::new(14.0, 16.0),
             ),
             ambition_platformer2d::world::rooms::EnemySpawnSpec::new(
-                ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom(
+                ambition_platformer2d::character::CharacterBrain::Custom(
                     crate::snake::SNAKE_BRAIN_KEY.to_string(),
                 ),
                 crate::snake::SNAKE_SHEET_TARGET,

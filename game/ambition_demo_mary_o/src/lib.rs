@@ -83,8 +83,8 @@ pub const LEVEL_1_1_ROOM_ID: &str = "mary_o_1_1";
 /// The engine capabilities Mary-O's rooms use (see the declaration in
 /// `MaryORulesPlugin`). A host of several games leaves out what none of them
 /// uses.
-pub const USED_CAPABILITIES: ambition_platformer2d::platformer::capability::UsedCapabilities = {
-    use ambition_platformer2d::platformer::capability::{Capability, UsedCapabilities};
+pub const USED_CAPABILITIES: ambition_platformer2d::app::UsedCapabilities = {
+    use ambition_platformer2d::app::{Capability, UsedCapabilities};
     UsedCapabilities::ALL
         .without(Capability::BossEncounters)
         .without(Capability::Dialogue)
@@ -649,7 +649,7 @@ fn levels_and_links_of(rules: &crate::rules::MaryORules, text: &str,
 /// The rooms the world text `text` converts to with Mary-O's vocabulary, or
 /// every reason it does not.
 fn room_set_of(text: &str) -> Result<ambition_platformer2d::world::rooms::RoomSet, Vec<String>> {
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(text).map_err(|error| {
+    let project = ambition_platformer2d::world::LdtkProject::from_json_str(text).map_err(|error| {
         vec![format!(
             "mary_o.ldtk: {error} (regen: game/ambition_demo_mary_o/tools/author_mary_o_ldtk.py)"
         )]
@@ -1147,7 +1147,7 @@ pub fn install_mary_o_content(app: &mut App) {
         bevy::prelude::Update,
         bevy::prelude::IntoScheduleConfigs::run_if(
             MaryOPresentationSet,
-            ambition_platformer2d::game_shell::shell_scope_is_on_screen_or_routing(provider::MARY_O_EXPERIENCE),
+            ambition_platformer2d::session::shell_scope_is_on_screen_or_routing(provider::MARY_O_EXPERIENCE),
         ),
     );
     register_mary_o_cast(app);
@@ -1197,9 +1197,9 @@ pub fn install_mary_o_content(app: &mut App) {
             // The switch of a castle, up or down, and its gate.
             castle_end::dress_the_goal,
             pipe::draw_inside_the_pipe
-                .after(ambition_platformer2d::render::rendering::BodySpritesPlaced)
-                .before(ambition_platformer2d::render::rendering::actors::rigged::RiggedDriveSet)
-                .before(ambition_platformer2d::render::rendering::BodyOwnedDrawableSync),
+                .after(ambition_platformer2d::view::BodySpritesPlaced)
+                .before(ambition_platformer2d::view::RiggedDriveSet)
+                .before(ambition_platformer2d::view::BodyOwnedDrawableSync),
         ), MaryOPresentationSet),
     );
 
@@ -1483,7 +1483,7 @@ impl Plugin for MaryORulesPlugin {
         // settled tally and its clock reset is not immediately decremented.
         // The level clock and the flag sequence live on the mode's owner, which
         // the engine brings into being the first tick the mode is live.
-        ambition_platformer2d::runtime::install_mode_owner_with::<ambition_platformer2d::content::SelectedPacks, _>(
+        ambition_platformer2d::sim::install_mode_owner_with::<ambition_platformer2d::content::SelectedPacks, _>(
             app,
             self.scope,
             MARY_O_MODE,
@@ -1529,7 +1529,7 @@ impl Plugin for MaryORulesPlugin {
             .chain()
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects)
             // The level begins on the tick its owner is born.
-            .after(ambition_platformer2d::runtime::ModeOwnersSpawned)
+            .after(ambition_platformer2d::sim::ModeOwnersSpawned)
             // A level that asks to leave is carried out the same tick.
             .before(ambition_platformer2d::session::DepartureSet);
         // A checkpoint restore's replay, at its publication, before the
@@ -1540,7 +1540,7 @@ impl Plugin for MaryORulesPlugin {
                 .in_set(ambition_platformer2d::sim::RestoreConsequenceSet::Gameplay)
                 .after(ambition_platformer2d::session::DepartureOutcomeSet)
                 .before(ambition_platformer2d::session::DepartureSet)
-                .run_if(ambition_platformer2d::runtime::in_rules_scope(self.scope)),
+                .run_if(ambition_platformer2d::sim::in_rules_scope(self.scope)),
         );
         // Pipe input is authoritative rollback state on the player body. Entry
         // and transit run after ordinary WorldPrep movement, so the scripted
@@ -1552,7 +1552,7 @@ impl Plugin for MaryORulesPlugin {
         )
             .chain()
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::PlayerSimulation)
-            .after(ambition_platformer2d::damage::PlayerHitResolutionSet);
+            .after(ambition_platformer2d::actor::PlayerHitResolutionSet);
         // The walkers are registered by `install_mary_o_content`, the single
         // authored-content composition seam shared by direct and shell hosts.
         // Rules consume the staged actors; they do not mutate construction
@@ -1606,7 +1606,7 @@ impl Plugin for MaryORulesPlugin {
             pre_collect_sim,
             powerups::refuse_a_weaker_form_pickup
                 .in_set(ambition_platformer2d::sim::WorldItemSet::PreCollect)
-                .run_if(ambition_platformer2d::runtime::in_rules_scope(self.scope)),
+                .run_if(ambition_platformer2d::sim::in_rules_scope(self.scope)),
         );
         let powerups = (
             powerups::bonk_power_blocks,
@@ -1659,7 +1659,7 @@ impl Plugin for MaryORulesPlugin {
             movement::fire_spark_on_run_press,
         )
             .chain()
-            .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders);
+            .in_set(ambition_platformer2d::actor::AcceptedControlReaders);
         // The bricks — the reactive-block primitive's SECOND consumer: re-arm on
         // (re)load, break the bonked one, and contribute broken bricks to the
         // collision overlay's `removed_block_names` so they stop colliding (and, via
@@ -1681,8 +1681,8 @@ impl Plugin for MaryORulesPlugin {
         // Each rule is in her `RulesScopeSet`, whose one condition is asked
         // once a run: a condition on each system was asked once a system
         // (findings F34, P18).
-        use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;
-        let gate = ambition_platformer2d::runtime::in_rules_scope(self.scope);
+        use ambition_platformer2d::sim::ScopedSystemsAppExt as _;
+        let gate = ambition_platformer2d::sim::in_rules_scope(self.scope);
         app.add_scoped_systems(sim, self.scope, rules);
         app.add_scoped_systems(sim, self.scope, pipe_rules);
         app.add_scoped_systems(sim, self.scope, cronies);
@@ -1702,7 +1702,7 @@ impl Plugin for MaryORulesPlugin {
                     .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::actor::TransformBeat>),
             )
                 .chain()
-                .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders),
+                .in_set(ambition_platformer2d::actor::AcceptedControlReaders),
         );
         app.add_scoped_systems(
             sim,
@@ -2349,7 +2349,7 @@ mod tests {
             .expect("Solid Snake is a catalog row");
         assert_eq!(snake.display_name, pack::PACK.display_name("solid_snake"), "the installed row is the pack's");
         assert!(
-            ambition_platformer2d::assets::character_sprites::sheet_for_character_id_in(&sprite_content,
+            ambition_platformer2d::character::sheet_for_character_id_in(&sprite_content,
                 &Default::default(),
                 catalog,
                 "solid_snake"
@@ -2362,7 +2362,7 @@ mod tests {
         let ai_slop_row = catalog.get("ai_slop").expect("AI Slop is a catalog row");
         assert_eq!(ai_slop_row.display_name, pack::PACK.display_name("ai_slop"), "the installed row is the pack's");
         assert!(
-            ambition_platformer2d::assets::character_sprites::sheet_for_character_id_in(&sprite_content,
+            ambition_platformer2d::character::sheet_for_character_id_in(&sprite_content,
                 &Default::default(),
                 catalog,
                 "ai_slop"
@@ -3196,7 +3196,7 @@ mod tests {
                 let at = p.aabb.center();
                 matches!(
                     p.schema,
-                    ambition_platformer2d::entity_catalog::placements::PlacementSchema::Pickup(_)
+                    ambition_platformer2d::character::PlacementSchema::Pickup(_)
                 ) && at.x > vault.min.x
                     && at.x < vault.max.x
                     && at.y > vault.min.y
@@ -3388,7 +3388,7 @@ mod tests {
         let at = ambition_platformer2d::observation::Vec2::new(100.0, 100.0);
         let item = app
             .world_mut()
-            .spawn(ambition_platformer2d::world_items::WorldItem::equipping(
+            .spawn(ambition_platformer2d::item::WorldItem::equipping(
                 powerups::star_wand(&crate::forms::shipped_forms()),
                 at,
                 ambition_platformer2d::observation::Vec2::splat(8.0),

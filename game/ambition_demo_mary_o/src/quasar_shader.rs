@@ -19,10 +19,10 @@ use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::session::{
     SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt,
 };
-use ambition_platformer2d::render::rendering::planar_mesh::{
+use ambition_platformer2d::view::{
     install_planar_material, PlanarUnitQuad, PreparedPlanarMesh,
 };
-use ambition_platformer2d::render::rendering::{
+use ambition_platformer2d::view::{
     ActorOverlaySet, BodyImage, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
     PlayerVisual, RoomVisual,
 };
@@ -31,7 +31,7 @@ const EFFECT_STRENGTH: f32 = 1.0;
 const OVERLAY_ALPHA: f32 = 0.96;
 const OVERLAY_Z_BIAS: f32 = 1.0;
 // Under the plane of an enclosure, so a pipe hides the quasar with her.
-const _: () = assert!(OVERLAY_Z_BIAS < ambition_platformer2d::render::rendering::BODY_DEPTH_BAND);
+const _: () = assert!(OVERLAY_Z_BIAS < ambition_platformer2d::view::BODY_DEPTH_BAND);
 
 #[derive(Resource, Default)]
 struct QuasarShaderInstalled;
@@ -91,7 +91,7 @@ pub fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         install_planar_material::<MaryOQuasarMaterial>(app);
         #[cfg(feature = "card_view")]
-        ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOQuasarMaterial>(app);
+        ambition_platformer2d::view::install_card_mesh_material::<MaryOQuasarMaterial>(app);
     }
     app.init_resource::<MaryOQuasarShaderSettings>();
     app.register_type::<MaryOQuasarShaderSettings>();
@@ -144,7 +144,7 @@ pub struct MaryOQuasarMaterial {
 }
 
 #[cfg(feature = "card_view")]
-impl ambition_platformer2d::render::rendering::card_view::CardMaterialSource for MaryOQuasarMaterial {}
+impl ambition_platformer2d::view::CardMaterialSource for MaryOQuasarMaterial {}
 
 impl Material2d for MaryOQuasarMaterial {
     fn fragment_shader() -> ShaderRef {

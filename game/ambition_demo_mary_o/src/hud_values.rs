@@ -2,7 +2,7 @@
 //! engine's: her score, her clock, her lives, the cards and the boss.
 
 use ambition_platformer2d::content::hole;
-use ambition_platformer2d::platformer::gameplay_presentation::{HudSourceAppExt, HudSubject, HudValue, HudWhose};
+use ambition_platformer2d::presentation::gameplay_presentation::{HudSourceAppExt, HudSubject, HudValue, HudWhose};
 use ambition_platformer2d::session::{object_scope_room, LiveRoomInstance};
 use bevy::prelude::*;
 

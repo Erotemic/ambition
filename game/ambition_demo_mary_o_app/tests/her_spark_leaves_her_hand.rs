@@ -30,7 +30,7 @@ use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::actor::{rig_landmark, rig_point_in_world, LandmarkPose};
 use ambition_platformer2d::actor::BodyRig;
 use ambition_platformer2d::actor::BodyKinematics;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// The row a firing body shows, and the part of it the shot leaves the hand

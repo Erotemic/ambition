@@ -11,7 +11,7 @@
 //! it.
 
 fn ldtk_room() -> ambition_platformer2d::world::rooms::RoomSpec {
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(&crate::mary_o_world_text()).expect(
+    let project = ambition_platformer2d::world::LdtkProject::from_json_str(&crate::mary_o_world_text()).expect(
         "mary_o.ldtk parses (regen: game/ambition_demo_mary_o/tools/author_mary_o_ldtk.py)",
     );
     let room_set = project
@@ -268,12 +268,12 @@ fn print_what_the_file_authors() {
 /// vocabulary must not change the engine-only vocabulary's refusal.
 #[test]
 fn the_same_level_reads_differently_to_two_vocabularies_in_one_process() {
-    let project = ambition_platformer2d::ldtk_map::LdtkProject::from_json_str(&crate::mary_o_world_text())
+    let project = ambition_platformer2d::world::LdtkProject::from_json_str(&crate::mary_o_world_text())
         .expect("mary_o.ldtk parses");
 
     let engine_only = project.to_room_set_with_entry(
         "mary_o_1_1",
-        &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine(),
+        &ambition_platformer2d::world::LdtkVocabulary::engine(),
     );
     let errors = engine_only.expect_err(
         "the engine alone cannot convert a level that authors Mary-O's own noun — \
@@ -298,7 +298,7 @@ fn the_same_level_reads_differently_to_two_vocabularies_in_one_process() {
     // installed by the call above and would still be answering for everyone.
     let engine_again = project.to_room_set_with_entry(
         "mary_o_1_1",
-        &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine(),
+        &ambition_platformer2d::world::LdtkVocabulary::engine(),
     );
     // matched rather than `expect_err`, which prints the whole converted
     // `RoomSet` — hundreds of lines of blocks — as its failure message.

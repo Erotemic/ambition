@@ -106,8 +106,8 @@ fn every_snake_wears_the_shell_state_its_brain_promises() {
 /// each authored enemy is a body that rule reaches, and the far ones sleep.
 #[test]
 fn every_authored_enemy_sleeps_when_she_is_far() {
-    use ambition_platformer2d::actors::body::dormancy::wake_radius;
-use ambition_platformer2d::actors::body::dormancy::Dormant;
+    use ambition_platformer2d::actor::wake_radius;
+use ambition_platformer2d::actor::Dormant;
     use ambition_platformer2d::actor::DormancyRule;
     use ambition_platformer2d::actor::Limb;
     use ambition_platformer2d::sim::DrivingParticipant;
@@ -115,7 +115,7 @@ use ambition_platformer2d::actors::body::dormancy::Dormant;
     use ambition_platformer2d::actor::ActorFaction;
     use ambition_platformer2d::world::scoped_rules::DeclaredRules;
     use ambition_platformer2d::actor::BodyKinematics;
-    use ambition_platformer2d::mount::Mountable;
+    use ambition_platformer2d::actor::Mountable;
 
     let mut app = booted();
     // Her rooms carry her mode; the rule declared for it governs them.
@@ -315,7 +315,7 @@ fn walking_into_a_boxed_snake_still_kicks_it() {
         kin.pos = ambition_platformer2d::observation::Vec2::new(x, 416.0 - kin.size().y * 0.5);
         kin.vel = ambition_platformer2d::observation::Vec2::ZERO;
     }
-    app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = ambition_platformer2d::input::ControlFrame { axis_x: 1.0, ..Default::default() };
+    app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = ambition_platformer2d::sim::ControlFrame { axis_x: 1.0, ..Default::default() };
     let mut kicked = false;
     for _ in 0..90 {
         app.update();
@@ -390,7 +390,7 @@ fn cosmic_and_quasar_contact_kill_walkers_that_approach_or_walk_away() {
     use ambition_platformer2d::actor::Empowered;
     use ambition_platformer2d::{actor::BodyHealth, character::CharacterForm};
     use ambition_platformer2d::actor::BodyKinematics;
-    use ambition_platformer2d::input::ControlFrame;
+    use ambition_platformer2d::sim::ControlFrame;
     for (cosmic, character, facing) in [(true, "ai_slop", -1.0), (true, "solid_snake", 1.0), (false, "ai_slop", 1.0), (false, "solid_snake", -1.0)] {
         let (mut app, player, walkers) = contact_course();
         let enemy = *walkers.iter().find(|body| app.world().get::<CharacterForm>(**body).unwrap().id() == character).unwrap();

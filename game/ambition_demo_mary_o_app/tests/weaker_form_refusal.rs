@@ -48,10 +48,10 @@ use ambition_demo_mary_o_app::build_demo_app;
 // ⛔ NOT `actors::items::…`. `actors` IS the actor monolith, and the touched
 // collectible left it in D33 (2026-09-02) — importing it from there would name
 // the kernel for something the kernel no longer owns.
-use ambition_platformer2d::world_items::{WorldItem, WorldItemPayload};
+use ambition_platformer2d::item::{WorldItem, WorldItemPayload};
 use ambition_platformer2d as ae;
 use ambition_platformer2d::observation::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 

@@ -26,8 +26,8 @@ use bevy::prelude::*;
 use ambition_demo_mary_o::quasar_shader::MaryOQuasarMaterial;
 use ambition_demo_mary_o_app::{build_windowed_demo_app_entering, RenderMode};
 use ambition_platformer2d::actor::PrimaryPlayer;
-use ambition_platformer2d::render::rendering::actors::rigged::RiggedPresentedBy;
-use ambition_platformer2d::render::rendering::planar_mesh::PreparedPlanarMesh;
+use ambition_platformer2d::view::RiggedPresentedBy;
+use ambition_platformer2d::view::PreparedPlanarMesh;
 use ambition_platformer2d::character::FrameInSprite;
 
 /// A body composited for its first reader draws its cell on the second frame
@@ -168,7 +168,7 @@ fn a_second_quasar_is_drawn_after_she_went_back_to_her_parts() {
 /// depth 21.0.
 #[test]
 fn a_pipe_hides_her_quasar_with_her() {
-    use ambition_platformer2d::render::rendering::PropVisual;
+    use ambition_platformer2d::view::PropVisual;
 
     let mut app = drawn_level();
     let player = player(&mut app);

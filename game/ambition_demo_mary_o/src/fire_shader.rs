@@ -26,11 +26,11 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d},
 };
 
-use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
+use ambition_platformer2d::settings::ResolvedVisualQuality;
+use ambition_platformer2d::view::{install_planar_material, PlanarUnitQuad};
 use ambition_platformer2d::projectiles::ProjectileVisualId;
-use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisual;
-use ambition_platformer2d::render::rendering::{EntityArt, FeatureVisual, PreparedSpriteFrame};
+use ambition_platformer2d::view::ProjectileVisual;
+use ambition_platformer2d::view::{EntityArt, FeatureVisual, PreparedSpriteFrame};
 use ambition_platformer2d::view::EntitySprite;
 
 /// How much larger than its fire a glow is.
@@ -53,7 +53,7 @@ pub struct MaryOFireGlowMaterial {
 }
 
 #[cfg(feature = "card_view")]
-impl ambition_platformer2d::render::rendering::card_view::CardMaterialSource for MaryOFireGlowMaterial {
+impl ambition_platformer2d::view::CardMaterialSource for MaryOFireGlowMaterial {
     fn paints_in_scene_order(&self) -> bool {
         true
     }
@@ -106,7 +106,7 @@ pub fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         install_planar_material::<MaryOFireGlowMaterial>(app);
         #[cfg(feature = "card_view")]
-        ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOFireGlowMaterial>(app);
+        ambition_platformer2d::view::install_card_mesh_material::<MaryOFireGlowMaterial>(app);
     }
     app.add_systems(
         Update,
@@ -117,7 +117,7 @@ pub fn install(app: &mut App) {
                 .run_if(glow_is_in_budget),
             retire_glows_out_of_budget.run_if(not(glow_is_in_budget)),
         )
-            .after(ambition_platformer2d::sim_view::FrameViewSync)
+            .after(ambition_platformer2d::view::FrameViewSync)
             .in_set(crate::MaryOPresentationSet),
     );
 }
@@ -183,7 +183,7 @@ fn give_each_fire_its_glow(
                 FireGlow,
                 // What the fire lights in a dark room: twice its glow's
                 // reach (the glow is the flame's halo, not its light), orange.
-                ambition_platformer2d::platformer::gameplay_presentation::CastsLight {
+                ambition_platformer2d::presentation::gameplay_presentation::CastsLight {
                     radius: size * GLOW_SCALE,
                     intensity: 0.9,
                     color: [1.0, 0.6, 0.25],
@@ -238,7 +238,7 @@ mod tests {
             let glow = app.world().get::<Transform>(children[0]).unwrap();
             let radius = size * GLOW_SCALE;
             assert_eq!(glow.scale, Vec3::new(radius, radius, 1.0));
-            let light = app.world().get::<ambition_platformer2d::platformer::gameplay_presentation::CastsLight>(children[0]).unwrap();
+            let light = app.world().get::<ambition_platformer2d::presentation::gameplay_presentation::CastsLight>(children[0]).unwrap();
             assert_eq!(light.radius, radius);
         }
     }

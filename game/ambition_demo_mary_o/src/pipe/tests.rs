@@ -7,7 +7,7 @@ use super::*;
 #[cfg(feature = "render")]
 #[test]
 fn the_terrain_covers_the_body_at_the_back_of_the_pipe() {
-    use ambition_platformer2d::render::rendering::{BODY_DEPTH_BAND, PlayerVisual};
+    use ambition_platformer2d::view::{BODY_DEPTH_BAND, PlayerVisual};
 
     let mut app = App::new();
     app.add_systems(Update, draw_inside_the_pipe);

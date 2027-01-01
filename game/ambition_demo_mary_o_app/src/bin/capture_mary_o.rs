@@ -19,7 +19,7 @@
 use std::path::PathBuf;
 
 use ambition_platformer2d as ae;
-use ambition_platformer2d::render::capture::{
+use ambition_platformer2d::capture::{
     install_capture_cameras, CaptureCameraSet, finish_after_capture, request_capture, setup_capture_target,
     CaptureProgress, CaptureSettings, CaptureTarget,
 };
@@ -57,7 +57,7 @@ struct Warmup {
 }
 
 fn main() {
-    ambition_platformer2d::render::capture::name_capture_quality_profile();
+    ambition_platformer2d::capture::name_capture_quality_profile();
     let mut args = std::env::args().skip(1);
     let mut output = PathBuf::from("mary_o.png");
     let mut size = UVec2::new(960, 540);
@@ -207,7 +207,7 @@ fn main() {
         app.add_systems(
             bevy::prelude::Startup,
             |mut dev: bevy::prelude::ResMut<
-                ambition_platformer2d::dev_tools::DeveloperRuntimeState,
+                ambition_platformer2d::windowed_host::DeveloperRuntimeState,
             >| {
                 dev.debug = true;
             },
@@ -249,7 +249,7 @@ fn main() {
         app.add_systems(sim, (prepare_capture_form, place_before_the_shutter).chain());
     }
     // the synthetic input must be written BEFORE the frame collects it.
-    // These sat in `Update` with no edge to `ambition_platformer2d::input::InputSet::Collect`,
+    // These sat in `Update` with no edge to `ambition_platformer2d::sim::InputSet::Collect`,
     // which is also in `Update` — so whether a press written here was seen by
     // the same frame or the next one was left to whatever order Bevy happened to
     // pick. Ambiguity in a measuring instrument is worse than a known offset:
@@ -257,7 +257,7 @@ fn main() {
     install_capture_cameras(&mut app);
     app.add_systems(
         Update,
-        (hold_right_while_walking, press_the_utility_key_for_her_form).chain().before(ambition_platformer2d::input::InputSet::Collect),
+        (hold_right_while_walking, press_the_utility_key_for_her_form).chain().before(ambition_platformer2d::sim::InputSet::Collect),
     );
     app.add_systems(
         Update,
@@ -365,7 +365,7 @@ fn report_body_against_sprite(
         // and the body carries the same id as `FeatureId`. That is a REAL link rather
         // than a position heuristic, which is the difference between a table that is
         // right and one that is usually right.
-        Option<&ambition_platformer2d::render::rendering::FeatureVisual>,
+        Option<&ambition_platformer2d::view::FeatureVisual>,
         Option<&ambition_platformer2d::session::PresentationOf>,
         // The ANCHOR, because size and anchor arrive together from the trimmed
         // basis and only one of them can be checked against the box by eye.
@@ -378,7 +378,7 @@ fn report_body_against_sprite(
     // know whether a placement came from the sheet or from the feet-anchor
     // fallback, which is a distinction four of my hypotheses turned on.
     poses: Query<
-        &ambition_platformer2d::sim_view::BodyPoseView,
+        &ambition_platformer2d::actor::BodyPoseView,
         ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
     // ⭐ THE WORLD'S SIZE, which is what turns `space_sum` from a RELATIVE metric into

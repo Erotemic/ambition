@@ -21,11 +21,11 @@
 use ambition_platformer2d::actor::EncounterMobSeed;
 use bevy::prelude::*;
 
-use ambition_platformer2d::actors::body::BodyFrameOutput;
+use ambition_platformer2d::actor::BodyFrameOutput;
 use ambition_platformer2d::actor::TransformBeat;
 use ambition_platformer2d::actor::TransformBeatPolicy;
 use ambition_platformer2d::actor::TransformBeatRequested;
-use ambition_platformer2d::world_items::{collect_world_items, WorldItem};
+use ambition_platformer2d::item::{collect_world_items, WorldItem};
 use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::character::{ActionSet, IdentityKit};
 use ambition_platformer2d::actor::ActorControl;
@@ -566,7 +566,7 @@ fn the_whole_power_loop_runs_on_the_real_systems() {
 #[test]
 fn the_authored_spark_arcs_bounces_and_expires() {
     use ambition_platformer2d::item::apply_equipment_grants;
-    use ambition_platformer2d::platformer::projectile::{
+    use ambition_platformer2d::projectiles::{
         ProjectileBody, ProjectileSpec, WorldHitPolicy,
     };
 
@@ -644,19 +644,19 @@ fn the_authored_spark_arcs_bounces_and_expires() {
 #[test]
 fn her_spark_damages_a_snake_through_the_shared_hit_pipeline() {
     let sprite_content = ambition_platformer2d::character::shared_sprites();
-    use ambition_platformer2d::actors::body::apply_feature_hit_events;
+    use ambition_platformer2d::actor::apply_feature_hit_events;
 use ambition_platformer2d::actor::spawn_encounter_mob_into;
     use ambition_platformer2d::actor::ActorIdentity;
     use ambition_platformer2d::sim::{GameplayBanner, HitEvent, SetFlagsRequested};
     use ambition_platformer2d::world::FeatureEcsWorldOverlay;
     // ⛔ `ProjectileBody` belongs to the projectile MODEL crate; the monolith's
     // glob forward of it was deleted, and no gate builds this target.
-    use ambition_platformer2d::projectile_combat::step_projectiles;
+    use ambition_platformer2d::projectiles::step_projectiles;
     use ambition_platformer2d::{actor::BodyHealth, character::CharacterCatalog};
     use ambition_platformer2d::item::apply_equipment_grants;
-    use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+    use ambition_platformer2d::character::CharacterBrain;
     use ambition_platformer2d::session::SessionSpawnScope;
-    use ambition_platformer2d::platformer::projectile::{ProjectileSpec, WorldHitPolicy};
+    use ambition_platformer2d::projectiles::{ProjectileSpec, WorldHitPolicy};
     use ambition_platformer2d::projectiles::ProjectileBody;
     use ambition_platformer2d::projectiles::{
         LiveProjectile, ProjectileOwner, ProjectileSeqCounter, ProjectileVisualCatalog,
@@ -680,33 +680,33 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
     // The damage path sizes split offspring from the sheets of its generation
     // (U1 stage B), and resolves no hit when there is none. This fixture
     // states an empty generation.
-    app.init_resource::<ambition_platformer2d::construction::mechanics::SessionMechanics>();
+    app.init_resource::<ambition_platformer2d::session::SessionMechanics>();
     app.insert_resource(GameplayBanner::default());
     app.init_resource::<ProjectileSeqCounter>();
     app.init_resource::<ProjectileVisualCatalog>();
     ambition_platformer2d::session::insert_live_room_component(app.world_mut(), FeatureEcsWorldOverlay::default());
-    app.init_resource::<ambition_platformer2d::gameplay_trace::GameplayTraceBuffer>();
+    app.init_resource::<ambition_platformer2d::windowed_host::GameplayTraceBuffer>();
     app.add_message::<HitEvent>();
     app.add_message::<ambition_platformer2d::effects::FxRequest>();
     app.add_message::<SetFlagsRequested>();
     app.add_message::<ambition_platformer2d::sim::ActorStimulus>();
-    app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
+    app.add_message::<ambition_platformer2d::actor::WalletShieldSpent>();
     // A body reaching zero says so through `BodyKnockedOut` whether or not a
     // stocks ruleset is listening. This fixture hand-picks its systems, so it
     // hand-registers their messages; `CombatSchedulePlugin` covers the apps that
     // install the whole schedule.
     app.add_message::<ambition_platformer2d::actor::BodyKnockedOut>();
-    app.add_message::<ambition_platformer2d::damage::BodyHitResolved>();
+    app.add_message::<ambition_platformer2d::actor::BodyHitResolved>();
     app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
     app.add_message::<ambition_platformer2d::effects::DebrisBurstMessage>();
     app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
     app.add_message::<ambition_platformer2d::world::BlockStruck>();
     app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
-    app.add_message::<ambition_platformer2d::damage::healing::BodyHealRequested>();
+    app.add_message::<ambition_platformer2d::actor::BodyHealRequested>();
 
     // Every Mary-O enemy is a character of her cast, built as the game builds it.
     ambition_demo_mary_o::register_mary_o_cast(&mut app);
-    ambition_platformer2d::platformer::app_finalization::finalize(&mut app);
+    ambition_platformer2d::app::finalize(&mut app);
     app.add_systems(Update, (step_projectiles, apply_feature_hit_events).chain());
 
     // A player-faction firer to own the shot.
@@ -738,7 +738,7 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
         let mut commands = world.commands();
         let mob_root = commands.spawn_empty().id();
         spawn_encounter_mob_into(&sprite_content,
-            &mut ambition_platformer2d::platformer::construction::RootScope::new(&mut commands, SessionSpawnScope::UNSCOPED, mob_root),
+            &mut ambition_platformer2d::session::RootScope::new(&mut commands, SessionSpawnScope::UNSCOPED, mob_root),
             &Default::default(),
             &world_prepared,
             ambition_platformer2d::character::HeldItemCatalog::empty(),

@@ -2,7 +2,7 @@
 //! Void Lizard, and the orb the Void Lizard throws.
 //!
 //! Presentation only. The field is the engine's
-//! (`ambition_platformer2d::render::void_field`): this module says which
+//! (`ambition_platformer2d::view`): this module says which
 //! visuals of Mary-O are void things, and how far the field of each goes. A
 //! void thing is whole with no field: it is a sprite.
 //!
@@ -16,16 +16,16 @@ use bevy::prelude::*;
 
 use ambition_platformer2d::actor::ActorConfig;
 use ambition_platformer2d::actor::FeatureId;
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+use ambition_platformer2d::character::CharacterBrain;
 use ambition_platformer2d::projectiles::ProjectileVisualId;
-use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisual;
-use ambition_platformer2d::render::rendering::{
+use ambition_platformer2d::view::ProjectileVisual;
+use ambition_platformer2d::view::{
     BodyFrameGeometry, BodyOwnedDrawableSync, FeatureVisual, PreparedSpriteFrame, SpriteVisualSync,
 };
 use ambition_platformer2d::{actor::{BodyHealth, Invulnerability}, character::CharacterForm};
-use ambition_platformer2d::render::rendering::PlayerVisual;
+use ambition_platformer2d::view::PlayerVisual;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
-use ambition_platformer2d::render::void_field::{VoidAura, VoidFieldPlugin, VoidWard};
+use ambition_platformer2d::view::{VoidAura, VoidFieldPlugin, VoidWard};
 
 /// The field of a void thing ends this many of its sizes from its middle. It
 /// is wide: a field the size of the thing is not seen in play (Jon, 2026-10-11).
@@ -69,7 +69,7 @@ pub fn install(app: &mut App) {
                 reconcile_void_auras.after(SpriteVisualSync).after(BodyOwnedDrawableSync),
                 ward_her_with_the_quasar,
             )
-                .after(ambition_platformer2d::sim_view::FrameViewSync)
+                .after(ambition_platformer2d::view::FrameViewSync)
                 .in_set(crate::MaryOPresentationSet),
         );
 }

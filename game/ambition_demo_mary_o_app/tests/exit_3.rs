@@ -75,7 +75,7 @@ fn the_demo_shell_boots_from_the_engine_and_host_groups_alone() {
 
     assert!(
         app.world()
-            .resource::<ambition_platformer2d::game_shell::ActiveGameplaySession>()
+            .resource::<ambition_platformer2d::session::ActiveGameplaySession>()
             .0
             .is_some(),
         "the standalone shell must authorize the prepared gameplay session"
@@ -175,7 +175,7 @@ fn the_demos_own_rules_run_because_its_room_claims_its_mode() {
 /// the thing that makes any row possible at all.
 #[test]
 fn a_demo_host_gets_the_census_clock_the_engine_group_reports_on() {
-    use ambition_platformer2d::dev_tools::runtime_census::RuntimeCensus;
+    use ambition_platformer2d::windowed_host::RuntimeCensus;
 
     let mut app = build_demo_app();
     app.update();

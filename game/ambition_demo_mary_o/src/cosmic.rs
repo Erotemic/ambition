@@ -31,7 +31,7 @@ use ambition_platformer2d::actor::TransformBeatRequested;
 use ambition_platformer2d::actor::ResolvedTechniqueEdges;
 use ambition_platformer2d::{actor::WornSkin, character::CharacterForm};
 use ambition_platformer2d::actor::wear_look_with_beat;
-use ambition_platformer2d::entity_catalog::CharacterId;
+use ambition_platformer2d::character::CharacterId;
 use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::CharacterAnim;
@@ -73,8 +73,8 @@ pub fn is_cosmic(character_id: &str) -> bool {
 
 /// The transformation's identity in the action scheme: a technique on the
 /// Utility control.
-pub(crate) fn transform_technique() -> ambition_platformer2d::entity_catalog::action_scheme::ActionSpec {
-    use ambition_platformer2d::entity_catalog::action_scheme as sch;
+pub(crate) fn transform_technique() -> ambition_platformer2d::character::action_scheme::ActionSpec {
+    use ambition_platformer2d::character::action_scheme as sch;
     sch::ActionSpec {
         id: sch::ActionId::new(TRANSFORM_TECHNIQUE_ID),
         slot: sch::ControlSlot::Utility,
@@ -306,7 +306,7 @@ pub fn cosmic_music_is_owed(
     bodies: Query<&CharacterForm>,
     music: Option<
         ambition_platformer2d::session::SessionWorldRef<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
 ) -> bool {
@@ -323,7 +323,7 @@ pub fn play_cosmic_music(
     live: ambition_platformer2d::session::LiveRooms,
     music: Option<
         ambition_platformer2d::session::SessionWorldMut<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
     // The tick, which dates a music claim.

@@ -42,7 +42,7 @@ pub fn death_music_is_owed(
     dying: Query<&ambition_platformer2d::actor::DeathInterlude>,
     music: Option<
         ambition_platformer2d::session::SessionWorldRef<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
 ) -> bool {
@@ -73,7 +73,7 @@ pub fn play_death_music(
     live: ambition_platformer2d::session::LiveRooms,
     music: Option<
         ambition_platformer2d::session::SessionWorldMut<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
     // The tick, which dates a music claim.

@@ -3,12 +3,9 @@ use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_platformer2d::{
     self as ae,
     extension::ExtensionGeneration,
-    input::ControlFrame,
-    platformer::markers::PrimaryPlayer,
-    sim_view::{
-        camera_policy::CameraPolicyState,
-        camera_snapshot::{CameraSnapshot2d, ResolvedCameraSnapshot},
-    },
+    sim::ControlFrame,
+    actor::PrimaryPlayer,
+    view::{CameraPolicyState, CameraSnapshot2d, ResolvedCameraSnapshot},
 };
 use bevy::prelude::*;
 
@@ -182,7 +179,7 @@ fn a_rising_platform_drives_a_frame_clock_transition() {
         let snap = camera(&mut app);
         let w = app.world_mut();
         let ease = w
-            .query::<&ambition_platformer2d::camera_presentation::CameraEaseState>()
+            .query::<&ambition_platformer2d::view::CameraEaseState>()
             .single(w)
             .unwrap();
         if snap.active_camera_zone.as_deref() == Some("mary_o_1_2_upper")
@@ -352,7 +349,7 @@ fn the_independent_rust_wasm_camera_policy_runs_on_the_native_host() {
 
 #[test]
 fn two_views_keep_separate_script_memory_and_retire_independently() {
-    use ambition_platformer2d::sim_view::local_view::{LocalView, LocalViewId, ViewSubject};
+    use ambition_platformer2d::view::{LocalView, LocalViewId, ViewSubject};
     let file = ScriptFile::new();
     let (mut app, body) = boot(vec![file.0.clone()]);
     let first = app
@@ -366,7 +363,7 @@ fn two_views_keep_separate_script_memory_and_retire_independently() {
             LocalView,
             LocalViewId(1),
             ViewSubject(body),
-            ambition_platformer2d::sim_view::camera_snapshot::local_view_facts(),
+            ambition_platformer2d::view::local_view_facts(),
         ))
         .id();
     for _ in 0..3 {

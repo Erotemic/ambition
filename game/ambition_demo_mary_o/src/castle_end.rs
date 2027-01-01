@@ -20,7 +20,7 @@
 use ambition_platformer2d::{actor::{BodyHealth, Invulnerability}, character::CharacterForm};
 use ambition_platformer2d::character::{claim_control_hold, ControlHold, ControlHolds};
 use ambition_platformer2d::actor::ActorConfig;
-use ambition_platformer2d::cutscene::{CutsceneBeat, CutsceneScript, CutsceneTriggerQueue};
+use ambition_platformer2d::world::{CutsceneBeat, CutsceneScript, CutsceneTriggerQueue};
 use ambition_platformer2d as ae;
 use ambition_platformer2d::sim::DrivingParticipant;
 use ambition_platformer2d::session::{LiveRoomInstance, LiveRoomOf, LiveRooms};
@@ -281,7 +281,7 @@ pub fn cutscenes(mary_o_pack: &ambition_platformer2d::content::PreparedContentPa
 }
 
 fn cutscenes_in(pack: &ambition_platformer2d::content::PreparedContentPack) -> &[CutsceneScript] {
-    ambition_platformer2d::cutscene::content_schema::lowered_cutscenes(pack)
+    ambition_platformer2d::world::lowered_cutscenes(pack)
         .map(Vec::as_slice)
         .unwrap_or_default()
 }
@@ -550,7 +550,7 @@ pub fn the_lava_takes_the_boss(
     // The lava's death is a defeat no hit caused (CR3): health to zero and
     // the death recorded as the placement says, with no bounty and no drops.
     // The splash and the explosion below are the lava's own.
-    mut defeats: ambition_platformer2d::actors::body::UnstruckDefeats,
+    mut defeats: ambition_platformer2d::actor::UnstruckDefeats,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -741,14 +741,14 @@ pub fn dress_the_goal(
     live: LiveRooms,
     props: Query<(
         Entity,
-        &ambition_platformer2d::render::rendering::PropVisual,
-        Option<&ambition_platformer2d::render::rendering::PropClip>,
+        &ambition_platformer2d::view::PropVisual,
+        Option<&ambition_platformer2d::view::PropClip>,
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    use ambition_platformer2d::render::rendering::PropClip;
+    use ambition_platformer2d::view::PropClip;
     for (entity, prop, clip) in &props {
         // The sequence of the prop's own room.
         let sequence = sequences.iter().find(|(room, _)| live.of(entity) == Some(**room)).map(|(_, sequence)| sequence);
@@ -758,7 +758,7 @@ pub fn dress_the_goal(
             _ => continue,
         };
         let wanted = row.map(|row| {
-            PropClip(ambition_platformer2d::sim_view::ClipRequest::only(row))
+            PropClip(ambition_platformer2d::actor::ClipRequest::only(row))
         });
         match wanted {
             Some(wanted) if clip != Some(&wanted) => {

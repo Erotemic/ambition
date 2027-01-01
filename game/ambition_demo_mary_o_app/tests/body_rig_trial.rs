@@ -153,7 +153,7 @@ fn an_admitted_rig_is_mary_os_default_hurt_geometry() {
 fn a_walking_mary_o_is_posed_from_her_walk_clip() {
     use ambition_platformer2d::actor::BodyRigPose;
     use ambition_platformer2d::actor::{BodyPoseClock, Gait};
-    use ambition_platformer2d::input::ControlFrame;
+    use ambition_platformer2d::sim::ControlFrame;
 
     let mut app = build_demo_app_with_body_rigs();
     app.insert_resource(ambition_demo_mary_o::provider::MaryOEntryRoom(

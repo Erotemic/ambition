@@ -633,7 +633,7 @@ mod tests {
 
         // A reward climbs out of its block for the file's time, and a rise
         // that runs backwards is refused.
-        let still = ambition_platformer2d::world_items::ItemMotionPlan::still();
+        let still = ambition_platformer2d::item::ItemMotionPlan::still();
         let rise = crate::powerups::rises_from_a_block(&crate::rules::shipped_rules(), still, 0.0).emerge.map(|emerge| emerge.seconds);
         assert_eq!(rise, Some(file.power_ups.rise_seconds), "a reward rises for a time that is not the file's");
         let seconds = "rise_seconds: 0.4,";

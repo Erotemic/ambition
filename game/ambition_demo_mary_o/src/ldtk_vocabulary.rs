@@ -8,7 +8,7 @@
 //! identity across moves and reordering; ordinals do not.
 
 use ambition_platformer2d as ae;
-use ambition_platformer2d::ldtk_map::{LdtkEntityCtx, RoomEmission};
+use ambition_platformer2d::world::{LdtkEntityCtx, RoomEmission};
 
 /// What one of Mary-O's reactive blocks LOOKS LIKE.
 ///
@@ -300,7 +300,7 @@ pub fn block_look_of(name: &str) -> Option<MaryOBlockLook> {
 pub fn convert_mary_o_block(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, _name, min, size) = ctx.parts();
     let authored =
-        ambition_platformer2d::ldtk_map::field_string(entity, "kind").unwrap_or_default();
+        ambition_platformer2d::world::field_string(entity, "kind").unwrap_or_default();
     let Some(look) = MaryOBlockLook::parse(&authored) else {
         // the retired word gets its own sentence. `Quasar` was a real
         // authored value in this very file until, so an author who
@@ -318,7 +318,7 @@ pub fn convert_mary_o_block(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Str
         ));
     };
     // An author opts in to a hidden powerup; nobody has to migrate.
-    let contents = match ambition_platformer2d::ldtk_map::field_string(entity, "contents") {
+    let contents = match ambition_platformer2d::world::field_string(entity, "contents") {
         Some(authored) if !authored.trim().is_empty() => {
             let Some(contents) = MaryOBlockContents::parse(&authored) else {
                 return Err(format!(
@@ -515,7 +515,7 @@ pub fn pipe_of(name: &str) -> Option<MaryOPipe> {
 /// is the load-time check that a link has both its halves.
 pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, _name, min, size) = ctx.parts();
-    let link = ambition_platformer2d::ldtk_map::field_string(entity, "link")
+    let link = ambition_platformer2d::world::field_string(entity, "link")
         .unwrap_or_default()
         .trim()
         .to_string();
@@ -535,7 +535,7 @@ pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         ));
     }
     let authored_mouth =
-        ambition_platformer2d::ldtk_map::field_string(entity, "mouth").unwrap_or_default();
+        ambition_platformer2d::world::field_string(entity, "mouth").unwrap_or_default();
     let Some(mouth) = MaryOPipeMouth::parse(&authored_mouth) else {
         return Err(format!(
             "MaryOPipe `{}` has mouth {authored_mouth:?}, which is not Up or \
@@ -545,7 +545,7 @@ pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         ));
     };
     let authored_role =
-        ambition_platformer2d::ldtk_map::field_string(entity, "role").unwrap_or_default();
+        ambition_platformer2d::world::field_string(entity, "role").unwrap_or_default();
     let Some(role) = MaryOPipeRole::parse(&authored_role) else {
         return Err(format!(
             "MaryOPipe `{}` has role {authored_role:?}, which is not Entrance, \
@@ -575,15 +575,15 @@ pub fn convert_mary_o_pipe(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
 /// or get nine refusals. Handing it over at the load is what makes that
 /// impossible to forget, where a build-time install was something you could
 /// simply not have done yet.
-pub fn vocabulary() -> ambition_platformer2d::ldtk_map::LdtkVocabulary {
-    ambition_platformer2d::ldtk_map::LdtkVocabulary::extended_by([
+pub fn vocabulary() -> ambition_platformer2d::world::LdtkVocabulary {
+    ambition_platformer2d::world::LdtkVocabulary::extended_by([
         (
             MARY_O_BLOCK.to_string(),
-            convert_mary_o_block as ambition_platformer2d::ldtk_map::LdtkEntityConverter,
+            convert_mary_o_block as ambition_platformer2d::world::LdtkEntityConverter,
         ),
         (
             MARY_O_PIPE.to_string(),
-            convert_mary_o_pipe as ambition_platformer2d::ldtk_map::LdtkEntityConverter,
+            convert_mary_o_pipe as ambition_platformer2d::world::LdtkEntityConverter,
         ),
     ])
 }

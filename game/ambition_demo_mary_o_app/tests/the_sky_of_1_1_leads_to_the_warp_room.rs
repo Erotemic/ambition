@@ -10,7 +10,7 @@ use ambition_demo_mary_o::pipe::PipeTransit;
 use ambition_demo_mary_o::{warp_pipes, LEVEL_1_1_ROOM_ID};
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d as ae;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
@@ -192,7 +192,7 @@ fn she_goes_up_out_of_1_1_and_takes_a_pipe_to_a_level() {
 #[test]
 fn each_pipe_of_the_warp_room_has_the_name_of_its_level_over_it() {
     use ambition_demo_mary_o_app::{build_windowed_demo_app_entering, RenderMode};
-    use ambition_platformer2d::render::rendering::WorldLabel;
+    use ambition_platformer2d::view::WorldLabel;
 
     let mut app = build_windowed_demo_app_entering(
         RenderMode::Headless,

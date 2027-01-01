@@ -808,7 +808,7 @@ pub fn victory_music_is_owed(
     sequences: Query<&FlagSequence>,
     music: Option<
         ambition_platformer2d::session::SessionWorldRef<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
 ) -> bool {
@@ -831,7 +831,7 @@ pub fn play_victory_music(
     sequences: Query<(&ambition_platformer2d::session::LiveRoomInstance, &FlagSequence)>,
     music: Option<
         ambition_platformer2d::session::SessionWorldMut<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
     // The tick, which dates a music claim.

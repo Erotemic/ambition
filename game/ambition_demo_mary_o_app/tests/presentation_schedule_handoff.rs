@@ -13,8 +13,8 @@ use bevy::window::{PrimaryWindow, WindowResolution};
 
 use ambition_platformer2d as ae;
 use ambition_platformer2d::view::MainCamera;
-use ambition_platformer2d::platformer::gameplay_presentation::ResolvedGameplayPresentation;
-use ambition_platformer2d::sim_view::camera_snapshot::{
+use ambition_platformer2d::presentation::gameplay_presentation::ResolvedGameplayPresentation;
+use ambition_platformer2d::view::{
     CameraScreenFraming, CameraViewport, ResolvedCameraSnapshot,
 };
 
@@ -83,7 +83,7 @@ fn assert_one_coherent_layout(app: &mut App, display: ae::movement::Vec2, label:
         .resource::<ResolvedGameplayPresentation>()
         .clone();
     // The camera's observer facts belong to a local VIEW, not to the process.
-    let view = ambition_platformer2d::sim_view::the_only_view(app.world_mut());
+    let view = ambition_platformer2d::view::the_only_view(app.world_mut());
     let viewport = app.world().entity(view).get::<CameraViewport>().unwrap().px;
     let framing = *app
         .world()

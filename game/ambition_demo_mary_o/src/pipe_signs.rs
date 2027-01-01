@@ -22,7 +22,7 @@ use ambition_platformer2d::view::{world_to_bevy, WORLD_Z_PLAYER};
 use ambition_platformer2d::session::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
-use ambition_platformer2d::render::rendering::{
+use ambition_platformer2d::view::{
     RoomVisual, StaticWorldLabel, WorldLabel, WorldLabelFamily, WorldLabelLayoutInstalled,
     WorldLabelStyle,
 };

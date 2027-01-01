@@ -203,7 +203,7 @@ fn one_switch_ends_its_own_castle_and_no_other() {
             "frame {frame}: her ending moved Bob"
         );
         assert!(!held_by_the_sequence(&app, bob), "frame {frame}: her ending holds Bob");
-        let active = app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+        let active = app.world().resource::<ambition_platformer2d::world::ActiveCutscene>();
         assert!(!active.plays_in(RESCUE_CUTSCENE, Some(other.ordinal())), "frame {frame}: the rescue plays in the other castle");
         scene_here |= active.plays_in(RESCUE_CUTSCENE, Some(room.ordinal()));
         let other_sequence = sequence_in(&mut app, other).unwrap_or_default();

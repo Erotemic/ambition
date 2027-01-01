@@ -23,7 +23,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::game_shell::{ShellCommand, ShellLauncherCommand, ShellRouter};
+use ambition_platformer2d::session::{ShellCommand, ShellLauncherCommand, ShellRouter};
 use ambition_platformer2d::session::{RoomVisual, SessionScopedEntity};
 
 use ambition_demo_mary_o_app::{build_windowed_demo_app, RenderMode};
@@ -34,7 +34,7 @@ fn drawn_demo() -> App {
 
 fn settle(app: &mut App) {
     use ambition_platformer2d::presentation::gameplay_presentation::PresentationCover;
-    use ambition_platformer2d::render::rendering::room_transition_cover::RoomTransitionCover;
+    use ambition_platformer2d::view::RoomTransitionCover;
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f64(1.0 / 60.0),
     ));
@@ -50,7 +50,7 @@ fn settle(app: &mut App) {
     }
     let router = app.world().resource::<ShellRouter>();
     let barrier = router.pending.as_ref().and_then(|pending| {
-        app.world().resource::<ambition_platformer2d::load::LoadCoordinator>()
+        app.world().resource::<ambition_platformer2d::session::LoadCoordinator>()
             .snapshot(&pending.barrier.load_id, &pending.barrier.barrier_id)
     });
     panic!(
@@ -302,14 +302,14 @@ fn the_presentation_plugin_adds_no_hud_and_no_menu() {
     // `spawn_room_visuals` reads it to pick sprite variants.
     assert!(app
         .world()
-        .get_resource::<ambition_platformer2d::render::quality::ResolvedVisualQuality>()
+        .get_resource::<ambition_platformer2d::settings::ResolvedVisualQuality>()
         .is_some(),);
 }
 
 #[test]
 fn the_windowed_demo_selects_its_libraries_part_pages() {
     let app = drawn_demo();
-    let libraries = app.world().resource::<ambition_platformer2d::asset_manager::content_library::ContentLibraries>();
+    let libraries = app.world().resource::<ambition_platformer2d::app::ContentLibraries>();
     let page = libraries.resolve("content://ambition_shared/sprites/full/mary_o_v2_parts.png").expect("the demo selected its library");
     assert!(page.native_path().unwrap().is_file(), "generate the demo's selected part pages");
 }
@@ -460,7 +460,7 @@ fn visible_mary_o_presentation_retires_and_relaunches_with_the_session() {
 #[test]
 fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
     const FRAME_SECONDS: f32 = 1.0 / 60.0;
-    use ambition_platformer2d::render::fx::ParticleVisual;
+    use ambition_platformer2d::view::ParticleVisual;
     use ambition_platformer2d::effects::{VfxInRoom, VfxMessage};
 
     let mut app = drawn_demo();
@@ -538,7 +538,7 @@ fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
 fn the_standalone_session_waits_for_its_first_images_and_music() {
     use ambition_platformer2d::session::SessionRoot;
     use ambition_platformer2d::view::GameAssets;
-    use ambition_platformer2d::audio::library::KiraAudioSource;
+    use ambition_platformer2d::effects::KiraAudioSource;
     let mut app = drawn_demo();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f64(1.0 / 60.0),
@@ -562,7 +562,7 @@ fn the_standalone_session_waits_for_its_first_images_and_music() {
     for image in images {
         assert!(server.is_loaded_with_dependencies(image.id()), "the first room cannot activate before its images load");
     }
-    let catalogs = app.world().resource::<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>();
+    let catalogs = app.world().resource::<ambition_platformer2d::effects::AudioCatalogRegistry>();
     let music = catalogs.music_for(ambition_demo_mary_o::MARY_O_EXPERIENCE).unwrap();
     let track = music.track(&music.default_track).unwrap();
     let handle = server.get_handle::<KiraAudioSource>(track.resolved_asset_path())

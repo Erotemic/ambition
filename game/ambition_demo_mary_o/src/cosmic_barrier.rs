@@ -29,10 +29,10 @@ use bevy::{
 };
 
 use ambition_platformer2d::character::CharacterForm;
-use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
-use ambition_platformer2d::render::rendering::actors::rigged::{ask_for_parts, forget_parts, PartSetDraws, PartSetRequest};
-use ambition_platformer2d::render::rendering::{ActorOverlaySet, PlayerVisual};
+use ambition_platformer2d::settings::ResolvedVisualQuality;
+use ambition_platformer2d::view::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
+use ambition_platformer2d::view::{ask_for_parts, forget_parts, PartSetDraws, PartSetRequest};
+use ambition_platformer2d::view::{ActorOverlaySet, PlayerVisual};
 
 /// The tracks of her flipbook that are her body: her figure, and no more
 /// (Jon, 2026-10-11: her long hair is not "part of her body that the glow
@@ -83,7 +83,7 @@ pub struct MaryOCosmicBarrierMaterial {
 }
 
 #[cfg(feature = "card_view")]
-impl ambition_platformer2d::render::rendering::card_view::CardMaterialSource for MaryOCosmicBarrierMaterial {}
+impl ambition_platformer2d::view::CardMaterialSource for MaryOCosmicBarrierMaterial {}
 
 impl Material2d for MaryOCosmicBarrierMaterial {
     fn fragment_shader() -> ShaderRef {
@@ -133,7 +133,7 @@ pub fn install(app: &mut App) {
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         install_planar_material::<MaryOCosmicBarrierMaterial>(app);
         #[cfg(feature = "card_view")]
-        ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOCosmicBarrierMaterial>(app);
+        ambition_platformer2d::view::install_card_mesh_material::<MaryOCosmicBarrierMaterial>(app);
     }
     app.add_systems(
         Update,
@@ -304,8 +304,8 @@ fn raise_her_barrier(
 mod tests {
     use super::*;
     use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
-    use ambition_platformer2d::persistence::settings::{VisualQualityBudget, VisualQualityProfile};
-    use ambition_platformer2d::render::rendering::actors::rigged::PlacedPart;
+    use ambition_platformer2d::settings::{VisualQualityBudget, VisualQualityProfile};
+    use ambition_platformer2d::view::PlacedPart;
     use bevy::ecs::system::RunSystemOnce;
 
     #[test]

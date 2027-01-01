@@ -26,7 +26,7 @@
 /// the number to move, instead of the radius quietly becoming too small.
 #[test]
 fn the_wake_radius_clears_the_widest_playable_view() {
-    use ambition_platformer2d::persistence::settings::video::CameraZoomPreset;
+    use ambition_platformer2d::settings::CameraZoomPreset;
 
     let (widest_play_width, _) = CameraZoomPreset::Cinematic.base_view();
     let half_width = widest_play_width * 0.5;

@@ -19,7 +19,7 @@ fn both_snake_forms_follow_one_scale() {
     use ambition_platformer2d::actor::CharacterAnim;
 
     let at = |wpp: f32, anim: CharacterAnim| {
-        ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+        ambition_platformer2d::character::posed_body_geometry(&sprite_content,
             super::SNAKE_SHEET_TARGET,
             anim,
             wpp,
@@ -81,7 +81,7 @@ fn both_snake_forms_follow_one_scale() {
 #[test]
 fn the_snake_is_sized_by_its_art_and_not_by_the_no_sheet_fallback() {
     let sprite_content = ambition_platformer2d::character::shared_sprites();
-    let geometry = ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+    let geometry = ambition_platformer2d::character::posed_body_geometry(&sprite_content,
         super::SNAKE_SHEET_TARGET,
         ambition_platformer2d::actor::CharacterAnim::Idle,
         1.0,
@@ -137,7 +137,7 @@ fn every_pose_the_snake_plays_resolves() {
         CharacterAnim::Retreat,
         CharacterAnim::ShellIdle,
     ] {
-        let resolved = ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+        let resolved = ambition_platformer2d::character::posed_body_geometry(&sprite_content,
             super::SNAKE_SHEET_TARGET,
             anim,
             crate::pack::PACK.posed_body_world_per_pixel(&sprite_content, super::SNAKE_SHEET_TARGET),

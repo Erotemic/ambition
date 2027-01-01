@@ -5,7 +5,7 @@
 //! awake so the test can distinguish a moving world from a frozen one.
 
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::actors::body::dormancy::Dormant;
+use ambition_platformer2d::actor::Dormant;
 use ambition_platformer2d::actor::ActorFaction;
 use ambition_platformer2d as ae;
 use ambition_platformer2d::actor::PrimaryPlayer;
@@ -432,10 +432,10 @@ fn the_pinned_death_pose_reflags_the_world_reset_every_frame_of_the_beat() {
 /// `apply_home_reset_policy` turns into a room-feature reset in the hosted app.
 fn kernel_reset_flag(
     app: &mut App,
-) -> Option<ambition_platformer2d::actors::body::BodyReset> {
+) -> Option<ambition_platformer2d::actor::BodyReset> {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::actors::body::BodyFrameOutput, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyFrameOutput, With<PrimaryPlayer>>();
     query.iter(app.world()).next().and_then(|out| out.reset)
 }
 

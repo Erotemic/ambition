@@ -13,7 +13,7 @@
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::{self as ae, observation::AabbExt};
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
@@ -74,7 +74,7 @@ const STOMP_REACH_PX: f32 = 176.0;
 fn world_items(app: &mut App) -> Vec<(String, ae::movement::Vec2)> {
     let mut query = app
         .world_mut()
-        .query::<&ambition_platformer2d::world_items::WorldItem>();
+        .query::<&ambition_platformer2d::item::WorldItem>();
     let world = app.world();
     query
         .iter(world)
@@ -228,7 +228,7 @@ fn press_into_pipe_at(b: Body, mouth_x: f32, down: bool) -> ControlFrame {
 /// readout draws — so this covers placement all the way to the screen.
 fn wallet(app: &mut App) -> i32 {
     app.world()
-        .resource::<ambition_platformer2d::sim_view::PlayerHudFacts>()
+        .resource::<ambition_platformer2d::view::PlayerHudFacts>()
         .balance
 }
 

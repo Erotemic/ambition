@@ -18,7 +18,7 @@ fn the_death_track_is_authorized_by_the_provider_fragment() {
     app.add_plugins(crate::provider::MaryOExperiencePlugin);
     let registry = app
         .world()
-        .resource::<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>()
+        .resource::<ambition_platformer2d::effects::AudioCatalogRegistry>()
         .combined_music_registry(crate::provider::MARY_O_EXPERIENCE)
         .expect("Mary-O's audio fragment assembles");
     assert!(
@@ -75,7 +75,7 @@ fn the_death_music_claims_the_priority_tier_and_releases_it() {
         .world_mut()
         .spawn((
             ambition_platformer2d::session::SessionRoot(session_scope_for_test()),
-            ambition_platformer2d::encounter::EncounterMusicRequest::default(),
+            ambition_platformer2d::effects::EncounterMusicRequest::default(),
         ))
         .id();
     let body = app.world_mut().spawn(()).id();
@@ -120,6 +120,6 @@ fn session_scope_for_test() -> ambition_platformer2d::session::SessionScopeId {
 
 fn requested(app: &App, root: bevy::prelude::Entity) -> Option<String> {
     app.world()
-        .get::<ambition_platformer2d::encounter::EncounterMusicRequest>(root)
+        .get::<ambition_platformer2d::effects::EncounterMusicRequest>(root)
         .and_then(|music| music.priority_track(None).map(str::to_owned))
 }

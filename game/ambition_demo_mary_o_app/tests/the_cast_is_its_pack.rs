@@ -17,7 +17,7 @@ fn idle_body(sprite_content: &ambition_platformer2d::character::SpriteContent, s
     let Some(BodySource::SpriteAuthored { world_per_pixel }) = body else {
         panic!("`{sheet}` must be a body its sheet authors per pose, got {body:?}");
     };
-    ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
+    ambition_platformer2d::character::posed_body_geometry(&sprite_content,
         sheet,
         ambition_platformer2d::actor::CharacterAnim::Idle,
         *world_per_pixel,

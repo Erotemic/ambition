@@ -14,7 +14,7 @@ use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d as ae;
 use ambition_platformer2d::observation::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::world::rooms::RoomSet;
 use bevy::prelude::*;
@@ -572,7 +572,7 @@ fn block_is_spent(app: &App, id: &ae::movement::GeoId) -> bool {
 fn pending_item_pos(app: &mut App) -> Option<Vec2> {
     let mut query = app
         .world_mut()
-        .query::<&ambition_platformer2d::world_items::WorldItem>();
+        .query::<&ambition_platformer2d::item::WorldItem>();
     query.iter(app.world()).next().map(|item| item.pos)
 }
 

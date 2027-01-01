@@ -14,7 +14,7 @@ use ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID;
 use ambition_platformer2d::actor::TransformBeat;
 use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::actor::BodyKinematics;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::actor::CharacterAnim;
 

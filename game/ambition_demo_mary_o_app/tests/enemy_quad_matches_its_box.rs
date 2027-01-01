@@ -1,6 +1,6 @@
 //! Check that authored body geometry reaches live actors.
 
-use ambition_platformer2d::character_sprites::posed_body_geometry;
+use ambition_platformer2d::character::posed_body_geometry;
 use ambition_platformer2d::actor::CharacterAnim;
 
 /// The AI Slop uses the collision shape and width from its authored row.

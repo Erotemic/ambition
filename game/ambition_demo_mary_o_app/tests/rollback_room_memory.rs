@@ -39,7 +39,7 @@
 use ambition_demo_mary_o::level_1_2::LEVEL_1_2_ROOM_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
 use ambition_demo_mary_o::{MaryOExperiencePlugin, MaryOLevelState, MARY_O_GAMEPLAY_ROUTE};
-use ambition_platformer2d::game_shell::{
+use ambition_platformer2d::session::{
     ShellHostConfiguration, ShellHostSpec, ShellExperienceId, ShellRouteCatalog, ShellRouteSpec,
 };
 use ambition_platformer2d::actor::PrimaryPlayer;
@@ -53,15 +53,15 @@ fn build_rollback_demo_app() -> App {
     ambition_platformer2d::engine::add_headless_foundation(&mut app);
     app.add_plugins(ambition_platformer2d::rollback::RollbackEnginePlugin);
     app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    app.add_plugins(ambition_platformer2d::game_shell::MinimalShellPlugins);
+    app.add_plugins(ambition_platformer2d::session::MinimalShellPlugins);
     app.insert_resource(
-        ambition_platformer2d::audio::selection::FrontendAudioRegistry::direct(
-            ambition_platformer2d::audio::selection::FrontendAudioProfile::new(
+        ambition_platformer2d::effects::FrontendAudioRegistry::direct(
+            ambition_platformer2d::effects::FrontendAudioProfile::new(
                 ambition_demo_mary_o::MARY_O_EXPERIENCE,
             ),
         ),
     );
-    app.add_plugins(ambition_platformer2d::load_presentation::MinimalShellLoadPresentationPlugins);
+    app.add_plugins(ambition_platformer2d::windowed_host::MinimalShellLoadPresentationPlugins);
     app.add_plugins(MaryOExperiencePlugin);
     app.world_mut()
         .resource_mut::<ShellRouteCatalog>()
@@ -163,7 +163,7 @@ fn boot_to_gameplay_in(entry: Option<&str>) -> App {
         app.update();
         if app
             .world()
-            .get_resource::<ambition_platformer2d::game_shell::ActiveGameplaySession>()
+            .get_resource::<ambition_platformer2d::session::ActiveGameplaySession>()
             .is_some_and(|session| session.0.is_some())
         {
             activated = true;

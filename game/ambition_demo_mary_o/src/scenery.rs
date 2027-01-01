@@ -115,7 +115,7 @@ pub fn register_mary_o_construction_props(app: &mut App) {
 /// Each pit of lava of a room: the name and the box of each damage volume the
 /// level names as lava. The top of the box is the top of the lava.
 pub fn lava_pools_of(room: &ambition_platformer2d::world::rooms::RoomSpec) -> Vec<(String, ae::observation::Aabb)> {
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
+    use ambition_platformer2d::character::PlacementSchema;
     let mut pools: Vec<_> = room
         .placements
         .iter()
@@ -146,15 +146,15 @@ pub fn dress_fire(
     mut commands: Commands,
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     visuals: Query<
-        (Entity, &ambition_platformer2d::render::rendering::FeatureVisual),
+        (Entity, &ambition_platformer2d::view::FeatureVisual),
         (
-            Without<ambition_platformer2d::render::rendering::EntityArt>,
+            Without<ambition_platformer2d::view::EntityArt>,
             Without<LavaVisual>,
         ),
     >,
 ) {
-    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
-    use ambition_platformer2d::render::rendering::EntityArt;
+    use ambition_platformer2d::character::PlacementSchema;
+    use ambition_platformer2d::view::EntityArt;
     use ambition_platformer2d::view::EntitySprite;
     let Some(rooms) = rooms else {
         return;

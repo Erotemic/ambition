@@ -18,7 +18,7 @@ use ambition_platformer2d::character::{ControlHold, ControlHolds};
 use ambition_platformer2d::actor::{ActorConfig, ContactThreatWithdrawn};
 use ambition_platformer2d as ae;
 use ambition_platformer2d::observation::AabbExt;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
 use ambition_platformer2d::actor::{PlayerEntity, PrimaryPlayer};
 

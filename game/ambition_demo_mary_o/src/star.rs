@@ -31,7 +31,7 @@ const STAR_MUSIC_OWNER: &str = "mary_o_star";
 /// It carries no modifier, no grant and no armor, because what it does is not
 /// expressible as equipment — it is a TIMED body state. The row exists only so
 /// the quasar can ride the same "touch it → it's yours" pickup the wand and the
-/// beacon ride ([`ambition_platformer2d::world_items::collect_world_items`]),
+/// beacon ride ([`ambition_platformer2d::item::collect_world_items`]),
 /// and [`begin_star_power`] converts it into that state and takes the token back
 /// on the very next tick.
 pub fn pocket_quasar() -> EquipmentRow {
@@ -180,7 +180,7 @@ pub fn star_music_is_owed(
     stars: Query<(), With<PocketQuasar>>,
     music: Option<
         ambition_platformer2d::session::SessionWorldRef<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
 ) -> bool {
@@ -197,7 +197,7 @@ pub fn play_star_music(
     live: ambition_platformer2d::session::LiveRooms,
     music: Option<
         ambition_platformer2d::session::SessionWorldMut<
-            ambition_platformer2d::encounter::EncounterMusicRequest,
+            ambition_platformer2d::effects::EncounterMusicRequest,
         >,
     >,
     // The tick, which dates a music claim.

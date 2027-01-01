@@ -11,7 +11,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+use ambition_platformer2d::character::CharacterBrain;
 
 pub use ambition_demo_mary_o_modules::shell::{SnakeShell, SNAKE_BRAIN_KEY};
 

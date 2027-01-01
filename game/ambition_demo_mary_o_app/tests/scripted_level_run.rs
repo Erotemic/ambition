@@ -8,7 +8,7 @@
 
 use ambition_demo_mary_o::MaryOLevelState;
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
@@ -107,7 +107,7 @@ fn level(app: &mut App) -> (i8, u32, f32) {
 
 fn wallet(app: &mut App) -> i32 {
     app.world()
-        .resource::<ambition_platformer2d::sim_view::PlayerHudFacts>()
+        .resource::<ambition_platformer2d::view::PlayerHudFacts>()
         .balance
 }
 
@@ -413,7 +413,7 @@ fn a_spawned_snake_is_tagged_by_the_demo_that_owns_its_shell() {
             faction: ambition_platformer2d::actor::ActorFaction::Enemy,
             grudge_against: None,
             kind: ambition_platformer2d::actor::SpawnActorKind::Enemy {
-                brain: ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom(
+                brain: ambition_platformer2d::character::CharacterBrain::Custom(
                     SNAKE_BRAIN_KEY.to_string(),
                 ),
                 // the character, exactly as 1-1's placements author it. The shell is

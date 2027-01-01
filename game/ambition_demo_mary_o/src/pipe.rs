@@ -251,9 +251,9 @@ fn smoothstep(t: f32) -> f32 {
 /// Put the body and its overlays behind the terrain that covers the back of the pipe.
 #[cfg(feature = "render")]
 pub(crate) fn draw_inside_the_pipe(
-    mut bodies: Query<(&PipeTransit, &mut Transform), With<ambition_platformer2d::render::rendering::PlayerVisual>>,
+    mut bodies: Query<(&PipeTransit, &mut Transform), With<ambition_platformer2d::view::PlayerVisual>>,
 ) {
-    use ambition_platformer2d::render::rendering::BODY_DEPTH_BAND;
+    use ambition_platformer2d::view::BODY_DEPTH_BAND;
     for (transit, mut transform) in &mut bodies {
         if transit.phase != TransitPhase::Centering {
             transform.translation.z = ae::view::WORLD_Z_BLOCK - BODY_DEPTH_BAND - 0.5;

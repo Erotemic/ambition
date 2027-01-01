@@ -3,11 +3,11 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d as ae;
-use ambition_platformer2d::platformer::gameplay_presentation::profiles;
-use ambition_platformer2d::provider::{AuthoredCatalogFragments, PlatformerExperienceAuthoring};
+use ambition_platformer2d::presentation::gameplay_presentation::profiles;
+use ambition_platformer2d::app::{AuthoredCatalogFragments, PlatformerExperienceAuthoring};
 use ambition_platformer2d::world::rooms::RoomSet;
 use ambition_platformer2d::session::StartingCharacter;
-use ambition_platformer2d::runtime::PreparedPlatformerSource;
+use ambition_platformer2d::session::PreparedPlatformerSource;
 
 use crate::{MaryORulesPlugin, LEVEL_1_1_ROOM_ID};
 
@@ -158,9 +158,9 @@ fn register_projectile_looks(app: &mut App) {
 pub struct MaryOExperiencePlugin;
 
 /// The controls of this game. Run and jump. The run is on Attack, and a star form is on Utility.
-pub fn controls() -> ambition_platformer2d::input::GameControls {
-    use ambition_platformer2d::input::verbs;
-    ambition_platformer2d::input::GameControls::speaking([
+pub fn controls() -> ambition_platformer2d::sim::GameControls {
+    use ambition_platformer2d::sim::verbs;
+    ambition_platformer2d::sim::GameControls::speaking([
         verbs::JUMP, verbs::SHORT_HOP, verbs::ATTACK, verbs::UTILITY, verbs::INTERACT,
     ])
 }
@@ -170,13 +170,13 @@ impl Plugin for MaryOExperiencePlugin {
         let mary_o_generation = crate::pack::PACK.selected_in(app.world());
         let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
         crate::install_mary_o_content(app);
-        ambition_platformer2d::input::DeclareGameControls::declare_game_controls(app, MARY_O_EXPERIENCE, controls());
+        ambition_platformer2d::sim::DeclareGameControls::declare_game_controls(app, MARY_O_EXPERIENCE, controls());
         // A development build reads her world off disk, so the developer's
         // world reload reads it again into her running session.
-        ambition_platformer2d::provider::declare_world_reload_source(
+        ambition_platformer2d::world::declare_world_reload_source(
             app,
             MARY_O_EXPERIENCE,
-            ambition_platformer2d::provider::WorldReloadSource {
+            ambition_platformer2d::world::WorldReloadSource {
                 files: crate::MARY_O_WORLD
                     .embedded
                     .is_none()
@@ -221,7 +221,7 @@ impl Plugin for MaryOExperiencePlugin {
         // HUD and controls rather than to the level.
         .with_presentation_profiles(profiles::fixed_four_by_three())
         .with_defense_presentation(
-            ambition_platformer2d::platformer::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
+            ambition_platformer2d::presentation::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
         .install(app, mary_o_prepared_session_world);
         crate::hud_values::install(app);
@@ -236,7 +236,7 @@ impl Plugin for MaryOExperiencePlugin {
 fn mary_o_prepared_session_world(
     entry: Option<bevy::prelude::Res<MaryOEntryRoom>>,
     packs: ambition_platformer2d::content::SelectedPacks,
-) -> Result<PreparedPlatformerSource, ambition_platformer2d::provider::WorldRefusal> {
+) -> Result<PreparedPlatformerSource, ambition_platformer2d::world::WorldRefusal> {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
     let source = try_mary_o_session_world_entering(rules, 
@@ -244,7 +244,7 @@ fn mary_o_prepared_session_world(
             .as_ref()
             .map_or(LEVEL_1_1_ROOM_ID, |room| room.0.as_str()),
     )
-    .map_err(ambition_platformer2d::provider::WorldRefusal::new)?;
+    .map_err(ambition_platformer2d::world::WorldRefusal::new)?;
     Ok(PreparedPlatformerSource::new(
         MARY_O_EXPERIENCE,
         source.room_set,
@@ -336,7 +336,7 @@ mod tests {
         use ambition_platformer2d::items::content_schema::world_item_art::{
             lowered_world_item_art, WORLD_ITEM_ART_SCHEMA,
         };
-        use ambition_platformer2d::platformer::world_item_art::WorldItemArtManifest;
+        use ambition_platformer2d::item::WorldItemArtManifest;
         let mut app = App::new();
         register_world_item_art(&mut app);
         let manifest = app.world().resource::<WorldItemArtManifest>();
@@ -483,7 +483,7 @@ mod tests {
              Currency pickup — a private `mary_o.coin` id is gated to silence"
         );
         let pack = crate::pack::PACK.prepared();
-        let registry = ambition_platformer2d::audio::content_schema::lowered_sfx_registry(&pack)
+        let registry = ambition_platformer2d::effects::lowered_sfx_registry(&pack)
         .expect("her pack states her SFX");
         assert!(
             registry
@@ -504,7 +504,7 @@ mod tests {
     #[test]
     fn every_cue_her_code_names_is_declared_by_her_pack() {
         let pack = crate::pack::PACK.prepared();
-        let sfx = ambition_platformer2d::audio::content_schema::lowered_sfx_registry(&pack)
+        let sfx = ambition_platformer2d::effects::lowered_sfx_registry(&pack)
             .expect("her pack states her SFX");
         let authorized = sfx.authorized_cue_ids();
         let forms = crate::forms::shipped_forms();
@@ -517,7 +517,7 @@ mod tests {
                 "her code emits `{id}` and her pack does not declare it"
             );
         }
-        let music = ambition_platformer2d::audio::content_schema::lowered_music_registry(&pack)
+        let music = ambition_platformer2d::effects::lowered_music_registry(&pack)
             .expect("her pack states her music");
         for track in [
             MARY_O_MUSIC_TRACK,

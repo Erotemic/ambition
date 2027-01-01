@@ -27,7 +27,7 @@ fn the_first_frames() -> (usize, Vec<(String, f32)>) {
         app.update();
         let mut bodies = app
             .world_mut()
-            .query_filtered::<(&FeatureId, &ae::actor::BodyKinematics, &ambition_platformer2d::actors::body::BodyFrameOutput), Without<PrimaryPlayer>>();
+            .query_filtered::<(&FeatureId, &ae::actor::BodyKinematics, &ambition_platformer2d::actor::BodyFrameOutput), Without<PrimaryPlayer>>();
         for (id, kin, output) in bodies.iter(app.world()) {
             if matches!(output.events.ground_contact, ae::movement::GroundContactTransition::Landed { .. }) {
                 landings += 1;

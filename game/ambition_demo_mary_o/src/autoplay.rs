@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use ambition_platformer2d::autopilot::{AutopilotOrder, NavGoal};
 use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d as ae;
-use ambition_platformer2d::input::ControlFrame;
+use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::world::rooms::{LiveRoomSpecs, RoomSpec};
 

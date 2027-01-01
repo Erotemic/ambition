@@ -93,6 +93,11 @@ pub trait RoomSource: Send + Sync + 'static {
         None
     }
 
+    /// Whether the room at `address` is the only copy of its template.
+    fn is_sole_copy(&self, _address: &str) -> bool {
+        false
+    }
+
     /// The ways into this source's rooms that the authored rooms do not state,
     /// as a function of the authored rooms alone. A world adds each one when
     /// it is built, as a loading zone and an exit of the room it names; the

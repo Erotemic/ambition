@@ -82,7 +82,7 @@ fn source(field: impl Fn(&str) -> String) -> Option<SoundSource> {
 }
 
 /// The sound whose fields the panel shows, and its place in the room.
-fn draft(e: &RoomEditor) -> Option<(String, Vec2, SoundSource)> {
+pub(super) fn draft(e: &RoomEditor) -> Option<(String, Vec2, SoundSource)> {
     let view = e.fields.as_ref()?;
     if view.kind != "SoundSource" || Some(&view.key) != e.selected.as_ref() {
         return None;
@@ -100,11 +100,15 @@ pub(super) fn preview(
         *preview = default();
         return;
     }
-    preview.room.clone_from(&e.room);
+    preview.room.clone_from(&e.address);
     preview.sources = e.draft.sources("SoundSource", e.room_size, |fields, _| source(|key| fields.get(key).map(field_text).unwrap_or_default()));
     if let Some((id, at, sound)) = draft(&e).filter(|(id, ..)| !e.draft.before && !e.draft.is_removed(&(Kind::Source, id.clone()))) {
         preview.sources.retain(|draft| draft.id != id);
         preview.sources.push(SourceDraft { id, of: None, by: Vec2::ZERO, gone: false, value: Some((at, sound)) });
+    }
+    for draft in &mut preview.sources {
+        draft.id = e.live_id(&draft.id);
+        draft.of = draft.of.as_deref().map(|of| e.live_id(of));
     }
     preview.listener = e
         .pointer

@@ -160,6 +160,8 @@ pub(crate) struct RoomEditor {
     /// The room that the player is in: `room`, or an address that a source
     /// makes from it (`hotel/guest/3`).
     address: String,
+    /// The room at `address` is the only copy of `room`.
+    sole: bool,
     objects: Vec<Object>,
     hovered: Option<usize>,
     /// Which of the objects under the pointer Tab has reached.
@@ -173,6 +175,8 @@ pub(crate) struct RoomEditor {
     listed: Option<(Kind, String)>,
     drag: Option<Drag>,
     point_drag: Option<source::PointDrag>,
+    /// The radius field whose ring is dragged.
+    ring: Option<&'static str>,
     hidden: Vec<Band>,
     outline_all: bool,
     snap_props: bool,
@@ -342,6 +346,7 @@ impl Default for RoomEditor {
         Self {
             room: String::new(),
             address: String::new(),
+            sole: true,
             objects: Vec::new(),
             hovered: None,
             cycle: 0,
@@ -352,6 +357,7 @@ impl Default for RoomEditor {
             listed: None,
             drag: None,
             point_drag: None,
+            ring: None,
             hidden: Vec::new(),
             outline_all: false,
             snap_props: true,
@@ -547,6 +553,11 @@ impl RoomEditor {
         }
     }
 
+    /// The id that the live room has for an entity of the map.
+    fn live_id(&self, id: &str) -> String {
+        if self.address == self.room { id.to_owned() } else { format!("{}#{id}", self.address) }
+    }
+
     fn end_drag(&mut self) {
         if let Some(drag) = self.drag.take() { self.draft.step(drag.from); }
     }
@@ -729,6 +740,7 @@ fn survey(
         let authored = rooms.as_ref().map_or_else(|| spec.id.as_str().into(), |rooms| rooms.authored_room(&spec.id));
         editor.enter(&authored);
         editor.address.clone_from(&spec.id);
+        editor.sole = rooms.as_ref().is_none_or(|rooms| rooms.is_sole_copy(&spec.id));
         editor.listen = false;
         editor.sky = None;
         editor.motes = 1.;
@@ -982,9 +994,9 @@ fn point(
         _ => "Pointer outside the window".into(),
     };
     editor.draft.before = !editor.draft.is_empty() && (editor.draft.before_button || (!typing && keys.pressed(KeyCode::KeyB)));
-    // The place of a mob is an edit of the fields, which the next line holds other tools for.
+    // The place of a mob and the reach of a light are edits of the fields, which the next line holds other tools for.
     if editor.pending.is_none() && editor.proposal.is_none() && editor.mode == Mode::Select && editor.drag.is_none()
-        && !editor.camera.on && content::point(&mut editor, &mouse)
+        && !editor.camera.on && (content::point(&mut editor, &mouse) || lighting::point(&mut editor, &mouse))
     {
         editor.hovered = None;
         return;
@@ -1666,7 +1678,8 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                 if ui.add_enabled(!busy && editor.pending.is_none(), egui::Button::new("Save all rooms")).clicked() { editor.save_rooms(); }
             }
             if editor.address != editor.room {
-                ui.weak(format!("{} is a copy of this room. A save changes each copy of it.", short(&editor.address)))
+                let whose = if editor.sole { "is made from this room, and no other room is." } else { "is a copy of this room. A save changes each copy of it." };
+                ui.weak(format!("{} {whose}", short(&editor.address)))
                     .on_hover_text(&editor.address);
             }
             ui.label(egui::RichText::new(&editor.status).strong());
@@ -1902,6 +1915,8 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
         }
         return;
     };
+    // Nothing names a new thing yet, so its id is free.
+    let new = editor.draft.is_new(&view.key);
     for link in &view.inbound { ui.label(format!("Referenced by {link}")); }
     egui::CollapsingHeader::new(format!("{} fields ({})", view.kind, view.iid)).default_open(true).show(ui, |ui| {
         egui::Grid::new("room_editor_fields").num_columns(2).striped(true).show(ui, |ui| {
@@ -1919,7 +1934,7 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
                 } else if view.kind == "LightSource" && writable && matches!(name.as_str(), "radius" | "intensity" | "color") {
                     lighting::light_field(ui, name, text);
                 } else {
-                    let editable = writable && (scalar || def.is_some_and(has_choices)) && !matches!(name.as_str(), "path_id" | "id");
+                    let editable = writable && (scalar || def.is_some_and(has_choices)) && (new || !matches!(name.as_str(), "path_id" | "id"));
                     ui.add_enabled_ui(editable, |ui| ui.vertical(|ui| {
                         ui.horizontal(|ui| value_editor(ui, name, def, text));
                         if conditions::is_line(name) { conditions::rows(ui, name, text, &editor.conditions); }

@@ -193,6 +193,9 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
         ui.add_enabled_ui(!dirty, |ui| {
             if let Some(view) = &e.fields {
                 for (name, _, key) in &view.rows {
+                    // A trigger without an id starts the waves of its room's name.
+                    let room_key = (view.kind == "EncounterTrigger" && name == "id" && matches!(key.as_str(), "" | "null")).then_some(&e.room);
+                    let key = room_key.unwrap_or(key);
                     if key.is_empty() || key == "null" {
                         continue;
                     }

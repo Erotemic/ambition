@@ -261,7 +261,7 @@ impl Draft {
         }).collect()
     }
 
-    /// What the draft does to the lights or the sounds of the room, by the name
+    /// What the draft does to the lights or the sounds of the map, by the name
     /// of the entity. `value` reads one from its place and its fields.
     pub(super) fn sources<T>(
         &self, art: &str, room_size: Vec2, value: impl Fn(&serde_json::Map<String, serde_json::Value>, Vec2) -> Option<T>,

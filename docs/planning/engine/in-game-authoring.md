@@ -39,8 +39,8 @@ continue the implementation.
   and darkness have a live preview. The room binding stores the haze
   scale. Weather and particle opacity are temporary. Check day, night,
   rain, room changes, reload and exit. Keep the renderer's beam support.
-  It has no per-lamp shadow switch. Check radius adjustment in the view
-  and distinguish the theme defaults from the room values.
+  It has no per-lamp shadow switch. The ring of a light is a handle, and
+  each room value says whether the room or the theme gives it.
 - **NPC routines** (`d25ab3792`). The panel edits named places, integer
   hours and shared schedule windows. Lines show local destinations.
   The panel names the room of each place and the stops that no room has
@@ -50,7 +50,7 @@ continue the implementation.
 - **Encounters** (`d25ab3792`). The panel places markers and edits
   waves: names, mobs, positions and delays, with copy, remove and drag.
   Conditions of entities have rows with live answers (`room_editor/conditions.rs`). An
-  `EncounterTrigger` has no condition of its own. Next: check the trigger ID fallback. Repeat a
+  `EncounterTrigger` has no condition of its own. One with no ID opens the waves of the name of its room. Next: repeat a
   wave after a retry and check actors, rewards and room records.
 - **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
   loops. Check gain and range with two sources, the pointer listener

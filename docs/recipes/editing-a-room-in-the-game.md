@@ -123,8 +123,8 @@ only `world.flag_set` and `party.has`. A line in `gated_by` or `requires` joins 
 ## Rooms that are made from a template
 
 A room of Hylbert's hotel or of the shifting wing is a copy of a room of the map. The editor opens
-that template, and the panel names the address that you are at. A save changes
-each copy of the template: each corridor, or each guest room of one sort.
+that template, and the panel names the address that you are at. It says whether
+other rooms are made from it too. A save changes each copy of the template: each corridor, or each guest room of one sort.
 Girdle's apartment and the rooms of the known numbers (`RESIDENTS` in
 `hotel/source.rs`) have a template each, so an edit there is of that room alone.
 
@@ -146,17 +146,18 @@ Change **W** or **H** on a supported object and select **Save**.
   The picture of a linked platform moves when you save. Drag the top
   of a new one-way ledge in either direction. The first point sets its height.
 - **Lighting** lets you place a light. Select its box to change its radius,
-  intensity and color. The ring shows its reach. The High quality profile and
+  intensity and color. The ring shows its reach: drag it. The High quality profile and
   above draw the light of each lamp. Medium draws only the light around the player.
 - **Atmosphere** previews the darkness and ambient tint of the room.
-  Save those fields to keep them. Weather controls preview the sky in rooms
+  Save those fields to keep them. Each row says whether the value is of this
+  room or comes from the theme. Weather controls preview the sky in rooms
   that use weather. Weather and particle opacity reset on exit.
   **Scenery haze** changes the scale of distance fog in a bound room.
   Select **Save** to review the refit before you write the changes.
 - **Soundscape** lets you select a loop or enter its bank ID. Select
   **Place a sound source**, then click in the room. The first placement
   adds the SoundSource definition to the world if necessary. Select the
-  box to change the cue, gain or the full and silent radii. Select
+  box to change the cue, gain or the full and silent radii, or drag a ring. Select
   **Listen at the pointer** to audition the room sources. Clear it to
   listen at the followed body again. The sound bank must contain the loop.
 - **NPCs and marks** shows residents and their named stops.

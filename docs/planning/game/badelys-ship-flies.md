@@ -15,8 +15,10 @@ The ship alone still serves the voyage to the island.
 
 The input check `the_rivals_ship_is_boarded_by_the_plank_and_left_again`
 crossed both ways and reached the hold. The fall check recovered Scout
-below the plank and beyond the bow in both rooms. Check the captain's
-introduction in the full story separately from the route.
+below the plank and beyond the bow in both rooms. The full story check
+`scout_makes_a_film_and_takes_the_booty` crossed the plank, beat the
+captain, took the chest, returned and watched the film. Keep the direction
+key down across ticks when you walk over the plank (`033720e95d`).
 
 ## The design
 
@@ -37,25 +39,25 @@ introduction in the full story separately from the route.
 
 ### 1. Check the view
 
-Measure the cost of the view across the plank. Check that both decks fit.
+`0f440c63df` widened the camera at the plank. Both deck edges fit.
+See the [Medium view measurement](../../../dev/ambition_dev_measurements/summaries/voyage-plank-2027-01-01.md).
 
 ### 2. A backdrop that can change while you stand in the room
 
-- A room has one backdrop now, set when it is built (`parallax.rs`). Add a command `room.backdrop <theme> <seconds>`: the new theme's layers fade in over the old ones. It is for the picture only, but the **choice** is room state, so a rewind and a guest who joins see the right sky.
-- With the fade, a bank of cloud crosses the screen. The flight to space has such a cloud (`presentation/climb.rs`): use that part, and make it general if it reads the ship.
-- `sky_scroll` can change with it: 60 at sea, 90 in the clouds, 140 high up.
-- On a Low setting: cloud, cut, and no fade.
+`81cb96a7a7` stores the choice and fade with the live room. Use
+`room.backdrop <theme> <seconds>` and `room.sky_scroll <signed speed>`.
+Low and Potato cut in the cloud. Check rewind and a late join below.
 
 ### 3. The scenes
 
-- `voyage_cast_off`: ropes off, the docks slide away to the west. `voyage_take_her_up`: Roo's line, the change to `pirate_high_sea`. `voyage_rival_comes`: the rival as a picture in the far layer, then the near one, a bump (shake 5 px), then the change of room.
-- Each can be skipped, and the end state is the same when it is.
-- After the film has been shot, a new trip starts with the short form of each: 3 s at most.
+`033720e95d` moves the dock away, takes the ship through cloud and brings
+the rival alongside in two stages. Check each skip and the short trip.
 
 ### 4. The third sky
 
-- A theme `pirate_upper_air`: a sky from dark blue to black with the first stars, the edge of the world bent and bright, the cloud floor far below. Put the painter in `backgrounds/voyage_cards.py` beside the others. `pirate_high_sea` is used for the first wave, and this one from the second.
-- Frost on the ropes, and the crew's breath shows.
+`3ab570f85f` added the curved horizon, stars, ice and breath.
+`033720e95d` takes the room up on wave two. Keep all four sky paths in
+the runtime catalog. A file on disk alone can leave the view black.
 
 ### 5. Raids that come again
 

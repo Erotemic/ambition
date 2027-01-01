@@ -43,11 +43,6 @@ None open.
 
 ### Opening, Hobford and the cartographers
 
-- **The gaol needs no keys.** (T894, open) The gaol door is behind the bronze and
-  crown seals. Move it before them, keep the cell's own key, and let Alice
-  search and stay with Bob before Scout has the crown key (T626). Section 6 of
-  [act zero](game/act-zero.md) assumes the present route.
-- **Bob was caught while he watched a raven.** (T894, open) No line or bird says so.
 - **Companions keep the leader's pace.** (T888, T586, partly) A follower
   (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
   its own. Not seen in a game. Open: a single traveler does not wait for a player
@@ -56,8 +51,6 @@ None open.
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the
   [cast queue](queues/cast-and-combat.md).
-- **People who know Scout too soon.** (T543, partly) Only Caper is left:
-  `intro.yarn:1008`.
 - **The ridge sign still says Dennis.** (T528) `make_specs.py:529` in the intro
   generator of the map repository, and the built map.
 - **Talkers face each other as a rule.** ([The plan](engine/people-who-talk-look-at-each-other.md); T506, T566, partly) The valley's people turn (`turn_to_visitors`). What remains: a third

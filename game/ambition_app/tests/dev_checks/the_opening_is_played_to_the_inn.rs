@@ -612,8 +612,17 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
     go_route(&mut app, &["intro_hobford"]);
     go_route_again_after_a_death(&mut app, HOBFORD_TO_BARROWS);
     assert!(take_beats(&mut app, |app| flag(app, "alice_reached_barrow"), 60 * 60 * 8), "Alice reaches the Barrow");
-    converse_walked(&mut app, "npc_alice", &["I'll look below."]);
-    phases.done(&mut app, "Alice at the Barrows");
+    go_route(&mut app, &[VAULT]);
+    for gate in ["barrow_bronze_seal", "barrow_crown_seal"] {
+        assert!(gate_stands(app.world_mut(), gate), "{gate} still blocks the tomb");
+    }
+    go_route(&mut app, &[GAOL]);
+    assert!(take_beats(&mut app, |app| flag(app, "alice_found_bob"), 60 * 60 * 3), "Alice reaches the bars");
+    converse_walked(&mut app, "npc_alice", &[]);
+    converse_walked(&mut app, "npc_bob", &["Why did he lock you up?"]);
+    assert!(!flag(&app, "bob_cage_unlocked"), "Bob still needs the King's key");
+    phases.done(&mut app, "Alice at the cell");
+    go_route(&mut app, &[VAULT, "intro_barrow"]);
 
     the_barrows(&mut app);
     phases.done(&mut app, "the king");

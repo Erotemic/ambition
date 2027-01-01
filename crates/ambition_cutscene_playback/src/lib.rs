@@ -1384,6 +1384,27 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for CutsceneSchedul
     }
 }
 
+/// A restore replaces the room and its cast. A scene from that room must
+/// not ask the new cast to finish a beat for the old room.
+fn restore_playback(
+    inputs: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs>>,
+    fresh: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>>,
+    mut active: ResMut<ActiveCutscene>,
+    mut queue: ResMut<CutsceneTriggerQueue>,
+) {
+    if fresh.is_some() {
+        *active = ActiveCutscene::default();
+        queue.0.clear();
+        return;
+    }
+    let Some(inputs) = inputs else { return };
+    let spared: Vec<_> = inputs.spared.iter().map(|room| room.ordinal()).collect();
+    let keep = |room: Option<u32>| room.is_none_or(|id| spared.contains(&id));
+    active.retain(|scene| keep(scene.room));
+    active.forget_failures_outside(&spared);
+    queue.0.retain(|trigger| keep(trigger.room));
+}
+
 impl Plugin for CutsceneSchedulePlugin {
     fn build(&self, app: &mut App) {
         #[cfg(feature = "dialogue")]
@@ -1413,6 +1434,7 @@ impl Plugin for CutsceneSchedulePlugin {
             check_cutscene_lines.run_if(bevy::prelude::resource_changed::<CutsceneLibrary>),
         );
         app.init_resource::<CutsceneTriggerQueue>();
+        app.add_systems(ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply, restore_playback);
         // The entry trigger reads the session's room entries.
         ambition_platformer2d_world::rooms::require_room_entries(app);
         app.init_resource::<ActiveCutscene>();

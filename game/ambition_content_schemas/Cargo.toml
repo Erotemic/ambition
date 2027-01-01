@@ -7,6 +7,8 @@ authors.workspace = true
 description = "The schemas Ambition's own pack names beside the engine's. The check binary that composes them with the content CLI is `ambition_content_check`, above this library."
 
 [dependencies]
+ambition_extension_rhai = { path = "../../crates/ambition_extension_rhai" }
+ambition_extension_sdk = { path = "../../crates/ambition_extension_sdk" }
 ambition_content_pack = { path = "../../crates/ambition_content_pack" }
 serde = { workspace = true }
 ambition_htn = { path = "../../crates/ambition_htn" }

@@ -14,6 +14,22 @@
 //   dials away.
 (
     start_known: All,
+    pages: r#"
+        fn rows(page, connected, recent) {
+            let list = switch page {
+                "dimensions" => ["dimensions"],
+                "gates" => ["back", "addresses"],
+                "recent" => ["back", "history"],
+                _ => ["addresses"]
+            };
+            if page == "dimensions" && recent { list.push("recent"); }
+            list.push("dial");
+            if connected { list.push("hangup"); }
+            list.push("leave");
+            list
+        }
+    "#,
+
     posted: {
         "hub_public_gate_zone": ["LEGAL"],
         "intro_portal_zone": ["LEGAL"],

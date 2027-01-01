@@ -293,23 +293,28 @@ impl TerminalUi {
     }
 
     /// Group listed gates by their facility's dimension. Local arches keep a flat list.
-    pub fn list(&self, catalog: &GateNetworkCatalog, words: &GateWords, state: &GateNetworkState, known: &[Vec<Chevron>]) -> Vec<ListRow> {
+    pub fn list(&self, catalog: &GateNetworkCatalog, words: &GateWords, pages: &ambition_content_schemas::gate_directory::Pages, state: &GateNetworkState, known: &[Vec<Chevron>]) -> Vec<ListRow> {
         let mut addresses = known.to_vec();
         for address in &state.recent {
             if !addresses.contains(address) {
                 addresses.push(address.clone());
             }
         }
-        let address_rows = |addresses: Vec<Vec<Chevron>>| addresses.into_iter()
-            .map(|address| {
-                let recent = state.recent.contains(&address);
-                address_row(catalog, words, address, recent)
-            }).collect::<Vec<_>>();
-        let mut rows = if self.is_local_portal(catalog) {
-            address_rows(addresses)
+        use ambition_content_schemas::gate_directory::{Page, Rows};
+        let page = if self.is_local_portal(catalog) {
+            Page::Local
         } else {
-            match &self.directory {
-                TerminalDirectory::Dimensions => {
+            match self.directory {
+                TerminalDirectory::Dimensions => Page::Dimensions,
+                TerminalDirectory::Dimension(_) => Page::Gates,
+                TerminalDirectory::Recent => Page::Recent,
+            }
+        };
+        let connected = state.route_from(self.ring.as_deref().unwrap_or_default()).is_some();
+        let mut rows = Vec::new();
+        for step in pages.rows(page, connected, !state.recent.is_empty()) {
+            match step {
+                Rows::Dimensions => {
                     let mut dimensions = std::collections::BTreeMap::<&str, usize>::new();
                     for address in &addresses {
                         if let Some(dimension) = address_dimension(catalog, address) {
@@ -320,32 +325,27 @@ impl TerminalUi {
                     dimensions.sort_by_key(|(id, _)| {
                         words.dimensions.iter().position(|(key, _)| key == *id).unwrap_or(usize::MAX)
                     });
-                    let mut rows: Vec<_> = dimensions.into_iter().map(|(id, destinations)| ListRow::Dimension {
+                    rows.extend(dimensions.into_iter().map(|(id, destinations)| ListRow::Dimension {
                         id: id.to_string(), name: dimension_name(words, id), destinations,
-                    }).collect();
-                    if !state.recent.is_empty() {
-                        rows.push(ListRow::Recent { destinations: state.recent.len() });
+                    }));
+                }
+                Rows::Recent => rows.push(ListRow::Recent { destinations: state.recent.len() }),
+                Rows::Back => rows.push(ListRow::Dimensions),
+                Rows::Addresses => {
+                    for address in &addresses {
+                        if matches!(&self.directory, TerminalDirectory::Dimension(id)
+                            if address_dimension(catalog, address) != Some(id.as_str())) {
+                            continue;
+                        }
+                        rows.push(address_row(catalog, words, address.clone(), state.recent.contains(address)));
                     }
-                    rows
                 }
-                TerminalDirectory::Dimension(id) => {
-                    let mut rows = vec![ListRow::Dimensions];
-                    rows.extend(address_rows(addresses.into_iter()
-                        .filter(|address| address_dimension(catalog, address) == Some(id.as_str())).collect()));
-                    rows
-                }
-                TerminalDirectory::Recent => {
-                    let mut rows = vec![ListRow::Dimensions];
-                    rows.extend(address_rows(state.recent.clone()));
-                    rows
-                }
+                Rows::History => rows.extend(state.recent.iter().map(|a| address_row(catalog, words, a.clone(), true))),
+                Rows::Dial => rows.push(ListRow::Dial),
+                Rows::Hangup => rows.push(ListRow::Hangup),
+                Rows::Leave => rows.push(ListRow::Close),
             }
-        };
-        rows.push(ListRow::Dial);
-        if state.route_from(self.ring.as_deref().unwrap_or_default()).is_some() {
-            rows.push(ListRow::Hangup);
         }
-        rows.push(ListRow::Close);
         rows
     }
 
@@ -480,7 +480,7 @@ impl TerminalUi {
     }
 
     /// What the terminal shows now.
-    pub fn model(&self, catalog: &GateNetworkCatalog, words: &GateWords, state: &GateNetworkState, known: &[Vec<Chevron>]) -> TerminalModel {
+    pub fn model(&self, catalog: &GateNetworkCatalog, words: &GateWords, pages: &ambition_content_schemas::gate_directory::Pages, state: &GateNetworkState, known: &[Vec<Chevron>]) -> TerminalModel {
         let ring_id = self.ring.as_deref().unwrap_or_default();
         let ring = catalog.ring(ring_id);
         let facility = ring
@@ -511,7 +511,7 @@ impl TerminalUi {
         } else {
             ("Point at a chevron and press to enter it; press \u{0394} to dial.".to_string(), false)
         };
-        let list = self.list(catalog, words, state, known);
+        let list = self.list(catalog, words, pages, state, known);
         TerminalModel {
             title: ring.map_or_else(|| ring_id.to_string(), |ring| ring.name.clone()),
             facility,
@@ -641,7 +641,7 @@ mod tests {
         ui.press_slot(WheelSlot::Chevron(0));
         assert_eq!(ui.back(), TerminalEffect::None);
         assert_eq!(ui.press_slot(WheelSlot::Engage), TerminalEffect::Send(GateTerminalAction::Dial(tangent.clone())));
-        let model = ui.model(&catalog, &words, &GateNetworkState::default(), &[]);
+        let model = ui.model(&catalog, &words, &directory().pages, &GateNetworkState::default(), &[]);
         assert_eq!(model.entered_word.as_deref(), Some("TANGENT"));
         for _ in 0..tangent.len() {
             ui.back();
@@ -672,7 +672,7 @@ mod tests {
         let catalog = catalog();
         let words = words();
         let known = [words.spell("TILLAGE").unwrap()];
-        let rows = TerminalUi::default().list(&catalog, &words, &GateNetworkState::default(), &known);
+        let rows = TerminalUi::default().list(&catalog, &words, &directory().pages, &GateNetworkState::default(), &known);
         assert!(rows.iter().any(|row| matches!(row, ListRow::Dimension { id, name, .. } if id == "fantasy" && name == "Fantasy")));
     }
 
@@ -687,12 +687,12 @@ mod tests {
         let mut ui = TerminalUi::default();
         ui.open("hub_public_gate_zone", None);
         let known = [words.spell("GENESIS").unwrap()];
-        let rows = ui.list(&catalog, &words, &state, &known);
+        let rows = ui.list(&catalog, &words, &directory().pages, &state, &known);
         assert!(matches!(&rows[0], ListRow::Dimension { id, destinations: 1, .. } if id == "dinosaur"));
         assert_eq!(rows.last(), Some(&ListRow::Close));
         assert_eq!(rows[rows.len() - 2], ListRow::Dial, "the dial is a row of the list, after the addresses");
         assert_eq!(ui.press_row(&rows[0]), TerminalEffect::None);
-        let gates = ui.list(&catalog, &words, &state, &known);
+        let gates = ui.list(&catalog, &words, &directory().pages, &state, &known);
         assert_eq!(gates[0], ListRow::Dimensions);
         assert!(matches!(&gates[1], ListRow::Address { word, recent: true, .. } if word == "GENESIS"));
         assert_eq!(
@@ -702,7 +702,7 @@ mod tests {
         assert_eq!(ui.back(), TerminalEffect::None);
         let recent = rows.iter().find(|row| matches!(row, ListRow::Recent { .. })).unwrap();
         assert_eq!(ui.press_row(recent), TerminalEffect::None);
-        let recent_rows = ui.list(&catalog, &words, &state, &known);
+        let recent_rows = ui.list(&catalog, &words, &directory().pages, &state, &known);
         assert!(matches!(&recent_rows[2], ListRow::Address { address, word, recent: true, .. } if *address == wrong && word.is_empty()), "{recent_rows:?}");
         assert_eq!(ui.press_row(&recent_rows[2]), TerminalEffect::Send(GateTerminalAction::Dial(wrong)));
     }
@@ -715,7 +715,7 @@ mod tests {
         let mut ui = TerminalUi::default();
         ui.open("hub_public_gate_zone", None);
         let known = known_addresses(&catalog, &words, &directory(), &GateRingPositions::default(), "hub_public_gate_zone", |_| false);
-        let rows = ui.list(&catalog, &words, &state, &known);
+        let rows = ui.list(&catalog, &words, &directory().pages, &state, &known);
         assert!(!rows.iter().any(|row| matches!(row, ListRow::Address { .. })));
         assert_eq!(address_dimension(&catalog, &words.spell("SENTINEL").unwrap()), Some("authority"));
         assert!(matches!(rows.first(), Some(ListRow::Dimension { name, .. }) if name == "Central Hub"));
@@ -731,7 +731,7 @@ mod tests {
         ui.step_list(science as i32, rows.len());
         let parent_position = (ui.list_cursor, ui.list_window);
         assert_eq!(ui.press_row(&rows[science]), TerminalEffect::None);
-        let gates = ui.list(&catalog, &words, &state, &known);
+        let gates = ui.list(&catalog, &words, &directory().pages, &state, &known);
         let count = gates.iter().filter_map(|row| match row {
             ListRow::Address { address, .. } => {
                 assert_eq!(address_dimension(&catalog, address), Some("science"));
@@ -742,7 +742,7 @@ mod tests {
         assert!(count > 1, "multiple facilities in Science share one directory page");
         assert!(matches!(rows[science], ListRow::Dimension { destinations, .. } if destinations == count));
         assert_eq!(ui.list_cursor, 1, "the first gate is selected, after the back row");
-        assert_eq!(ui.model(&catalog, &words, &state, &known).list_title, "Dimensions  /  Science");
+        assert_eq!(ui.model(&catalog, &words, &directory().pages, &state, &known).list_title, "Dimensions  /  Science");
         ui.press_row(&ListRow::Dial);
         assert_eq!(ui.back(), TerminalEffect::None);
         assert_eq!(ui.directory, TerminalDirectory::Dimension("science".into()));
@@ -755,7 +755,7 @@ mod tests {
         assert_eq!(ui.back(), TerminalEffect::Send(GateTerminalAction::Close));
 
         let posted = [words.spell("LEGAL").unwrap()];
-        let rows = ui.list(&catalog, &words, &state, &posted);
+        let rows = ui.list(&catalog, &words, &directory().pages, &state, &posted);
         assert_eq!(rows.iter().filter(|row| matches!(row, ListRow::Dimension { .. })).count(), 1);
         // LEGAL is the Gate Authority capital's (Q185).
         assert!(matches!(&rows[0], ListRow::Dimension { id, destinations: 1, .. } if id == "authority"));
@@ -769,7 +769,7 @@ mod tests {
         ui.open("magical_heights_arch", None);
         let castle = words.spell("CASTLE").unwrap();
         let state = GateNetworkState::default();
-        let model = ui.model(&catalog, &words, &state, &[castle.clone()]);
+        let model = ui.model(&catalog, &words, &directory().pages, &state, &[castle.clone()]);
         assert_eq!(model.list_title, "Destinations");
         assert!(matches!(&model.list[0], ListRow::Address { address, .. } if *address == castle));
         assert_eq!(ui.press_row(&model.list[0]), TerminalEffect::Send(GateTerminalAction::Dial(castle)));
@@ -814,15 +814,15 @@ mod tests {
         let mut ui = TerminalUi::default();
         ui.open("hub_public_gate_zone", None);
         state.open_link(&catalog, "hub_public_gate_zone", "math_gate_return_zone").unwrap();
-        let model = ui.model(&catalog, &words, &state, &[]);
+        let model = ui.model(&catalog, &words, &directory().pages, &state, &[]);
         assert!(model.status.starts_with("LINK OPEN to Math Town gate hall"), "{}", model.status);
         assert!(model.list.contains(&ListRow::Hangup));
         ui.open("math_gate_return_zone", None);
-        let returning = ui.model(&catalog, &words, &state, &[]);
+        let returning = ui.model(&catalog, &words, &directory().pages, &state, &[]);
         assert!(returning.status.contains(&catalog.ring("hub_public_gate_zone").unwrap().name));
         assert!(returning.list.contains(&ListRow::Hangup));
         state.close_link("math_gate_return_zone");
-        assert!(!ui.model(&catalog, &words, &state, &[]).list.contains(&ListRow::Hangup));
+        assert!(!ui.model(&catalog, &words, &directory().pages, &state, &[]).list.contains(&ListRow::Hangup));
         ui.open("hub_public_gate_zone", None);
         let subject = ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(
             ambition_platformer2d_shared_tangle::sim_id::SimId::from_snapshot("terminal_user".into()), None);
@@ -832,7 +832,7 @@ mod tests {
             words.spell("SILENT").unwrap(),
             Err(DialRefusal::Offline("The far ring is not yet built.".into())),
         );
-        let model = ui.model(&catalog, &words, &state, &[]);
+        let model = ui.model(&catalog, &words, &directory().pages, &state, &[]);
         assert!(model.refused && model.status.contains("OFFLINE"), "{}", model.status);
     }
 
@@ -888,7 +888,7 @@ mod tests {
         let mut ui = TerminalUi::default();
         ui.open("hub_public_gate_zone", None);
         assert_eq!(ui.focus, TerminalFocus::List);
-        let rows = ui.list(&catalog, &words, &GateNetworkState::default(), &[]);
+        let rows = ui.list(&catalog, &words, &directory().pages, &GateNetworkState::default(), &[]);
         let dial = rows.iter().position(|row| *row == ListRow::Dial).expect("a dial row");
         assert_eq!(ui.press_row(&rows[dial]), TerminalEffect::None);
         assert_eq!(ui.focus, TerminalFocus::Wheel);

@@ -7,7 +7,7 @@
 use super::*;
 use ambition_platformer2d::render::rendering::spatial_scenery::{SceneryBatch, SceneryBatched};
 use ambition_platformer2d::render::rendering::shrine_visuals::ShrineVisual;
-use ambition_platformer2d::render::rendering::{ActorNameplateVisual, FeatureVisual};
+use ambition_platformer2d::render::rendering::{ActorNameplateVisual, FeatureVisual, LoadingZoneVisual};
 use std::collections::BTreeMap;
 
 pub(super) type Key = (Kind, String);
@@ -735,6 +735,8 @@ pub(super) fn show(
     mut editor: ResMut<RoomEditor>,
     mut cards: Query<&mut SpatialSceneryCard>,
     mut props: Query<(&mut Transform, &mut Visibility, &PropVisual), Without<SpatialSceneryCard>>,
+    // The game places these each frame, so `show_placements` moves them.
+    features: Query<(), With<FeatureVisual>>,
     primary: PrimaryLiveRoomSpec,
     sheets: Option<Res<ambition_platformer2d::sprite_sheet::prop_sheets::PropSheets>>,
 ) {
@@ -786,7 +788,7 @@ pub(super) fn show(
                         }
                         Picture::Prop(from, at) => {
                             if let Ok((_, _, prop)) = props.get(from) {
-                                commands.entity(entity).insert((PropVisual { id: key.1.clone(), ..prop.clone() }, Transform::from_translation(at), Visibility::Inherited));
+                                commands.entity(entity).insert((PropVisual { id: key.1.clone(), ..prop.clone() }, Transform::from_translation(at), Visibility::Inherited)).remove::<FeatureVisual>();
                             }
                             Picture::Prop(entity, at)
                         }
@@ -819,6 +821,7 @@ pub(super) fn show(
                     card.spec.min = ae::Vec2::new(min.x + want.by.x, min.y + want.by.y);
                     card.spec.depth = depth + want.by.z;
                 },
+                Some(Picture::Prop(entity, _)) if features.contains(entity) => {}
                 Some(Picture::Prop(entity, at)) => if let Ok((mut transform, mut visibility, _)) = props.get_mut(entity) {
                     transform.translation = at + Vec3::new(want.by.x, -want.by.y, 0.0);
                     if home.shown.gone != want.gone {
@@ -880,7 +883,7 @@ impl RoomEditor {
     /// The draft of an entity of the map, from the list of the room or from its source.
     fn shown_entity(&self, id: &str) -> Change {
         let id = self.authored_id(id);
-        [Kind::Placement, Kind::Source].into_iter().map(|kind| self.draft.shown(&(kind, id.to_owned())))
+        [Kind::Placement, Kind::Prop, Kind::Door, Kind::Source].into_iter().map(|kind| self.draft.shown(&(kind, id.to_owned())))
             .find(|change| *change != Change::default()).unwrap_or_default()
     }
 
@@ -892,15 +895,16 @@ impl RoomEditor {
     }
 
     fn drafts_entities(&self) -> bool {
-        self.draft.now.keys().any(|key| matches!(key.0, Kind::Placement | Kind::Source))
+        self.draft.now.keys().any(|key| key.0 != Kind::Card)
     }
 }
 
-/// Show the draft on the residents, pots, pickups and shrines.
+/// Show the draft on the residents, pots, pickups, doors and shrines.
 pub(super) fn show_placements(
     editor: Res<RoomEditor>,
     mut pictures: Query<(Entity, &FeatureVisual, &mut Transform)>,
     mut shrines: Query<(Entity, &mut Transform), (With<ShrineVisual>, Without<FeatureVisual>)>,
+    mut doors: Query<(Entity, &LoadingZoneVisual, &mut Transform), (Without<FeatureVisual>, Without<ShrineVisual>)>,
     mut moved: Local<Moved>,
 ) {
     if moved.is_empty() && !editor.drafts_entities() {
@@ -909,6 +913,9 @@ pub(super) fn show_placements(
     let mut next = Moved::default();
     for (entity, picture, mut transform) in &mut pictures {
         carry(entity, &mut transform, &moved, &mut next, |_| editor.shown_entity(&picture.id));
+    }
+    for (entity, door, mut transform) in &mut doors {
+        carry(entity, &mut transform, &moved, &mut next, |_| editor.shown_entity(&door.id));
     }
     for (entity, mut transform) in &mut shrines {
         carry(entity, &mut transform, &moved, &mut next, |home| editor.shown_shrine(home));

@@ -870,7 +870,7 @@ fn spawn_prop_visual(
         let sways = sheets.map_or(0.0, |sheets| sheets.sways(&prop.kind));
         if sways > 0.0 {
             let still = Transform::from_translation(translation).with_rotation(Quat::from_rotation_z(-prop.rotation_radians));
-            entity.insert(super::wind::SwayingProp { still, height: prop.size.y, sways });
+            entity.insert(super::wind::SwayingProp { still, blown_to: still.translation, height: prop.size.y, sways });
         }
     } else if !sheets.is_some_and(|sheets| sheets.contains(&prop.kind) || sheets.is_presented_elsewhere(&prop.kind)) {
         entity.insert(PreparedSpriteFrame::centered(prop_fallback(size)).with_plane());

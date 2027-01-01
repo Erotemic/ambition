@@ -83,7 +83,7 @@ story that we can trust.
    held back the rest for about 34 s of 244 s. The [plan](../engine/rollback-composition-and-build-cost.md) starts with one timing, which
    decides if its other steps are worth their cost.
 8. **[Conveyor belts that move you](../engine/conveyor-belts.md).** Built, and the map is made again. Left: ride the three belts of `evil_springtime_works`.
-9. **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** Built (F11, **Camera**). Left: the same zone fields in every map, when no agent writes maps.
+9. **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** Built (F11, **Camera**), and each map has the same zone fields.
 10. **[Shorten the test suite: the third pass](../test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27).**
    (Jon, 2026-12-27.) 254 new app tests run by default since 2026-12-18, and the list of slow tests that the
    routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.
@@ -232,7 +232,6 @@ and 2.8.
 - **Two red tests of 2026-12-28.** `the_prop_sheets_are_the_packs_rows`: the art of the locomotives is not published.
   `art_inspection_reports_missing_music_without_hiding_characters`: the track `gram_reaper_boss` is missing. Nobody has looked into it.
 - **The ponytail throw of the Projectile Polygon has no art.** It draws as a plain orange bolt.
-- **Click through a save of a room of several levels** in the room editor (S140). Its tests cover only the logic.
 
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.

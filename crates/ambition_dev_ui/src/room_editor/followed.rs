@@ -64,7 +64,7 @@ pub(super) fn observe(
     bodies: Query<(Entity, &Life, &CharacterForm, &ae::BodyKinematics)>,
     rooms: LiveRooms,
     primary: PrimaryLiveRoomSpec,
-    day: crate::menu::day_time::DayTime,
+    day: crate::day_time::DayTime,
 ) {
     let Some(who) = followed.who.clone().or_else(|| followed.asked.clone()) else { return };
     let seen = |id: &str| bodies.iter().find(|(_, _, form, _)| form.id() == id);
@@ -102,7 +102,7 @@ fn step_name(verb: &str, target: &Option<String>) -> String {
     target.as_ref().map_or_else(|| verb.to_owned(), |target| format!("{verb} {target}"))
 }
 
-fn lines(life: &Life, body: &ae::BodyKinematics, here: bool, day: &crate::menu::day_time::DayTime) -> Vec<String> {
+fn lines(life: &Life, body: &ae::BodyKinematics, here: bool, day: &crate::day_time::DayTime) -> Vec<String> {
     let schedule = life.domain.split(" [").next().unwrap_or_default();
     let time = day.now().map_or_else(String::new, |(time, _)| format!(" · it is {:02}:{:02}", time.hour, time.minute));
     let mut out = vec![format!("Schedule {schedule}{time}")];

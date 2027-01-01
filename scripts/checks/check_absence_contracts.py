@@ -535,7 +535,7 @@ ABSENCE_CONTRACTS: list[dict] = [
             # session that has no roster (Ambition's own rooms). It is behind
             # `dev_tools`, which is exactly the problem below — it may HAVE one,
             # it may not be the only one that does.
-            ":(exclude)game/ambition_app/src/dev/rollback_observatory.rs",
+            ":(exclude)crates/ambition_dev_ui/src/rollback_observatory.rs",
         ],
         # `commands.` is the SYSTEM spelling. The checker excludes test PATHS
         # and cannot see an inline `#[cfg(test)]` module, and `versus.rs` has one

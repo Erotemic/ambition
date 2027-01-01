@@ -1,0 +1,26 @@
+[package]
+name = "ambition_dev_ui"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Developer overlays, inspectors and room tools for a PlatformerApp."
+
+[features]
+default = []
+render = ["bevy/bevy_dev_tools", "ambition_platformer2d/ambition_render", "ambition_platformer2d/ambition_portal2d_presentation"]
+visible = ["render", "ambition_platformer2d/visible"]
+input = ["ambition_platformer2d/input", "dep:leafwing-input-manager"]
+portal = ["ambition_platformer2d/portal"]
+portal_render = ["portal", "render", "ambition_platformer2d/portal_render"]
+desktop_platform = ["ambition_platformer2d/desktop_platform"]
+card_view = ["render", "ambition_platformer2d/card_view"]
+dev_tools = ["ambition_platformer2d/dev_tools", "ambition_platformer2d/rollback", "dep:bevy-inspector-egui", "dep:serde", "dep:serde_json"]
+test-support = []
+
+[dependencies]
+ambition_platformer2d = { path = "../ambition_platformer2d", default-features = false, features = ["ambition_menu"] }
+bevy = { version = "0.19.1", default-features = false, features = ["ui_api"] }
+bevy-inspector-egui = { version = "0.37", optional = true }
+leafwing-input-manager = { version = "0.21", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }

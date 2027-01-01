@@ -104,13 +104,13 @@ ADJUDICATED: dict[tuple[str, str], str] = {
         "action like `M`'s sibling intent, not to pick a different raw key "
         "(read 2026-09-18)"
     ),
-    ("KeyZ", "game/ambition_app/src/dev/room_editor.rs"): (
-        "⭐ READ ONLY WHILE THE ROOM EDITOR IS OPEN (Ctrl+Z, undo). Its key system runs under `editor_open_or_closing`, and an open editor declares the capturing `DEBUG_CONTEXT` for every participant (`game/ambition_app/src/dev/mod.rs`, `declare_debug_context`), so the bound action does not also reach the body (read 2026-12-19)"
+    ("KeyZ", "crates/ambition_dev_ui/src/room_editor.rs"): (
+        "⭐ READ ONLY WHILE THE ROOM EDITOR IS OPEN (Ctrl+Z, undo). Its key system runs under `editor_open_or_closing`, and an open editor declares the capturing `DEBUG_CONTEXT` for every participant (`crates/ambition_dev_ui/src/lib.rs`, `declare_debug_context`), so the bound action does not also reach the body (read 2026-12-19)"
     ),
-    ("KeyD", "game/ambition_app/src/dev/room_editor.rs"): (
+    ("KeyD", "crates/ambition_dev_ui/src/room_editor.rs"): (
         "⭐ Ctrl+D, duplicate, under the same open-editor capture. See the `KeyZ` row (read 2026-12-19)"
     ),
-    ("Delete", "game/ambition_app/src/dev/room_editor.rs"): (
+    ("Delete", "crates/ambition_dev_ui/src/room_editor.rs"): (
         "⭐ Delete removes the selected object, under the same open-editor capture. See the `KeyZ` row (read 2026-12-19)"
     ),
 }

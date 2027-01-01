@@ -55,7 +55,7 @@ mod sound;
 mod review;
 mod words;
 mod preview;
-mod playtest;
+pub(crate) mod playtest;
 
 
 /// Depth bands a developer hides or shows as one, far to near.
@@ -1641,7 +1641,7 @@ fn draw(editor: Res<RoomEditor>, followed: Res<followed::Followed>, tools: Res<D
     drawings.finish();
 }
 
-fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Followed>, owner:Option<Res<ambition_platformer2d::rollback::RollbackSessionOwnership>>, reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>>, day: crate::menu::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
+fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Followed>, owner:Option<Res<ambition_platformer2d::rollback::RollbackSessionOwnership>>, reload: Option<Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>>, day: crate::day_time::DayTime, mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
     let Ok(mut context) = contexts.single_mut() else { return };
     let context = context.get_mut();
     let editor = &mut *editor;

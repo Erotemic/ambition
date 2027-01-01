@@ -151,7 +151,7 @@ impl Default for RollbackProofState {
     }
 }
 
-pub(crate) fn reset_for_content_reload(world: &mut World) {
+pub fn reset_for_content_reload(world: &mut World) {
     let handled_request = world
         .get_resource::<RollbackObservatoryControl>()
         .map_or(0, |control| control.requested_proofs());

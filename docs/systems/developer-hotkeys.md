@@ -55,7 +55,7 @@ The key or row writes a `ClockAdvanceRequest` host intent
 
 The combat preset shows hurt regions, active hitboxes, body collision, guards,
 projectile state, and damage labels. The visual implementation is in
-`game/ambition_app/src/dev/debug_overlay/gizmos.rs`. Use it to inspect actual
+`crates/ambition_dev_ui/src/debug_overlay/gizmos.rs`. Use it to inspect actual
 combat volumes; for offscreen screenshots, `capture_scene --combat-overlay`
 enables the same class of evidence.
 
@@ -70,7 +70,7 @@ range. Smash flick detection applies `AttackGestureTuning::flick_threshold`
 *after* input deadzone processing, so a controller may navigate normally yet
 never cross the attack threshold. The probe reports the effective threshold
 using the active settings rather than requiring an agent to guess a new tuning
-constant. See `game/ambition_app/src/dev/gamepad_probe.rs` and
+constant. See `crates/ambition_dev_ui/src/gamepad_probe.rs` and
 `crates/ambition_characters/src/actor/attack_gesture.rs`.
 
 The probe diagnoses input; calibration or control-policy changes belong to the

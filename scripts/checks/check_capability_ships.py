@@ -4,7 +4,7 @@
 
 `LocalSeatTopology` is the frozen seat map every couch-multiplayer consumer
 agrees about. It was CAPTURED in exactly one non-test place — a function inside
-`game/ambition_app/src/dev/rollback_observatory.rs`, whose module is
+`crates/ambition_dev_ui/src/rollback_observatory.rs`, whose module is
 `#[cfg(feature = "dev_tools")]`. Every other use was `Option<Res<...>>`, a read
 that returns early when the resource is absent.
 

@@ -533,7 +533,7 @@ WAIVERS: dict[str, str] = {
     # -- added 2026-12-18, the editor's room jump (A4) -------------------------
     "publish_room_jump": (
         "\u2b50 THE SAME ADMISSION ARGUMENT AS `publish_player_stats_edits`, "
-        "checked in `game/ambition_app/src/dev/room_jump.rs`: a tool's jump is "
+        "checked in `crates/ambition_dev_ui/src/room_jump.rs`: a tool's jump is "
         "proposed in `MechanicalEditSet::Propose`, the timeline's owner admits or "
         "refuses it in `Admit`, and this system returns early on "
         "`MechanicalEditAdmission::Refuse` with the proposal still pending. So "

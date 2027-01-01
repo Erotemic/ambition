@@ -44,7 +44,9 @@ pub fn composed_ldtk_vocabulary() -> ambition_platformer2d::ldtk_map::LdtkVocabu
 }
 
 pub mod app;
-pub mod dev;
+pub use ambition_dev_ui as dev;
+#[cfg(test)]
+mod dev_tests;
 pub mod headless;
 pub mod host;
 pub mod menu;

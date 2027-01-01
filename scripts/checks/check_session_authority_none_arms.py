@@ -77,7 +77,7 @@ AUTHORITIES = frozenset(
 PRESENTATION_PREFIXES = (
     "crates/ambition_render/",
     "crates/ambition_sim_view/",
-    "game/ambition_app/src/dev/",
+    "crates/ambition_dev_ui/src/",
 )
 
 MIN_SITES = 40  # anti-vacuity: a scan that finds fewer has lost the tree

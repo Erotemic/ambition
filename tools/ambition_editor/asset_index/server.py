@@ -569,7 +569,7 @@ def room_model(repo: Path, world: str, room: str) -> dict:
 
 def game_goto(repo: Path, data: dict | None) -> dict:
     """Send the running game to a room and photograph it there
-    (`game/ambition_app/src/dev/room_jump.rs` reads the request). With no
+    (`crates/ambition_dev_ui/src/room_jump.rs` reads the request). With no
     data, the game's answer to the last request."""
     import re
     import time

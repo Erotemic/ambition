@@ -92,17 +92,9 @@ fn exchange_lines(world: &mut World) -> Vec<String> {
     lines
 }
 
-/// Put the match back to its start on `percent`, and start the local rollback
-/// timeline again from there.
-fn reset_match(world: &mut World, percent: u32) {
-    use ambition_demo_smash::training::{reset_fighters, TrainingReset};
-    use bevy::ecs::system::RunSystemOnce;
-    if let Err(problem) = world.run_system_once_with(reset_fighters, TrainingReset::at_percent(percent)) {
-        warn!("the training reset did not run: {problem}");
-        return;
-    }
-    ambition_platformer2d::rollback::rebase_local_timeline_onto_published_content(world);
-}
+/// A game can supply the reset action for its training mode.
+#[derive(Resource, Clone, Copy)]
+pub struct TrainingResetAction(pub fn(&mut World, u32));
 
 fn frame_data_ui(world: &mut World) {
     if !panel_is_open(world) {
@@ -120,6 +112,7 @@ fn frame_data_ui(world: &mut World) {
         .map(|tick| tick.get());
     let lines = readouts(world);
     let exchange = exchange_lines(world);
+    let action = world.get_resource::<TrainingResetAction>().copied();
     let may_reset = !exchange.is_empty() && ambition_platformer2d::rollback::locally_rebasable_timeline(world);
     let mut reset = None;
     egui::Window::new("Frame data")
@@ -142,6 +135,7 @@ fn frame_data_ui(world: &mut World) {
             for line in &exchange {
                 ui.monospace(line);
             }
+            if action.is_none() { return; }
             ui.add_enabled_ui(may_reset, |ui| {
                 ui.horizontal(|ui| {
                     ui.label("Reset the fighters on");
@@ -153,7 +147,7 @@ fn frame_data_ui(world: &mut World) {
                 });
             });
         });
-    if let Some(percent) = reset {
-        reset_match(world, percent);
+    if let (Some(percent), Some(action)) = (reset, action) {
+        (action.0)(world, percent);
     }
 }

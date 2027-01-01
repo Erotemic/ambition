@@ -5,6 +5,7 @@
 //! one proof-request seam.
 #[cfg(feature = "render")]
 pub mod debug_overlay;
+pub mod day_time;
 #[cfg(feature = "render")]
 pub mod navigation_overlay;
 #[cfg(feature = "render")]
@@ -59,13 +60,14 @@ impl Plugin for DevToolsPlugin {
         #[cfg(feature = "dev_tools")]
         {
             room_jump::install(app);
-            crate::menu::triggers::install(app);
         }
         // Shift+F11: edit the room on screen, in the game.
         #[cfg(all(feature = "dev_tools", feature = "render"))]
         room_editor::install(app);
         install_egui_inspectors(app);
         install_debug_input_context(app);
+        #[cfg(feature = "render")]
+        install_overlays(app);
     }
 }
 
@@ -316,12 +318,6 @@ fn install_egui_inspectors(app: &mut App) {
             ResourceInspectorPlugin::<ambition_platformer2d::combat::feel::EditableFeelTuning>::default()
                 .run_if(inspector_visible),
         )
-        .add_plugins(
-            // Presentation numbers to tune by eye: the fog in front of the
-            // sky of the two-state room look. No simulation reads them.
-            ResourceInspectorPlugin::<ambition_content::presentation::room_look::RoomLookDepth>::default()
-                .run_if(inspector_visible),
-        )
         .add_plugins(portal_inspector::PortalInspectorPlugin)
         .add_plugins(frame_step::FrameStepPanelPlugin)
         .add_plugins(frame_data::FrameDataPanelPlugin)
@@ -336,3 +332,46 @@ fn install_egui_inspectors(app: &mut App) {
 
 #[cfg(not(feature = "dev_tools"))]
 fn install_egui_inspectors(_app: &mut App) {}
+
+#[cfg(feature = "render")]
+fn install_overlays(app: &mut App) {
+    use ambition_platformer2d::render::rendering::ViewCameraSet;
+    app.add_plugins(ambition_platformer2d::render::rendering::observed_geometry::ObservedGeometryPlugin);
+    app.init_resource::<debug_overlay::DebugOverlayLabels>();
+    // With portals, the continuity camera tag (registered by HostCameraPlugin)
+    // must land before the overlay reads it.
+    #[cfg(feature = "portal_render")]
+    let overlay = (
+        debug_overlay::draw_debug_overlay,
+        debug_overlay::label_observed_geometry
+            .after(ambition_platformer2d::render::rendering::observed_geometry::collect_observed_geometry),
+        // Labels use the same frame and room as their shapes.
+        debug_overlay::render_debug_overlay_labels,
+    )
+        .chain()
+        .after(ViewCameraSet)
+        .after(ambition_platformer2d::host::portal::PortalContinuityCameraTagged);
+    #[cfg(not(feature = "portal_render"))]
+    let overlay = (
+        debug_overlay::draw_debug_overlay,
+        debug_overlay::label_observed_geometry
+            .after(ambition_platformer2d::render::rendering::observed_geometry::collect_observed_geometry),
+        debug_overlay::render_debug_overlay_labels,
+    )
+        .chain()
+        .after(ViewCameraSet);
+    app.add_systems(
+        Update,
+        overlay.run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
+    );
+    app.init_resource::<navigation_overlay::NavigationOverlay>();
+    app.add_systems(
+        Update,
+        navigation_overlay::draw_navigation_overlay
+            .run_if(resource_exists::<Assets<bevy::gizmos::GizmoAsset>>)
+            .run_if(navigation_overlay::navigation_overlay_is_shown_or_drawn),
+    );
+}
+
+#[cfg(all(feature = "dev_tools", feature = "render", feature = "test-support"))]
+pub use room_editor::playtest::probe as playtest_probe;

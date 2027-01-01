@@ -1,35 +1,11 @@
 //! The game's day clock, as the menus show it and as a developer moves it.
 
-use ambition_platformer2d::menu::map::browser::MapTime;
+pub(crate) use ambition_dev_ui::day_time::DayTime;
 use ambition_platformer2d::platformer::developer_hotkeys::DeveloperAction;
 use ambition_platformer2d::platformer::host_intents::HostIntentWriter;
-use ambition_platformer2d::time::{ClockAdvanceRequest, DayClock, DayCycle, DayPhase};
+use ambition_platformer2d::time::ClockAdvanceRequest;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-
-/// The day clock, to read.
-#[derive(SystemParam)]
-pub(crate) struct DayTime<'w> {
-    clock: Option<Res<'w, DayClock>>,
-    cycle: Option<Res<'w, DayCycle>>,
-}
-
-impl DayTime<'_> {
-    /// The game's day, time and phase. None in a game with no days, and before
-    /// its first day begins.
-    pub(crate) fn now(&self) -> Option<(MapTime, DayPhase)> {
-        let (clock, cycle) = (self.clock.as_ref()?, self.cycle.as_ref()?);
-        (clock.day > 0).then(|| (MapTime::at(clock.day, clock.hour(cycle)), clock.phase(cycle)))
-    }
-
-    /// The hour and minute of a time that is a count of the clock's seconds
-    /// since day 0.
-    pub(crate) fn hour_at(&self, seconds: f64) -> Option<(u32, u32)> {
-        let day = f64::from(self.cycle.as_ref()?.day_length_s);
-        let minutes = (day > 0.0).then(|| seconds.rem_euclid(day) / day * 24.0 * 60.0)? as u32;
-        Some((minutes / 60, minutes % 60))
-    }
-}
 
 /// The developer's hand on the day clock: a host intent, which the simulation
 /// applies on its stamped tick.

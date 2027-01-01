@@ -199,6 +199,7 @@ dependencies = [
  "ambition_demo_pocket",
  "ambition_demo_sanic",
  "ambition_demo_smash",
+ "ambition_dev_ui",
  "ambition_hosted_world",
  "ambition_input_opinions",
  "ambition_menu_kaleidoscope",
@@ -870,6 +871,18 @@ dependencies = [
  "libc",
  "ron 0.11.0",
  "serde",
+]
+
+[[package]]
+name = "ambition_dev_ui"
+version = "0.1.0"
+dependencies = [
+ "ambition_platformer2d",
+ "bevy",
+ "bevy-inspector-egui",
+ "leafwing-input-manager",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

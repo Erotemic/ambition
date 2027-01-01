@@ -58,12 +58,13 @@ desktop_player = [
 # Swap the game binary's global allocator to mimalloc. Opt-in so profiling
 # can A/B it: `./run_game.sh --features mimalloc_alloc`.
 mimalloc_alloc = ["dep:mimalloc"]
-card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o?/card_view", "ambition_cards?/card_view", "dep:ambition_rhythm", "dep:ambition_riff_track"]
+card_view = ["ambition_dev_ui/card_view", "render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o?/card_view", "ambition_cards?/card_view", "dep:ambition_rhythm", "dep:ambition_riff_track"]
 
 # What draws: the engine renderer, the portal presentation, and each
 # provider's looks. Both drawing personas include it; `rl_sim` alone does not,
 # so a stepping command links no renderer of the app's choosing.
 render = [
+    "ambition_dev_ui/render",
     "bevy/bevy_dev_tools",
     "ambition_platformer2d/ambition_render",
     "ambition_platformer2d/ambition_portal2d_presentation",
@@ -76,6 +77,7 @@ render = [
 ]
 
 visible = [
+    "ambition_dev_ui/visible",
     "hub_games",
     "ambition_platformer2d/visible",
     "render",
@@ -104,11 +106,11 @@ basic_shell_presentation = ["ambition_platformer2d/basic_shell_presentation"]
 title_screen = ["basic_shell_presentation", "render", "ambition_platformer2d/title_screen"]
 shell_settings_pages = ["basic_shell_presentation", "input", "dep:ambition_menu_opinions"]
 
-portal = ["ambition_platformer2d/portal", "ambition_content/portal"]
-portal_render = ["portal", "ambition_platformer2d/portal_render", "ambition_content/portal_render"]
+portal = ["ambition_dev_ui/portal", "ambition_platformer2d/portal", "ambition_content/portal"]
+portal_render = ["ambition_dev_ui/portal_render", "portal", "ambition_platformer2d/portal_render", "ambition_content/portal_render"]
 portal_ldtk = ["portal", "ambition_platformer2d/portal_ldtk"]
 
-desktop_platform = ["ambition_platformer2d/desktop_platform"]
+desktop_platform = ["ambition_dev_ui/desktop_platform", "ambition_platformer2d/desktop_platform"]
 android_platform = ["ambition_platformer2d/android_platform"]
 web_platform = [
     "ambition_platformer2d/web_platform",
@@ -165,7 +167,7 @@ hosted_world = ["dep:ambition_hosted_world", "ambition_tables/hosted_world"]
 # `dep:` was a second edge to the same crate that no source file used.
 causal = ["ambition_platformer2d/causal"]
 headless = ["ambition_platformer2d/headless", "input"]
-dev_tools = ["hub_games", "ambition_platformer2d/dev_tools", "dep:bevy-inspector-egui"]
+dev_tools = ["ambition_dev_ui/dev_tools", "hub_games", "ambition_platformer2d/dev_tools", "dep:bevy-inspector-egui"]
 dev_hot_reload = ["ambition_platformer2d/dev_hot_reload", "ambition_content/dev_hot_reload"]
 static_map = ["ambition_platformer2d/static_map", "ambition_content/static_map"]
 # Embed generated content RON. Rides with every build that embeds the world
@@ -202,7 +204,7 @@ audio = [
 # Yarn runtime and `ambition_dialog/ui` downstream. Ambition's own UI is plain Bevy UI.
 ui = ["ambition_platformer2d/ui", "ambition_content/ui", "dep:bevy_yarnspinner"]
 physics_debris = ["ambition_platformer2d/physics_debris", "ambition_content/physics_debris"]
-input = ["ambition_platformer2d/input", "dep:leafwing-input-manager"]
+input = ["ambition_dev_ui/input", "ambition_platformer2d/input", "dep:leafwing-input-manager"]
 mobile_touch = ["input", "ambition_platformer2d/mobile_touch"]
 bevy_ui_menu = ["ambition_platformer2d/bevy_ui_menu"]
 kaleidoscope_menu = ["ambition_platformer2d/kaleidoscope_menu", "dep:ambition_menu_kaleidoscope"]
@@ -219,6 +221,7 @@ ambition_sprite_part_format = { path = "../../crates/ambition_sprite_part_format
 ambition_content_pack = { path = "../../crates/ambition_content_pack" }
 
 [dependencies]
+ambition_dev_ui = { path = "../../crates/ambition_dev_ui" }
 ambition_content_library = { path = "../ambition_content_library", features = ["static_content"], optional = true }
 ambition_menu_opinions = { path = "../../opinions/ambition_menu_opinions", optional = true, features = ["video", "rebind"] }
 ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
@@ -360,6 +363,7 @@ name = "app_it"
 path = "tests/app_it.rs"
 
 [dev-dependencies]
+ambition_dev_ui = { path = "../../crates/ambition_dev_ui", features = ["test-support"] }
 # The hosted world's replication prototype (NET-AUTHORITY-EXPERIMENT): a test
 # links a host App and a guest App through it.
 ambition_tables = { path = "../ambition_tables", features = ["hosted_world"] }

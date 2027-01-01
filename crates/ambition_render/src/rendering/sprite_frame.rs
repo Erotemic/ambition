@@ -19,6 +19,12 @@ impl WorldSpriteRasterItem<'_, '_> {
         if self.sampled {
             if let Some(plane) = plane {
                 edit(plane);
+                // The animator gives the frame its cell and its size. It does
+                // not draw a picture that holds still again, so the colour
+                // goes to the frame here.
+                if let Some(frame) = frame.as_mut().filter(|frame| frame.raster.color != plane.color) {
+                    frame.raster.color = plane.color;
+                }
             }
             return;
         }

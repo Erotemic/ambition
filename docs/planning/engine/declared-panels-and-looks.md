@@ -87,12 +87,9 @@ Decisions that differ from the first design:
 - **The row says who has it** (`worn_by`), as the ignition looks do. No character schema changed.
 - **The pack refuses a shader that does not compile**, with its line. The last good one stays in the game.
 
-**Open in perspective.** Apply `Saturate(0.72)` and `Tint("#daeaff")` to
-the prop `port_sky_ship_distant` in `pirate_cove`. At tick 93, from
-`674,404`, the moving ship disappears in Medium perspective. It shows in
-2D. The card was in view at all seven depths in a temporary check. The
-ordinary sprite at `561e0203db` works in perspective. Check the effect
-again before you give it to a moving prop.
+**A look on a prop that moves** is checked in perspective with `port_sky_ship_distant` in `pirate_cove`. Film such a prop: its place follows
+the clock, so one picture can miss it. A system that colours a picture uses `WorldSpriteRaster::edit`. It gives the colour
+to the flat sprite and to the frame of the perspective view.
 
 Left, when a game needs them: a second texture for a shader, `Palette`, and the look of a projectile. Mary-O's quasar and shimmer and the other shaders of
 our games move when somebody changes them. The quasar needs a status that the star holds.

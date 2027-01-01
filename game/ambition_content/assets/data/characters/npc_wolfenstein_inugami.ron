@@ -6,6 +6,7 @@
         // his.
         "npc_wolfenstein_inugami": (
             display_name: "Inugami Wolfenstein",
+            transform_clip: Some("rise"),
             manifest: "sprites/full/wolfenstein_inugami_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,

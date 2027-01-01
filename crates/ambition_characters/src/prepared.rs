@@ -1300,6 +1300,8 @@ pub struct PreparedCharacterDefinition {
     pub in_talk: crate::actor::character_catalog::InTalk,
     /// The character this one is a look of (the catalog row's `form_of`).
     pub form_of: Option<String>,
+    /// The arrival row on this look's sheet.
+    pub transform_clip: Option<String>,
     pub portrait: Option<String>,
     pub body: Option<BodySource>,
     pub hurtboxes: Option<HurtboxDoc>,
@@ -2392,6 +2394,7 @@ fn finalize_character(
         rest_row: catalog_row.and_then(|row| row.rest_row.clone()),
         in_talk: catalog_row.map(|row| row.in_talk).unwrap_or_default(),
         form_of: catalog_row.and_then(|row| row.form_of.clone()),
+        transform_clip: catalog_row.and_then(|row| row.transform_clip.clone()),
         portrait,
         body,
         hurtboxes,

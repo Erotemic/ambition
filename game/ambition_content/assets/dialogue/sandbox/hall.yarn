@@ -1346,6 +1346,12 @@ Wolfenstein: AWOOOOOOO.
     Wolfenstein: The Castle's doctors. They wanted me awake all night. Then they complained about the howling.
 -> Why the armband?
     Wolfenstein: The officer said it meant I belonged to him. I ate his orders. He brought more.
+-> Can you slip the stitches?
+    <<transform "npc_wolfenstein_inugami">>
+    Wolfenstein: Yes. Now scratch behind my ears. Both hands, please. Mine are down there.
+-> Do you want your paws back?
+    <<transform "npc_wolfenstein_boss">>
+    Wolfenstein: Yes. The left one knows a trick. I have to be attached to find out what it is.
 ===
 
 title: hall_npc_fascist_swordsman

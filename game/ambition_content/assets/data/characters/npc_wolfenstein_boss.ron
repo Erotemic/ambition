@@ -8,6 +8,7 @@
         "npc_wolfenstein_boss": (
             display_name: "Wolfenstein",
             cast: (importance: Secondary, roles: {"encounter": ["boss"]}),
+            transform_clip: Some("awaken"),
             manifest: "sprites/full/wolfenstein_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,

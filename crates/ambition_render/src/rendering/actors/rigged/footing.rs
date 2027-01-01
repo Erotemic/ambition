@@ -2,24 +2,13 @@
 
 use super::{track_name, PartDraw};
 use crate::rendering::primitives::FeatureVisual;
-use ambition_platformer2d_core::{
-    collision_semantics::ContactKind, BodyFrameOutput, BodyGroundState, BodyKinematics,
-};
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sim_view::ActorAnimIndex;
 use bevy::prelude::*;
 
 #[derive(bevy::ecs::system::SystemParam)]
 pub(super) struct Footing<'w, 's> {
-    bodies: Query<
-        'w,
-        's,
-        (
-            &'static BodyGroundState,
-            &'static BodyFrameOutput,
-            &'static BodyKinematics,
-        ),
-    >,
+    bodies: ambition_sim_view::FootSupports<'w, 's>,
     visuals: Query<'w, 's, &'static FeatureVisual>,
     actors: Option<Res<'w, ActorAnimIndex>>,
     rooms: LiveRooms<'w, 's>,
@@ -27,42 +16,19 @@ pub(super) struct Footing<'w, 's> {
 
 impl Footing<'_, '_> {
     pub(super) fn tilt(&self, root: Entity, row: Option<&str>, pixel: Vec2) -> Option<(f32, f32)> {
-        if !matches!(row?.trim_end_matches("~mirror"), "walk" | "run" | "idle") {
+        if pixel.min_element() <= 0.0 || !matches!(row?.trim_end_matches("~mirror"), "walk" | "run" | "idle") {
             return None;
         }
-        let (ground, output, body) = self.bodies.get(root).ok().or_else(|| {
+        let support = self.bodies.get(root).or_else(|| {
             let visual = self.visuals.get(root).ok()?;
             let source = self
                 .actors
                 .as_ref()?
                 .source_in(&visual.id, self.rooms.of(root))?;
-            self.bodies.get(source).ok()
+            self.bodies.get(source)
         })?;
-        if !ground.on_ground
-            || body.material.profile()
-                != ambition_platformer2d_core::frame::EnvironmentalProfile::Rectangle
-            || pixel.min_element() <= 0.0
-        {
-            return None;
-        }
-        let down = body.material.orthogonal().y_axis;
-        let normal = output
-            .events
-            .contacts
-            .iter()
-            .rev()
-            .find(|contact| contact.kind == ContactKind::Support)?
-            .normal;
-        let across = down.perp_dot(normal);
-        let up = -down.dot(normal);
-        if up <= 0.0 || across.abs() < 0.001 {
-            return None;
-        }
-        // The uphill corner of a rectangle touches the floor. The
-        // center of its base stays above the floor by half the rise.
-        let slope = -across / up;
-        let drop = 0.5 * body.size().x * slope.abs() / pixel.y;
-        Some(((slope * pixel.x / pixel.y).atan(), drop))
+        let drop = support.drop / pixel.y;
+        Some(((support.slope * pixel.x / pixel.y).atan(), drop))
     }
 }
 

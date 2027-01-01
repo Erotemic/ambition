@@ -13,6 +13,9 @@
 //! visual: EVERY body's raised shield (player and brain-driven alike)
 //! materializes one row, so the render pool is a pure consumer.
 
+use ambition_platformer2d_core::{
+    collision_semantics::ContactKind, BodyFrameOutput, BodyGroundState, BodyKinematics,
+};
 use ambition_characters::actor::{BodyCombat, BodyHealth};
 use ambition_platformer2d_shared_tangle::lifecycle::{PlayerVisual, PosedBody};
 #[cfg(feature = "simulation")]
@@ -21,6 +24,55 @@ use ambition_sprite_sheet::character::CharacterAnim;
 use bevy::ecs::query::QueryItem;
 use bevy::prelude::{Changed, Commands, Component, Entity, Or, Query, Res, ResMut, Resource, With, Without};
 use bevy::tasks::ComputeTaskPool;
+
+/// Inclination and clearance at the center of a rectangular base.
+pub struct FootSupport {
+    pub slope: f32,
+    pub drop: f32,
+}
+
+/// Read the support of a live body when a pose needs it.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct FootSupports<'w, 's> {
+    bodies: Query<
+        'w,
+        's,
+        (
+            &'static BodyGroundState,
+            &'static BodyFrameOutput,
+            &'static BodyKinematics,
+        ),
+    >,
+}
+
+impl FootSupports<'_, '_> {
+    pub fn get(&self, source: Entity) -> Option<FootSupport> {
+        let (ground, output, body) = self.bodies.get(source).ok()?;
+        if !ground.on_ground
+            || body.material.profile()
+                != ambition_platformer2d_core::frame::EnvironmentalProfile::Rectangle
+        {
+            return None;
+        }
+        let down = body.material.orthogonal().y_axis;
+        let normal = output
+            .events
+            .contacts
+            .iter()
+            .rev()
+            .find(|contact| contact.kind == ContactKind::Support)?
+            .normal;
+        let across = down.perp_dot(normal);
+        let up = -down.dot(normal);
+        if up <= 0.0 || across.abs() < 0.001 {
+            return None;
+        }
+        // The uphill corner of a rectangle touches the floor. The
+        // center of its base stays above the floor by half the rise.
+        let slope = -across / up;
+        Some(FootSupport { slope, drop: 0.5 * body.size().x * slope.abs() })
+    }
+}
 
 /// How long a body draws its `turnaround` row after its facing flips on the
 /// ground. The row is slaved to this time, so its frames fit it whatever the

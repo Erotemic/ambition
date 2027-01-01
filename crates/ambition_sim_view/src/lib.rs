@@ -86,7 +86,7 @@ pub use passage_view::{GateRipple, PassageLookView, PassageViews};
 pub use tall_mount::TallMounts;
 #[cfg(feature = "simulation")]
 use passage_view::rebuild_passage_views;
-pub use pose_view::{StopClock, TurnClock};
+pub use pose_view::{FootSupport, FootSupports, StopClock, TurnClock};
 pub use pose_view::{
     mark_bodies_the_death_look_took, rebuild_launched_bodies_view, TakenByDeathLook, rebuild_shield_views, BodyPoseView, ReactionHold, GuardBreakFact, GuardBreaksView, PoseGeometry, LaunchedBodiesView,
     LaunchedBodyFact, ShieldRingFact, ShieldRingsView, LOOK_UP_CLIP, LOOK_DOWN_CLIP,

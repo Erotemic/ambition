@@ -828,6 +828,7 @@ dependencies = [
  "ambition_snapshot",
  "bevy_ecs",
  "bevy_math",
+ "bincode",
  "parry2d",
  "serde",
 ]

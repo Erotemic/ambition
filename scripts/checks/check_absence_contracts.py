@@ -999,6 +999,9 @@ ABSENCE_CONTRACTS: list[dict] = [
             ":!crates/ambition_characters/src/prepared.rs",
             ":!crates/ambition_platformer2d_actor/src/avatar/character_execution.rs",
             ":!crates/ambition_characters/src/actor/character_catalog/mod.rs",
+            # The walker under a game's own controller starts from the row. The
+            # live tuning replaces it at each step (`movement/kernel.rs`).
+            ":!crates/ambition_characters/src/actor/character_catalog/registry.rs",
         ],
         "patterns": [r"\baxis_tuning\("],
         "reason": (

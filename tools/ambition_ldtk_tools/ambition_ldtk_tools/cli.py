@@ -960,6 +960,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp_intgrid.set_defaults(func=cmd_intgrid)
 
+    sp_doors = sub.add_parser("doors", help="Check door art and return routes")
+    doors_sub = sp_doors.add_subparsers(dest="doors_action", required=True)
+    doors_sub.add_parser("audit", help="List SceneArt doors to inspect and indirect returns")
+    sp_doors.set_defaults(func=lambda args, rest: _delegate("ambition_ldtk_tools.doors", rest))
+
     # gates {audit}
     sp_gates = sub.add_parser("gates", help="Audit gating / destructible elements")
     gates_sub = sp_gates.add_subparsers(dest="gates_action", required=True)

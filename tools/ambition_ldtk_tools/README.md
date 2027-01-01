@@ -118,9 +118,18 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools intgrid query
   --level goblin_encounter --px 480,400 --size 224,208   # what collision is here?
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools entity measure \
   --level goblin_encounter --identifier Switch            # size + center + nearest solids
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools doors audit
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools gates audit \
   --level goblin_encounter                                # switches / lock walls / triggers / breakables
 ```
+
+The door report groups levels by active area. It skips arrival pads.
+Use `--worlds DIR` to select the worlds of one game. Use `--all` to
+include each `SceneArt` door with a prop over its center. The report
+lists signs separately. A sign must span the center of the trigger
+and end in the trigger or up to one trigger height above it.
+Use the [door preview](../../docs/planning/game/doors.md) to check the
+art. A large background prop can cover the center too.
 
 ## Scenery cards, labels and editor pictures
 

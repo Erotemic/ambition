@@ -3,6 +3,24 @@
 A door is one thing (Jon, 2026-12-26). The game draws it, as a door skin or as a prop, and it opens when a body goes through.
 It is not painted into a wall or a building, and nothing is drawn over a painted door. A wall has a doorway, and the door stands in it.
 
+## Check door art and return routes
+
+Run [`doors audit`](../../../tools/ambition_ldtk_tools/README.md).
+The Ambition maps have 574 usable doors. All 119 `SceneArt` doors
+have a prop over the trigger center. Check the picture for each room
+that changes. These eight doors have no direct return in the maps.
+
+| Door | Where the return goes |
+|---|---|
+| `intro_wake_door` | The hub starts the story at the workshop arrival point. |
+| `ministry_window` | The window leads to a landing on the avenue roof. |
+| `shoulders_home_door` | The hub starts the climb again at the orchard. |
+| `hall_wolfenstein_arena_exit` | The Hall portal sends the fighter to the arena entrance. |
+| `fort_door_of_no_return` | The crossing ends at the landing in Haiti. |
+| `math_hotel_lift_door` | The Hotel generates the floor landing. The lift serves the selected floor. |
+| `math_hotel_spectral_treasury_return` | The treasury lets the visitor out at the staff landing in the lobby. |
+| `scroll_lab_door` | The hub connects to the west edge of the lab. |
+
 ## Inspect the wall behind a door
 
 Run `scripts/regen/scenery.sh doors --world museum --room museum_first_gallery`.

@@ -64,9 +64,6 @@ None open.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,
   freight store, lower meadow, eastern pass, western falls, narrows, mill race,
   clam banks, viaduct, cairnfield and mountain pass.
-- **A tool that lists doors that a player cannot see.** (T530, open) No check asks
-  whether a `SceneArt` door has art or a sign near it. Also list the eight links
-  that do not return to the same door, with a reason for each.
 - **Scout walks on past the edge of the screen.** (T615, open) The body is held at
   the exit, and nothing draws the walk. A presentation offset and walk clip for
   a held traveler would do it.

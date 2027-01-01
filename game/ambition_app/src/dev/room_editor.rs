@@ -157,6 +157,7 @@ pub(crate) struct RoomEditor {
     draft: draft::Draft,
     listed: Option<(Kind, String)>,
     drag: Option<Drag>,
+    point_drag: Option<source::PointDrag>,
     hidden: Vec<Band>,
     outline_all: bool,
     snap_props: bool,
@@ -324,6 +325,7 @@ impl Default for RoomEditor {
             draft: Default::default(),
             listed: None,
             drag: None,
+            point_drag: None,
             hidden: Vec::new(),
             outline_all: false,
             snap_props: true,
@@ -525,6 +527,7 @@ impl RoomEditor {
         self.content = None;
         self.draft.discard();
         self.drag = None;
+        self.point_drag = None;
         self.boxed = None;
         self.group = default();
         self.haze = None;
@@ -941,6 +944,13 @@ fn point(
 
     let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
     let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+    let alt = keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
+    let alone = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+    if editor.mode == Mode::Select && editor.drag.is_none() && editor.boxed.is_none() && editor.drag_point(&mouse, alt, alone) {
+        editor.hovered = None;
+        return;
+    }
+
     // Steps go back and forward with each tool in the hand.
     if !typing && editor.drag.is_none() && editor.paint_start.is_none() {
         if ctrl && (keys.just_pressed(KeyCode::KeyY) || (shift && keys.just_pressed(KeyCode::KeyZ))) {

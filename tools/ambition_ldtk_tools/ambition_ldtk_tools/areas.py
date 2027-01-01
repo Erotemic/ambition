@@ -21,7 +21,7 @@ from .ldtk.locate import display, world_files
 
 #: Fields that hold places in the pixels of their own level.
 LEVEL_PLACES = {"points", "route", "path", "loop_min_x", "loop_min_y", "box"}
-ENTITY_OPS = {"copy_prop", "move_prop", "set_prop", "remove_prop", "move_exit"}
+ENTITY_OPS = {"copy_prop", "move_point", "move_prop", "set_prop", "remove_prop", "move_exit"}
 
 
 def _fields(instances) -> dict:

@@ -63,6 +63,28 @@ pub(super) struct Instance {
 struct Route {
     points: Vec<[f32; 2]>,
     closed: bool,
+    /// The object whose fields say it: a path, or the platform itself.
+    of: String,
+    /// The axes that a point can move on.
+    free: String,
+    /// The first point can move. Without it, the first point is the box.
+    #[serde(default = "yes")]
+    first: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// A drag of one point of a route, and of the points of other routes at the
+/// same place: several trays go along one track, and each has a copy of it.
+pub(super) struct PointDrag {
+    /// Each point, and how far the draft had moved it.
+    points: Vec<(String, usize, Vec2)>,
+    free: Vec2,
+    start: Vec2,
+    at: Vec2,
+    from: draft::Changes,
 }
 
 impl Instance {
@@ -116,6 +138,60 @@ impl Instance {
 }
 
 impl RoomEditor {
+    /// Whether the way of this object is on the screen at full strength.
+    fn shows_route(&self, item: &Instance, chosen: &[draft::Key]) -> bool {
+        chosen.iter().any(|(_, id)| *id == item.iid || item.along.contains(id))
+    }
+
+    /// The points of a route, as the draft has them (room pixels).
+    fn way(&self, item: &Instance, route: &Route) -> Vec<Vec2> {
+        let by = self.draft_shift(std::iter::once(&item.iid).chain(&item.along));
+        route.points.iter().enumerate().map(|(n, at)| Vec2::from_array(*at) + by + self.draft.point(&route.of, n)).collect()
+    }
+
+    /// Drag one point of a route that is shown. Returns whether the pointer is busy with it.
+    pub(super) fn drag_point(&mut self, mouse: &ButtonInput<MouseButton>, fine: bool, alone: bool) -> bool {
+        let at = self.pointer.map(|at| self.room_point(at));
+        if let Some(drag) = self.point_drag.take() {
+            if !mouse.pressed(MouseButton::Left) {
+                self.draft.step(drag.from);
+                self.tell_draft();
+                return true;
+            }
+            if let Some(at) = at {
+                let step = if fine { 1.0 } else { 16.0 };
+                let by = ((at - drag.start) / step).round() * step * drag.free;
+                for (of, index, was) in &drag.points { self.draft.set_point(of, *index, *was + by); }
+                let to = drag.at + by;
+                self.status = format!("{} at {:.0}, {:.0}. Alt: 1 px. Shift: one route only.", match drag.points.len() { 1 => "Point".to_owned(), n => format!("Points of {n} routes") }, to.x, to.y);
+            }
+            self.point_drag = Some(drag);
+            return true;
+        }
+        let Some(at) = at.filter(|_| mouse.just_pressed(MouseButton::Left)) else { return false };
+        let reach = 9.0 * self.screen.map_or(1.0, |screen| screen.per_pixel.x).max(0.5);
+        let chosen = self.chosen();
+        let shown: Vec<(&Route, usize, Vec2)> = self.instances.iter().filter(|item| self.focus == Focus::Platforms || self.shows_route(item, &chosen))
+            .filter_map(|item| Some((item, item.route.as_ref()?)))
+            .flat_map(|(item, route)| self.way(item, route).into_iter().enumerate().skip(usize::from(!route.first)).map(move |(n, point)| (route, n, point)))
+            .filter(|(.., point)| point.distance(at) <= reach)
+            .collect();
+        let near = shown.iter().min_by(|a, b| a.2.distance(at).total_cmp(&b.2.distance(at)));
+        let Some(&(route, index, point)) = near else { return false };
+        let mut points = vec![(route.of.clone(), index, self.draft.point(&route.of, index))];
+        for (other, n, at) in shown.iter().filter(|(other, ..)| !alone && other.free == route.free) {
+            // A path is the route of itself and of its platform.
+            if at.distance(point) < 0.5 && !points.iter().any(|(of, index, _)| *of == other.of && index == n) {
+                points.push((other.of.clone(), *n, self.draft.point(&other.of, *n)));
+            }
+        }
+        let free = Vec2::new(f32::from(route.free.contains('x')), f32::from(route.free.contains('y')));
+        self.point_drag = Some(PointDrag {
+            points, free, start: at, at: point, from: self.draft.now(),
+        });
+        true
+    }
+
     pub(super) fn sources(&mut self) {
         let half = self.room_size * 0.5;
         self.objects.extend(
@@ -261,14 +337,12 @@ pub(super) fn draw(e: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
     let chosen = e.chosen();
     for item in &e.instances {
         let Some(route) = &item.route else { continue };
-        let strong = chosen.iter().any(|(_, id)| *id == item.iid || item.along.contains(id));
+        let strong = e.shows_route(item, &chosen);
         if !strong && e.focus != Focus::Platforms {
             continue;
         }
-        let by = e.draft_shift(std::iter::once(&item.iid).chain(&item.along));
-        let at = |p: &[f32; 2]| (Vec2::from_array(*p) + by - half) * Vec2::new(1., -1.);
         let colour = Color::srgba(0.35, 0.85, 1., if strong { 1. } else { 0.4 });
-        let way: Vec<Vec2> = route.points.iter().map(at).collect();
+        let way: Vec<Vec2> = e.way(item, route).into_iter().map(|p| (p - half) * Vec2::new(1., -1.)).collect();
         let back = way.last().copied().zip(way.first().copied()).filter(|_| route.closed);
         for (a, b) in way.windows(2).map(|w| (w[0], w[1])).chain(back) {
             g.line_2d(a, b, colour);
@@ -311,11 +385,11 @@ pub(super) fn info(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
     ));
     if item.kind == "MovingPlatform" {
         ui.label(if !item.path.is_empty() {
-            format!("Path {}. A move takes the path along.", item.path)
+            format!("Path {}. A move takes the path along. Drag a cross to move one point.", item.path)
         } else if item.speed == Some(0.) {
             "Fixed platform".into()
         } else {
-            format!("Sweep {} px", item.sweep.unwrap_or_default())
+            format!("Sweep {} px. Drag the cross at an end to change it.", item.sweep.unwrap_or_default())
         });
         if let Some(speed) = item.speed {
             ui.label(format!("Speed {speed}"));

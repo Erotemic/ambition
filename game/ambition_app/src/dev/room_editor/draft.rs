@@ -27,11 +27,14 @@ pub(super) struct Changes {
     things: BTreeMap<Key, Change>,
     /// The strokes of the brush, in order.
     strokes: Vec<layers::Stroke>,
+    /// How far each point of a route was moved from its route, by the object
+    /// that has the route.
+    points: BTreeMap<(String, usize), Vec2>,
 }
 
 impl Changes {
     fn is_empty(&self) -> bool {
-        self.things.is_empty() && self.strokes.is_empty()
+        self.things.is_empty() && self.strokes.is_empty() && self.points.is_empty()
     }
 }
 
@@ -146,6 +149,7 @@ impl Draft {
     /// End a step that began at `was`, so that one Undo takes it back.
     pub(super) fn step(&mut self, was: Changes) {
         self.now.retain(|_, change| *change != Change::default());
+        self.now.points.retain(|_, by| *by != Vec2::ZERO);
         if was != self.now {
             self.past.push(was);
             self.future.clear();
@@ -187,6 +191,16 @@ impl Draft {
     /// A copy or an addition, which no file has.
     pub(super) fn is_new(&self, key: &Key) -> bool {
         self.homes.get(key).is_some_and(|home| home.of.is_some() || home.made.is_some())
+    }
+
+    /// How far a point of a route is from its route, as the screen shows it.
+    pub(super) fn point(&self, of: &str, index: usize) -> Vec2 {
+        if self.before || self.now.points.is_empty() { return Vec2::ZERO; }
+        self.now.points.get(&(of.to_owned(), index)).copied().unwrap_or_default()
+    }
+
+    pub(super) fn set_point(&mut self, of: &str, index: usize, by: Vec2) {
+        self.now.points.insert((of.to_owned(), index), by);
     }
 
     pub(super) fn paint(&mut self, stroke: layers::Stroke) {
@@ -231,7 +245,7 @@ impl Draft {
         let new = self.now.iter().filter(|(_, change)| change.born);
         let (added, copied): (Vec<_>, Vec<_>) = new.partition(|(key, _)| self.homes.get(*key).is_some_and(|home| home.of.is_none()));
         let moved = self.now.len() - gone - added.len() - copied.len();
-        [(moved, "moved"), (added.len(), "added"), (copied.len(), "copied"), (gone, "removed"), (self.now.strokes.len(), "painted"), (self.words.len(), "reworded")].iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
+        [(moved, "moved"), (added.len(), "added"), (copied.len(), "copied"), (gone, "removed"), (self.now.strokes.len(), "painted"), (self.now.points.len(), "moved on a route"), (self.words.len(), "reworded")].iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
     }
 }
 
@@ -504,6 +518,7 @@ impl RoomEditor {
         }
         // A copy is of the thing where the file has it, so before that moves.
         ops.sort_by_key(|op| !op["op"].as_str().is_some_and(|name| name.starts_with("copy_")));
+        ops.extend(self.draft.now.points.iter().map(|((of, index), by)| json!({"op": "move_point", "iid": of, "index": index, "dx": by.x as i64, "dy": by.y as i64})));
         ops.extend(self.draft.strokes().iter().map(layers::Stroke::op));
         ops.extend(self.word_ops());
         ops

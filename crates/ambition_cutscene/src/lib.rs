@@ -831,7 +831,12 @@ pub struct CutsceneRuntime {
 }
 
 impl CutsceneRuntime {
-    pub fn new(script: CutsceneScript) -> Self {
+    pub fn new(mut script: CutsceneScript) -> Self {
+        // The library owns the trigger and the reservations. A new run must
+        // compare equal to the same script in a restored room log.
+        script.starts_when = None;
+        script.starts_in = Vec::new();
+        script.reserves = Vec::new();
         Self {
             settings: CutsceneSettings::default(),
             script: std::sync::Arc::new(script),
@@ -2788,8 +2793,13 @@ mod snapshot {
         /// The log of a room's cutscene changes survives the wire.
         #[test]
         fn the_room_cutscene_log_survives_the_wire() {
-            let scene = CutsceneRuntime::new(CutsceneScript::new("logged", vec![CutsceneBeat::Wait { seconds: 2.0 }]));
-            let mut active = ActiveCutscene::playing(scene, Some(4));
+            let mut script = CutsceneScript::new("logged", vec![CutsceneBeat::Wait { seconds: 2.0 }]);
+            script.starts_when = Some("world.flag_set boarded".into());
+            script.starts_in.push("deck".into());
+            script.roles.push(("cargo".into(), RoleCast::Placement("chest".into())));
+            script.reserves.push("cargo".into());
+            let scene = CutsceneRuntime::new(script);
+            let mut active = ActiveCutscene::playing(scene.clone(), Some(4));
             let mut log = CutscenesInRooms::default();
             log.observe(&active, 10, 600);
             active.iter_mut().next().unwrap().skip_hold = 0.75;
@@ -2798,8 +2808,11 @@ mod snapshot {
             log.observe(&active, 12, 600);
             let mut bytes = Vec::new();
             log.encode(&mut bytes);
-            let after = CutscenesInRooms::decode(&mut Reader::new(&bytes)).expect("the log decodes");
+            let mut after = CutscenesInRooms::decode(&mut Reader::new(&bytes)).expect("the log decodes");
             assert_eq!(after, log, "the cutscene log did not survive the wire");
+            let again = ActiveCutscene::playing(scene, Some(4));
+            after.observe(&again, 13, 600);
+            assert_eq!(script_table(&after).len(), 1, "a second run after a rewind must reuse the script");
         }
 
         /// N4: two rooms' cutscenes play at once, and a rewind of one room puts

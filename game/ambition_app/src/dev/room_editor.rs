@@ -148,7 +148,8 @@ struct Drag {
     keys: Vec<draft::Key>,
     moved: bool,
     /// The grid that the move keeps to, when it takes painted ground along.
-    step: Option<f32>,
+    /// `None` until the ground is read: the object then goes to the pointer.
+    step: Option<Option<f32>>,
 }
 
 /// What the room editor shows and holds.
@@ -1215,18 +1216,18 @@ fn point(
                     if held.is_none() { editor.select(Some(key.clone())); }
                     if !editor.draftable(&key) { return; }
                     let keys = editor.moving();
-                    let step = editor.step_of(&keys);
-                    editor.drag = Some(Drag { start: at, scale, from: editor.draft.now(), keys, moved: false, step });
+                    editor.drag = Some(Drag { start: at, scale, from: editor.draft.now(), keys, moved: false, step: None });
                 }
                 None => editor.select(None),
             }
         }
         if let Some(mut drag) = editor.drag.take() {
-            if mouse.pressed(MouseButton::Left) {
+            if mouse.pressed(MouseButton::Left) && !editor.waits(&drag.keys) {
+                let step = *drag.step.get_or_insert_with(|| editor.step_of(&drag.keys));
                 drag.moved |= (at - drag.start).length() > 2.0;
                 if drag.moved {
                     let mut by = (at - drag.start) / drag.scale * Vec2::new(1.0, -1.0);
-                    if let Some(step) = drag.step {
+                    if let Some(step) = step {
                         by = (by / step).round() * step;
                     }
                     editor.shift(&drag.keys, &drag.from, by.round().extend(0.0));
@@ -1386,6 +1387,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
     let room = editor.room.clone();
     if !room.is_empty() && editor.palette_room != room {
         editor.palette_room = room.clone();
+        editor.layers.reading = true;
         let for_room = room.clone();
         editor.fetch(format!("/api/dress-palette?room={}", query_text(&room)), move |value| Fetched::Palette(for_room, value));
     }
@@ -1441,6 +1443,8 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                     Err(error) => editor.status = format!("Cannot read LDtk instances. {error}"),
                 }
                 layers::load(&mut editor, &mut value);
+                editor.layers.reading = false;
+                if editor.status == draft::READING { editor.status = "The ground is read. Drag again.".into(); }
                 if std::mem::take(&mut editor.reread) && editor.palette.as_ref().is_some_and(|old| old["revision"] != value["revision"]) {
                     // Show what the other program saved, under the draft.
                     actions.write(DeveloperAction::ApplyLdtkReload);
@@ -1499,6 +1503,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             Fetched::Notes(room, writing, result) => notes::receive(&mut editor, &mut tools, room, writing, result),
             Fetched::Failed(error) => {
                 editor.reading = None;
+                editor.layers.reading = false;
                 editor.status = error;
             }
         }

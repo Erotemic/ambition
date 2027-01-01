@@ -622,12 +622,7 @@ pub fn compute_music_intent(
                 ));
             }
         }
-        let phase = facts
-            .day
-            .as_deref()
-            .zip(facts.cycle.as_deref())
-            .filter(|(day, _)| day.day > 0)
-            .map(|(day, cycle)| day.phase(cycle).key());
+        let phase = super::room_phase(facts.cycle.as_deref(), facts.day.as_deref());
         let phase_track = catalog
             .zip(phase)
             .and_then(|(catalog, phase)| catalog.room_phase_track(&spec.id, phase));

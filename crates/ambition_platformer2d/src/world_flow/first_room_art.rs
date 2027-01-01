@@ -65,6 +65,11 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
     sessions: Option<Res<PreparedPlatformerSessions>>,
     content_staging: Option<Res<RoomContentStagingRegistry>>,
     #[cfg(feature = "audio")] backend: Option<Res<crate::audio::AudioBackendState>>,
+    #[cfg(feature = "audio")] cycle: Option<Res<crate::time::DayCycle>>,
+    #[cfg(feature = "audio")] mut browser: Option<ResMut<crate::audio::web_unlock::BrowserAudioStartup>>,
+    #[cfg(feature = "audio")] bank_catalog: Option<Res<crate::audio::bank_asset::SfxBankAssetCatalog>>,
+    #[cfg(feature = "audio")] banks: Option<Res<crate::audio::bank_asset::SfxBankResource>>,
+    #[cfg(feature = "audio")] failures: Option<Res<crate::audio::bank_asset::FailedSfxBankLoads>>,
     mut jobs: ResMut<FirstRoomArtJobs>,
     loads: Option<Res<crate::load::LoadCoordinator>>,
     mut context: RoomTransitionAssetContext,
@@ -234,7 +239,8 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                         #[cfg(feature = "audio")]
                         music: carried_music.remove(&load_id).unwrap_or_else(|| backend.as_ref().map_or_else(Vec::new, |_| {
                             super::music_preparation::room_music_sources(
-                                &prepared.music, room, prepared.bosses.as_ref().map(|bosses| &bosses.0), None, None,
+                                &prepared.music, room, prepared.bosses.as_ref().map(|bosses| &bosses.0), None,
+                                crate::platformer_audio::music::room_phase(cycle.as_deref(), None),
                             ).opening.into_iter().map(|path| asset_server.load(path)).collect()
                         })),
                         room: Arc::new(room.clone()),
@@ -269,6 +275,9 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
         let mut missing_music: Vec<String> = Vec::new();
         #[cfg(feature = "audio")]
         for handle in &job.music {
+            if browser.as_ref().is_some_and(|state| state.skip_music) {
+                break;
+            }
             let label = handle.path().map_or_else(|| "entry music".to_string(),
                 |path| format!("entry music {path}"));
             readiness.total += 1;
@@ -278,9 +287,45 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                 // generated songs). A room without a song opens in silence.
                 Some(bevy::asset::LoadState::Failed(error)) => {
                     readiness.settled += 1;
+                    if let Some(state) = browser.as_deref_mut() {
+                        state.music_pending = true;
+                        state.failed = true;
+                        if let Some(path) = handle.path().filter(|_| state.retry) {
+                            asset_server.reload(path.clone());
+                        }
+                    }
                     missing_music.push(format!("{label}: {error}"));
                 }
-                _ => readiness.pending.push(label),
+                _ => {
+                    if let Some(state) = browser.as_deref_mut() {
+                        state.music_pending = true;
+                    }
+                    readiness.pending.push(label);
+                }
+            }
+        }
+        #[cfg(feature = "audio")]
+        if let Some(state) = browser.as_deref_mut().filter(|_| !was_answered && readiness.failed.is_empty()) {
+            let provider = prepared.music.provider_id.as_str();
+            let bank = bank_catalog.as_ref().and_then(|catalog| {
+                catalog.iter().find(|(id, _)| *id == provider)
+            });
+            if let Some((_, path)) = bank.filter(|_| !state.skip_effects
+                && !banks.as_ref().is_some_and(|banks| banks.provider(provider).is_some()))
+            {
+                state.bank_pending = true;
+                if failures.as_ref().is_some_and(|failures| failures.failed(provider)) {
+                    state.failed = true;
+                    if state.retry {
+                        asset_server.reload(path.to_owned());
+                    }
+                }
+            }
+            let needs_device = !state.skip_music || !state.skip_effects;
+            if state.music_pending || state.bank_pending || (needs_device && !state.running) {
+                state.waiting = true;
+                readiness.total += 1;
+                readiness.pending.push("browser audio".into());
             }
         }
         if was_answered && !selection_changed && readiness.is_ready() {

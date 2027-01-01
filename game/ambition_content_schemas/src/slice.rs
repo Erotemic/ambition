@@ -113,6 +113,7 @@ impl Slice {
 #[derive(Serialize, Deserialize)]
 pub struct Distribution {
     pub spec: Slice,
+    pub entry_track: Option<String>,
     pub items: Option<std::collections::BTreeSet<String>>,
     pub primary: String,
     pub rooms: std::collections::BTreeSet<String>,

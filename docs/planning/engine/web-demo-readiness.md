@@ -1,6 +1,6 @@
 # Web demos that are ready to play
 
-**Proposed work.** Use [Hylbert's Hotel and Roo Badely](small-demos.md)
+**In progress.** Use [Hylbert's Hotel and Roo Badely](small-demos.md)
 to improve the shared browser host. Allow a short wait before play so the
 first room has its scenery, sound and controls. Show what is loading.
 A player must be able to continue if the browser cannot play sound.
@@ -12,39 +12,29 @@ A player reported a lock after talking to the pigeon in Hotel room
 [dialogue](../../../game/ambition_content/assets/dialogue/sandbox/math.yarn#L611).
 The cause is open.
 
-1. Enter the generated room through the lift and corridor. Start the
-   conversation with the normal interaction control. Repeat from the same
-   starting state for each of the three replies.
-2. Trace the room instance, speaker, participant, dialogue node, available
+**Headless check passed** (`664d45fd05`). The test
+`the_pigeon_gives_control_back_after_each_reply` takes the lift, enters
+the room, selects each reply and checks movement, a second conversation
+and the exit. The browser report remains open.
+
+1. Trace the room instance, speaker, participant, dialogue node, available
    choices and input owner. Compare the simulation with the visible panel
    and focused choice. Check whether a pending portrait blocks the panel.
-3. Fix the first point of failure in the shared dialogue, presentation or
+2. Fix the first point of failure in the shared dialogue, presentation or
    input system. Keep the generated room on the normal conversation path.
 
-**Check.** Drive all branches in a headless session. After each last line,
-verify that the participant can move, interact again and leave the room.
-In Chromium, check that choices and the keys to select and confirm them
+**Check.** In Chromium, check that choices and the keys to select and confirm them
 remain visible. Repeat with a delayed portrait to isolate presentation.
 
 ## P0 — Account for missing scenery and lift sounds
 
-In the inspected checkout, the Hotel report named 17 background layers
-that the published library lacked. These included the square's sky and
-spire. The full sound bank lacked all five authored `world.lift.*` cues.
-These observations apply to that checkout. A browser can report zero
-HTTP errors when the game never requests a missing product.
-
-- Compare required logical assets with the published library **before**
-  the finder filters files. Compare required cue IDs with the contents
-  of the bank. Include the lift motor, departure, chime and both door cues.
-  Let the feature that requests a sound declare it. Use that declaration
-  for selection and packaging.
-- Report the room or feature, missing product and producer command.
-  Distinguish deliberate omissions, optional media and missing required
-  products. Warn in local previews. Stop a release package if required
-  media is absent. Keep unrelated full-game assets outside the check.
-- Check adaptive music descriptions and the texture tiers the browser
-  will use. Use the same selection for embedded metadata and served files.
+**Publication check added** (`e14dd1a0ad`). The release check compares
+required scenery, texture sizes, music files and lift cues with the library
+before the finder can drop missing files. A local preview gives a warning.
+`scripts/tests/test_package_publication.py` covers missing media. Both
+demo selections passed the media check here. The Hotel bank has all five
+lift cues. A browser can report zero HTTP errors if it never requests
+a missing file. Keep the visual and sound checks below.
 
 Use these commands to inspect the publication without changing it.
 
@@ -68,19 +58,16 @@ One Chromium run reported an 11.6 s music gap. The loading code requested
 the day track before playback selected the morning track. The trace also
 reported a silent backend. It does not establish the cause of fuzzy audio.
 
-1. Use one selection of the room, time phase and music state for
-   [preparation](../../../crates/ambition_platformer2d/src/world_flow/music_preparation.rs)
-   and playback. Keep prepared handles through the handoff. Reuse the
-   [first-room loading check](../../../crates/ambition_platformer2d/src/world_flow/first_room_art.rs).
-2. Fetch the effects bank and opening music at the title screen. Use the
-   Start gesture to resume browser audio. Wait for the bank, decoded
-   opening audio and a running audio context. Do not wait for playback
-   that can start only after the room opens.
-3. Show progress. On failure or timeout, offer retry and continue muted.
-   Respect an existing mute setting. Prepare the next track before a
-   room or phase change. Keep the current track until its replacement
-   is ready when the score calls for continuous music.
-4. Compare network completion, decode time, backend state and output gaps
+**Startup changes** (`2a406e1e33`). Title preparation, the room barrier
+and playback use the day cycle's start hour before the clock starts.
+The browser reports device state. It offers retry and mute if sound
+fails or takes eight seconds. The room prepares the next phase track.
+The four `music_preparation` tests passed. The browser panel alone passed
+checks with a live device, a blocked device and no device.
+
+**Open.** Check the complete game. Confirm that the current track
+continues until its replacement is ready where the score requires it.
+Compare network completion, decode time, backend state and output gaps
    with long frames. Repeat with cached audio under rendering load.
    If distortion persists, investigate audio scheduling and buffer
    underruns before increasing preload or changing the audio backend.
@@ -92,20 +79,11 @@ separately. Check output continuity after startup as well as the first sound.
 
 ## P1 — Show the controls that work now
 
-The desktop browser capture reported `NoControls`. The demo feature set
-also omits `mobile_touch`. Keyboard hints and touch buttons serve different
-needs. Both can read the existing
-[control prompt](../../../crates/ambition_sim_view/src/control_prompt.rs).
-
-- Show a compact action strip by default in demos. Follow the current
-  participant, bindings, controlled body and last active device. Use key
-  names or gamepad glyphs. Offer a setting to hide the strip.
-- Replace movement and action hints with the applicable lift, dialogue
-  or menu controls when that interface has input. Show a text label if a
-  glyph is unavailable.
-- Enable the existing touch overlay for web touch input. Keep taps on
-  the same action bindings. Reserve space for controls so they do not
-  cover dialogue choices or the lift keypad.
+**Controls added** (`fba6e6d11e`). The browser enables touch input and
+shows a control strip for keyboard and gamepad. The Controls menu can
+hide it. Dialogue shows the bound keys for choices. The lift has its own
+controls. The focused checks cover dialogue, the menu and the touch
+toggle. Check the layout and device changes in a browser.
 
 **Check.** Switch between keyboard, gamepad and touch during play. Rebind
 an action. Verify the displayed action and the actual input together at

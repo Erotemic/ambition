@@ -26,6 +26,11 @@ fn main() {
         let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("slice");
         std::fs::create_dir_all(&out).unwrap();
         let mut code = String::from("&[\n");
+        let entry_track = selected.files.values()
+            .flat_map(|doc| doc["levels"].as_array().into_iter().flatten())
+            .find(|level| slice_worlds::room(level) == spec.entry_room)
+            .and_then(|level| slice_worlds::field(level, "music_track"))
+            .map(str::to_owned);
         for (file, doc) in selected.files {
             let path = out.join(&file);
             std::fs::write(&path, serde_json::to_vec(&doc).unwrap()).unwrap();
@@ -40,7 +45,7 @@ fn main() {
             report["items"].as_object().expect("slice items").keys().cloned().collect()
         });
         let distribution = slice::Distribution {
-            items, spec, primary: selected.primary, rooms: selected.rooms,
+            items, spec, entry_track, primary: selected.primary, rooms: selected.rooms,
             zones: selected.zones, closed: selected.closed,
         };
         std::fs::write(out.join("selection.ron"), ron::to_string(&distribution).unwrap()).unwrap();

@@ -1,9 +1,4 @@
-//! Cross-platform audio-start readiness.
-//!
-//! On wasm, `web/index.html` resumes Web Audio contexts from a real DOM gesture;
-//! this module publishes the corresponding first Bevy input event through
-//! [`AudioUnlockState`] so music and SFX do not start before that gesture. Native
-//! backends mark the state ready during startup.
+//! The host reports the browser audio state. Native devices need no gesture.
 
 use bevy::input::touch::Touches;
 use bevy::input::ButtonInput;
@@ -12,15 +7,21 @@ use bevy::prelude::{App, KeyCode, MouseButton, Plugin, Res, ResMut, Resource, St
 
 pub const AUDIO_LOG_TARGET: &str = "ambition_platformer2d::audio";
 
-/// ECS-visible readiness signal for "is it safe to start playback?".
-///
-/// - On wasm, flips to `true` the frame we observe the first user
-///   gesture. The JS unlock shim in `web/index.html` resumes the
-///   AudioContext from inside that same gesture event handler, so
-///   by the time downstream `Update` systems see `unlocked == true`
-///   the context is (or is in the middle of becoming) `running`.
-/// - On desktop / Android, gestures are not required by the audio
-///   backend, so this is force-flipped to `true` during Startup.
+/// The browser supplies the device state and user choices in PreUpdate.
+/// The first room reports pending assets during loading.
+#[derive(Resource, Default)]
+pub struct BrowserAudioStartup {
+    pub running: bool,
+    pub retry: bool,
+    pub skip_music: bool,
+    pub skip_effects: bool,
+    pub waiting: bool,
+    pub bank_pending: bool,
+    pub music_pending: bool,
+    pub failed: bool,
+}
+
+/// Playback can start when the device is ready.
 #[derive(Resource, Default, Clone, Copy, Debug)]
 pub struct AudioUnlockState {
     pub unlocked: bool,
@@ -77,17 +78,19 @@ fn prime_unlock_for_native(
     }
 }
 
-/// Watch for the first input event and:
-/// - emit a one-shot log line so devtools captures the unlock moment
-/// - flip [`AudioUnlockState::unlocked`] so downstream playback
-///   systems can fire their first `play()` call.
+/// Hosts without a device report use the first input event.
 fn observe_unlock_gesture(
+    browser: Option<Res<BrowserAudioStartup>>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
     touches: Res<Touches>,
     mut state: ResMut<AudioUnlockState>,
 ) {
     state.frames_since_startup = state.frames_since_startup.saturating_add(1);
+    if let Some(browser) = browser {
+        state.unlocked = browser.running;
+        return;
+    }
     if state.unlocked {
         return;
     }

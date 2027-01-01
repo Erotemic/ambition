@@ -222,7 +222,7 @@ pub(super) fn resolve(
     mut tools: ResMut<DeveloperTools>,
     primary: PrimaryLiveRoomSpec,
     settings: Option<Res<UserSettings>>,
-    ease_looks: Option<Res<ambition_platformer2d::world::scoped_rules::DeclaredRules<CameraEaseTuning>>>,
+    ease_looks: ambition_platformer2d::world::game_look::LookOfSpec<CameraEaseTuning>,
     players: Query<&ae::BodyKinematics, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
 ) {
     if !tools.room_editor_visible || !editor.camera.on {
@@ -237,7 +237,7 @@ pub(super) fn resolve(
         viewport_px: ae::Vec2::new(screen.size.x / screen.per_pixel.x, screen.size.y / screen.per_pixel.y),
         aspect_policy: settings.video.camera_aspect,
         framing: settings.video.camera_framing,
-        ease_tuning: ambition_platformer2d::world::game_look::look_of_mode(ease_looks.as_deref(), spec.metadata.mode.as_deref()),
+        ease_tuning: ease_looks.of(spec),
         reference_frame: spec.metadata.view_frame.unwrap_or(ae::CameraReferenceFrame::WorldFixed),
         subject_down: None,
     });

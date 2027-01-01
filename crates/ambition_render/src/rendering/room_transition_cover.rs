@@ -31,7 +31,7 @@ use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::gameplay_presentation::PresentationCover;
 use ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef;
-use ambition_platformer2d_world::game_look::{look_of_mode, Look, TransitionLook, WipeFrom};
+use ambition_platformer2d_world::game_look::{Look, LookOfSpec, TransitionLook, WipeFrom};
 use ambition_platformer2d_world::rooms::RoomSet;
 use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
 
@@ -214,7 +214,7 @@ impl std::fmt::Debug for RoomTransitionStyles {
 pub struct RoomTransitionLooks<'w, 's> {
     chosen: Option<Res<'w, DeclaredRules<RoomTransitionStyles>>>,
     look: Look<'w, 's, TransitionLook>,
-    stated: Option<Res<'w, DeclaredRules<TransitionLook>>>,
+    stated: LookOfSpec<'w, TransitionLook>,
     rooms: Option<SessionWorldRef<'w, 's, RoomSet>>,
 }
 
@@ -228,7 +228,7 @@ impl RoomTransitionLooks<'_, '_> {
             .as_deref()
             .and_then(|chosen| chosen.governing(ActiveRoom::live(mode)))
             .and_then(|chosen| chosen.resolve(source_room, target_room))
-            .unwrap_or_else(|| look_of_mode(self.stated.as_deref(), mode).into())
+            .unwrap_or_else(|| self.stated.of_room(target_room, mode).into())
     }
 
     /// The style in which the first room of a session comes in.

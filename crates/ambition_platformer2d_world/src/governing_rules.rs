@@ -41,6 +41,13 @@ impl CurrentRoom<'_, '_> {
         }
     }
 
+    /// The id of THE live room.
+    pub fn id(&self) -> Option<&str> {
+        let mut seated = self.roots.iter().filter_map(|(_, definition)| definition);
+        let (Some(definition), None) = (seated.next(), seated.next()) else { return None };
+        self.rooms.as_ref().map(|rooms| rooms.spec(definition).id.as_str())
+    }
+
     /// Whether `scope` governs ANY live room, or the absence of a room when
     /// none is live. The question a gate with no subject asks: a game's
     /// systems run while its rules govern some live room, and each system
@@ -87,6 +94,12 @@ impl LiveRuleRooms<'_, '_> {
         entity: Entity,
     ) -> Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> {
         self.rooms.as_ref()?.live().of(entity)
+    }
+
+    /// The id of the live room `room`.
+    pub fn id_of(&self, room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance) -> Option<&str> {
+        let rooms = self.rooms.as_ref()?;
+        rooms.definition_in(room).map(|definition| rooms.rooms().spec(definition).id.as_str())
     }
 
     /// Live room `room` as a rule scope sees it; `NoRoom` when it is not live.

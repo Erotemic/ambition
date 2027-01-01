@@ -1203,25 +1203,27 @@ mod tests {
     #[test]
     fn a_games_look_is_its_own_rooms_and_follows_the_saved_file() {
         use crate::platformer::camera_ease::CameraShakeTuning;
-        use crate::world::game_look::{look_of_mode, TransitionLook};
-        use crate::world::scoped_rules::{DeclaredRules, RulesScope};
+        use crate::world::game_look::{LookOfSpec, TransitionLook};
+        use crate::world::scoped_rules::RulesScope;
+        use bevy::ecs::system::RunSystemOnce;
 
         let (pack, root) = pack_with("game_look", "data/game_look.ron", "game_look",
-            "(camera: (shake: (max_amplitude_px: 3.0)), transition: Cut(color: (1.0, 1.0, 1.0)))");
+            "(camera: (shake: (max_amplitude_px: 3.0)), transition: Cut(color: (1.0, 1.0, 1.0)), rooms: { \"quake\": (camera: (shake: (max_amplitude_px: 20.0))) })");
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         pack.state_game_look(&mut app, RulesScope::Mode("guest"));
-        let looks = |app: &App| {
-            [Some("guest"), None].map(|mode| {
-                let shake = look_of_mode(app.world().get_resource::<DeclaredRules<CameraShakeTuning>>(), mode);
-                (shake.max_amplitude_px, look_of_mode(app.world().get_resource::<DeclaredRules<TransitionLook>>(), mode))
-            })
+        let looks = |app: &mut App| {
+            app.world_mut().run_system_once(|shake: LookOfSpec<CameraShakeTuning>, transition: LookOfSpec<TransitionLook>| {
+                [("hall", Some("guest")), ("quake", Some("guest")), ("quake", None)]
+                    .map(|(room, mode)| (shake.of_room(room, mode).max_amplitude_px, transition.of_room(room, mode)))
+            }).unwrap()
         };
         let engine = (CameraShakeTuning::default().max_amplitude_px, TransitionLook::default());
-        assert_eq!(looks(&app), [(3.0, TransitionLook::Cut { color: [1.0; 3] }), engine]);
+        let cut = TransitionLook::Cut { color: [1.0; 3] };
+        assert_eq!(looks(&mut app), [(3.0, cut), (20.0, cut), engine]);
 
         save_and_look(&mut app, &root.join("data/game_look.ron"), "(camera: (shake: (max_amplitude_px: 5.0)))");
-        assert_eq!(looks(&app), [(5.0, TransitionLook::default()), engine], "an absent field is the engine's again");
+        assert_eq!(looks(&mut app), [(5.0, TransitionLook::default()), (5.0, TransitionLook::default()), engine], "an absent field is the engine's again");
     }
 
     /// A game states the colours of its menus for its own rooms, and a saved

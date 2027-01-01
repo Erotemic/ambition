@@ -33,9 +33,8 @@ use ambition_platformer2d_core::AabbExt;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
 };
-use ambition_platformer2d_world::game_look::{look_of_mode, GroundShadowLook};
+use ambition_platformer2d_world::game_look::{GroundShadowLook, LookOfSpec};
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_platformer2d_world::scoped_rules::DeclaredRules;
 use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxTheme, RoomDressingPart};
 
 use super::presented_bodies::{PresentedBodies, PresentedBodyKey};
@@ -101,8 +100,8 @@ pub fn shadow_shape(width: f32, height: f32) -> (Vec2, f32) {
 
 /// Run condition of [`sync_ground_shadows`]: a game has shadows, or a shadow
 /// is still drawn and is taken away on this run.
-pub fn shadows_are_asked_for_or_drawn(looks: Option<Res<DeclaredRules<GroundShadowLook>>>, drawn: Query<(), With<GroundShadow>>) -> bool {
-    looks.is_some_and(|looks| looks.declared().any(|look| *look != GroundShadowLook::None)) || !drawn.is_empty()
+pub fn shadows_are_asked_for_or_drawn(looks: LookOfSpec<GroundShadowLook>, drawn: Query<(), With<GroundShadow>>) -> bool {
+    looks.all().any(|look| *look != GroundShadowLook::None) || !drawn.is_empty()
 }
 
 /// Draw the shadow of each body that has ground under it.
@@ -111,7 +110,7 @@ pub(crate) fn sync_ground_shadows(
     bodies: PresentedBodies,
     specs: Option<LiveRoomSpecs>,
     assets: Option<Res<GameAssets>>,
-    looks: Option<Res<DeclaredRules<GroundShadowLook>>>,
+    looks: LookOfSpec<GroundShadowLook>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     active_session: Option<Res<ActiveSessionScope>>,
     mut shadows: Query<(&mut Transform, &mut PreparedSpriteFrame), With<GroundShadow>>,
@@ -124,8 +123,9 @@ pub(crate) fn sync_ground_shadows(
     {
         let pictures: HashMap<_, _> = specs.live_rooms()
             .filter_map(|(room, definition)| {
-                let metadata = &specs.rooms().spec(definition).metadata;
-                if look_of_mode(looks.as_deref(), metadata.mode.as_deref()) == GroundShadowLook::None {
+                let spec = specs.rooms().spec(definition);
+                let metadata = &spec.metadata;
+                if looks.of(spec) == GroundShadowLook::None {
                     return None;
                 }
                 let theme = ParallaxTheme::named_by_room_metadata(metadata)?;

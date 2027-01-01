@@ -6,6 +6,10 @@
 #[cfg(feature = "render")]
 pub mod debug_overlay;
 pub mod day_time;
+#[cfg(feature = "world_reload")]
+mod world_reload;
+#[cfg(feature = "world_reload")]
+pub use world_reload::WorldReload;
 #[cfg(feature = "render")]
 pub mod navigation_overlay;
 #[cfg(feature = "render")]
@@ -45,6 +49,8 @@ pub struct DevToolsPlugin;
 
 impl Plugin for DevToolsPlugin {
     fn build(&self, app: &mut App) {
+        #[cfg(feature = "world_reload")]
+        world_reload::install(app);
         // FPS overlay (ON by default on wasm, OFF on desktop; F6 toggles).
         #[cfg(feature = "render")]
         app.add_plugins(fps_overlay::FpsOverlayPlugin);

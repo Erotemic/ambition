@@ -23,9 +23,6 @@ use bevy::prelude::*;
 
 use crate::host::windowing;
 
-use super::dev_runtime::{
-    handle_debug_hotkeys, handle_ldtk_hot_reload, restart_local_ggrs_after_hot_reload,
-};
 #[cfg(feature = "render")]
 use super::hud::{update_hud, update_quest_panel};
 use super::resources::init_sandbox_resources;
@@ -410,54 +407,13 @@ fn install_menu_setup_and_hotkeys(app: &mut App) {
                 // construction — not the simulation world.
                 .after(ui_fonts::UiFontsLoaded),
         )
-        // ⛔⛔ F1 IS NOT A SESSION FACT, AND IT USED TO BE GATED LIKE ONE.
-        // `handle_debug_hotkeys` reads only `DeveloperRuntimeState` and
-        // `DeveloperTools` — two HOST resources — but it sat in the chain below
-        // under `session_world_exists`, so pressing F1 on the launcher, the
-        // title screen or a loading screen changed nothing, and the debug mode a
-        // developer thought they had turned on before entering a game was never
-        // on. The producer was never gated: `emit_developer_actions` runs in
-        // `PreUpdate` unconditionally, so the message was always there and only
-        // the consumer refused to hear it.
-        //
-        // ⭐ ORDERED, NOT MERELY UNGATED. It still runs before the session
-        // handlers, because both it and `handle_ldtk_hot_reload` write
-        // `DeveloperRuntimeState` and the chain used to decide that between
-        // them; an edge across a `run_if` boundary is honoured whether or not
-        // the gated system runs.
-        .init_resource::<super::dev_runtime::StagedWorldCandidate>()
-        .add_systems(Update, handle_debug_hotkeys.before(handle_ldtk_hot_reload))
         .add_systems(Update, crate::menu::day_time::advance_day_clock_by_key)
         .add_systems(
             Update,
-            (
-                // The developer world reload of the running session's world,
-                // whichever provider's: the watch follows that provider, its
-                // reader reads the file, and the publication rebuilds the live
-                // rooms. A hub without Ambition has no world manifest.
-                (
-                    super::dev_runtime::follow_the_running_world,
-                    super::dev_runtime::read_the_world_reload_candidate,
-                    handle_ldtk_hot_reload,
-                )
-                    .chain()
-                    .run_if(
-                        resource_exists::<ambition_platformer2d::world::world_manifest::WorldManifest>,
-                    ),
-                ambition_platformer2d::trace_recorder::handle_trace_hotkey,
-                // `handle_map_menu_hotkeys` LEFT THIS CHAIN: `MapStatePlugin`
-                // installs it now, ordered against the simulation phase rather
-                // than behind two systems it shares no state with. The chain's
-                // reason belongs to the pair above it.
-            )
-                .chain()
+            ambition_platformer2d::trace_recorder::handle_trace_hotkey
                 .after(Platformer2dSimulationPhase::CoreSimulation)
+                .after(ambition_dev_ui::WorldReload)
                 .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
-        )
-        .add_systems(
-            PostUpdate,
-            // Exclusive, so only on the frame a reload asks for it.
-            restart_local_ggrs_after_hot_reload.run_if(resource_exists::<super::dev_runtime::RestartLocalGgrsAfterLdtkReload>),
         );
 
     // Unified menu (the one menu): install backend-agnostic menu state first,

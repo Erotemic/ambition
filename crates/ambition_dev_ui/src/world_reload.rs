@@ -1,3 +1,4 @@
+//! Reload the map of the active game. Keep the local players and the session.
 use bevy::prelude::*;
 
 use ambition_platformer2d::publication;
@@ -11,11 +12,37 @@ use ambition_platformer2d::engine_core::RoomGeometry;
 use ambition_platformer2d::ldtk_map as ldtk_world;
 use ambition_platformer2d::platformer::developer_hotkeys::DeveloperAction;
 
+/// Read the map and publish the new rooms before a trace can start.
+#[derive(SystemSet, Clone, Copy, Debug, Hash, Eq, PartialEq)]
+pub struct WorldReload;
+
+pub(super) fn install(app: &mut App) {
+    use ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase;
+    use ambition_platformer2d::world::world_manifest::WorldManifest;
+
+    // F1 also works at the title. Only the map needs a live session.
+    app.init_resource::<StagedWorldCandidate>()
+        .add_systems(Update, handle_debug_hotkeys.before(WorldReload))
+        .add_systems(
+            Update,
+            (follow_the_running_world, read_the_world_reload_candidate, handle_ldtk_hot_reload)
+                .chain()
+                .in_set(WorldReload)
+                .after(Platformer2dSimulationPhase::CoreSimulation)
+                .run_if(resource_exists::<WorldManifest>)
+                .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
+        )
+        .add_systems(
+            PostUpdate,
+            restart_local_ggrs_after_hot_reload.run_if(resource_exists::<RestartLocalGgrsAfterLdtkReload>),
+        );
+}
+
 /// Presentation-side debug hotkey reader.
 ///
 /// Runs before the player tick so preset/debug-flag mutations land
 /// before the gameplay loop reads them this frame.
-pub(super) fn handle_debug_hotkeys(
+fn handle_debug_hotkeys(
     mut actions: MessageReader<DeveloperAction>,
     mut dev_state: ResMut<DeveloperRuntimeState>,
     mut tools: ResMut<DeveloperTools>,
@@ -78,7 +105,7 @@ fn local_ggrs_restart_policy(
     }
 }
 
-pub(super) fn handle_ldtk_hot_reload(
+fn handle_ldtk_hot_reload(
     mut commands: ambition_platformer2d::platformer::lifecycle::SessionCommands<'_, '_>,
     // The world the running session's provider read, when a reload was asked
     // for (`read_the_world_reload_candidate`).
@@ -322,7 +349,7 @@ pub(super) fn handle_ldtk_hot_reload(
 }
 
 /// A live room a reload rebuilds after the room of the primary seat.
-pub(super) struct OtherLiveRoom {
+struct OtherLiveRoom {
     live: world_rooms::LiveRoomInstance,
     room_id: String,
 }
@@ -374,17 +401,17 @@ fn verification_reasons(world: &World, room: &str) -> Vec<String> {
 }
 
 #[derive(Resource, Clone, Copy, Debug)]
-pub(super) struct RestartLocalGgrsAfterLdtkReload;
+struct RestartLocalGgrsAfterLdtkReload;
 
 /// Rebind the cheap local baseline after the Update-stage content transaction
 /// and its deferred session removal have both committed.
-pub(super) fn restart_local_ggrs_after_hot_reload(world: &mut World) {
+fn restart_local_ggrs_after_hot_reload(world: &mut World) {
     let Some(_restart) = world.remove_resource::<RestartLocalGgrsAfterLdtkReload>() else {
         return;
     };
 
     #[cfg(feature = "dev_tools")]
-    crate::dev::rollback_observatory::reset_for_content_reload(world);
+    crate::rollback_observatory::reset_for_content_reload(world);
     if ambition_platformer2d::rollback::session_is_active(world) {
         ambition_platformer2d::rollback::stop_session(world);
     }
@@ -397,7 +424,7 @@ pub(super) fn restart_local_ggrs_after_hot_reload(world: &mut World) {
     info!("LDtk hot reload released the local GGRS baseline; the session owner will rebase it");
 }
 
-pub(super) struct WorldReloadTransaction {
+struct WorldReloadTransaction {
     /// The provider's candidate world, before it is put into the player's room.
     source: ambition_platformer2d::runtime::PreparedPlatformerSource,
     next_room_set: world_rooms::RoomSet,
@@ -407,7 +434,7 @@ pub(super) struct WorldReloadTransaction {
 
 /// Put the provider's candidate world into the player's room and check that it
 /// can be played there. Nothing here writes the world.
-pub(super) fn prepare_world_reload_transaction(
+fn prepare_world_reload_transaction(
     source: ambition_platformer2d::runtime::PreparedPlatformerSource,
     running: &world_rooms::RoomSet,
     current_room_id: &str,
@@ -451,7 +478,7 @@ pub(super) fn prepare_world_reload_transaction(
 /// file): read the running session's world with its provider's reader, for
 /// [`handle_ldtk_hot_reload`] to publish. Exclusive, because a reader reads
 /// what its provider needs from the World.
-pub(super) fn read_the_world_reload_candidate(
+fn read_the_world_reload_candidate(
     world: &mut World,
     mut cursor: Local<bevy::ecs::message::MessageCursor<DeveloperAction>>,
 ) {
@@ -513,13 +540,13 @@ pub(super) fn read_the_world_reload_candidate(
 
 /// The world a reload read, waiting for [`handle_ldtk_hot_reload`].
 #[derive(Resource, Default)]
-pub(super) struct StagedWorldCandidate(
+struct StagedWorldCandidate(
     Option<Result<ambition_platformer2d::runtime::PreparedPlatformerSource, Vec<String>>>,
 );
 
 /// The watch follows the running session's world provider: it reads that
 /// provider's file, or names why there is none.
-pub(super) fn follow_the_running_world(
+fn follow_the_running_world(
     content: ambition_platformer2d::platformer::lifecycle::SessionWorldRef<
         ambition_platformer2d::runtime::PreparedContent,
     >,
@@ -551,7 +578,7 @@ pub(super) fn follow_the_running_world(
 /// write lands in the staged closure on the publication's own verdict. A `&mut`
 /// here claimed a write that happens somewhere else. The candidate LDtk index is
 /// built from the reloaded project alone, so the live one is not read.
-pub(super) fn reload_ldtk_world_from_disk(
+fn reload_ldtk_world_from_disk(
     commands: &mut Commands,
     room_set: &world_rooms::RoomSet,
     // The room the live room is: the one a reload must keep the player in.
@@ -968,6 +995,7 @@ pub(super) fn reload_ldtk_world_from_disk(
                 );
             }
         }
+        #[cfg(feature = "dialogue")]
         if let Some(mut dialogue) =
             world.get_resource_mut::<ambition_platformer2d::dialog::DialogState>()
         {

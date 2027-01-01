@@ -232,7 +232,7 @@ SESSION_WORLD_MUT = re.compile(
 #: `insert_session_world_component(world, T(..))` REPLACES the component, and its
 #: type appears only in the argument expression, so no regex can name it without
 #: type inference. MEASURED 2026-09-18: exactly ONE production call site, in
-#: `game/ambition_app/src/app/dev_runtime.rs`, which this census already counts
+#: `crates/ambition_dev_ui/src/world_reload.rs`, which this census already counts
 #: through the other two. ⇒ A stated limit with a number on it, not a silent one,
 #: and the number is what makes it safe to leave.
 SESSION_WORLD_COMPONENT_MUT = re.compile(

@@ -64,7 +64,7 @@ card_view = ["ambition_dev_ui/card_view", "render", "ambition_platformer2d/card_
 # provider's looks. Both drawing personas include it; `rl_sim` alone does not,
 # so a stepping command links no renderer of the app's choosing.
 render = [
-    "ambition_dev_ui/render",
+    "ambition_dev_ui/render", "ambition_dev_ui/world_reload", "ambition_dev_ui/dialogue",
     "bevy/bevy_dev_tools",
     "ambition_platformer2d/ambition_render",
     "ambition_platformer2d/ambition_portal2d_presentation",

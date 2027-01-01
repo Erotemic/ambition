@@ -177,7 +177,7 @@ DECLARED: dict[tuple[str, str], tuple[int, str]] = {
         "signature that says so (read 2026-09-18)",
     ),
     (
-        "game/ambition_app/src/app/dev_runtime.rs",
+        "crates/ambition_dev_ui/src/world_reload.rs",
         "for_live_session",
     ): (
         1,

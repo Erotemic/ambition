@@ -19,6 +19,7 @@ use ambition_platformer2d::world::{
 use std::sync::Arc;
 
 use bevy::ecs::system::SystemParam;
+use ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog;
 use bevy::prelude::*;
 
 use super::model::{MenuPage, MenuPageAction};
@@ -86,6 +87,7 @@ pub(crate) struct MapPageSource<'w, 's> {
     presentation: Option<Res<'w, MapPagePresentation>>,
     areas: Option<Res<'w, DeclaredRules<AreaCards>>>,
     charts: Option<Res<'w, MapCharts>>,
+    catalog: Option<Res<'w, Platformer2dAssetCatalog>>,
     // Optional: a menu in an app with no rooms (a menu test, a shell with no
     // session) still draws its other pages; the Map page then shows no map.
     room: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs<'w, 's>>,
@@ -177,6 +179,9 @@ impl MapPageSource<'_, '_> {
                 area: area.map(|area| area.name.clone()),
             })
         });
+        if let (Some(charts), Some(catalog)) = (&self.charts, &self.catalog) {
+            view.resolve_pictures(|path| charts.picture(path, catalog));
+        }
         Some(view)
     }
 

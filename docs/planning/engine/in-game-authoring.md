@@ -58,8 +58,9 @@ continue the implementation.
   `goblin_encounter`).
 - **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
   loops. `room_sounds` stops each loop of a room that no view is in, and runs also when
-  the game is left. No map has a SoundSource yet, and nobody has listened to two
-  together. The writer adds the definition. Native LDtk keeps the placement.
+  the game is left. No map has a SoundSource yet. Two sources
+  were recorded from the output of the game on a walk from one to the other (2027-01-01): each
+  is silent outside its range, they overlap between, and the mix does not clip. The writer adds the definition. Native LDtk keeps the placement.
 - **Dialogue** (`d25ab3792`). Edit Yarn text, choices and jumps. Follow
   a target from `creator_intro`. Conditions and commands are read-only.
   `preview.rs` reads each branch in the game's box with no story writes.

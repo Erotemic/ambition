@@ -90,7 +90,7 @@ Decisions that differ from the first design:
 the clock, so one picture can miss it. A system that colours a picture uses `WorldSpriteRaster::edit`. It gives the colour
 to the flat sprite and to the frame of the perspective view.
 
-Left, when a game needs them: a second texture for a shader, `Palette`, and the look of a projectile. Mary-O's quasar and shimmer and the other shaders of
+**Built (2027-01-01):** `picture` (a second texture for a shader), `Palette`, and `worn_by: projectiles`. Mary-O's quasar and shimmer and the other shaders of
 our games move when somebody changes them. The quasar needs a status that the star holds.
 
 ---

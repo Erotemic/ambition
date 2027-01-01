@@ -2087,6 +2087,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "each registered row's room save and restore: filled at App build, never advanced in a frame",
     ),
     (
+        "::rollback::resource_snapshot::ResourceSnapshotRows",
+        "save and restore functions, written only when a resource is declared as the app is built",
+    ),
+    (
         "::lifecycle::session_messages::SessionMessageChannels",
         "the list of channels a session activation empties: filled at App build, read at the session edge",
     ),

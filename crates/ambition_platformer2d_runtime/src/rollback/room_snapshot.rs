@@ -365,7 +365,7 @@ impl RoomSnapshotRows {
 }
 
 /// Maps a re-created entity to its stand-in, and every other entity to itself.
-struct Remap<'a>(&'a EntityHashMap<Entity>);
+pub(super) struct Remap<'a>(pub(super) &'a EntityHashMap<Entity>);
 
 impl EntityMapper for Remap<'_> {
     fn get_mapped(&mut self, source: Entity) -> Entity {

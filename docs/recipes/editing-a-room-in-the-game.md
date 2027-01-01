@@ -107,8 +107,9 @@ Open **Playtest** in one local room. Select **Set checkpoint**, close
 the panel and play. Open the panel again and select **Retry tick**, at the top.
 Enable the snapshot option to keep up to 12 points at intervals of
 30 simulation ticks. **Rewind** takes the latest point. A change of room
-or an incompatible reload clears the points. These controls restore the
-simulation and clock. They cannot reverse a disk save or an external effect.
+or an incompatible reload clears the points. These controls restore
+the room, the clock, the encounters and the story in memory, as a rewind does.
+They cannot reverse a file that was written or an effect outside the game.
 
 Use the same panel to advance the day clock, toggle slow motion, inspect
 combat or save a trace. A clock change affects the saved game. See

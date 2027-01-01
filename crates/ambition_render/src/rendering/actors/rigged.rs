@@ -1642,6 +1642,30 @@ impl TrackScale {
     }
 }
 
+/// Rotate the upper body at the hips. The angle is clockwise in screen space.
+#[derive(Component, Clone, Copy, PartialEq)]
+pub struct UpperBodyLean(pub f32);
+
+impl UpperBodyLean {
+    fn apply(&self, draws: &mut [PartDraw], tracks: &[String], mirror: Vec2) {
+        use ambition_sprite_sheet::character::rigged::{is_hip_track, is_lower_body_track, TrackKind};
+        let Some(pivot) = draws.iter().find_map(|draw| {
+            is_hip_track(track_name(draw, tracks)?).then_some(draw.at)
+        }) else { return };
+        let angle = self.0 * mirror.x * mirror.y;
+        let turn = Vec2::from_angle(angle);
+        for draw in draws {
+            let Some(track) = track_name(draw, tracks) else { continue };
+            // Items in the hands follow the arms. Loose effects keep their own paths.
+            if is_lower_body_track(track) || TrackKind::of(track) == TrackKind::Effect {
+                continue;
+            }
+            draw.at = pivot + turn.rotate(draw.at - pivot);
+            draw.rotation += angle;
+        }
+    }
+}
+
 fn track_name<'a>(draw: &PartDraw, tracks: &'a [String]) -> Option<&'a str> {
     let name = tracks.get(usize::from(draw.track?))?;
     Some(name.strip_suffix("~mirror").unwrap_or(name))
@@ -1669,7 +1693,7 @@ fn sample_rigged_presentations(
             &CharacterAnimator,
             Option<&PartPose>,
             Option<&ambition_characters::actor::PartDye>,
-            Option<&TrackScale>,
+            (Option<&TrackScale>, Option<&UpperBodyLean>),
             (Option<&RiggedTrackMask>, Option<&CoveredTracks>),
             BodyRasterSource,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
@@ -1692,7 +1716,7 @@ fn sample_rigged_presentations(
         sample.quad = None;
         sample.baked = None;
         sample.check_composite_extent = false;
-        let Ok((animator, pose, dye, track_scale, (mask, covered), raster, scale)) = roots.get(root) else {
+        let Ok((animator, pose, dye, (track_scale, lean), (mask, covered), raster, scale)) = roots.get(root) else {
             continue;
         };
         if !presentation.sampling {
@@ -1731,7 +1755,7 @@ fn sample_rigged_presentations(
             Some(feet_in_root(&flipbook, size, anchor, cell, margin, quad.mirror()))
         };
 
-        let stepped = if dye.is_none() && track_scale.is_none() && pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
+        let stepped = if dye.is_none() && track_scale.is_none() && lean.is_none() && pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
             && animator.head_turn.is_none() && animator.expression.is_none() && animator.talk_face.is_none() && animator.layers.is_empty()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
             && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
@@ -1766,6 +1790,10 @@ fn sample_rigged_presentations(
             );
             if let Some(dye) = dye {
                 dye_parts(&mut sample.draws, flipbook.tracks(), dye);
+            }
+            if let Some(lean) = lean {
+                lean.apply(&mut sample.draws, flipbook.tracks(), quad.map_or(Vec2::ONE, RiggedQuad::mirror));
+                sample.check_composite_extent = true;
             }
             if let Some(scale) = track_scale {
                 scale.apply(&mut sample.draws, flipbook.tracks());

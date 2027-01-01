@@ -238,6 +238,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
     {
         self.record::<T>(owner, name, spelling::RESOURCE_CANONICAL_IDENTICAL_CHECKSUM.kind,
             spelling::RESOURCE_CANONICAL_IDENTICAL_CHECKSUM.detail);
+        super::resource_snapshot::record_codec_resource::<T>(self.app, name);
         self
     }
 
@@ -251,6 +252,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
     {
         self.record::<T>(owner, name, spelling::RESOURCE_CANONICAL_PRESENCE_AWARE_CHECKSUM.kind,
             spelling::RESOURCE_CANONICAL_PRESENCE_AWARE_CHECKSUM.detail);
+        super::resource_snapshot::record_codec_resource::<T>(self.app, name);
         self
     }
 
@@ -283,6 +285,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
         T: Resource + SnapshotState,
     {
         self.record::<T>(owner, name, RollbackEntryKind::ResourceCanonicalCustomChecksum, detail);
+        super::resource_snapshot::record_codec_resource::<T>(self.app, name);
         self
     }
 
@@ -303,6 +306,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
         T: Resource + SnapshotState,
     {
         self.record::<T>(owner, name, RollbackEntryKind::ResourceCanonicalCustomChecksum, detail);
+        super::resource_snapshot::record_codec_resource::<T>(self.app, name);
         self
     }
 
@@ -312,6 +316,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
     {
         self.record::<T>(owner, name, spelling::RESOURCE_CLONE_UNHASHED.kind,
             spelling::RESOURCE_CLONE_UNHASHED.detail);
+        super::resource_snapshot::record_clone_resource::<T>(self.app, name);
         self
     }
 
@@ -326,6 +331,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
     {
         self.record::<T>(owner, name, spelling::RESOURCE_CLONE_ENTITY_SET_REMAPPED.kind,
             spelling::RESOURCE_CLONE_ENTITY_SET_REMAPPED.detail);
+        super::resource_snapshot::record_clone_resource::<T>(self.app, name);
         self
     }
 
@@ -341,6 +347,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
     {
         self.record::<T>(owner, name, spelling::RESOURCE_CLONE_ENTITY_SET_REMAPPED_AND_VALUE_PROBED.kind,
             spelling::RESOURCE_CLONE_ENTITY_SET_REMAPPED_AND_VALUE_PROBED.detail);
+        super::resource_snapshot::record_clone_resource::<T>(self.app, name);
         self
     }
 
@@ -356,6 +363,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
     {
         self.record_owned::<T>(owner, name, RollbackEntryKind::ResourceCloneCustomChecksum,
             format!("bevy_ggrs clone snapshot + {projection}"));
+        super::resource_snapshot::record_clone_resource::<T>(self.app, name);
         self
     }
 
@@ -375,6 +383,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
             RollbackEntryKind::ResourceCloneCustomChecksum,
             detail,
         );
+        super::resource_snapshot::record_clone_resource::<T>(self.app, name);
         self
     }
 
@@ -394,6 +403,7 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
     {
         self.record::<T>(owner, name, spelling::RESOURCE_ENTITY_MAPPING.kind,
             spelling::RESOURCE_ENTITY_MAPPING.detail);
+        super::resource_snapshot::record_map_resource::<T>(self.app, name);
         self
     }
 

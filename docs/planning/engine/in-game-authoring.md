@@ -50,8 +50,10 @@ continue the implementation.
 - **Encounters** (`d25ab3792`). The panel places markers and edits
   waves: names, mobs, positions and delays, with copy, remove and drag.
   Conditions of entities have rows with live answers (`room_editor/conditions.rs`). An
-  `EncounterTrigger` has no condition of its own. One with no ID opens the waves of the name of its room. Next: repeat a
-  wave after a retry and check actors, rewards and room records.
+  `EncounterTrigger` has no condition of its own. One with no ID opens the waves of the name of its room. A
+  checkpoint holds every rollback resource (`resource_snapshot.rs`), so a wave
+  that is retried has the same mobs, with no second set (checked in
+  `goblin_encounter`).
 - **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
   loops. Check gain and range with two sources, the pointer listener
   and the normal listener. Verify silence after a room change. Check

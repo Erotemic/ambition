@@ -88,6 +88,10 @@ panel names it. A save that would move other scenery asks for a review first. **
 pan and zoom during the review. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 
+A save says what it hides or leaves in the air: a door or a resident that art in
+front now covers when a player goes past, and a body with no floor under it.
+The review shows the same.
+
 If a write fails, correct the field or the cause of the error and select
 **Save** again. **Discard** drops the local edit. It does not undo an
 edit that is already in the source.
@@ -103,8 +107,9 @@ Open **Playtest** in one local room. Select **Set checkpoint**, close
 the panel and play. Open the panel again and select **Retry tick**, at the top.
 Enable the snapshot option to keep up to 12 points at intervals of
 30 simulation ticks. **Rewind** takes the latest point. A change of room
-or an incompatible reload clears the points. These controls restore the
-simulation and clock. They cannot reverse a disk save or an external effect.
+or an incompatible reload clears the points. These controls restore
+the room, the clock, the encounters and the story in memory, as a rewind does.
+They cannot reverse a file that was written or an effect outside the game.
 
 Use the same panel to advance the day clock, toggle slow motion, inspect
 combat or save a trace. A clock change affects the saved game. See

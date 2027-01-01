@@ -147,6 +147,9 @@ pub(super) fn panel(
                 ui.label(line);
             }
         }
+        for line in report["concerns"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            ui.colored_label(ui.visuals().warn_fg_color, line);
+        }
         // What this edit does comes first. What was there before it is not the
         // author's doing, and is said once.
         let lines = |key: &str| -> Vec<String> {

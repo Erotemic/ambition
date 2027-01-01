@@ -3,10 +3,10 @@ use super::*;
 use ambition_platformer2d::{
     platformer::lifecycle::{self, LiveRoomInstance},
     rollback::{
-        self, Rollback, RollbackSessionOwnership, RollbackTimelineContract, RoomSnapshot,
+        self, Rollback, RollbackSessionOwnership, RollbackTimelineContract, ResourceSnapshot, ResourceSnapshotRows, RoomSnapshot,
         RoomSnapshotRows,
     },
-    time::{ClockState, DayClock, GameplayElapsed, SimTick, WorldTime},
+    time::{ClockState, GameplayElapsed, SimTick, WorldTime},
 };
 use std::collections::VecDeque;
 
@@ -23,10 +23,11 @@ struct Point {
     state: RoomSnapshot,
     tick: SimTick,
     time: WorldTime,
-    day: DayClock,
     clock: ClockState,
     elapsed: GameplayElapsed,
-    stores: lifecycle::SavedRoomStores,
+    /// All that a rewind restores beside the entities: the day, a hit stop,
+    /// the encounters, the save data of the session.
+    resources: ResourceSnapshot,
 }
 
 enum Request {
@@ -69,7 +70,7 @@ impl Playtest {
     }
 
     pub(super) fn panel(&mut self, ui: &mut egui::Ui) {
-        ui.weak("Temporary room and clock only. Disk saves and external effects stay in place.");
+        ui.weak("Puts back the room, the clock and the story. Files and effects outside the game stay.");
         ui.horizontal(|ui| {
             if ui.button("Set checkpoint").clicked() {
                 self.request = Some(Request::Save);
@@ -132,10 +133,9 @@ fn capture(world: &mut World, scope: &Scope) -> Option<Point> {
     Some(Point {
         tick: *world.get_resource()?,
         time: *world.get_resource()?,
-        day: *world.get_resource()?,
         clock: *world.get_resource()?,
         elapsed: *lifecycle::session_world_component(world)?,
-        stores: lifecycle::save_room_stores(world),
+        resources: world.get_resource::<ResourceSnapshotRows>()?.save(world),
         state: world
             .get_resource::<RoomSnapshotRows>()?
             .save(world, &members),
@@ -146,18 +146,19 @@ fn restore(world: &mut World, room: LiveRoomInstance, point: &mut Point) {
     let now = population(world, room);
     let active = rollback::session_is_active(world);
     rollback::rebase_local_timeline_onto_published_content(world);
-    world.resource_scope(|world, rows: Mut<RoomSnapshotRows>| {
-        let report = rows.restore(world, &mut point.state, &now);
-        for (_, again) in report.recreated {
-            if active {
-                world.entity_mut(again).insert(Rollback);
-            }
-        }
+    let recreated = world.resource_scope(|world, rows: Mut<RoomSnapshotRows>| {
+        rows.restore(world, &mut point.state, &now).recreated
     });
-    lifecycle::restore_room_stores(world, room, &point.stores);
+    if active {
+        for (_, again) in &recreated {
+            world.entity_mut(*again).insert(Rollback);
+        }
+    }
+    world.resource_scope(|world, rows: Mut<ResourceSnapshotRows>| {
+        rows.restore(world, &point.resources, &recreated.into_iter().collect());
+    });
     world.insert_resource(point.tick);
     world.insert_resource(point.time);
-    world.insert_resource(point.day);
     world.insert_resource(point.clock);
     if let Some(mut elapsed) = lifecycle::session_world_component_mut::<GameplayElapsed>(world) {
         *elapsed = point.elapsed;

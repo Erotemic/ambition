@@ -648,7 +648,7 @@ def review(room, ops):
         try:
             stage.refuse_a_changed_file(stage.files)
             return dict(room=room, base=stage.revision(), edits=report["lines"], fit=report["fit"],
-                        files=[_rel(real) for real, _ in stage.changed()])
+                        concerns=report["concerns"], files=[_rel(real) for real, _ in stage.changed()])
         finally:
             shutil.rmtree(stage.root, ignore_errors=True)
 
@@ -1087,6 +1087,39 @@ def footing(level: dict, iids) -> list[dict]:
     return out
 
 
+def concerns(before: list[dict], after: list[dict], touched: set[str]) -> list[str]:
+    """What an edit makes hard to see or leaves in the air, in words: only what
+    was right before the edit, or is new."""
+    from .scenery_shapes import Shapes
+
+    def name(level, iid):
+        entity = next((e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or [] if e["iid"] == iid), None)
+        fields = {f["__identifier"]: f.get("__value") for f in (entity or {}).get("fieldInstances") or []}
+        return next((str(fields[k]) for k in ("name", "character_id", "kind", "id") if fields.get(k)), iid)
+
+    shapes, out = Shapes(), []
+    for level in after:
+        old = next((lv for lv in before if lv["identifier"] == level["identifier"]), None)
+        if old is None or old is level:
+            continue
+        try:
+            hidden = [c for c in cue_check(level, also=touched, shapes=shapes) if c["covered"]]
+        except ImportError:  # a plain Python, without numpy: the edit is right without this look
+            hidden = []
+        known = {c["cue"] for c in cue_check(old, also=touched, shapes=shapes) if c["covered"]} if hidden else set()
+        for cue in hidden:
+            if cue["cue"] not in known:
+                kind, iid = cue["cue"].split(" ", 1)
+                out.append(f"{kind} {name(level, iid)} is behind {', '.join(cue['by'][:3])} when a player goes past ({round(cue['covered'] * 100)}%)")
+        stood = {row["entity"]: row["in_the_air"] for row in footing(old, touched)}
+        for row in footing(level, touched):
+            # A new lamp or a picture on a wall hangs by right: only a body needs a floor.
+            needs = row["kind"] in {"NpcSpawn", "EnemySpawn", "ChestSpawn", "ShrineSpawn"}
+            if row["in_the_air"] and not stood.get(row["entity"], not needs):
+                out.append(f"{name(level, row['entity'])} has no floor under it")
+    return out
+
+
 def edge_check(world_file: Path, room: str, touched: dict[str, str], annotations_file: Path = ANNOTATIONS) -> list[dict]:
     """Whether a straight cut of a card an edit touched (`touched`: card iid
     -> kind) shows in play, from the staged world (`scenery_edges`)."""
@@ -1463,7 +1496,7 @@ def fast_apply(room: str, ops: list[dict], *, base=None, source=None) -> dict:
             room_model.adopt(real, kept)
         return {"room": room, "applied": True, "revision": revision, "edits": report["lines"],
                 "changes": report["changes"], "touched": sorted(set(report["touched_props"] + report["touched_cards"])),
-                "files": report["files"], "seconds": round(time.time() - t0, 3)}
+                "files": report["files"], "concerns": report["concerns"], "seconds": round(time.time() - t0, 3)}
 
 
 def _plan(room, ops, *, pictures=False, review=False, source=None):
@@ -1514,7 +1547,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
         ops = _stage_content(stage, [o for o in ops if o["op"] != "refit"], lines)
         project = held(world)
         levels = areas.levels_in(project, room)
-        before_level = levels[0]
+        before_level, before_levels = levels[0], list(levels)
         before_props, before_cards = _all(_props, levels), _all(_cards, levels)
         _table_doc, rows = _table()
         local_moves = {}
@@ -1651,6 +1684,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                        cards_changed=sorted(k for k in set(after_cards) & set(before_cards) if after_cards[k] != before_cards[k]))
         report = dict(room=room, world=world.name, stage=stage, lines=lines, worlds=worlds, edited=edited,
                       files=[{"file": _rel(real), "why": _why(real)} for real, _ in stage.changed()],
+                      concerns=concerns(before_levels, levels, touched_props),
                       changes=changes, fit=fit, touched_cards=sorted(touched_cards), touched_props=sorted(touched_props))
         if pictures:
             report.update(before=before_level, after=levels[0])

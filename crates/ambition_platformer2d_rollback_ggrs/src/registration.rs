@@ -126,6 +126,7 @@ pub(crate) fn install_resource_clone_checksum<T>(
             detail,
         ),
     ) {
+        ambition_platformer2d_runtime::rollback::resource_snapshot::record_clone_resource::<T>(app, name);
         RollbackApp::rollback_resource_with_clone::<T>(app);
         RollbackApp::checksum_resource(app, checksum);
         record_probe(
@@ -823,6 +824,7 @@ impl AmbitionRollbackApp for App {
                 spelling::RESOURCE_CANONICAL_IDENTICAL_CHECKSUM.detail,
             ),
         ) {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_codec_resource::<T>(self, name);
             self.add_plugins(ResourceSnapshotPlugin::<CanonicalCodecStrategy<T>>::default());
             RollbackApp::checksum_resource(self, state_checksum::<T>);
             record_probe(
@@ -855,6 +857,7 @@ impl AmbitionRollbackApp for App {
                 detail,
             ),
         ) {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_codec_resource::<T>(self, name);
             self.add_plugins(ResourceSnapshotPlugin::<CanonicalCodecStrategy<T>>::default());
             RollbackApp::checksum_resource(self, projection);
             record_probe(
@@ -893,6 +896,7 @@ impl AmbitionRollbackApp for App {
                 spelling::RESOURCE_CANONICAL_PRESENCE_AWARE_CHECKSUM.detail,
             ),
         ) {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_codec_resource::<T>(self, name);
             self.add_plugins(ResourceSnapshotPlugin::<CanonicalCodecStrategy<T>>::default());
             // Ambition's own checksum system rather than `RollbackApp::checksum_resource`,
             // which installs the `Res<T>` one.
@@ -949,6 +953,7 @@ impl AmbitionRollbackApp for App {
                 detail,
             ),
         ) {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_codec_resource::<T>(self, name);
             self.add_plugins(ResourceSnapshotPlugin::<CanonicalCodecStrategy<T>>::default());
             // Ambition's own checksum system rather than `RollbackApp::checksum_resource`,
             // which installs the `Res<T>` one.
@@ -1008,6 +1013,7 @@ impl AmbitionRollbackApp for App {
             ),
         )
         {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_clone_resource::<T>(self, name);
             RollbackApp::rollback_resource_with_clone::<T>(self);
             // Presence only, for the same reason as the component arm: no
             // projection was supplied. 0-or-1 distinguishes "absent after a load"
@@ -1043,6 +1049,7 @@ impl AmbitionRollbackApp for App {
             ),
         )
         {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_clone_resource::<T>(self, name);
             RollbackApp::rollback_resource_with_clone::<T>(self);
             // No GGRS checksum: the raw handles differ across a load by design.
             // The TARGETS' identities do not, so localization is not stuck at
@@ -1077,6 +1084,7 @@ impl AmbitionRollbackApp for App {
             ),
         )
         {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_clone_resource::<T>(self, name);
             RollbackApp::rollback_resource_with_clone::<T>(self);
             // No GGRS checksum, for the same reason as the plain entity-set arm:
             // the raw handles differ across a load by design. The localization
@@ -1146,6 +1154,7 @@ impl AmbitionRollbackApp for App {
                 spelling::RESOURCE_ENTITY_MAPPING.detail,
             ),
         ) {
+            ambition_platformer2d_runtime::rollback::resource_snapshot::record_map_resource::<T>(self, name);
             RollbackApp::update_resource_with_map_entities::<T>(self);
         }
         self

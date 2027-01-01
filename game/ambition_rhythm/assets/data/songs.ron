@@ -5,6 +5,10 @@
 [
     (
         cue: "make_no_mistakes",
+        pulse: Some((
+            target: "full_stack_giant",
+            tracks: ["speaker_ul", "speaker_ur", "speaker_ll", "speaker_lr"],
+        )),
         band: "the bossofthegame",
         sections: [("intro", 0.0), ("fight", 19.2), ("encore", 172.8), ("outro", 236.8)],
         // The tune goes between the guitar and the keytar.

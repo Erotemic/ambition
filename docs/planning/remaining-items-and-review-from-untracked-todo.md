@@ -92,8 +92,6 @@ None open.
 - **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
   twice as large when it strikes. One is loose in the warehouse of Surprise
   Supplies, and the next is in a box in the Surprise Closet. It has one attack.
-- **Full Stack's speakers move with the music.** (T747, partly) The renderer exposes
-  the tracks. No game code drives them.
 
 ### Smash and character art
 

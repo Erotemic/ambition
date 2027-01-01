@@ -1624,10 +1624,32 @@ impl BoundParts {
     }
 }
 
+/// Scale each selected part about its own pivot after animation and blending.
+#[derive(Component)]
+pub struct TrackScale {
+    pub tracks: Vec<String>,
+    pub factor: f32,
+}
+
+impl TrackScale {
+    fn apply(&self, draws: &mut [PartDraw], tracks: &[String]) {
+        for draw in draws {
+            let Some(part) = track_name(draw, tracks) else { continue };
+            if self.tracks.iter().any(|id| id == part) {
+                draw.scale *= self.factor;
+            }
+        }
+    }
+}
+
+fn track_name<'a>(draw: &PartDraw, tracks: &'a [String]) -> Option<&'a str> {
+    let name = tracks.get(usize::from(draw.track?))?;
+    Some(name.strip_suffix("~mirror").unwrap_or(name))
+}
+
 fn dye_parts(draws: &mut [PartDraw], tracks: &[String], dye: &ambition_characters::actor::PartDye) {
     for draw in draws {
-        let Some(name) = draw.track.and_then(|index| tracks.get(usize::from(index))) else { continue };
-        let part = name.strip_suffix("~mirror").unwrap_or(name);
+        let Some(part) = track_name(draw, tracks) else { continue };
         if dye.parts.iter().any(|id| id == part) {
             for (channel, multiplier) in draw.color.iter_mut().zip(dye.color) {
                 *channel = ((u16::from(*channel) * u16::from(multiplier) + 127) / 255) as u8;
@@ -1647,6 +1669,7 @@ fn sample_rigged_presentations(
             &CharacterAnimator,
             Option<&PartPose>,
             Option<&ambition_characters::actor::PartDye>,
+            Option<&TrackScale>,
             (Option<&RiggedTrackMask>, Option<&CoveredTracks>),
             BodyRasterSource,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
@@ -1669,7 +1692,7 @@ fn sample_rigged_presentations(
         sample.quad = None;
         sample.baked = None;
         sample.check_composite_extent = false;
-        let Ok((animator, pose, dye, (mask, covered), raster, scale)) = roots.get(root) else {
+        let Ok((animator, pose, dye, track_scale, (mask, covered), raster, scale)) = roots.get(root) else {
             continue;
         };
         if !presentation.sampling {
@@ -1708,7 +1731,7 @@ fn sample_rigged_presentations(
             Some(feet_in_root(&flipbook, size, anchor, cell, margin, quad.mirror()))
         };
 
-        let stepped = if dye.is_none() && pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
+        let stepped = if dye.is_none() && track_scale.is_none() && pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
             && animator.head_turn.is_none() && animator.expression.is_none() && animator.talk_face.is_none() && animator.layers.is_empty()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
             && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
@@ -1743,6 +1766,10 @@ fn sample_rigged_presentations(
             );
             if let Some(dye) = dye {
                 dye_parts(&mut sample.draws, flipbook.tracks(), dye);
+            }
+            if let Some(scale) = track_scale {
+                scale.apply(&mut sample.draws, flipbook.tracks());
+                sample.check_composite_extent = true;
             }
             if let Some(covered) = covered {
                 covered.uncover(&flipbook, &mut sample.draws);

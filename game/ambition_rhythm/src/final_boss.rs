@@ -28,7 +28,11 @@ use bevy::prelude::*;
 use bevy_note_highway::core::{Performer, Run};
 use bevy_note_highway::{Highway, HighwayClock, HighwayLook, HighwayPart, HighwayPerformer, HighwaySystems, NoteHighwayPlugin};
 
-use crate::songs::Songs;
+use ambition_platformer2d::render::rendering::actors::rigged::TrackScale;
+use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
+use bevy_note_highway::core::Chart;
+
+use crate::songs::{Song, Songs};
 
 const BOSS: &str = "bossofthegame";
 const CUE: &str = "make_no_mistakes";
@@ -138,7 +142,7 @@ fn build(app: &mut App) {
         )
             .run_if(a_final_boss_is_here),
     );
-    app.add_systems(Update, (hold_the_record, the_front_rows_take_sides));
+    app.add_systems(Update, (hold_the_record, the_front_rows_take_sides, pulse_speakers));
 }
 
 /// A mistake of his, and the hand on the record, over everything else.
@@ -243,7 +247,7 @@ fn the_front_rows_take_sides(
     };
     // They keep the song's time: a row of theirs is two beats long.
     let song = songs.0.iter().find(|(song, _)| song.cue == CUE);
-    let now = song.and_then(|(song, _)| music_time(playback.as_deref(), &song.sections)).unwrap_or_else(|| time.elapsed_secs_f64());
+    let now = song.and_then(|(song, _)| music_time(playback.as_deref(), song)).unwrap_or_else(|| time.elapsed_secs_f64());
     for strip in strips() {
         let clip = ClipRequest::only(mood.row()).timed(ClipTime::Seconds { elapsed: now as f32, looping: true });
         commands.entity(strip).try_insert(PropClip(clip));
@@ -255,15 +259,59 @@ fn a_final_boss_is_here(bosses: Query<&BossConfig>, tracks: Query<(), With<BossH
     !tracks.is_empty() || bosses.iter().any(|config| config.behavior.id == BOSS)
 }
 
-/// The song time of the music that plays, when it is his song.
-fn music_time(playback: Option<&MusicPlayback>, sections: &[(String, f64)]) -> Option<f64> {
+/// Time from the start of the chart, including all previous sections.
+fn music_time(playback: Option<&MusicPlayback>, song: &Song) -> Option<f64> {
     let group = playback?.current()?;
     let MusicProduct::Section { cue, section, .. } = &group.product else { return None };
-    if cue != CUE {
+    if cue != &song.cue {
         return None;
     }
-    let from = sections.iter().find(|(name, _)| name == section)?.1;
+    let from = song.sections.iter().find(|(name, _)| name == section)?.1;
     Some(from + group.position_seconds?)
+}
+
+/// The cone moves out on the beat and settles before the next beat.
+/// Read the record position each frame so holds and seeks also move the cones.
+fn speaker_scale(chart: &Chart, now: f64) -> f32 {
+    let Some((beat, phase)) = chart.beat_at(now) else { return 1.0 };
+    let decay = (1.0 - phase / 0.75).max(0.0);
+    let lift = if beat.bar { 0.10 } else { 0.07 };
+    1.0 + lift * decay * decay
+}
+
+#[derive(Component)]
+struct SpeakerPulse;
+
+fn pulse_speakers(
+    mut commands: Commands,
+    songs: Res<Songs>,
+    playback: Option<Res<MusicPlayback>>,
+    mut active: Query<(Entity, Option<&CharacterAnimator>, &mut TrackScale), With<SpeakerPulse>>,
+    bodies: Query<(Entity, &CharacterAnimator), Without<TrackScale>>,
+) {
+    let pulse = songs.0.iter().find_map(|(song, chart)| {
+        let pulse = song.pulse.as_ref()?;
+        let now = music_time(playback.as_deref(), song)?;
+        Some((pulse, speaker_scale(chart, now)))
+    });
+    for (entity, animator, mut scale) in &mut active {
+        if let Some((spec, factor)) = pulse.filter(|(spec, _)|
+            animator.is_some_and(|a| a.spec.target() == spec.target))
+        {
+            if scale.tracks != spec.tracks {
+                scale.tracks.clone_from(&spec.tracks);
+            }
+            scale.factor = factor;
+        } else {
+            commands.entity(entity).try_remove::<(SpeakerPulse, TrackScale)>();
+        }
+    }
+    let Some((spec, factor)) = pulse else { return };
+    for (entity, animator) in &bodies {
+        if animator.spec.target() == spec.target {
+            commands.entity(entity).try_insert((SpeakerPulse, TrackScale { tracks: spec.tracks.clone(), factor }));
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -289,7 +337,7 @@ fn follow_the_fight(
         .find_map(|(boss, _, records, kin)| Some((boss, show_of(records)?, *kin)));
 
     // His part goes out of the music while he misses, in each view.
-    let heard = music_time(playback.as_deref(), &song.sections);
+    let heard = music_time(playback.as_deref(), song);
     let mut out = false;
     for (track, mut state, mut highway, mut clock, mut performer, mut place) in &mut tracks {
         let Some((_, show, _)) = fight.filter(|(boss, ..)| shown && *boss == state.boss) else {

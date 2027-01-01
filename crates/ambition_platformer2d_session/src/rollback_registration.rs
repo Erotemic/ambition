@@ -41,6 +41,10 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         OWNER,
         "message.participant_leave_requested",
     );
+    registrar.clear_message_on_rollback::<crate::join::ChooseHome>(
+        OWNER,
+        "message.choose_home",
+    );
     registrar.clear_message_on_rollback::<crate::reset::NewGameRequested>(
         OWNER,
         "message.new_game_requested",

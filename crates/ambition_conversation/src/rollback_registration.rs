@@ -51,6 +51,10 @@ where
         OWNER,
         "message.conversation_ended",
     );
+    registrar.clear_message_on_rollback::<crate::membership::SelectVoice>(
+        OWNER,
+        "message.select_voice",
+    );
     registrar.clear_message_on_rollback::<crate::ConversationCutBark>(
         OWNER,
         "message.conversation_cut_bark",

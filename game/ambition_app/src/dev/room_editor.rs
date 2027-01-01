@@ -50,6 +50,7 @@ mod lighting;
 mod sound;
 mod review;
 mod words;
+mod preview;
 mod playtest;
 
 
@@ -186,6 +187,9 @@ pub(crate) struct RoomEditor {
     haze: Option<f32>,
     sky: Option<ambition_platformer2d::time::weather::Sky>,
     content: Option<content::Document>,
+    /// The conversation that is read in the game's box, and the node that it asked for.
+    preview: preview::Preview,
+    reading: Option<String>,
     content_key: String,
     content_serial: u64,
     group: source::Group,
@@ -338,6 +342,8 @@ impl Default for RoomEditor {
             motes: 1., haze: None,
             content: None,
             content_key: String::new(),
+            preview: Default::default(),
+            reading: None,
             content_serial: 0,
             group: Default::default(),
             focus: Default::default(),
@@ -573,7 +579,7 @@ pub(crate) fn install(app: &mut App) {
         .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
         .add_systems(PreUpdate, notes::open.after(bevy::input::InputSystems))
         .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
-        .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, words::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
+        .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, words::show, preview::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draft::show_placements.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
@@ -1247,7 +1253,7 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             Fetched::Content(serial, value) => {
                 if editor.content_serial == serial {
                     match content::Document::load(value) {
-                        Ok(document) => editor.content = Some(document),
+                        Ok(document) => (editor.content, editor.reading) = (Some(document), None),
                         Err(error) => editor.status = error.to_string(),
                     }
                 }
@@ -1284,7 +1290,10 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             }
             Fetched::Entity(..) => {}
             Fetched::Notes(room, writing, result) => notes::receive(&mut editor, &mut tools, room, writing, result),
-            Fetched::Failed(error) => editor.status = error,
+            Fetched::Failed(error) => {
+                editor.reading = None;
+                editor.status = error;
+            }
         }
     }
 }
@@ -1399,7 +1408,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
     let context = context.get_mut();
     let editor = &mut *editor;
     if editor.notes.shot == 0 && !editor.camera.on { layers::cells(editor, context); }
-    if notes::panel(editor, &mut tools, context) { return; }
+    if notes::panel(editor, &mut tools, context) || preview::bar(context, editor) { return; }
     // The name of what is under the pointer, beside it.
     if let (Some(object), Some(pos)) = (editor.hovered.and_then(|i| editor.objects.get(i)), context.pointer_latest_pos()) {
         let under = editor.pointer.map_or(0, |at| editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band) && o.hit(at)).count());

@@ -23,6 +23,9 @@ class Edit:
     wave: int = 0
     mob: int = 0
     size: tuple = ()
+    #: The column of a Yarn line, and whether this is the end of the line before it.
+    indent: int = 0
+    tail: bool = False
 
     def render(self, value):
         if not isinstance(value, str) or not value.strip() or any(ord(c) < 32 for c in value):
@@ -167,6 +170,7 @@ def _dialogue(text, node, titles):
     pos = match.end()
     for line in text[pos:].splitlines(keepends=True):
         body = line.strip()
+        first, indent = len(fields), len(line.expandtabs(4)) - len(line.expandtabs(4).lstrip())
         if body == "===":
             break
         jump = re.fullmatch(r"<<jump\s+([\w.-]+)>>", body)
@@ -179,9 +183,10 @@ def _dialogue(text, node, titles):
                 start = pos + line.index(body) + prose.start(2)
                 fields.append(Edit(prose[1], "line", start, start+len(prose[2]), prose[2]))
                 if prose[3]:
-                    fields.append(Edit("", "context", 0, 0, prose[3]))
+                    fields.append(Edit("", "context", 0, 0, prose[3].strip(), tail=True))
             else:
                 fields.append(Edit("", "context", 0, 0, body))
+        fields[first:] = [replace(field, indent=indent) for field in fields[first:]]
         pos += len(line)
     return fields, []
 
@@ -216,9 +221,16 @@ def sources(repo: Path, kind, key, stage=None):
 
 
 def inspect(repo, kind, key):
-    for path, _, fields, shared, revision in sources(repo, kind, key):
-        return dict(kind=kind, key=key, file=str(path.relative_to(repo)), revision=revision, shared=shared,
-                    fields=[dict(label=f.label, kind=f.kind, value=f.value, wave=f.wave, mob=f.mob, size=list(f.size)) for f in fields])
+    for path, text, fields, shared, revision in sources(repo, kind, key):
+        day = {"home": [], "places": {}, "wrong": []}
+        if kind == "routine":
+            from .life_places import check
+            doc = Document(text)
+            day = check(repo, key, doc.value(doc.root()))
+        return dict(wrong=day["wrong"], home=[room for room in day["home"] if not room.startswith("hall_of_")],
+                    kind=kind, key=key, file=str(path.relative_to(repo)), revision=revision, shared=shared,
+                    fields=[dict(label=f.label, kind=f.kind, value=f.value, wave=f.wave, mob=f.mob, size=list(f.size), indent=f.indent, tail=f.tail,
+                                 rooms=day["places"].get(f.label, []) if f.kind == "place" else []) for f in fields])
     raise ValueError(f"No editable {kind} for {key!r}")
 
 

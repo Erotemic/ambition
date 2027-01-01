@@ -14,6 +14,14 @@ struct Field {
     mob: u32,
     #[serde(default)]
     size: Vec<f32>,
+    /// The column of a Yarn line, and whether this is the end of the line before it.
+    #[serde(default)]
+    indent: usize,
+    #[serde(default)]
+    tail: bool,
+    /// The rooms that have this place.
+    #[serde(default)]
+    rooms: Vec<String>,
     #[serde(skip)]
     draft: String,
 }
@@ -25,6 +33,11 @@ pub(super) struct Document {
     file: String,
     revision: String,
     shared: Vec<String>,
+    /// The rooms that the resident starts in, and the stops of the day that are nowhere.
+    #[serde(default)]
+    home: Vec<String>,
+    #[serde(default)]
+    wrong: Vec<String>,
     fields: Vec<Field>,
     /// The mob whose place the pointer holds, by its `x` field, and where it holds it.
     #[serde(skip)]
@@ -41,6 +54,43 @@ impl Document {
     }
     pub(super) fn source(&self) -> (String, String) {
         (self.kind.clone(), self.key.clone())
+    }
+
+    /// The words of a field as the panel has them.
+    pub(super) fn draft(&self, field: usize) -> &str {
+        self.fields.get(field).map_or("", |f| if f.kind == "context" { &f.value } else { &f.draft })
+    }
+
+    /// The words of a line that the author can change.
+    pub(super) fn words(&mut self, field: usize) -> Option<&mut String> {
+        self.fields.get_mut(field).filter(|f| f.kind == "line").map(|f| &mut f.draft)
+    }
+
+    /// Who says a line, and what.
+    pub(super) fn spoken(&self, field: usize) -> (String, String) {
+        let Some(f) = self.fields.get(field) else { return Default::default() };
+        if f.kind == "line" { return (f.label.trim_end_matches(':').to_owned(), preview::plain(&f.draft)); }
+        // A line that the panel does not edit: it has a variable in it, or nobody says it.
+        let who = f.value.split_once(": ").filter(|(who, _)| !who.is_empty() && who.len() < 40 && !who.contains(['{', '.', '[']));
+        who.map_or_else(|| (String::new(), preview::plain(&f.value)), |(who, text)| (who.to_owned(), preview::plain(text)))
+    }
+
+    /// The Yarn lines of a conversation, each with its column.
+    pub(super) fn rows(&self) -> Vec<(usize, preview::Row)> {
+        self.fields.iter().enumerate().filter(|(_, f)| !f.tail).map(|(i, f)| {
+            let row = match f.kind.as_str() {
+                "jump" => preview::Row::Jump(i),
+                "line" if f.label == "->" => {
+                    let tail = self.fields.get(i + 1).filter(|next| next.tail && next.value.contains("<<if"));
+                    preview::Row::Option(i, tail.map(|next| next.value.clone()))
+                }
+                "line" => preview::Row::Say(i),
+                // An option with a variable in it.
+                _ if f.value.starts_with("->") => preview::Row::Option(i, None),
+                _ => preview::row_of(i, &f.value),
+            };
+            (f.indent, row)
+        }).collect()
     }
 
     /// The place of each mob in the room, its body and its wave, by the index of its `x`.
@@ -119,6 +169,7 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                 }
             });
         });
+        preview::start(ui, e);
         let Some(doc) = e.content.as_mut() else {
             return;
         };
@@ -128,11 +179,15 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
         if !doc.shared.is_empty() {
             ui.label(format!("Schedule used by {}", doc.shared.join(", ")));
         }
+        if !doc.home.is_empty() { ui.label(format!("Starts in {}", doc.home.join(", "))); }
+        for line in &doc.wrong { ui.colored_label(ui.visuals().error_fg_color, line); }
+        let here = e.room.clone();
         let people: Vec<(String, String)> = e.palette.as_ref().and_then(|p| p["characters"].as_array()).into_iter().flatten()
             .filter_map(|c| Some((c["id"].as_str()?.to_owned(), c["name"].as_str().unwrap_or_default().to_owned()))).collect();
         if doc.kind == "waves" {
             ui.weak("Drag a box in the room to move where a mob appears.");
         }
+        if doc.kind == "dialogue" { ui.weak("Branches and commands are read-only here."); }
         egui::ScrollArea::vertical()
             .id_salt("source_content")
             .max_height(310.)
@@ -175,6 +230,13 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                             });
                         }
                         "place" => {
+                            let near = f.draft == f.value && !f.rooms.is_empty();
+                            let place = match f.rooms.as_slice() {
+                                _ if !near => String::new(),
+                                rooms if rooms.contains(&here) => "in this room".to_owned(),
+                                [room] => format!("in {room}"),
+                                rooms => format!("in {} rooms", rooms.len()),
+                            };
                             ui.horizontal(|ui| {
                                 ui.label(&f.label);
                                 ui.add(
@@ -194,6 +256,7 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                                         }
                                     });
                             });
+                            if !place.is_empty() { ui.weak(place).on_hover_text(f.rooms.join(", ")); }
                         }
                         _ => {
                             ui.horizontal(|ui| {

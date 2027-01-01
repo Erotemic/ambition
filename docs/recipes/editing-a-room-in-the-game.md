@@ -217,9 +217,14 @@ a Yarn node title or an encounter ID. Choose the applicable button.
   schedule hours and authored hour facts. Blue lines connect the selected
   resident to marks in this room. They show destinations. The simulation
   chooses the route. Check the list of residents that use the same schedule.
+  The panel says which room has each place. A stop that no room has is red.
 - **Dialogue** shows the lines and choices in source order. **Follow**
   opens a jump target. Save or discard a draft before you follow a link.
   Edit commands, tags and substitutions in the Yarn source.
+  **Read it in the game** shows the conversation in the game's box. You
+  answer each condition, so you can read each branch. Commands are named and
+  do not run, and the story does not change. Change the words in the bar
+  under the box. **Back to the editor** keeps them, not saved.
 - **Waves** shows each wave and its mobs. A box in the room shows where a mob
   appears, in the color of its wave, with one line over it for each wave.
   Drag the box, or select **Look** to bring it into view. Change the name of

@@ -43,11 +43,12 @@ continue the implementation.
   and distinguish the theme defaults from the room values.
 - **NPC routines** (`d25ab3792`). The panel edits named places, integer
   hours and shared schedule windows. Lines show local destinations.
-  Add missing-stop diagnostics and compare the planned route with the
+  The panel names the room of each place and the stops that no room has
+  (`life_places.py`). Next: compare the planned route with the
   resident's path at a shift change. Start with `npc_hobford_bard_mara`.
 - **Encounters** (`d25ab3792`). The panel places markers and edits
-  wave positions and delays. Use `goblin_encounter` to add group and
-  trigger condition controls. Check the trigger ID fallback. Repeat a
+  waves: names, mobs, positions and delays, with copy, remove and drag.
+  Next: trigger condition controls with `goblin_encounter`. Check the trigger ID fallback. Repeat a
   wave after a retry and check actors, rewards and room records.
 - **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
   loops. Check gain and range with two sources, the pointer listener
@@ -55,7 +56,7 @@ continue the implementation.
   the first placement in native LDtk. The writer adds the definition.
 - **Dialogue** (`d25ab3792`). Edit Yarn text, choices and jumps. Follow
   a target from `creator_intro`. Conditions and commands are read-only.
-  Add a branch preview with the game layout and no story writes.
+  `preview.rs` reads each branch in the game's box with no story writes.
   For all three content tools, use `room_editor/content.rs` and
   `tools/ambition_editor/asset_index/room_content.py`. The source
   resolver currently uses the Ambition pack and sandbox Yarn files.

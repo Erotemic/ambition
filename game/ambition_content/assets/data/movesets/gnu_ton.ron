@@ -1804,7 +1804,7 @@
                             id: "gnu_ton_grab_dash",
                             display_name: None,
                             clip: (
-                                clip: "grab",
+                                clip: "grab_dash",
                                 fallbacks: [
                                     "dash_attack",
                                     "idle",

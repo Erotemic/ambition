@@ -74,16 +74,20 @@ None open.
   [shared rules and report](../tools/generated-visual-tools.md#character-views-in-ambition-and-smash).
   Cricket uses `front_3q` for both `walk_view` and `run_view`. The
   sprint stays in profile. The locomotion and landmark checks pass.
-  Review the other residents in groups. Add views and report support
-  for Scout, the polygons, Director, Performer, Officer, Medic and
-  the other hand-rigged fighters. Compare jumps and falls before
-  changing the view of the aerials.
+  Renderer `b0be5c0f` lists the source views for Scout, the polygons,
+  Director, Performer, Officer and Medic. The review of idle, walk,
+  run, jump and fall showed the same angle for each of these five
+  actions on each body. The SVG rigs use one drawing per part.
+  Keep the jumps and falls. Add profile drawings for the fast moves.
+  Review the other residents in groups.
 - **Grabs.** (T890, partly) The three polygon fighters use a running
   grab in both forms (`deddff6f26`, renderer `1f74dd27`). Ramen and Sanic use a
   separate reach (`d99a713922`, renderer `0f29153d`). Dennis and Geppetto
   use the new reach (`ae152e32ba`, renderer `660de1ac`). The 15 sheets
-  passed the quality check. Another 13 moves use the standing grab,
-  including the demo duelist.
+  passed the quality check. The clerk, Stargan, Noether and GNU-ton
+  now reach in stride (renderer `0314de47`, `93a86efd`). All four
+  sheets passed the quality check. Another nine moves use the standing
+  grab, including the demo duelist.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the

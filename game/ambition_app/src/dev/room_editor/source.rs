@@ -46,7 +46,20 @@ pub(super) struct Instance {
     path: String,
     speed: Option<f32>,
     sweep: Option<f32>,
+    /// Where a moving platform goes, and what a move of it takes along.
+    #[serde(default)]
+    route: Option<Route>,
+    #[serde(default)]
+    along: Vec<String>,
 }
+
+/// The way of the middle of a platform, in room pixels.
+#[derive(serde::Deserialize)]
+struct Route {
+    points: Vec<[f32; 2]>,
+    closed: bool,
+}
+
 impl Instance {
     pub(super) fn mark(&self) -> Option<&str> {
         (self.kind == "DebugLabel" && !self.name.is_empty()).then_some(&self.name)
@@ -60,6 +73,8 @@ impl Instance {
             && matches!(
                 self.kind.as_str(),
                 "OneWayPlatform"
+                    | "MovingPlatform"
+                    | "KinematicPath"
                     | "LightSource"
                     | "SoundSource"
                     | "DebugLabel"
@@ -67,7 +82,6 @@ impl Instance {
                     | "EnemySpawn"
                     | "EncounterTrigger"
             )
-            && self.path.is_empty()
     }
     fn object(&self, half: Vec2) -> Object {
         let min =
@@ -117,6 +131,17 @@ impl RoomEditor {
                 )
         })
     }
+    /// What a move of this object takes along: the route of a platform, its
+    /// riders and its picture.
+    pub(super) fn along(&self, key: &draft::Key) -> Vec<draft::Key> {
+        let Some(instance) = self.instances.iter().find(|i| i.iid == key.1) else { return Vec::new() };
+        instance.along.iter().filter_map(|iid| {
+            // An object can be in the list twice: as its picture, and as its source.
+            self.objects.iter().filter(|o| o.id == *iid && o.kind != Kind::Card)
+                .min_by_key(|o| o.kind == Kind::Source).map(|o| (o.kind, o.id.clone()))
+        }).collect()
+    }
+
     pub(super) fn ledge(&self, end: Vec2) -> Option<[i32; 4]> {
         let a = self.room_point(self.paint_start?).round();
         let b = self
@@ -220,6 +245,42 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
     }
 }
 
+/// Draw where the platforms go: each of them in the Platforms list, else
+/// those that are selected.
+pub(super) fn draw(e: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
+    let half = e.room_size * 0.5;
+    let chosen = e.chosen();
+    for item in &e.instances {
+        let Some(route) = &item.route else { continue };
+        let strong = chosen.iter().any(|(_, id)| *id == item.iid || item.along.contains(id));
+        if !strong && e.focus != Focus::Platforms {
+            continue;
+        }
+        let by = e.draft_shift(std::iter::once(&item.iid).chain(&item.along));
+        let at = |p: &[f32; 2]| (Vec2::from_array(*p) + by - half) * Vec2::new(1., -1.);
+        let colour = Color::srgba(0.35, 0.85, 1., if strong { 1. } else { 0.4 });
+        let way: Vec<Vec2> = route.points.iter().map(at).collect();
+        let back = way.last().copied().zip(way.first().copied()).filter(|_| route.closed);
+        for (a, b) in way.windows(2).map(|w| (w[0], w[1])).chain(back) {
+            g.line_2d(a, b, colour);
+        }
+        for p in &way {
+            g.line_2d(*p - Vec2::splat(5.), *p + Vec2::splat(5.), colour);
+            g.line_2d(*p + Vec2::new(-5., 5.), *p + Vec2::new(5., -5.), colour);
+        }
+        // Where the box is at each end, so that an author sees what it meets.
+        if strong && !route.closed && item.kind == "MovingPlatform" {
+            for end in [way.first(), way.last()].into_iter().flatten() {
+                let [w, h] = item.size.map(|v| v * 0.5);
+                let corners = [Vec2::new(-w, -h), Vec2::new(w, -h), Vec2::new(w, h), Vec2::new(-w, h)].map(|c| *end + c);
+                for i in 0..4 {
+                    g.line_2d(corners[i], corners[(i + 1) % 4], colour.with_alpha(0.6));
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn place(editor: &RoomEditor, what: &str, point: Vec2) -> Value {
     let def = &editor.palette.as_ref().expect("source palette")["definitions"][what];
     let [w, h] = [0, 1].map(|a| def["size"][a].as_i64().unwrap_or_default());
@@ -241,7 +302,7 @@ pub(super) fn info(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
     ));
     if item.kind == "MovingPlatform" {
         ui.label(if !item.path.is_empty() {
-            format!("Path {}", item.path)
+            format!("Path {}. A move takes the path along.", item.path)
         } else if item.speed == Some(0.) {
             "Fixed platform".into()
         } else {
@@ -252,7 +313,7 @@ pub(super) fn info(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
         }
     }
     if !item.movable() {
-        ui.weak("Read only. Use the source tool for linked or unsupported geometry.");
+        ui.weak("Read only here. Edit it in LDtk.");
         return;
     }
     let Some(p) = &e.palette else { return };
@@ -298,7 +359,7 @@ pub(super) fn group_panel(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
     }
     let Some(primary) = e
         .find(&(Kind::Source, id.to_string()))
-        .filter(|o| o.art == "OneWayPlatform")
+        .filter(|o| matches!(o.art.as_str(), "OneWayPlatform" | "MovingPlatform"))
     else {
         return;
     };
@@ -311,7 +372,7 @@ pub(super) fn group_panel(ui: &mut egui::Ui, e: &mut RoomEditor, id: &str) {
     }
     let group = &mut e.group;
     ui.collapsing(
-        format!("Move with the ledge ({})", group.members.len()),
+        format!("Move with the platform ({})", group.members.len()),
         |ui| {
             ui.weak("Select each prop or card to include. Nearby objects appear first.");
             ui.add(egui::TextEdit::singleline(&mut group.search).hint_text("Find a prop or card"));

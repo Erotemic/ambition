@@ -265,3 +265,23 @@ def test_an_interrupted_save_restores_the_world_and_removes_a_new_sidecar(tmp_pa
     assert world.read_text() == "saved" and not cards.exists()
     assert overrides.read_text() == "old overrides"
     assert not dressing.recover("room")
+
+
+def test_a_platform_takes_its_route_and_its_riders_along():
+    from ambition_ldtk_tools import platform_routes
+
+    def entity(iid, kind, px, **fields):
+        return {"iid": iid, "__identifier": kind, "px": px, "width": 64, "height": 16,
+                "fieldInstances": [{"__identifier": k, "__value": v} for k, v in fields.items()]}
+
+    level = {"layerInstances": [{"entityInstances": [
+        entity("car", "MovingPlatform", [68, 92], id="car", path_id="line"),
+        entity("way", "KinematicPath", [100, 100], id="line", points="100,100,4;300,100", mode="Shuttle"),
+        entity("guard", "NpcSpawn", [90, 44], rides="car"),
+        entity("shark", "MovingPlatform", [0, 0], loop_dx=-300.0, loop_min_x=-20.0),
+    ]}]}
+    ops = platform_routes.expand(level, [{"op": "move_prop", "iid": "car", "dx": 16, "dy": 8},
+                                         {"op": "move_prop", "iid": "shark", "dx": 5, "dy": 3}], [])
+    assert {op["iid"] for op in ops if op["op"] == "move_prop"} == {"car", "way", "guard", "shark"}
+    assert {op["iid"]: op["fields"] for op in ops if op["op"] == "set_prop"} == {
+        "way": {"points": "116,108,4;316,108"}, "shark": {"loop_min_x": -15.0}}

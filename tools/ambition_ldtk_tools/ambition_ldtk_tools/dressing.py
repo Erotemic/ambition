@@ -17,6 +17,7 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     (a prop or entity is named by its "iid" from `room show`, or by "kind", "name" or
     "id" when exactly one entity in the room has it: {"op": "remove_prop", "kind": "well"},
     {"op": "move_prop", "id": "east_farm_to_gorge", "dy": -64})
+        (a move of a MovingPlatform or a KinematicPath takes its route, its riders and its picture along)
     {"op": "set_prop", "iid": "Prop-107574", "fields": {"name": "well_2"}}  (the entity's own fields)
     {"op": "remove_prop", "iid": "Prop-107574"}
     {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
@@ -1350,7 +1351,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
         world = _WORLD_OF[room] = areas.world_of(room)
     ops = load_ops(ops) if not isinstance(ops, list) else ops
     stage = Stage()
-    from . import generated_record, room_overrides
+    from . import generated_record, platform_routes, room_overrides
     _check_source(room, source, stage)
     stage.watch(scenery.TABLE)
     definition_counts = {}
@@ -1430,8 +1431,11 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                 rows = json.loads(stage.now(scenery.TABLE).read_text())["rooms"]
             level_ops, its_pairs = _expand_exits(level, name, level_ops, lines)
             pairs += its_pairs
+            level_ops = platform_routes.expand(level, level_ops, lines)
             layouts.append((name, [op for op in level_ops if op["op"] in LAYOUT_OPS]))
         if refit:
+            # Of the review and of the save, so that both have one revision.
+            stage.watch(scenery.BACKDROPS)
             names = {name for name, _ in layouts} or {lv["identifier"] for lv in levels}
             to_dress.extend(name for name in names if name not in to_dress)
             for name in sorted(names):
@@ -1451,7 +1455,6 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
         if pending:
             if local_moves or any(o["op"] in CARD_OPS | ROW_OPS for o in ops):
                 raise SystemExit("A card edit needs the scenery write.")
-            stage.watch(scenery.BACKDROPS)
             rooms_to_dress = []
             if not any(o.get("pending") == "unaffected" for o in all_ops):
                 lines.append("Scenery refit pending")

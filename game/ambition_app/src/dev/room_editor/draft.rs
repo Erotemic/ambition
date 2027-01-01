@@ -198,6 +198,28 @@ impl RoomEditor {
         key.0 != Kind::Source || self.can_move(&key.1)
     }
 
+    /// The selection, and what a move of it takes along.
+    pub(super) fn moving(&self) -> Vec<Key> {
+        let mut keys = self.chosen();
+        let along: Vec<Key> = keys.iter().flat_map(|key| self.along(key)).collect();
+        for key in along {
+            // The picture and the source of one object are one move.
+            if !keys.iter().any(|(kind, id)| *kind != Kind::Card && *id == key.1) {
+                keys.push(key);
+            }
+        }
+        keys
+    }
+
+    /// How far the draft moved the first of these that it moved, in room pixels.
+    pub(super) fn draft_shift<'a>(&self, mut ids: impl Iterator<Item = &'a String>) -> Vec2 {
+        if self.draft.before || self.draft.is_empty() {
+            return Vec2::ZERO;
+        }
+        ids.find_map(|id| self.draft.now.iter().find(|((kind, key), _)| *kind != Kind::Card && key == id))
+            .map_or(Vec2::ZERO, |(_, change)| change.by.truncate())
+    }
+
     fn remember(&mut self, key: &Key) -> bool {
         if self.draft.homes.contains_key(key) {
             return true;
@@ -226,15 +248,18 @@ impl RoomEditor {
 
     /// Put `keys` at `delta` from where they were in `from`.
     pub(super) fn shift(&mut self, keys: &[Key], from: &Changes, delta: Vec3) {
+        // What is linked keeps its place, so none of it falls to a floor.
+        let linked: std::collections::BTreeSet<Key> = keys.iter()
+            .flat_map(|key| { let along = self.along(key); (!along.is_empty()).then(|| key.clone()).into_iter().chain(along) }).collect();
         for key in keys {
-            if !self.draftable(key) || !self.remember(key) {
+            if !(self.draftable(key) || linked.contains(key)) || !self.remember(key) {
                 continue;
             }
             let mut change = from.get(key).copied().unwrap_or_default();
             change.by += delta;
             change.by = if key.0 == Kind::Card { (change.by * 10.0).round() / 10.0 } else { change.by.round().with_z(0.0) };
             let home = &self.draft.homes[key];
-            if home.stood && self.snap_props {
+            if home.stood && self.snap_props && !linked.contains(key) {
                 let (top_left, size) = self.box_of(&home.object);
                 let to = top_left + change.by.truncate();
                 // The floor under it, but never one far from where it was put.
@@ -248,7 +273,7 @@ impl RoomEditor {
 
     /// Move what is selected, as one step.
     pub(super) fn nudge(&mut self, delta: Vec3) {
-        let (keys, was) = (self.chosen(), self.draft.now());
+        let (keys, was) = (self.moving(), self.draft.now());
         self.shift(&keys, &was, delta);
         self.draft.step(was);
         self.tell_draft();

@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-12-30
+last_verified: 2026-12-31
 ---
 
 # Editing a room in the game
@@ -26,6 +26,8 @@ The player is held while the editor is open.
 
 - Hover names what is under the pointer; Tab steps through everything there.
 - Right-drag pans the camera, the wheel zooms, Home follows the player again.
+- Select a row of the list to bring that object into view. **F** looks at what
+  is selected.
 - The panel lists every object (filter with Find) and hides depth bands: far
   cards, cards behind the play plane, props and placements, cards in front.
 - The panel shows the pointer's room coordinates.
@@ -97,10 +99,12 @@ combat or save a trace. A clock change affects the saved game. See
 
 Use **Scene** for the game view. **All LDtk entities** shows source boxes,
 including labels and things without a picture. Select a box to see its
-layer, pivot and size. A linked platform or an unsupported type is read-only.
+layer, pivot and size. An unsupported type is read-only.
 Change **W** or **H** on a supported object and select **Save**.
 
-- **Platforms** shows the start of each moving platform. Drag the top
+- **Platforms** shows each moving platform, its route and the box at each
+  end. A move of a platform takes its path, its riders and its picture along.
+  The picture of a linked platform moves when you save. Drag the top
   of a new one-way ledge in either direction. The first point sets its height.
 - **Lighting** lets you place a light. Select its box to change its radius,
   intensity and color. The ring shows its reach. The quality profile controls

@@ -195,8 +195,11 @@ def editor_definitions(proj: dict) -> dict:
 
 def editor_objects(level: dict, source: dict, left: int, top: int) -> list[dict]:
     """Use room pixels for the pivot. Keep the source position for the writer."""
+    from . import platform_routes
+
     objects = {item["iid"]: item for group in ("entities", "labels") for item in source["layers"][group]}
     out = []
+    links = platform_routes.Links(level)
     for layer in level["layerInstances"]:
         dx, dy = (layer.get(f"__pxTotalOffset{axis}", layer.get(f"pxOffset{axis}", 0)) for axis in "XY")
         for entity in layer.get("entityInstances") or []:
@@ -204,7 +207,12 @@ def editor_objects(level: dict, source: dict, left: int, top: int) -> list[dict]
             if item is None:
                 continue
             x, y = item["px"]
-            out.append(dict(iid=item["iid"], kind=item["kind"], layer=item["layer"], level=level["identifier"],
+            route = links.route(item["iid"])
+            if route:
+                # The points of a path are of its level, whatever the offset of a layer.
+                route["points"] = [[left + a, top + b] for a, b in route["points"]]
+            out.append(dict(route=route, along=links.group(item["iid"])[1:],
+                            iid=item["iid"], kind=item["kind"], layer=item["layer"], level=level["identifier"],
                             at=[left + dx + x, top + dy + y], size=item["size"], pivot=entity.get("__pivot", [0, 0]),
                             offset=[dx, dy], name=item["fields"].get("name") or "", id=item["fields"].get("id") or "",
                             path=item["fields"].get("path_id") or "", speed=item["fields"].get("speed"),

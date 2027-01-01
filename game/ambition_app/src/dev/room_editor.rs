@@ -703,6 +703,28 @@ fn survey(
 }
 
 /// The zoom that the screen has now: that of a pan, else that of the game's view (`live`).
+impl RoomEditor {
+    /// The middle of what is selected, in the room.
+    fn selection_middle(&self) -> Option<Vec2> {
+        let boxes = self.chosen().iter().filter_map(|key| self.find(key)).map(|object| object.rect).reduce(|a, b| a.union(b))?;
+        Some(self.room_point(boxes.center()))
+    }
+
+    /// Whether the author sees the selection, beside the panel.
+    fn in_view(&self) -> bool {
+        self.selection_middle().zip(self.screen.as_ref()).is_none_or(|(at, screen)| {
+            let off = (at - screen.centre) / screen.size;
+            (-0.22..=0.45).contains(&off.x) && off.y.abs() <= 0.42
+        })
+    }
+
+    fn look_at_selection(&self, tools: &mut DeveloperTools) {
+        let Some(at) = self.selection_middle() else { return };
+        if tools.camera_look_at.is_none() { tools.camera_look_scale = 1.0; }
+        tools.camera_look_at = Some(ae::Vec2::new(at.x, at.y));
+    }
+}
+
 fn screen_zoom(tools: &DeveloperTools, live: Option<f32>) -> f32 {
     if tools.camera_look_at.is_some() { tools.camera_look_scale } else { live.unwrap_or(1.0) }
 }
@@ -786,6 +808,10 @@ fn point(
     }
     if !typing && keys.just_pressed(KeyCode::Home) {
         tools.camera_look_at = None;
+    }
+
+    if !typing && keys.just_pressed(KeyCode::KeyF) && !keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]) {
+        editor.look_at_selection(&mut tools);
     }
 
     editor.where_text = match (cursor, at) {
@@ -937,7 +963,7 @@ fn point(
                     let (key, scale) = ((object.kind, object.id.clone()), object.scale.max(1e-3));
                     if held.is_none() { editor.select(Some(key.clone())); }
                     if !editor.draftable(&key) { return; }
-                    let keys = editor.chosen();
+                    let keys = editor.moving();
                     let step = editor.step_of(&keys);
                     editor.drag = Some(Drag { start: at, scale, from: editor.draft.now(), keys, moved: false, step });
                 }
@@ -1000,7 +1026,7 @@ fn point(
         editor.copy();
         return;
     }
-    let keys_moved = editor.chosen();
+    let keys_moved = editor.moving();
     let step = editor.step_of(&keys_moved).unwrap_or(if shift { 16.0 } else { 1.0 });
     let nudge = [
         (KeyCode::ArrowLeft, Vec3::new(-step, 0.0, 0.0)), (KeyCode::ArrowRight, Vec3::new(step, 0.0, 0.0)),
@@ -1294,7 +1320,8 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
         // The outlines go while the author compares, and with the selection:
         // the picture alone says whether it is right.
         if editor.draft.before { return; }
-        for key in editor.chosen() {
+        source::draw(&editor, g);
+        for key in editor.moving() {
             let Some(object) = editor.find(&key) else { continue };
             let mut rect = object.rect;
             if let Some((_, size)) = editor.resize.as_ref().filter(|(id, _)| *id == object.id) {
@@ -1391,7 +1418,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                 camera::panel(ui, editor);
                 return;
             }
-            ui.add_enabled_ui(!dirty, |ui| source::panel(ui, editor));
+            ui.add_enabled_ui(!editor.locked(), |ui| source::panel(ui, editor));
             if !editor.also.is_empty() {
                 selection_panel(ui, editor);
             } else { match editor.selected.clone().and_then(|key| editor.find(&key).cloned()) {
@@ -1494,7 +1521,10 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
             });
             if listed.is_some() {editor.listed = listed;}
             if let Some(key) = chosen.filter(|_| !editor.locked() && editor.pending.is_none()) {
-                if ui.input(|i| i.modifiers.shift || i.modifiers.command) { editor.toggle(key); } else { editor.select(Some(key)); }
+                if ui.input(|i| i.modifiers.shift || i.modifiers.command) { editor.toggle(key); } else {
+                    editor.select(Some(key));
+                    if !editor.in_view() { editor.look_at_selection(&mut tools); }
+                }
             }
             if !filter.is_empty() && ui.add_enabled(!editor.locked(), egui::Button::new("Select all that Find shows")).clicked() {
                 let found = editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band) && o.label.to_lowercase().contains(&filter))
@@ -1547,7 +1577,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
         });
 }
 
-const KEYS: [(&str, &str); 17] = [
+const KEYS: [(&str, &str); 18] = [
     ("Click", "select"),
     ("Shift+click", "select one more, or one less"),
     ("Shift+drag", "select all in a box"),
@@ -1563,6 +1593,7 @@ const KEYS: [(&str, &str); 17] = [
     ("Esc", "put the tool down, deselect"),
     ("Right drag", "look around"),
     ("Wheel", "zoom"),
+    ("F", "look at what is selected"),
     ("Home", "follow the player again"),
     ("F11", "close"),
 ];

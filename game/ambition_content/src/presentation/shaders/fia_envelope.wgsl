@@ -152,6 +152,10 @@ fn ring(p: vec2<f32>, hand: vec2<f32>, t: f32, px: f32) -> f32 {
     let near_half = step(0.0, d.y);
     let mine = select(1.0 - near_half, near_half, style.y > 0.5);
     let off = abs(r - 2.7);
+    if style.z > 0.5 {
+        let line = 1.0 - cut(off, 1.45 * px, px);
+        return line * smoothstep(0.18, 0.85, arc) * mine;
+    }
     let line = 1.0 - cut(off, 0.9 * px, px);
     return line * smoothstep(0.45, 0.95, arc) * mine * 0.6;
 }
@@ -177,8 +181,17 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
     let red = style.z > 0.5;
     let border = min(min(mesh.uv.x, 1.0 - mesh.uv.x), min(mesh.uv.y, 1.0 - mesh.uv.y));
     let room = smoothstep(0.0, 0.05, border);
+    var rings = 0.0;
+    if !body {
+        let near_hand = hand_uv(hands.xy) / uv_per_band;
+        let far_hand = hand_uv(hands.zw) / uv_per_band;
+        rings = max(ring(p, near_hand, t, px), ring(p, far_hand, t + 1.7, px));
+    }
     if red {
-        let light = orbits(p, vec2<f32>(0.5, 0.56) / uv_per_band, t, px);
+        var light = vec2<f32>(rings, rings * 0.7);
+        if body {
+            light = orbits(p, vec2<f32>(0.5, 0.56) / uv_per_band, t, px);
+        }
         let colour = mix(FIGHTER_RED * 1.25, FIGHTER_HIGHLIGHT * 1.1, light.y);
         let shown = max(light.x, light.y) * room * strength * control.w * 0.9;
         if shown < 0.004 {
@@ -187,12 +200,7 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
         return vec4<f32>(colour, shown);
     }
     let q = quads(p, uv_per_band, t, px);
-    var white = q.y;
-    if !body {
-        let near_hand = hand_uv(hands.xy) / uv_per_band;
-        let far_hand = hand_uv(hands.zw) / uv_per_band;
-        white = max(white, max(ring(p, near_hand, t, px), ring(p, far_hand, t + 1.7, px)));
-    }
+    let white = max(q.y, rings);
     let laid = ink(q.x * room, white * room);
     let alpha = laid.a * strength * control.w;
     if alpha < 0.004 {

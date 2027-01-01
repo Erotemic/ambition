@@ -120,8 +120,6 @@ None open.
   grab. Owner: the Smash quality page.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
-- **Fia's hand rings while she is ready to fight.** (T908, partly) Only the touched
-  look has them all the time.
 - **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
   now gets the generic pale crescent.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the

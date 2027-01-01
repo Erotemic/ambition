@@ -92,8 +92,19 @@ struct FiaEnvelope {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Field {
     Red,
+    Guard,
     Hands,
     Body,
+}
+
+impl Field {
+    fn at_hands(self) -> bool {
+        matches!(self, Self::Guard | Self::Hands)
+    }
+
+    fn red(self) -> bool {
+        matches!(self, Self::Guard | Self::Red)
+    }
 }
 
 #[derive(Component, Debug)]
@@ -145,14 +156,20 @@ pub(super) fn install(app: &mut App) {
     });
 }
 
-fn field(target: &str, rules: &FiaAuraRules, attacking: bool) -> Option<(Field, f32)> {
-    Some(match target {
-        "fia" => (Field::Red, if attacking { 0.62 } else { 0.0 }),
-        "fia_touched" => (Field::Hands, rules.touched),
-        "fia_partial_void" => (Field::Body, rules.powered),
-        "fia_void" => (Field::Body, rules.full),
-        "fia_descent_void" => (Field::Body, rules.descent),
-        _ => return None,
+fn field(animator: &CharacterAnimator, rules: &FiaAuraRules) -> Option<(Field, f32)> {
+    use ambition_content_schemas::rules::FiaField;
+    Some(match *rules.sheets.get(animator.spec.target())? {
+        FiaField::Base => {
+            if attacking(animator.asked().0) {
+                (Field::Red, 0.62)
+            } else if matches!(animator.authored_row_name(), Some("fight_idle" | "fight_walk")) {
+                (Field::Guard, 1.0)
+            } else {
+                return None;
+            }
+        }
+        FiaField::Hands(level) => (Field::Hands, level),
+        FiaField::Body(level) => (Field::Body, level),
     })
 }
 
@@ -190,9 +207,9 @@ fn advance_envelopes(
     let rules = tuning.as_ref().map_or(&defaults, |tuning| &tuning.0.fia_aura);
     let story = story_power(rules, |flag| save.as_ref().is_some_and(|save| save.data().flag(flag)));
     for (body, animator, state, asked, trail) in &mut bodies {
-        let (kind, mut target) = field(animator.spec.target(), rules, attacking(animator.asked().0))
+        let (kind, mut target) = field(animator, rules)
             .unwrap_or((Field::Red, 0.0));
-        if kind != Field::Red && story != 1.0
+        if !kind.red() && story != 1.0
             && rooms.room_of(body).is_some_and(|room| crate::AMBITION_RULES.governs(rooms.of(room)))
         {
             target = (target * story).min(1.6);
@@ -214,9 +231,9 @@ fn advance_envelopes(
         if target > 0.0 {
             next.kind = kind;
         }
-        let wanted_trail = (target > 0.0).then_some(HandTrail {
-            look: if kind == Field::Red { TrailLook::Red } else { TrailLook::Void },
-            half_size: if kind == Field::Red { 1.8 } else { 2.1 + 0.85 * target },
+        let wanted_trail = (target > 0.0 && kind != Field::Guard).then_some(HandTrail {
+            look: if kind.red() { TrailLook::Red } else { TrailLook::Void },
+            half_size: if kind.red() { 1.8 } else { 2.1 + 0.85 * target },
         });
         if trail.copied() != wanted_trail {
             if let Some(wanted) = wanted_trail {
@@ -226,7 +243,7 @@ fn advance_envelopes(
             }
         }
         let reads_hands = asked.is_some_and(|asked| asked.tracks_of(HAND_READERS[0].0).is_some());
-        let needs_hands = next.kind == Field::Hands && next.level > 0.0;
+        let needs_hands = next.kind.at_hands() && next.level > 0.0;
         if needs_hands && !reads_hands {
             for (reader, tracks) in HAND_READERS {
                 ask_for_parts(&mut commands, body, reader, tracks);
@@ -354,9 +371,9 @@ fn sync_overlays(
         let far = hand(HAND_READERS[1].0).unwrap_or(Vec2::splat(-1.0));
         material.hands = Vec4::new(near.x, near.y, far.x, far.y);
         material.style = Vec4::new(
-            f32::from(u8::from(state.kind != Field::Hands)),
+            f32::from(u8::from(!state.kind.at_hands())),
             f32::from(u8::from(overlay.front)),
-            f32::from(u8::from(state.kind == Field::Red)),
+            f32::from(u8::from(state.kind.red())),
             state.level,
         );
         transform.set_if_neq(place);

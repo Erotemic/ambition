@@ -58,10 +58,18 @@
     starting_character: "player_robot_v3",
     joining_characters: ["player_jem", "player_dill"],
     fia_aura: (
-        touched: 0.32,
-        powered: 0.60,
-        full: 1.0,
-        descent: 1.45,
+        sheets: {
+            "fia_v4": Base,
+            "fia_v4_shirt": Base,
+            "fia_v4_crimson": Base,
+            "fia_v4_navy": Base,
+            "fia_v4_olive": Base,
+            "fia_v4_gold": Base,
+            "fia_v4_touched": Hands(0.32),
+            "fia_v4_partial_void": Body(0.60),
+            "fia_v4_void": Body(1.0),
+            "fia_v4_descent_void": Body(1.45),
+        },
         story_power: [],
     ),
     // The live energy fields, by sheet. A look with a row here is drawn in

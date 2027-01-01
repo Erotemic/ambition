@@ -65,23 +65,22 @@ pub struct FlightFuelRule {
     pub reserve: f32,
 }
 
-/// The strength of Fia's live Void quads for each form.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+/// The field to draw for each of Fia's sheets.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub enum FiaField {
+    /// Show the rings when she takes guard and the red field when she strikes.
+    Base,
+    Hands(f32),
+    Body(f32),
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FiaAuraRules {
-    pub touched: f32,
-    pub powered: f32,
-    pub full: f32,
-    pub descent: f32,
+    pub sheets: std::collections::BTreeMap<String, FiaField>,
     /// In Ambition rooms, use the last entry whose flag is on.
     #[serde(default)]
     pub story_power: Vec<FiaStoryPower>,
-}
-
-impl Default for FiaAuraRules {
-    fn default() -> Self {
-        Self { touched: 0.32, powered: 0.60, full: 1.0, descent: 1.45, story_power: Vec::new() }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -597,10 +596,13 @@ impl AmbitionRules {
     fn problems(&self) -> Vec<String> {
         let mut problems = Vec::new();
         let aura = &self.fia_aura;
-        for (field, value) in [("touched", aura.touched), ("powered", aura.powered),
-                               ("full", aura.full), ("descent", aura.descent)] {
-            if !(0.0..=1.6).contains(&value) {
-                problems.push(format!("`fia_aura.{field}` must be between 0 and 1.6"));
+        for (sheet, field) in &aura.sheets {
+            let value = match field {
+                FiaField::Base => continue,
+                FiaField::Hands(level) | FiaField::Body(level) => level,
+            };
+            if !(0.0..=1.6).contains(value) {
+                problems.push(format!("`fia_aura.sheets.{sheet}` must be between 0 and 1.6"));
             }
         }
         for (look, field) in &self.power_fields {

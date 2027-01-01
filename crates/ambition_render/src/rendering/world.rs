@@ -697,6 +697,7 @@ pub(super) fn over_actors_z() -> f32 {
 
 /// Whether `z` is the place of a prop that hides some of the bodies and not all
 /// ([`prop_depth`]): the card view orders it between them.
+#[cfg(feature = "card_view")]
 pub(super) fn is_between_bodies(z: f32) -> bool {
     (OVER_ACTORS_Z..=OVER_ACTORS_Z_FRONT).contains(&z) || (OVER_BACKDROP_BODIES_Z..=OVER_BACKDROP_BODIES_Z_FRONT).contains(&z)
 }

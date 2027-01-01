@@ -45,7 +45,10 @@ A move, a change of depth and a removal are a **draft**. The game shows them at
 once, and no file changes. The panel says how many things are not saved.
 
 1. Select. A click takes one object. **Shift+click** takes one more, or one
-   less. **Shift+drag** takes all the scenery and props inside a box. Type in
+   less. **Shift+drag** takes all the scenery and props inside a box.
+   **Alt+Shift+drag**, or **Take the ground in the box too**, also takes the painted cells of each
+   layer, and the doors, zones and lights in the box. Then you can move, copy or remove that part of
+   the room. The box cuts a ledge that goes on past it. Type in
    **Find**, then use **Select all that Find shows**.
 2. Drag one of them, or use the arrows. All that is selected moves by the same
    distance in the room. A far card thus moves less on the screen.

@@ -23,7 +23,9 @@ use bevy::prelude::*;
 
 use super::model::{MenuPage, MenuPageAction};
 
+mod chart;
 mod presentation;
+pub(crate) use chart::{draw_wanted_charts, MapCharts};
 pub use presentation::build_map_page;
 pub(crate) use presentation::{time_line, MAP_FRAME};
 
@@ -83,6 +85,7 @@ pub(crate) struct MapPageSource<'w, 's> {
     network: Option<Res<'w, ambition_platformer2d::platformer::lifecycle::NetworkMenuPause>>,
     presentation: Option<Res<'w, MapPagePresentation>>,
     areas: Option<Res<'w, DeclaredRules<AreaCards>>>,
+    charts: Option<Res<'w, MapCharts>>,
     // Optional: a menu in an app with no rooms (a menu test, a shell with no
     // session) still draws its other pages; the Map page then shows no map.
     room: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs<'w, 's>>,
@@ -163,12 +166,17 @@ impl MapPageSource<'_, '_> {
         view.travel_block = self.travel_block(body);
         view.time = self.time();
         let mode = body.and_then(|body| self.room.as_ref()?.spec_of(body)).and_then(|spec| spec.metadata.mode.as_deref());
-        if let Some(areas) = self.areas.as_ref().and_then(|areas| areas.governing(ActiveRoom::live(mode))) {
-            view.dress(|room| {
-                let look = areas.map_look(room)?;
-                Some(MapEntryLook { picture: look.picture.map(str::to_owned), tint: look.tint })
+        let areas = self.areas.as_ref().and_then(|areas| areas.governing(ActiveRoom::live(mode)));
+        view.dress(|room| {
+            let area = areas.and_then(|areas| areas.of(room));
+            let tint = area.map_or(chart::NO_AREA, |area| {
+                area.tint.unwrap_or_else(|| chart::colour_of_name(&area.name))
             });
-        }
+            Some(MapEntryLook {
+                chart: self.charts.as_ref()?.of(room, tint),
+                area: area.map(|area| area.name.clone()),
+            })
+        });
         Some(view)
     }
 
@@ -275,6 +283,7 @@ impl MapPageSource<'_, '_> {
                 .as_ref()
                 .is_some_and(|network| network.is_changed())
             || self.areas.as_ref().is_some_and(|areas| areas.is_changed())
+            || self.charts.as_ref().is_some_and(|charts| charts.is_changed())
             || self
                 .rollback
                 .as_ref()

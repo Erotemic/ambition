@@ -58,16 +58,20 @@ pub(super) fn spawn_node<Action>(
             align,
             color,
         } => Some(spawn_text_line(body, menu, surface, *x, *y, *size, text, *align, *color, font, None)),
-        MenuNode::Image { rect, image, column, .. } => {
+        MenuNode::Image { rect, image, part, .. } => {
             // No asset server (a headless app) draws no picture.
             assets.map(|assets| {
                 body.spawn((
                     node_from_rect(*rect),
                     ImageNode {
-                        rect: column.map(|(index, _, width)| bevy::prelude::Rect::new(
-                            (index * width) as f32, 0.0, ((index + 1) * width) as f32, width as f32,
-                        )),
-                        ..ImageNode::new(assets.load(image.clone()))
+                        rect: part.map(|part| part.rect),
+                        // A part fills its rectangle, as on the cube.
+                        image_mode: if part.is_some() {
+                            bevy::ui::widget::NodeImageMode::Stretch
+                        } else {
+                            default()
+                        },
+                        ..ImageNode::new(image.load(assets))
                     },
                     Name::new("picture"),
                     Pickable::IGNORE,

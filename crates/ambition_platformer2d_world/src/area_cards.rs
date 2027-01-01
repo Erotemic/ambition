@@ -1,5 +1,5 @@
-//! The areas of a game's world: the card shown on entering each, how the map
-//! page draws it, and the rooms it holds.
+//! The areas of a game's world: the card shown on entering each, its
+//! colour on the map page, and the rooms it holds.
 //!
 //! Entering a room of another area shows that area's card: its name across
 //! the view, its subtitle under it. A room in no area shows nothing and
@@ -22,29 +22,6 @@ fn stated<'de, T: Deserialize<'de>, D: Deserializer<'de>>(field: D) -> Result<Op
     T::deserialize(field).map(Some)
 }
 
-/// How the map page draws an area: its colour, and a small picture on each
-/// room.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AreaMapRow {
-    /// Red, green and blue, mixed into the colour of a room's tile.
-    #[serde(default, deserialize_with = "stated")]
-    pub tint: Option<(u8, u8, u8)>,
-    /// The asset path of the picture of each room that `rooms` does not name.
-    #[serde(default, deserialize_with = "stated")]
-    pub picture: Option<String>,
-    /// Pictures of single rooms, by room id.
-    #[serde(default)]
-    pub rooms: BTreeMap<String, String>,
-}
-
-/// How the map page draws one room.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RoomMapLook<'a> {
-    pub tint: Option<(u8, u8, u8)>,
-    pub picture: Option<&'a str>,
-}
-
 /// One area: its card and its rooms.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -56,16 +33,10 @@ pub struct AreaCardRow {
     /// what comes before it. A room named exactly wins over a prefix, and a
     /// longer prefix over a shorter one.
     pub rooms: Vec<String>,
-    /// How the map page draws the area.
+    /// The colour of its rooms on the map page: red, green and blue. An area
+    /// with none has a colour made from its name.
     #[serde(default, deserialize_with = "stated")]
-    pub map: Option<AreaMapRow>,
-}
-
-impl AreaCardRow {
-    /// Whether the row names `room`, itself or by a prefix.
-    fn names(&self, room: &str) -> bool {
-        self.rooms.iter().any(|own| own.strip_suffix('*').map_or(own == room, |prefix| room.starts_with(prefix)))
-    }
+    pub tint: Option<(u8, u8, u8)>,
 }
 
 /// Each row the cards cannot show, named by its index. `&Vec` because
@@ -80,11 +51,6 @@ pub fn area_card_problems(areas: &Vec<AreaCardRow>) -> Vec<String> {
         }
         if area.rooms.is_empty() {
             problems.push(format!("`[{index}]` (`{}`) holds no room", area.name));
-        }
-        for room in area.map.iter().flat_map(|map| map.rooms.keys()) {
-            if !area.names(room) {
-                problems.push(format!("`[{index}]` (`{}`) has a map picture for `{room}`, which is not its room", area.name));
-            }
         }
         for room in &area.rooms {
             if room.trim_end_matches('*').trim().is_empty() {
@@ -102,7 +68,7 @@ pub fn area_card_problems(areas: &Vec<AreaCardRow>) -> Vec<String> {
 pub struct AreaCard {
     pub name: String,
     pub subtitle: Option<String>,
-    pub map: Option<AreaMapRow>,
+    pub tint: Option<(u8, u8, u8)>,
 }
 
 /// The game's areas, by the rooms each holds.
@@ -118,7 +84,7 @@ impl AreaCards {
     pub fn from_rows(rows: &[AreaCardRow]) -> Self {
         let mut cards = Self::default();
         for row in rows {
-            let card = AreaCard { name: row.name.clone(), subtitle: row.subtitle.clone(), map: row.map.clone() };
+            let card = AreaCard { name: row.name.clone(), subtitle: row.subtitle.clone(), tint: row.tint };
             for room in &row.rooms {
                 match room.strip_suffix('*') {
                     Some(prefix) => cards.prefixes.push((prefix.to_owned(), card.clone())),
@@ -141,13 +107,6 @@ impl AreaCards {
                 .max_by_key(|(prefix, _)| prefix.len())
                 .map(|(_, card)| card)
         })
-    }
-
-    /// How the map page draws a room, when its area says so.
-    pub fn map_look(&self, room: &str) -> Option<RoomMapLook<'_>> {
-        let map = self.of(room)?.map.as_ref()?;
-        let picture = map.rooms.get(room).or(map.picture.as_ref()).map(String::as_str);
-        Some(RoomMapLook { tint: map.tint, picture })
     }
 }
 

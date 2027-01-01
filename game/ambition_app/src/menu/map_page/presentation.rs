@@ -5,7 +5,7 @@ use ambition_platformer2d::menu::map::browser::{
 };
 use ambition_platformer2d::menu::map::view::{map_label, MapPinKind};
 use ambition_platformer2d::menu::{
-    MenuColor, MenuControlKind, MenuPageModel, MenuRect, MenuTextAlign,
+    MenuColor, MenuControlKind, MenuImage, MenuImagePart, MenuPageModel, MenuRect, MenuTextAlign,
 };
 use bevy::prelude::{Rect, Vec2};
 
@@ -39,7 +39,11 @@ mod tier {
     pub const MARK_INK: f32 = 0.82;
     pub const RESIDENT: f32 = 0.88;
     pub const SHRINE: f32 = 0.94;
+    /// The plate under the name of an area, which lies over many rooms.
+    pub const AREA: f32 = 1.04;
 }
+/// A percent of the width of the page over a percent of its height, turned over.
+const MAP_FRAME_UNIT: f32 = 1.0 / 1.5;
 type MapModel = MenuPageModel<MenuPage, MenuPageAction>;
 
 /// Build the default map page for both menu renderers.
@@ -172,8 +176,17 @@ fn draw_passages(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook)
     for &[from, to] in &view.links {
         let a = chart_point(from);
         let b = chart_point(to);
-        // The line runs under the tiles. A short passage can fit entirely
-        // under two adjacent tiles, so mark both ends above their borders.
+        // Rooms side by side: the passage is an opening in the border between
+        // them.
+        let apart = (b - a).abs();
+        if apart.x < 1.6 && apart.y < 2.4 {
+            let across = apart.x / MAP_FRAME_UNIT >= apart.y;
+            let size = if across { Vec2::new(apart.x + 0.5, 1.5) } else { Vec2::new(1.0, apart.y + 0.75) };
+            let opening = Rect::from_center_size((a + b) * 0.5, size).intersect(chart);
+            layer_rect(model, opening, colour(palette.brass), None, tier::END_TAB);
+            continue;
+        }
+        // Other passages are a line under the tiles, with a mark at each end.
         for end in [a, b] {
             let rim = Rect::from_center_size(end, Vec2::splat(0.94)).intersect(chart);
             let tab = Rect::from_center_size(end, Vec2::splat(0.60)).intersect(chart);
@@ -223,6 +236,8 @@ struct Tile<'a> {
     entry: &'a MapEntryView,
     bounds: Rect,
     label: bool,
+    /// The part of the room on this tile.
+    part: Option<Rect>,
 }
 
 fn draw_entries(
@@ -245,8 +260,12 @@ fn draw_entries(
             entry,
             bounds: Rect::from_corners(chart_point(piece.min), chart_point(piece.max)),
             label: Some(i) == largest,
+            part: entry.parts.get(i).copied().flatten(),
         }));
     }
+    // The names drawn so far, and the rooms whose own name has no space.
+    let mut names: Vec<Rect> = Vec::new();
+    let mut unnamed: Vec<&Tile> = Vec::new();
     for (index, tile) in tiles.iter().enumerate() {
         let entry = tile.entry;
         let landmark = entry.kind == MapEntryKind::Landmark;
@@ -254,7 +273,7 @@ fn draw_entries(
         let fill = match (entry.here, group, entry.visited) {
             (true, _, _) => palette.room_here,
             (_, true, _) => palette.group,
-            (_, _, true) => tinted(palette.room, entry.look.tint),
+            (_, _, true) => palette.room,
             _ => palette.room_unvisited,
         };
         let outline = if entry.selected && !view.room_detail {
@@ -288,9 +307,7 @@ fn draw_entries(
         layer_rect(model, tile_rect, colour(outline), action, edge);
         layer_rect(model, inner, colour(fill), None, body);
 
-        if landmark && inner.width() >= 2.0 && inner.height() >= 2.0 {
-            draw_gate(model, inner, palette, detail);
-        } else if group && inner.width() >= 5.0 && inner.height() >= 3.0 {
+        if group && inner.width() >= 5.0 && inner.height() >= 3.0 {
             let accent = Rect::from_corners(inner.min, Vec2::new(inner.max.x, inner.min.y + 0.48));
             let accent_color = if entry.selected || entry.here {
                 outline
@@ -311,117 +328,102 @@ fn draw_entries(
         } else {
             ROOM_LABEL_SIZE
         };
-        // The room of the name: what the picture leaves of the tile.
-        let mut plate = inner;
-        match entry.look.picture.as_ref().filter(|_| tile.label) {
-            Some(path) => {
-                let unit = view.aspect * MAP_FRAME.h / MAP_FRAME.w;
-                let (picture, rest) = place_picture(inner, unit, font, view.room_detail);
-                if let Some(at) = picture {
-                    model.layered_image(MenuRect::new(at.min.x, at.min.y, at.width(), at.height()), path, detail);
-                    plate = rest;
-                }
-            }
-            None if view.room_detail => ornament::room_engraving(model, palette, inner, fill, detail),
-            None => {}
+        let chart = entry.look.chart.as_ref().zip(tile.part);
+        if let Some(((image, size), part)) = chart {
+            let part = MenuImagePart { rect: Rect::from_corners(part.min * *size, part.max * *size), of: *size };
+            let at = MenuRect::new(inner.min.x, inner.min.y, inner.width(), inner.height());
+            model.layered_image(at, MenuImage::Drawn(image.clone()), Some(part), body);
+        } else if view.room_detail {
+            ornament::room_engraving(model, palette, inner, fill, detail);
         }
-        if view.room_detail
-            || !tile.label
-            || !entry.visited
-            || plate.width() < 8.5
-            || plate.height() < font * if entry.look.picture.is_some() { 1.0 } else { 1.6 }
-        {
+        if view.room_detail || !tile.label || !entry.visited {
             continue;
         }
-        let name = fit_title(&entry.title, plate.width() - 0.8, font);
-        let mut anchor = plate.center();
+        let whole = map_label(&entry.title);
+        let name = fit_title(&entry.title, inner.width() - 0.8, font);
+        // A name cut to a few letters says less than the name of the area.
+        let fits = inner.width() >= 8.5 && inner.height() >= font * 1.6
+            && (entry.look.area.is_none() || name.chars().count() * 5 >= whole.chars().count() * 3);
+        if !fits {
+            unnamed.push(tile);
+            continue;
+        }
+        let mut anchor = inner.center();
         if landmark {
             anchor.y = inner.min.y + (inner.height() - 1.7).max(font) * 0.45;
-        } else if !group && plate == inner && inner.height() >= font * 3.0 && view.links.iter().flatten().any(|&point| {
-            let end = chart_point(point);
-            inner.contains(end) && (end.y - anchor.y).abs() < font
-        }) {
+        } else if !group && inner.height() >= font * 3.0 {
+            // At the top, in the sky of the room.
             anchor.y = inner.min.y + font * 1.26;
         }
-        let label = Rect::from_center_size(
-            anchor,
-            Vec2::new(name.chars().count() as f32 * font * 0.48, font),
-        );
-        if tiles[index + 1..]
-            .iter()
-            .any(|other| !other.bounds.intersect(label).is_empty())
-            || marks
-                .iter()
-                .any(|mark| !mark.bounds().intersect(label).is_empty())
+        let label = name_box(anchor, &name, font);
+        if tiles[index + 1..].iter().any(|other| !other.bounds.intersect(label).is_empty())
+            || marks.iter().any(|mark| !mark.bounds().intersect(label).is_empty())
         {
+            unnamed.push(tile);
             continue;
         }
-        model.text(
-            anchor.x,
-            // The flat menu starts a line at its `y`, and the cube has its
-            // middle there. This is between the two.
-            label.min.y + font * if entry.look.picture.is_some() { 0.25 } else { 0.0 },
-            font,
-            name,
-            MenuTextAlign::Center,
-            colour(if entry.here {
-                palette.label_here
-            } else {
-                palette.label
-            }),
-        );
+        let ink = if entry.here { palette.label_here } else { palette.label };
+        draw_name(model, label, font, name, if chart.is_some() { palette.label } else { ink });
+        names.push(label);
+    }
+    draw_area_names(model, palette, &tiles, &unnamed, names, marks);
+}
+
+/// The name of each area that has rooms without a name, over its rooms.
+fn draw_area_names(
+    model: &mut MapModel,
+    palette: &MapLook,
+    tiles: &[Tile],
+    unnamed: &[&Tile],
+    mut taken: Vec<Rect>,
+    marks: &[Landmark],
+) {
+    let mut areas: std::collections::BTreeMap<&str, Vec<Rect>> = Default::default();
+    for tile in unnamed {
+        if let Some(area) = tile.entry.look.area.as_deref() {
+            areas.entry(area).or_default().push(tile.bounds);
+        }
+    }
+    let size = |rooms: &[Rect]| rooms.iter().map(|room| room.size().element_product()).sum::<f32>();
+    let mut areas: Vec<_> = areas.into_iter().collect();
+    areas.sort_by(|a, b| size(&b.1).total_cmp(&size(&a.1)));
+    let chart = chart_bounds();
+    for (area, mut rooms) in areas {
+        rooms.sort_by(|a, b| size(&[*b]).total_cmp(&size(&[*a])));
+        let name = map_label(area);
+        // Try the largest rooms, and above, in and below each.
+        let place = rooms.iter().take(4).flat_map(|room| {
+            [room.center().y, room.min.y - 1.2, room.max.y + 1.2].map(|y| Vec2::new(room.center().x, y))
+        }).map(|at| {
+            let mut label = name_box(at, &name, ROOM_LABEL_SIZE);
+            let into = (chart.min - label.min).max(Vec2::ZERO) - (label.max - chart.max).max(Vec2::ZERO);
+            label.min += into;
+            label.max += into;
+            label
+        }).find(|label| {
+            // The name of an area must not lie on a room of another area.
+            !tiles.iter().any(|tile| {
+                tile.entry.look.area.as_deref() != Some(area) && !tile.bounds.intersect(*label).is_empty()
+            }) && !taken.iter().any(|other| !other.intersect(*label).is_empty())
+                && !marks.iter().any(|mark| !mark.bounds().intersect(*label).is_empty())
+        });
+        let Some(label) = place else { continue };
+        layer_rect(model, label, colour(palette.frame), None, tier::AREA);
+        draw_name(model, label, ROOM_LABEL_SIZE, name, palette.label);
+        taken.push(label);
     }
 }
 
-/// Width over height of a picture of a place (`map_pictures.py`).
-const PICTURE_SHAPE: f32 = 212.0 / 112.0;
-
-/// Where the picture of a place goes on its tile, and the rest of the tile for
-/// its name: under the name when the tile is high, and beside it when the tile
-/// is low and wide. A tile that is too small for both has the picture only,
-/// and the line under the chart has the name of the selected place. `unit` is
-/// the width over the height of the page.
-fn place_picture(tile: Rect, unit: f32, font: f32, alone: bool) -> (Option<Rect>, Rect) {
-    let shape = PICTURE_SHAPE / unit.max(0.1);
-    let fit = |room: Rect| {
-        let width = room.width().min(room.height() * shape);
-        Rect::from_center_size(room.center(), Vec2::new(width, width / shape))
-    };
-    let name = font * 1.6;
-    let under = Rect::from_corners(tile.min + Vec2::new(0.0, name), tile.max);
-    let beside = Rect::from_corners(tile.min, Vec2::new(tile.min.x + tile.height() * shape, tile.max.y));
-    let (picture, rest) = if alone {
-        (fit(Rect::from_center_size(tile.center(), tile.size() * 0.8)), tile)
-    } else if tile.height() >= name + 4.2 && tile.width() >= 8.5 {
-        (fit(under), Rect::from_corners(tile.min, Vec2::new(tile.max.x, tile.min.y + name)))
-    } else if tile.width() - beside.width() >= 8.5 {
-        (beside, Rect::from_corners(Vec2::new(beside.max.x, tile.min.y), tile.max))
-    } else {
-        (fit(tile), Rect::from_corners(tile.max, tile.max))
-    };
-    // A smaller one is a spot of colour, not a picture.
-    ((picture.height() >= 2.0).then_some(picture), rest)
+/// The plate of a name whose middle is at `at`.
+fn name_box(at: Vec2, name: &str, font: f32) -> Rect {
+    Rect::from_center_size(at, Vec2::new((name.chars().count() as f32 + 1.0) * font * 0.48, font * 1.3))
 }
 
-/// A tile with the colour of its place in it.
-fn tinted(base: [f32; 4], tint: Option<(u8, u8, u8)>) -> [f32; 4] {
-    let Some((r, g, b)) = tint else { return base };
-    let mix = |base: f32, tint: u8| base * 0.6 + f32::from(tint) / 255.0 * 0.4 * 0.75;
-    [mix(base[0], r), mix(base[1], g), mix(base[2], b), base[3]]
-}
-
-fn draw_gate(model: &mut MapModel, inner: Rect, palette: &MapLook, layer: f32) {
-    let x = inner.center().x;
-    let y = inner.max.y - 0.6;
-    let bars = [
-        (Vec2::new(x, y - 1.65), Vec2::new(1.65, 0.33)),
-        (Vec2::new(x - 0.52, y - 0.86), Vec2::new(0.32, 1.35)),
-        (Vec2::new(x + 0.52, y - 0.86), Vec2::new(0.32, 1.35)),
-        (Vec2::new(x, y - 0.17), Vec2::new(1.75, 0.26)),
-    ];
-    for (centre, size) in bars {
-        layer_rect(model, Rect::from_center_size(centre, size), colour(palette.brass), None, layer);
-    }
+fn draw_name(model: &mut MapModel, plate: Rect, font: f32, name: String, ink: [f32; 4]) {
+    // The flat menu starts a line at its `y`, and the cube has its middle
+    // there. This is between the two.
+    let y = plate.center().y - font * 0.25;
+    model.text(plate.center().x, y, font, name, MenuTextAlign::Center, colour(ink));
 }
 
 fn draw_tools(model: &mut MapModel, view: &MapBrowserView) {

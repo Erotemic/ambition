@@ -322,7 +322,7 @@ fn a_cover_is_in_front_of_all_of_the_sheet_under_it() {
     let mut page = MenuPageModel::<Page, Action>::new(Page::System, "Map", MenuColor::BLUE_PANEL);
     let rect = MenuRect::new(40.0, 40.0, 20.0, 8.0);
     page.layered_panel(rect, MenuColor::WHITE, None, 0.98);
-    page.layered_image(rect, "picture.png", 0.58);
+    page.layered_image(rect, "picture.png".into(), None, 0.58);
     page.text(50.0, 44.0, 2.0, "a label", MenuTextAlign::Center, MenuColor::WHITE);
     page.control(MenuRect::new(1.8, 43.5, 7.5, 13.0), MenuControlKind::Action, "turn", None, true, false, Some(Action::Row(0)));
     let under = page.nodes.len();

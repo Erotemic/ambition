@@ -98,9 +98,8 @@ pub(super) fn spawn_node<Action>(
             active,
             None,
         ),
-        MenuNode::Image { rect, image, column, .. } => {
-            let handle = asset_server.load::<Image>(image.clone());
-            let material = materials.add(picture_material(handle, *column));
+        MenuNode::Image { rect, image, part, .. } => {
+            let material = materials.add(picture_material(image.load(asset_server), *part));
             ui.spawn((
                 Name::new("menu picture"),
                 KaleidoscopeFade { base_alpha: 1.0 },
@@ -976,13 +975,12 @@ pub(super) fn solid_material(color: Color) -> StandardMaterial {
 /// coverage, and the rest writes depth as a solid plane does. A blended plane
 /// writes none: the renderer then sorts it by the distance of its middle, and
 /// that order changes while the cube turns.
-pub(super) fn picture_material(image: Handle<Image>, column: Option<(u32, u32, u32)>) -> StandardMaterial {
+pub(super) fn picture_material(image: Handle<Image>, part: Option<ambition_menu::MenuImagePart>) -> StandardMaterial {
     let mut material = icon_material(image, Color::WHITE);
     material.alpha_mode = AlphaMode::AlphaToCoverage;
-    if let Some((index, count, _)) = column {
-        let width = 1.0 / count as f32;
+    if let Some(part) = part {
         material.uv_transform = bevy::math::Affine2::from_scale_angle_translation(
-            Vec2::new(width, 1.0), 0.0, Vec2::new(index as f32 * width, 0.0),
+            part.rect.size() / part.of, 0.0, part.rect.min / part.of,
         );
     }
     material

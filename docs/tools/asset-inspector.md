@@ -181,6 +181,22 @@ Ordinary status queries rely on manifests and receipts without rerendering.
 scene. Pass the file to `build --runtime-snapshot PATH` to compare them with
 local manifests. A local inventory cannot prove what a running game displayed.
 
+### Check draw order
+
+Use `capture_scene --renderer perspective --art-snapshot` with the room,
+camera position and output path. Each active card camera has a
+`draw_order` entry in the snapshot. Check `draws` first. A zero count
+means that the tool could not compare any cards.
+
+For each pair in `reversals`, examine `overlap_px` in the image. The
+rectangle uses logical pixels from the top left. The source farther
+back in the plane has a higher paint depth in the card view. Compare
+the source names and entities with the art at that position.
+Transparent borders, vessel layers and material bias can make a
+reversal harmless. The check excludes ties, parts of one source,
+meshes without a projected bound and draws without a source card.
+It cannot detect a mistake common to both views.
+
 The renderer owns generation status; the publisher owns accepted bundles.
 Source definitions, authored content, and curated art history remain their
 respective authorities. See [sprite publication](sprite-publication.md).

@@ -1,5 +1,8 @@
 //! Read-only evidence of the bodies and presentations present at the shutter.
 
+#[path = "draw_order.rs"]
+mod draw_order;
+
 use ambition_platformer2d as engine;
 use bevy::prelude::*;
 use serde_json::json;
@@ -26,6 +29,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     let mut bodies = Vec::new();
     let mut visuals = Vec::new();
     let mut views = Vec::new();
+    let mut draw_orders = Vec::new();
     let mut gameplay_outputs = Vec::new();
     let mut portal_outputs = Vec::new();
     let mut backdrop_panels = Vec::new();
@@ -42,6 +46,9 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     let life_book = world.get_resource::<engine::lives::life::LifeBook>();
     for entity in world.iter_entities() {
         if let Some(camera) = entity.get::<Camera>() {
+            if let Some(report) = draw_order::inspect(world, entity, camera) {
+                draw_orders.push(report);
+            }
             let renderer = if entity.contains::<CardViewCamera>() {
                 Some("card")
             } else {
@@ -433,6 +440,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         "content_fingerprint": content,
         "rollback": rewind,
         "sheet_generation": engine::sprite_sheet::baked_sheet_rons::current(&sprite_content).id(),
+        "draw_order": draw_orders,
         "portal_carry_load":carry_load,
         "visual_quality": world.get_resource::<engine::render::quality::ResolvedVisualQuality>().map(|quality| quality.profile.label()),
         "gameplay_outputs": gameplay_outputs, "visible_cast_bubbles": visible_cast_bubbles,

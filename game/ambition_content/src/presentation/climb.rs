@@ -177,10 +177,46 @@ fn climb(
     }
 }
 
+/// Each body exhales at a different time. A paused clock emits no more breath.
+fn breath(
+    mut vfx: ambition_vfx::vfx::VfxWriter,
+    mut last: Local<u64>,
+    rooms: Query<(&LiveRoomInstance, &ambition_platformer2d_world::rooms::RoomSetPieces)>,
+    live: LiveRooms,
+    bodies: Query<(Entity, &BodyKinematics), With<ambition_characters::actor::CharacterForm>>,
+) {
+    use ambition_vfx::vfx::{ParticleKind, VfxMessage};
+    let tick = vfx.tick();
+    let elapsed = tick.saturating_sub(*last).min(6);
+    *last = tick;
+    if elapsed == 0 {
+        return;
+    }
+    for (room, pieces) in &rooms {
+        if pieces.sky.theme.as_deref() != Some("pirate_upper_air") || pieces.sky.progress() < 0.5 {
+            continue;
+        }
+        for (body, kin) in &bodies {
+            let phase = (tick + (body.to_bits() % 144) * 47) % 144;
+            if phase >= elapsed || live.of(body) != Some(*room) {
+                continue;
+            }
+            let side = if kin.facing < 0. { -1. } else { 1. };
+            let size = kin.size();
+            let mouth = kin.pos + AeVec2::new(side * size.x * 0.38, -size.y * 0.28);
+            vfx.write_in(Some(*room), VfxMessage::Jet {
+                pos: mouth, toward: AeVec2::new(side, -0.45),
+                spread: 0.28, speed: 54., count: 4,
+                color: [0.85, 0.94, 1., 0.54], kind: ParticleKind::Smoke,
+            });
+        }
+    }
+}
+
 pub fn install(app: &mut App) {
     app.add_systems(
         Update,
-        climb.in_set(ViewRequestSet).run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
+        (climb.in_set(ViewRequestSet), breath).run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
     );
 }
 

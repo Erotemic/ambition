@@ -2110,6 +2110,10 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         // The menu keys: `i` opens the inventory cube, `tab` the map.
         "i" => Ok(KeyCode::KeyI),
         "tab" => Ok(KeyCode::Tab),
+        // The map's zoom, and its way back to the room of the player.
+        "minus" => Ok(KeyCode::Minus),
+        "equal" => Ok(KeyCode::Equal),
+        "home" => Ok(KeyCode::Home),
         // The poker table's raise, skip and leave keys.
         "l" => Ok(KeyCode::KeyL),
         // Held under a click: `hold:ctrl,click:…,release:ctrl`.
@@ -2120,7 +2124,7 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         "s" => Ok(KeyCode::KeyS),
         other => Err(format!(
             "--press does not know the key '{other}'. Known: up, down, left, \
-                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, k, t, tab, l, r, s, wait, wait:N, \
+                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, k, t, tab, minus, equal, home, l, r, s, wait, wait:N, \
                  hold:KEY, release:KEY, touch:XxY"
         )),
     }

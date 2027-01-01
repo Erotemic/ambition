@@ -246,6 +246,18 @@ touchpad scroll to zoom. Horizontal touchpad scroll pans the map.
 On a touch screen, spread two fingers to zoom in or pinch them together
 to zoom out. Move both fingers together to pan.
 
+A place can have a picture and a colour on the map. Write them in the `map`
+field of its row in `area_cards.ron`: `tint` is the colour, `picture` is the
+picture of each room, and `rooms` gives single rooms a picture of their own.
+A room that the player has not visited keeps a plain tile. The pictures of the
+Art dimension are the `map_pictures` target of the sprite renderer.
+
+A page that opens something over its contents calls `MenuPageModel::cover`
+first. Each node after the cover is in front of each node before it, with its
+text. Do not use a layer for this: a layer orders panels and pictures only, and
+a label is in front of each layer. One function in each renderer gives the
+order of a node: `node_depth` in the cube, `node_order` in the flat menu.
+
 A game supplies room data to `ambition_platformer2d::menu::map::browser::MapAtlas`.
 The LDtk adapter supplies room bounds, world IDs, doors, and pins.
 Levels with the same active area form one room. Each level keeps its own

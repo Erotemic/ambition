@@ -14,6 +14,12 @@ art_great_loom scenery
 art_library_book_shelves scenery  # an ornament on a structure built as cells
 art_palace_catwalk_lamp_blue scenery  # an ornament on a structure built as cells
 art_staging_sketches scenery  # an ornament on a structure built as cells
+art_town_crimson_b scenery
+art_town_cypress scenery
+art_town_tree_blossom scenery
+art_town_tree_sap scenery
+art_town_tree_umber scenery
+art_town_wheat scenery
 authority_baggage_hall scenery
 authority_baggage_wall_east scenery
 authority_baggage_wall_west scenery

@@ -2,14 +2,15 @@
 
 use bevy::ecs::system::SystemParam;
 
-use super::spawn::{control_node, control_state, panel_order, text_node, thumb_node, ControlParts};
+use super::spawn::{control_node, control_state, node_order, text_node, thumb_node, ControlParts};
 use super::text::{text_got_shorter, MenuTextFit};
 use super::*;
 
 /// What the entities of one menu tree were drawn from.
 #[derive(Component)]
 pub(super) struct RenderedBody<Action: Send + Sync + 'static> {
-    pub(super) nodes: Vec<Option<(Entity, MenuNode<Action>)>>,
+    /// Each node with its sheet.
+    pub(super) nodes: Vec<Option<(Entity, MenuNode<Action>, usize)>>,
     /// Each tab with its label.
     pub(super) tabs: Vec<(Entity, String)>,
     pub(super) font: Option<bevy::text::FontSource>,
@@ -62,15 +63,20 @@ impl<Action: Clone + PartialEq + Send + Sync + 'static> BevyUiMenuPageBodies<'_,
             }
         }
         let mut old = std::mem::take(&mut rendered.nodes);
-        let previous: Vec<_> = old.iter().map(|node| node.as_ref().map(|(_, model)| model)).collect();
+        let previous: Vec<_> = old.iter().map(|node| node.as_ref().map(|(_, model, _)| model)).collect();
         let matches = crate::render::match_page_nodes(&previous, &view.page.nodes);
         commands.entity(body).with_children(|body| {
             // Spawns need the body relationship. Updates use the same command buffer.
-            for (node, matched) in view.page.nodes.iter().zip(matches) {
-                let kept = matched.and_then(|index| old[index].take()).and_then(|(entity, before)| {
+            for (index, (node, matched)) in view.page.nodes.iter().zip(matches).enumerate() {
+                let sheet = view.page.sheet_of(index);
+                let kept = matched.and_then(|index| old[index].take()).and_then(|(entity, before, under)| {
                     if before == *node
                         || patch_node(&mut body.commands(), children, entity, &before, node, view.surface, assets.is_some())
                     {
+                        let order = node_order(node, sheet);
+                        if order != node_order(&before, under) {
+                            body.commands().entity(entity).insert(ZIndex(order));
+                        }
                         Some(entity)
                     } else {
                         body.commands().entity(entity).despawn();
@@ -81,17 +87,17 @@ impl<Action: Clone + PartialEq + Send + Sync + 'static> BevyUiMenuPageBodies<'_,
                     show_state(&mut body.commands(), states, entity, state);
                 }
                 let entity = kept.or_else(|| {
-                    spawn_node(body, view.menu, view.surface, node, view.focused, assets, font, &view.theme)
+                    spawn_node(body, view.menu, view.surface, node, sheet, view.focused, assets, font, &view.theme)
                 });
-                rendered.nodes.push(entity.map(|entity| (entity, node.clone())));
+                rendered.nodes.push(entity.map(|entity| (entity, node.clone(), sheet)));
             }
         });
-        for (entity, _) in old.into_iter().flatten() {
+        for (entity, _, _) in old.into_iter().flatten() {
             commands.entity(entity).despawn();
         }
         // Siblings of one layer draw in the order of the children, and a step
         // zone must be over its row. A new node went to the end.
-        let order: Vec<Entity> = rendered.nodes.iter().flatten().map(|(entity, _)| *entity).collect();
+        let order: Vec<Entity> = rendered.nodes.iter().flatten().map(|(entity, _, _)| *entity).collect();
         let drawn = children.get(body).into_iter().flatten().filter(|child| order.contains(child));
         let kept = drawn.clone().count();
         if !drawn.eq(order.iter().take(kept)) {
@@ -156,8 +162,8 @@ fn patch_node<Action: Clone + PartialEq + Send + Sync + 'static>(
 ) -> bool {
     match (before, after) {
         (
-            MenuNode::Panel { rect: old_rect, color: old_color, action: old_action, layer: old_layer },
-            MenuNode::Panel { rect, color, action, layer },
+            MenuNode::Panel { rect: old_rect, color: old_color, action: old_action, .. },
+            MenuNode::Panel { rect, color, action, .. },
         ) if old_action.is_some() == action.is_some() => {
             let mut panel = commands.entity(entity);
             if rect != old_rect {
@@ -165,10 +171,6 @@ fn patch_node<Action: Clone + PartialEq + Send + Sync + 'static>(
             }
             if color != old_color {
                 panel.insert(BackgroundColor(to_color(*color)));
-            }
-            let order = panel_order(rect, *layer);
-            if order != panel_order(old_rect, *old_layer) {
-                panel.insert(ZIndex(order));
             }
             if rect != old_rect || action != old_action {
                 if let Some(action) = action {

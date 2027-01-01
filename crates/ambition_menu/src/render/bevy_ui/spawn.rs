@@ -19,6 +19,7 @@ pub(super) fn spawn_node<Action>(
     menu: Entity,
     surface: Vec2,
     node: &MenuNode<Action>,
+    sheet: usize,
     focused: Option<crate::MenuFocusKey>,
     assets: Option<&AssetServer>,
     font: Option<&bevy::text::FontSource>,
@@ -26,12 +27,11 @@ pub(super) fn spawn_node<Action>(
 ) -> Option<Entity> where
     Action: Clone + Send + Sync + 'static,
 {
-    match node {
-        MenuNode::Panel { rect, color, action, layer } => {
+    let entity = match node {
+        MenuNode::Panel { rect, color, action, .. } => {
             let mut panel = body.spawn((
                 node_from_rect(*rect),
                 BackgroundColor(to_color(*color)),
-                ZIndex(panel_order(rect, *layer)),
                 Name::new("panel"),
             ));
             if let Some(action) = action {
@@ -58,7 +58,7 @@ pub(super) fn spawn_node<Action>(
             align,
             color,
         } => Some(spawn_text_line(body, menu, surface, *x, *y, *size, text, *align, *color, font, None)),
-        MenuNode::Image { rect, image, column } => {
+        MenuNode::Image { rect, image, column, .. } => {
             // No asset server (a headless app) draws no picture.
             assets.map(|assets| {
                 body.spawn((
@@ -69,8 +69,8 @@ pub(super) fn spawn_node<Action>(
                         )),
                         ..ImageNode::new(assets.load(image.clone()))
                     },
-                    ZIndex(panel_layer(rect)),
                     Name::new("picture"),
+                    Pickable::IGNORE,
                 )).id()
             })
         }
@@ -95,11 +95,22 @@ pub(super) fn spawn_node<Action>(
                 Some(*slot),
         )),
         MenuNode::Control { .. } => spawn_control(body, menu, surface, node, focused, assets, font, theme),
-    }
+    }?;
+    body.commands().entity(entity).insert(ZIndex(node_order(node, sheet)));
+    Some(entity)
 }
 
-pub(super) fn panel_order(rect: &MenuRect, layer: Option<f32>) -> i32 {
-    layer.map_or_else(|| panel_layer(rect), |layer| 3 + (layer * 8192.0).round() as i32)
+/// The one place that orders the nodes of a page: by sheet
+/// ([`MenuPageModel::cover`]), then panels, controls and text.
+pub(super) fn node_order<Action>(node: &MenuNode<Action>, sheet: usize) -> i32 {
+    let order = match node {
+        MenuNode::Panel { rect, layer, .. } | MenuNode::Image { rect, layer, .. } => {
+            layer.map_or_else(|| panel_layer(rect), |layer| 3 + (layer * 8192.0).round() as i32)
+        }
+        MenuNode::Control { .. } => LAYER_CONTROL,
+        MenuNode::Text { .. } | MenuNode::DynamicText { .. } => LAYER_TEXT,
+    };
+    order + sheet as i32 * LAYERS_OF_A_SHEET
 }
 
 /// Place an absolutely positioned text node so its alignment is honored. A
@@ -120,7 +131,7 @@ fn spawn_text_line(
     slot: Option<u32>,
 ) -> Entity {
     let fit = super::text::MenuTextFit::line(size, surface);
-    body.spawn((text_node(x, y, align), ZIndex(LAYER_TEXT), Pickable::IGNORE))
+    body.spawn((text_node(x, y, align), Pickable::IGNORE))
         .with_children(|line| {
             let mut entity = line.spawn((
                 crate::MenuSurface(menu),
@@ -343,7 +354,6 @@ fn spawn_control<Action>(
         PickingInteraction::None,
         control_node(kind, rect),
         BackgroundColor(look.background),
-        ZIndex(LAYER_CONTROL),
         AmbitionMenuControl {
             kind,
             action: action.clone(),

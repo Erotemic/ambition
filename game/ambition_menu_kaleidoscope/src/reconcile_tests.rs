@@ -313,3 +313,30 @@ fn nodes_past_the_end_are_retired_and_new_ones_spawned() {
     assert_eq!(drawn, VISIBLE + 2, "the returning nodes are spawned again");
     assert_eq!(node_entity(&mut app, 0), title);
 }
+
+/// A card over a map: its plane must hide each label, mark and picture under
+/// it. The depth test alone decides, so the distances are the whole proof.
+#[test]
+fn a_cover_is_in_front_of_all_of_the_sheet_under_it() {
+    use super::page::{node_depth, text_depth};
+    let mut page = MenuPageModel::<Page, Action>::new(Page::System, "Map", MenuColor::BLUE_PANEL);
+    let rect = MenuRect::new(40.0, 40.0, 20.0, 8.0);
+    page.layered_panel(rect, MenuColor::WHITE, None, 0.98);
+    page.layered_image(rect, "picture.png", 0.58);
+    page.text(50.0, 44.0, 2.0, "a label", MenuTextAlign::Center, MenuColor::WHITE);
+    page.control(MenuRect::new(1.8, 43.5, 7.5, 13.0), MenuControlKind::Action, "turn", None, true, false, Some(Action::Row(0)));
+    let under = page.nodes.len();
+    page.cover();
+    page.layered_panel(rect, MenuColor::WHITE, None, 0.0);
+    page.control(rect, MenuControlKind::Action, "travel", None, true, false, Some(Action::Row(1)));
+    let depth = |index: usize| node_depth(&page.nodes[index], page.sheet_of(index));
+    // The corners and the label of a control are its children: they stand in
+    // front of it by their own depth.
+    let parts = super::DEPTH_SELECTION.min(text_depth(36.0));
+    let nearest = (0..under)
+        .map(|index| depth(index) + if matches!(page.nodes[index], MenuNode::Control { .. }) { parts } else { 0.0 })
+        .fold(0.0, f32::min);
+    for index in under..page.nodes.len() {
+        assert!(depth(index) < nearest - 0.05, "node {index} at {} is behind {nearest}", depth(index));
+    }
+}

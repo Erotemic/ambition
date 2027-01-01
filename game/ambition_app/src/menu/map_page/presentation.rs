@@ -109,18 +109,23 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
             layer_rect(&mut model, Rect::from_center_size(spot, Vec2::splat(0.5)), colour(palette.brass), None, 0.98);
         }
     }
+    // What opens over the chart covers it, with its labels and its marks.
+    model.cover();
     if view.places.is_some() || !view.tools.is_empty() {
         let title = view.query.as_ref().map_or_else(|| line("menu.map.places"), |q| format!("/ {q}▏"));
         model.control(MenuRect::new(12., 6., 21., 6.), MenuControlKind::Action, title,
             None, view.query.is_some(), false, Some(MenuPageAction::Map(MapAction::Search)));
     }
     if let Some(rows) = &view.places {
+        // The rows have gaps. The map must not show in them.
+        model.layered_panel(MenuRect::new(12., 24., 31., rows.len() as f32 * 6.3), colour(palette.paper), None, 0.0);
         for (i, row) in rows.iter().enumerate() {
             model.control(MenuRect::new(12., 24. + i as f32 * 6.3, 31., 6.2),
                 MenuControlKind::Action, &row.label, None, row.selected, false,
                 Some(MenuPageAction::Map(MapAction::Place(row.index))));
         }
     }
+    model.cover();
     draw_card(&mut model, view);
     model
 }
@@ -249,7 +254,7 @@ fn draw_entries(
         let fill = match (entry.here, group, entry.visited) {
             (true, _, _) => palette.room_here,
             (_, true, _) => palette.group,
-            (_, _, true) => palette.room,
+            (_, _, true) => tinted(palette.room, entry.look.tint),
             _ => palette.room_unvisited,
         };
         let outline = if entry.selected && !view.room_detail {
@@ -300,28 +305,39 @@ fn draw_entries(
                 detail,
             );
         }
-        if view.room_detail {
-            ornament::room_engraving(model, palette, inner, fill, detail);
-        }
         let font = if group {
             let chars = map_label(&entry.title).chars().count().max(1) as f32;
             ((inner.width() - 0.8) / ((chars + 0.5) * 0.48)).clamp(1.8, 2.55)
         } else {
             ROOM_LABEL_SIZE
         };
+        // The room of the name: what the picture leaves of the tile.
+        let mut plate = inner;
+        match entry.look.picture.as_ref().filter(|_| tile.label) {
+            Some(path) => {
+                let unit = view.aspect * MAP_FRAME.h / MAP_FRAME.w;
+                let (picture, rest) = place_picture(inner, unit, font, view.room_detail);
+                if let Some(at) = picture {
+                    model.layered_image(MenuRect::new(at.min.x, at.min.y, at.width(), at.height()), path, detail);
+                    plate = rest;
+                }
+            }
+            None if view.room_detail => ornament::room_engraving(model, palette, inner, fill, detail),
+            None => {}
+        }
         if view.room_detail
             || !tile.label
             || !entry.visited
-            || inner.width() < 8.5
-            || inner.height() < font * 1.6
+            || plate.width() < 8.5
+            || plate.height() < font * if entry.look.picture.is_some() { 1.0 } else { 1.6 }
         {
             continue;
         }
-        let name = fit_title(&entry.title, inner.width() - 0.8, font);
-        let mut anchor = inner.center();
+        let name = fit_title(&entry.title, plate.width() - 0.8, font);
+        let mut anchor = plate.center();
         if landmark {
             anchor.y = inner.min.y + (inner.height() - 1.7).max(font) * 0.45;
-        } else if !group && inner.height() >= font * 3.0 && view.links.iter().flatten().any(|&point| {
+        } else if !group && plate == inner && inner.height() >= font * 3.0 && view.links.iter().flatten().any(|&point| {
             let end = chart_point(point);
             inner.contains(end) && (end.y - anchor.y).abs() < font
         }) {
@@ -342,7 +358,9 @@ fn draw_entries(
         }
         model.text(
             anchor.x,
-            label.min.y,
+            // The flat menu starts a line at its `y`, and the cube has its
+            // middle there. This is between the two.
+            label.min.y + font * if entry.look.picture.is_some() { 0.25 } else { 0.0 },
             font,
             name,
             MenuTextAlign::Center,
@@ -353,6 +371,43 @@ fn draw_entries(
             }),
         );
     }
+}
+
+/// Width over height of a picture of a place (`map_pictures.py`).
+const PICTURE_SHAPE: f32 = 212.0 / 112.0;
+
+/// Where the picture of a place goes on its tile, and the rest of the tile for
+/// its name: under the name when the tile is high, and beside it when the tile
+/// is low and wide. A tile that is too small for both has the picture only,
+/// and the line under the chart has the name of the selected place. `unit` is
+/// the width over the height of the page.
+fn place_picture(tile: Rect, unit: f32, font: f32, alone: bool) -> (Option<Rect>, Rect) {
+    let shape = PICTURE_SHAPE / unit.max(0.1);
+    let fit = |room: Rect| {
+        let width = room.width().min(room.height() * shape);
+        Rect::from_center_size(room.center(), Vec2::new(width, width / shape))
+    };
+    let name = font * 1.6;
+    let under = Rect::from_corners(tile.min + Vec2::new(0.0, name), tile.max);
+    let beside = Rect::from_corners(tile.min, Vec2::new(tile.min.x + tile.height() * shape, tile.max.y));
+    let (picture, rest) = if alone {
+        (fit(Rect::from_center_size(tile.center(), tile.size() * 0.8)), tile)
+    } else if tile.height() >= name + 4.2 && tile.width() >= 8.5 {
+        (fit(under), Rect::from_corners(tile.min, Vec2::new(tile.max.x, tile.min.y + name)))
+    } else if tile.width() - beside.width() >= 8.5 {
+        (beside, Rect::from_corners(Vec2::new(beside.max.x, tile.min.y), tile.max))
+    } else {
+        (fit(tile), Rect::from_corners(tile.max, tile.max))
+    };
+    // A smaller one is a spot of colour, not a picture.
+    ((picture.height() >= 2.0).then_some(picture), rest)
+}
+
+/// A tile with the colour of its place in it.
+fn tinted(base: [f32; 4], tint: Option<(u8, u8, u8)>) -> [f32; 4] {
+    let Some((r, g, b)) = tint else { return base };
+    let mix = |base: f32, tint: u8| base * 0.6 + f32::from(tint) / 255.0 * 0.4 * 0.75;
+    [mix(base[0], r), mix(base[1], g), mix(base[2], b), base[3]]
 }
 
 fn draw_gate(model: &mut MapModel, inner: Rect, palette: &MapLook, layer: f32) {

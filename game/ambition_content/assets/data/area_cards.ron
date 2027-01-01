@@ -96,15 +96,143 @@
     (name: "The Void", subtitle: "The Magical Dimension", rooms: ["magical_void_*"]),
 
     // ---- the Art dimension ----
-    (name: "Painter's Plaza", subtitle: "The Art Dimension", rooms: [
-        "art_painters_plaza", "art_sculpture_garden", "art_gallery_unfinished", "art_curators_studio",
-    ]),
-    (name: "The Sketchbook Cliffs", subtitle: "The Art Dimension", rooms: ["art_sketchbook_cliffs"]),
-    (name: "The Inkfall Caverns", subtitle: "The Art Dimension", rooms: ["art_inkfall_caverns"]),
-    (name: "The Story Stacks", subtitle: "The Art Dimension", rooms: ["art_story_stacks", "art_library_of_endings"]),
-    (name: "The Amphitheatre", subtitle: "The Art Dimension", rooms: ["art_amphitheatre", "art_backstage", "art_picture_palace"]),
-    (name: "The Resonant Reach", subtitle: "The Art Dimension", rooms: ["art_resonant_reach", "art_concert_hall"]),
-    (name: "The Workshop Deeps", subtitle: "The Art Dimension", rooms: ["art_workshop_deeps", "art_loom_hall"]),
+    // `map` is how the map page draws an area: the colour of its tiles, and the
+    // picture of each room (`targets/icons/map_pictures.py` in the sprite renderer).
+    (
+        name: "Painter's Plaza", subtitle: "The Art Dimension",
+        rooms: ["art_painters_plaza", "art_sculpture_garden", "art_gallery_unfinished", "art_curators_studio"],
+        map: (tint: (206, 120, 160), picture: "sprites/full/map/map_plaza.png", rooms: {
+            "art_sculpture_garden": "sprites/full/map/map_sculpture_garden.png",
+            "art_gallery_unfinished": "sprites/full/map/map_gallery.png",
+            "art_curators_studio": "sprites/full/map/map_studio.png",
+        }),
+    ),
+    (
+        name: "The Sketchbook Cliffs", subtitle: "The Art Dimension",
+        rooms: ["art_sketchbook_cliffs"],
+        map: (tint: (214, 206, 178), picture: "sprites/full/map/map_sketchbook_cliffs.png"),
+    ),
+    (
+        name: "The Inkfall Caverns", subtitle: "The Art Dimension",
+        rooms: ["art_inkfall_caverns"],
+        map: (tint: (110, 70, 180), picture: "sprites/full/map/map_inkfall.png"),
+    ),
+    (
+        name: "The Resonant Reach", subtitle: "The Art Dimension",
+        rooms: ["art_resonant_reach", "art_concert_hall"],
+        map: (tint: (90, 110, 200), picture: "sprites/full/map/map_resonant_reach.png", rooms: {
+            "art_concert_hall": "sprites/full/map/map_concert_hall.png",
+        }),
+    ),
+    (
+        name: "The Workshop Deeps", subtitle: "The Art Dimension",
+        rooms: ["art_workshop_deeps", "art_loom_hall"],
+        map: (tint: (190, 120, 60), picture: "sprites/full/map/map_workshop_deeps.png", rooms: {
+            "art_loom_hall": "sprites/full/map/map_loom.png",
+        }),
+    ),
+    (
+        name: "Ultramarine", subtitle: "The Art Dimension",
+        rooms: ["art_ultramarine_street", "art_ultramarine_roofs", "art_ultramarine_cafe"],
+        map: (tint: (48, 76, 200), picture: "sprites/full/map/map_ultramarine.png", rooms: {
+            "art_ultramarine_roofs": "sprites/full/map/map_rooftops.png",
+            "art_ultramarine_cafe": "sprites/full/map/map_cafe.png",
+        }),
+    ),
+    (
+        name: "Lawn Green", subtitle: "The Art Dimension",
+        rooms: ["art_lawn_green"],
+        map: (tint: (110, 190, 80), picture: "sprites/full/map/map_lawn_green.png"),
+    ),
+    (
+        name: "The Great Lawn", subtitle: "The Art Dimension",
+        rooms: ["art_great_lawn"],
+        map: (tint: (90, 160, 70), picture: "sprites/full/map/map_great_lawn.png"),
+    ),
+    (
+        name: "Yellow Orchard", subtitle: "The Art Dimension",
+        rooms: ["art_yellow_orchard"],
+        map: (tint: (220, 180, 50), picture: "sprites/full/map/map_orchard.png"),
+    ),
+    (
+        name: "Lake Phthalo", subtitle: "The Art Dimension",
+        rooms: ["art_phthalo_lake", "art_phthalo_shore"],
+        map: (tint: (20, 110, 150), picture: "sprites/full/map/map_lake.png", rooms: {
+            "art_phthalo_shore": "sprites/full/map/map_shore.png",
+        }),
+    ),
+    (
+        name: "Off-White", subtitle: "The Art Dimension",
+        rooms: ["art_press_row", "art_press_hall", "art_story_stacks", "art_library_of_endings", "art_amphitheatre", "art_backstage"],
+        map: (tint: (214, 206, 192), picture: "sprites/full/map/map_off_white.png", rooms: {
+            "art_press_hall": "sprites/full/map/map_press.png",
+            "art_story_stacks": "sprites/full/map/map_story_stacks.png",
+            "art_library_of_endings": "sprites/full/map/map_library.png",
+            "art_amphitheatre": "sprites/full/map/map_amphitheatre.png",
+            "art_backstage": "sprites/full/map/map_backstage.png",
+        }),
+    ),
+    (
+        name: "Crimson", subtitle: "The Art Dimension",
+        rooms: ["art_crimson", "art_picture_palace"],
+        map: (tint: (206, 40, 56), picture: "sprites/full/map/map_crimson.png", rooms: {
+            "art_picture_palace": "sprites/full/map/map_picture_palace.png",
+        }),
+    ),
+    (
+        name: "The Crimson Hills", subtitle: "The Art Dimension",
+        rooms: ["art_crimson_hills"],
+        map: (tint: (190, 90, 60), picture: "sprites/full/map/map_crimson_hills.png"),
+    ),
+    (
+        name: "Chartreuse", subtitle: "The Art Dimension",
+        rooms: ["art_chartreuse"],
+        map: (tint: (176, 200, 50), picture: "sprites/full/map/map_chartreuse.png"),
+    ),
+    (
+        name: "Alabaster", subtitle: "The Art Dimension",
+        rooms: ["art_alabaster"],
+        map: (tint: (210, 206, 224), picture: "sprites/full/map/map_alabaster.png"),
+    ),
+    (
+        name: "The Marble Canyon", subtitle: "The Art Dimension",
+        rooms: ["art_marble_canyon"],
+        map: (tint: (170, 164, 196), picture: "sprites/full/map/map_marble_canyon.png"),
+    ),
+    (
+        name: "The Silver Mountains", subtitle: "The Art Dimension",
+        rooms: ["art_silver_mountains"],
+        map: (tint: (140, 156, 186), picture: "sprites/full/map/map_silver_mountains.png"),
+    ),
+    (
+        name: "Sad Purple", subtitle: "The Art Dimension",
+        rooms: ["art_sad_purple", "art_sad_purple_clinic"],
+        map: (tint: (140, 100, 200), picture: "sprites/full/map/map_sad_purple.png", rooms: {
+            "art_sad_purple_clinic": "sprites/full/map/map_clinic.png",
+        }),
+    ),
+    (
+        name: "The Umber Road", subtitle: "The Art Dimension",
+        rooms: ["art_umber_road"],
+        map: (tint: (170, 110, 60), picture: "sprites/full/map/map_umber_road.png"),
+    ),
+    (
+        name: "Umber", subtitle: "The Art Dimension",
+        rooms: ["art_umber"],
+        map: (tint: (150, 96, 50), picture: "sprites/full/map/map_umber.png"),
+    ),
+    (
+        name: "The Midnight Black Caves", subtitle: "The Art Dimension",
+        rooms: ["art_midnight_black"],
+        map: (tint: (40, 24, 70), picture: "sprites/full/map/map_midnight_black.png"),
+    ),
+    (
+        name: "Sap Green Forest", subtitle: "The Art Dimension",
+        rooms: ["art_sap_green_*"],
+        map: (tint: (50, 110, 60), picture: "sprites/full/map/map_forest.png", rooms: {
+            "art_sap_green_deep": "sprites/full/map/map_deep_wood.png",
+        }),
+    ),
 
     // ---- the History dimension ----
     (name: "The Timeline", subtitle: "The History Dimension", rooms: ["history_*"]),

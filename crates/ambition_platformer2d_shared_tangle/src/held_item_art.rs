@@ -67,6 +67,8 @@ pub struct HeldItemArtEntry {
     pub light: Option<HeldItemLight>,
     /// The sRGB color of a trail of bubbles when the item strikes.
     pub bubble_trail: Option<[f32; 3]>,
+    /// Maximum change in direction along the picture during a swing, in degrees.
+    pub flex_degrees: f32,
 }
 
 impl HeldItemArtEntry {
@@ -80,6 +82,7 @@ impl HeldItemArtEntry {
             aims: false,
             light: None,
             bubble_trail: None,
+            flex_degrees: 0.0,
         }
     }
 

@@ -788,6 +788,7 @@ pub struct HostileWieldedItemFact {
     /// The item fires (a gun-sword): it points at `aim_world`. An item that
     /// does not fire points as the hand that holds it is turned.
     pub ranged: bool,
+    pub swing: Option<ItemSwingFact>,
     /// As [`HeldItemFact::played`].
     pub played: bool,
     /// Who holds it, for the presentation (as [`HeldItemFact::holder`]).
@@ -856,6 +857,7 @@ pub fn rebuild_hostile_wielded_items_view(
             wielder_height,
             room: live.of(entity),
             ranged: held_item.spec.ranged.is_some(),
+            swing: playback.and_then(ItemSwingFact::of),
             played: playback.is_some_and(|playback| playback.spec.beats.is_some()),
             holder: ItemHolder {
                 body: entity,

@@ -51,6 +51,9 @@ pub struct AuthoredHeldItemArt {
     /// The sRGB color of a trail of bubbles when the item strikes.
     #[serde(default)]
     pub bubble_trail: Option<[f32; 3]>,
+    /// Maximum change in direction along the picture during a swing, in degrees.
+    #[serde(default)]
+    pub flex_degrees: f32,
 }
 
 /// A game's held item art, by held item id.
@@ -69,6 +72,9 @@ fn problems(rows: &HeldItemArtRows) -> Vec<String> {
         }
         if let Some(grip) = art.grip.filter(|grip| !(0.0..=1.0).contains(grip)) {
             problems.push(format!("`{id}`: `grip` is {grip}; it is a part of the picture's length, from 0 to 1"));
+        }
+        if !(0.0..=180.0).contains(&art.flex_degrees) {
+            problems.push(format!("`{id}`: `flex_degrees` must be from 0 to 180"));
         }
         if art.bubble_trail.is_some_and(|rgb| rgb.iter().any(|c| !(0.0..=1.0).contains(c))) {
             problems.push(format!("`{id}`: each color channel of `bubble_trail` must be from 0 to 1"));
@@ -119,7 +125,7 @@ mod tests {
     use super::*;
 
     fn row(size: (f32, f32), grip: Option<f32>) -> AuthoredHeldItemArt {
-        AuthoredHeldItemArt { path: "sprites/full/props/axe.png".into(), size, grip, aims: false, light: None, bubble_trail: None }
+        AuthoredHeldItemArt { path: "sprites/full/props/axe.png".into(), size, grip, aims: false, light: None, bubble_trail: None, flex_degrees: 0.0 }
     }
 
     #[test]

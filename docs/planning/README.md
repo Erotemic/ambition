@@ -143,6 +143,7 @@ links to.
 - [`game/level-zero-report.md`](game/level-zero-report.md) — the opening
   (Act 0) build and playtest report: what passes, what is not tested.
 - [`game/art-dimension.md`](game/art-dimension.md) — visual language and art-direction requirements.
+- [`game/art-country.md`](game/art-country.md) — the towns of the Art dimension and the roads between them.
 - [`game/character-combat-quality.md`](game/character-combat-quality.md) —
   NPC combat coverage, readable attacks, per-strike depiction and bounded
   content batches; owns NPC-KIT-1/2.

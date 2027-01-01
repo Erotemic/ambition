@@ -1380,6 +1380,7 @@
         (path: "data/prop_sheets/airflow.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/arena.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/art.ron", schema: "prop_sheets", version: 1),
+        (path: "data/prop_sheets/art_town.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/authority.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/automaton.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/barrow.ron", schema: "prop_sheets", version: 1),

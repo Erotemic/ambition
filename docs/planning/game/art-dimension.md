@@ -89,18 +89,10 @@ performance, fiction, teknis." Teknis is techne, the art of making: craft,
 design and engineering done as an art. Each quarter is a room out in the
 world, a building by a door in it, a biome, three creatures and its people.
 
-```
- [ the amphitheatre      ][ the sketchbook cliffs ][ the resonant reach   ]-door->[ concert hall ]
-   stage door v   gap v      ^ lift          gap v
- [ the story stacks ][ the painter's plaza ][ the sculpture garden ]
-   door v                    drain v              well v
- [ library of endings ]   [ the inkfall caverns                      ][ the workshop deeps ]-door->[ loom hall ]
- [ backstage ]
-```
-
-The stacks, the amphitheatre, the cliffs and the plaza are a third loop:
-up the lift, west along the cliffs to the amphitheatre, down its gap into
-the stacks, and east to the plaza. The reach and the deeps are branches.
+The quarters are places in a larger country. [The country of the Art
+dimension](art-country.md) owns its map. The Story Stacks and the Amphitheatre
+are in the town of Off-White, one over the other. The Resonant Reach is east
+of the cliffs, and the Workshop Deeps are east of the caverns.
 
 | quarter | rooms | biome | music | what it asks of you |
 | --- | --- | --- | --- | --- |
@@ -283,8 +275,7 @@ to parody a T-70 Terminator (with Cameron / Hurd) and NDR-115 to parody a
 NDR-114 Bicentennial Man. Need an Asimov parody. Also need MAL-9000 for
 HAL-9000 parody, with Clarke and Kubrick."
 
-A film studio (`art_picture_palace`) by a door at the east end of the
-Amphitheatre. Its three sound stages each hold the people who made a machine
+A film studio (`art_picture_palace`) by a door in the town of Crimson. Its three sound stages each hold the people who made a machine
 and the machine, which keeps going after they stop:
 
 | stage | the makers | the machine |

@@ -1,10 +1,11 @@
 # The country of the Art dimension
 
-**State:** in work (2027-01-01). This page owns the map of the towns and the
+**State:** BUILT (2027-01-01). Twenty outdoor rooms and three interiors. The
+towns have no residents yet. This page owns the map of the towns and the
 roads between them. The [Art dimension](art-dimension.md) page owns the rooms
 of the four quarters, the museum and the cast.
 
-**Story source:** the private story repository, `docs/storylines/worlds/art.md`,
+**Story source:** the page of the Art world in the private story repository,
 section "Towns and wilderness". Keep events there. This page names places only.
 
 ## What changes
@@ -21,11 +22,11 @@ One row is 1024 units. A room in two rows is a road that changes height.
 ```
 R0            [roofs]──[cliffs]──[reach]──[Chartreuse]
 R1 [shore ]──[street]──[plaza]──[garden]  [Alabaster]──[canyon]
-R2 [road  ]──[lake  ]──[inkfall caverns]──[deeps]─────[      ]──[Silver   ]
-R3 [      ]──[Lawn Green]──[Great ]  [amphitheatre]──[Sad Purple]──[Mountains]
-R4           [Yellow  ]───[Lawn  ]──[stacks]──[Press Row]──[Umber ]
-R5           [Orchard ]───[Crimson Hills]──[Crimson]──[Black]──[road ]──[Umber]──[Sap Green]
-R6                                                      [deep wood]──[Forest   ]
+R2 [road  ]──[lake  ]──[caverns]──[deeps]─────────────[      ]──[Silver   ]
+R3 [      ]──[Lawn Green]──[Great ] [amphitheatre]──[Sad Purple]──[Mountains]
+R4           [Yellow ]────[Lawn  ]──[stacks]──[Press Row]──[Umber road]
+R5           [Orchard]────[Crimson Hills]──[Crimson]──[Black caves]──[road]──[Umber]──[Sap Green]
+R6                                                     [deep wood]───[Forest   ]
 ```
 
 ## Rules for this map
@@ -38,5 +39,43 @@ R6                                                      [deep wood]──[Forest
 - A building is a climb. Its awnings, balconies and cornice are platforms, 80
   units apart. One jump reaches the next one.
 - A door that is drawn has a room behind it.
+- A climb in the country is a thing of the country: a hill, a shaft in the
+  rock, or a tree. Do not hang a column of equal planks in the air.
 - Each town has its own colour, ground and roof, so that a player knows the
   town from one screen.
+
+## The places
+
+| place | rooms | its art |
+| --- | --- | --- |
+| Ultramarine, the capital | `art_ultramarine_street`, `_roofs`, `_bar`; the plaza and its loop | painting |
+| Lawn Green, Yellow Orchard | `art_lawn_green`, `art_yellow_orchard` | painting out of doors |
+| Off-White | `art_press_row`, `art_press_hall`, the stacks, the amphitheatre | print and the stage |
+| Crimson | `art_crimson`, the Picture Palace | film |
+| Chartreuse | `art_chartreuse` | music, and the same picture many times |
+| Alabaster | `art_alabaster` | sculpture |
+| Sad Purple | `art_sad_purple`, `_clinic` | mourning and philosophy |
+| Umber | `art_umber` | frames and pigments |
+| the country | `art_phthalo_shore`, `_lake`, `art_great_lawn`, `art_crimson_hills`, `art_marble_canyon`, `art_silver_mountains`, `art_umber_road`, `art_midnight_black`, `art_sap_green_forest`, `_deep` | |
+
+Drops: roofs to street, reach to Alabaster, Chartreuse to the canyon, Lawn
+Green to the orchard, the Great Lawn to the Crimson Hills. A ladder joins
+Press Row and the Amphitheatre.
+
+## Where the parts are
+
+- Rooms: `game/ambition_map_assets/ambition_content/generators/art_country/make_specs.py`.
+  It makes the new rooms. Edit the older rooms in LDtk.
+- Houses and trees: `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/props/art_town_props.py`.
+  Its `WALKS` are the platforms of a drawn house. After a change, run
+  `export_pieces.py`, publish the sprites, and make the rooms again.
+- Ground: six skins (`art_city`, `art_lawn`, `art_marble`, `art_violet`,
+  `art_crimson`, `art_umber`). Backdrops: the `art_country_*` recipes in
+  `room_themes.json`.
+
+## Next
+
+- Give each town its people. Use the posts and homes that the plaza uses.
+- Give the Museum a public door in Ultramarine. Now one enters it through the
+  Curator's studio.
+- Play the country by hand, and set the number of enemies from that.

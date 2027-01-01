@@ -2741,6 +2741,116 @@
         "foreground": "none"
       }
     },
+    "art_country_capital": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "art_pigment_town",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_meadow": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "hobford_rolling_meadows",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_lake": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "art_pigment_mesas",
+        "near_background": "aquatic_estuary_reeds",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_orchard": {
+      "base": "art",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "hobford_rolling_meadows",
+        "near_background": "history_farm_wheat_rows",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_print": {
+      "base": "art",
+      "layers": {
+        "sky": "art_paper_sky",
+        "far_backplate": "architecture_slate_quarters",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_film": {
+      "base": "art",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "frontier_mesa_country",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_music": {
+      "base": "art",
+      "layers": {
+        "sky": "hotel_town_dusk",
+        "far_backplate": "art_resonance_organ_city",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_quarry": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "climate_alpine_massifs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_mourning": {
+      "base": "art",
+      "layers": {
+        "sky": "starlight_open_sky",
+        "far_backplate": "starlight_rolling_hills",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_umber": {
+      "base": "art",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "ninja_cedar_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_country_silver": {
+      "base": "art",
+      "layers": {
+        "sky": "climate_winter_overcast",
+        "far_backplate": "climate_alpine_massifs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "art_pigment_grove": {
       "base": "art",
       "layers": {
@@ -4197,6 +4307,108 @@
       "front": 0.35
     },
     "art_sketchbook": {
+      "count": 14,
+      "velocity": [
+        3.0,
+        -2.0
+      ],
+      "wander": 6.0,
+      "wander_rate": 0.1,
+      "size": [
+        1.0,
+        2.0
+      ],
+      "alpha": 0.5,
+      "twinkle": 0.1,
+      "twinkle_rate": 0.4,
+      "front": 0.3
+    },
+    "art_city": {
+      "count": 14,
+      "velocity": [
+        3.0,
+        -2.0
+      ],
+      "wander": 6.0,
+      "wander_rate": 0.1,
+      "size": [
+        1.0,
+        2.0
+      ],
+      "alpha": 0.5,
+      "twinkle": 0.1,
+      "twinkle_rate": 0.4,
+      "front": 0.3
+    },
+    "art_lawn": {
+      "count": 14,
+      "velocity": [
+        3.0,
+        -2.0
+      ],
+      "wander": 6.0,
+      "wander_rate": 0.1,
+      "size": [
+        1.0,
+        2.0
+      ],
+      "alpha": 0.5,
+      "twinkle": 0.1,
+      "twinkle_rate": 0.4,
+      "front": 0.3
+    },
+    "art_marble": {
+      "count": 14,
+      "velocity": [
+        3.0,
+        -2.0
+      ],
+      "wander": 6.0,
+      "wander_rate": 0.1,
+      "size": [
+        1.0,
+        2.0
+      ],
+      "alpha": 0.5,
+      "twinkle": 0.1,
+      "twinkle_rate": 0.4,
+      "front": 0.3
+    },
+    "art_violet": {
+      "count": 14,
+      "velocity": [
+        3.0,
+        -2.0
+      ],
+      "wander": 6.0,
+      "wander_rate": 0.1,
+      "size": [
+        1.0,
+        2.0
+      ],
+      "alpha": 0.5,
+      "twinkle": 0.1,
+      "twinkle_rate": 0.4,
+      "front": 0.3
+    },
+    "art_crimson": {
+      "count": 14,
+      "velocity": [
+        3.0,
+        -2.0
+      ],
+      "wander": 6.0,
+      "wander_rate": 0.1,
+      "size": [
+        1.0,
+        2.0
+      ],
+      "alpha": 0.5,
+      "twinkle": 0.1,
+      "twinkle_rate": 0.4,
+      "front": 0.3
+    },
+    "art_umber": {
       "count": 14,
       "velocity": [
         3.0,

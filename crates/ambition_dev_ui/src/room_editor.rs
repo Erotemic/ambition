@@ -669,6 +669,9 @@ impl RoomEditor {
 }
 
 pub(crate) fn install(app: &mut App) {
+    let placements = draft::show_placements;
+    #[cfg(feature = "card_view")]
+    let placements = placements.in_set(ambition_platformer2d::render::rendering::card_view::PicturesPlaced);
     app.init_resource::<RoomEditor>()
         .init_resource::<playtest::Playtest>()
         .init_resource::<followed::Followed>()
@@ -680,7 +683,7 @@ pub(crate) fn install(app: &mut App) {
         .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
         .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, stills::show_bodies, stills::show_ground, words::show, preview::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
-        .add_systems(Update, draft::show_placements.in_set(ambition_platformer2d::render::rendering::card_view::PicturesPlaced))
+        .add_systems(Update, placements)
         .add_systems(PostUpdate, draft::show_names.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(Update, conditions::answer.run_if(editor_open))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));

@@ -176,6 +176,22 @@ Change **W** or **H** on a supported object and select **Save**.
 **Scenery sources** shows the recipe and number of rooms that use it.
 Hover over the count to see their names.
 
+## Follow an exit
+
+**Exits** lists each exit of the room when nothing is selected. An exit with a
+defect is first: it leads to no room or zone, or its two sides do not meet on
+the map.
+
+Select an exit to see the room and the zone that it leads to, and where the way
+back comes out. A deliberate one-way link says so and is not a defect.
+
+- **Show both rooms** draws the ground of the next room in lines, beside this
+  room. Solid ground is blue and ledges are pink. Drag the exit to move the seam
+  in the two rooms. The view goes past the sides of the room. Home returns it.
+- **Go through** sends the player to the other side and selects the exit there.
+  Press it again to come back. Edits that are not saved wait in their room. It
+  opens locked doors, so use the keys to test a lock.
+
 ## Frame the camera
 
 Turn on **Camera** in the panel. The pointer then finds only the camera zones (blue) and the **stand-in**, a cross that is a player.

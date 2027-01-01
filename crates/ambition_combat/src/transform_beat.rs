@@ -185,7 +185,7 @@ pub fn run_transform_beats(
                 &mut commands,
                 entity,
                 TRANSFORM_POSE,
-                ambition_sprite_sheet::character::PoseTerm { anim: beat.policy.anim, priority: TRANSFORM_POSE_PRIORITY },
+                ambition_sprite_sheet::character::PoseTerm::of(beat.policy.anim, TRANSFORM_POSE_PRIORITY),
             );
             continue;
         }
@@ -293,9 +293,9 @@ mod tests {
         // tie goes to the lower key whatever order the claims came in.
         apply(&mut app, &|commands| {
             claim_hold_as(commands, body, b.clone());
-            claim_pose(commands, body, b.clone(), PoseTerm { anim: CharacterAnim::Crouch, priority: SCRIPT_POSE_PRIORITY });
+            claim_pose(commands, body, b.clone(), PoseTerm::of(CharacterAnim::Crouch, SCRIPT_POSE_PRIORITY));
             claim_hold_as(commands, body, a.clone());
-            claim_pose(commands, body, a.clone(), PoseTerm { anim: CharacterAnim::Taunt, priority: SCRIPT_POSE_PRIORITY });
+            claim_pose(commands, body, a.clone(), PoseTerm::of(CharacterAnim::Taunt, SCRIPT_POSE_PRIORITY));
         });
         assert!(held(&app));
         assert_eq!(pose(&app), Some(CharacterAnim::Taunt), "an explicit tie rule, not arrival order");

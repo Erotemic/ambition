@@ -81,7 +81,7 @@ Offered in: `technique_execution`.
 
 ## `boss_conduct`
 
-Port `ambition.boss.conduct@14`, trigger: read as `this.trigger`.
+Port `ambition.boss.conduct@15`, trigger: read as `this.trigger`.
 
 Offered in: `boss_conduct`.
 
@@ -103,6 +103,7 @@ Offered in: `boss_conduct`.
 | `between_phases` | bool | The encounter holds a transition between phases. |
 | `room` | [x, y] or () | Live room width and height, when available. |
 | `health` | integer (i32) | Current body health. |
+| `struck_recently` | bool | The body still shows the effect of a blow. |
 | `invulnerable` | bool | The encounter currently refuses damage to the boss. |
 | `target_body` | { position: [x, y], size: [x, y], swing: { since: number, hurts_in: number, live: bool, ends_in: number } or () } or () | Current target body geometry and move, when available. |
 | `size` | [x, y] | Full body width and height. |
@@ -112,6 +113,25 @@ Offered in: `boss_conduct`.
 | `points` | list of { name: text, at: [x, y] } | Named points of the drawn body, where the last drawn frame puts them. |
 | `route` | list of [x, y] | Points of the room's path that has this boss's behaviour id. |
 | `practice` | bool | A practice copy in the Hall of Bosses: nothing of the story follows from it. |
+
+## `boss_vitals`
+
+Port `ambition.boss.vitals@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+Offered in: `boss_conduct`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `floor` | integer (i32) | required |  |
+| `take` | integer (i32) | `0` |  |
+
+## `room_props`
+
+Port `ambition.world.room_props@1`, observation: read as `this.observe.<alias>`.
+
+Offered in: `boss_conduct`.
+
+Value: list of { hung: bool, key: text, object: { session: text, allocation_room: integer (u32) or (), sequence: text }, position: [x, y], size: [x, y], alive: bool, on_ground: bool, struck_recently: bool }
 
 ## `conducted_pose`
 
@@ -136,13 +156,14 @@ Offered in: `boss_conduct`.
 
 ## `boss_roster`
 
-Port `ambition.boss.roster@1`, observation: read as `this.observe.<alias>`.
+Port `ambition.boss.roster@2`, observation: read as `this.observe.<alias>`.
 
 Offered in: `boss_conduct`.
 
 | field | value | meaning |
 |---|---|---|
 | `phase` | text |  |
+| `challengers` | list of { position: [x, y], size: [x, y], controlled: bool } |  |
 | `summons` | list of { label: text, serial: list of integer (u32), position: [x, y], health: integer (i32), alive: bool } |  |
 
 ## `boss_summon`
@@ -382,6 +403,22 @@ Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `modu
 |---|---|---|---|
 | `key` | text | required | The name after `script.` in `hud.ron`. |
 | `value` | one of: a number \| text \| a bool or () | required | What it says now; `()` takes it back. |
+
+## `open_panel`
+
+Port `ambition.panel.open@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `module_entity_tick`, `technique_execution`, `wielded_use`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `body` | text | `""` | The player's body, by its id. Empty: the body of the entry. |
+| `panel` | text | required | The panel's name, 1 to 20 of `a-z`, `0-9` and `_`. |
+| `title` | text | `""` | The words over the rows. With no `rows` they are the file's. |
+| `text` | text | `""` |  |
+| `columns` | integer (u32) | `1` | How many rows stand side by side, 1 to 8. |
+| `purse` | bool | `false` | Show the player's coins. |
+| `rows` | list of { key: text, text: text, detail: text, icon: text, off: text, trade: { costs: list of { id: text, count: integer (u32) }, grants: list of { id: text, count: integer (u32) }, pay_coins: integer (u32), receive_coins: integer (u32) }, closes: bool } | `[]` | At most 64 rows. Empty: the panel of this name in `panels.ron`. |
 
 ## `held_ray`
 
@@ -900,7 +937,7 @@ Offered in: `body_contact`.
 
 Port `ambition.body.contact_threat@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
-Offered in: `body_contact`.
+Offered in: `body_contact`, `boss_conduct`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
@@ -924,7 +961,7 @@ Offered in: `body_contact`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
-| `row` | text or () | required | The character animation row to draw the body in, or `()` to let the shared picker choose. |
+| `row` | text or () | required | The row of the body's sheet to draw it in, or `()` to let the shared picker choose. |
 
 ## `kinetic_hazard`
 
@@ -1216,6 +1253,17 @@ Offered in: `actor_think`.
 | `value` | schema-selected data |  |
 | `revision` | integer (u32) |  |
 
+## `panel_chosen`
+
+Port `ambition.panel.chosen@1`, trigger: read as `this.trigger`.
+
+Offered in: `actor_think`.
+
+| field | value | meaning |
+|---|---|---|
+| `panel` | text |  |
+| `key` | text | The row that was taken, or `left` when the panel closed. |
+
 ## `lock_walls`
 
 Port `ambition.world.lock_walls@1`, observation: read as `this.observe.<alias>`.
@@ -1281,18 +1329,18 @@ Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `modu
 
 ## `create_breakables`
 
-Port `ambition.world.create_breakables@5`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.world.create_breakables@7`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `module_entity_tick`, `technique_execution`, `wielded_use`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
 | `reply` | { request: integer (u32), selector: text } | required |  |
-| `objects` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | required |  |
+| `objects` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), loose: { mass: number, bounce: number, gravity: number, hung: bool, manual_release: bool } or (), unbreakable: bool, collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | required |  |
 
 ## `create_objects`
 
-Port `ambition.world.create_objects@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.world.create_objects@2`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `module_entity_tick`, `technique_execution`, `wielded_use`.
 
@@ -1300,7 +1348,7 @@ Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `modu
 |---|---|---|---|
 | `reply` | { request: integer (u32), selector: text } | required | Report completed construction or refusal to this entry. The subjects are the actors, then the props, in request order. |
 | `actors` | list of { key: text, character: text, at: [x, y], half_extents: [x, y], allegiance: one of: inherit \| player \| enemy \| npc \| boss \| neutral, face_left: bool, starting_wallet: integer (i32) or (), holds: list of text, state: list of { schema: text, value: schema-selected data }, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | `[]` | Actors, as `create_actors` takes them. |
-| `props` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | `[]` | Breakable props, as `create_breakables` takes them. |
+| `props` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), loose: { mass: number, bounce: number, gravity: number, hung: bool, manual_release: bool } or (), unbreakable: bool, collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | `[]` | Breakable props, as `create_breakables` takes them. |
 | `links` | list of { from: text, to: text, kind: one of: grudge \| mount } | `[]` | Native relations between actor keys in this batch. |
 
 ## `create_object`
@@ -1376,7 +1424,7 @@ Offered in: `actor_think`, `body_contact`, `boss_conduct`, `hit_reaction`, `modu
 
 ## `story_tick`
 
-Port `ambition.story.tick@1`, trigger: read as `this.trigger`.
+Port `ambition.story.tick@3`, trigger: read as `this.trigger`.
 
 Offered in: `actor_think`.
 
@@ -1385,11 +1433,12 @@ Offered in: `actor_think`.
 | `busy` | bool | A conversation or cutscene currently holds this room. |
 | `flags` | list of text | The save flags that are true, sorted by name. |
 | `bodies` | list of { id: text, form: text, position: [x, y], size: [x, y], on_ground: bool, alive: bool, driven: bool, struck_recently: bool } | This room's bodies, sorted by simulation identity. |
+| `props` | list of { hung: bool, key: text, object: { session: text, allocation_room: integer (u32) or (), sequence: text }, position: [x, y], size: [x, y], alive: bool, on_ground: bool, struck_recently: bool } | Created props in this room, in order of object identity. |
 | `marks` | list of { name: text, position: [x, y] } | Named LDtk labels and their points, in room pixels. |
 
 ## `story_began`
 
-Port `ambition.story.began@1`, trigger: read as `this.trigger`.
+Port `ambition.story.began@3`, trigger: read as `this.trigger`.
 
 Offered in: `actor_think`.
 
@@ -1398,7 +1447,19 @@ Offered in: `actor_think`.
 | `busy` | bool | A conversation or cutscene currently holds this room. |
 | `flags` | list of text | The save flags that are true, sorted by name. |
 | `bodies` | list of { id: text, form: text, position: [x, y], size: [x, y], on_ground: bool, alive: bool, driven: bool, struck_recently: bool } | This room's bodies, sorted by simulation identity. |
+| `props` | list of { hung: bool, key: text, object: { session: text, allocation_room: integer (u32) or (), sequence: text }, position: [x, y], size: [x, y], alive: bool, on_ground: bool, struck_recently: bool } | Created props in this room, in order of object identity. |
 | `marks` | list of { name: text, position: [x, y] } | Named LDtk labels and their points, in room pixels. |
+
+## `object_push`
+
+Port `ambition.world.object_push@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+Offered in: `actor_think`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `object` | { session: text, allocation_room: integer (u32) or (), sequence: text } | required |  |
+| `velocity` | [x, y] | required |  |
 
 ## `story_command`
 

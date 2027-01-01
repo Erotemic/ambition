@@ -182,8 +182,9 @@ ambition_extension_sdk::port_record! {
 /// the pose back to the shared picker.
 ///
 /// * **Operation** — `row` names a character animation (`retreat`,
-///   `boxed_idle`, `peek`, `emerge`, ...). A row the game does not know is
-///   refused. `None` releases the pin. The pin is the submitting
+///   `boxed_idle`, `peek`, `emerge`, ...) or another row of the body's own
+///   sheet. A sheet without that row draws the body at ease, and its box is
+///   that of the body at ease. `None` releases the pin. The pin is the submitting
 ///   attachment's own pose claim (`PoseClaims`): releasing it leaves another
 ///   owner's pose, and a native pose of higher priority (a transformation)
 ///   shows over it while it runs.
@@ -196,7 +197,7 @@ pub struct PosePin {
 }
 ambition_extension_sdk::port_record! {
     PosePin {
-        /// The character animation row to draw the body in, or `()` to let the shared picker choose.
+        /// The row of the body's sheet to draw it in, or `()` to let the shared picker choose.
         row: Option<String>,
     }
 }

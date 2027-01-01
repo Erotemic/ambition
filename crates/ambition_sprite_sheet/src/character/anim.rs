@@ -597,15 +597,50 @@ pub fn row_loops(name: &str) -> bool {
 /// Written only as the projection of [`PoseClaims`]: the winning claim's
 /// row, or no override when nothing claims the body.
 #[derive(bevy::prelude::Component, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ActorAnimOverride(pub CharacterAnim);
+pub struct ActorAnimOverride(
+    pub CharacterAnim,
+    /// A row of the body's own sheet, drawn before that of the animation.
+    pub Option<&'static str>,
+);
 
 /// One application's proposed pose: the row, and its priority. The highest
 /// priority wins; equal priorities fall to the lower application key, never
 /// to the order the claims arrived in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PoseTerm {
+    /// The pose that the rules read, and the row of a sheet without `clip`.
     pub anim: CharacterAnim,
+    /// A row of the body's own sheet that no [`CharacterAnim`] names ([`clip_name`]).
+    pub clip: Option<&'static str>,
     pub priority: i8,
+}
+
+impl PoseTerm {
+    pub const fn of(anim: CharacterAnim, priority: i8) -> Self {
+        Self { anim, clip: None, priority }
+    }
+
+    /// The pose of a row by its name. A name that is not of a [`CharacterAnim`]
+    /// is a row of the body's own sheet: a sheet without it draws the body at ease.
+    pub fn named(row: &str, priority: i8) -> Self {
+        match CharacterAnim::from_name(row) {
+            Some(anim) => Self::of(anim, priority),
+            None => Self { anim: CharacterAnim::Idle, clip: Some(clip_name(row)), priority },
+        }
+    }
+}
+
+/// One `'static` copy of the name of a row, for the `Copy` values that name one.
+/// It keeps one for each distinct name, so a reload adds nothing.
+pub fn clip_name(name: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<std::collections::BTreeSet<&'static str>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let mut names = NAMES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(kept) = names.get(name) {
+        return kept;
+    }
+    let kept: &'static str = Box::leak(name.to_owned().into_boxed_str());
+    names.insert(kept);
+    kept
 }
 
 /// A scripted pose's priority.
@@ -618,30 +653,33 @@ pub struct PoseClaims(pub ambition_platformer2d_core::applications::OwnedTerms<P
 
 impl PoseClaims {
     /// The proposal shown: highest priority, then lowest key.
-    pub fn winner(&self) -> Option<CharacterAnim> {
+    pub fn winner(&self) -> Option<PoseTerm> {
         let mut best: Option<PoseTerm> = None;
         for (_, term) in self.0.iter() {
             if best.is_none_or(|best| term.priority > best.priority) {
                 best = Some(*term);
             }
         }
-        best.map(|term| term.anim)
+        best
     }
 
     /// Entity-free value projection.
     pub fn checksum(&self) -> u64 {
         self.0.checksum(|term, out| {
             ambition_platformer2d_core::snapshot::put_str(out, &format!("{:?}", term.anim));
+            if let Some(clip) = term.clip {
+                ambition_platformer2d_core::snapshot::put_str(out, clip);
+            }
             ambition_platformer2d_core::snapshot::put_i32(out, i32::from(term.priority));
         })
     }
 }
 
 fn project_pose(entity: &mut bevy::prelude::EntityWorldMut) {
-    let winner = entity.get::<PoseClaims>().and_then(PoseClaims::winner);
+    let winner = entity.get::<PoseClaims>().and_then(PoseClaims::winner).map(|term| ActorAnimOverride(term.anim, term.clip));
     match winner {
-        Some(anim) if entity.get::<ActorAnimOverride>() != Some(&ActorAnimOverride(anim)) => {
-            entity.insert(ActorAnimOverride(anim));
+        Some(shown) if entity.get::<ActorAnimOverride>() != Some(&shown) => {
+            entity.insert(shown);
         }
         Some(_) => {}
         None => {

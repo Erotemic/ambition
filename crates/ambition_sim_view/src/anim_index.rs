@@ -1249,6 +1249,7 @@ pub(crate) fn rebuild_actor_anim_index(
 
         // A charge takes priority over the move and keeps its clip as a fallback.
         let action = ClipRequest::combat_action(a.playback, a.anim, row.move_legs, anim, free)
+            .or_else(|| a.anim_override.and_then(|pose| pose.1).map(ClipRequest::only))
             .or_else(|| ClipRequest::movement_blink(anim, a.anim))
             .or_else(|| frame.turn.clip(anim, free))
             .or_else(|| frame.stop.clip(anim, free && distance_gait.is_none()))

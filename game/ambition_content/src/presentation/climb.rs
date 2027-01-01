@@ -213,7 +213,50 @@ fn breath(
     }
 }
 
+/// Move the view with the swell. Keep the deck and each body on it in one frame.
+fn sea_swell(
+    time: Res<Time>,
+    rooms: LiveRoomSpecs,
+    stages: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ambition_platformer2d_world::rooms::RoomSetPieces>,
+    views: Query<Entity, With<LocalView>>,
+    mut frames: ResMut<ambition_render::rendering::PresentedViewFrames>,
+    mut vfx: ambition_vfx::vfx::VfxWriter,
+    mut last: Local<u64>,
+) {
+    use ambition_vfx::vfx::{ParticleKind, VfxMessage};
+    let tick = vfx.tick();
+    let spray = tick / 9 != *last;
+    *last = tick / 9;
+    let phase = time.elapsed_secs_wrapped() * std::f32::consts::TAU / 3.2;
+    for (room, definition) in rooms.live_rooms() {
+        if definition.id() != "pvn_voyage_ship" { continue; }
+        let sea = stages.in_room(room).map_or(1., |stage| match stage.sky.theme.as_deref() {
+            None | Some("pirate_island_passage") => 1.,
+            _ => 1. - stage.sky.progress(),
+        });
+        if sea <= 0. { continue; }
+        for view in &views {
+            if let Some(frame) = frames.of_mut(view).filter(|frame| frame.room == room) {
+                frame.plane_center.y += 3. * phase.sin() * sea;
+            }
+        }
+        if spray && phase.cos() > 0. {
+            vfx.write_in(Some(room), VfxMessage::Jet {
+                pos: AeVec2::new(2264., 896.), toward: AeVec2::new(-0.45, -1.),
+                spread: 0.55, speed: 265., count: 7,
+                color: [0.76, 0.95, 1., 0.8 * sea], kind: ParticleKind::Dust,
+            });
+        }
+    }
+}
+
 pub fn install(app: &mut App) {
+    use ambition_render::rendering::{apply_view_frames_to_2d_cameras, present_view_frames, PresentedViewFrames, ViewCameraSet};
+    app.add_systems(Update, sea_swell.in_set(ViewCameraSet)
+        .after(present_view_frames).before(apply_view_frames_to_2d_cameras)
+        .run_if(resource_exists::<PresentedViewFrames>)
+        .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
+        .run_if(super::in_a_room(|room| room.id == "pvn_voyage_ship")));
     app.add_systems(
         Update,
         (climb.in_set(ViewRequestSet), breath).run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),

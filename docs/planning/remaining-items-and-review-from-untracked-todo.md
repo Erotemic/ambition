@@ -90,7 +90,9 @@ None open.
   passed the quality check. The clerk, Stargan, Noether and GNU-ton
   now reach in stride (renderer `0314de47`, `93a86efd`). All four
   sheets passed the quality check. The three oni leader sheets passed
-  with a separate reach (renderer `c306b0ea`). Eight moves still use
+  with a separate reach (renderer `c306b0ea`). Mary-O and the cellular
+  automaton reach in stride (renderer `8cdc7c24`, `aa8bbd2f`). All seven
+  sheets passed the quality check. Six moves still use
   the standing grab, including the demo duelist.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and

@@ -51,8 +51,9 @@ colour of the engine theme that `like` names.
 | `touch`, `touch_held`, `touch_off`, `touch_text` | a button on a touch screen: at rest, held, not ready, and its words |
 | `map_here`, `map_seen`, `map_unseen`, `map_text` | a room of the map: where the player is, one that they saw, one that they did not, and its name |
 
-List the file in `pack.ron` (schema `ui_theme`, version 1). The plugin of the
-game states it for its own rooms, as [`game_look`](game-look.md):
+List the file in `pack.ron` (schema `ui_theme`, version 1).
+A game that gives its pack to its description (`module.content_pack(&PACK)`) writes nothing more: see [Your files](README.md#your-files).
+Another plugin states it for its own rooms, as [`game_look`](game-look.md):
 
 ```rust
 PACK.state_ui_theme(app, RulesScope::Mode("my_game"));

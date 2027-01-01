@@ -1,0 +1,5 @@
+// A fall costs a second, and the player has longer to press twice.
+(
+    replay_level_after_death_s: Some(1.0),
+    feel: Some((down_double_tap_window: 0.35, hazard_respawn_invulnerability_time: 2.0)),
+)

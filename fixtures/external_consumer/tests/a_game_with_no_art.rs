@@ -73,3 +73,17 @@ fn a_game_plays_before_anybody_made_the_standard_pictures() {
     // A program on a computer that has no checkout.
     plays_with(folder.join("nowhere/library.json"));
 }
+
+/// The first game states no HUD, so the window shows the engine's basic one:
+/// its health as hearts. It has no coins, so no count of them.
+#[test]
+fn a_game_that_states_no_hud_shows_its_health_as_hearts() {
+    use ambition_platformer2d::platformer::gameplay_presentation::{HudFigure, HudReadouts};
+
+    let app = played(first_game());
+    let readouts = app.world().resource::<HudReadouts>();
+    let hearts = readouts.get(&"hearts".into()).expect("the health of the player");
+    let Some(HudFigure::Pips { full, of, .. }) = &hearts.figure else { panic!("{hearts:?}") };
+    assert!(*of > 0 && *full == *of as f32, "{hearts:?}");
+    assert!(!readouts.holds("coins"));
+}

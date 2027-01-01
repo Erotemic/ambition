@@ -304,6 +304,35 @@ roster contains is refused at build.
 There is no engine art to fall back to: a source reads your folder and the
 content libraries that your pack imports, and nothing else.
 
+### Your files
+
+What a game looks like and how it plays can be files of a pack. Name the pack once:
+
+```rust
+static PACK: EmbeddedPack = ambition_platformer2d::content_pack! { root: "content" };
+
+module.game(GameDescription::new("my_game", "My Game")).content_pack(&PACK);
+```
+
+The engine reads each of these files that `content/pack.ron` lists, and no
+other call is necessary:
+
+| file (schema) | what it says |
+| --- | --- |
+| `character_catalog` | who is in the game, unless the module states `.characters(..)` |
+| [`game_look`](game-look.md), `area_cards` | camera, room changes, shadows, daylight, the name of an area |
+| [`ui_theme`](ui-theme.md), [`hud`](hud.md), [`panels`](panels.md) | the menus and readouts, and the shops and lists |
+| [`looks`](looks.md), `look_shader`, `particle_looks` | effects on a body or a prop, and dust and sparks |
+| `room_rules` | rules of combat, death and feel |
+| [`held_items`, `held_item_art`](held-items.md), `world_item_art` | items of the hand |
+
+Two games in one program each keep their own. Put `static_content = []` in the
+`[features]` of your `Cargo.toml`: a build with that feature has the files in the
+program. Without it the game reads them from your folder, and an edit shows
+while the game runs.
+
+`fixtures/external_consumer/content/` has a small example of most of them.
+
 ### Observing what the engine drew
 
 `ambition_platformer2d::view` is the read side of presentation — what exists to be drawn,

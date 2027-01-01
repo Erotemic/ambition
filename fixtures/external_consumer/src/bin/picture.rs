@@ -1,5 +1,5 @@
 //! What Outlander shows after two seconds, as a PNG file, with no window.
-//! `cargo run --features picture --bin outlander_picture -- outlander.png [--title | --panel list|ask|grid|cards] [--theme engine.paper] [--first] [--walk TICKS]`
+//! `cargo run --features picture --bin outlander_picture -- outlander.png [--title | --panel shop|list|ask|grid|cards] [--theme engine.paper] [--first] [--walk TICKS]`
 
 use ambition_platformer2d::world::panels::PanelKind;
 use outlander::Scene;
@@ -12,6 +12,7 @@ fn main() {
     let scene = match after("--panel") {
         _ if has("--title") => Scene::Title,
         None => Scene::Room,
+        Some("shop") => Scene::Shop,
         Some("ask") => Scene::Panel(PanelKind::Ask),
         Some("grid") => Scene::Panel(PanelKind::Grid { columns: 3 }),
         Some("cards") => Scene::Panel(PanelKind::Cards),

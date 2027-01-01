@@ -1,0 +1,4 @@
+[
+    (name: "The Ridge", subtitle: "Mind the sentry", rooms: ["outlander_ridge"]),
+    (name: "The Hollow", rooms: ["outlander_hollow", "outlander_cave"]),
+]

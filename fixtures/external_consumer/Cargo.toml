@@ -56,8 +56,11 @@ visible = [
     "bevy/default",
 ]
 
-# A package: the standard pictures are in the program.
-standard_pictures = ["visible", "ambition_standard_game/static_content"]
+# The files of `content/` and the map are in the program. Without it the game
+# reads them from this folder, and an edit shows while the game runs.
+static_content = []
+# A package: its own files and the standard pictures are in the program.
+standard_pictures = ["visible", "static_content", "ambition_standard_game/static_content"]
 
 [dependencies]
 # Slice H: capability edges are features now. Outlander DRAWS and its library /

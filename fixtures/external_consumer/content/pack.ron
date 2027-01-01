@@ -1,0 +1,20 @@
+// How Outlander looks and plays, as files. No Rust reads them: the module gives
+// the pack to the engine (`content_pack` in `src/lib.rs`).
+(
+    id: "outlander",
+    version: "0.1.0",
+    namespace: "outlander",
+    requires: [],
+    sources: [
+        (path: "characters.ron", schema: "character_catalog", version: 2),
+        (path: "game_look.ron", schema: "game_look", version: 1),
+        (path: "ui_theme.ron", schema: "ui_theme", version: 1),
+        (path: "area_cards.ron", schema: "area_cards", version: 1),
+        (path: "hud.ron", schema: "hud", version: 1),
+        (path: "panels.ron", schema: "panels", version: 1),
+        (path: "looks.ron", schema: "looks", version: 1),
+        (path: "lantern.wgsl", schema: "look_shader", version: 1),
+        (path: "particle_looks.ron", schema: "particle_looks", version: 1),
+        (path: "room_rules.ron", schema: "room_rules", version: 1),
+    ],
+)

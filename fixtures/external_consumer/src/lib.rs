@@ -45,39 +45,8 @@ pub const OUTLANDER_SENTRY_ID: &str = "outlander_sentry_0";
 // halves. The ADDRESS half was the asset source plus a catalog pipeline that reduced every path to
 // a basename under the engine's sprite folder; the DESCRIPTION half was sheet metadata living only
 // in a table baked from the engine's own tree. Both are seams now: `game://` survives catalog
-// assembly, and `register_sprite_grids` registers what the art looks like. The row below is
-// what a third party writes.
-/// The catalog this crate authors, exposed so a test can assemble it exactly as
-/// the shell does rather than paraphrasing it — a fixture that proves a claim
-/// about a paraphrase proves nothing about the game.
-pub fn outlander_catalog_ron() -> &'static str {
-    OUTLANDER_CATALOG_RON
-}
-
-const OUTLANDER_CATALOG_RON: &str = r#"(
-    brain_presets: { "stand_still": StandStill },
-    action_set_presets: {
-        "drifter": (
-            move_style: Walk,
-            melee: None,
-            ranged: None,
-            special: None,
-        ),
-    },
-    characters: {
-        "outlander_wanderer": (
-            display_name: "Outlander",
-            manifest: "sprites/outlander_spritesheet.png",
-            tier: MainHall,
-            body_kind: Standard,
-            composition: None,
-            default_brain: "stand_still",
-            default_action_set: "drifter",
-            tags: ["player", "external_consumer"],
-        ),
-    },
-)"#;
-
+// assembly, and `register_sprite_grids` registers what the art looks like. The rows of the cast
+// are in `content/characters.ron`.
 /// The sheet of Outlander's character: a plain picture with one cell. Its
 /// catalog row names it by the path.
 pub const OUTLANDER_SHEET: &str = "sprites/outlander_spritesheet.png";
@@ -85,12 +54,6 @@ pub const OUTLANDER_SHEET: &str = "sprites/outlander_spritesheet.png";
 pub fn outlander_sheet() -> ambition_platformer2d::app::prelude::GridSheet {
     ambition_platformer2d::app::prelude::GridSheet::new((32, 48)).row("idle", 0, 1, 5.0)
 }
-
-// ── §enemy (character half) ─────────────────────────────────────────────────
-//
-// Outlander now demonstrates the public replacement from outside the workspace: body facts live
-// on a CharacterDefinition, controller policy lives in BrainProfile, and the staged placement
-// keeps its own respawn policy (EnemySpawnSpec's default is OnRoomReenter).
 
 // ── §room ───────────────────────────────────────────────────────────────────
 /// Two floors joined by the §transition gate: a lower ridge with the sentry,
@@ -184,84 +147,11 @@ fn sentry_spawn_requests(spawn: Vec2) -> Vec<ambition_platformer2d::actor::Spawn
 
 pub fn install_outlander_content(app: &mut App) {
     use ambition_platformer2d::actor::RoomContentStagingRegistry;
-    use ambition_platformer2d::character::{CharacterCatalogAppExt, CharacterCatalogFragment};
 
-    app.register_character_catalog_fragment(
-        CharacterCatalogFragment::from_ron_at(
-            "fixtures/external_consumer/src/lib.rs:OUTLANDER_CATALOG_RON",
-            OUTLANDER_EXPERIENCE,
-            Some(OUTLANDER_CHARACTER_ID),
-            OUTLANDER_CATALOG_RON,
-        )
-        .expect("Outlander character catalog should be valid"),
-    );
-    // The sheet half of authoring a character. Same shape as the catalog
-    // fragment above and deliberately so: a provider says WHO its characters are
-    // and WHAT THEY LOOK LIKE through two registrations, neither of which
-    // requires touching the engine's asset tree.
+    // What the characters of `content/characters.ron` look like.
     {
         use ambition_platformer2d::character::AuthoredSheetAppExt;
         app.register_sprite_grids(&[(OUTLANDER_SHEET.to_string(), outlander_sheet())].into());
-    }
-    // The character-DEFINITION seam, exercised from outside the workspace.
-    //
-    // Outlander authors an EMPTY action set, deliberately, and it is the harder
-    // half of the claim rather than the lazy one. `Some(empty)` means "this
-    // character reaches for nothing" and must outrank the catalog exactly as a
-    // filled set would; a resolver that treated it as "unauthored" would fall
-    // through to the row — whose `default_action_set: "drifter"` is a kit this
-    // character did not ask for — and hand a third party's wanderer a weapon.
-    //
-    // This RON kept the field for six days and NOTHING SAID SO: a catalog fragment is parsed at
-    // runtime, so `cargo check` on this fixture stayed green while every test that boots it
-    // panicked on an unknown field. The fall-through this block guards is unchanged and still real
-    // — the row's own `drifter` set — and it never depended on the deleted field.
-    {
-        use ambition_platformer2d::character::{
-            ActionSet, BrainProfile, CharacterBrainTemplate, CharacterDefinition,
-            CharacterDefinitionAppExt, CharacterLocomotion, ContactDamage, MoveStyleSpec,
-        };
-
-        app.register_character(
-            CharacterDefinition::new(OUTLANDER_CHARACTER_ID, "Outlander", OUTLANDER_EXPERIENCE)
-                .with_sheet(OUTLANDER_SHEET)
-                .with_action_set(ActionSet::default()),
-        );
-
-        // Body:      max_health, run_speed, move_style, contact damage.
-        // Controller: Wanderer + effort/radius policy.
-        // Placement: OnRoomReenter is EnemySpawnSpec's named default.
-        //
-        // This is deliberately a SECOND character rather than pretending the
-        // sentry's brain key is a body identity. A third-party author can now
-        // state the same creature entirely through the supported umbrella API.
-        let mut sentry = CharacterDefinition::new(
-            OUTLANDER_SENTRY_CHARACTER_ID,
-            "Outlander Sentry",
-            OUTLANDER_EXPERIENCE,
-        )
-        .with_sheet(OUTLANDER_SHEET)
-        .with_action_set(ActionSet::default())
-        .with_locomotion(CharacterLocomotion {
-            run_speed: 38.0,
-            move_style: MoveStyleSpec::Walk,
-            ..Default::default()
-        })
-        .with_contact_damage(ContactDamage {
-            strength: 0.5,
-            amount: 1,
-            ..Default::default()
-        })
-        .with_autonomous_profile(BrainProfile {
-            template: CharacterBrainTemplate::Wanderer,
-            aggro_radius: 0.0,
-            attack_range: 0.0,
-            patrol_effort: 1.0,
-            chase_effort: 1.0,
-            ..Default::default()
-        });
-        sentry.vitals.max_health = Some(2);
-        app.register_character(sentry);
     }
     app.world_mut()
         .resource_mut::<RoomContentStagingRegistry>()
@@ -468,6 +358,12 @@ fn outlander_sounds() -> ambition_platformer2d::audio::spec::SfxRegistry {
     SfxRegistry { sample_rate: 44_100, sfx: vec![SfxSpec::file(SoundCueKey::Jump, OUTLANDER_JUMP_FILE)], silent: Vec::new(), variation: Default::default() }
 }
 
+/// Outlander's look, HUD, shop and rules, as files in `content/`.
+pub static OUTLANDER_PACK: ambition_platformer2d::content::EmbeddedPack = ambition_platformer2d::content_pack! { root: "content" };
+
+/// The shop in `content/panels.ron`.
+pub const OUTLANDER_SHOP: &str = "ridge_supplies";
+
 // ── §host ───────────────────────────────────────────────────────────────────
 /// Outlander declares only consumer-owned policy: identity, assets, routes,
 /// room, and content. Engine composition and ordering stay in
@@ -494,6 +390,7 @@ impl ambition_platformer2d::app::GameModule for OutlanderModule {
             // One sound of its own. In a window `StandardGame` gives the
             // others, and a tune.
             .sounds(outlander_sounds())
+            .content_pack(&OUTLANDER_PACK)
             .domain(OutlanderExperiencePlugin);
     }
 }
@@ -573,6 +470,8 @@ pub enum Scene {
     Title,
     /// The first room.
     Room,
+    /// The first room, with the shop of `content/panels.ron` open.
+    Shop,
     /// The first room, with a panel open.
     Panel(ambition_platformer2d::world::panels::PanelKind),
 }
@@ -618,6 +517,8 @@ fn wares(kind: ambition_platformer2d::world::panels::PanelKind) -> ambition_plat
 pub fn picture(output: std::path::PathBuf, ticks: usize, walk: usize, scene: Scene, first: bool, theme: Option<&str>) -> Result<(), String> {
     use ambition_platformer2d::world::{panels::PanelFile, scoped_rules::{DeclaredRules, RulesScope}, ui_theme::UiTheme};
     let title = scene == Scene::Title;
+    // A computer with no graphics card draws the picture too, with each effect.
+    ambition_platformer2d::render::capture::name_capture_quality_profile();
     use ambition_platformer2d::render::capture::{
         install_capture_cameras, request_capture, setup_capture_target, CaptureProgress, CaptureSettings, CaptureTarget,
     };
@@ -644,13 +545,20 @@ pub fn picture(output: std::path::PathBuf, ticks: usize, walk: usize, scene: Sce
         }
         app.update();
     }
-    if let Scene::Panel(kind) = scene {
-        let file = PanelFile(std::iter::once(("wares".to_owned(), wares(kind))).collect());
-        app.world_mut().get_resource_or_init::<DeclaredRules<PanelFile>>().restate(RulesScope::EveryRoom, Some(file));
+    let panel = match scene {
+        Scene::Shop => Some(OUTLANDER_SHOP),
+        Scene::Panel(kind) => {
+            let file = PanelFile(std::iter::once(("wares".to_owned(), wares(kind))).collect());
+            app.world_mut().get_resource_or_init::<DeclaredRules<PanelFile>>().restate(RulesScope::EveryRoom, Some(file));
+            Some("wares")
+        }
+        _ => None,
+    };
+    if let Some(panel) = panel {
         let world = app.world_mut();
         let body = world.query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
             .single(world).map_err(|error| error.to_string())?;
-        ambition_platformer2d::runtime::panels::open_panel(world, body, "wares")?;
+        ambition_platformer2d::runtime::panels::open_panel(world, body, panel)?;
         for _ in 0..30 {
             app.update();
         }

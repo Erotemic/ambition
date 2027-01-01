@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use crate::game_shell::BasicShellUiRoot;
+use ambition_platformer2d_world::ui_theme::UiThemes;
 use crate::game_shell::{LauncherTab, ShellExperienceRegistry, ShellLaunchEntry, ShellLauncherState};
 use ambition_menu::render::bevy_ui::{AmbitionMenuControlKind, BevyUiMenuPanel, BevyUiMenuTab};
 use ambition_menu::{MenuControlKind, MenuVisualState};
@@ -244,6 +245,7 @@ fn cursor_edge_alpha(look: &TitleLook, seconds: f32) -> f32 {
 fn style_the_launcher_menu(
     mut commands: Commands,
     look: Res<TitleLook>,
+    themes: UiThemes,
     time: Res<Time>,
     backdrops: Query<(), With<TitleBackdrop>>,
     roots: Query<(), With<BasicShellUiRoot>>,
@@ -267,6 +269,7 @@ fn style_the_launcher_menu(
         }
     };
     let has_backdrop = !backdrops.is_empty();
+    let theme = themes.host().colors;
 
     // With a backdrop behind it, the menu dims it less and the window lets it
     // through. With none, the scrim and the window are as the renderer made them.
@@ -286,8 +289,8 @@ fn style_the_launcher_menu(
         }
         if has_backdrop {
             if let Ok(mut fill) = fills.get_mut(window) {
-                if fill.0 != look.window() {
-                    fill.0 = look.window();
+                if fill.0 != look.window(&theme) {
+                    fill.0 = look.window(&theme);
                 }
             }
         }
@@ -301,7 +304,7 @@ fn style_the_launcher_menu(
                 node.border = border;
             }
         }
-        edge(window, look.window_edge());
+        edge(window, look.window_edge(&theme));
     }
 
     // The two end tabs are in the top corners of the window: they take its
@@ -326,7 +329,7 @@ fn style_the_launcher_menu(
         }
     }
 
-    let cursor_edge = look.cursor_edge().with_alpha(cursor_edge_alpha(&look, time.elapsed_secs()));
+    let cursor_edge = look.cursor_edge(&theme).with_alpha(cursor_edge_alpha(&look, time.elapsed_secs()));
     for (entity, state, kind) in &rows {
         // A scrollbar is not a row.
         if matches!(kind.0, MenuControlKind::Scrollbar) || !in_the_launcher(entity, 3, &parents, &roots) {
@@ -340,7 +343,7 @@ fn style_the_launcher_menu(
                 node.border = border;
             }
         }
-        edge(entity, if state.focused && !state.disabled { cursor_edge } else { look.row_edge() });
+        edge(entity, if state.focused && !state.disabled { cursor_edge } else { look.row_edge(&theme) });
     }
 }
 

@@ -1,0 +1,6 @@
+// Sand at the feet, and no ring at a second jump.
+{
+    foot_push: [particles(kind: dust, count: 7, speed: 80.0, color: (0.95, 0.70, 0.35, 0.8), throw: ground)],
+    foot_land: [particles(kind: dust, count: 12, speed: 120.0, color: (0.95, 0.70, 0.35, 0.9), throw: ground)],
+    double_jump: [],
+}

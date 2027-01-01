@@ -14,8 +14,11 @@ does not change a hit box.
 ```
 
 List the file in `pack.ron` (schema `looks`, version 1). List each shader too
-(schema `look_shader`, version 1). A project needs no more. A game with its own
-plugin states them for its rooms: `PACK.state_looks(app, scope)`.
+(schema `look_shader`, version 1). A project needs no more, and so does a game that gives its pack to its
+description ([Your files](README.md#your-files)). Another plugin states them for
+its rooms: `PACK.state_looks(app, scope)`.
+
+A character that `worn_by` names must be a row of the same pack.
 
 | field | what it is |
 |---|---|

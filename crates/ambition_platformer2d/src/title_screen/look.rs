@@ -29,8 +29,10 @@ pub struct TitleLook {
     /// The scrim over what is behind the menu (RGBA): the backdrop is the
     /// point of the screen, so it is dimmed only a little.
     pub scrim: [f32; 4],
-    /// The menu's window (RGBA): dark glass over the backdrop.
-    pub window: [f32; 4],
+    /// The menu's window (RGBA). None: the `panel` of the host's `ui_theme`,
+    /// which the words on it are made for, and a little of the backdrop.
+    #[serde(deserialize_with = "stated")]
+    pub window: Option<[f32; 4]>,
     /// The width of the window, in parts of a hundred of the view's height.
     /// Text is sized by the height of the view, so the window is too: a row
     /// keeps its shape on a view of any aspect.
@@ -39,14 +41,19 @@ pub struct TitleLook {
     pub window_most_percent: f32,
     pub window_radius_vh: f32,
     pub window_edge_vh: f32,
-    pub window_edge: [f32; 4],
+    /// None: the `panel_edge` of the theme.
+    #[serde(deserialize_with = "stated")]
+    pub window_edge: Option<[f32; 4]>,
     pub row_radius_vh: f32,
     pub row_edge_vh: f32,
-    /// The edge of a row the cursor is not on (RGBA).
-    pub row_edge: [f32; 4],
+    /// The edge of a row the cursor is not on (RGBA). None: the theme's `panel_edge`, faint.
+    #[serde(deserialize_with = "stated")]
+    pub row_edge: Option<[f32; 4]>,
     /// The edge of the cursor's row at its brightest (RGB). Its alpha goes
-    /// between `cursor_edge_low` and 1 once each `cursor_breath_s`.
-    pub cursor_edge: [f32; 3],
+    /// between `cursor_edge_low` and 1 once each `cursor_breath_s`. None: the
+    /// theme's `cursor_bright`.
+    #[serde(deserialize_with = "stated")]
+    pub cursor_edge: Option<[f32; 3]>,
     pub cursor_edge_low: f32,
     pub cursor_breath_s: f32,
     /// What is behind the menu where there is no scene (RGB).
@@ -55,6 +62,10 @@ pub struct TitleLook {
     pub scene: Option<String>,
     /// The scene of the Exit row. None: the scene stays.
     pub exit_scene: Option<String>,
+}
+
+fn stated<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(field: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(field).map(Some)
 }
 
 impl Default for TitleLook {
@@ -66,16 +77,16 @@ impl Default for TitleLook {
             drift_period_s: 80.0,
             fade_s: 0.9,
             scrim: [0.0, 0.0, 0.02, 0.20],
-            window: [0.035, 0.045, 0.085, 0.70],
+            window: None,
             window_width_vh: 96.0,
             window_most_percent: 94.0,
             window_radius_vh: 2.4,
             window_edge_vh: 0.28,
-            window_edge: [0.78, 0.85, 1.0, 0.30],
+            window_edge: None,
             row_radius_vh: 1.6,
             row_edge_vh: 0.32,
-            row_edge: [0.72, 0.80, 1.0, 0.22],
-            cursor_edge: [1.0, 0.98, 0.86],
+            row_edge: None,
+            cursor_edge: None,
             cursor_edge_low: 0.45,
             cursor_breath_s: 1.8,
             colour: [0.10, 0.13, 0.22],
@@ -84,6 +95,9 @@ impl Default for TitleLook {
         }
     }
 }
+
+#[cfg(feature = "title_screen")]
+use ambition_platformer2d_world::ui_theme::UiColors;
 
 #[cfg(feature = "title_screen")]
 fn rgba([r, g, b, a]: [f32; 4]) -> Color {
@@ -102,17 +116,20 @@ impl TitleLook {
     pub(super) fn scrim(&self) -> Color {
         rgba(self.scrim)
     }
-    pub(super) fn window(&self) -> Color {
-        rgba(self.window)
+    pub(super) fn window(&self, theme: &UiColors) -> Color {
+        let [r, g, b, a] = theme.panel;
+        rgba(self.window.unwrap_or([r, g, b, a * 0.88]))
     }
-    pub(super) fn window_edge(&self) -> Color {
-        rgba(self.window_edge)
+    pub(super) fn window_edge(&self, theme: &UiColors) -> Color {
+        rgba(self.window_edge.unwrap_or(theme.panel_edge))
     }
-    pub(super) fn row_edge(&self) -> Color {
-        rgba(self.row_edge)
+    pub(super) fn row_edge(&self, theme: &UiColors) -> Color {
+        let [r, g, b, a] = theme.panel_edge;
+        rgba(self.row_edge.unwrap_or([r, g, b, a * 0.35]))
     }
-    pub(super) fn cursor_edge(&self) -> Color {
-        let [r, g, b] = self.cursor_edge;
+    pub(super) fn cursor_edge(&self, theme: &UiColors) -> Color {
+        let [r, g, b, _] = theme.cursor_bright;
+        let [r, g, b] = self.cursor_edge.unwrap_or([r, g, b]);
         Color::srgb(r, g, b)
     }
 }
@@ -163,7 +180,10 @@ impl TitleLook {
         if !(0.0..=1.0).contains(&self.cursor_edge_low) {
             problems.push(format!("`cursor_edge_low` is {}; an alpha is from 0 to 1", self.cursor_edge_low));
         }
-        let colours = [("scrim", &self.scrim[..]), ("window", &self.window[..]), ("window_edge", &self.window_edge[..]), ("row_edge", &self.row_edge[..]), ("cursor_edge", &self.cursor_edge[..]), ("colour", &self.colour[..])];
+        fn channels<const N: usize>(stated: &Option<[f32; N]>) -> &[f32] {
+            stated.as_ref().map_or(&[], |colour| &colour[..])
+        }
+        let colours = [("scrim", &self.scrim[..]), ("window", channels(&self.window)), ("window_edge", channels(&self.window_edge)), ("row_edge", channels(&self.row_edge)), ("cursor_edge", channels(&self.cursor_edge)), ("colour", &self.colour[..])];
         for (field, channels) in colours {
             if channels.iter().any(|channel| !(0.0..=1.0).contains(channel)) {
                 problems.push(format!("`{field}` is {channels:?}; each channel is from 0 to 1"));

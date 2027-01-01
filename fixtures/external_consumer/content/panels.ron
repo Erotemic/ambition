@@ -1,0 +1,13 @@
+// docs/sdk/panels.md
+{
+    "ridge_supplies": (
+        title: "Ridge supplies",
+        text: "Shells only.",
+        purse: true,
+        rows: [
+            ( key: "news", text: "What's new?", detail: "The sentry is awake." ),
+            ( key: "map", text: "Map of the ridge", detail: "Half of it is a guess.", stock: 1, trade: ( pay_coins: 2 ) ),
+            ( key: "leave", text: "Goodbye", closes: true ),
+        ],
+    ),
+}

@@ -894,6 +894,52 @@ pub mod content {
             lowered(generation).unwrap_or_else(|| panic!("the embedded pack `{}` states no `{schema}`", generation.id.0))
         }
 
+        /// State each file of the pack that says how a game plays and looks:
+        /// `room_rules`, `game_look`, `ui_theme`, `area_cards`, `looks`,
+        /// `panels`, `particle_looks`, and the items of the hand with their
+        /// art. A module that gives the pack to
+        /// [`ModuleDraft::content_pack`](crate::app::ModuleDraft::content_pack)
+        /// does not call this.
+        pub fn state_for_game(
+            &'static self,
+            app: &mut bevy::prelude::App,
+            provider: &'static str,
+            scope: crate::world::scoped_rules::RulesScope,
+        ) {
+            use crate::items::content_schema::{held_item_art::HELD_ITEM_ART_SCHEMA, world_item_art::WORLD_ITEM_ART_SCHEMA};
+            type State = fn(&'static EmbeddedPack, &mut bevy::prelude::App, &'static str, crate::world::scoped_rules::RulesScope);
+            let files: [(&str, State); 10] = [
+                (crate::combat::room_rules::ROOM_RULES_SCHEMA, |pack, app, _, scope| pack.declare_room_rules(app, scope)),
+                (crate::world::game_look::GAME_LOOK_SCHEMA, |pack, app, _, scope| pack.state_game_look(app, scope)),
+                (crate::world::ui_theme::UI_THEME_SCHEMA, |pack, app, _, scope| pack.state_ui_theme(app, scope)),
+                (crate::world::area_cards::AREA_CARDS_SCHEMA, |pack, app, _, scope| pack.state_area_cards(app, scope)),
+                (crate::world::looks::LOOKS_SCHEMA, |pack, app, _, scope| pack.state_looks(app, scope)),
+                (crate::world::panels::PANELS_SCHEMA, |pack, app, _, scope| pack.state_panels(app, scope)),
+                (ambition_vfx::cue::SCHEMA, |pack, app, _, scope| pack.declare_particle_looks(app, scope)),
+                (ambition_characters::held_items::content_schema::HELD_ITEMS_SCHEMA, |pack, app, provider, _| pack.state_held_items(app, provider)),
+                (HELD_ITEM_ART_SCHEMA, |pack, app, provider, _| pack.state_held_item_art(app, provider)),
+                (WORLD_ITEM_ART_SCHEMA, |pack, app, provider, _| pack.state_world_item_art(app, provider)),
+            ];
+            let generation = self.selected_in(app.world());
+            for (schema, state) in files {
+                if generation.states(schema) {
+                    state(self, app, provider, scope);
+                }
+            }
+        }
+
+        /// Each row of the pack's `character_catalog`, with its tags.
+        pub fn cast_rows(&self) -> Vec<(String, Vec<String>)> {
+            ambition_characters::actor::character_catalog::lowered_catalog(&self.prepared())
+                .map(|catalog| catalog.characters.iter().map(|(id, row)| (id.clone(), row.tags.clone())).collect())
+                .unwrap_or_default()
+        }
+
+        /// Whether the pack has a `hud` file.
+        pub fn states_a_hud(&self) -> bool {
+            self.prepared().states(crate::platformer::gameplay_presentation::HUD_SCHEMA)
+        }
+
         /// Declare the pack's `room_rules` in `scope`.
         pub fn declare_room_rules(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
             use crate::combat::room_rules::{lowered_room_rules, ROOM_RULES_SCHEMA};

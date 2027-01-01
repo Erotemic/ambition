@@ -1,0 +1,9 @@
+// docs/sdk/game-look.md
+(
+    transition: Wipe(color: (0.10, 0.05, 0.02), from: Left, seconds: 0.35),
+    camera: (shake: (max_amplitude_px: 5.0)),
+    rooms: {
+        // The hollow is cold.
+        "outlander_hollow": (scenery_tint: (0.7, 0.85, 1.0)),
+    },
+)

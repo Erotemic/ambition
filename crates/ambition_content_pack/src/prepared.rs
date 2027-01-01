@@ -121,6 +121,11 @@ pub struct PreparedContentPack {
 }
 
 impl PreparedContentPack {
+    /// Whether a source of the pack has this schema.
+    pub fn states(&self, schema: &str) -> bool {
+        self.sources.iter().any(|source| source.schema.0 == schema)
+    }
+
     /// The runtime value a schema lowered to.
     ///
     /// `None` when the schema contributed nothing to this pack, or when the

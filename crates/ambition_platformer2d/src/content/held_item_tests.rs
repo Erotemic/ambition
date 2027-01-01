@@ -32,15 +32,6 @@ const CAST: &str = r#"(
     ) },
 )"#;
 
-struct SwordData;
-
-impl Plugin for SwordData {
-    fn build(&self, app: &mut App) {
-        PACK.state_held_items(app, "bone_game");
-        PACK.state_held_item_art(app, "bone_game");
-    }
-}
-
 struct BoneGame;
 
 impl GameModule for BoneGame {
@@ -77,8 +68,7 @@ impl GameModule for BoneGame {
             .characters(CAST)
             .no_audio()
             .content_pack(&PACK)
-            .rooms(vec![room])
-            .capability(SwordData);
+            .rooms(vec![room]);
     }
 }
 

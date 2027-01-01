@@ -60,7 +60,7 @@ fn cast() {
 
 The requests of that phase are in [the ports](script-ports.md). An item whose script is not there gives a warning in the log.
 
-List both files in `pack.ron` (schemas `held_items` and `held_item_art`, version 1). The plugin of the game states them:
+List both files in `pack.ron` (schemas `held_items` and `held_item_art`, version 1). A game that gives its pack to its description (`module.content_pack(&PACK)`) writes nothing more: see [Your files](README.md#your-files). Another plugin states them:
 
 ```rust
 PACK.state_held_items(app, "my_game");

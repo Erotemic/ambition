@@ -7,7 +7,7 @@
 
 /// Boot → activate → verify population → charge the beacon → walk the ridge
 /// gate. One test, the whole authored surface: the room (construction), the
-/// character (catalog), the sentry (character definition + stager, lowered as a
+/// characters (rows of its pack), the sentry (a stager, lowered as a
 /// construction plan row), the consumer's own authoritative component (§authority), and the
 /// transition (`transit_body`) — all through the public `ambition_platformer2d` umbrella with
 /// zero engine edits.
@@ -216,7 +216,7 @@ fn authoring_mistakes_name_the_thing_the_author_must_fix() {
 
 /// A third party can author an autonomous creature without the deleted roster.
 #[test]
-fn a_consumer_authors_an_enemy_through_the_character_definition_seam() {
+fn a_consumer_authors_an_enemy_as_a_row_of_its_pack() {
     use ambition_platformer2d::character::{
         CharacterBrainTemplate, ContactDamage, MoveStyleSpec, PreparedCharacterRegistry,
     };

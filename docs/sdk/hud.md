@@ -81,9 +81,9 @@ with `app.hud_source("my_game.lives", HudWhose::Shared, "the lives", read)`.
 
 ## Where it goes
 
-List the file in `pack.ron` (schema `hud`, version 1), and state it for the
-route of the game: `PACK.state_hud(app, MY_ROUTE)`. A game that describes itself
-(`GameModule`) gives `PACK.hud()` to its description. An edit acts after a
+List the file in `pack.ron` (schema `hud`, version 1).
+A game that gives its pack to its description (`module.content_pack(&PACK)`) writes nothing more: see [Your files](README.md#your-files).
+Another plugin states it for the route of the game: `PACK.state_hud(app, MY_ROUTE)`. An edit acts after a
 content reload.
 
 `like: "engine.hud.basic"` begins with the engine's hearts and coins, and a slot

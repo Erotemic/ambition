@@ -1,0 +1,7 @@
+// docs/sdk/hud.md
+(
+    slots: {
+        "strength": (region: "bottom_left", show: Gauge(value: "body.health", of: "body.max_health", text: "STRENGTH"), color: "#ffd08a", size: 18.0),
+        "purse": (region: "bottom_right", show: Text("{wallet.coins} shells"), color: "#5a2408", plate: true),
+    },
+)

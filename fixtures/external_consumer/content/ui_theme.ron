@@ -1,0 +1,11 @@
+// Ink on sandstone (docs/sdk/ui-theme.md).
+(
+    like: "engine.paper",
+    colors: (
+        panel: "#f0dcb4f5",
+        panel_edge: "#7a3b12",
+        cursor: "#a8401a",
+        text_on_cursor: "#ffffff",
+        title: "#5a2408",
+    ),
+)

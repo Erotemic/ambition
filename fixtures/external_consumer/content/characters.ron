@@ -1,0 +1,33 @@
+// Who is in the game. A row can be all that a character is.
+(
+    brain_presets: { "stand_still": StandStill },
+    action_set_presets: {
+        "drifter": (move_style: Walk, melee: None, ranged: None, special: None),
+    },
+    characters: {
+        "outlander_wanderer": (
+            display_name: "Outlander",
+            manifest: "sprites/outlander_spritesheet.png",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "drifter",
+            tags: ["player", "external_consumer"],
+        ),
+        // It walks up and down the ridge, and a touch hurts.
+        "outlander_sentry": (
+            display_name: "Outlander Sentry",
+            manifest: "sprites/outlander_spritesheet.png",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_action_set: "drifter",
+            max_health: Some(2),
+            locomotion: Some((run_speed: 38.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.5, amount: 1)),
+            autonomous_profile: Some((template: Wanderer, patrol_effort: 1.0, chase_effort: 1.0)),
+            tags: ["enemy"],
+        ),
+    },
+)

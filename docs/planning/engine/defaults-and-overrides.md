@@ -64,7 +64,7 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Labels, nameplates, shadows, room changes, portal line | yes, `game_look` | for each game | no | in part | Enough |
 | Daylight, area cards | yes, `game_look` and `area_cards` | for each game | no | in part | Enough |
 | Particles, ignition, projectiles, props, platforms | yes | yes | by name | no | Enough |
-| HUD | Rust | Rust | **no** | `DeclaredHudPlugin` | [Panels and looks](declared-panels-and-looks.md) |
+| HUD | yes, `hud` | yes, for each game | no | `Part` | Enough |
 | Menu, dialogue and pause style | yes, `ui_theme` | for each game | no | `Part` | Enough |
 | Font | yes, `ui_theme` | for each game | no | no | Enough |
 | Animation clips | – | rows of the sheet | yes, any row of the sheet | no | A warning for a wrong name (step 3) |
@@ -141,9 +141,12 @@ network requirements. Check the public sets as you convert each feature.
 
 ### 6. The proof: a game that is not Ambition
 
-`fixtures/external_consumer` becomes a small game that uses each rung once: another camera and transition (1), its own particle look and
-item (2), a scripted rule (3), its own HUD and kernel (4). No art or name of Ambition. It uses only the public facade.
-One test starts it, plays 10 seconds of input and checks that each override acted. Its files are the examples that the guide links.
+**Built** in `fixtures/external_consumer`, with only the public facade and no art or name of Ambition: another camera and room change, theme, HUD, shop,
+shader look, dust, rules and cast as files of `content/` (rungs 1 and 2), and its own title and panel drawer (rung 4).
+The module names the pack once (`ModuleDraft::content_pack`), and the engine states each file. `tests/looks_and_rules_are_files.rs` plays about 10 seconds.
+An item of the hand as a row is proved by `held_item_tests` in `ambition_platformer2d`.
+
+**Left,** each S: a scripted rule (rung 3) and a kernel of its own (rung 4) in the same game.
 
 ## What an author cannot override
 

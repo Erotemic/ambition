@@ -459,6 +459,9 @@ impl ModuleDraft {
     /// Declare a content pack this module ships. The composition admits it
     /// when it is built, against the schemas of the capabilities it installs
     /// ([`PlatformerApp::profile`]), and refuses to build when it cannot.
+    ///
+    /// A pack beside a [`Self::game`] states its files for that game, with no
+    /// other call: see [`crate::content::EmbeddedPack::state_for_game`].
     #[cfg(feature = "content_pack")]
     pub fn content_pack(&mut self, pack: &'static crate::content::EmbeddedPack) -> &mut Self {
         self.content_packs.push((self.defining.clone(), pack));
@@ -1183,7 +1186,13 @@ impl PlatformerApp {
         }
         // Each game's rooms, joined by its doors. Taken by its installer below.
         let mut room_sets: Vec<Option<RoomSet>> = Vec::new();
-        for experience in &draft.experiences {
+        let several = draft.experiences.len() > 1;
+        for experience in &mut draft.experiences {
+            if several && experience.game.is_some() {
+                for room in experience.rooms.iter_mut().filter(|room| room.metadata.mode.is_none()) {
+                    room.metadata.mode = Some(experience.id.clone());
+                }
+            }
             room_sets.push(match declared_room_set(experience, defaults.room_theme.as_deref()) {
                 Ok(room_set) => room_set,
                 Err(found) => {
@@ -1338,10 +1347,17 @@ impl PlatformerApp {
             let Some(game) = experience.game.as_mut() else {
                 continue;
             };
-            let Some(roster) = app
-                .world()
-                .get_resource::<crate::characters::actor::character_catalog::CharacterCatalog>()
-            else {
+            let roster = app.world().get_resource::<crate::characters::actor::character_catalog::CharacterCatalog>();
+            let mut rows: Vec<(String, Vec<String>)> =
+                roster.iter().flat_map(|roster| roster.iter()).map(|(id, entry)| (id.to_string(), entry.tags.to_vec())).collect();
+            // A cast that a pack of the module states is registered with the capabilities, below.
+            #[cfg(feature = "content_pack")]
+            if experience.characters.is_none() {
+                for (_, pack) in draft.content_packs.iter().filter(|(owner, _)| *owner == experience.owner) {
+                    rows.extend(pack.cast_rows());
+                }
+            }
+            if rows.is_empty() && roster.is_none() {
                 if game.start.character.is_none() {
                     return Err(CompositionError {
                         stage: CompositionStage::Assembly,
@@ -1352,8 +1368,8 @@ impl PlatformerApp {
                     });
                 }
                 continue;
-            };
-            let rows = roster.iter().map(|(id, entry)| (id.as_str(), entry.tags.as_slice()));
+            }
+            let rows = rows.iter().map(|(id, tags)| (id.as_str(), tags.as_slice()));
             match crate::game::starting_character(&experience.id, game.start.character.as_deref(), rows) {
                 Ok(character) => game.start.character = Some(character),
                 Err(problem) => {
@@ -1396,10 +1412,44 @@ impl PlatformerApp {
         // Every experience's authoring, lowered into one capability bundle so
         // installation order is the engine's rather than the mount order's.
         let mut capabilities = draft.capabilities;
+        #[cfg(feature = "content_pack")]
+        for experience in draft.experiences.iter().filter(|experience| experience.game.is_some()) {
+            use crate::world::scoped_rules::RulesScope;
+            // The name of a game lives as long as the program.
+            let id: &'static str = String::leak(experience.id.clone());
+            // A game that is alone has each room. Beside another it has the
+            // rooms with its mode.
+            let scope = if draft.experiences.len() == 1 { RulesScope::EveryRoom } else { RulesScope::Mode(id) };
+            for (_, pack) in draft.content_packs.iter().filter(|(owner, _)| *owner == experience.owner) {
+                let pack = *pack;
+                capabilities.push(Box::new(move |app: &mut App| pack.state_for_game(app, id, scope)));
+                // The cast, when the module does not state one itself.
+                let cast = pack.cast_rows();
+                if experience.characters.is_none() && !cast.is_empty() {
+                    let start = experience.game.as_ref().and_then(|game| game.start.character.clone())
+                        .filter(|start| cast.iter().any(|(id, _)| id == start));
+                    capabilities.push(Box::new(move |app: &mut App| pack.cast(id, start.as_deref()).register(app)));
+                }
+                if let Some(route) = experience.gameplay_route.clone().filter(|_| experience.hud.is_none() && pack.states_a_hud()) {
+                    let route: &'static str = String::leak(route);
+                    capabilities.push(Box::new(move |app: &mut App| {
+                        app.add_plugins(crate::content::live_reload::EmbeddedPackReloadPlugin::hud(pack, route));
+                    }));
+                }
+            }
+        }
         #[cfg(feature = "ambition_render")]
         let first_room = room_sets.first().and_then(Option::as_ref).map(|rooms| rooms.activation_spec().metadata.clone());
         for (experience, room_set) in draft.experiences.iter().zip(room_sets) {
-            if let Some(installer) = room_set.and_then(|rooms| experience_installer(experience, rooms, defaults.hud.as_ref().filter(|_| engine_draws(Part::Hud)))) {
+            // The HUD that a pack of the game states is before the standard one.
+            #[cfg(feature = "content_pack")]
+            let stated = draft.content_packs.iter()
+                .find(|(owner, pack)| *owner == experience.owner && pack.states_a_hud())
+                .map(|(_, pack)| pack.hud());
+            #[cfg(not(feature = "content_pack"))]
+            let stated = None;
+            let hud = stated.as_ref().or(defaults.hud.as_ref()).filter(|_| engine_draws(Part::Hud));
+            if let Some(installer) = room_set.and_then(|rooms| experience_installer(experience, rooms, hud)) {
                 capabilities.push(installer);
             }
         }

@@ -35,7 +35,7 @@ the look of another game in the same process.
 | `left_out` | What the engine does not draw in the rooms of this game, of `Dialogue`, `Panels`, `BossCard` and `Pause`. A plugin of the game can draw it. The rooms of a host keep theirs. |
 | `rooms` | The parts that one room has of its own, by room id: `camera`, `transition` (how the entry to it is covered), `ground_shadows`, `scenery_tint`. |
 
-List the file in `pack.ron` (schema `game_look`, version 1). The plugin of the game states it for its own rooms:
+List the file in `pack.ron` (schema `game_look`, version 1). A game that gives its pack to its description (`module.content_pack(&PACK)`) writes nothing more: see [Your files](README.md#your-files). Another plugin states it for its own rooms:
 
 ```rust
 PACK.state_game_look(app, RulesScope::Mode("my_game"));   // a game that a host can mount

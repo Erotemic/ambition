@@ -130,24 +130,6 @@ fn the_player_walks_into_the_painted_cave() {
     assert!(painted, "the ground of the map is drawn from its tiles");
 }
 
-/// Outlander declares no HUD, so the window shows the engine's basic one: its
-/// health as hearts. It has no coins, so no count of them.
-#[test]
-fn the_window_shows_the_hearts_of_the_basic_hud() {
-    use ambition_platformer2d::platformer::gameplay_presentation::{HudFigure, HudReadouts};
-
-    let mut app = outlander::stepped_windowed_app();
-    outlander::activate_outlander(&mut app).expect("the session starts");
-    for _ in 0..30 {
-        app.update();
-    }
-    let readouts = app.world().resource::<HudReadouts>();
-    let hearts = readouts.get(&"hearts".into()).expect("the health of the player");
-    let Some(HudFigure::Pips { full, of, .. }) = &hearts.figure else { panic!("{hearts:?}") };
-    assert!(*of > 0 && *full == *of as f32, "{hearts:?}");
-    assert!(!readouts.holds("coins"));
-}
-
 /// The title screen has the name of the game. Enter plays, and Quit in the
 /// pause menu comes back to it.
 #[test]

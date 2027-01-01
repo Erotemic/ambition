@@ -1,0 +1,10 @@
+// The sentry has a lantern in it (docs/sdk/looks.md).
+{
+    "outlander.lantern": (
+        worn_by: (characters: ["outlander_sentry"]),
+        shader: "lantern.wgsl",
+        params: [1.6],
+        colors: ["#ffb040"],
+        plain: "#ffd8a0",
+    ),
+}

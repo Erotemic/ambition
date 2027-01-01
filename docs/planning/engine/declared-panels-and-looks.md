@@ -1,7 +1,7 @@
 # Panels, HUD and looks that a game declares
 
-The theme colours, HUD, panels and looks are in the engine. The theme
-comparisons and the fixture game remain. See R8 and R10 of the
+The theme colours, HUD, panels, looks and the fixture game are built. The theme
+comparisons remain. See R8 and R10 of the
 [architecture review](architecture-review-2026-12-27.md).
 
 **Rulings (Jon, 2026-12-27).** Games declare simple panels. Defaults look good, and presentation can always be replaced.
@@ -101,6 +101,7 @@ our games move when somebody changes them. The quasar needs a status that the st
 
 ## Done when
 
-- The fixture game has its own theme, HUD, shop and one shader, with no Rust, and does not look like Ambition.
-- It also replaces the panel drawer with a plugin of its own that reads only `PanelView`.
+- **Built.** The fixture game has its own theme, HUD, shop, shader and cast in `fixtures/external_consumer/content/`, with no Rust, and does not look like
+  Ambition. `outlander_picture` draws it, and `the_files_of_the_pack_act_in_the_game` plays it.
+- **Built.** `a_game_draws_the_shop_itself` replaces the panel drawer with a plugin that reads only `PanelViews`.
 - Ambition's own menus did not change: compare the stills of step A3.

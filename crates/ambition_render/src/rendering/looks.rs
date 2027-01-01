@@ -228,6 +228,8 @@ fn drawn(look: &Look, plain: bool) -> Look {
             let mut look = look.clone();
             look.shader = None;
             (look.row.shader, look.row.mix, look.row.reach) = (None, vec![LookEffect::Tint(color)], 0.0);
+            // The colours of the shader would be drawn in place of the tint.
+            look.row.colors.clear();
             look
         }
         None => look.clone(),

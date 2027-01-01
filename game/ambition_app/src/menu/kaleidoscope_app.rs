@@ -621,8 +621,7 @@ impl SystemMenuParams<'_, '_> {
                 }
             }
             SystemOptionId::Trigger(index) => {
-                let row = self.triggers.as_ref().and_then(|rows| rows.rows.get(index));
-                if row.is_some_and(|row| row.refusal.is_none() && self.ask_line.ask(&row.line)) {
+                if self.triggers.as_ref().is_some_and(|menu| self.ask_line.choose(menu, index)) {
                     ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT
                 } else {
                     ambition_platformer2d::sfx::ids::UI_MENU_ERROR

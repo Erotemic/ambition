@@ -117,6 +117,8 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
             None, view.query.is_some(), false, Some(MenuPageAction::Map(MapAction::Search)));
     }
     if let Some(rows) = &view.places {
+        // The rows have gaps. The map must not show in them.
+        model.layered_panel(MenuRect::new(12., 24., 31., rows.len() as f32 * 6.3), colour(palette.paper), None, 0.0);
         for (i, row) in rows.iter().enumerate() {
             model.control(MenuRect::new(12., 24. + i as f32 * 6.3, 31., 6.2),
                 MenuControlKind::Action, &row.label, None, row.selected, false,

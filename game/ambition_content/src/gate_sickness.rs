@@ -33,7 +33,7 @@ pub fn sicken_gate_travelers(
         if passage.kind != PassageKind::Gate || passage.stage != PassageStage::Exiting {
             continue;
         }
-        let Some(seconds) = rows.get(form.id()).copied().filter(|seconds| *seconds > 0.0) else {
+        let Some(seconds) = rows.get(form.id()).map(|rule| rule.seconds).filter(|seconds| *seconds > 0.0) else {
             continue;
         };
         if effects.holds(GATE_SICKNESS) {

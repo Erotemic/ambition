@@ -596,7 +596,7 @@ fn speaker_portrait(inputs: &BoxInputs, dialogue: &DialogView, speaker_label: &s
         .map(str::to_owned)
         .unwrap_or_else(|| placeholder_monogram(speaker_label));
 
-    let sick = character_id.is_some_and(|id| super::gate_sickness::unwell(save.as_deref(), id));
+    let sick = character_id.is_some_and(|id| super::gate_sickness::unwell(tuning, save.as_deref(), id));
     let requested = (!dialogue.portrait_clip.trim().is_empty()).then_some(dialogue.portrait_clip.trim());
     let resolved_portrait = resolve_portrait_visual(
         character_id,

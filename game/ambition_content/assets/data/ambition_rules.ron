@@ -187,8 +187,14 @@
     // recover in about an hour of the day (a minute of play); a robot has no
     // row. The story's other travellers get rows when they travel.
     gate_sickness: {
-        "npc_alice": 60.0,
-        "npc_bob": 60.0,
+        "npc_alice": (seconds: 60.0, recovery: Some((
+            arrival: "intro_alice_at_station",
+            ends_on: ["frontier_inn_alice_met"],
+        ))),
+        "npc_bob": (seconds: 60.0, recovery: Some((
+            arrival: "intro_bob_at_station",
+            ends_on: ["frontier_inn_bob_met", "west_bob_got_up"],
+        ))),
     },
     // Flight fuel (story mechanics SM21): gliding and free flight pay Mana,
     // and below the reserve the body cannot do either. The pool refills at

@@ -46,7 +46,7 @@ pub struct AmbitionRules {
     /// slowed after it comes out of a gate, by character id. A character with
     /// no row (a robot) is not affected. Story mechanics SM8.
     #[serde(default)]
-    pub gate_sickness: std::collections::BTreeMap<String, f32>,
+    pub gate_sickness: std::collections::BTreeMap<String, GateSickness>,
     /// What gliding and free flight cost in Mana (story mechanics SM21).
     /// Absent: flight is free.
     #[serde(default)]
@@ -88,6 +88,22 @@ pub struct FiaAuraRules {
 pub struct FiaStoryPower {
     pub flag: String,
     pub multiplier: f32,
+}
+
+/// A gate can slow a traveler. A story can also show a longer recovery.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GateSickness {
+    pub seconds: f32,
+    #[serde(default)]
+    pub recovery: Option<GateRecovery>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GateRecovery {
+    pub arrival: String,
+    pub ends_on: Vec<String>,
 }
 
 /// An energy field about a standing body. A length is a part of the body's

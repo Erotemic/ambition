@@ -82,6 +82,7 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-f
     # One of its rooms is a map file that is drawn in LDtk.
     "ldtk",
     "content_pack",
+    "script_modules",
 ] }
 bevy = { version = "0.19.1", default-features = false }
 # The keys, the pad and the settings pages that Outlander does not state.

@@ -316,6 +316,11 @@ pub struct OutlanderExperiencePlugin;
 impl Plugin for OutlanderExperiencePlugin {
     fn build(&self, app: &mut App) {
         install_outlander_content(app);
+        ambition_platformer2d::extension::add_shipped_script(
+            app,
+            "outlander/ridge_map.rhai",
+            include_str!("../content/ridge_map.rhai"),
+        );
         // The §transition gate joins the SIM schedule through the same
         // schedule-extension seam engine plugins use — external code never
         // names a literal schedule, so the same system runs under the fixed

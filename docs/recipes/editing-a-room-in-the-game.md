@@ -220,9 +220,12 @@ a Yarn node title or an encounter ID. Choose the applicable button.
 - **Dialogue** shows the lines and choices in source order. **Follow**
   opens a jump target. Save or discard a draft before you follow a link.
   Edit commands, tags and substitutions in the Yarn source.
-- **Waves** shows each mob in the wave file. Move its spawn point with the
-  X and Y controls. Blue crosses show the points. Delay uses seconds.
-  Use the LDtk enemy markers for an encounter without a wave file.
+- **Waves** shows each wave and its mobs. A box in the room shows where a mob
+  appears, in the color of its wave, with one line over it for each wave.
+  Drag the box, or select **Look** to bring it into view. Change the name of
+  a wave, who a mob is, and the delay in seconds. **Copy** and **Remove** work
+  on a wave or a mob and write at once. Comments in the file go with their
+  row. Use the LDtk enemy markers for an encounter without a wave file.
 
 These controls edit the Ambition pack. Check the source path above the
 fields. **Save** writes the content and any pending room fields in one

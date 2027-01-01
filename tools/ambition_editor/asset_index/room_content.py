@@ -1,7 +1,7 @@
 """Edit the source values of a resident, conversation or encounter in a room."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 import math
@@ -19,6 +19,10 @@ class Edit:
     end: int
     value: str
     choices: tuple = ()
+    #: The wave, the mob in it, and the size of its body: where a row of an encounter stands.
+    wave: int = 0
+    mob: int = 0
+    size: tuple = ()
 
     def render(self, value):
         if not isinstance(value, str) or not value.strip() or any(ord(c) < 32 for c in value):
@@ -31,7 +35,9 @@ class Edit:
             if any(mark in value for mark in ("<<", ">>", "->", "//", "#", "{", "}", "===", "---")):
                 raise ValueError("Edit Yarn commands, tags and variables in the Yarn source")
             return value
-        if self.kind in ("place", "activity"):
+        if self.kind == "character" and not re.fullmatch(r"[a-z0-9_]+", value):
+            raise ValueError(f"{value!r} is not a character ID")
+        if self.kind in ("place", "activity", "title", "character"):
             return json.dumps(value, ensure_ascii=False)
         if self.kind == "hour":
             if not value.isdecimal() or not 0 <= int(value) <= 24:
@@ -100,17 +106,57 @@ def _waves(text, trigger):
     fields = []
     for n, wave in enumerate(_rows(doc, entries[trigger][0]), 1):
         row = doc.entries(wave)
+        if "label" in row:
+            fields.append(replace(_field(doc, "Name", "title", *row["label"]), wave=n))
         for m, mob in enumerate(_rows(doc, row["mobs"][0]), 1):
             props = doc.entries(mob)
             name = doc.value(props["character"][0]) if "character" in props else doc.value(props["kind"][0])
             label = f"Wave {n} · {m} {name}"
             start, end = props["spawn"]
             comma = next(i for i in doc.children(start + 1, end) if doc[i] == ",")
-            fields.extend([_field(doc, label+" x", "x", start+1, comma-1),
-                           _field(doc, label+" y", "y", comma+1, end-1)])
+            own = [_field(doc, label+" x", "x", start+1, comma-1), _field(doc, label+" y", "y", comma+1, end-1)]
             if "delay" in props:
-                fields.append(_field(doc, label+" delay", "delay", *props["delay"]))
+                own.append(_field(doc, label+" delay", "delay", *props["delay"]))
+            if "character" in props and doc[props["character"][0]] == "Some":
+                who, end = props["character"]
+                own.append(_field(doc, label+" character", "character", who + 2, end - 1))
+            size = tuple(doc.value(props["size"][0])) if "size" in props else ()
+            fields.extend(replace(field, wave=n, mob=m, size=size) for field in own)
     return fields, []
+
+
+def _change_rows(text, trigger, row):
+    """Copy a wave or a mob after itself, or take it out. Comments stay."""
+    doc = Document(text)
+    waves = list(_rows(doc, doc.entries(0)[trigger][0]))
+    place = lambda rows, n: rows[n - 1] if type(n) is int and 0 < n <= len(rows) else None
+    at = place(waves, row["wave"])
+    if at is None:
+        raise ValueError("Unknown wave")
+    rows = waves
+    if row.get("mob"):
+        rows = list(_rows(doc, doc.entries(at)["mobs"][0]))
+        at = place(rows, row["mob"])
+        if at is None:
+            raise ValueError("Unknown mob")
+    start, end = doc.tokens[at].start(), doc.tokens[doc.ends[at]].end()
+    if row["do"] == "copy":
+        line = text.rfind("\n", 0, start) + 1
+        indent = re.match(r"[ \t]*", text[line:start])[0]
+        return text[:end] + ",\n" + indent + text[start:end] + text[end:]
+    if row["do"] != "remove":
+        raise ValueError("Copy or remove a row")
+    if len(rows) == 1:
+        raise ValueError("A wave needs a mob, and an encounter needs a wave")
+    # The comma goes with the row, and its line when nothing else is on it.
+    after = doc.ends[at] + 1
+    if doc[after] == ",":
+        end = doc.tokens[after].end()
+    head = text[:start].rstrip(" \t")
+    tail = text[end:].lstrip(" \t")
+    if head.endswith("\n") and tail.startswith("\n"):
+        return head + tail[1:]
+    return text[:start] + text[end:]
 
 
 def _dialogue(text, node, titles):
@@ -172,7 +218,7 @@ def sources(repo: Path, kind, key, stage=None):
 def inspect(repo, kind, key):
     for path, _, fields, shared, revision in sources(repo, kind, key):
         return dict(kind=kind, key=key, file=str(path.relative_to(repo)), revision=revision, shared=shared,
-                    fields=[dict(label=f.label, kind=f.kind, value=f.value) for f in fields])
+                    fields=[dict(label=f.label, kind=f.kind, value=f.value, wave=f.wave, mob=f.mob, size=list(f.size)) for f in fields])
     raise ValueError(f"No editable {kind} for {key!r}")
 
 
@@ -181,6 +227,14 @@ def stage_edits(repo, stage, op):
     for path, text, fields, _, revision in sources(repo, kind, key, stage):
         if revision != op["revision"]:
             raise ValueError(f"{path.name} changed. Read the source again before saving.")
+        if op.get("row"):
+            if kind != "waves" or op.get("changes"):
+                raise ValueError("Save the fields before you change the rows")
+            text = _change_rows(text, key, op["row"])
+            if not _waves(text, key)[0]:
+                raise ValueError("The encounter has no rows after this change")
+            stage.now(path).write_bytes(text.encode())
+            return f"{op['row']['do']} a row of {key} in {path.name}"
         edits = []
         for index, value in op["changes"].items():
             if not index.isdecimal() or int(index) >= len(fields):

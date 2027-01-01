@@ -7,6 +7,13 @@ struct Field {
     kind: String,
     label: String,
     value: String,
+    /// The wave and the mob of an encounter that this is of, from 1.
+    #[serde(default)]
+    wave: u32,
+    #[serde(default)]
+    mob: u32,
+    #[serde(default)]
+    size: Vec<f32>,
     #[serde(skip)]
     draft: String,
 }
@@ -19,6 +26,9 @@ pub(super) struct Document {
     revision: String,
     shared: Vec<String>,
     fields: Vec<Field>,
+    /// The mob whose place the pointer holds, by its `x` field, and where it holds it.
+    #[serde(skip)]
+    held: Option<(usize, Vec2)>,
 }
 
 impl Document {
@@ -29,6 +39,19 @@ impl Document {
         }
         Ok(doc)
     }
+    pub(super) fn source(&self) -> (String, String) {
+        (self.kind.clone(), self.key.clone())
+    }
+
+    /// The place of each mob in the room, its body and its wave, by the index of its `x`.
+    fn spawns(&self) -> impl Iterator<Item = (usize, Vec2, Vec2, u32)> + '_ {
+        self.fields.iter().enumerate().filter(|(_, f)| f.kind == "x").filter_map(|(i, f)| {
+            let y = self.fields.get(i + 1).filter(|f| f.kind == "y")?;
+            let size = Vec2::new(f.size.first().copied().unwrap_or(28.0), f.size.get(1).copied().unwrap_or(28.0));
+            Some((i, Vec2::new(f.draft.parse().ok()?, y.draft.parse().ok()?), size, f.wave))
+        })
+    }
+
     pub(super) fn op(&self) -> Option<Value> {
         let changes: serde_json::Map<String, Value> = self
             .fields
@@ -41,7 +64,7 @@ impl Document {
     }
 }
 
-fn read(editor: &mut RoomEditor, kind: &str, key: &str) {
+pub(super) fn read(editor: &mut RoomEditor, kind: &str, key: &str) {
     editor.content_serial += 1;
     let serial = editor.content_serial;
     editor.content = None;
@@ -57,6 +80,7 @@ fn read(editor: &mut RoomEditor, kind: &str, key: &str) {
 
 pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
     let mut request = None;
+    let mut row = None;
     let dirty = e.dirty();
     ui.collapsing("NPC routines · Dialogue · Encounter waves", |ui| {
         ui.add_enabled_ui(!dirty, |ui| {
@@ -104,15 +128,29 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
         if !doc.shared.is_empty() {
             ui.label(format!("Schedule used by {}", doc.shared.join(", ")));
         }
+        let people: Vec<(String, String)> = e.palette.as_ref().and_then(|p| p["characters"].as_array()).into_iter().flatten()
+            .filter_map(|c| Some((c["id"].as_str()?.to_owned(), c["name"].as_str().unwrap_or_default().to_owned()))).collect();
+        if doc.kind == "waves" {
+            ui.weak("Drag a box in the room to move where a mob appears.");
+        }
         egui::ScrollArea::vertical()
             .id_salt("source_content")
             .max_height(310.)
             .show(ui, |ui| {
+                let mut above = (0, 0);
                 for (i, f) in doc.fields.iter_mut().enumerate() {
+                    if f.wave > 0 && (f.wave, f.mob) != above {
+                        above = (f.wave, f.mob);
+                        ui.push_id(("row", i), |ui| row_head(ui, f, dirty, &mut row));
+                    }
                     ui.push_id(i, |ui| match f.kind.as_str() {
                         "context" => {
                             ui.weak(&f.value);
                         }
+                        "title" => {
+                            ui.add(egui::TextEdit::singleline(&mut f.draft).desired_width(300.));
+                        }
+                        "character" => who(ui, f, &people),
                         "line" => {
                             ui.label(&f.label);
                             ui.add(
@@ -159,7 +197,8 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                         }
                         _ => {
                             ui.horizontal(|ui| {
-                                ui.label(&f.label);
+                                // The head of the row names the mob.
+                                ui.label(if f.mob > 0 { f.kind.as_str() } else { f.label.as_str() });
                                 if f.kind == "hour" {
                                     let mut value = f.draft.parse::<i32>().unwrap_or_default();
                                     if ui
@@ -198,13 +237,87 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
     if let Some((kind, key)) = request.filter(|_| !e.dirty()) {
         read(e, kind, &key);
     }
+    if let (Some((what, wave, mob)), Some(doc)) = (row, e.content.as_ref()) {
+        if what == "look" {
+            e.look = doc.spawns().find(|(i, ..)| doc.fields[*i].wave == wave && doc.fields[*i].mob == mob).map(|(_, place, ..)| place);
+            return;
+        }
+        let op = json!({"op":"edit_content","kind":doc.kind,"key":doc.key,"revision":doc.revision,"changes":{},
+            "row":{"do":what,"wave":wave,"mob":mob}});
+        e.send("apply", json!([op]));
+    }
+}
+
+/// The head of a wave or a mob, and the buttons that copy it and take it out.
+fn row_head(ui: &mut egui::Ui, f: &Field, dirty: bool, row: &mut Option<(&'static str, u32, u32)>) {
+    ui.separator();
+    ui.horizontal(|ui| {
+        if f.mob == 0 {
+            ui.label(egui::RichText::new(format!("Wave {}", f.wave)).strong().color(wave_ink(f.wave)));
+        } else {
+            ui.label(f.label.strip_suffix(" x").unwrap_or(&f.label));
+        }
+        if f.mob > 0 && ui.small_button("Look").on_hover_text("Bring the place where it appears into view").clicked() {
+            *row = Some(("look", f.wave, f.mob));
+        }
+        for (what, name) in [("copy", "Copy"), ("remove", "Remove")] {
+            if ui.add_enabled(!dirty, egui::Button::new(name).small()).on_hover_text("Written at once. Save your other edits first.").clicked() {
+                *row = Some((what, f.wave, f.mob));
+            }
+        }
+    });
+}
+
+/// A character by its ID, and the ones whose ID or name has what is typed.
+fn who(ui: &mut egui::Ui, f: &mut Field, people: &[(String, String)]) {
+    ui.horizontal(|ui| {
+        ui.label("who");
+        ui.add(egui::TextEdit::singleline(&mut f.draft).desired_width(200.));
+    });
+    if f.draft == f.value || people.iter().any(|(id, _)| *id == f.draft) { return; }
+    let wanted = f.draft.to_lowercase();
+    let found: Vec<_> = people.iter().filter(|(id, name)| id.contains(&wanted) || name.to_lowercase().contains(&wanted)).take(8).collect();
+    if found.is_empty() { ui.weak("No character has this name."); }
+    for (id, name) in found {
+        if ui.small_button(format!("{name} · {id}")).clicked() { f.draft.clone_from(id); }
+    }
+}
+
+const WAVE_INKS: [[f32; 3]; 4] = [[0.24, 0.86, 1.0], [1.0, 0.78, 0.25], [1.0, 0.45, 0.6], [0.55, 1.0, 0.45]];
+
+fn wave_color(wave: u32) -> Color {
+    let [r, g, b] = WAVE_INKS[wave.saturating_sub(1) as usize % WAVE_INKS.len()];
+    Color::srgb(r, g, b)
+}
+
+fn wave_ink(wave: u32) -> egui::Color32 {
+    let [r, g, b] = WAVE_INKS[wave.saturating_sub(1) as usize % WAVE_INKS.len()].map(|part| (part * 255.0) as u8);
+    egui::Color32::from_rgb(r, g, b)
+}
+
+/// Drag the place where a mob appears. Returns whether the pointer is busy with one.
+pub(super) fn point(e: &mut RoomEditor, mouse: &ButtonInput<MouseButton>) -> bool {
+    let Some(at) = e.pointer.map(|at| e.room_point(at)) else { return false };
+    let Some(doc) = e.content.as_mut() else { return false };
+    if !mouse.pressed(MouseButton::Left) { doc.held = None; }
+    if mouse.just_pressed(MouseButton::Left) {
+        doc.held = doc.spawns().filter(|(_, place, size, _)| ((at - *place).abs() - *size * 0.5).max_element() <= 4.0)
+            .min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at))).map(|(i, place, ..)| (i, place - at));
+    }
+    let Some((i, grip)) = doc.held else { return false };
+    let to = (at + grip).round();
+    for (f, to) in doc.fields[i..].iter_mut().zip([to.x, to.y]) {
+        // "1180" and "1180.0" are one place.
+        if f.draft.parse() != Ok(to) { f.draft = to.to_string(); }
+    }
+    true
 }
 
 pub(super) fn draw(e: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
     let Some(doc) = &e.content else { return };
     let half = e.room_size * 0.5;
     let color = Color::srgb(0.24, 0.86, 1.);
-    for (i, f) in doc.fields.iter().enumerate() {
+    for f in &doc.fields {
         if f.kind == "place" {
             let Some(name) = f.draft.strip_prefix('@') else {
                 continue;
@@ -222,16 +335,17 @@ pub(super) fn draw(e: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
             {
                 g.line_2d(o.rect.center(), p, color);
             }
-        } else if f.kind == "x" {
-            let Some(y) = doc.fields.get(i + 1).filter(|f| f.kind == "y") else {
-                continue;
-            };
-            if let (Ok(x), Ok(y)) = (f.draft.parse::<f32>(), y.draft.parse::<f32>()) {
-                let p = Vec2::new(x - half.x, half.y - y);
-                for d in [Vec2::X, Vec2::Y] {
-                    g.line_2d(p - d * 14., p + d * 14., color);
-                }
-            }
+        }
+    }
+    for (_, place, size, wave) in doc.spawns() {
+        let middle = Vec2::new(place.x - half.x, half.y - place.y);
+        let (a, b) = (middle - size * 0.5, middle + size * 0.5);
+        let corners = [a, Vec2::new(b.x, a.y), b, Vec2::new(a.x, b.y), a];
+        g.linestrip_2d(corners, wave_color(wave));
+        // One line on the box for each wave before it, so that the order reads without colour.
+        for n in 0..wave {
+            let x = a.x + 3.0 + n as f32 * 4.0;
+            g.line_2d(Vec2::new(x, b.y + 3.0), Vec2::new(x, b.y + 9.0), wave_color(wave));
         }
     }
 }

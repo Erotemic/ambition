@@ -198,6 +198,8 @@ pub(crate) struct RoomEditor {
     /// A right drag in progress: the part of the screen where the cursor was,
     /// and the room point the camera looked at then.
     pan: Option<(Vec2, Vec2)>,
+    /// A place in the room that the panel asks the camera to show.
+    look: Option<Vec2>,
     /// What the screen shows now.
     screen: Option<Screen>,
     /// The camera that shows it, turned or not.
@@ -345,6 +347,7 @@ impl Default for RoomEditor {
             paint_value: 1,
             paint_start: None,
             pan: None,
+            look: None,
             screen: None,
             lens: None,
             camera: Default::default(),
@@ -768,9 +771,14 @@ impl RoomEditor {
     }
 
     fn look_at_selection(&self, tools: &mut DeveloperTools) {
-        let Some(at) = self.selection_middle() else { return };
+        if let Some(at) = self.selection_middle() { self.look_at(at, tools); }
+    }
+
+    /// Show a place of the room in the middle of what the panel leaves free.
+    fn look_at(&self, at: Vec2, tools: &mut DeveloperTools) {
         if tools.camera_look_at.is_none() { tools.camera_look_scale = 1.0; }
-        tools.camera_look_at = Some(ae::Vec2::new(at.x, at.y));
+        let aside = self.screen.map_or(0.0, |screen| screen.size.x * 0.12);
+        tools.camera_look_at = Some(ae::Vec2::new(at.x - aside, at.y));
     }
 }
 
@@ -851,6 +859,7 @@ fn point(
     if !mouse.pressed(MouseButton::Right) {
         editor.pan = None;
     }
+    if let Some(at) = editor.look.take() { editor.look_at(at, &mut tools); }
     if !typing && keys.just_pressed(KeyCode::Home) {
         tools.camera_look_at = None;
     }
@@ -868,6 +877,13 @@ fn point(
         _ => "Pointer outside the window".into(),
     };
     editor.draft.before = !editor.draft.is_empty() && (editor.draft.before_button || (!typing && keys.pressed(KeyCode::KeyB)));
+    // The place of a mob is an edit of the fields, which the next line holds other tools for.
+    if editor.pending.is_none() && editor.proposal.is_none() && editor.mode == Mode::Select && editor.drag.is_none()
+        && !editor.camera.on && content::point(&mut editor, &mouse)
+    {
+        editor.hovered = None;
+        return;
+    }
     // An author looks around to judge a review, but edits wait for its answer.
     if editor.pending.is_some() || editor.draft.before || (editor.locked() && !editor.camera.on) {
         editor.hovered = None;
@@ -1156,7 +1172,9 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             let beside = (sent["beside"] == true).then(|| std::mem::take(&mut editor.draft));
             editor.draft.saved();
             // The selection's fields and the room's may have changed: ask again.
+            let source = editor.content.as_ref().map(content::Document::source);
             editor.refresh();
+            if let Some((kind, key)) = source { content::read(&mut editor, &kind, &key); }
             if let Some(draft) = beside { editor.draft = draft; }
             editor.status = reply.text;
         } else {

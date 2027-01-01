@@ -48,14 +48,13 @@ on that list have only verification or art work left.
    the event. The nearest listener can be the other player.
    `the_authority_keeps_the_law` covers this case, witnessed theft,
    payment, resistance, custody and escape. Check release from possession,
-   a held item, a second player's clock, forgiveness and a rewind over
-   settlement. Keep Mae's bill independent. Do not give Hobford a law.
+   a held item and a second player's clock. Keep Mae's bill independent. Do not give Hobford a law.
 3. **[Developer requests](engine/ways-to-start-a-system.md).** The host
    request reaches the same command in a visible or headless session
    (`dea3cc12a7`). The inn band, the mayor's handover and table 58008
-   responded in integration tests. Still exercise the menu itself with
-   a local seat and a remote peer. Rewind over a request and check for one
-   effect. Try a missing musician and the other two bands.
+   responded in integration tests. The menu check at `1640a3d958` gave seven coins
+   once across a rewind. Both peers refused it. All three bands can play
+   with a musician absent.
 4. **[Surface rain](engine/rain-on-sprites.md).** Check a shared view
    and split views on a hardware GPU. Pay attention to the softness of
    composed characters at close zoom. The CPU probe excludes composition

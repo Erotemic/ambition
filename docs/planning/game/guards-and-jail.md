@@ -7,6 +7,10 @@ for the regional laws and open checks. The design below describes the
 original map and the intended behavior. For the current rooms, read
 `game/ambition_content/assets/data/npc_lives.ron`.
 
+After `03ee443024`, a headless check sent the same payment twice
+and rewound across it. The balance went from 120 to 70. In a separate
+run the fine was still 50 after 23 hours and zero after 24 hours.
+
 ## The result in the game
 
 You open "a bag that is not yours" in front of Bertram. He calls out. The trooper upstairs hears of it, walks to you, and

@@ -7,6 +7,10 @@
 // the hot reload watches it. The others are optional, so a partial checkout
 // still boots. A world added here is in the next start, with no Rust build;
 // a build without a source tree (`static_map`) embeds each file listed here.
+//
+// `map_art` is the start of the paths of a dimension's pictures on the map: the
+// emblem on its card and the land behind its rooms (the `map_dimensions` target
+// of the sprite renderer).
 (
     // The sandbox hub is the intentional development start (maintainer decision D3).
     // Do not change this to intro_wake_room as an intro bug fix.
@@ -14,8 +18,8 @@
     // when the maintainer requests the release entry point.
     entry_room: "central_hub_complex",
     worlds: [
-        (id: "world.sandbox_ldtk", file: "sandbox.ldtk", required: true, map_place: Some(Under("Development"))),
-        (id: "world.fantasy_ldtk", file: "fantasy.ldtk", map_title: Some("Fantasy")),
+        (id: "world.sandbox_ldtk", file: "sandbox.ldtk", map_art: Some("sprites/full/map/development"), required: true, map_place: Some(Under("Development"))),
+        (id: "world.fantasy_ldtk", file: "fantasy.ldtk", map_art: Some("sprites/full/map/fantasy"), map_title: Some("Fantasy")),
         // Legacy rooms moved from fantasy.ldtk into their own optional file:
         // under_town_pipes, drain_alley, combat_calibration_lab,
         // first_system_boss, gate_stack_lower, pirate_sky_arena.
@@ -24,56 +28,56 @@
         (id: "world.hall_of_bosses_ldtk", file: "hall_of_bosses.ldtk", map_title: Some("Hall of Bosses"), map_place: Some(In("world.sandbox_ldtk"))),
         // The dinosaur dimension: the primeval trail, from the trailhead's
         // ring (gate address GENESIS) east to the tyrant's hall.
-        (id: "world.dinosaur_ldtk", file: "dinosaur.ldtk"),
+        (id: "world.dinosaur_ldtk", file: "dinosaur.ldtk", map_art: Some("sprites/full/map/dinosaur")),
         // The noodle dimension: the village of Brothlehem, whose square holds
         // the ring (gate address ALDENTE); the Pilgrims' Way up to the Noodly
         // Temple; and the road east to Mount Fizzuvius, the soda volcano.
-        (id: "world.noodle_ldtk", file: "noodle.ldtk"),
+        (id: "world.noodle_ldtk", file: "noodle.ldtk", map_art: Some("sprites/full/map/noodle")),
         // The Math dimension: a gate in `gate_stack_lower` is the way in.
-        (id: "world.math_ldtk", file: "math.ldtk"),
+        (id: "world.math_ldtk", file: "math.ldtk", map_art: Some("sprites/full/map/math")),
         // The Science dimension: an orbital station and, at the far end of
         // its spoke, the gravity works where GNU-ton waits. The station's
         // gate dock and the works' orchard are its two gate arrivals.
-        (id: "world.science_ldtk", file: "science.ldtk", map_title: Some("Science")),
+        (id: "world.science_ldtk", file: "science.ldtk", map_art: Some("sprites/full/map/science"), map_title: Some("Science")),
         // The PvN dimension, pirates and ninjas (Jon, 2026-10-29): the Pirate
         // Port (gate address SAILING), its docks, the pirate cove and the
         // skyship's lookout; the Ninja Village (gate address SILENT), its
         // roofs, its forest, its dojo and the Shadow Dojo; and the
         // Mockingbird's arena and sky, between the cove and the Shadow Dojo.
-        (id: "world.pirates_and_ninjas_ldtk", file: "pirates_and_ninjas.ldtk", map_title: Some("Pirates and Ninjas")),
+        (id: "world.pirates_and_ninjas_ldtk", file: "pirates_and_ninjas.ldtk", map_art: Some("sprites/full/map/pirates_and_ninjas"), map_title: Some("Pirates and Ninjas")),
         // The Evil dimension: a gate in the central hub is the way in. Its
         // first place is Castle Godwin.
-        (id: "world.evil_ldtk", file: "evil.ldtk"),
+        (id: "world.evil_ldtk", file: "evil.ldtk", map_art: Some("sprites/full/map/evil")),
         // The Magical dimension (Mary-O's), by the gate DESTINY.
-        (id: "world.magical_ldtk", file: "magical.ldtk"),
+        (id: "world.magical_ldtk", file: "magical.ldtk", map_art: Some("sprites/full/map/magical")),
         // The Art dimension, by the gate EASEL: the Painter's Plaza, the
         // Sculpture Garden, the Sketchbook Cliffs over them, the Inkfall
         // Caverns under them, and the Gallery of the Unfinished.
-        (id: "world.art_ldtk", file: "art.ldtk"),
+        (id: "world.art_ldtk", file: "art.ldtk", map_art: Some("sprites/full/map/art")),
         (id: "world.museum_ldtk", file: "museum.ldtk", map_title: Some("Museum of Superseded Things"), map_place: Some(In("world.art_ldtk"))),
         // The History dimension, by the gate DYNASTIC: a timeline of eight
         // eras, from the Fertile Crescent east to the Industrial Age.
-        (id: "world.history_ldtk", file: "history.ldtk", map_place: Some(Under("Special Places")), map_when_found: true),
+        (id: "world.history_ldtk", file: "history.ldtk", map_art: Some("sprites/full/map/special_places"), map_place: Some(Under("Special Places")), map_when_found: true),
         // The Boss dimension, by the hidden gate LEGACY: the lobby, the main
         // stage where the bossofthegame stands on the shoulders of Full
         // Stack, and the green room where he takes a break.
-        (id: "world.boss_ldtk", file: "boss.ldtk", map_when_found: true),
+        (id: "world.boss_ldtk", file: "boss.ldtk", map_art: Some("sprites/full/map/boss"), map_when_found: true),
         // The Frontier dimension, by the gate LEADENSADDLE: Dry Dock, the
         // spaceport town in the pass, its refinery, and Marshal Gallus's
         // Ore Corral.
-        (id: "world.frontier_ldtk", file: "frontier.ldtk"),
+        (id: "world.frontier_ldtk", file: "frontier.ldtk", map_art: Some("sprites/full/map/frontier")),
         // The Business dimension, by the gate DEALINGS: Capital, the city
         // where everyone is doing business. Founders' Plaza, Records &
         // Processing, and the Business College.
-        (id: "world.business_ldtk", file: "business.ldtk"),
+        (id: "world.business_ldtk", file: "business.ldtk", map_art: Some("sprites/full/map/business")),
         // The Central Hub, by the gate LEGAL: the Gate Authority's
         // capital. The Concourse (the baggage hall under it), Authority
         // Plaza, and the Manifest Office.
-        (id: "world.authority_ldtk", file: "authority.ldtk", map_title: Some("Central Hub")),
+        (id: "world.authority_ldtk", file: "authority.ldtk", map_art: Some("sprites/full/map/central_hub"), map_title: Some("Central Hub")),
         // The Unfinished dimension, by the gate INSTALLING: the site the
         // Boss's agents are still building. The Staging Area, the Draft over
         // the void, and the Site Office.
-        (id: "world.unfinished_ldtk", file: "unfinished.ldtk"),
+        (id: "world.unfinished_ldtk", file: "unfinished.ldtk", map_art: Some("sprites/full/map/unfinished")),
         // The alien moon, the second moon of the Western's gas giant. The way
         // there is through the sky; no gate has it.
         (id: "world.alien_moon_ldtk", file: "alien_moon.ldtk", map_title: Some("The Little Moon"), map_place: Some(In("world.frontier_ldtk")), map_when_found: true),
@@ -84,6 +88,6 @@
         // The Automaton dimension, by the gate CELLS: clockwork and cells.
         // The Works, the Life field, and the Tape Room.
         // The Mind is west of the Works. LATENT and CELLS are separate gates.
-        (id: "world.automaton_ldtk", file: "automaton.ldtk"),
+        (id: "world.automaton_ldtk", file: "automaton.ldtk", map_art: Some("sprites/full/map/automaton")),
     ],
 )

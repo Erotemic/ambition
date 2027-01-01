@@ -16,6 +16,9 @@ mod ornament;
 /// Map viewport in percent of the menu page.
 pub(crate) const MAP_FRAME: MenuRect = MenuRect::new(14.0, 29.0, 72.0, 53.0);
 const ROOM_LABEL_SIZE: f32 = 2.0;
+/// The size in pixels of the picture behind the rooms of a dimension (the
+/// `map_dimensions` target of the sprite renderer).
+const LAND: Vec2 = Vec2::new(1024.0, 512.0);
 
 /// The layer of each kind of plane on the chart. The cube draws a layer
 /// 0.72 thousandths of a unit per whole layer above the page, and a page that
@@ -94,7 +97,7 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
         model.text(50., 18., size, view.shortcuts.clone(), MenuTextAlign::Center, colour(palette.label));
     }
     draw_tools(&mut model, view);
-    draw_chart(&mut model, &palette);
+    draw_chart(&mut model, &palette, view);
     draw_passages(&mut model, view, &palette);
     ornament::folio(&mut model, &palette);
     let marks = landmarks(view);
@@ -203,7 +206,7 @@ fn draw_passages(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook)
     }
 }
 
-fn draw_chart(model: &mut MapModel, palette: &MapLook) {
+fn draw_chart(model: &mut MapModel, palette: &MapLook, view: &MapBrowserView) {
     let f = MAP_FRAME;
     model.layered_panel(f.inset(-0.33), colour(palette.stroke), None, 0.0);
     model.layered_panel(
@@ -212,6 +215,11 @@ fn draw_chart(model: &mut MapModel, palette: &MapLook) {
         Some(MenuPageAction::Map(MapAction::Canvas)),
         tier::CANVAS,
     );
+    if let Some((land, part)) = &view.land {
+        let part = MenuImagePart { rect: Rect::from_corners(part.min * LAND, part.max * LAND), of: LAND };
+        model.layered_image(f, land.as_str().into(), Some(part), tier::GRID);
+        return;
+    }
     for column in 1..12 {
         let x = f.x + f.w * column as f32 / 12.0;
         model.layered_panel(
@@ -307,6 +315,10 @@ fn draw_entries(
         layer_rect(model, tile_rect, colour(outline), action, edge);
         layer_rect(model, inner, colour(fill), None, body);
 
+        if let Some(emblem) = entry.emblem.as_ref().filter(|_| group && inner.height() >= 9.0) {
+            draw_card_face(model, entry, emblem, inner, palette, detail);
+            continue;
+        }
         if group && inner.width() >= 5.0 && inner.height() >= 3.0 {
             let accent = Rect::from_corners(inner.min, Vec2::new(inner.max.x, inner.min.y + 0.48));
             let accent_color = if entry.selected || entry.here {
@@ -367,6 +379,33 @@ fn draw_entries(
         names.push(label);
     }
     draw_area_names(model, palette, &tiles, &unnamed, names, marks);
+}
+
+/// The card of a dimension: its emblem, and its name under it.
+fn draw_card_face(model: &mut MapModel, entry: &MapEntryView, emblem: &str, inner: Rect, palette: &MapLook, detail: f32) {
+    let name = map_label(&entry.title);
+    let font = (inner.height() * 0.13).min(2.4);
+    let foot = font * 1.75;
+    let picture = Rect::from_corners(inner.min, Vec2::new(inner.max.x, inner.max.y - foot));
+    let at = MenuRect::new(picture.min.x, picture.min.y, picture.width(), picture.height());
+    model.layered_image(at, emblem.into(), None, detail);
+    let wide = |text: &str, font: f32| text.chars().count() as f32 * font * 0.5;
+    // A long name has two lines, divided near its middle.
+    let middle = name.len() / 2;
+    let cut = name.match_indices(' ').map(|(at, _)| at).min_by_key(|at| at.abs_diff(middle));
+    let lines = match cut {
+        Some(at) if wide(&name, font * 0.8) > inner.width() => vec![&name[..at], &name[at + 1..]],
+        _ => vec![name.as_str()],
+    };
+    let longest = lines.iter().map(|text| wide(text, 1.0)).fold(1.0, f32::max);
+    let font = font.min(inner.width() / longest).min(foot * 0.95 / lines.len() as f32);
+    let ink = if entry.here { palette.label_here } else { palette.label };
+    let step = foot / lines.len() as f32;
+    for (row, text) in lines.iter().enumerate() {
+        let top = picture.max.y + step * row as f32;
+        // As in `draw_name`: between the top of the line and its middle.
+        model.text(inner.center().x, top + step * 0.5 - font * 0.3 / lines.len() as f32, font, *text, MenuTextAlign::Center, colour(ink));
+    }
 }
 
 /// The name of each area that has rooms without a name, over its rooms.

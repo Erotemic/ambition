@@ -1180,7 +1180,7 @@ mod tests {
             .join("../../game/ambition_content/assets/worlds");
         let source = |id: &str, file: &str, required: bool| WorldSource {
             id: AssetId::new(id),
-            map_title: None, map_place: None, map_when_found: false,
+            map_title: None, map_place: None, map_when_found: false, map_art: None,
             asset_path: format!("game://worlds/{file}"),
             loose_path: Some(worlds_dir.join(file)),
             embedded_text: None,

@@ -159,6 +159,9 @@ fn add_worlds(
                 if !hierarchy.cards.contains(card) { hierarchy.cards.push(card.clone()); }
             }
         }
+        if let Some(art) = &world.map_art {
+            hierarchy.world_art.entry(id.into()).or_insert_with(|| art.clone());
+        }
         if world.map_when_found { hierarchy.found_worlds.insert(id.into()); }
     }
 }

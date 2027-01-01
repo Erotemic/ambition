@@ -18,6 +18,9 @@ pub struct MapHierarchy {
     pub cards: Vec<String>,
     pub root_title: Option<String>,
     pub world_titles: BTreeMap<String, String>,
+    /// The start of the asset paths of the pictures of a world:
+    /// `<art>_emblem.png` for its card, and `<art>_land.png` behind its rooms.
+    pub world_art: BTreeMap<String, String>,
     /// Group path for each playable room ID.
     pub room_groups: BTreeMap<String, Vec<String>>,
 }
@@ -88,6 +91,8 @@ pub struct MapEntryView {
     pub title: String,
     /// The playable room id. None for a group.
     pub room: Option<String>,
+    /// The asset path of the emblem of a dimension. None for other places.
+    pub emblem: Option<String>,
     /// The drawing of the place, and its area. The host sets them
     /// ([`MapBrowserView::dress`]).
     pub look: MapEntryLook,
@@ -131,6 +136,9 @@ pub struct MapBrowserView {
     pub title: String,
     pub parent_title: Option<String>,
     pub entries: Vec<MapEntryView>,
+    /// The picture of the country behind the rooms, and the part of it in
+    /// view, in fractions of the picture.
+    pub land: Option<(String, Rect)>,
     pub room_detail: bool,
     pub card: Option<MapCardChoice>,
     pub places: Option<Vec<PlaceRow>>,
@@ -204,6 +212,7 @@ fn room_id(room: &MapRoomNode) -> &str {
 pub struct MapAtlas<'a> {
     entries: Vec<Entry<'a>>,
     cards: BTreeMap<MapEntryId, usize>,
+    art: BTreeMap<MapEntryId, &'a str>,
     hidden: BTreeSet<MapEntryId>,
     recent: Vec<MapEntryId>,
     room_ids: BTreeMap<&'a str, MapEntryId>,
@@ -232,6 +241,7 @@ impl<'a> MapAtlas<'a> {
                 key: Vec::new(),
             }],
             cards: BTreeMap::new(),
+            art: BTreeMap::new(),
             hidden: BTreeSet::new(),
             recent: Vec::new(),
             room_ids: BTreeMap::new(),
@@ -295,6 +305,14 @@ impl<'a> MapAtlas<'a> {
                 let title = hierarchy.and_then(|h| h.world_titles.get(id)).cloned().unwrap_or_else(|| world_title(id));
                 self.insert(parent, title, None, key.clone())
             });
+            if let Some(art) = hierarchy.and_then(|h| h.world_art.get(id)) {
+                self.art.insert(parent, art);
+                // A card that holds worlds has the picture of the first one.
+                let card = self.entries[parent.0].parent;
+                if card != ROOT {
+                    self.art.entry(card).or_insert(art);
+                }
+            }
             if hierarchy.is_some_and(|h| h.found_worlds.contains(id)) {
                 self.hidden.insert(parent);
             }
@@ -316,6 +334,15 @@ impl<'a> MapAtlas<'a> {
             group = self.entries[group.0].parent;
         }
         true
+    }
+
+    /// The art of the nearest group around `id` that has some.
+    fn art_around(&self, mut id: MapEntryId) -> Option<&'a str> {
+        while id != ROOT {
+            if let Some(art) = self.art.get(&id) { return Some(*art); }
+            id = self.entries[id.0].parent;
+        }
+        None
     }
 
     fn place_entrances(&mut self) {
@@ -540,6 +567,19 @@ impl PlacedEntry {
     }
 }
 
+/// The part of the land that `frame` shows, in fractions of the picture. The
+/// land is far behind the rooms: it moves and grows less than they do, so it
+/// keeps its shapes when the map is near.
+fn land_part(bounds: Rect, frame: Rect, aspect: f32) -> Rect {
+    let aspect = aspect.clamp(0.1, 10.0);
+    let high = fit_height(bounds, aspect) / MAP_ZOOM_MIN.min(1.0);
+    let whole = Rect::from_center_size(bounds.center(), Vec2::new(high * aspect, high));
+    let size = (frame.size() / whole.size()).clamp(Vec2::splat(0.01), Vec2::ONE);
+    let size = Vec2::new(size.x.sqrt(), size.y.sqrt());
+    let at = (frame.center() - whole.min) / whole.size();
+    Rect::from_center_size(Vec2::splat(0.5) + (at - 0.5).clamp(Vec2::splat(-0.5), Vec2::splat(0.5)) * (1.0 - size), size)
+}
+
 fn entrance_marker(entrance: &Entrance) -> Rect {
     let width = (entrance.outside.world_size.x * 0.32).clamp(260.0, 800.0);
     let height = (entrance.outside.world_size.y * 0.30).clamp(120.0, 280.0);
@@ -617,7 +657,7 @@ impl MapBrowser {
         // Give each group a card in its parent's coordinate space.
         let card_origin = bounds.map_or(Vec2::ZERO, |b| Vec2::new(b.min.x, b.min.y - 480.0));
         let card_size = bounds.map_or(200.0, |b| (b.width() / 4.0).clamp(200.0, 1400.0));
-        for (i, child) in level
+        let cards: Vec<_> = level
             .children
             .iter()
             .copied()
@@ -625,16 +665,18 @@ impl MapBrowser {
                 let group = &atlas.entries[child.0];
                 group.pieces.is_empty() && group.entrances.is_empty() && atlas.on_map(*child, access, current)
             })
-            .enumerate()
-        {
-            let row = (i / 4) as f32;
-            let column = (i % 4) as f32;
-            let spacing = Vec2::new(
-                card_size * 1.08,
-                if bounds.is_none() { 116.0 } else { -116.0 },
-            );
-            let min = card_origin + Vec2::new(column, row) * spacing;
-            let rect = Rect::from_corners(min, min + Vec2::new(card_size, 100.0));
+            .collect();
+        // A page of cards only is a grid twice as wide as it is high, which is
+        // near the shape of the map's frame.
+        let (columns, card_height, down) = if bounds.is_none() {
+            ((cards.len() as f32 * 2.0).sqrt().ceil().max(1.0) as usize, 190.0, 204.0)
+        } else {
+            (4, 100.0, -116.0)
+        };
+        for (i, child) in cards.into_iter().enumerate() {
+            let spacing = Vec2::new(if bounds.is_none() { card_size + 14.0 } else { card_size * 1.08 }, down);
+            let min = card_origin + Vec2::new((i % columns) as f32, (i / columns) as f32) * spacing;
+            let rect = Rect::from_corners(min, min + Vec2::new(card_size, card_height));
             entries.push(PlacedEntry { id: child, bounds: rect, visited: true, markers: vec![rect] });
         }
         for &child in &level.children {
@@ -759,6 +801,9 @@ impl MapBrowser {
         } else {
             Vec::new()
         };
+        let land = atlas.art_around(level.id).map(|art| {
+            (format!("{art}_land.png"), land_part(level.bounds, frame, aspect))
+        });
         let entries = level
             .entries
             .iter()
@@ -815,6 +860,7 @@ impl MapBrowser {
                     },
                     title: item.title.clone(),
                     room: item.room().map(|room| room_id(room).to_owned()),
+                    emblem: atlas.art.get(&id).map(|art| format!("{art}_emblem.png")),
                     look: MapEntryLook::default(),
                     pieces,
                     parts,
@@ -830,6 +876,7 @@ impl MapBrowser {
             title: entry.title.clone(),
             parent_title: (level.id != ROOT).then(|| atlas.entries[entry.parent.0].title.clone()),
             entries,
+            land,
             room_detail: entry.room().is_some(),
             query: self.places.as_ref().and_then(|list| list.query.clone()),
             places: self.places.as_ref().map(|list| list.visible(atlas, access, &self.stars)),
@@ -911,8 +958,14 @@ impl MapBrowser {
             } else {
                 rect.center()
             };
-        let zoom = (zoom * MAP_ZOOM_STEP.powf(steps)).clamp(MAP_ZOOM_MIN, MAP_BROWSER_ZOOM_MAX);
-        self.set_viewport(level, Viewport::Manual { centre, zoom });
+        let next = (zoom * MAP_ZOOM_STEP.powf(steps)).clamp(MAP_ZOOM_MIN, MAP_BROWSER_ZOOM_MAX);
+        // A wider view shows more of the map, and not the space beside it.
+        let centre = if steps < 0.0 {
+            fill_centre(level.bounds, centre, rect.size() * (zoom / next))
+        } else {
+            centre
+        };
+        self.set_viewport(level, Viewport::Manual { centre, zoom: next });
     }
 
     fn pan_level(&mut self, level: &Level, aspect: f32, delta: Vec2) {
@@ -1336,6 +1389,17 @@ fn room_context(bounds: Rect, room: Rect, aspect: f32) -> (Vec2, f32) {
     (centre, zoom)
 }
 
+/// The centre nearest to `centre` with which the view is full of the map, with
+/// a small margin. On an axis that the view is wider than, the middle.
+fn fill_centre(bounds: Rect, centre: Vec2, extent: Vec2) -> Vec2 {
+    let inset = extent * 0.44;
+    let (low, high) = (bounds.min + inset, bounds.max - inset);
+    Vec2::new(
+        if low.x < high.x { centre.x.clamp(low.x, high.x) } else { bounds.center().x },
+        if low.y < high.y { centre.y.clamp(low.y, high.y) } else { bounds.center().y },
+    )
+}
+
 fn clamp_centre(bounds: Rect, centre: Vec2, extent: Vec2) -> Vec2 {
     let overscroll = extent * 0.25;
     centre.clamp(bounds.min - overscroll, bounds.max + overscroll)
@@ -1391,6 +1455,35 @@ mod tests {
             assert_eq!(view.title, parent);
             assert!(view.entries.iter().any(|entry| entry.here && entry.title == child));
         }
+    }
+
+    #[test]
+    fn a_dimension_has_its_emblem_on_its_card_and_its_land_behind_its_rooms() {
+        let rooms = [room("town", "frontier", Vec2::ZERO), room("crater", "moon", Vec2::ZERO), room("plain", "sea", Vec2::ZERO)];
+        let hierarchy = MapHierarchy {
+            world_places: BTreeMap::from([
+                ("moon".into(), WorldMapPlace::In("frontier".into())),
+                ("frontier".into(), WorldMapPlace::Under("Places".into())),
+            ]),
+            world_art: BTreeMap::from([("frontier".into(), "map/frontier".into())]),
+            ..default()
+        };
+        let atlas = MapAtlas::new(&rooms, Some(&hierarchy));
+        let visits = BTreeSet::new();
+        let access = MapAccess { current_room: Some("crater"), visited: &visits, reveal_all: true, can_travel: false };
+        let mut browser = MapBrowser::default();
+        // The moon has no art of its own: it is in the country of its parent.
+        let (land, part) = browser.view(&atlas, access, 2.0).land.expect("a land");
+        assert_eq!(land, "map/frontier_land.png");
+        assert!(part.min.cmpge(Vec2::ZERO).all() && part.max.cmple(Vec2::ONE).all() && !part.is_empty(), "{part:?}");
+        while browser.view(&atlas, access, 2.0).title != "Dimensions" {
+            browser.apply(&atlas, access, 2.0, MapAction::Up);
+        }
+        let view = browser.view(&atlas, access, 2.0);
+        assert_eq!(view.land, None);
+        let emblem = |title: &str| view.entries.iter().find(|entry| entry.title == title).unwrap().emblem.as_deref();
+        assert_eq!(emblem("Places"), Some("map/frontier_emblem.png"));
+        assert_eq!(emblem("Sea"), None);
     }
 
     #[test]

@@ -248,7 +248,11 @@ to zoom out. Move both fingers together to pan.
 
 Each visited room on the map is a small drawing of its own terrain: ground,
 ledges, water and large scenery (`menu/map_page/chart.rs`). The drawing comes
-from the room data. Do not put icons on the map. `tint` on a row of
+from the room data. Do not put icons of places on
+the map of a dimension: it shows space. The page of the dimensions has the
+emblems. `map_art` on a row of `worlds.ron` names two pictures of a dimension:
+the emblem for its card, and the land, a quiet landscape behind its rooms. The
+`map_dimensions` target of the sprite renderer draws them. `tint` on a row of
 `area_cards.ron` is the colour of the rooms of that area; an area with none has
 a colour made from its name. A room that the player has not visited keeps a
 plain tile.

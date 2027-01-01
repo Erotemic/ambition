@@ -47,6 +47,9 @@ pub struct WorldSource {
     pub map_title: Option<String>,
     pub map_place: Option<WorldMapPlace>,
     pub map_when_found: bool,
+    /// The start of the asset paths of the world's two pictures on the map:
+    /// `<map_art>_emblem.png` on its card, `<map_art>_land.png` behind its rooms.
+    pub map_art: Option<String>,
     /// Bevy `AssetPath` for the file (the pictures of its tilesets are named
     /// from its folder; a game typically roots it in its own registered asset source, e.g.
     /// `game://worlds/sandbox.ldtk`).
@@ -152,6 +155,9 @@ pub struct AuthoredWorld {
     pub map_place: Option<WorldMapPlace>,
     #[serde(default)]
     pub map_when_found: bool,
+    /// See [`WorldSource::map_art`].
+    #[serde(default)]
+    pub map_art: Option<String>,
     /// The file's name in the game's worlds directory.
     pub file: String,
     /// A required world aborts the boot when it cannot be read; an optional
@@ -185,6 +191,7 @@ impl AuthoredWorldManifest {
                         map_title: world.map_title.clone(),
                         map_place: world.map_place.clone(),
                         map_when_found: world.map_when_found,
+                        map_art: world.map_art.clone(),
                         asset_path: format!("{}{}", roots.asset_prefix, world.file),
                         loose_path: Some(roots.loose_dir.join(&world.file)),
                         embedded_text,
@@ -263,7 +270,7 @@ mod tests {
     fn sample_manifest() -> WorldManifest {
         let source = |id: &str, file: &str, required: bool| WorldSource {
             id: AssetId::new(id),
-            map_title: None, map_place: None, map_when_found: false,
+            map_title: None, map_place: None, map_when_found: false, map_art: None,
             asset_path: format!("game://worlds/{file}"),
             loose_path: None,
             embedded_text: None,
@@ -309,7 +316,7 @@ mod tests {
             entry_room: "hub".into(),
             worlds: worlds
                 .iter()
-                .map(|(id, file, required)| AuthoredWorld { id: (*id).into(), map_title: None, map_place: None, map_when_found: false, file: (*file).into(), required: *required })
+                .map(|(id, file, required)| AuthoredWorld { id: (*id).into(), map_title: None, map_place: None, map_when_found: false, map_art: None, file: (*file).into(), required: *required })
                 .collect(),
         }
     }

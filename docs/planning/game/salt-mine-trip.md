@@ -310,7 +310,10 @@ keeps space behind the next ally. See [the pit measurements](../../../dev/ambiti
 Close pairs during attacks fell from 8.1% to 5.0%. Caper and Jean-Claude
 can still stand close together between attacks.
 
-Check the trip past live enemies without a stop. A crystal disguise still needs distinct art for the pogo crystal.
+The party reached the seam with rats, spiders and elementals on the
+road. See [the route check](../../../dev/ambition_dev_measurements/summaries/2027-01-01-mine-spacing.md).
+The pit and chimney springs now have square salt crystals and a green
+arrow (`56d93030d0`). Keep the enemy disguise separate.
 
 ## Open: polish the slug's fight (Jon, 2026-12-29)
 

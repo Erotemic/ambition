@@ -66,9 +66,6 @@ None open.
   (2026-12-25). To let one fight, draw its swing and give its row a kit. Owner: item 6
   of the [cast queue](queues/cast-and-combat.md) and
   [combat quality](game/character-combat-quality.md).
-- **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
-  twice as large when it strikes. One is loose in the warehouse of Surprise
-  Supplies, and the next is in a box in the Surprise Closet. It has one attack.
 
 ### Smash and character art
 
@@ -81,8 +78,10 @@ None open.
   for Scout, the polygons, Director, Performer, Officer, Medic and
   the other hand-rigged fighters. Compare jumps and falls before
   changing the view of the aerials.
-- **Grabs.** (T890, partly) For 15 or so fighters `grab_dash` plays the standing
-  grab. Owner: the Smash quality page.
+- **Grabs.** (T890, partly) The three polygon fighters use a running
+  grab in both forms (`deddff6f26`, renderer `1f74dd27`). The six sheets
+  passed the quality check. Another 17 moves use the standing grab,
+  including the demo duelist.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
@@ -100,13 +99,20 @@ None open.
   Review the gate hall, conjectures, Tower of Hanoi and observatory.
 - **Menus in the other games.** (T708, partly) Standalone Smash, Twintrack and the
   pocket apps do not add the video or rebind page.
-- **A tool that finds wrong draw order.** (T378, partly) The general rules exist.
-  Wrong cases are still found by looking.
 - **The Monte Carlo player who stays.** (T21, open) Not started.
-- **Math downtown, left of the Towers of Hanoi.** (T738, open) Jon wrote
-  "eventually".
 
 ## 3. Done in source, not seen in play yet
+
+- **Downtown (T738).** Map `eea0cb0` and game `2547688fe9` connect
+  the Doubling Exchange to Hanoi. A base kit walk crossed the west
+  exit, climbed to all three roofs and returned to the tower.
+- **Draw order (T378).** `8d7c956467` reports overlaps that reverse
+  source depth. See [the capture check](../tools/asset-inspector.md#check-draw-order).
+  Check the image for mistakes that both views share.
+- **Surprise Elemental (T729).** Both forms had only a forward attack.
+  `6443b93074` adds a paper drop. See
+  `a_diver_waits_for_vertical_reach_and_aims_below`. The creature in
+  the closet used the drop when Scout stood below its box.
 
 The code or the art for these is in. They stay here only so that Jon can look
 when he plays. They block nothing.

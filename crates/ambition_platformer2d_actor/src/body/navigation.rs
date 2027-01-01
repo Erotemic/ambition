@@ -365,6 +365,7 @@ impl TaskPlace {
 /// OBSERVE: write this tick's [`NavAdvice`] for each body whose brain
 /// navigates.
 pub fn advise_navigation(
+    cabins: ambition_platformer2d_world::cabins::CabinAccess,
     mut commands: bevy::prelude::Commands,
     tick: Option<bevy::prelude::Res<ambition_time::SimTick>>,
     mut awaited: Query<&mut AwaitedMaps>,
@@ -508,11 +509,12 @@ pub fn advise_navigation(
         let failed_task_goal = request.failed_task_goal
             .filter(|(kind, _)| task_kind == Some(*kind))
             .map(|(_, place)| place);
-        let catch_up_speed = journey
+        let following = journey
             .and_then(|journey| super::follow::followed(&journey.place))
             .and_then(|leader| leaders.iter().find(|(_, id, ..)| id.as_str() == leader))
-            .filter(|(leader, _, at, _)| rooms.of(*leader) == live_room
-                && at.pos.distance(kinematics.pos) > super::follow::FOLLOW_CATCH_UP)
+            .filter(|(leader, ..)| rooms.of(*leader) == live_room);
+        let catch_up_speed = following
+            .filter(|(_, _, at, _)| at.pos.distance(kinematics.pos) > super::follow::FOLLOW_CATCH_UP)
             .map_or(0.0, |(_, _, at, model)| model.unboosted_top_speed() * at.material.scale());
         let waiting = |reason| NavAdvice {
             catch_up_speed,
@@ -526,6 +528,30 @@ pub fn advise_navigation(
             task: task_kind,
             ..NavAdvice::default()
         };
+        // The room map omits moving supports. On one continuous deck,
+        // walk to the current place of the leader. The door still tests each body.
+        if let Some((_, _, at, _)) = following.filter(|(leader, _, at, _)| {
+            ground.on_ground
+                && down == Vec2::Y
+                && task_kind == Some(NavigationTask::Visit)
+                && cabins.share_deck(entity, *leader)
+                && (at.pos.y + at.size().y * 0.5 - physical_feet.y).abs() <= 4.0
+        }) {
+            let land = Vec2::new(at.pos.x, physical_feet.y);
+            let mut direct = waiting(RouteWait::NotApplicable);
+            direct.errand = ErrandSight::At(land);
+            direct.goal = Some(land);
+            direct.next = NavNext::Leg(ae::navigation::NavLeg {
+                kind: ae::navigation::NavLegKind::Walk,
+                start: land,
+                takeoff: land,
+                land,
+                land_span: [physical_feet.x.min(land.x), physical_feet.x.max(land.x)],
+                admitted_s: None,
+            });
+            advice.by_body.insert(entity, direct);
+            continue;
+        }
         if route_goal.is_none() && request.destination_seed.is_none() && attended.is_none() && !task_needs_place {
             if request.following_leg || request.next_leg.is_some() || task_kind.is_some() {
                 advice.by_body.insert(entity, waiting(RouteWait::NotApplicable));

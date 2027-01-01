@@ -58,6 +58,10 @@ impl InCabin {
         a.and_then(place) == b.and_then(place)
     }
 
+    fn at_door(&self, id: &str) -> bool {
+        self.from_left.as_deref() == Some(id) || self.from_right.as_deref() == Some(id)
+    }
+
     fn outside(room: LiveRoomInstance) -> Self {
         Self {
             room,
@@ -82,10 +86,7 @@ impl InCabin {
                 continue;
             }
             let id = car.spec.id.as_str();
-            if born
-                || self.from_left.as_deref() == Some(id)
-                || self.from_right.as_deref() == Some(id)
-            {
+            if born || self.at_door(id) {
                 self.inside = Some(id.to_owned());
                 self.from_left = None;
                 self.from_right = None;
@@ -188,6 +189,7 @@ impl<'a> LiveCabin<'a> {
         world: &ae::World,
         overlay: &mut FeatureEcsWorldOverlay,
         passengers: &[Entity],
+        on_deck: &[Entity],
     ) {
         let face = |id: &str| {
             platforms
@@ -233,7 +235,8 @@ impl<'a> LiveCabin<'a> {
             if !roof {
                 overlay.removed_block_names.push(block.name.clone());
             }
-            if passengers.is_empty() {
+            let bodies = if roof { passengers } else { on_deck };
+            if bodies.is_empty() {
                 continue;
             }
             if roof {
@@ -245,7 +248,7 @@ impl<'a> LiveCabin<'a> {
             block.kind = ae::BlockKind::Solid;
             overlay.body_barriers.push(BodyBarrier {
                 block,
-                bodies: passengers.to_vec(),
+                bodies: bodies.to_vec(),
             });
         }
     }
@@ -277,7 +280,7 @@ pub(crate) fn cabin_contacts(
             .iter()
             .filter_map(|c| LiveCabin::locate(c, moving, &spec.world))
             .collect();
-        let mut occupants = vec![Vec::new(); cars.len()];
+        let mut occupants = vec![(Vec::new(), Vec::new()); cars.len()];
         for (entity, kin, ground, state) in &mut bodies {
             if rooms.live().of(entity) != Some(room) {
                 continue;
@@ -301,19 +304,25 @@ pub(crate) fn cabin_contacts(
                 ground.is_some_and(|g| g.on_ground),
                 born,
             );
-            if let Some(i) = current
-                .inside()
-                .and_then(|id| cars.iter().position(|car| car.spec.id == id))
-            {
-                occupants[i].push(entity);
+            // The two feet of a long body can straddle the gangway.
+            // Support the leading foot before the centre crosses the door.
+            if current.inside.is_some() || current.from_left.is_some() || current.from_right.is_some() {
+                for (car, (passengers, on_deck)) in cars.iter().zip(&mut occupants) {
+                    if current.inside() == Some(&car.spec.id) {
+                        passengers.push(entity);
+                        on_deck.push(entity);
+                    } else if current.at_door(&car.spec.id) && ground.is_some_and(|g| g.on_ground) {
+                        on_deck.push(entity);
+                    }
+                }
             }
             if insert {
                 commands.entity(entity).insert(fresh);
             }
         }
         if let Some(mut overlay) = overlays.for_room(Some(&InRoomInstance(room))) {
-            for (car, passengers) in cars.iter().zip(occupants) {
-                car.surfaces(moving, &spec.world, &mut overlay, &passengers);
+            for (car, (passengers, on_deck)) in cars.iter().zip(occupants) {
+                car.surfaces(moving, &spec.world, &mut overlay, &passengers, &on_deck);
             }
         }
     }
@@ -350,6 +359,19 @@ pub struct CabinAccess<'w, 's> {
 }
 
 impl CabinAccess<'_, '_> {
+    /// One body is in the cabin. The other is in it or at an open door.
+    pub fn share_deck(&self, a: Entity, b: Entity) -> bool {
+        let (Ok(a), Ok(b)) = (self.places.get(a), self.places.get(b)) else {
+            return false;
+        };
+        let connects = |car: &InCabin, other: &InCabin| {
+            car.inside().is_some_and(|id| {
+                other.inside() == Some(id) || other.at_door(id)
+            })
+        };
+        a.room == b.room && (connects(a, b) || connects(b, a))
+    }
+
     pub fn together(&self, a: Entity, b: Entity) -> bool {
         InCabin::together(self.places.get(a).ok(), self.places.get(b).ok())
     }

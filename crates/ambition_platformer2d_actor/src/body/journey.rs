@@ -354,6 +354,7 @@ fn zone_approach(
 /// (a life's walk, a scene's) is busy with that: its journey waits.
 #[allow(clippy::type_complexity)]
 pub fn drive_journeys(
+    cabins: ambition_platformer2d_world::cabins::CabinAccess,
     mut commands: Commands,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     admission: ambition_platformer2d_world::rooms::JourneyRouting,
@@ -436,7 +437,8 @@ pub fn drive_journeys(
             }
             let here_id = specs.live().of(body).and_then(|room| specs.definition_in(room)).map(|room| room.id().to_owned());
             if here_id.as_deref() == Some(journey.room.as_str()) {
-                let near = kinematics.pos.distance(leader_at) <= super::follow::FOLLOW_KEEP;
+                let near = kinematics.pos.distance(leader_at) <= super::follow::FOLLOW_KEEP
+                    && cabins.together(body, leader_body);
                 let stale = visit.is_none_or(|visit| visit.place.distance(leader_at) > super::follow::FOLLOW_RETARGET);
                 if near {
                     if visit.is_some() || leaving.is_some() {

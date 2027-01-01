@@ -296,7 +296,8 @@ fn a_rider_jumps_off_between_stations_and_walks_to_one() {
     sim.step_n(base(), 30);
     the_base_kit(&mut Pad::new(&mut sim));
     board_at_the_siding(&mut sim);
-    ride(&mut sim, |x, moved| moved > 0.0 && x > along(DRY_DOCK, -700.0));
+    // The train covers part of the gap while she walks from her seat to the door.
+    ride(&mut sim, |x, moved| moved > 0.0 && x > along(DRY_DOCK, -1500.0));
 
     leave_by_the_gangway(&mut sim);
     // Down through each floor she stands on, until she is off the viaduct.

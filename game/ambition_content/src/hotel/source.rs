@@ -566,6 +566,16 @@ impl RoomSource for HylbertHotel {
         Some(address.address())
     }
 
+    fn template_of(&self, address: &str) -> Option<String> {
+        let template = match HotelAddress::parse(address)? {
+            HotelAddress::Floor(floor) if floor.is_ground() => authored::GROUND_FLOOR,
+            HotelAddress::Floor(_) => authored::FLOOR,
+            HotelAddress::Guest(room) => self.guest_template(&room),
+            HotelAddress::Courtyard(_) => authored::COURTYARD,
+        };
+        Some(template.to_owned())
+    }
+
     /// The algorithm's version (a deliberate compatibility decision), its
     /// configuration and seed, the digest of the code `resolve` runs (this
     /// file, the numbers, and the engine's seeding and instantiation) and the

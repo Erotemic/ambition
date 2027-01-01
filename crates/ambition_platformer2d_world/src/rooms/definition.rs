@@ -87,6 +87,12 @@ pub trait RoomSource: Send + Sync + 'static {
         None
     }
 
+    /// The catalog template that the room at `address` is a copy of, for a tool
+    /// that edits the room where it is authored.
+    fn template_of(&self, _address: &str) -> Option<String> {
+        None
+    }
+
     /// The ways into this source's rooms that the authored rooms do not state,
     /// as a function of the authored rooms alone. A world adds each one when
     /// it is built, as a loading zone and an exit of the room it names; the

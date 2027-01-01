@@ -106,6 +106,19 @@ Use the same panel to advance the day clock, toggle slow motion, inspect
 combat or save a trace. A clock change affects the saved game. See
 [developer controls](../systems/developer-hotkeys.md) for session limits.
 
+## Rooms that are made from a template
+
+A room of Hylbert's hotel or of the shifting wing is a copy of a room of the map. The editor opens
+that template, and the panel names the address that you are at. A save changes
+each copy of the template: each corridor, or each guest room of one sort.
+Girdle's apartment and the rooms of the known numbers (`RESIDENTS` in
+`hotel/source.rs`) have a template each, so an edit there is of that room alone.
+
+The hotel chooses furniture, guests and luggage for each room number. **Scene** shows
+what this room has, and **All LDtk entities** shows each choice. The hotel also
+writes the room numbers on the signs, and says where the doors go. A source
+without a template (`sky/`) has nothing to edit here.
+
 ## Select the source objects
 
 Use **Scene** for the game view. **All LDtk entities** shows source boxes,

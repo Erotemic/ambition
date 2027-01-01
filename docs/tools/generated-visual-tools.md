@@ -14,6 +14,38 @@ producer; never treat generated images or metadata as authored source.
 > [generated-music-workflow.md](../recipes/generated-music-workflow.md) and the
 > SFX bank notes.
 
+## Character views in Ambition and Smash
+
+Use the same drawings in both games. For new characters use the front
+three-quarter view for standing, walking and ordinary actions on the
+ground. Keep a clear profile for a sprint, dash, dash attack, pivot or
+roll. Start with a profile for jumps and falls. Keep a specific drawing
+when it shows the action better. For example, Bob turns toward the
+camera in the air. Alice stays in profile. Keep the turn track of an
+attack. A move with `geometry: Sprite` gets its reach from the art.
+Check its contact in play after a change to the drawing.
+
+For a resident, set `walk_view` and `run_view` separately in the
+character recipe. Each accepts `front_3q` or `side`. Each stop uses
+the view of its gait. An omitted field selects `side`. See
+`hobford_cricket.chargen.yaml` for both fields. Check both directions.
+The foot on the ground must move back as the body goes forward.
+Keep the same hand on a tool and the same side for a scar or bag.
+
+List the source views without a sheet build. Omit the names for all
+supported targets.
+
+```bash
+cd tools/ambition_sprite2d_renderer
+.venv/bin/python -m ambition_sprite2d_renderer.chargen views hobford_cricket bob_v2
+```
+
+The CSV gives the target, row and set of drawings. A turn can use
+several drawings. The list gives no timing or order. It combines
+the two facings of a row. The report covers the residents, the band
+agents, Alice, Bob, Oiler, Eve, Floyd, Fia and Mallory. For other rigs
+inspect the parts below.
+
 ## Inspect the parts of a character (exploded view)
 
 Use the published drawing to check the parts that other layers cover.

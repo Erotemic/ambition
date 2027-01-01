@@ -532,6 +532,8 @@ impl DifficultyProfile {
 pub struct CrowdingSignal {
     /// Count of same-faction allies within crowding radius.
     pub same_faction_count: u8,
+    /// Offset to the nearest ally in the crowd, in world units.
+    pub nearest_ally: ae::Vec2,
     /// Unit-ish direction pointing AWAY from the centroid of
     /// nearby actors. Zero vector when nobody's around.
     pub away_dir: ae::Vec2,

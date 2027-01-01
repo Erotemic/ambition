@@ -37,10 +37,10 @@ The good part stays: the fight with the slug, and that the party helps in it.
 
 ### Route checks
 
-The starting kit reached the seam in 5,280 ticks (88 s) alone and with company.
-The test used the same controls with the vermin and slug cleared. At least
-three members were within 480 px horizontally and 270 px vertically of
-Scout for 3,246 ticks (61%).
+With the starting kit and the same controls, Scout reached the seam in
+the same time alone and with the group. Count companions only in the
+same live room (`d78b4c167f`). See the
+[road measurement](../../../dev/ambition_dev_measurements/summaries/2027-01-01-mine-road.md).
 
 The film before the spacing change used the player camera with enemies present.
 It samples the camera every 30 ticks. At least three members were in view
@@ -305,8 +305,12 @@ Keep the cavern clear of elementals. The checks are
 `the_base_kit_can_beat_the_first_salt_elemental` and
 `the_mine_party_fights_the_vermin_and_the_boss`.
 
-Check the spacing of two defenders in a blow and the trip past live enemies
-without a stop. A crystal disguise still needs distinct art for the pogo crystal.
+The rear defenders picked the same place to wait. In `7b808516b2` each
+keeps space behind the next ally. See [the pit measurements](../../../dev/ambition_dev_measurements/summaries/2027-01-01-mine-spacing.md).
+Close pairs during attacks fell from 8.1% to 5.0%. Caper and Jean-Claude
+can still stand close together between attacks.
+
+Check the trip past live enemies without a stop. A crystal disguise still needs distinct art for the pogo crystal.
 
 ## Open: polish the slug's fight (Jon, 2026-12-29)
 

@@ -281,6 +281,8 @@ and attack trails from the body measurement.
 
 ### Views: 3/4 by default, profile for speed (2026-12-14)
 
+See the [shared view rules and row report](../../tools/generated-visual-tools.md#character-views-in-ambition-and-smash).
+
 Jon: fighters drawn in 3/4 read better. Standing, walking and the ordinary
 grounded actions draw from the front-quarter view; sprint, dash, the dash
 attack, a pivot, the aerials and the rolls stay in profile. Attacks keep

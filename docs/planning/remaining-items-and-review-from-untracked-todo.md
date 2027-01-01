@@ -73,16 +73,14 @@ None open.
 ### Smash and character art
 
 - **Three-quarter view as the standard.** (T797 to T815, partly) Mallory, Eve, Fia,
-  Alice, Bob, Oiler and Geppetto are done. What is left:
-  - one written standard for Ambition and Smash, with the warning that a move
-    with `geometry: Sprite` changes reach when its art changes;
-  - residents: `walk_view` is `side` by default and 2 of 369 specs change it, and
-    `run` has no such switch;
-  - Scout, the polygons, the Director, Performer, Officer, Medic and the other
-    hand-rigged fighters;
-  - jump and fall, which Jon listed and the
-    [Smash quality page](demos/smash-combat-quality.md) keeps in profile;
-  - a list of the view of each row for each character (none exists).
+  Alice, Bob, Oiler and Geppetto have individual views. See the
+  [shared rules and report](../tools/generated-visual-tools.md#character-views-in-ambition-and-smash).
+  Cricket uses `front_3q` for both `walk_view` and `run_view`. The
+  sprint stays in profile. The locomotion and landmark checks pass.
+  Review the other residents in groups. Add views and report support
+  for Scout, the polygons, Director, Performer, Officer, Medic and
+  the other hand-rigged fighters. Compare jumps and falls before
+  changing the view of the aerials.
 - **Grabs.** (T890, partly) For 15 or so fighters `grab_dash` plays the standing
   grab. Owner: the Smash quality page.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
@@ -98,11 +96,8 @@ None open.
   [environmental composition](game/collision-guided-environmental-composition.md).
 - **New math and magic scenery.** (T858, partly) The town street,
   Tessellation Commons and Zeno Aqueduct have cards in `math.scenery.json`.
-  Rooms with no cards include the gate hall, Mobius mine, fractal roots,
-  conjectures, Tower of Hanoi, observatory.
-- **Oiler's workshop.** (T835, partly) Fia and Oiler are taller, but the camera zoom
-  is only 1.1. No audit checks the size of props; the present ones check pixel
-  density.
+  The Mobius mine and the fractal roots have cave layers (map `6db3ade`).
+  Review the gate hall, conjectures, Tower of Hanoi and observatory.
 - **Menus in the other games.** (T708, partly) Standalone Smash, Twintrack and the
   pocket apps do not add the video or rebind page.
 - **A tool that finds wrong draw order.** (T378, partly) The general rules exist.

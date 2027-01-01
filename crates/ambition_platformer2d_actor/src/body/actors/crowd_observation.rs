@@ -121,6 +121,8 @@ fn crowding(crowd: &[CrowdMember]) -> impl Iterator<Item = (Entity, CrowdingSign
         let radius = if aerial { AERIAL_CROWDING_RADIUS_PX } else { CROWDING_RADIUS_PX };
         let mut count: u8 = 0;
         let mut centroid = ae::Vec2::ZERO;
+        let mut nearest = ae::Vec2::ZERO;
+        let mut least = f32::INFINITY;
         for b in crowd.iter().filter(|b| b.entity != a.entity) {
             // Anti-clump is for ALLIES spreading out — an OPPONENT is to fight, not a
             // neighbor to avoid. Counting one freezes hostiles who should close (the
@@ -130,7 +132,12 @@ fn crowding(crowd: &[CrowdMember]) -> impl Iterator<Item = (Entity, CrowdingSign
             if a.faction != b.faction || a.foe == Some(b.entity) || (aerial && b.kind != CrowdKind::Aerial) {
                 continue;
             }
-            if a.pos.distance_squared(b.pos) <= radius * radius {
+            let distance = a.pos.distance_squared(b.pos);
+            if distance <= radius * radius {
+                if distance < least {
+                    least = distance;
+                    nearest = b.pos - a.pos;
+                }
                 count = count.saturating_add(1);
                 centroid += b.pos;
             }
@@ -139,6 +146,7 @@ fn crowding(crowd: &[CrowdMember]) -> impl Iterator<Item = (Entity, CrowdingSign
             centroid /= count as f32;
             let signal = CrowdingSignal {
                 same_faction_count: count,
+                nearest_ally: nearest,
                 away_dir: (a.pos - centroid).normalize_or_zero(),
                 pressure: CrowdingSignal::compute_pressure(count),
             };

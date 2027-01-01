@@ -73,11 +73,20 @@ fn add(map: &mut Reasons, id: &str, why: &str) {
 }
 
 impl Inputs {
+    fn command_item<'a>(&mut self, verb: &str, mut args: impl Iterator<Item = &'a str>, owner: &str) {
+        if matches!(verb, "actor.give" | "actor.draw") {
+            if let Some(item) = args.nth(1) {
+                add(&mut self.items, item.trim_matches('"'), owner);
+            }
+        }
+    }
+
     fn rooms(
         &mut self,
         pack: &PreparedContentPack,
         selected: &worlds::Selection,
         spec: &slice::Slice,
+        themes: &ambition_sprite_sheet::game_assets::RoomThemes,
     ) -> Result<(), String> {
         use ambition_platformer2d_ldtk::{LdtkProject, LdtkVocabulary};
         use ambition_platformer2d_world::object_templates::{
@@ -116,9 +125,6 @@ impl Inputs {
             ambition_content_pack::lowered_rules::<ObjectTemplates>(pack, OBJECT_TEMPLATES_SCHEMA)
                 .cloned()
                 .unwrap_or_default();
-        let themes = ambition_sprite_sheet::game_assets::RoomThemes::from_snapshot(
-            pack.selected_libraries.as_ref().ok_or("no art library")?,
-        )?;
         for (file, doc) in selected
             .files
             .iter()
@@ -266,7 +272,10 @@ impl Inputs {
         Ok(())
     }
 
-    fn scripts(&mut self, pack: &PreparedContentPack, selected: &worlds::Selection) {
+    fn scripts(
+        &mut self, pack: &PreparedContentPack, selected: &worlds::Selection,
+        themes: &ambition_sprite_sheet::game_assets::RoomThemes,
+    ) {
         use yarn_dialogue::{YARN_DIALOGUE_SCHEMA, YarnFiles, executable_regions, yarn_nodes};
         let nodes: BTreeMap<_, _> =
             ambition_content_pack::lowered_rules::<YarnFiles>(pack, YARN_DIALOGUE_SCHEMA)
@@ -310,6 +319,7 @@ impl Inputs {
                 match verb {
                     "jump" | "detour" => add(&mut self.dialogues, arg, &id),
                     "transform" => add(&mut self.characters, arg, &id),
+                    "command" => self.command_item(arg, words, &id),
                     "play_cutscene" => add(&mut self.scenes, arg, &id),
                     _ => {}
                 }
@@ -328,6 +338,19 @@ impl Inputs {
                 continue;
             }
             for beat in ambition_cutscene::authored_beats(&scene.beats) {
+                use ambition_cutscene::CutsceneBeat;
+                if let CutsceneBeat::Command { line } | CutsceneBeat::Attempt { line, .. } = beat {
+                    let mut args = line.split_whitespace();
+                    let Some(verb) = args.next() else { continue };
+                    self.command_item(verb, args.clone(), &scene.id);
+                    if let ("room.backdrop", Some(theme)) = (verb, args.next()) {
+                        let mut metadata = ambition_platformer2d_world::rooms::RoomMetadata::default();
+                        metadata.visual_profile.backdrop = Some(theme.to_owned());
+                        for path in themes.backdrop_source_paths(&metadata) {
+                            add(&mut self.backdrops, &path, &scene.id);
+                        }
+                    }
+                }
                 if let ambition_cutscene::CutsceneBeat::Dialogue {
                     speaker_character_id,
                     ..
@@ -463,7 +486,10 @@ fn report(
     selected: &worlds::Selection,
 ) -> Result<Value, String> {
     let mut input = Inputs::default();
-    input.rooms(pack, selected, spec)?;
+    let themes = ambition_sprite_sheet::game_assets::RoomThemes::from_snapshot(
+            pack.selected_libraries.as_ref().ok_or("no art library")?,
+        )?;
+    input.rooms(pack, selected, spec, &themes)?;
     add(&mut input.music, "something_worth_building", "launcher");
     // The loader prepares the fallback body before it asks for a room's bosses.
     add(&mut input.characters, "npc_boss", "fallback boss art");
@@ -493,7 +519,7 @@ fn report(
     for id in &spec.also.music {
         add(&mut input.music, id, "also.music")
     }
-    input.scripts(pack, selected);
+    input.scripts(pack, selected, &themes);
     let mut local = input.cast(pack)?;
     let required_music = music_products(pack, selected, &mut input);
     for (kind, row) in ambition_sprite_sheet::prop_sheets::lowered_prop_sheets(pack)
@@ -650,6 +676,13 @@ fn report(
             files.insert(path.clone());
         }
     }
+    // The package can contain a picture that the runtime cannot address.
+    let catalog = snapshot.libraries.asset_manifest()?;
+    let registered_backdrops: BTreeSet<_> = catalog.iter()
+        .filter(|(id, _)| id.as_str().starts_with("background.parallax."))
+        .filter_map(|(_, entry)| entry.logical_path.strip_prefix("content://")?.split_once('/').map(|(_, path)| path))
+        .filter(|path| files.contains(*path))
+        .collect();
     let rooms: Reasons = selected
         .files
         .iter()
@@ -666,6 +699,6 @@ fn report(
         "rooms":rooms,"primary":selected.primary,"zones":selected.zones,"closed":selected.closed,
         "characters":input.characters,"sheets":input.sheets,"portraits":input.portraits,"music":input.music,
         "required_music":required_music,"required_sounds":required_sounds,"sounds":sounds,"bosses":input.bosses,"dialogues":input.dialogues,"cutscenes":input.scenes,"encounters":input.encounters,
-        "items":input.items,"effects":input.effects,"backdrops":input.backdrops,"assets":input.assets,"files":files}),
+        "items":input.items,"effects":input.effects,"backdrops":input.backdrops,"registered_backdrops":registered_backdrops,"assets":input.assets,"files":files}),
     )
 }

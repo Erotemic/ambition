@@ -275,7 +275,7 @@ def test_demo_reports_required_media_even_when_the_finder_never_saw_it(tmp_path,
     selection.write_text(json.dumps({
         "schema": "ambition.slice.inputs.v1", "files": [], "assets": {},
         "sounds": {}, "required_sounds": {"lift.chime": "cabin"},
-        "backdrops": {"backgrounds/parallax_layers/full/sky.png": "square"},
+        "backdrops": {"backgrounds/parallax_layers/full/sky.png": "square"}, "registered_backdrops": [],
         "required_music": {"intro.adaptive_manifest.json": "entrance"},
     }))
     with pytest.raises(guard.AssetContractError) as error:
@@ -287,3 +287,15 @@ def test_demo_reports_required_media_even_when_the_finder_never_saw_it(tmp_path,
         assert "square needs backgrounds/parallax_layers/half/sky.png" in message
         assert "entrance needs intro.adaptive_manifest.json" in message
         assert "absent.png" not in message
+
+
+def test_slice_rejects_an_unregistered_sky_even_if_the_files_exist():
+    sky = "backgrounds/parallax_layers/full/sky.png"
+    tiers = [sky.replace("/full/", f"/{tier}/") for tier in ("full", "half", "quarter", "potato")]
+    plan = {
+        "files": tiers, "backdrops": {sky: "ship"}, "registered_backdrops": tiers[1:],
+        "required_sounds": {}, "required_music": {},
+    }
+    with pytest.raises(guard.AssetContractError, match="ship needs a background.parallax catalog entry"):
+        guard.check_slice_media(plan, "release")
+    guard.check_slice_media(dict(plan, registered_backdrops=tiers), "release")

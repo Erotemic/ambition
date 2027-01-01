@@ -132,7 +132,12 @@ most of the world's parts. Cut it into one plugin for each part and one `PluginG
 after that of a move that plays. A sheet without the row draws the body at ease, and the collision box of a body that its sheet sizes is that of the
 pose `anim` in each case.
 
-**Left:** a name that no sheet has is silent now. The content check knows the sheet of a character, so it can warn with the nearest names.
+`216c5aed62` added warnings for a missing `actor.pose` row. Run
+`ambition_content_check PACK --inspect-art --sheet-root SHEETS` and
+read `warnings`. The report names the scene, character, sheet and up to
+three nearest rows. It checks direct references and roles with a known
+character. A script can still compute a name at run time. Check that case
+when the kernel uses `pose_pin`.
 **First user:** the wall run of the kernel example. **Size** S.
 
 ### 4. Engine rows, by name
@@ -153,9 +158,10 @@ defaults prove the road. Start with particles, the UI theme and portals. **Size*
 
 ### 5. The last resort
 
-Each engine part and phase is in a **public** set. A game can order against it, and with Bevy 0.19's `App::remove_systems_in_set` it can
-remove it and add its own. Write this in `docs/sdk/` as the last road, with two warnings: a removed simulation set changes rollback, and both
-players must have the same build. The sets that games order on are published (`MoveStep`, `EntityArtApplied` and others). **Size** S.
+`836b6b4a72` added [Replace a system](../../sdk/replace-a-system.md).
+The example compiled against the renderer and its Bevy build. Keep the
+set when you replace its systems. The guide gives the rollback and
+network requirements. Check the public sets as you convert each feature.
 
 ### 6. The proof: a game that is not Ambition
 

@@ -2178,6 +2178,43 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "panel.close",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "a body that a player drives, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/panels.rs",
+      "summary": "close the panel that a player has open"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "panel.open",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "a body that a player drives, such as `@initiator`"
+        },
+        {
+          "kind": "Name",
+          "name": "panel",
+          "summary": "the panel's id in `panels.ron`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/panels.rs",
+      "summary": "open a panel of `panels.ron` for a player"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "poker.leave",
       "kind": "command",
       "outcomes": [],
@@ -2323,6 +2360,27 @@
       "summary": "a resident who knows a fact tells it to another"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "room.backdrop",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "theme",
+          "summary": "backdrop recipe"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "change the sky of this room over the given time"
+    },
+    {
       "answers": "later",
       "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "room.renew",
@@ -2344,6 +2402,22 @@
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "renew the room's rest records when the room is empty"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "room.sky_scroll",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Number",
+          "name": "speed",
+          "summary": "pixels per second, positive to the right"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "set the horizontal speed of the sky in this room"
     },
     {
       "answers": "at once",
@@ -2638,6 +2712,89 @@
       "summary": "erase an authored placement by id (a prop, a pickup or a body); it stays erased until restored"
     },
     {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "world.mark_today",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "world_value_set",
+          "meaning": "the world applied the value",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "world_value_held",
+          "meaning": "held until the writing room's tick is confirmed; the world's decision follows under the same ticket",
+          "stage": "Admitted",
+          "terminal": false
+        },
+        {
+          "code": "invalid_world_key",
+          "meaning": "the key is not 1 to 48 of a-z, 0-9, _, . and -",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "world_value_bound",
+          "meaning": "the encoded value is larger than 1024 bytes",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "world_write_queue_full",
+          "meaning": "64 writes already wait for confirmation",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "writer_without_authority",
+          "meaning": "the writer belongs to no rollback authority",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "no_world_save",
+          "meaning": "no save layer is installed",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "world_value_store_full",
+          "meaning": "the save already keeps 256 world values",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "revision_changed",
+          "meaning": "another write changed the revision the write expected",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "no_session",
+          "meaning": "no session is live",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "world_change_queue_full",
+          "meaning": "64 changes already wait to be heard",
+          "stage": "Rejected",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the world value's key, as `set_world_value` writes it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_values.rs",
+      "summary": "save the current day under this activity key"
+    },
+    {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
       "id": "world.restore_erased",
@@ -2720,6 +2877,32 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.shift_room",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the room the players go to"
+        },
+        {
+          "kind": "Number",
+          "name": "dx",
+          "summary": "horizontal offset in pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "dy",
+          "summary": "vertical offset in pixels"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "move the participants in this room to the same scene at an offset"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "world.sound",
       "kind": "command",
       "outcomes": [],
@@ -2732,6 +2915,27 @@
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "play the named sound cue in the asking room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.travel_party",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the room the players go to"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "the zone of that room the players arrive through, or `spawn` for its spawn point"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "take the participants in this room through the specified entrance"
     },
     {
       "answers": "at once",
@@ -3477,6 +3681,24 @@
       "summary": "true once the named encounter has been cleared, as the save records it"
     },
     {
+      "id": "encounter.wave",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "encounter",
+          "summary": "the encounter id, as the authored level and the save spell it"
+        },
+        {
+          "kind": "Number",
+          "name": "number",
+          "summary": "the first wave is 1"
+        }
+      ],
+      "published_at": "crates/ambition_encounter_features/src/conditions.rs",
+      "summary": "the named fight is active and has reached this wave"
+    },
+    {
       "id": "expedition.accompanying",
       "kind": "condition",
       "params": [
@@ -4038,6 +4260,19 @@
       "summary": "true while the resident has found things broken in their absence and nobody has owned up"
     },
     {
+      "id": "room.backdrop_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "theme",
+          "summary": "backdrop recipe"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "the current room has the specified backdrop"
+    },
+    {
       "id": "rummy.open",
       "kind": "condition",
       "params": [
@@ -4185,6 +4420,19 @@
       "summary": "true once the named world-fact flag has been set in the save"
     },
     {
+      "id": "world.marked_today",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the world value's key, as `set_world_value` writes it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_values.rs",
+      "summary": "true if the saved day for this activity is today"
+    },
+    {
       "id": "world.region_is",
       "kind": "condition",
       "params": [
@@ -4298,7 +4546,7 @@
     "crates/ambition_breakables/src/lib.rs": "a79a6027b62ac772",
     "crates/ambition_conversation/src/plugin.rs": "bad7cdf01b1c8068",
     "crates/ambition_encounter/src/authored_commands.rs": "76c441b136b01893",
-    "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
+    "crates/ambition_encounter_features/src/conditions.rs": "7edaf000ce6904cc",
     "crates/ambition_held_items/src/lib.rs": "8d425d821b7cc367",
     "crates/ambition_npc_lives/src/expedition.rs": "63e5bdd7db046eca",
     "crates/ambition_npc_lives/src/gathering.rs": "78e52eff39d1d908",
@@ -4319,12 +4567,14 @@
     "crates/ambition_platformer2d_items/src/conditions.rs": "eed6ce2a83e3cd16",
     "crates/ambition_platformer2d_items/src/costumes.rs": "fca26272055133b1",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "f68ea8d94544acb1",
-    "crates/ambition_platformer2d_runtime/src/activities.rs": "1a8898b4d10053fa",
+    "crates/ambition_platformer2d_runtime/src/activities.rs": "2d377ee4b2843b8e",
     "crates/ambition_platformer2d_runtime/src/chest_commands.rs": "cece4fad9289f4fb",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "1902254601c516a8",
+    "crates/ambition_platformer2d_runtime/src/panels.rs": "66b0f990754ea468",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "da837c9ee31844ba",
-    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "6bd5b1caaf040c5e",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "d8452dcdcb2e22a7",
+    "crates/ambition_platformer2d_runtime/src/world_values.rs": "cc5b2f87a55acfd8",
+    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "bdb4c6fbca8a5a8c",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
     "game/ambition_tables/src/fifty_two.rs": "2dee62a91b60a4de",

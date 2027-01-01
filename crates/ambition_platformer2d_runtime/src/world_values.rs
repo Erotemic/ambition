@@ -425,6 +425,59 @@ const KEY: ambition_authored_logic::ParamSpec = ambition_authored_logic::ParamSp
     summary: "the world value's key, as `set_world_value` writes it",
 };
 
+/// Store one day number per activity. A day change requires no scan or reset.
+pub(crate) fn publish_dates(app: &mut App) {
+    use ambition_authored_logic::{
+        CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome,
+        Deferred, DeferredCancel, PublishCommand, PublishCondition, WhyNot,
+    };
+    use ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal;
+    use ambition_time::DayClock;
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("world", "marked_today"),
+            summary: "true if the saved day for this activity is today",
+            params: &[KEY],
+        },
+        |world, args| {
+            let (Some(key), Some(clock)) = (args[0].as_name(), world.get_resource::<DayClock>()) else {
+                return ConditionOutcome::unanswerable("world.marked_today needs a key and the day clock");
+            };
+            let today = value_as_read(world, key)
+                .is_some_and(|(value, _)| value == ScriptValue::Int(i64::from(clock.day)));
+            ConditionOutcome::from_bool(today, || WhyNot::new("world.marked_today", key, "this activity has no mark for today"))
+        },
+    );
+    app.publish_deferred_command(
+        CommandDescriptor {
+            id: CommandId::new("world", "mark_today"),
+            summary: "save the current day under this activity key",
+            params: &[KEY],
+        },
+        |world, args, context| {
+            let (Some(key), Some(clock)) = (args[0].as_name(), world.get_resource::<DayClock>()) else {
+                return CommandOutcome::refused("world.mark_today needs a key and the day clock");
+            };
+            let value = ScriptValue::Int(i64::from(clock.day));
+            let scope = match context.room {
+                Some(room) => world.query_filtered::<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>()
+                    .iter(world).find_map(|(root, live)| (*live == room).then_some(root)),
+                None => session_world_entity(world),
+            };
+            let Some(scope) = scope else {
+                return CommandOutcome::refused("the world or room for this activity is no longer live");
+            };
+            let result = admit(world, scope, key, Write::Set { value, expect: None }, context.reply.as_ref());
+            answer(world, context.reply.as_ref(), result);
+            CommandOutcome::Queued
+        },
+        Deferred {
+            outcomes: outcomes::SET_VALUE,
+            cancel: DeferredCancel::Owner(|_, _| Err(ActionCancellationRefusal::Unsupported)),
+        },
+    );
+}
+
 /// `world.value_is(key, value)`: the world value `key` is `value`.
 pub fn value_is_descriptor() -> ambition_authored_logic::ConditionDescriptor {
     use ambition_authored_logic::*;

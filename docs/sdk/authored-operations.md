@@ -736,6 +736,21 @@ ask the holder to take the office to the next seat
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<office>` (Name): the authored office
 
+### `panel.close <who>`
+
+close the panel that a player has open
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): a body that a player drives, such as `@initiator`
+
+### `panel.open <who> <panel>`
+
+open a panel of `panels.ron` for a player
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): a body that a player drives, such as `@initiator`
+- `<panel>` (Name): the panel's id in `panels.ron`
+
 ### `poker.leave <who>`
 
 get a player up from its poker table
@@ -792,6 +807,14 @@ a resident who knows a fact tells it to another
 - `<resident>` (Name): the resident who learns
 - `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
 
+### `room.backdrop <theme> <seconds>`
+
+change the sky of this room over the given time
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<theme>` (Name): backdrop recipe
+- `<seconds>` (Number): how long it takes, in seconds of the room
+
 ### `room.renew <room>`
 
 renew the room's rest records when the room is empty
@@ -799,6 +822,13 @@ renew the room's rest records when the room is empty
 - answers: later; cancel: stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing
 - `flags_written` (Applied): the flags are written to the save
 - `<room>` (Name): the room id
+
+### `room.sky_scroll <speed>`
+
+set the horizontal speed of the sky in this room
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<speed>` (Number): pixels per second, positive to the right
 
 ### `rummy.sit <who> <table>`
 
@@ -904,6 +934,24 @@ erase an authored placement by id (a prop, a pickup or a body); it stays erased 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<placement>` (Name): the authored placement id
 
+### `world.mark_today <key>`
+
+save the current day under this activity key
+
+- answers: later; cancel: its native owner stops it and gives back what it held before answering, or refuses
+- `world_value_set` (Applied): the world applied the value
+- `world_value_held` (Admitted, not terminal): held until the writing room's tick is confirmed; the world's decision follows under the same ticket
+- `invalid_world_key` (Rejected): the key is not 1 to 48 of a-z, 0-9, _, . and -
+- `world_value_bound` (Rejected): the encoded value is larger than 1024 bytes
+- `world_write_queue_full` (Rejected): 64 writes already wait for confirmation
+- `writer_without_authority` (Rejected): the writer belongs to no rollback authority
+- `no_world_save` (Rejected): no save layer is installed
+- `world_value_store_full` (Rejected): the save already keeps 256 world values
+- `revision_changed` (Rejected): another write changed the revision the write expected
+- `no_session` (Rejected): no session is live
+- `world_change_queue_full` (Rejected): 64 changes already wait to be heard
+- `<key>` (Name): the world value's key, as `set_world_value` writes it
+
 ### `world.restore_erased `
 
 restore every erased placement
@@ -935,12 +983,29 @@ move every car of a train at a fraction of its authored speed; 0 stops it
 - `<train>` (Name): the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`
 - `<fraction>` (Number): the fraction of the authored speed: 0 stops the train, 1 is full speed, at most 2
 
+### `world.shift_room <room> <dx> <dy>`
+
+move the participants in this room to the same scene at an offset
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<room>` (Name): the room the players go to
+- `<dx>` (Number): horizontal offset in pixels
+- `<dy>` (Number): vertical offset in pixels
+
 ### `world.sound <cue>`
 
 play the named sound cue in the asking room
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<cue>` (Name): the sound cue id, as the sound bank spells it
+
+### `world.travel_party <room> <zone>`
+
+take the participants in this room through the specified entrance
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<room>` (Name): the room the players go to
+- `<zone>` (Name): the zone of that room the players arrive through, or `spawn` for its spawn point
 
 ### `world.travel_players <room> <zone>`
 
@@ -1254,6 +1319,13 @@ true once the named encounter has been cleared, as the save records it
 
 - `<encounter>` (Name): the encounter id, as the authored level and the save spell it
 
+### `encounter.wave <encounter> <number>`
+
+the named fight is active and has reached this wave
+
+- `<encounter>` (Name): the encounter id, as the authored level and the save spell it
+- `<number>` (Number): the first wave is 1
+
 ### `expedition.accompanying <expedition> <companion>`
 
 the party is travelling with this companion
@@ -1492,6 +1564,12 @@ true while the resident has found things broken in their absence and nobody has 
 
 - `<resident>` (Name): the character id of the owner
 
+### `room.backdrop_is <theme>`
+
+the current room has the specified backdrop
+
+- `<theme>` (Name): backdrop recipe
+
 ### `rummy.open <table>`
 
 true where a player can sit down to rummy: the table's room is live, and a hand there has no player
@@ -1558,6 +1636,12 @@ true while the day clock is in the named day phase
 true once the named world-fact flag has been set in the save
 
 - `<flag>` (Name): the world-fact flag id, as the save layer spells it
+
+### `world.marked_today <key>`
+
+true if the saved day for this activity is today
+
+- `<key>` (Name): the world value's key, as `set_world_value` writes it
 
 ### `world.region_is <region> <state>`
 

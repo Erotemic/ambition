@@ -53,7 +53,7 @@ Not faults now. Take one when you work in its file.
   behind an `allow(dead_code)`), `simulation_pass_is_authoritative`, and the shaders `hylbert_haunted_field`, `gram_reaper_fx` and
   `spectral_perturbation_fx` ("NOT YET WIRED").
 - **One thing written more than one time:** `WorldItemArtManifest` and `HeldItemArtManifest`; the `MatchInstance` codec (4 times);
-  `apply_deadzone` (2); the overlay quad of `deep_dream`, `fsm_sauce` and `optical_camouflage`.
+  `apply_deadzone` (2); the overlay quad of `deep_dream` and `fsm_sauce`.
 - **Work done two times:** `AabbExt::strict_intersects` does a full separating-axis test and then asks parry the same question.
 
 ### Weak points

@@ -667,15 +667,7 @@ impl bevy::prelude::Plugin for PlayerVisualSchedulePlugin {
         }
         // Gravity zones are not portals; they shared the portal build feature.
         #[cfg(feature = "portal_render")]
-        app.add_systems(
-            Update,
-            (
-                gravity_visuals::sync_gravity_zone_visual
-                    .run_if(gravity_visuals::a_zone_or_its_visual_stands)
-                    .after(actors::sync_visuals),
-            )
-                .run_if(session_presentation_is_ready),
-        );
+        gravity_visuals::install(app);
     }
 }
 

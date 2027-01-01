@@ -100,9 +100,6 @@ None open.
   Tessellation Commons and Zeno Aqueduct have cards in `math.scenery.json`.
   Rooms with no cards include the gate hall, Mobius mine, fractal roots,
   conjectures, Tower of Hanoi, observatory.
-- **Oiler's workshop.** (T835, partly) Fia and Oiler are taller, but the camera zoom
-  is only 1.1. No audit checks the size of props; the present ones check pixel
-  density.
 - **Menus in the other games.** (T708, partly) Standalone Smash, Twintrack and the
   pocket apps do not add the video or rebind page.
 - **A tool that finds wrong draw order.** (T378, partly) The general rules exist.

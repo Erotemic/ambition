@@ -55,6 +55,20 @@ Automaton moved too: he is a fighter with the height of a person.
 Not changed, on purpose: the bunk beds of Castle Godwin, because their mattresses are the climbing route. Still at the old
 proportion: the doors of the Mara clock tower and lighthouse (about 65 units) and the benches of the frontier parts yard.
 
+## Oiler's workshop
+
+Map `52d99f0` set the furniture to the scale of the people. The check for
+T835 used Fia (181 cm) and Oiler (185 cm). The scale tool (`066201af99`)
+measures the full frame. Read the contact surface in the drawing for
+a prop with equipment above it.
+
+- Both worktops are 37.5 units (77 cm) above the floor. The lamp and
+  the lathe extend above them.
+- The stove top is 47 units (97 cm) above the floor. Its pipe goes to the loft.
+- Galwah uses Fia's 54-unit bed. His coat adds 20 units to the frame.
+- Keep the 1.1 zoom. In the Medium perspective check the camera showed
+  313 px on each side of the center. A guide can wait at 300 px.
+
 ## The size of an attack
 
 Jon asked, 2026-12-26, which is easier to author: a scale lever, or all attacks in one consistent space ("this attack has this size").

@@ -49,7 +49,7 @@ def findings(
     for gid, record in ev.records.items():
         if "status" in record:
             for reason in record["status"].get("reasons", []):
-                if reason["code"] in ("changed-input", "changed-source-membership", "changed-toolchain"):
+                if reason["code"] in ("changed-input", "changed-source-membership"):
                     out.append(_d("inputs-changed", "warn", gid, "The publication owner reports changed generation inputs.", generator=gid, inputs=[reason.get("path")]))
             continue
         if record.get("basis") != "rendered":

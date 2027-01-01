@@ -30,6 +30,29 @@ are not inherently warnings. Preserve required compatibility and transactional
 checks. Remove redundant tests and detectors when their concerns are genuinely
 made impossible, not just because a future design is intended to do so.
 
+## A check must pay for its time
+
+Jon, 2027-01-01. Agents add checks because they can. This is a game: if a sprite
+looks good, it is correct. Before you add a check, a digest, a recorded input or a
+stale reason:
+
+1. Multiply its time by all the things that it runs on. 30 seconds for one sprite
+   is more than two days for the cast of 6,777.
+2. Name a defect that occurred, or that a player would see, and that no cheaper
+   check finds. "It is possible" is not a defect. If you cannot name one, do not
+   add the check.
+3. Count what a false alarm costs. A stale key that is too wide makes the cast
+   render again for the same pictures.
+
+Art is stale when its own sources change. It is not stale because of another
+machine, Python, package, font or operating system. Recorded versions are notes:
+nothing compares them, and it must take no measurable time to record them. If an
+order can change between versions, sort it; do not record the version.
+
+The mistake that made this rule: each sprite recorded all installed packages
+(`pytest` also) and a digest of each font on the disk. A second computer then saw
+all 6,771 sprites as stale.
+
 ## Canonical front door
 
 ```bash

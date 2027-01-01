@@ -122,9 +122,12 @@ there (`target/debug/ambition_content`, or `$AMBITION_ART_CONTENT_BIN`), it also
 parses each sheet with the game's own parser. Without one, that check is not run
 and the game's loader reports metadata it cannot read.
 
+Python, packages, fonts and the machine do not make art stale. Do not add them to
+a recipe check (`docs/concepts/testing-and-validation.md#a-check-must-pay-for-its-time`).
+
 Publication does not refuse concurrent work:
 
-- A source or toolchain change during a request does not discard the request.
+- A source change during a request does not discard the request.
   Each bundle records the inputs it was built from, so it reads as stale and the
   next build replaces it.
 - The targets that build are published. A target that fails keeps its previous

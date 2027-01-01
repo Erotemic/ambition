@@ -192,6 +192,21 @@ back comes out. A deliberate one-way link says so and is not a defect.
   Press it again to come back. Edits that are not saved wait in their room. It
   opens locked doors, so use the keys to test a lock.
 
+## Look at a pose
+
+Open **Poses** and set **Hold … on a picture**. It holds the resident that is
+selected, or else the player. The game waits and the view goes near the body.
+
+- Choose a clip and step through its frames, or set **Play** and a speed.
+- **into** plays a second clip after the first, so you see the change of action.
+- **Turn round** shows the other side of the body.
+- Orange circles are the joints of the body rig, and pink crosses are its
+  attachments. Green crosses are the points that the art publishes: hands, feet,
+  head, eye, seat and saddle. Point at a name to see its way over the clip.
+
+This tool looks only. Change a clip in the sprite renderer. A boss with a sheet
+of its own is not held.
+
 ## Frame the camera
 
 Turn on **Camera** in the panel. The pointer then finds only the camera zones (blue) and the **stand-in**, a cross that is a player.

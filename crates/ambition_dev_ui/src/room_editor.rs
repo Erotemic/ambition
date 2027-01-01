@@ -55,6 +55,7 @@ mod lighting;
 mod sound;
 mod review;
 mod words;
+mod poses;
 mod preview;
 pub(crate) mod playtest;
 
@@ -175,6 +176,7 @@ pub(crate) struct RoomEditor {
     boxed: Option<Vec2>,
     draft: draft::Draft,
     connections: connections::Connections,
+    poses: poses::Poses,
     listed: Option<(Kind, String)>,
     drag: Option<Drag>,
     point_drag: Option<source::PointDrag>,
@@ -377,6 +379,7 @@ impl Default for RoomEditor {
             pending: None,
             failed: None,
             connections: Default::default(),
+            poses: Default::default(),
             shelf: Default::default(),
             round: Default::default(),
             pointer: None,
@@ -683,10 +686,11 @@ pub(crate) fn install(app: &mut App) {
         .init_resource::<ambition_platformer2d::render::rendering::lamps::RoomVisualPreview>()
         .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
         .add_systems(PreUpdate, notes::open.after(bevy::input::InputSystems))
-        .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
+        .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, poses::pause, notes::advance).chain())
         .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, stills::show_bodies, stills::show_ground, words::show, preview::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(Update, placements)
+        .add_systems(Update, poses::hold.before(ambition_platformer2d::render::rendering::CharacterAnimation).run_if(editor_open_or_closing))
         .add_systems(Update, connections::observe.after(survey).before(point).run_if(editor_open))
         .add_systems(PostUpdate, draft::show_names.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(Update, conditions::answer.run_if(editor_open))
@@ -980,7 +984,7 @@ fn point(
                 tools.camera_look_at = Some(ae::Vec2::new(centre.x, centre.y));
             }
             let factor = if scroll.delta.y > 0.0 { 0.9 } else { 1.0 / 0.9 };
-            tools.camera_look_scale = (tools.camera_look_scale * factor).clamp(1.0, 8.0);
+            tools.camera_look_scale = (tools.camera_look_scale * factor).clamp(0.25, 8.0);
         }
     }
     editor.screen = units.zip(sight).map(|((per_pixel, centre), sight)| Screen {
@@ -1572,6 +1576,7 @@ fn draw(editor: Res<RoomEditor>, followed: Res<followed::Followed>, tools: Res<D
         }
         lighting::draw(&editor,g);
         connections::draw(&editor, g);
+        poses::draw(&editor, g);
         sound::draw(&editor,g);
         content::draw(&editor,g);
         followed::draw(&editor, &followed, g);
@@ -1811,6 +1816,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                     connections::list(ui, editor);
                 }
             } }
+            poses::panel(ui, editor);
             ui.add_enabled_ui(!editor.locked(), |ui| {
             ui.horizontal(|ui| {
                 if ui.add_enabled(!editor.dirty(), egui::Button::new("Review scenery")).clicked() {

@@ -115,6 +115,17 @@ pub struct CharacterAnimator {
     /// The share of its health the body has lost (0 whole, 1 spent): its
     /// wound tracks show this much (`RiggedSpriteAsset::wounded_by`).
     pub wounds: f32,
+    /// A developer holds the body on this picture to look at it. What the body
+    /// does is not drawn until it is cleared.
+    pub studied: Option<StudiedCell>,
+}
+
+/// One frame of one row, and whether the body is turned from the way it faces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StudiedCell {
+    pub slot: usize,
+    pub frame: usize,
+    pub turned: bool,
 }
 
 /// How long a body that turns round at rest shows its `front` row (s): the
@@ -177,6 +188,7 @@ impl CharacterAnimator {
             talk_face: None,
             layers: Vec::new(),
             wounds: 0.0,
+            studied: None,
         }
     }
 
@@ -724,6 +736,12 @@ impl CharacterAnimator {
         self.frame = frame.min(row.frame_count.saturating_sub(1));
         self.elapsed = phase * row.duration_secs;
         self.clip_held = phase == 0.0;
+    }
+
+    /// Hold the picture that a developer looks at, with no blend into it.
+    pub fn study(&mut self, cell: StudiedCell) {
+        (self.turn_left, self.clip_beat, self.clip_occurrence) = (0.0, None, None);
+        self.show_cell(cell.slot, cell.frame, 0.0);
     }
 
     /// The slot of the authored row that is showing, when one is (and not a

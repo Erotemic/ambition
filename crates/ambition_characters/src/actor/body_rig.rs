@@ -618,6 +618,11 @@ impl PreparedBodyRig {
         &self.joint_names
     }
 
+    /// The parent of each joint, in joint order.
+    pub fn parents(&self) -> &[Option<u16>] {
+        &self.parents
+    }
+
     pub fn attachments(&self) -> &[PreparedAttachment] {
         &self.attachments
     }

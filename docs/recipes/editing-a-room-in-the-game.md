@@ -67,14 +67,16 @@ tabs are written at once, and leave the draft as it is.
 | Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
 | Remove | Delete, or the panel's Remove. Delete again puts it back until you save. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
+| Change a platform's route | Open **Platforms**. Drag a cross of the route, or the end of a sweep or a lift (16 px; Alt: 1 px). Routes that have a point at the same place, as the trays of one track, change together; hold Shift for one route only. |
 | Add | "Add a prop, character, card or mark": pick one, click where its feet go, and click again for the next one. Escape ends. Props, characters and cards wait for **Save**, so you can move, copy and undo them first. A character is a box until the save. A new prop or character gets the usual size of its kind in the world, and the first of its kind the size of its picture. A card belongs to this room alone (`own_cards` of its row), stands where you put it, and takes the haze of the nearest card in depth. A mark is a named place on the floor that a routine sends a resident to, and is written at once. |
 | Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. The brush stays active. Ctrl+Z takes back a stroke. The strokes wait for **Save**, and a body stands on them after it. Press Escape to put the brush down. |
 | Duplicate | Ctrl+D or Duplicate: copies a little to the right, in the draft. A copy of a card belongs to this room alone. |
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 
-**Save** sends the draft, the room fields and the entity fields together. A
-save that would move other scenery asks for a review first. **Cancel** there keeps the draft. You can
+**Save** sends the draft, the room fields and the entity fields together. **Save all rooms**
+saves what you left in other rooms too; a room whose save moves other scenery stays, and the
+panel names it. A save that would move other scenery asks for a review first. **Cancel** there keeps the draft. You can
 pan and zoom during the review. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 

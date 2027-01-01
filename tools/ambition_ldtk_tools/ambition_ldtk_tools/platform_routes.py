@@ -101,27 +101,62 @@ class Links:
         if path:
             f = self.fields[path]
             way = [(float(x), float(y)) for x, y, *_ in points(f.get("points"))]
-            return {"points": way, "closed": f.get("mode") in ("Loop", "Timetable")} if len(way) > 1 else None
+            return {"points": way, "closed": f.get("mode") in ("Loop", "Timetable"), "of": path, "free": "xy"} if len(way) > 1 else None
         if kind != "MovingPlatform" or f.get("speed") == 0:
             return None
         x, y = entity["px"][0] + entity["width"] / 2, entity["px"][1] + entity["height"] / 2
+        free, first = "x", True
         if f.get("loop_dx"):
             a = f["loop_min_x"] if f.get("loop_min_x") is not None else min(x, x + f["loop_dx"])
             way = [(a, y), (a + abs(f["loop_dx"]), y)]
         elif f.get("loop_dy"):
             a = f["loop_min_y"] if f.get("loop_min_y") is not None else min(y, y + f["loop_dy"])
             way = [(x, a), (x, a + abs(f["loop_dy"]))]
+            free = "y"
         elif f.get("lift_dy"):
             way = [(x, y), (x, y + f["lift_dy"])]
+            free, first = "y", False
         else:
             dx = f["sweep_dx"] if f.get("sweep_dx") is not None else SWEEP_DX
             way = [(x, y), (x + dx, y)]
-        return {"points": way, "closed": False}
+            first = False
+        # `first`: the first point can move alone. Without it, it is the box.
+        return {"points": way, "closed": False, "of": iid, "free": free, "first": first}
+
+    def with_points(self, iid: str, by: tuple[int, int], moved: dict[int, tuple[int, int]]) -> dict:
+        """The fields of a route that goes along by `by`, and has some points
+        moved further: `{index: (dx, dy)}`."""
+        f, route = self.fields[iid], self.route(iid)
+        if route is None or route["of"] != iid:
+            raise SystemExit(f"{iid} has no route of its own")
+        if any(not 0 <= n < len(route["points"]) for n in moved) or (0 in moved and not route.get("first", True)):
+            raise SystemExit(f"{iid}: its route has no such point to move")
+        if self.entities[iid]["__identifier"] == "KinematicPath":
+            out = []
+            for n, (x, y, *stop) in enumerate(points(f.get("points"))):
+                dx, dy = (a + b for a, b in zip(by, moved.get(n, (0, 0))))
+                out.append(",".join([f"{float(x) + dx:.10g}", f"{float(y) + dy:.10g}", *stop]))
+            return {"points": ";".join(out)}
+        axis = "xy".index(route["free"])
+        a, b = (route["points"][n][axis] + moved.get(n, (0, 0))[axis] for n in (0, 1))
+        if a == b:
+            raise SystemExit(f"{iid}: the two ends of its route are at one place")
+        if route["first"]:
+            name = "xy"[axis]
+            return {f"loop_min_{name}": min(a, b) + by[axis], f"loop_d{name}": abs(b - a)}
+        return {"lift_dy" if axis else "sweep_dx": b - a}
 
 
 def expand(level: dict, ops: list[dict], lines: list[str]) -> list[dict]:
-    """Add to each move of a platform or a path the moves of what goes with it."""
-    links = None
+    """Add to each move of a platform or a path the moves of what goes with it,
+    and turn each `move_point` into the fields of its route."""
+    links = Links(level) if any(op["op"] == "move_point" for op in ops) else None
+    turned: dict[str, dict[int, tuple[int, int]]] = {}
+    for op in ops:
+        if op["op"] == "move_point":
+            turned.setdefault(op["iid"], {})[int(op["index"])] = (int(op.get("dx", 0)), int(op.get("dy", 0)))
+            lines.append(f"{op['iid']}: point {op['index']} of its route moved by {op.get('dx', 0)}, {op.get('dy', 0)}")
+    ops = [op for op in ops if op["op"] != "move_point"]
     moves: dict[str, tuple[int, int]] = {}
     for op in ops:
         if op["op"] == "move_prop":
@@ -144,8 +179,12 @@ def expand(level: dict, ops: list[dict], lines: list[str]) -> list[dict]:
                 lines.append(f"{other}: goes with {iid}")
             elif leads and asked != by:
                 raise SystemExit(f"{iid} and {other} have one route, so they move together: {by} is not {asked}")
-    for iid, (dx, dy) in {**moves, **added}.items():
+    every = {**{iid: (0, 0) for iid in turned}, **moves, **added}
+    for iid, (dx, dy) in every.items():
         entity, f = links.entities[iid], links.fields[iid]
+        if iid in turned:
+            changes.append({"op": "set_prop", "iid": iid, "fields": links.with_points(iid, (dx, dy), turned[iid])})
+            continue
         fields = {}
         if entity["__identifier"] == "KinematicPath" and (dx, dy) != (0, 0):
             fields["points"] = shifted_points(f.get("points"), dx, dy)

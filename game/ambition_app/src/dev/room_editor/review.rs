@@ -8,10 +8,13 @@ pub(super) struct Proposal {
 }
 
 impl RoomEditor {
-    pub(super) fn propose(&mut self, mut body: Value) {
-        let Some(ops) = body["ops"].as_array_mut() else {
-            return;
-        };
+    pub(super) fn propose(&mut self, body: Value) {
+        if body["ops"].is_array() { self.submit(self.prepared(body)); }
+    }
+
+    /// The request, asked as a review first when the edit can move scenery.
+    pub(super) fn prepared(&self, mut body: Value) -> Value {
+        let Some(ops) = body["ops"].as_array_mut() else { return body };
         let layout = ops.iter().any(|op| match op["op"].as_str() {
             Some("paint" | "refit" | "backdrop") => true,
             Some("move_prop" | "remove_prop") => self.objects.iter().any(|o| {
@@ -31,7 +34,7 @@ impl RoomEditor {
             }
             body["action"] = json!("review");
         }
-        self.submit(body);
+        body
     }
 
     pub(super) fn reviewed(&mut self, request: Value, reply: Reply) {
@@ -82,7 +85,7 @@ fn is_the_edit(request: &Value, change: &str) -> bool {
 ///
 /// An edit of the layout that moves no card leaves the cards as they are, so
 /// drift that was there before the edit stays for its own review.
-fn without_a_question(request: &Value, report: &Value) -> Option<Value> {
+pub(super) fn without_a_question(request: &Value, report: &Value) -> Option<Value> {
     let mut body = request.clone();
     let ops = body["ops"].as_array_mut()?;
     // A refit on its own is a request to look.
@@ -206,6 +209,7 @@ pub(super) fn panel(
     });
     if cancel {
         e.proposal = None;
+        e.round = Default::default();
         if e.draft.is_empty() {
             e.status = "Proposal cancelled.".into();
             actions.write(DeveloperAction::ApplyLdtkReload);

@@ -43,6 +43,7 @@ use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, 
 mod camera;
 mod draft;
 mod notes;
+mod rooms;
 mod layers;
 mod source;
 mod content;
@@ -156,6 +157,7 @@ pub(crate) struct RoomEditor {
     draft: draft::Draft,
     listed: Option<(Kind, String)>,
     drag: Option<Drag>,
+    point_drag: Option<source::PointDrag>,
     hidden: Vec<Band>,
     outline_all: bool,
     snap_props: bool,
@@ -168,6 +170,7 @@ pub(crate) struct RoomEditor {
     failed: Option<serde_json::Value>,
     /// What is not saved in the other rooms.
     shelf: std::collections::BTreeMap<String, Unsaved>,
+    round: rooms::Round,
     pointer: Option<Vec2>,
     /// The pointer's place as the panel reports it.
     where_text: String,
@@ -229,6 +232,8 @@ pub(crate) struct RoomEditor {
 /// The edits of a room that the author left before a save. They wait for a
 /// return to the room.
 struct Unsaved {
+    /// What saves them.
+    request: serde_json::Value,
     draft: draft::Draft,
     fields: Option<FieldsView>,
     fields_asked: Option<(Kind, String)>,
@@ -320,6 +325,7 @@ impl Default for RoomEditor {
             draft: Default::default(),
             listed: None,
             drag: None,
+            point_drag: None,
             hidden: Vec::new(),
             outline_all: false,
             snap_props: true,
@@ -330,6 +336,7 @@ impl Default for RoomEditor {
             pending: None,
             failed: None,
             shelf: Default::default(),
+            round: Default::default(),
             pointer: None,
             where_text: String::new(),
             room_size: Vec2::ZERO,
@@ -453,7 +460,9 @@ impl RoomEditor {
         let on = self.camera.on;
         if self.dirty() {
             self.draft.before_button = false;
+            let request = self.request();
             let left = Unsaved {
+                request,
                 draft: std::mem::take(&mut self.draft), fields: self.fields.take(), fields_asked: self.fields_asked.take(),
                 room_rows: std::mem::take(&mut self.room_rows), new_room_field: std::mem::take(&mut self.new_room_field),
                 resize: self.resize.take(), haze: self.haze.take(), content: self.content.take(),
@@ -518,6 +527,7 @@ impl RoomEditor {
         self.content = None;
         self.draft.discard();
         self.drag = None;
+        self.point_drag = None;
         self.boxed = None;
         self.group = default();
         self.haze = None;
@@ -563,7 +573,7 @@ impl RoomEditor {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(1);
         body["request"] = NEXT.fetch_add(1, Ordering::Relaxed).into();
-        if body["action"] != "review" && body["base"].is_null() && body["source"].is_null() {
+        if body["action"] != "review" && body["base"].is_null() && body["source"].is_null() && body["room"] == self.room {
             if let Some(p) = &self.palette { body["source"] = p["revision"].clone(); }
         }
         self.pending = Some(body.clone());
@@ -934,6 +944,13 @@ fn point(
 
     let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
     let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+    let alt = keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
+    let alone = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+    if editor.mode == Mode::Select && editor.drag.is_none() && editor.boxed.is_none() && editor.drag_point(&mouse, alt, alone) {
+        editor.hovered = None;
+        return;
+    }
+
     // Steps go back and forward with each tool in the hand.
     if !typing && editor.drag.is_none() && editor.paint_start.is_none() {
         if ctrl && (keys.just_pressed(KeyCode::KeyY) || (shift && keys.just_pressed(KeyCode::KeyZ))) {
@@ -1203,7 +1220,12 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
     let replies: Vec<Reply> = editor.inbox.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for reply in replies {
         let Some(sent) = editor.pending.take() else {continue};
-        if sent["room"] != editor.room {continue;}
+        if sent["room"] != editor.room {
+            if sent["room"].as_str().is_some_and(|room| editor.shelf.contains_key(room)) && editor.answered(sent, reply) {
+                actions.write(DeveloperAction::ApplyLdtkReload);
+            }
+            continue;
+        }
         if sent["action"] == "review" {
             editor.reviewed(sent, reply);
             continue;
@@ -1225,7 +1247,9 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             if let Some((kind, key)) = source { content::read(&mut editor, &kind, &key); }
             if let Some(draft) = beside { editor.draft = draft; }
             editor.status = reply.text;
+            editor.next_room();
         } else {
+            editor.round = Default::default();
             // Keep editable text on failure. A direct operation needs its original request.
             if sent["base"].is_string() {
                 let mut request = sent;
@@ -1532,7 +1556,8 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     if left.draft.is_empty() { room.clone() } else { format!("{room} ({})", left.draft.summary()) }
                 }).collect();
                 ui.colored_label(ui.visuals().warn_fg_color, format!("Not saved in other rooms: {}", rooms.join(", ")))
-                    .on_hover_text("Go back to a room to save or discard its edits. They are lost when the game ends.");
+                    .on_hover_text("Go back to a room to discard its edits. They are lost when the game ends.");
+                if ui.add_enabled(!busy && editor.pending.is_none(), egui::Button::new("Save all rooms")).clicked() { editor.save_rooms(); }
             }
             ui.label(egui::RichText::new(&editor.status).strong());
             if editor.pending.is_some() || editor.failed.is_some() { return; }

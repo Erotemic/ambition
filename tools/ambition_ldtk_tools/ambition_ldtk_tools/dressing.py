@@ -35,6 +35,7 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
      `kind` is accepted for `target`, and without `id` it is named `<art>-<n>`)
     {"op": "copy_card", "id": "bush-9", "new_id": "bush-10", "dx": 40}   (as `move_card` counts; its size, mirror and
      tint too, and its offset in this room)
+    {"op": "move_point", "iid": "KinematicPath-3", "index": 1, "dx": 64}   (one point of the route of a platform)
     `"local": true` on `add_card` and `copy_card`: a card of this room alone, where it is put, and not of the recipe
     {"op": "copy_prop", "iid": "Prop-12", "dx": 40, "dy": 0}   (all its fields but `id`)
     {"op": "remove_card", "id": "bush-9"}                                 (from the recipe: every room it dresses)
@@ -102,7 +103,7 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
                 if e.get("__identifier") != "SceneryCard"]
     out = []
     for op in ops:
-        if op.get("op") in ("move_prop", "copy_prop", "set_prop", "remove_prop", "move_exit") and op.get("iid") and not any(
+        if op.get("op") in ("move_prop", "move_point", "copy_prop", "set_prop", "remove_prop", "move_exit") and op.get("iid") and not any(
                 e["iid"] == op["iid"] for e in entities):
             # Not an iid of this room: perhaps the entity's `id` field (the id
             # the game knows a placement by), a kind or a name.
@@ -112,7 +113,7 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
                 op = {**op, "iid": by_id[0]["iid"]}
             else:
                 op = {**{k: v for k, v in op.items() if k != "iid"}, "kind": op["iid"]}
-        if op.get("op") in ("move_prop", "copy_prop", "set_prop", "remove_prop", "move_exit") and not op.get("iid"):
+        if op.get("op") in ("move_prop", "move_point", "copy_prop", "set_prop", "remove_prop", "move_exit") and not op.get("iid"):
             want = {k: op[k] for k in ("kind", "name", "id") if k in op}
             if not want:
                 raise SystemExit(f"{op['op']} needs `iid`, or `kind`, `name` or `id` naming one entity")

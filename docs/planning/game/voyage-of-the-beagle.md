@@ -21,9 +21,9 @@ It is optional, and nothing else depends on it. Quest id: `beagle_voyage`.
 | The charter | `pirate_port_docks` | Talks to Charlie, and signs on as the scout for locations | `beagle_signed_on` |
 | Aboard | `pvn_voyage_ship` | Talks to Roo on his flying, burning wooden ship. He tells a tale to the camera | `beagle_tale_told` |
 | The shoot | `pvn_voyage_isle` | Climbs to three places where the parrots are, and films each one | `beagle_filmed_roost`, `beagle_filmed_pool`, `beagle_filmed_wreck` |
-| The attack | `pvn_voyage_ship` | Defends the deck | encounter `beagle.boarders` |
-| Counterboard | `pvn_voyage_rival` | Crosses the plank and beats the rival captain | encounter `beagle.rival_captain` |
-| Booty | `pvn_voyage_rival` | Can open the hold's chest. The quest does not ask for it | `beagle_took_booty` |
+| The attack | `pvn_voyage_raid` | Defends the deck | encounter `beagle.boarders` |
+| Counterboard | `pvn_voyage_raid` | Crosses the plank and beats the rival captain | encounter `beagle.rival_captain` |
+| Booty | `pvn_voyage_raid` | Can open the hold's chest. The quest does not ask for it | `beagle_took_booty` |
 | The wrap | `pvn_voyage_ship` | Talks to Charlie | `beagle_wrapped` |
 | The film | `pirate_port_tavern` | Can watch it on the television in the Drowned Compass | `beagle_film_seen` |
 
@@ -43,9 +43,10 @@ booty is not judged. A parrot here is a bird; Cam is a person.
 | Cast | the sprites and character files of `npc_carmen_canary`, `npc_rival_captain` and `npc_rival_deckhand` |
 | Story | `dialogue/sandbox/voyage.yarn`, the quest row, the two encounters, the film's scene, and the test |
 
-The zones that join them: `docks_voyage_gangway` ↔ `voyage_ship_gangway`,
-`voyage_ship_ladder` ↔ `voyage_isle_landing`, `voyage_ship_plank` ↔
-`voyage_rival_plank`. The plank is open after `beagle.boarders` is cleared.
+The gangway connects `docks_voyage_gangway` to `voyage_ship_gangway`.
+The ladder connects `voyage_ship_ladder` to `voyage_isle_landing`.
+The [raid](badelys-ship-flies.md) puts both decks in one room.
+The shields at the west end of the plank lift after `beagle.boarders`.
 
 ## Names that Jon has not chosen
 
@@ -94,7 +95,7 @@ not repaired. The enemies were not fought: nobody has judged them in play.
 - **The Hall:** Cam, Thermidor and the three prawns have lines and a place in
   the order, but the Hall is not made again with them.
 - **Not tested:** the player dies or leaves in the middle of a fight.
-- **One early probe** in `pvn_voyage_rival` reset the room at about tick 107.
+- **One early probe** in `pvn_voyage_raid` reset the room at about tick 107.
   Nobody saw it again, and the cause is not known.
 - **Thermidor's difficulty:** a scripted player beat him in 26 s and lost 3 of
   60 health. He can be too easy.

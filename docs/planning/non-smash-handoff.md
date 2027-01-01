@@ -60,12 +60,10 @@ on that list have only verification or art work left.
    and split views on a hardware GPU. Pay attention to the softness of
    composed characters at close zoom. The CPU probe excludes composition
    and draw time. Do not vary a drop's speed with wetness.
-5. **[Badely's ship](game/badelys-ship-flies.md).** This pass made no
-   changes to the voyage. Start with the single raid room. Put both decks
-   and the plank in that room. Check both crossings, the boarding fight,
-   the scenes and the return to the ship. The generator is in
-   `game/ambition_map_assets/ambition_content/generators/voyage/`.
-   Use the LDtk semantic diff before publishing.
+5. **[Badely's ship](game/badelys-ship-flies.md).** The two decks now
+   share a room. Use the voyage plan for the remaining work. Check the
+   captain's introduction with the story active. The route check
+   suppresses the talk so it can exercise the hatch and ladder.
 6. **[Cast and combat](queues/cast-and-combat.md).** The dog stride and
    turn work is in the renderer. Check a patrol turn under the NPC
    controller. For a new robot, check joint travel and planted feet

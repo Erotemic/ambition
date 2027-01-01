@@ -139,6 +139,8 @@ pub fn release_pose_hold_on(entity: &mut bevy_ecs::world::EntityWorldMut, hold: 
 
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct BodyMotionFacts {
+    /// A controller can request a clip below the fighter reactions.
+    pub kernel_clip: Option<&'static str>,
     /// An active dash is in flight.
     ///
     /// this is the TRAVERSAL dash — Ambition's discrete, charge-gated
@@ -389,7 +391,23 @@ impl BodyMotionFacts {
         amounts.iter().fold(bits, |acc, amount| acc.rotate_left(13) ^ u64::from(amount.to_bits()))
     }
 
+    pub fn from_model_with(model: &MotionModel, effects: &crate::effects::BodyEffects,
+        kernels: Option<&super::MotionKernels>) -> Self {
+        let mut facts = Self::from_model(model, effects);
+        if let MotionModel::Custom(custom) = model {
+            facts.kernel_clip = custom.traits().pose.and_then(|index| {
+                kernels?.get(custom.kernel)?.clips().get(usize::from(index)).copied()
+            });
+        }
+        facts
+    }
+
     pub fn from_model(model: &MotionModel, effects: &crate::effects::BodyEffects) -> Self {
+        if let MotionModel::Custom(custom) = model {
+            if let super::custom::KernelAnswer::Kernel(traits) = custom.answer {
+                return Self { running: traits.running, adhesive_crawling: traits.attached, ..Self::default() };
+            }
+        }
         // the crawler is answered BEFORE the early return. Every fact below
         // is axis-swept state, so the old `else { return default() }` gave a
         // crawler a facts block claiming it was not crawling — which is the exact
@@ -425,6 +443,7 @@ impl BodyMotionFacts {
         let state = &axis.state;
         Self {
             // Answered above; an axis-swept body never crawls.
+            kernel_clip: None,
             adhesive_crawling: false,
             dashing: state.dash_timer > 0.0,
             running: state.running,

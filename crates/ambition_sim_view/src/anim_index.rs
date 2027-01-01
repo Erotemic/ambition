@@ -451,7 +451,9 @@ impl ClipRequest {
         fighter.guard_break = guard_break.map(|(beat, _)| beat);
         fighter.parrying = shield.is_some_and(|shield| shield.parrying());
         fighter.guard_stunned = shield.is_some_and(|shield| shield.stun_timer > 0.0);
-        let chain = ambition_character_sprites::body_state_clip(facts, fighter)?;
+        let Some(chain) = ambition_character_sprites::body_state_clip(facts, fighter) else {
+            return facts.kernel_clip.map(Self::only);
+        };
         if let Some((beat, clock)) = guard_break.filter(|(beat, _)| beat.clip_chain() == chain) {
             return Self::guard_break(chain, beat, clock);
         }

@@ -1901,7 +1901,7 @@ pub fn integrate_sim_bodies(
         }
         // Publish the semantic movement facts this step produced (ADR 0024):
         // presentation/combat consumers read THESE, never policy internals.
-        *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model(&motion_model, em.effects);
+        *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model_with(&motion_model, em.effects, kernels.as_deref());
         motion_facts.swimming = em.env_contact.is_swimming(&em.abilities.abilities);
         if !effects.is_empty() {
             scratch.effects.push((actor_entity, effects));
@@ -1996,7 +1996,7 @@ pub fn integrate_sim_bodies(
         if let (Some(sweep), Some(tick)) = (clusters.sweep.as_deref_mut(), tick.as_ref()) {
             sweep.tick = tick.0;
         }
-        *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model(&motion_model, clusters.effects);
+        *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model_with(&motion_model, clusters.effects, kernels.as_deref());
         motion_facts.swimming = clusters.env_contact.is_swimming(&clusters.abilities.abilities);
         // Input-relative facts the model projection can't know: republished
         // here, beside the ridden-surface fact (all are per-tick projections of

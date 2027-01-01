@@ -2,7 +2,7 @@
 
 use ambition_platformer2d_core as ae;
 use bevy::ecs::system::SystemParam;
-use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 use bevy::prelude::{Entity, Query};
 #[cfg(feature = "portal")]
 use bevy::prelude::Res;

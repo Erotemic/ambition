@@ -84,12 +84,11 @@ The workspace policy check reported unrelated findings in the content
 watcher, entity catalog, furniture and trains on the development branch.
 Check the current tree before acting on those findings.
 
-## Extensions for later
+## Extensions
 
 - **Connections.** Built: **Exits**, **Show both rooms** and **Go through**
   ([recipe](../../recipes/editing-a-room-in-the-game.md#follow-an-exit)).
 - **Animation.** Built: **Poses**
   ([recipe](../../recipes/editing-a-room-in-the-game.md#look-at-a-pose)).
-- **Gameplay tuning.** Inspect a selected actor's movement, combat and physics
-  values. Compare a draft with the saved values on the same test input.
-  Show which other actors use a definition before changing it.
+- **Gameplay tuning.** Built: **Values**
+  ([recipe](../../recipes/editing-a-room-in-the-game.md#tune-a-character)).

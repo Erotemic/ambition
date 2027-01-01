@@ -50,6 +50,7 @@ mod rooms;
 mod layers;
 mod source;
 mod stills;
+mod tuning;
 mod content;
 mod lighting;
 mod sound;
@@ -177,6 +178,7 @@ pub(crate) struct RoomEditor {
     draft: draft::Draft,
     connections: connections::Connections,
     poses: poses::Poses,
+    tuning: tuning::Tuning,
     listed: Option<(Kind, String)>,
     drag: Option<Drag>,
     point_drag: Option<source::PointDrag>,
@@ -380,6 +382,7 @@ impl Default for RoomEditor {
             failed: None,
             connections: Default::default(),
             poses: Default::default(),
+            tuning: Default::default(),
             shelf: Default::default(),
             round: Default::default(),
             pointer: None,
@@ -691,6 +694,7 @@ pub(crate) fn install(app: &mut App) {
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(Update, placements)
         .add_systems(Update, poses::hold.before(ambition_platformer2d::render::rendering::CharacterAnimation).run_if(editor_open_or_closing))
+        .add_systems(Update, tuning::compare.after(survey).run_if(editor_open))
         .add_systems(Update, connections::observe.after(survey).before(point).run_if(editor_open))
         .add_systems(PostUpdate, draft::show_names.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(Update, conditions::answer.run_if(editor_open))
@@ -1577,6 +1581,7 @@ fn draw(editor: Res<RoomEditor>, followed: Res<followed::Followed>, tools: Res<D
         lighting::draw(&editor,g);
         connections::draw(&editor, g);
         poses::draw(&editor, g);
+        tuning::draw(&editor, g);
         sound::draw(&editor,g);
         content::draw(&editor,g);
         followed::draw(&editor, &followed, g);

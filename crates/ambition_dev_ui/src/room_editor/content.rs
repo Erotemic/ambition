@@ -1,6 +1,7 @@
 //! Edit the source that a placement names. Keep each shared definition visible.
 use super::*;
 use serde_json::{json, Value};
+use super::tuning;
 
 #[derive(serde::Deserialize)]
 struct Field {
@@ -120,6 +121,21 @@ impl Document {
         })
     }
 
+    /// Whether this is the numbers of a character, or of the player.
+    pub(super) fn is_tuning(&self) -> bool {
+        matches!(self.kind.as_str(), "character" | "defaults")
+    }
+
+    /// The character whose numbers these are. `None` for the player's.
+    pub(super) fn character(&self) -> Option<&str> {
+        (self.kind == "character").then_some(self.key.as_str())
+    }
+
+    /// Each number and switch that the draft changes.
+    pub(super) fn changed(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.fields.iter().filter(|f| f.draft != f.value).map(|f| (f.label.as_str(), f.draft.as_str()))
+    }
+
     pub(super) fn op(&self) -> Option<Value> {
         let changes: serde_json::Map<String, Value> = self
             .fields
@@ -189,7 +205,7 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
     let mut request = None;
     let mut row = None;
     let dirty = e.dirty();
-    ui.collapsing("NPC routines · Dialogue · Encounter waves", |ui| {
+    ui.collapsing("NPC routines · Dialogue · Encounter waves · Values", |ui| {
         ui.add_enabled_ui(!dirty, |ui| {
             if let Some(view) = &e.fields {
                 for (name, _, key) in &view.rows {
@@ -203,10 +219,14 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                         ("NpcSpawn", "character_id") => ("routine", "Routine"),
                         ("NpcSpawn", "dialogue_id") => ("dialogue", "Dialogue"),
                         ("EncounterTrigger", "id") => ("waves", "Waves"),
+                        ("EnemySpawn", "character_id") => ("character", "Values"),
                         _ => continue,
                     };
                     if ui.button(format!("{label} · {key}")).clicked() {
-                        request = Some((kind, key.clone()));
+                        request = Some((kind.to_owned(), key.clone()));
+                    }
+                    if kind == "routine" && ui.button(format!("Values · {key}")).clicked() {
+                        request = Some(("character".to_owned(), key.clone()));
                     }
                 }
             }
@@ -219,13 +239,17 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                     ("routine", "Routine"),
                     ("dialogue", "Dialogue"),
                     ("waves", "Waves"),
+                    ("character", "Values"),
                 ] {
                     if ui
                         .add_enabled(!e.content_key.trim().is_empty(), egui::Button::new(label))
                         .clicked()
                     {
-                        request = Some((kind, e.content_key.trim().to_owned()));
+                        request = Some((kind.to_owned(), e.content_key.trim().to_owned()));
                     }
+                }
+                if ui.button("Player values").on_hover_text("How the player moves, when their character states no movement of its own").clicked() {
+                    request = Some(("defaults".to_owned(), "player".to_owned()));
                 }
             });
         });
@@ -240,16 +264,26 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
         ui.weak(&doc.file);
         if doc.is_old() {
             if doc.op().is_none() {
-                request = Some((match doc.kind.as_str() { "routine" => "routine", "waves" => "waves", _ => "dialogue" }, doc.key.clone()));
+                request = Some((doc.kind.clone(), doc.key.clone()));
             } else {
                 ui.colored_label(ui.visuals().warn_fg_color, "The file changed in another program. Discard your edits here to read it.");
             }
         }
         ui.weak("Save changes the shared source. Enable F12 to load content changes.");
+        let tuned = doc.is_tuning();
         if !doc.shared.is_empty() {
-            ui.label(format!("Schedule used by {}", doc.shared.join(", ")));
+            ui.label(format!("{} {}", if tuned { "In the encounters" } else { "Schedule used by" }, doc.shared.join(", ")));
         }
-        if !doc.home.is_empty() { ui.label(format!("Starts in {}", doc.home.join(", "))); }
+        if !doc.home.is_empty() {
+            let rooms: Vec<&str> = doc.home.iter().take(8).map(String::as_str).collect();
+            let more = doc.home.len().saturating_sub(rooms.len());
+            let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+            ui.label(format!("Starts in {}{more}", rooms.join(", "))).on_hover_text(doc.home.join("\n"));
+        }
+        if tuned {
+            tuning::summary(ui, &mut e.tuning);
+            ui.add(egui::TextEdit::singleline(&mut e.tuning.filter).hint_text("Find a value"));
+        }
         for line in &doc.wrong { ui.colored_label(ui.visuals().error_fg_color, line); }
         let here = e.room.clone();
         let people: Vec<(String, String)> = e.palette.as_ref().and_then(|p| p["characters"].as_array()).into_iter().flatten()
@@ -268,7 +302,9 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                         above = (f.wave, f.mob);
                         ui.push_id(("row", i), |ui| row_head(ui, f, dirty, &mut row));
                     }
+                    if tuned && f.draft == f.value && !f.label.contains(e.tuning.filter.trim()) { continue; }
                     ui.push_id(i, |ui| match f.kind.as_str() {
+                        "number" | "flag" => tuned_value(ui, f),
                         "context" => {
                             ui.weak(&f.value);
                         }
@@ -295,7 +331,7 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
                                     )
                                     .clicked()
                                 {
-                                    request = Some(("dialogue", f.draft.clone()));
+                                    request = Some(("dialogue".to_owned(), f.draft.clone()));
                                 }
                             });
                         }
@@ -368,7 +404,7 @@ pub(super) fn panel(ui: &mut egui::Ui, e: &mut RoomEditor) {
         }
     });
     if let Some((kind, key)) = request.filter(|_| !e.dirty()) {
-        read(e, kind, &key);
+        read(e, &kind, &key);
     }
     if let (Some((what, wave, mob)), Some(doc)) = (row, e.content.as_ref()) {
         if what == "look" {
@@ -398,6 +434,25 @@ fn row_head(ui: &mut egui::Ui, f: &Field, dirty: bool, row: &mut Option<(&'stati
                 *row = Some((what, f.wave, f.mob));
             }
         }
+    });
+}
+
+/// A number or a switch, and what the file has when the draft is another.
+fn tuned_value(ui: &mut egui::Ui, f: &mut Field) {
+    ui.horizontal(|ui| {
+        ui.label(&f.label);
+        if f.kind == "flag" {
+            let mut on = f.draft == "true";
+            if ui.checkbox(&mut on, "").changed() { f.draft = on.to_string(); }
+        } else if let Ok(mut value) = f.draft.parse::<f64>() {
+            let whole = !f.value.contains(['.', 'e', 'E']);
+            let step = (f.value.parse::<f64>().unwrap_or(1.0).abs() * 0.005).max(if whole { 0.1 } else { 0.001 });
+            let drag = egui::DragValue::new(&mut value).speed(step).max_decimals(if whole { 0 } else { 4 });
+            if ui.add(drag).changed() {
+                f.draft = if whole { format!("{value:.0}") } else { format!("{:?}", value as f32) };
+            }
+        }
+        if f.draft != f.value && ui.small_button(format!("was {}", f.value)).on_hover_text("Put it back").clicked() { f.draft.clone_from(&f.value); }
     });
 }
 

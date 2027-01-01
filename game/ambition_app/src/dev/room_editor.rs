@@ -980,7 +980,7 @@ fn point(
     let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     let alt = keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
     let alone = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
-    if editor.mode == Mode::Select && editor.drag.is_none() && editor.boxed.is_none() && editor.drag_point(&mouse, alt, alone) {
+    if editor.mode == Mode::Select && editor.drag.is_none() && editor.boxed.is_none() && ((ctrl && editor.reshape(&mouse, alone)) || editor.drag_point(&mouse, alt, alone)) {
         editor.hovered = None;
         return;
     }

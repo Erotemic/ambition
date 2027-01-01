@@ -182,10 +182,38 @@ class Links:
         return {"lift_dy" if axis else "sweep_dx": b - a}
 
 
+def reshaped(links: Links, ops: list[dict], lines: list[str]) -> list[dict]:
+    """The `points` of each path that gets or loses a point."""
+    ways: dict[str, list[list[str]]] = {}
+    for op in ops:
+        iid = op["iid"]
+        if links.entities[iid]["__identifier"] != "KinematicPath":
+            raise SystemExit(f"{iid}: only a KinematicPath has points to add or drop")
+        way = ways.setdefault(iid, points(links.fields[iid].get("points")))
+        at = int(op["after"] if op["op"] == "add_point" else op["index"])
+        if not 0 <= at < len(way):
+            raise SystemExit(f"{iid}: its route has no point {at}")
+        if op["op"] == "add_point":
+            x, y = (float(way[at][n]) + int(op.get(d, 0)) for n, d in enumerate(("dx", "dy")))
+            way.insert(at + 1, [f"{x:.10g}", f"{y:.10g}"])
+            lines.append(f"{iid}: a point at {x:.10g}, {y:.10g} after point {at}")
+        else:
+            if len(way) <= 2:
+                raise SystemExit(f"{iid}: a route needs two points")
+            way.pop(at)
+            lines.append(f"{iid}: point {at} of its route is out")
+    return [{"op": "set_prop", "iid": iid, "fields": {"points": ";".join(",".join(p) for p in way)}} for iid, way in ways.items()]
+
+
 def expand(level: dict, ops: list[dict], lines: list[str]) -> list[dict]:
     """Add to each move of a platform or a path the moves of what goes with it,
     and turn each `move_point` into the fields of its route."""
-    links = Links(level) if any(op["op"] == "move_point" for op in ops) else None
+    shaped = [op for op in ops if op["op"] in ("add_point", "drop_point")]
+    links = Links(level) if shaped or any(op["op"] == "move_point" for op in ops) else None
+    if shaped:
+        if any(op["op"] in ("move_point", "move_prop") for op in ops):
+            raise SystemExit("Add or drop the points of a path in an edit of their own")
+        return [*(op for op in ops if op not in shaped), *reshaped(links, shaped, lines)]
     turned: dict[str, dict[int, tuple[int, int]]] = {}
     for op in ops:
         if op["op"] == "move_point":

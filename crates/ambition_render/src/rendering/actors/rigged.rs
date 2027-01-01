@@ -121,7 +121,7 @@ use crate::rendering::body_image::BodyRasterSource;
 use crate::rendering::camera::coverage::{GameplayCoverage, GameplayOutputs, PlayPlane};
 use crate::rendering::{impostor_compositing, ART_COMPOSITING};
 use ambition_sprite_sheet::character::rigged::{
-    BodyWarp, ComposedBodyDemand, FrameInSprite, PartDraw, PartPaint, PartPose, PartPresentation, PerformedBodyWarp, PosedParts,
+    BodyWarp, ComposedBodyDemand, FrameInSprite, PartDraw, PartMask, PartPose, PartPresentation, PerformedBodyWarp, PosedParts,
     SharedPartFrame, Swing,
     RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages, BLINK_WARP_S,
 };
@@ -755,9 +755,8 @@ pub(in crate::rendering) struct RiggedPartImage<'a> {
     pub rect: Rect,
     pub size: Vec2,
     pub anchor: Vec2,
-    /// The page and the rectangle of its mask, and its colours, when the part
-    /// is in the paint of its character.
-    pub paint: Option<(&'a Handle<Image>, Rect, PartPaint)>,
+    /// Its masks and its colours, when the part is in the paint of its character.
+    pub paint: Option<painted::PartColours>,
 }
 
 impl RiggedPresentation {
@@ -769,8 +768,11 @@ impl RiggedPresentation {
             rect: part.rect.as_rect(),
             size: part.size,
             anchor: part.anchor(),
-            paint: self.pages.flipbook.paint(draw).and_then(|(mask, paint)| {
-                Some((self.pages.pages.get(usize::from(mask.page))?, mask.rect.as_rect(), *paint))
+            paint: self.pages.flipbook.paint(draw).and_then(|paint| {
+                let place = |mask: PartMask| Some((self.pages.pages.get(usize::from(mask.page))?.clone(), mask.rect.as_rect()));
+                Some(painted::PartColours {
+                    mask: place(paint.mask)?, more_mask: paint.more_mask.and_then(place), colours: *paint.colours,
+                })
             }),
         })
     }
@@ -2601,8 +2603,8 @@ fn write_slots_of(presentation: &RiggedPresentation, on: &[Entity], draws: &[Par
         };
         let color = color_of(draw);
         // A painted part draws its own quad, so its sprite has no image.
-        let own = image.paint.map(|(mask, mask_rect, paint)| painted::PaintedDraw {
-            page: image.page.clone(), rect: image.rect, mask: mask.clone(), mask_rect, paint,
+        let own = image.paint.map(|paint| painted::PaintedDraw {
+            page: image.page.clone(), rect: image.rect, paint,
             size: image.size, anchor: image.anchor, color: color.to_linear(),
         });
         let page = if own.is_some() { &ambition_sprite_sheet::character::NO_BAKED_IMAGE } else { image.page };

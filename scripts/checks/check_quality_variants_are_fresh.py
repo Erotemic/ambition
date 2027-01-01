@@ -53,9 +53,9 @@ def main() -> int:
         requested = None
         if args.target:
             from ambition_sprite2d_renderer.publication import names_in
-            from ambition_sprite2d_renderer.publication_policy import shared_part_owners
+            from ambition_sprite2d_renderer.publication_policy import form_owners
             names, _ = names_in(None, args.target)
-            owners = shared_part_owners()
+            owners = form_owners()
             requested = {'target:' + owners.get(name, name) for name in names}
             failures += [unit + ': no accepted publication' for unit in sorted(requested - selected['bundles'].keys())]
         if not selected["generation"]:

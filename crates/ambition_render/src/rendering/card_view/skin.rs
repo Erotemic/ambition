@@ -5,7 +5,7 @@
 //! or a flash changes the colour of a card each frame, so the colour is not in
 //! the material.
 
-use bevy::asset::{AssetId, Assets, Handle};
+use bevy::asset::{Assets, Handle};
 use bevy::ecs::query::QueryData;
 use bevy::image::Image;
 use bevy::mesh::MeshTag;
@@ -13,7 +13,7 @@ use bevy::prelude::{
     AlphaMode, Bundle, Color, ColorToComponents, ColorToPacked, DetectChangesMut, LinearRgba, MeshMaterial3d, Srgba,
 };
 
-use super::flat_material::CardPaint;
+use super::super::actors::rigged::painted::{PartColours, PartPaintUniform};
 use super::{sprite_material, CardMeshes, FlatCardMaterial, RecentAsset};
 
 /// The mode of a solid part of a backdrop. The pass of the masks comes after
@@ -118,22 +118,19 @@ impl CardMeshes {
     pub(super) fn painted_skin(
         &mut self,
         art: &Handle<Image>,
-        mask: &Handle<Image>,
+        colours: &PartColours,
         color: Color,
-        paint: CardPaint,
+        paint: PartPaintUniform,
         materials: &mut Assets<FlatCardMaterial>,
     ) -> CardSkin {
         let (tint, exposure) = tint_of(color);
-        let mut bits = [0; 13];
-        let values = paint.colours.into_iter().flat_map(|colour| colour.to_array()).chain(paint.mask_uv.to_array());
-        for (bit, value) in bits.iter_mut().zip(values) {
-            *bit = value.to_bits();
-        }
-        let key: (AssetId<Image>, AssetId<Image>, u8, [u32; 13]) = (art.id(), mask.id(), exposure, bits);
+        let (mask, more_mask) = (&colours.mask.0, colours.more_page());
+        let key = ([art.id(), mask.id(), more_mask.id()], exposure, paint.key());
         let material = self.painted_materials.entry(key).or_insert_with(|| {
             RecentAsset::new(FlatCardMaterial {
                 mask: Some(mask.clone()),
-                paint: Some(paint),
+                more_mask: Some(more_mask.clone()),
+                paint,
                 ..sprite_material(Some(art.clone()), exposed_white(exposure))
             }, materials)
         }).get();

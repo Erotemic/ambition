@@ -6,6 +6,7 @@
 #import bevy_pbr::forward_io::Vertex
 #import bevy_pbr::mesh_functions
 #import bevy_pbr::view_transformations::position_world_to_clip
+#import ambition_render::part_paint::{PartPaint, part_painted}
 
 struct FlatCard {
     color: vec4<f32>,
@@ -13,17 +14,15 @@ struct FlatCard {
     uv_axes: vec4<f32>,
     uv_origin: vec2<f32>,
     cutoff: f32,
-    // The colours of the paint slots, and the UV of the mask from the art's.
-    paint: array<vec4<f32>, 3>,
-    mask_uv: vec4<f32>,
+    paint: PartPaint,
 }
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> card: FlatCard;
 @group(#{MATERIAL_BIND_GROUP}) @binding(1) var card_texture: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(2) var card_sampler: sampler;
 #ifdef CARD_PAINTED
-#import ambition_render::part_paint::part_painted
 @group(#{MATERIAL_BIND_GROUP}) @binding(3) var mask_texture: texture_2d<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(4) var more_mask_texture: texture_2d<f32>;
 #endif
 
 // The colour of this card (`skin.rs`): the complement of its sRGB bytes.
@@ -61,9 +60,11 @@ fn vertex(vertex: Vertex) -> CardVertex {
 @fragment
 fn fragment(in: CardVertex) -> @location(0) vec4<f32> {
 #ifdef CARD_PAINTED
-    let mask = textureSample(mask_texture, card_sampler, in.uv * card.mask_uv.xy + card.mask_uv.zw);
-    let color = part_painted(textureSample(card_texture, card_sampler, in.uv), mask.rgb,
-        card.paint[0].rgb, card.paint[1].rgb, card.paint[2].rgb) * in.color;
+    let at = card.paint.mask_uv;
+    let mask = textureSample(mask_texture, card_sampler, in.uv * at[0].xy + at[0].zw);
+    let more_mask = textureSample(more_mask_texture, card_sampler, in.uv * at[1].xy + at[1].zw);
+    let color = part_painted(textureSample(card_texture, card_sampler, in.uv), mask.rgb, more_mask.rgb,
+        card.paint.colours) * in.color;
 #else
     let color = textureSample(card_texture, card_sampler, in.uv) * in.color;
 #endif

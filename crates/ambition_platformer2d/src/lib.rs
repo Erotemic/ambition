@@ -33,6 +33,7 @@ pub mod session;
 
 /// Sound and visual cues that a game sends from a body or a room.
 pub mod effects {
+    pub use ambition_audio::{AudioBackendState, AudioOutputMode};
     pub use ambition_audio::{
         catalog::AudioCatalogRegistry, selection::{FrontendAudioProfile, FrontendAudioRegistry},
     };

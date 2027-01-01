@@ -882,20 +882,8 @@ impl std::fmt::Display for CompositionError {
 
 impl std::error::Error for CompositionError {}
 
-/// Where the host lands when it starts.
-///
-///  Two policies, because there are two real hosts and the builder offered
-/// only one. against `game/ambition_app`: it boots into a
-/// LAUNCHER listing every registered experience, and had to configure that by
-/// hand — registering a shell experience as its home route and writing
-/// `ShellHostConfiguration.spec` itself — because `ShellComposition` boots into
-/// the primary's gameplay route and nothing else.
-///
-/// That was the last piece of host composition a real consumer still assembled
-/// for itself, and it is the third time the same shape has appeared: the SDK
-/// expressed one option (one face, one experience, one start policy) while the
-/// shipped host needed another.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+/// The route that opens when the host starts.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub enum StartAt {
     /// Straight into the first mounted experience. Right for a single game.
     #[default]
@@ -903,6 +891,8 @@ pub enum StartAt {
     /// Into a launcher listing every mounted experience. Right for a host that
     /// ships more than one.
     Launcher,
+    /// A route that the mounted game registers, such as a character selector.
+    Route(String),
 }
 
 /// How a windowed face meets the GPU and the desktop.
@@ -978,6 +968,7 @@ pub struct PlatformerApp {
     game_assets: bool,
     /// What the caller asked for. None: the game says ([`crate::game::OpensOn`]).
     start_at: Option<StartAt>,
+    frontend_audio: Option<crate::effects::FrontendAudioProfile>,
     manifests: Vec<ModuleManifest>,
     draft: ModuleDraft,
     /// The supported profile this game composes, when it leaves capabilities
@@ -1105,6 +1096,7 @@ impl PlatformerApp {
             rollback_participants,
             game_assets,
             start_at,
+            frontend_audio,
             manifests,
             mut draft,
             profile,
@@ -1500,6 +1492,14 @@ impl PlatformerApp {
             primary_launcher.clone(),
             primary_gameplay,
         );
+        let shell = match &start_at {
+            Some(StartAt::Route(route)) => shell.starting_at(route),
+            _ => shell,
+        };
+        let shell = match frontend_audio {
+            Some(profile) => shell.with_frontend_audio(profile),
+            None => shell,
+        };
         let shell = if engine_draws(Part::Pause) { shell } else { shell.without_pause_menu() };
         shell.install(
             app,
@@ -1769,6 +1769,18 @@ impl PlatformerApp {
         Ok(())
     }
 
+    /// Open a route that the game registers. Keep its launcher as the home route.
+    pub fn start_at_route(mut self, route: impl Into<String>) -> Self {
+        self.start_at = Some(StartAt::Route(route.into()));
+        self
+    }
+
+    /// Select the sounds for menus outside gameplay.
+    pub fn frontend_audio(mut self, profile: crate::effects::FrontendAudioProfile) -> Self {
+        self.frontend_audio = Some(profile);
+        self
+    }
+
     /// Boot into a launcher listing every mounted experience, instead of
     /// straight into the first one.
     ///
@@ -1851,6 +1863,7 @@ impl PlatformerApp {
             rollback_participants: None,
             game_assets: false,
             start_at: None,
+            frontend_audio: None,
             manifests: Vec::new(),
             draft: ModuleDraft::default(),
             profile: None,

@@ -1,14 +1,15 @@
 //! See `main.rs` for the doctrine this file encodes.
 
 use bevy::prelude::*;
+use ambition_platformer2d::app::{GameModule, ModuleDraft, PlatformerApp};
 
 // `perf_probe` counts allocations per tracing span. Declared in the lib so
 // every binary of this package gets it.
 #[cfg(feature = "perf_probe")]
 #[global_allocator]
-static GLOBAL_ALLOCATOR: ambition_platformer2d::dev_tools::perf_probe::CountingAlloc<
+static GLOBAL_ALLOCATOR: ambition_platformer2d::app::CountingAlloc<
     std::alloc::System,
-> = ambition_platformer2d::dev_tools::perf_probe::CountingAlloc::new(std::alloc::System);
+> = ambition_platformer2d::app::CountingAlloc::new(std::alloc::System);
 
 /// Assemble the demo: foundation + the engine group + the host group + the Sanic
 /// experience under a standalone shell host. Zero engine edits, zero
@@ -31,67 +32,33 @@ pub fn build_demo_app() -> App {
 /// provider and prove that `QuitToHome` resolves relative to whichever home this
 /// host declared — the provider never names either launcher.
 pub fn build_demo_app_with_home(home_route: &str) -> App {
-    let mut app = App::new();
-    ambition_platformer2d::engine::add_headless_foundation(&mut app);
-    app.add_plugins(engine_plugins());
-    app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    // TODO(sanic-demo-trail-toggle): `PlatformerHostPlugins` currently carries
-    // the sandbox's B-key trail debug affordance. Move that behind an explicit
-    // host/dev capability later; it is inherited here, not a Sanic ability.
-    compose_sanic_shell(&mut app, home_route, ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE);
-    // Pin the frame dt to the tick dt so one `update()` is exactly one sim tick.
-    let timestep = app.world().resource::<Time<Fixed>>().timestep();
-    app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(timestep));
-    app
+    game(PlatformerApp::headless(), home_route).build()
 }
 
-/// Compose the Sanic experience under a thin standalone host: the session-scope
-/// mechanism, the minimal shell, the reusable Sanic provider, and a launcher
-/// home. The provider is host-independent — only these host lines (the two
-/// routes, and the host spec) are host-specific.
-fn compose_sanic_shell(app: &mut App, home_route: &str, initial_route: &str) {
-    ambition_input_opinions::install(app);
-    use ambition_demo_sanic::{SanicExperiencePlugin, SANIC_GAMEPLAY_ROUTE};
-
-    // The seven standard host steps, plus the one thing this demo actually
-    // decides: its launcher speaks, so the frontend context carries the three
-    // menu cues instead of the bare default.
-    ambition_platformer2d::provider::ShellComposition::new(
-        ambition_demo_sanic::SANIC_EXPERIENCE,
-        home_route,
-        SANIC_GAMEPLAY_ROUTE,
-    )
-    .starting_at(initial_route)
-    .with_frontend_audio(
-        ambition_platformer2d::audio::selection::FrontendAudioProfile::new(
-            ambition_demo_sanic::SANIC_EXPERIENCE,
-        )
-        .with_sfx([
-            ambition_platformer2d::sfx::ids::UI_MENU_MOVE,
-            ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT,
-            ambition_platformer2d::sfx::ids::UI_MENU_BACK,
-        ]),
-    )
-    .install(app, SanicExperiencePlugin);
-
-    // The shell-gated simulation stays dormant until the provider publishes
-    // its exact SessionRoot during activation. No process-resident bootstrap
-    // world is installed here; loading and launcher frames have zero world
-    // authority by construction.
+struct Sanic<'a> {
+    home: &'a str,
 }
 
-/// The same demo, DRAWN — foundation swapped for `DefaultPlugins`, plus the
-/// engine's generic presentation face (oracle-violation OV1).
-///
-/// The simulation/content composition is identical to [`build_demo_app`]. The
-/// visible shell swaps the foundation, adds the generic presentation face, and
-/// starts this demo's authored soundtrack when it owns a real window.
-///
-/// `render` decides whether a rasterizer is created. `RenderMode::Headless` builds
-/// the full render graph against no wgpu backend and opens no window — the
-/// standard Bevy recipe for exercising presentation in CI. The entities, the
-/// camera, and the schedule are identical either way, which is what makes
-/// `tests/ov1_draws_the_world.rs` meaningful without a GPU.
+impl GameModule for Sanic<'_> {
+    fn define(&self, module: &mut ModuleDraft) {
+        module.experience(ambition_demo_sanic::SANIC_EXPERIENCE)
+            .launcher_route(self.home)
+            .gameplay_route(ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE)
+            .content_pack(&ambition_demo_sanic::pack::PACK)
+            .room(ambition_demo_sanic::sanic_starting_room_metadata())
+            .capability(ambition_input_opinions::install)
+            .capability(ambition_demo_sanic::SanicExperiencePlugin);
+    }
+}
+
+fn game(host: PlatformerApp, home: &str) -> PlatformerApp {
+    use ambition_platformer2d::effects::{FrontendAudioProfile, sound_ids};
+    let menu = FrontendAudioProfile::new(ambition_demo_sanic::SANIC_EXPERIENCE)
+        .with_sfx([sound_ids::UI_MENU_MOVE, sound_ids::UI_MENU_ACCEPT, sound_ids::UI_MENU_BACK]);
+    host.profile(ENGINE_PROFILE).frontend_audio(menu).mount(Sanic { home })
+}
+
+/// Open the character selector in a window. A scripted run starts in the level.
 #[cfg(feature = "visible")]
 pub fn build_windowed_demo_app(render: RenderMode) -> App {
     let initial_route = if matches!(render, RenderMode::Windowed)
@@ -114,96 +81,27 @@ pub fn build_windowed_demo_app_with_home(render: RenderMode, home_route: &str) -
     build_windowed_demo_app_at(render, home_route, ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE)
 }
 
-#[cfg(all(feature = "visible", not(target_arch = "wasm32")))]
+#[cfg(feature = "visible")]
 fn build_windowed_demo_app_at(render: RenderMode, home_route: &str, initial_route: &str) -> App {
-    let mut app = App::new();
-    // Sanic-specific and it stays: a headless shell RECORDS audio rather than
-    // opening an output device. Inserted before the foundation for the same
-    // reason it was inserted before `DefaultPlugins` — the audio plugin reads it
-    // as it builds.
-    if matches!(render, RenderMode::Headless) {
-        app.insert_resource(ambition_platformer2d::audio::AudioOutputMode::Recording);
-    }
-    // ⭐ THE ENGINE'S FACE, NOT A THIRD COPY OF IT — see D183. The asset root,
-    // the window/exit/close matrix and the per-mode plugin disables were a
-    // duplicate of `install_windowed_foundation`, and so was this crate's own
-    // `desktop_asset_root()`: both resolve to
-    // `game/ambition_content_library/generated/runtime` by canonicalizing the
-    // same directory from a different manifest, with the same `BEVY_ASSET_ROOT`
-    // early-out and the same `"assets"` fallback. `init_engine_states` is called
-    // by the foundation and is no longer called again below.
-    //
-    // ⛔ The offscreen arm also installed `ScheduleRunnerPlugin`, because
-    // disabling `winit` removes the app RUNNER and `run()` would otherwise do ONE
-    // update and return — a capture exiting 0 having drawn nothing. The engine's
-    // `Display::Offscreen` is deliberately CALLER-STEPPED, so that runner moved
-    // to `bin/capture_sanic.rs`, the consumer that calls `run()`.
-    ambition_platformer2d::app::install_windowed_foundation(&mut app, "Sanic", render.into());
-    ambition_platformer2d::engine::init_engine_states(&mut app);
-    app.add_plugins(engine_plugins());
-    app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    // TODO(sanic-demo-trail-toggle): `PlatformerHostPlugins` currently carries
-    // the sandbox's B-key trail debug affordance. Move that behind an explicit
-    // host/dev capability later; it is inherited here, not a Sanic ability.
-
-    // Visible and headless hosts share one provider/shell/session lifecycle.
-    // The provider installs Sanic's content definitions before the shared asset
-    // catalog is assembled below.
-    compose_sanic_shell(&mut app, home_route, initial_route);
+    let host = PlatformerApp::windowed("Sanic");
+    let host = match render {
+        RenderMode::Windowed => host,
+        RenderMode::Headless => host.without_gpu(),
+        RenderMode::OffscreenGpu => host.offscreen(),
+    };
+    let mut app = game(host, home_route).start_at_route(initial_route).build();
     #[cfg(not(target_arch = "wasm32"))]
-    app.add_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
+    app.add_plugins(ambition_platformer2d::windowed_host::VsyncPlugin);
     ambition_menu_opinions::install_standalone(
         &mut app,
         matches!(render, RenderMode::Windowed).then_some("sanic"),
         cfg!(feature = "desktop"),
     );
-    // Sanic loads its own LDtk rooms. It does not need the host's world catalog.
-    app.add_plugins(
-        ambition_platformer2d::game_assets::PlatformerAssetsPlugin::for_experience(
-            ambition_demo_sanic::SANIC_EXPERIENCE,
-        )
-        // Bind the authored starting theme before session activation.
-        .with_room(ambition_demo_sanic::sanic_starting_room_metadata()),
-    );
-
-    // OV1, closed: a camera, the room's static visuals, and the sprite/animation
-    // chain. No HUD, no menus, no dev stack — those are the GAME's.
     app.insert_resource(ClearColor(Color::srgb(0.025, 0.045, 0.09)));
-    app.add_plugins(ambition_platformer2d::presentation::PlatformerPresentationPlugin);
-    // The engine's opt-in F1 debug visualizations (collision blocks, surface
-    // chains + normals, rebound vectors, read-model body/feature boxes).
-    // Shapes only — no dev HUD. Starts OFF; press F1 in-game.
-    app.add_plugins(ambition_platformer2d::render::rendering::debug_viz::DebugVizPlugin::default());
-
-    // Both paths therefore exercise the same provider resolver, ownership, bank, and
-    // playback-evidence systems.
-    install_sanic_audio(&mut app);
-    // A `Headless` app is stepped by its caller, and `App::update()` does not
-    // finish the plugins: only a runner does. So finish them here, or the app
-    // a test steps is not the one a player runs (the room trail's gizmo groups
-    // are registered in `Plugin::finish`, and the trail draw panicked with no
-    // group). A caller cannot add a plugin after this returns.
     if render == RenderMode::Headless {
         ambition_platformer2d::app::finish_stepped_app(&mut app);
     }
     app
-}
-
-/// Install the engine-owned audio runtime plus Sanic's resident catalog cache.
-/// The same selection, intent, director, SFX, and frontend-reset path is used by
-/// the multi-game host; only provider-authored resources differ here.
-#[cfg(feature = "visible")]
-fn install_sanic_audio(app: &mut App) {
-    // `SfxBankAssetPath` is published by `PlatformerAssetsPlugin` from the same
-    // catalog it builds — one resolution, not an app-local repeat that could
-    // name a different path.
-
-    // Use the same engine-owned audio runtime as the multi-game host. The
-    // standalone app contributes only its provider catalogs; the music library, selection, intent
-    // priority, playback state, channels, and the director are installed once by `Platformer2dAudioPlugin`.
-    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin::for_provider(
-        ambition_demo_sanic::SANIC_EXPERIENCE,
-    ));
 }
 
 /// Whether [`build_windowed_demo_app`] opens a window and creates a GPU device.
@@ -220,18 +118,6 @@ pub enum RenderMode {
     /// `ambition_render::capture` and Mary-O's identical variant.
     OffscreenGpu,
 }
-// Gated exactly as `RenderMode` is.
-#[cfg(feature = "visible")]
-impl From<RenderMode> for ambition_platformer2d::app::Display {
-    fn from(mode: RenderMode) -> Self {
-        match mode {
-            RenderMode::Windowed => Self::Window,
-            RenderMode::Headless => Self::NoGpu,
-            RenderMode::OffscreenGpu => Self::Offscreen,
-        }
-    }
-}
-
 #[cfg(all(test, feature = "visible", not(target_arch = "wasm32")))]
 mod tests {
     #[test]
@@ -239,10 +125,10 @@ mod tests {
         let app = super::build_windowed_demo_app(super::RenderMode::Headless);
         let backend = app
             .world()
-            .resource::<ambition_platformer2d::audio::AudioBackendState>();
+            .resource::<ambition_platformer2d::effects::AudioBackendState>();
         assert_eq!(
             backend.mode,
-            ambition_platformer2d::audio::AudioOutputMode::Recording
+            ambition_platformer2d::effects::AudioOutputMode::Recording
         );
         assert!(!backend.device_backend_installed);
     }
@@ -333,19 +219,5 @@ mod tests {
 /// Both host builders in this file use it, and they admit the game's pack
 /// against what the profile installs: a pack that needs an omitted capability
 /// is a composition fault, refused before the first frame.
-pub const ENGINE_PROFILE: ambition_platformer2d::runtime::profile::EngineProfile =
-    ambition_platformer2d::runtime::profile::LEVEL_PLATFORMER;
-
-/// [`ENGINE_PROFILE`]'s engine group, after admitting the game's pack.
-fn engine_plugins() -> ambition_platformer2d::engine::PlatformerEnginePlugins {
-    static ADMITTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-    ADMITTED.get_or_init(|| {
-        if let Err(failure) = ambition_demo_sanic::pack::PACK.compile_for(&ENGINE_PROFILE) {
-            panic!("Sanic's pack needs a capability the `{}` profile leaves out:\n{failure}", ENGINE_PROFILE.name);
-        }
-    });
-    ambition_platformer2d::engine::PlatformerEnginePlugins::for_profile(
-        ambition_platformer2d::engine::SimulationHost::Fixed60Hz,
-        &ENGINE_PROFILE,
-    )
-}
+pub const ENGINE_PROFILE: ambition_platformer2d::app::profile::EngineProfile =
+    ambition_platformer2d::app::profile::LEVEL_PLATFORMER;

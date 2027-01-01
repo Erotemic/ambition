@@ -112,7 +112,9 @@ item (`MeleeActionSpec::Batter`), not of the body that holds it: the move
 names the clip `item_swing` (so it does not take the hit polygon of the
 robot's blade), it draws no blade arc, and the noodle turns in the hand
 through the swing (`HeldItemArtEntry::gripped_at`, `ItemSwingFact`,
-`item_swing_angle`). Up, down and back are the same swing turned. Its sounds
+`item_swing_angle`). Up, down and back use the same swing at different angles.
+The robot plays `item_swing`. The noodle draws a blue arc and bubbles
+inside the strike volume. Its sounds
 are two cues the game has (`player.dash` in the air, `player.pogo` on a hit)
 until Jon chooses its own from `untracked/sfx-candidates/pool_noodle/`. While
 it is held it is the whole melee vocabulary of the holder, as each held
@@ -148,10 +150,8 @@ The sanctum's way in shuts while the monster fights (Q190, ruled
 ## Open
 
 - The hall of biomes has no room for `noodly`.
-- The pool noodle does not bend when it is swung, and its swing has no
-  trail. Its sounds are not its own yet. It is not a Smash item yet (no
+- The pool noodle does not bend when it is swung. Its sounds are not its own yet. It is not a Smash item yet (no
   forward smash with it, no spawn in a match).
-- The robot's body plays its blade pose while it swings the noodle.
 - A door that the player can not open says nothing when he touches it. The
   writing by each door says what it wants.
 - The keys the player has are not shown on the screen.

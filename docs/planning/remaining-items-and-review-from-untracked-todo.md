@@ -110,8 +110,6 @@ None open.
   grab. Owner: the Smash quality page.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
-- **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
-  now gets the generic pale crescent.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).

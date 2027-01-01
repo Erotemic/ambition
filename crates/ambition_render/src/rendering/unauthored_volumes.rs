@@ -28,7 +28,7 @@ use bevy::camera::primitives::MeshAabb;
 use bevy::ecs::entity::EntityHashSet;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
-use bevy::sprite_render::ColorMaterial;
+use bevy::sprite_render::{AlphaMode2d, ColorMaterial};
 
 use super::planar_mesh::PreparedPlanarMesh;
 
@@ -72,6 +72,8 @@ pub(crate) fn draw_unauthored_attack_volumes(
     combat_bodies: ambition_sim_view::CombatBodyGeometry,
     owners: Query<Option<&ambition_sim_view::presented_pose::PresentedPose>>,
     slashes: Query<(&super::slash_visuals::SlashVisual, &super::sprite_frame::PreparedSpriteFrame)>,
+    items: Option<Res<ambition_sim_view::HeldItemView>>,
+    art: Option<Res<ambition_platformer2d_shared_tangle::held_item_art::HeldItemArtManifest>>,
     mut depicted_strikes: Local<EntityHashSet>,
     existing: Query<(Entity, &UnauthoredVolumeVisual)>,
     mut transforms: Query<(&mut Transform, &mut ReachesFrom), With<UnauthoredVolumeVisual>>,
@@ -163,7 +165,16 @@ pub(crate) fn draw_unauthored_attack_volumes(
         // facing. With no body row, it is drawn to the right.
         let reach = body.and_then(|(bounds, facing)| strike_reach(bounds.center(), volume.bounds().center(), facing));
         let all_round = body.is_some_and(|(bounds, _)| surrounds(volume.bounds(), bounds));
-        let mesh = if all_round { Some(ring_mesh(volume.bounds().half_size())) } else { swoosh_mesh(volume, reach.unwrap_or(ae::Vec2::X)) };
+        let bubbles = items.as_deref()
+            .and_then(|items| items.0.iter().find(|held| held.holder.body == strike.owner && held.swing.is_some()))
+            .and_then(|held| art.as_deref()?.effective().into_iter().find(|art| art.item_id == held.item_id))
+            .and_then(|art| art.bubble_trail)
+            .filter(|_| !all_round);
+        let mesh = if all_round {
+            Some(ring_mesh(volume.bounds().half_size()))
+        } else {
+            swoosh_mesh(volume, reach.unwrap_or(ae::Vec2::X), bubbles)
+        };
         let Some(mesh) = mesh else {
             continue;
         };
@@ -174,10 +185,15 @@ pub(crate) fn draw_unauthored_attack_volumes(
         commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
-                Name::new("VFX default attack swing"),
+                Name::new(if bubbles.is_some() { "VFX bubble trail" } else { "VFX default attack swing" }),
                 PreparedPlanarMesh {
                     mesh: meshes.add(mesh),
-                    material: materials.add(ColorMaterial::from_color(SWING_TINT)),
+                    // Even a white material must blend the alpha of the vertices.
+                    material: materials.add(ColorMaterial {
+                        color: if bubbles.is_some() { Color::WHITE } else { SWING_TINT },
+                        alpha_mode: AlphaMode2d::Blend,
+                        ..default()
+                    }),
                 },
                 bounds,
                 Transform::from_translation(world_to_bevy(&world.0, centre, WORLD_Z_FX + 1.0)),
@@ -282,7 +298,7 @@ fn inside(ring: &[ae::Vec2], centre: ae::Vec2, point: ae::Vec2) -> ae::Vec2 {
 /// three crescents bowed the way the strike goes, the first out at its far end
 /// and the others thinner and fainter behind it. Each is bright at its leading
 /// edge, and fades to nothing at its tips and its back.
-fn swoosh_mesh(volume: &ae::CombatVolume, reach: ae::Vec2) -> Option<Mesh> {
+fn swoosh_mesh(volume: &ae::CombatVolume, reach: ae::Vec2, bubbles: Option<[f32; 3]>) -> Option<Mesh> {
     const STEPS: u32 = 20;
     // (how far along the volume its edge is, its width, its depth, its strength)
     const CRESCENTS: [(f32, f32, f32, f32); 3] = [(1.0, 1.0, 0.42, 1.0), (0.66, 0.72, 0.2, 0.5), (0.36, 0.48, 0.14, 0.28)];
@@ -301,7 +317,9 @@ fn swoosh_mesh(volume: &ae::CombatVolume, reach: ae::Vec2) -> Option<Mesh> {
         return None;
     }
     let (mut positions, mut colors, mut indices) = (Vec::new(), Vec::new(), Vec::new());
-    for (along, wide, deep, strength) in CRESCENTS {
+    let tint = bubbles.map_or(LinearRgba::WHITE, |[r, g, b]| Color::srgb(r, g, b).to_linear());
+    let arcs = if bubbles.is_some() { &CRESCENTS[..1] } else { &CRESCENTS[..] };
+    for &(along, wide, deep, strength) in arcs {
         let first = positions.len() as u32;
         for (back, share) in BANDS {
             for step in 0..=STEPS {
@@ -313,7 +331,7 @@ fn swoosh_mesh(volume: &ae::CombatVolume, reach: ae::Vec2) -> Option<Mesh> {
                 let at = inside(&ring, centre, at) - centre;
                 // World y grows down and Bevy y grows up, so flip here once.
                 positions.push([at.x, -at.y, 0.0]);
-                colors.push([1.0, 1.0, 1.0, share * strength * full.sqrt()]);
+                colors.push([tint.red, tint.green, tint.blue, share * strength * full.sqrt()]);
             }
         }
         for band in 0..BANDS.len() as u32 - 1 {
@@ -321,6 +339,31 @@ fn swoosh_mesh(volume: &ae::CombatVolume, reach: ae::Vec2) -> Option<Mesh> {
                 let a = first + band * (STEPS + 1) + step;
                 let b = a + STEPS + 1;
                 indices.extend([a, a + 1, b + 1, a, b + 1, b]);
+            }
+        }
+    }
+    if bubbles.is_some() {
+        // Hollow bubbles follow the curved edge. Keep each rim in the strike.
+        const N: u32 = 16;
+        for (along, cross, scale) in [
+            (0.28, -0.32, 0.14), (0.48, -0.65, 0.20), (0.59, -0.21, 0.11),
+            (0.73, 0.14, 0.22), (0.42, 0.29, 0.17), (0.55, 0.68, 0.12),
+        ] {
+            let first = positions.len() as u32;
+            let offset = reach * (length * along - behind) + across * (side * cross);
+            for step in 0..N {
+                let (sin, cos) = (std::f32::consts::TAU * step as f32 / N as f32).sin_cos();
+                let radial = ae::Vec2::new(cos, sin) * (side.min(length * 0.5) * scale);
+                for fraction in [1.0, 0.62] {
+                    let at = inside(&ring, centre, centre + offset + radial * fraction) - centre;
+                    positions.push([at.x, -at.y, 0.0]);
+                    let glint = (-sin).max(0.0).powi(4);
+                    let c = |v: f32| v + (1.0 - v) * glint;
+                    colors.push([c(tint.red), c(tint.green), c(tint.blue), 0.9]);
+                }
+                let a = first + 2 * step;
+                let b = first + 2 * ((step + 1) % N);
+                indices.extend([a, a + 1, b, b, a + 1, b + 1]);
             }
         }
     }
@@ -353,13 +396,15 @@ mod tests {
         let half = volume.bounds().half_size();
         for angle in 0..16 {
             let reach = ae::Vec2::from_angle(std::f32::consts::TAU * angle as f32 / 16.0);
-            let mesh = swoosh_mesh(&volume, reach).expect("a box volume has a swoosh");
-            let Some(bevy::mesh::VertexAttributeValues::Float32x3(at)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else {
-                panic!("a mesh has positions");
-            };
-            assert!(at.iter().all(|v| v[0].abs() <= half.x + 1e-3 && v[1].abs() <= half.y + 1e-3), "it left the volume at {reach}");
-            if angle == 0 {
-                assert!(at.iter().any(|v| (v[0] - half.x).abs() < 1e-3), "it stops short of the reach");
+            for trail in [None, Some([0.2, 0.7, 0.9])] {
+                let mesh = swoosh_mesh(&volume, reach, trail).expect("a box volume has a swoosh");
+                let Some(bevy::mesh::VertexAttributeValues::Float32x3(at)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else {
+                    panic!("a mesh has positions");
+                };
+                assert!(at.iter().all(|v| v[0].abs() <= half.x + 1e-3 && v[1].abs() <= half.y + 1e-3), "it left the volume at {reach}");
+                if angle == 0 {
+                    assert!(at.iter().any(|v| (v[0] - half.x).abs() < 1e-3), "it stops short of the reach");
+                }
             }
         }
     }

@@ -301,18 +301,18 @@ provider load when it registers. `external_consumer` uses both, from files that 
 4. The content check does not look for the files of `sample` and of a grid. The asset server names a missing one when the game runs.
 5. Delete `from_renderer_output` (`crates/ambition_sfx/src/lib.rs`): it has no caller.
 
-### 8. The developer tools belong to each game (M; needs 4)
+### 8. The developer tools belong to each game (built)
 
-The tools in `game/ambition_app/src/dev/` (about 9,400 lines) use the facade. One line names our content (the `RoomLookDepth` inspector in `mod.rs`: `ambition_content` adds it itself after the move), and one test builds `ambition_app`. So they move without a rewrite.
+`878daaec75` moved the tools into `ambition_dev_ui`. `0269df7e4a`
+moved map reload with them. `2c34d5aff1` lets each game enable the
+keys and commands with the `dev` feature. The host leaves the keys
+free until a game installs the plugin. Outlander enables the tools
+for development and omits them from its package.
 
-1. New crate `crates/ambition_dev_ui`, **above** the facade (it depends on `ambition_platformer2d` with `dev_tools`). Move `dev/` into it with `git mv`, and `DevToolsPlugin` with it. `ambition_app` keeps only what names its own menu.
-2. In a second commit move the map reload: all of `app/dev_runtime.rs` (1,100 lines; it names only the facade and `rollback_observatory`), with its registration in `app/plugins.rs`. It reads `WorldReloadSources`, which any provider can state (`declare_world_reload_source`). The installer of step 4 states it for `worlds`.
-3. `ambition_standard_game` has the feature `dev`: it adds the plugin in place of `DebugVizPlugin`. A game has `default = ["dev"]`, `dev = ["ambition_standard_game/dev"]`; a package builds with no default features. Keys as now: F1 overlay, F2 slow, F3 and F4 inspectors, F6 rate, F11 map reload.
-4. `standard(game)` reads flags, so each game's own program has the tools: `--room ID`, `--as CHARACTER`, `--headless-ticks N`, `--capture OUT.png [--ticks N] [--size WxH]`, `--geometry ROOM`, `--describe` (what `extension_inspect` prints).
-   `--capture` uses the public `capture` module. `capture_scene` (4,900 lines, about our own content) stays a tool of Ambition.
-5. Without `dev`, `PlatformerHostPlugins` does not install `DeveloperHotkeyPlugin`: today its keys are bound in each host and most do nothing in an external game.
-
-**Test:** the consumer with the feature `dev`: F1 through the key sets `DeveloperRuntimeState::debug`; `--geometry` prints the two rooms.
+The Outlander key test uses F1 to open the overlay. The command
+`--geometry` showed all three rooms. A headless run used the selected
+room and character. A capture at tick 65 showed the HUD. See the
+[SDK guide](../../sdk/README.md) for the commands and keys.
 
 ### 9. A neutral player for `project.ron` (L, 6 to 8 commits; needs 4 and 8)
 

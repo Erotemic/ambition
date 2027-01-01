@@ -220,6 +220,13 @@ def sources(repo: Path, kind, key, stage=None):
             yield path, text, fields, shared, hashlib.sha256(data).hexdigest()
 
 
+def _line(text, kind, key, fields):
+    """The line, from 1, where a text editor opens the source."""
+    title = re.search(r"^title:[ \t]*" + re.escape(key) + r"[ \t]*$", text, re.M) if kind == "dialogue" else None
+    start = title.start() if title else min((f.start for f in fields if f.end), default=0)
+    return text.count("\n", 0, start) + 1
+
+
 def inspect(repo, kind, key):
     for path, text, fields, shared, revision in sources(repo, kind, key):
         day = {"home": [], "places": {}, "wrong": []}
@@ -228,7 +235,7 @@ def inspect(repo, kind, key):
             doc = Document(text)
             day = check(repo, key, doc.value(doc.root()))
         return dict(wrong=day["wrong"], home=[room for room in day["home"] if not room.startswith("hall_of_")],
-                    kind=kind, key=key, file=str(path.relative_to(repo)), revision=revision, shared=shared,
+                    kind=kind, key=key, file=str(path.relative_to(repo)), path=str(path.resolve()), line=_line(text, kind, key, fields), revision=revision, shared=shared,
                     fields=[dict(label=f.label, kind=f.kind, value=f.value, wave=f.wave, mob=f.mob, size=list(f.size), indent=f.indent, tail=f.tail,
                                  rooms=day["places"].get(f.label, []) if f.kind == "place" else []) for f in fields])
     raise ValueError(f"No editable {kind} for {key!r}")

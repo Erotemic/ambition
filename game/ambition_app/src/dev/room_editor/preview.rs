@@ -217,9 +217,17 @@ pub(super) fn bar(context: &egui::Context, e: &mut RoomEditor) -> bool {
             ui.horizontal(|ui| {
                 ui.strong(&key);
                 if ui.button("Start again").clicked() { preview.skipped.clear(); preview.begin(doc); }
+                content::open_button(ui, doc, &mut e.status);
                 if ui.button("Back to the editor").clicked() { *preview = default(); }
             });
             if !preview.on { return; }
+            // The author saved the file in another program: read this node again from its start.
+            if doc.is_old() && doc.op().is_none() {
+                preview.skipped.clear();
+                preview.waits = Some(key.clone());
+                follow = Some(key.clone());
+                return;
+            }
             let mut taken = None;
             if !preview.branches.is_empty() {
                 ui.label("The story decides here. Which is true?");

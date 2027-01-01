@@ -211,6 +211,14 @@ fn is_zero(value: &f32) -> bool {
 }
 
 impl SceneryCardSpec {
+    /// An upright card that shows all of the first frame of `kind`.
+    pub fn new(id: String, kind: String, min: ae::Vec2, size: ae::Vec2, depth: f32) -> Self {
+        Self {
+            id, kind, min, size, depth, plane: SceneryPlane::Xy, flip_x: false, paint: 0, tint: white(), opacity: 1.0,
+            haze: [0.0; 4], repeat: single(), clip: None, skirt: 0.0, foot: one(), frame: 0, animated: false,
+        }
+    }
+
     /// The visible pieces of the card: one for each repeat its clip shows.
     pub fn pieces(&self) -> Vec<SceneryCardPiece> {
         let [nx, ny] = self.repeat.map(|count| count.max(1));

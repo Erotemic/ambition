@@ -55,7 +55,8 @@ once, and no file changes. The panel says how many things are not saved.
 
 **Ctrl+D** copies all that is selected and selects the copies. A resident, a
 pot and a door have no copy. A door has no picture of its own that moves: its
-box shows the new place. Paint and **Add** write at once, and leave the draft as it is.
+box shows the new place. A mark, a light, a sound and the other objects of the
+tabs are written at once, and leave the draft as it is.
 
 ## Change
 
@@ -66,15 +67,14 @@ box shows the new place. Paint and **Add** write at once, and leave the draft as
 | Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
 | Remove | Delete, or the panel's Remove. Delete again puts it back until you save. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
-| Add | "Add a prop, character, card or mark": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. A mark is a named place on the floor that a resident's routine sends them to (`"@name"` in `npc_lives.ron`). |
-| Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. The brush stays active after a stroke. Press Escape to put it down. |
-| Duplicate | Ctrl+D or Duplicate: copies a little to the right, in the draft. A copy of a card is a card of the recipe, so the review says which other rooms get it. |
+| Add | "Add a prop, character, card or mark": pick one, click where its feet go, and click again for the next one. Escape ends. Props, characters and cards wait for **Save**, so you can move, copy and undo them first. A character is a box until the save. A new prop or character gets the usual size of its kind in the world, and the first of its kind the size of its picture. A card belongs to this room alone (`own_cards` of its row), stands where you put it, and takes the haze of the nearest card in depth. A mark is a named place on the floor that a routine sends a resident to, and is written at once. |
+| Paint a grid | Open **Source layers and paint**. Select the level and grid. Choose a value or **Erase**. Select **Drag a rectangle to paint**. Drag in the room. The brush stays active. Ctrl+Z takes back a stroke. The strokes wait for **Save**, and a body stands on them after it. Press Escape to put the brush down. |
+| Duplicate | Ctrl+D or Duplicate: copies a little to the right, in the draft. A copy of a card belongs to this room alone. |
 | Room fields | Open **Room fields**. Change a value or add a field. Select **Save**. |
 | Undo | Ctrl+Z or Undo last edit: the room's last revision. |
 
 **Save** sends the draft, the room fields and the entity fields together. A
-paint stroke and a new object are written at once. A save that would move
-other scenery asks for a review first. **Cancel** there keeps the draft. You can
+save that would move other scenery asks for a review first. **Cancel** there keeps the draft. You can
 pan and zoom during the review. Wait for
 **Saving** to change to **Saved**. The game then reloads the world.
 
@@ -177,7 +177,7 @@ python3 scripts/dev/room_tour.py --launch intro_hobford   # photographs as playe
 ## Check scenery after a layout edit
 
 Select **Review scenery** to compare the saved room with its current recipe.
-A paint stroke, a ledge or a shelf saves at once when it moves no scenery.
+A save with a paint stroke, a ledge or a shelf asks nothing when it moves no other scenery.
 If it does, the panel shows **Scenery that this edit changes** first.
 **Scenery that was out of date before** is the difference between the saved
 cards and a new fit on the original layout.
@@ -221,6 +221,10 @@ a Yarn node title or an encounter ID. Choose the applicable button.
 - **Dialogue** shows the lines and choices in source order. **Follow**
   opens a jump target. Save or discard a draft before you follow a link.
   Edit commands, tags and substitutions in the Yarn source.
+- **Open the Yarn file** (or **Open the file**) opens the source at this place in
+  VS Code, or in the program that your system has for it. Set
+  `AMBITION_TEXT_EDITOR` to a command for another program. What you save there
+  is shown in the panel again.
   **Read it in the game** shows the conversation in the game's box. You
   answer each condition, so you can read each branch. Commands are named and
   do not run, and the story does not change. Change the words in the bar

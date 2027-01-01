@@ -1474,6 +1474,8 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: 
         result = compose_areas(row, project, art, joins, scenes)
     else:
         result = _compose(row, project, art, _level(project, row["room"]), joins=joins, scenes=scenes)
+    # A card that the author put in this room alone: no rule of the fit moves it.
+    result[1].extend(own_card(card) for card in row.get("own_cards", ()))
     # A local move belongs to one copy after all floor and support rules.
     offsets = row.get("card_offsets", {})
     for entity in result[1] if offsets else ():
@@ -1481,6 +1483,11 @@ def compose(row: dict, project: dict, art: dict, *, joins: bool = True, scenes: 
         if shift:
             shift_card(entity, shift)
     return result
+
+
+def own_card(card: dict) -> dict:
+    """The entity of one of a row's `own_cards`: `{px, size, fields}`."""
+    return {"type": "SceneryCard", "px": list(card["px"]), "size": list(card["size"]), "fields": dict(card["fields"])}
 
 
 def shift_card(entity, shift):

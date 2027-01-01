@@ -35,6 +35,7 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
      `kind` is accepted for `target`, and without `id` it is named `<art>-<n>`)
     {"op": "copy_card", "id": "bush-9", "new_id": "bush-10", "dx": 40}   (as `move_card` counts; its size, mirror and
      tint too, and its offset in this room)
+    `"local": true` on `add_card` and `copy_card`: a card of this room alone, where it is put, and not of the recipe
     {"op": "copy_prop", "iid": "Prop-12", "dx": 40, "dy": 0}   (all its fields but `id`)
     {"op": "remove_card", "id": "bush-9"}                                 (from the recipe: every room it dresses)
     {"op": "hide_card", "id": "bush-9"}     (this room only: its row's `exclude_ids`; the recipe is untouched;
@@ -62,6 +63,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -239,6 +241,26 @@ def _art() -> dict:
     return _ART
 
 
+def _write_table(path: Path, doc: dict) -> None:
+    """Write `room_scenery.json`. A room that did not change keeps its text, so
+    the difference of an edit is the edit."""
+    text = path.read_text()
+    old = json.loads(text)
+    decoder = json.JSONDecoder()
+    at = text.index("[", re.search(r'^ "rooms":', text, re.M).end()) + 1
+    head, spans = text[:at], []
+    for _ in old["rooms"]:
+        start = re.compile(r"[\s,]*").match(text, at).end()
+        _, at = decoder.raw_decode(text, start)
+        spans.append((start, at))
+    if {k: v for k, v in old.items() if k != "rooms"} != {k: v for k, v in doc.items() if k != "rooms"} or len(old["rooms"]) != len(doc["rooms"]):
+        raise SystemExit("An edit of a room changes only its own row")
+    out = [text[a:b] if was == now else json.dumps(now, indent=1, ensure_ascii=False, allow_nan=False).replace("\n", "\n  ")
+           for (a, b), was, now in zip(spans, old["rooms"], doc["rooms"])]
+    gap = text[len(head):spans[0][0]]
+    path.write_text(head + gap + ("," + gap).join(out) + text[at:])
+
+
 def _move_copies(row, level, entities, moves, stage):
     """Account for the displacement from the fit before adding a manual offset."""
     old = {c["fields"]["id"]: c for c in _cards(level).values()}
@@ -265,7 +287,7 @@ def _move_copies(row, level, entities, moves, stage):
     if not offsets:
         target.pop("card_offsets")
     if target.get("card_offsets") != row.get("card_offsets"):
-        path.write_text(json.dumps(doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
+        _write_table(path, doc)
 
 
 def redress(row: dict, project: dict, scenes: Path, recipes: dict, *, moves=None, stage=None) -> str:
@@ -291,6 +313,76 @@ def _write_backdrops(path: Path, recipes: dict, order: list[str]) -> None:
         lines.append(f'    "{name}": ' + json.dumps(recipe) + ("," if n + 1 < len(items) else ""))
     lines += ['  }', '}']
     path.write_text("\n".join(lines) + "\n")
+
+
+#: Edits of a card that only this room has.
+LOCAL_OPS = {"add_card", "copy_card", "move_card", "set_card", "remove_card", "hide_card"}
+
+
+def _stage_own_cards(room: str, level: dict, ops: list[dict], stage: "Stage", lines: list[str], touched: set[str]) -> list[dict]:
+    """Stage the edits of the cards that this room has alone (`own_cards` of
+    its row). Returns the other operations.
+
+    `add_card` and `copy_card` with `"local": true` make one. The recipe and
+    the other rooms that it dresses do not change. A copy is of the card as it
+    stands in the room, so it looks the same."""
+    rows = json.loads(stage.now(scenery.TABLE).read_text())["rooms"]
+    row = next((r for r in rows if r["room"] == room), None)
+    own = {card["fields"]["id"] for card in (row or {}).get("own_cards", ())}
+
+    def is_own(op):
+        return op["op"] in LOCAL_OPS and (bool(op.get("local")) or str(op.get("id")) in own)
+
+    local = [op for op in ops if is_own(op)]
+    if not local:
+        return ops
+    if row is None:
+        raise SystemExit(f"{room} has no scenery recipe, so it takes no cards. Add a prop.")
+    path = stage.take(scenery.TABLE)
+    doc = json.loads(path.read_text())
+    target = next(r for r in doc["rooms"] if r["room"] == room)
+    cards = target.setdefault("own_cards", [])
+    placed = {card["fields"]["id"]: card for card in _cards(level).values()}
+    for op in local:
+        name = str(op["id"])
+        new = name if op["op"] == "add_card" else str(op.get("new_id") or "")
+        if op["op"] in ("add_card", "copy_card") and (not new or "@" in new or new in placed or any(c["fields"]["id"] == new for c in cards)):
+            raise SystemExit(f"{op['op']}: {room} needs an ID that it does not have, without `@`, not {new!r}")
+        if op["op"] == "add_card":
+            size = op.get("size") or _art()["sizes"](op["target"])
+            if not size:
+                raise SystemExit(f"{op['target']} has no size in the composer registry. Add it as a prop.")
+            x, y = op["room_px"]
+            cards.append({"px": [round(x - size[0] / 2, 3), round(y - size[1], 3)], "size": [round(v, 3) for v in size],
+                          "fields": {"id": new, "kind": op["target"], "plane": "xy", "depth": round(float(op.get("z", 0)), 3), "paint": 0,
+                                     **(op.get("fields") or {})}})
+            lines.append(f"card {new}: added to {room} alone")
+        elif op["op"] == "copy_card":
+            card = placed.get(name)
+            if card is None:
+                raise SystemExit(f"{room} has no card {name!r}")
+            fields = dict(card["fields"], id=new)
+            box = fields.pop("box", None)
+            box = [float(v) for v in box.split(",")] if box else [*card["px"], *card["size"]]
+            entity = {"px": box[:2], "size": box[2:], "fields": fields}
+            scenery.shift_card(entity, [float(op.get(key, 0)) for key in ("dx", "dy", "dz")])
+            cards.append(entity)
+            lines.append(f"card {new}: a copy of {name} in {room} alone")
+        elif op["op"] in ("remove_card", "hide_card"):
+            cards[:] = [card for card in cards if card["fields"]["id"] != name]
+            target.get("card_offsets", {}).pop(name, None)
+            lines.append(f"card {name}: removed from {room}, which alone had it")
+        elif op["op"] == "move_card":
+            scenery.shift_card(next(c for c in cards if c["fields"]["id"] == name), [float(op.get(key, 0)) for key in ("dx", "dy", "dz")])
+            lines.append(f"card {name}: moved in {room}")
+        else:
+            raise SystemExit(f"{name} is a card of {room} alone. Remove it and add another.")
+        touched.add(new or name)
+    for key in ("own_cards", "card_offsets"):
+        if not target.get(key, True):
+            del target[key]
+    _write_table(path, doc)
+    return [op for op in ops if not is_own(op)]
 
 
 def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[dict], card_ops: list[dict],
@@ -407,7 +499,7 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
                 target["exclude_ids"] = hidden
             else:
                 target.pop("exclude_ids", None)
-            staged_table.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+            _write_table(staged_table, doc)
             rows_by_room = {r["room"]: r for r in doc["rooms"]}
             # Only this room is re-dressed unless a recipe edit reaches more.
             rooms_to_dress = [rows_by_room[r["room"]] for r in rooms_to_dress] if card_ops else [target]
@@ -428,7 +520,7 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
             for key in ("sky_depth", "sky_center_y", "base"):
                 if key in op:
                     target.setdefault("backdrop", backdrop)[key] = op[key]
-            staged_table.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+            _write_table(staged_table, doc)
             row = target
             rows_by_room = {r["room"]: r for r in doc["rooms"]}
             rooms_to_dress = [rows_by_room[r["room"]] for r in rooms_to_dress] if card_ops else [target]
@@ -645,7 +737,29 @@ def _usual_size(project: dict, entity: dict) -> list[int]:
                         sizes[size] = sizes.get(size, 0) + 1
     if sizes:
         return list(max(sizes, key=sizes.get))
+    if entity.get("type") == "Prop" and fields.get("kind"):
+        # The first of its kind in this world: as large as it is drawn.
+        natural = _art()["sizes"](fields["kind"])
+        if natural:
+            return [round(v) for v in natural]
     return [32, 48] if entity.get("type") == "NpcSpawn" else [32, 32]
+
+
+def size_of_new(room: str, sort: str, what: str) -> dict:
+    """The size that `what` takes when an editor adds it to `room`: `{"size":
+    [w, h]}`, or `{"why": ...}` when the room cannot have it."""
+    from . import areas
+
+    with LOCK:
+        project = _working(areas.world_of(room))[0]
+        if sort == "card":
+            levels = {level["identifier"] for level in areas.levels_in(project, room)}
+            if not any(row["room"] in levels and row.get("recipe") for row in json.loads(scenery.TABLE.read_text())["rooms"]):
+                return {"why": f"{room} has no Scene Composer recipe, so it takes no cards. Add a prop."}
+            size = _art()["sizes"](what)
+            return {"size": list(size)} if size else {"why": f"{what} has no size in the composer registry. Add it as a prop."}
+        kind, field = ("NpcSpawn", "character_id") if sort == "character" else ("Prop", "kind")
+        return {"size": _usual_size(project, {"type": kind, "fields": {field: what}})}
 
 
 def _doors_inside(level: dict, at: list[int], w: int, h: int, slack: int = 8) -> list[dict]:
@@ -1419,6 +1533,11 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
         # Every name and place is resolved on the room as it is, then each level is edited.
         for name, level_ops in areas.by_level(room, levels, ops, rows).items():
             level = _level(project, name)
+            asked = level_ops
+            level_ops = _stage_own_cards(name, level, level_ops, stage, lines, touched_cards)
+            if len(level_ops) < len(asked):
+                to_dress.append(name)
+                rows = json.loads(stage.now(scenery.TABLE).read_text())["rooms"]
             row = next((r for r in rows if r["room"] == name), None)
             moves = {op["id"]: op for op in level_ops if op["op"] == "move_local_card"}
             if moves:

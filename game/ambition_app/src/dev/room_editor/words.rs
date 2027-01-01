@@ -69,7 +69,7 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor, object: &Object)
         .filter(|i| !i.text.is_empty() && (i.iid == object.id || (object.kind == Kind::Prop && i.sign == object.id)))
         .map(|i| (i.iid.clone(), i.text.clone())).collect();
     if lines.is_empty() {
-        if object.kind == Kind::Prop && !editor.draft.is_copy(&(object.kind, object.id.clone()))
+        if object.kind == Kind::Prop && !editor.draft.is_new(&(object.kind, object.id.clone()))
             && ui.add_enabled(!editor.locked(), egui::Button::new("Write on it")).on_hover_text("Adds a text in the middle of it").clicked()
         {
             let middle = editor.room_point(object.rect.center());

@@ -98,6 +98,7 @@ struct Exposure {
 
 #[derive(Resource, Default)]
 pub(super) struct Wet {
+    pub(super) multiple_views: bool,
     water: HashMap<Entity, Water>,
     visible: HashMap<Entity, Exposure>,
     selected: Vec<Entity>,
@@ -125,13 +126,14 @@ impl Wet {
             view.distance = view.distance.min(distance);
             return;
         }
-        if !submerged && fall <= 0.0 && !self.water.contains_key(&entity) {
+        if submerged || fall > 0.0 {
+            self.water.entry(entity).or_default().advance(fall, submerged, dt);
+        } else if let Some(water) = self.water.get_mut(&entity) {
+            water.advance(0.0, false, dt);
+        } else if !self.multiple_views {
             return;
         }
-        self.water
-            .entry(entity)
-            .or_default()
-            .advance(fall, submerged, dt);
+        // In split screen a dry sample also takes precedence over later views.
         self.visible.insert(
             entity,
             Exposure {
@@ -320,6 +322,16 @@ pub(crate) fn install(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_view_supplies_cover_and_the_nearest_supplies_distance() {
+        let mut wet = Wet { multiple_views: true, ..default() };
+        let body = Entity::PLACEHOLDER;
+        wet.see(body, 9.0, false, 0.0, false, 0.0, 1.0, 0.1);
+        wet.see(body, 4.0, false, 1.0, false, 0.0, 1.0, 0.1);
+        assert!(!wet.water.contains_key(&body));
+        assert_eq!(wet.visible[&body].distance, 4.0);
+    }
 
     #[test]
     fn a_roof_stops_the_rain_before_the_coat_drips_dry() {

@@ -18,7 +18,7 @@ use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_core::{config::{world_to_bevy, WORLD_Z_FX}, BlockKind, RoomGeometry, World as RoomWorld};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRoomOf, LiveRooms};
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_sim_view::{BodyPoseView, PresentedForView, ResolvedViewSubject};
+use ambition_sim_view::{BodyPoseView, LocalViewId, PresentedForView, ResolvedViewSubject, ViewParticipant};
 use ambition_sprite_sheet::{character::CharacterAnimator, game_assets::ParallaxTheme, rooflines::{RainOn, Rooflines}};
 use ambition_time::weather::{strike, Climates, Sky, Strike};
 
@@ -261,6 +261,8 @@ fn draw_the_weather(
     drawn: Query<(), With<RainDrawing>>,
     (subjects, poses, mut dry): (Query<&ResolvedViewSubject>, Query<&BodyPoseView>, ResMut<DryViews>),
     mut kept: Local<ViewRains>,
+    mut order: Local<Vec<Entity>>,
+    seats: Query<(&LocalViewId, Option<&ViewParticipant>)>,
     #[cfg(not(target_os = "android"))] mut wet: Option<ResMut<on_bodies::Wet>>,
 ) {
     let (Some(mut meshes), Some(mut colors)) = (meshes, colors) else { return };
@@ -279,7 +281,20 @@ fn draw_the_weather(
     let full = drops_for(quality.as_ref().map_or(VisualQualityProfile::High, |quality| quality.profile));
     let dt = time.scaled_dt();
     let mut now_dry = HashSet::new();
-    for (view, (frame, bounds)) in views {
+    // The first seat that sees a body supplies its cover.
+    order.clear();
+    order.extend(views.keys().copied());
+    order.sort_unstable_by_key(|&view| {
+        seats.get(view).map_or((u8::MAX, u8::MAX), |(id, seat)| {
+            (seat.map_or(id.0, |seat| seat.0.0), id.0)
+        })
+    });
+    #[cfg(not(target_os = "android"))]
+    if let Some(wet) = wet.as_deref_mut() {
+        wet.multiple_views = order.len() > 1;
+    }
+    for &view in order.iter() {
+        let (frame, bounds) = views[&view];
         let (Some(over), Some(room)) = (skies.open.get(&frame.room), scene.geometry.in_room(frame.room)) else { continue };
         let room = &room.0;
         let rain = rains.entry(view).or_insert_with(|| {

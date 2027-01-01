@@ -507,15 +507,11 @@ a head contact on `rest` and `petted`. Check hand contact, passage
 past the resting body, and the sound and effects when it yields.
 Keep the howl when it wakes.
 
-Lines for the party, one of them after each fight (placeholders for Jon):
-
-| Who | Line |
-|---|---|
-| Duckworth | Good boy. That's this week's rent. |
-| Gordon | Same time tomorrow, you great lump? |
-| Jean-Claude | He nearly had me! He always nearly has me! |
-| Cricket | Pet him, then. He's earned it as much as we have. |
-| Sir Cumference | We are paid to make the mine safe. It is safe until he wakes up. |
+`98afeeae81` selects one remark from `mine_down` for each trip.
+Caper has the place of Gordon. The five lines in `overheard.ron`
+are provisional. In the headless trip, Cricket spoke after the third
+carrot. The party then went on to the roots. Scout could pass
+through the resting body in the petting check.
 
 `4661aacfdc` and `040bfefb5b` limit the five coins to one share
 per rest for a guest on the trip. Duckworth pays at the seam. Mrs.

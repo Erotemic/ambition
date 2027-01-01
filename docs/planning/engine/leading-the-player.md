@@ -20,8 +20,11 @@ The rule and its numbers are in `body/lead.rs` (`ambition_platformer2d_actor`), 
   onto the flat ground beyond it. In the headless run, Scout waited
   107 ticks after the well. Bob reached the East Farm exit first.
   They entered the Fell 5 px apart. Bob led again and reached the moor.
-  Without the wait, Scout gained 312 px at the well and entered East
-  Farm alone. Check the pace and the lead across that exit.
+- Without the wait, Bob lost the lead at the East Farm exit.
+  `ccf1a9d527` keeps the pace and the lead for one crossing. With
+  Scout at a full run, the gap at tick 740 was 263 px. At tick 1440
+  it was 5 px. Bob took the lead again and reached the moor.
+  Scout can still pass Bob at the well.
 - `ba09b1b8a2` gives Scout four seconds to follow Fia before the story
   puts her at the research site. She stayed in view on the way through
   the workshop, market and terminus. She crossed into High Country with

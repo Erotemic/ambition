@@ -74,6 +74,9 @@ None open.
   [shared rules and report](../tools/generated-visual-tools.md#character-views-in-ambition-and-smash).
   Cricket uses `front_3q` for both `walk_view` and `run_view`. The
   sprint stays in profile. The locomotion and landmark checks pass.
+  Anvil, Cumference, Goose, Mara, Roan and Sable use both views like
+  Cricket (renderer `640e6bf3`). The walk and run review and all six
+  quality checks passed.
   Renderer `b0be5c0f` lists the source views for Scout, the polygons,
   Director, Performer, Officer and Medic. The review of idle, walk,
   run, jump and fall showed the same angle for each of these five
@@ -98,7 +101,12 @@ None open.
 - **Terrain dressing and foreground.** (T15, T282, T289, T679, partly) All five parts
   exist. More rooms need them. Owner:
   [environmental composition](game/collision-guided-environmental-composition.md).
-- **The Monte Carlo player who stays.** (T21, open) Not started.
+
+### No specification
+
+- **The Monte Carlo player who stays (T21).** Only this title survives
+  in `86e30cb29a`. Jon could not recall the request on 2027-01-01.
+  Leave it aside until there is an example.
 
 ## 3. Done in source, not seen in play yet
 

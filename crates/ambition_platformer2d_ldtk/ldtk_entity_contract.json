@@ -1838,6 +1838,13 @@
           "note": "no decor of a theme stands inside. Absent is false."
         },
         {
+          "name": "darkness",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "60",
+          "note": "Extra darkness in this zone, from 0 to 100 percent. Lamps reduce it."
+        },
+        {
           "name": "music_track",
           "presence": "optional",
           "on_invalid": "open",

@@ -569,6 +569,10 @@ end is a door on the raised forest's crag. With one jump it is only a way
 out. Run `the_mine_opens_at_the_cliff_and_lets_out_in_the_forest` with
 `AMBITION_WALK_EVERY_ROOM=1` to walk the six crossings.
 
+The gallery under the workshop uses the `darkness` field on its cave
+`LookZone` (T605, maps `2a0fdf6`). Check the lamps and the fade at the
+mine mouth. Keep the road and barn outside the dark area.
+
 Route the first gallery left, then down and back toward the woods. Check
 world coordinates and map endpoints. Reposition the five rally stops
 clear of the crossing. Update the guard, route hints, signs, lights,

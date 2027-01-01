@@ -53,8 +53,6 @@ None open.
   [cast queue](queues/cast-and-combat.md).
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
-- **The first salt mine gallery is not dark.** (T605, partly) It is part of
-  `intro_wake_room`, which has no darkness.
 - **Sick people.** (T638, partly) No sick portrait expression, pose or gait. The
   tint names two characters in code.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,

@@ -147,6 +147,7 @@ fn tick_peaceful(
         // canonical movement table, which is what this seed is built from.
         movement_tuning: None,
         motion_model: None,
+        custom_motion: None,
         abilities: None,
         attack_cooldown_remaining: 0.0,
         attack_windup_remaining: 0.0,

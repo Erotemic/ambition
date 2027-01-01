@@ -155,12 +155,14 @@ The sanctum's way in shuts while the monster fights (Q190, ruled
 2026-12-15): a `LockWall` in the passage's column, `gated_by:
 "boss.at_rest noodly_temple.fsm"`.
 
+The HUD did not show the keys or the reason a grille stayed shut.
+In `873dc2fcfe` each seat shows the keys in its save. At a locked
+grille the HUD names the missing key. See the Marinara Key in
+`screenshots/temple-keys.png`.
+
 ## Open
 
 - The pool noodle still uses the two temporary cues. It is not a Smash item yet (no
   forward smash with it, no spawn in a match).
-- A door that the player can not open says nothing when he touches it. The
-  writing by each door says what it wants.
-- The keys the player has are not shown on the screen.
 - The key of a fight is in the room past its grille. The chest that the
   engine gives at the end of each fight has two hearts in it.

@@ -6,7 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`choice`](src/choice.rs) | The launcher's choice of a card game. |
+| [`launcher`](src/launcher.rs) | The Cards route puts the table menu over the saloon. |
 | [`controls`](src/controls.rs) | The table's controls in Ambition: which of the player's devices play it, which buttons stay with the game's menus, and the prompts. |
 | [`floor_cards`](src/floor_cards.rs) | A deck thrown about a room (52 Pickup), as it is drawn in the world. |
 | [`house_rummy`](src/house_rummy.rs) | Rummy at the launcher's table: the player against the saloon's regulars. |

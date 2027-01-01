@@ -64,7 +64,7 @@ pub(crate) fn player_of(viewer: &TableViewer, watched: &WatchedTable) -> Option<
 /// The route's table has the players' input while it is open, and so has the
 /// choice of a game before it.
 pub(crate) fn claim_the_route(
-    choice: Option<Res<crate::choice::GameChoice>>,
+    choice: Option<Res<crate::GameChoice>>,
     session: Option<Res<CardSession>>,
     watched: Res<WatchedTable>,
     mut participants: Query<&mut ParticipantContexts, With<InputParticipant>>,

@@ -1,7 +1,7 @@
 //! Ambition's card games, on the tables of `bevy_cards`.
 //!
 //! The launcher lists "Cards", which opens the [`CARDS_ROUTE`] route. The
-//! player chooses a game there ([`choice`]) and sits down: Hold'em at the
+//! player chooses a game there ([`GameChoice`]) and sits down: Hold'em at the
 //! saloon ([`tables::demo_table`]), War at the inn ([`house_war`]), or
 //! rummy ([`house_rummy`]). A
 //! closed table goes back to the choice. Set `AMBITION_BOOT_ROUTE=card_table`
@@ -12,7 +12,7 @@
 //! characters of [`tables`], and their reactions are lines from the same
 //! place.
 
-pub mod choice;
+mod launcher;
 pub mod controls;
 mod floor_cards;
 pub mod house_rummy;
@@ -36,8 +36,51 @@ use ambition_platformer2d::game_shell::{
     ExperienceRegistration, ShellCommand, ShellExperienceRegistry, ShellRouteCatalog, ShellRouteSpec, ShellRouter,
 };
 
-use choice::GameChoice;
-pub use choice::CardGame;
+pub use launcher::GameChoice;
+
+/// A card game that the launcher offers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardGame {
+    Poker,
+    War,
+    Rummy,
+}
+
+impl CardGame {
+    pub const ALL: [Self; 3] = [Self::Poker, Self::War, Self::Rummy];
+
+    /// The name that `AMBITION_CARD_GAME` takes.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Poker => "poker",
+            Self::War => "war",
+            Self::Rummy => "rummy",
+        }
+    }
+
+    /// The cards on its tile.
+    fn fan(self) -> &'static str {
+        match self {
+            Self::Poker => "Ts Js Qs Ks As",
+            Self::War => "Kh Ks",
+            Self::Rummy => "7h 8h 9h",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|game| game.key().eq_ignore_ascii_case(key.trim()))
+    }
+
+    /// The game that the environment names.
+    pub(crate) fn asked_for() -> Option<Self> {
+        let key = std::env::var("AMBITION_CARD_GAME").ok().filter(|key| !key.trim().is_empty())?;
+        let game = Self::from_key(&key);
+        if game.is_none() {
+            warn!("cards: AMBITION_CARD_GAME={key} is none of {:?}", Self::ALL.map(Self::key));
+        }
+        game
+    }
+}
 
 /// The launcher route: the choice of a game, and its table.
 pub const CARDS_ROUTE: &str = "card_table";
@@ -91,7 +134,7 @@ fn a_table_is_wanted(world: &World) -> bool {
     world.get_resource::<ShellRouter>().and_then(active_card_route).is_some()
         || world.contains_resource::<CardSession>()
         || world.contains_resource::<skin::SaloonArt>()
-        || world.contains_resource::<choice::GameChoice>()
+        || world.contains_resource::<GameChoice>()
         || world.resource::<skin::PendingTable>().0.is_some()
         || world.resource::<TableActivation>().0.is_some()
         || world.resource::<RouteTable>().activation.is_some()
@@ -134,9 +177,9 @@ fn build_the_tables(app: &mut App) {
             (
                 close_with_the_route,
                 arrive,
-                choice::choose,
+                launcher::choose,
                 open_the_game,
-                choice::show_the_choice,
+                launcher::show_the_choice,
                 in_world::watch_the_table,
                 skin::load_saloon_art,
                 skin::settle_saloon_art,

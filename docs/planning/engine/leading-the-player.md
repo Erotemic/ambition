@@ -16,10 +16,12 @@ The rule and its numbers are in `body/lead.rs` (`ambition_platformer2d_actor`), 
 - Medium, perspective, player camera. Geppetto stayed in view through the
   first gallery, crossed first and was in view in the storeroom. The view
   extends at least 347 px each way there.
-- Bob crossed the well in view. If Scout waits after the well, Bob can
-  cross East Farm in view. At a full run, Scout can still leave Bob behind
-  on the slopes and enter the Fell alone. Check the speed on changes of
-  slope and at the edge of the next room.
+- `24b5cb7b7d` and `83c0f40d1a` keep a stride through a slope and
+  onto the flat ground beyond it. In the headless run, Scout waited
+  107 ticks after the well. Bob reached the East Farm exit first.
+  They entered the Fell 5 px apart. Bob led again and reached the moor.
+  Without the wait, Scout gained 312 px at the well and entered East
+  Farm alone. Check the pace and the lead across that exit.
 - `ba09b1b8a2` gives Scout four seconds to follow Fia before the story
   puts her at the research site. She stayed in view on the way through
   the workshop, market and terminus. She crossed into High Country with

@@ -52,8 +52,9 @@ The traveler tries to keep 130 px clear between the two bodies. At a run,
 allow 0.7 seconds of travel, up to 240 px. On open ground the traveler can
 increase its stride to 1.75 times its usual length. It keeps room to brake
 before a jump. On a slope in the direction of travel, it keeps walking
-through the entrance. It can take long strides until it must brake for
-the landing. It waits at 300 px, or at 180 px near a door. After 8 seconds
+through the entrance. It can take long strides onto the flat ground
+beyond the slope. The nearer of the goal and the end of that support
+is the limit. It waits at 300 px, or at 180 px near a door. After 8 seconds
 it resumes its own walk. A raider, a body in a fight, a follower and a
 resident on its own rounds do not lead.
 

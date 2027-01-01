@@ -2936,10 +2936,10 @@ scope = "engine"
 kind = "dependency-allowlist"
 owners = ["ambition_world_items"]
 watch_paths = ["crates/ambition_world_items/Cargo.toml"]
-rationale = "World items own physical collectibles and containers: presence, motion, and physical collection state. The interaction model defines chest payloads. Reward grants and boss lifecycle integration belong above this owner. The crate must not depend on the actor kernel."
+rationale = "World items own physical collectibles and containers: presence, motion, and physical collection state. The world supplies room collision geometry for item motion. The interaction model defines chest payloads. Reward grants and boss lifecycle integration belong above this owner. The crate must not depend on the actor kernel."
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-allow = ["ambition_interaction", "ambition_platformer2d_core", "ambition_characters", "ambition_platformer2d_shared_tangle", "ambition_time"]
+allow = ["ambition_platformer2d_world", "ambition_interaction", "ambition_platformer2d_core", "ambition_characters", "ambition_platformer2d_shared_tangle", "ambition_time"]
 manifest = "crates/ambition_world_items/Cargo.toml"
 
 [[policy]]

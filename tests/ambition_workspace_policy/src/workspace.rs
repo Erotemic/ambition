@@ -274,7 +274,10 @@ pub fn rust_sources_under(dir: &Path) -> Vec<PathBuf> {
 fn walk_rust_sources(dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = WalkDir::new(dir)
         .into_iter()
-        .filter_entry(|e| e.file_name() != "target")
+        .filter_entry(|e| {
+            // The asset producer writes images, audio and metadata here.
+            e.file_name() != "target" && !e.path().ends_with("game/ambition_content_library/generated")
+        })
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_file())
         .map(|e| e.into_path())

@@ -352,11 +352,16 @@ cargo run -p ambition_app_tools --features capture --bin moveset_export -- \
   --coverage --out target/combat-coverage.json
 ```
 
-The first report had 851 prepared definitions. It found placement records for
-838 of those definitions. It includes placement overrides, kit sources, verb
-bindings, gates and published clip candidates. Live equipment resolution,
-aggression and rally eligibility, controller acceptance and contact still need
-scenario evidence.
+The report for 1,179 definitions includes 44 boss placements for 22
+characters. `boss_placements` gives the room, placement, resolved profile
+and attacks in the pattern. A missing room or boss catalog gives `null`.
+The Great Puppy Slug has no ordinary moves. Its pattern gives the slam,
+rush and spit. The conductor can also choose a shake.
+
+Check `published_rows` for characters that a module summons. For example,
+Morinu has slash, cleave and seal rows. The Inugami module gives her a
+task when it summons her. A row alone cannot prove that a body fights.
+Check the controller, equipment, rally, aggression and contact in play.
 
 A cheap inventory reads the selected Ambition provider's admitted prepared
 cast, not the Smash seating floor. Report the stable identity/form, where the

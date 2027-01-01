@@ -79,8 +79,9 @@ None open.
   the other hand-rigged fighters. Compare jumps and falls before
   changing the view of the aerials.
 - **Grabs.** (T890, partly) The three polygon fighters use a running
-  grab in both forms (`deddff6f26`, renderer `1f74dd27`). The six sheets
-  passed the quality check. Another 17 moves use the standing grab,
+  grab in both forms (`deddff6f26`, renderer `1f74dd27`). Ramen and Sanic use a
+  separate reach (`d99a713922`, renderer `0f29153d`). The 13 sheets
+  passed the quality check. Another 15 moves use the standing grab,
   including the demo duelist.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
@@ -97,12 +98,14 @@ None open.
   Tessellation Commons and Zeno Aqueduct have cards in `math.scenery.json`.
   The Mobius mine and the fractal roots have cave layers (map `6db3ade`).
   Review the gate hall, conjectures, Tower of Hanoi and observatory.
-- **Menus in the other games.** (T708, partly) Standalone Smash, Twintrack and the
-  pocket apps do not add the video or rebind page.
 - **The Monte Carlo player who stays.** (T21, open) Not started.
 
 ## 3. Done in source, not seen in play yet
 
+- **Pause pages (T708).** `ab6d1de6cb` shares Video and Rebind across
+  the four standalone hosts. `4596bd93b9` repairs the Twintrack map
+  input. Both pages loaded in offscreen Smash and Twintrack. Pocket
+  is a provider test fixture. It has no standalone host.
 - **Downtown (T738).** Map `eea0cb0` and game `2547688fe9` connect
   the Doubling Exchange to Hanoi. A base kit walk crossed the west
   exit, climbed to all three roofs and returned to the tower.

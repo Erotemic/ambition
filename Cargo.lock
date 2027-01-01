@@ -818,6 +818,7 @@ dependencies = [
  "ambition_content_modules",
  "ambition_demo_smash",
  "ambition_input_opinions",
+ "ambition_menu_opinions",
  "ambition_platformer2d",
  "bevy",
  "clap",
@@ -849,6 +850,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_demo_twintrack",
  "ambition_input_opinions",
+ "ambition_menu_opinions",
  "ambition_platformer2d",
  "bevy",
 ]

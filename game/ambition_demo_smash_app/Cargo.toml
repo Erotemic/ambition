@@ -70,7 +70,7 @@ static_content = ["ambition_demo_smash/static_content"]
 # visible build simulated Alice's recovery correctly and drew no apertures at
 # all, which is a different bug with the same symptom — the player sees her
 # vanish into nothing.
-visible = ["ambition_platformer2d/visible", "ambition_platformer2d/basic_shell_presentation", "ambition_platformer2d/audio", "ambition_platformer2d/portal_render", "input"]
+visible = ["dep:ambition_menu_opinions", "ambition_platformer2d/visible", "ambition_platformer2d/basic_shell_presentation", "ambition_platformer2d/audio", "ambition_platformer2d/portal_render", "input"]
 input = ["ambition_platformer2d/input"]
 # The causal log, for `ladder_probe`'s seam trace. Off by default (§2e): a demo
 # that never opens an inspector must not link one. With it, the probe reads the
@@ -83,6 +83,7 @@ causal = ["ambition_platformer2d/causal"]
 capture = ["ambition_platformer2d/capture"]
 
 [dependencies]
+ambition_menu_opinions = { path = "../../opinions/ambition_menu_opinions", optional = true, features = ["video", "rebind"] }
 ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
 # A demo app depends on `ambition_platformer2d`, never on `ambition_app`. That is the demo gate.
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["all_capabilities"] }

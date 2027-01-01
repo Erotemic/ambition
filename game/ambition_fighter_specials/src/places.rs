@@ -32,7 +32,7 @@ use engine::engine_core::{
     AabbExt,
 };
 use engine::entity_catalog::{smash_places as catalog, HitStatus, HitStatusKind};
-use engine::platformer::{lifecycle::InRoomInstance, sim_id::SimId};
+use engine::platformer::{lifecycle::{ExecutionScopes, InRoomInstance}, sim_id::SimId};
 use engine::projectiles::{ProjectileSpawnRequest, ProjectileStart, ProjectileWriter};
 use engine::vfx::{fx::FxId, vfx::VfxMessage, FxPose};
 
@@ -42,6 +42,7 @@ const STRIKE_S: f32 = 0.05;
 
 #[derive(Component, Clone, Debug)]
 pub struct GravityWell {
+    room: Option<InRoomInstance>,
     params: std::sync::Arc<catalog::GravityWellParams>,
     at: ae::Vec2,
     age_s: f32,
@@ -50,6 +51,7 @@ pub struct GravityWell {
 
 #[derive(Component, Clone, Debug)]
 pub struct TwoDoors {
+    room: Option<InRoomInstance>,
     params: std::sync::Arc<catalog::TwoDoorsParams>,
     pub first: ae::Vec2,
     pub second: Option<ae::Vec2>,
@@ -62,6 +64,7 @@ pub struct TwoDoors {
 
 #[derive(Clone, Debug)]
 struct Blow {
+    room: Option<InRoomInstance>,
     params: std::sync::Arc<catalog::LeftBlowParams>,
     center: ae::Vec2,
     side: f32,
@@ -74,11 +77,16 @@ pub struct LeftBlows(Vec<Blow>);
 
 #[derive(Component, Clone, Debug)]
 pub struct Slick {
+    room: Option<InRoomInstance>,
     params: std::sync::Arc<catalog::SlickParams>,
     center: ae::Vec2,
     left_s: f32,
     /// The speed along the ground of each foe on it, one tick ago.
     slides: Vec<(SimId, f32)>,
+}
+
+fn room_key(room: Option<InRoomInstance>) -> u32 {
+    room.map_or(u32::MAX, |room| room.0.ordinal())
 }
 
 fn mix(values: impl IntoIterator<Item = u32>) -> u64 {
@@ -93,7 +101,7 @@ impl DomainDeclaration for PlacesDomain {
             OWNER,
             "specials.gravity_well",
             "a place that pulls foes: where it is, its age and the shot that falls out of it",
-            |well| mix([well.at.x.to_bits(), well.at.y.to_bits(), well.age_s.to_bits(), u32::from(well.dropped)]),
+            |well| mix([room_key(well.room), well.at.x.to_bits(), well.at.y.to_bits(), well.age_s.to_bits(), u32::from(well.dropped)]),
         );
         registrar.rollback_component_clone_checksum::<TwoDoors>(
             OWNER,
@@ -102,20 +110,20 @@ impl DomainDeclaration for PlacesDomain {
             |doors| {
                 let second = doors.second.unwrap_or(ae::Vec2::ZERO);
                 let place = [doors.first.x, doors.first.y, second.x, second.y, doors.age_s].map(f32::to_bits);
-                mix(place.into_iter().chain([doors.been.len() as u32]).chain(doors.turned.iter().map(|(_, left_s)| left_s.to_bits())))
+                mix(place.into_iter().chain([room_key(doors.room), doors.been.len() as u32]).chain(doors.turned.iter().map(|(_, left_s)| left_s.to_bits())))
             },
         );
         registrar.rollback_component_clone_checksum::<LeftBlows>(
             OWNER,
             "specials.left_blows",
             "the blows that a fighter left and that have still to come: where, and in how long",
-            |blows| mix(blows.0.iter().flat_map(|blow| [blow.center.x.to_bits(), blow.center.y.to_bits(), blow.wait_s.to_bits()])),
+            |blows| mix(blows.0.iter().flat_map(|blow| [room_key(blow.room), blow.center.x.to_bits(), blow.center.y.to_bits(), blow.wait_s.to_bits()])),
         );
         registrar.rollback_component_clone_checksum::<Slick>(
             OWNER,
             "specials.slick",
             "oil on the ground: where it is, its time and the speed of who slides on it",
-            |slick| mix([slick.center.x.to_bits(), slick.left_s.to_bits()].into_iter().chain(slick.slides.iter().map(|(_, speed)| speed.to_bits()))),
+            |slick| mix([room_key(slick.room), slick.center.x.to_bits(), slick.left_s.to_bits()].into_iter().chain(slick.slides.iter().map(|(_, speed)| speed.to_bits()))),
         );
     }
 
@@ -187,17 +195,17 @@ fn open(
             catalog::GRAVITY_WELL => {
                 let Ok(params) = params.hydrate::<catalog::GravityWellParams>() else { continue };
                 show(&mut vfx, room, kin.pos, &params.vfx, params.vfx_scale);
-                commands.entity(message.actor).insert(GravityWell { params: std::sync::Arc::new(params), at: kin.pos, age_s: 0.0, dropped: false });
+                commands.entity(message.actor).insert(GravityWell { room: room.copied(), params: std::sync::Arc::new(params), at: kin.pos, age_s: 0.0, dropped: false });
             }
             catalog::TWO_DOORS => {
                 let Ok(params) = params.hydrate::<catalog::TwoDoorsParams>() else { continue };
                 show(&mut vfx, room, kin.pos, &params.vfx, params.vfx_scale);
-                commands.entity(message.actor).insert(TwoDoors { params: std::sync::Arc::new(params), first: kin.pos, second: None, age_s: 0.0, been: Vec::new(), turned: Vec::new() });
+                commands.entity(message.actor).insert(TwoDoors { room: room.copied(), params: std::sync::Arc::new(params), first: kin.pos, second: None, age_s: 0.0, been: Vec::new(), turned: Vec::new() });
             }
             catalog::LEFT_BLOW => {
                 let Ok(params) = params.hydrate::<catalog::LeftBlowParams>() else { continue };
                 let side = if kin.facing < 0.0 { -1.0 } else { 1.0 };
-                let blow = Blow { center: kin.pos + ae::Vec2::new(params.at.0 * side, params.at.1), side, wait_s: params.after_s, params: std::sync::Arc::new(params) };
+                let blow = Blow { room: room.copied(), center: kin.pos + ae::Vec2::new(params.at.0 * side, params.at.1), side, wait_s: params.after_s, params: std::sync::Arc::new(params) };
                 match blows.get_mut(message.actor) {
                     Ok(mut blows) => blows.0.push(blow),
                     Err(_) => { commands.entity(message.actor).insert(LeftBlows(vec![blow])); }
@@ -208,7 +216,7 @@ fn open(
                 let side = if kin.facing < 0.0 { -1.0 } else { 1.0 };
                 let center = kin.pos + ae::Vec2::new(params.at.0 * side, kin.half_extent().y + params.at.1);
                 show(&mut vfx, room, center, &params.vfx, params.vfx_scale);
-                commands.entity(message.actor).insert(Slick { left_s: params.seconds, center, slides: Vec::new(), params: std::sync::Arc::new(params) });
+                commands.entity(message.actor).insert(Slick { room: room.copied(), left_s: params.seconds, center, slides: Vec::new(), params: std::sync::Arc::new(params) });
             }
             _ => {}
         }
@@ -228,6 +236,7 @@ fn strike_again(
     }
     for (owner, mut blows, room) in &mut fighters {
         blows.0.retain_mut(|blow| {
+            if blow.room.as_ref() != room { return false; }
             blow.wait_s -= dt;
             if blow.wait_s > 0.0 {
                 return true;
@@ -255,15 +264,16 @@ fn strike_again(
 /// Who falls out of the second door is upside down for as long as it cannot act.
 /// After the pose of a held body, which writes the same turn.
 fn turn_over(
+    scopes: ExecutionScopes,
     time: Res<engine::time::WorldTime>,
-    mut doors: Query<&mut TwoDoors>,
-    mut bodies: Query<(&SimId, &mut engine::characters::actor::BodyAnimFacts)>,
+    mut doors: Query<(Entity, &mut TwoDoors)>,
+    mut bodies: Query<(Entity, &SimId, &mut engine::characters::actor::BodyAnimFacts)>,
 ) {
     let dt = time.sim_dt();
-    for mut doors in doors.iter_mut().filter(|doors| !doors.turned.is_empty()) {
+    for (owner, mut doors) in &mut doors {
         for (id, left_s) in &mut doors.turned {
             *left_s -= dt;
-            if let Some((_, mut facts)) = bodies.iter_mut().find(|(body, _)| *body == id) {
+            if let Some((_, _, mut facts)) = bodies.iter_mut().find(|(entity, body, _)| *body == id && scopes.share(owner, *entity)) {
                 facts.capture_roll = if *left_s > 0.0 { std::f32::consts::PI } else { 0.0 };
             }
         }
@@ -280,16 +290,21 @@ fn slid(before: f32, now: f32, grip: f32) -> f32 {
 
 /// A foe on the oil keeps the speed that it had: its feet brake it a little at a time.
 fn slide(
+    scopes: ExecutionScopes,
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
-    mut slicks: Query<(Entity, &mut Slick, Option<&MatchTeam>)>,
+    mut slicks: Query<(Entity, &mut Slick, Option<&MatchTeam>, Option<&InRoomInstance>)>,
     mut bodies: Query<(Entity, &SimId, &mut ae::BodyKinematics, &ae::MotionModel, &ae::BodyGroundState, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
 ) {
     let dt = time.sim_dt();
     if dt <= 0.0 {
         return;
     }
-    for (owner, mut slick, team) in &mut slicks {
+    for (owner, mut slick, team, room) in &mut slicks {
+        if slick.room.as_ref() != room {
+            commands.entity(owner).try_remove::<Slick>();
+            continue;
+        }
         slick.left_s -= dt;
         if slick.left_s <= 0.0 {
             commands.entity(owner).try_remove::<Slick>();
@@ -299,7 +314,7 @@ fn slide(
         let mut now = Vec::new();
         for (entity, id, mut kin, motion, ground, combat, their_team) in &mut bodies {
             let on_it = ground.on_ground && ae::Aabb::new(kin.pos, kin.half_extent()).strict_intersects(area);
-            if entity == owner || !on_it || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) {
+            if entity == owner || !on_it || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) || !scopes.share(owner, entity) {
                 continue;
             }
             if let Some((_, before)) = slick.slides.iter().find(|(who, _)| who == id) {
@@ -318,9 +333,10 @@ fn is_foe(mine: Option<&MatchTeam>, team: Option<&MatchTeam>) -> bool {
 }
 
 fn pull(
+    scopes: ExecutionScopes,
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
-    mut wells: Query<(Entity, &mut GravityWell, Option<&MatchTeam>)>,
+    mut wells: Query<(Entity, &mut GravityWell, Option<&MatchTeam>, Option<&InRoomInstance>)>,
     mut bodies: Query<(Entity, &mut ae::BodyKinematics, &ae::MotionModel, &BodyHealth, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
     mut shots: ProjectileWriter,
 ) {
@@ -328,14 +344,18 @@ fn pull(
     if dt <= 0.0 {
         return;
     }
-    for (owner, mut well, team) in &mut wells {
+    for (owner, mut well, team, room) in &mut wells {
+        if well.room.as_ref() != room {
+            commands.entity(owner).try_remove::<GravityWell>();
+            continue;
+        }
         let params = well.params.clone();
         well.age_s += dt;
         let ends = well.age_s >= params.seconds;
         for (entity, mut kin, motion, health, combat, their_team) in &mut bodies {
             let gap = well.at - kin.pos;
             let far = gap.length();
-            if entity == owner || !health.alive() || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) || far > params.radius {
+            if entity == owner || !health.alive() || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) || far > params.radius || !scopes.share(owner, entity) {
                 continue;
             }
             if ends {
@@ -378,6 +398,7 @@ fn pull(
 
 #[allow(clippy::type_complexity)]
 fn carry(
+    scopes: ExecutionScopes,
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
     mut doors: Query<(Entity, &mut TwoDoors, Option<&MatchTeam>, Option<&InRoomInstance>)>,
@@ -389,6 +410,10 @@ fn carry(
         return;
     }
     for (owner, mut doors, team, room) in &mut doors {
+        if doors.room.as_ref() != room {
+            commands.entity(owner).try_remove::<TwoDoors>();
+            continue;
+        }
         let params = doors.params.clone();
         doors.age_s += dt;
         let Ok(me) = bodies.get(owner).map(|(_, _, body, ..)| body.kinematics.pos) else { continue };
@@ -408,7 +433,7 @@ fn carry(
         let door = ae::Aabb::new(doors.first, ae::Vec2::from(params.half));
         for (entity, id, mut body, mut model, health, their_team) in &mut bodies {
             let touches = ae::Aabb::new(body.kinematics.pos, body.kinematics.half_extent()).strict_intersects(door);
-            if entity == owner || !touches || !health.alive() || !is_foe(team, their_team) || doors.been.contains(id) {
+            if entity == owner || !touches || !health.alive() || !is_foe(team, their_team) || doors.been.contains(id) || !scopes.share(owner, entity) {
                 continue;
             }
             doors.been.push(id.clone());

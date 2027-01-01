@@ -17,7 +17,6 @@ pages).
 
 ## Open findings
 
-- **P1** [Fighter moves can change bodies in another live room](fighter-effects-live-room.md)
 - **P1** [Two seats can buy the last item when rooms rewind independently](panel-stock-settlement.md)
 - **P1** [Two panel exits can leave two last results in the save](activity-result-order.md)
 - **P1** [Save all rooms can overwrite a newer field value](shelved-room-revision.md)

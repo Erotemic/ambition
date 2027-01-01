@@ -240,12 +240,11 @@ pub enum ExecutionScope {
 }
 
 impl ExecutionScope {
-    /// The scope of an entity in `room` ([`LiveRooms::of`]) and `session`,
-    /// while `live_rooms` rooms are live. `None` when it cannot be told.
-    pub fn resolve(room: Option<LiveRoomInstance>, live_rooms: usize, session: Option<super::SessionScopeId>) -> Option<Self> {
+    // Only check for a roomless world if the entity has no known room.
+    fn resolve(room: Option<LiveRoomInstance>, no_rooms: impl FnOnce() -> bool, session: Option<super::SessionScopeId>) -> Option<Self> {
         match room {
             Some(room) => Some(Self::Room(session, room)),
-            None if live_rooms == 0 => Some(Self::Roomless(session)),
+            None if no_rooms() => Some(Self::Roomless(session)),
             None => None,
         }
     }
@@ -267,7 +266,7 @@ impl ExecutionScope {
             .map(|stamp| stamp.0)
             .or_else(root)
             .or_else(|| (live.len() == 1).then(|| live[0]));
-        Self::resolve(room, live.len(), world.get::<super::SessionScopedEntity>(entity).map(|scoped| scoped.0))
+        Self::resolve(room, || live.is_empty(), world.get::<super::SessionScopedEntity>(entity).map(|scoped| scoped.0))
     }
 }
 
@@ -281,7 +280,8 @@ pub struct ExecutionScopes<'w, 's> {
 impl ExecutionScopes<'_, '_> {
     /// The scope of `entity`, or `None` when it cannot be told.
     pub fn of(&self, entity: Entity) -> Option<ExecutionScope> {
-        ExecutionScope::resolve(self.rooms.of(entity), self.rooms.count(), self.sessions.get(entity).ok().map(|scoped| scoped.0))
+        let session = self.sessions.get(entity).ok().map(|scoped| scoped.0);
+        ExecutionScope::resolve(self.rooms.of(entity), || self.rooms.roots.is_empty(), session)
     }
 
     /// Whether `a` and `b` run in one physical space.

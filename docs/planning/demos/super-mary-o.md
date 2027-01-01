@@ -160,7 +160,10 @@ Built: `game/ambition_demo_mary_o` (content) and `game/ambition_demo_mary_o_app`
     flyer the planes are, which stays over the player; the rule lets a
     coconut go straight down on its tick. It is squashed as a walker is.
   - Void Star (`void_star.rs`, data only): a small star of the void that goes
-    along the ground on its points. No stomp hurts it.
+    along the ground on its points. No stomp hurts it. It could pass through
+    other walkers. `0a8e9dfd34` gives it their contact response. In 1-3 a
+    star and a slop met without overlap and turned away. See
+    `two_walkers_meet_without_overlap_and_turn_away` for the shared rule.
   - Bar of fire: a row of `DamageVolume`s, each on a ring of straight path
     parts about one pivot (`Level.fire_bar` in the tile language). A damage
     volume of a Mary-O room is drawn as the `fire_orb` entity sprite

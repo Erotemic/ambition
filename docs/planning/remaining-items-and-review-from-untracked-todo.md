@@ -91,11 +91,6 @@ None open.
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).
 
-### Mary-O
-
-- **The Void Star passes through other walkers.** (T184, partly) It has no
-  `body_contact`, and three levels place it beside a slop or a snake.
-
 ### Rooms, art and interface
 
 - **White overlay on characters in water.** (T448, T496, open) The water tint is

@@ -46,8 +46,8 @@ on that list have only verification or art work left.
 2. **[Guards](game/guards-and-jail.md).** Use the individual who caused
    the event. The nearest listener can be the other player.
    `the_authority_keeps_the_law` covers this case, witnessed theft,
-   payment, resistance, custody and escape. Check release from possession,
-   a held item and a second player's clock. Keep Mae's bill independent. Do not give Hobford a law.
+   payment, resistance, custody and escape. The possession, held item and
+   second seat checks passed. See the guard plan and `ffd54fb906`. Keep Mae's bill independent. Do not give Hobford a law.
 3. **[Developer requests](engine/ways-to-start-a-system.md).** The host
    request reaches the same command in a visible or headless session
    (`dea3cc12a7`). The inn band, the mayor's handover and table 58008

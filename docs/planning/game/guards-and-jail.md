@@ -11,6 +11,14 @@ After `03ee443024`, a headless check sent the same payment twice
 and rewound across it. The balance went from 120 to 70. In a separate
 run the fine was still 50 after 23 hours and zero after 24 hours.
 
+A possessed clerk could stay in baggage after release. `ffd54fb906`
+and map `9a156fc` give Ottilie a desk, a return route and a new plan
+after control ends. In the Concourse simulation she returned after both
+release and arrest. The fine of 50 stayed with her on release. Arrest
+closed it. Scout owed zero in both runs. A separate two-seat check used
+`law.jail` and `law.serve`. The held item stayed in hand through both
+trips. The other seat stayed in the Concourse. The clock advanced 2.05 s.
+
 ## The result in the game
 
 You open "a bag that is not yours" in front of Bertram. He calls out. The trooper upstairs hears of it, walks to you, and

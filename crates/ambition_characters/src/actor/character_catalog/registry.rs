@@ -17,6 +17,7 @@ use super::{try_parse_catalog, validator, CharacterCatalog, CharacterCatalogData
 /// catalog with a problem, so a fragment that exists is a valid one.
 #[derive(Clone, Debug)]
 pub struct CharacterCatalogFragment {
+    source: Option<String>,
     provider_id: String,
     default_character_id: Option<String>,
     catalog: CharacterCatalogData,
@@ -122,6 +123,7 @@ impl CharacterCatalogFragment {
             }
         }
         Ok(Self {
+            source,
             provider_id,
             default_character_id,
             catalog,
@@ -166,6 +168,7 @@ impl CharacterCatalogFragment {
             }
         }
         Ok(Self {
+            source,
             provider_id,
             default_character_id,
             catalog,
@@ -227,6 +230,7 @@ impl CharacterCatalogFragment {
 /// All linked provider fragments for one Bevy `App`.
 #[derive(Resource, Clone, Debug, Default)]
 pub struct CharacterCatalogRegistry {
+    pub(super) motion: super::motion::MotionReaders,
     fragments: BTreeMap<String, CharacterCatalogFragment>,
     /// The sheet of a row that names none.
     default_sheet: Option<String>,
@@ -435,7 +439,7 @@ impl CharacterCatalogRegistry {
 
         // Same values, same keys, so the two cannot disagree.
         let autonomous_profiles_for_registry = autonomous_profiles.clone();
-        let catalog = CharacterCatalog::from_data(CharacterCatalogData {
+        let mut catalog = CharacterCatalog::from_data(CharacterCatalogData {
             autonomous_profiles,
             // Each provider has its own scale, and its heights are read by now.
             world_units_per_metre: None,
@@ -452,6 +456,21 @@ impl CharacterCatalogRegistry {
             death_fragments: BTreeMap::new(),
             characters,
         });
+        for (id, row) in &catalog.0.characters {
+            let Some(motion) = &row.motion else { continue };
+            let owner = &owners[id];
+            let source = named(&self.fragments[owner].source);
+            let walker = catalog.axis_tuning(id).map(|t| t.axis_swept_params()).unwrap_or_default();
+            let spec = if row.momentum.is_some() {
+                Err("choose either motion or momentum".to_owned())
+            } else {
+                self.motion.resolve(motion, walker)
+            };
+            match spec {
+                Ok(spec) => { std::sync::Arc::make_mut(&mut catalog.1).insert(id.clone(), spec); }
+                Err(problem) => problems.push(format!("{owner}{source} character {id}, kernel {}: {problem}", motion.kernel)),
+            }
+        }
         if !problems.is_empty() {
             return Err(CharacterCatalogAssemblyError::InvalidAssembly(problems));
         }

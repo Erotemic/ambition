@@ -148,6 +148,15 @@ fn declare(facet: &FacetSource<'_>, catalog: &CharacterCatalogData, out: &mut Fa
 
     for (name, entry) in &catalog.characters {
         let id = preset_id(facet, CHARACTER_SCHEMA, name);
+        if let Some(motion) = &entry.motion {
+            let mut diagnostic = facet.diagnostic(DiagnosticCode::MalformedSource,
+                format!("character {name}, kernel {}: choose either motion or momentum", motion.kernel));
+            if entry.momentum.is_none() {
+                diagnostic.message = format!("character {name}, kernel {}: checked when the game starts", motion.kernel);
+                diagnostic.severity = ambition_content_pack::Severity::Warning;
+            }
+            out.report(diagnostic.about(id.clone()).at_field("motion"));
+        }
         out.define(id.clone(), canonical(entry));
         if let Some(held) = &entry.held_item {
             out.refer(crate::held_items::content_schema::held_item_ref(held, id.clone(), "held_item"));

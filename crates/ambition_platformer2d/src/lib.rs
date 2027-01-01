@@ -2701,3 +2701,19 @@ pub use ambition_breakables as breakables;
 pub use ambition_platformer2d_interaction as interaction_runtime;
 /// Authored occurrence return times.
 pub use ambition_world_returns as world_returns;
+
+/// Author a movement controller and test it in the simulation.
+pub mod movement {
+    pub use serde;
+    pub use ambition_platformer2d_core::{
+        AbilitySet, AxisSweptParams, Block, BodyClusterScratch, BodyMotionFacts, MotionFrame,
+        MotionModel, MotionModelSpec, Vec2, World,
+    };
+    pub use ambition_platformer2d_core::movement::{
+        BodyContactField, Edge, InputState, KernelBody, KernelEntry, KernelTraits, KernelTurn,
+        MotionKernel, MotionKernels, MotionStepContext, MovementAction, step_motion,
+    };
+    pub use ambition_platformer2d_core::frame::{MapConvention, PortalAperture, PortalFrame};
+    pub use ambition_platformer2d_core::frame::thread::{MotionAdmission, PieceBudget, PortalLink, Reroot, StepSpan};
+    pub use ambition_platformer2d_core::snapshot::{checksum_bytes, decode_state, encode_state};
+}

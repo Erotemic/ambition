@@ -423,6 +423,7 @@ enum CharacterContent {
 /// the composition is built, against the schemas of what it installs.
 #[derive(Default)]
 pub struct ModuleDraft {
+    motion: ambition_characters::actor::character_catalog::MotionDeclarations,
     /// Which module is currently being defined, so a conflict can name both
     /// sides rather than just reporting that one exists.
     defining: String,
@@ -456,6 +457,11 @@ pub struct ModuleDraft {
 }
 
 impl ModuleDraft {
+    /// Make this controller available to character rows and motion prediction.
+    pub fn motion_kernel<K: ambition_platformer2d_core::movement::MotionKernel>(&mut self) {
+        self.motion.register::<K>();
+    }
+
     /// Declare a content pack this module ships. The composition admits it
     /// when it is built, against the schemas of the capabilities it installs
     /// ([`PlatformerApp::profile`]), and refuses to build when it cannot.
@@ -1096,6 +1102,10 @@ impl PlatformerApp {
             mut draft,
             profile,
         } = self;
+        std::mem::take(&mut draft.motion).install(app).map_err(|problem| CompositionError {
+            stage: CompositionStage::Assembly,
+            problems: vec![problem],
+        })?;
         let defaults = draft.defaults.take().map(|(_, defaults)| defaults).unwrap_or_default();
 
         let left_out: Vec<Part> = draft.parts.iter().map(|(_, part)| *part).collect();

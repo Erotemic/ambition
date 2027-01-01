@@ -888,6 +888,9 @@ pub struct CharacterCatalogEntry {
     /// that names its character's own sheet and a shift. `None`: as drawn.
     #[serde(default)]
     pub color_shift: Option<ColorShiftSpec>,
+    /// Use this controller with the axis tuning of this character.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<super::AuthoredMotion>,
     /// Surface-momentum motion feel (Q21 / S2). `Some` opts this character's
     /// body into `MotionModel::SurfaceMomentum` — the surface-follower solver
     /// (slopes, loops, momentum) — whether it is spawned as an NPC or WORN by

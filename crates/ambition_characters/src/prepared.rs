@@ -2302,6 +2302,7 @@ fn finalize_character(
         // only a start: the actor integration refreshes them each tick from the
         // live tuning and the driver's policy.
         motion_model: motion_model
+            .or_else(|| catalog?.custom_motion(&id))
             .or_else(|| {
                 locomotion.filter(|locomotion| locomotion.surface_walker).map(|locomotion| {
                     ambition_platformer2d_core::MotionModelSpec::AdhesiveCrawler(

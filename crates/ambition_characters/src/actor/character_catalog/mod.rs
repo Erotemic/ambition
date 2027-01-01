@@ -35,6 +35,8 @@ pub use content_schema::{
     ACTION_SET_PRESET_SCHEMA, AXIS_TUNING_PRESET_SCHEMA, BRAIN_PRESET_SCHEMA, CHARACTERS_CAPABILITY,
     CHARACTER_CATALOG_SCHEMA, CHARACTER_CATALOG_VERSION, CHARACTER_SCHEMA, LOCOMOTION_PRESET_SCHEMA,
 };
+mod motion;
+pub use motion::{AuthoredMotion, MotionDeclarations};
 pub use entry::{picture_path,
     InTalk, InWater,
     ActionSetPreset, AxisTuningSpec, BarkSituation, BodyInsets, PetAffectionEffect, PettingSpec, BrainPreset, CharacterBarks, CharacterCues, CharacterBodyKind,
@@ -59,9 +61,12 @@ pub use registry::{
 /// Bevy resource holding the assembled catalog: every registered fragment,
 /// published by [`CharacterCatalogRegistry`] assembly.
 #[derive(Resource, Clone, Debug, PartialEq, serde::Serialize)]
+#[serde(transparent)]
 pub struct CharacterCatalog(
     #[serde(serialize_with = "serialize_catalog_data")]
     ambition_platformer2d_core::snapshot::canonical::PreparedValue<CharacterCatalogData>,
+    #[serde(skip)]
+    std::sync::Arc<std::collections::BTreeMap<String, ambition_platformer2d_core::MotionModelSpec>>,
 );
 
 fn serialize_catalog_data<S: serde::Serializer>(
@@ -80,7 +85,7 @@ impl CharacterCatalog {
     /// registration should normally use [`CharacterCatalogFragment`]; this
     /// constructor exists for focused tests and tools that already own the data.
     pub fn from_data(data: CharacterCatalogData) -> Self {
-        Self(data.into())
+        Self(data.into(), Default::default())
     }
 
     /// Read-only access to the complete catalog data. The field is private so
@@ -99,7 +104,7 @@ impl CharacterCatalog {
     /// require the App-local resource instead of silently substituting this.
     /// Every lookup returns `None`.
     pub fn empty() -> Self {
-        Self(CharacterCatalogData {
+        Self::from_data(CharacterCatalogData {
             autonomous_profiles: Default::default(),
             world_units_per_metre: None,
             axis_tuning_presets: Default::default(),
@@ -110,7 +115,7 @@ impl CharacterCatalog {
             mortality_fragments: Default::default(),
             death_fragments: Default::default(),
             characters: Default::default(),
-        }.into())
+        })
     }
 
     /// Look up a character by id. Returns `None` if the id is not
@@ -320,13 +325,16 @@ impl CharacterCatalog {
         self.get(character_id)?.max_health
     }
 
-    /// Resolve the movement model requested by this catalog row: momentum when
-    /// momentum parameters are authored, otherwise axis-swept seeded with authored
-    /// axis feel. Unauthored characters use the shared default.
+    pub(crate) fn custom_motion(&self, id: &str) -> Option<ambition_platformer2d_core::MotionModelSpec> {
+        self.1.get(id).copied()
+    }
+
+    /// Choose the authored controller, momentum, or the axis walker in this order.
     pub fn motion_model_spec(
         &self,
         character_id: &str,
     ) -> ambition_platformer2d_core::MotionModelSpec {
+        if let Some(spec) = self.custom_motion(character_id) { return spec; }
         match self.momentum_params(character_id) {
             Some(params) => ambition_platformer2d_core::MotionModelSpec::SurfaceMomentum(params),
             None => ambition_platformer2d_core::MotionModelSpec::AxisSwept(

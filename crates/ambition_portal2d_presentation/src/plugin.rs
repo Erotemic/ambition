@@ -80,6 +80,7 @@ impl Plugin for PortalPresentationPlugin {
             ),
         );
         app.init_resource::<crate::LiveRoomRules<ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook>>();
+        app.init_resource::<crate::LiveRoomRules<crate::PortalColorsRule>>();
         // The live effect choice (view cones / off), cycled from the host's
         // developer menu for in-session A/B profiling.
         app.init_resource::<PortalEffectSelection>();

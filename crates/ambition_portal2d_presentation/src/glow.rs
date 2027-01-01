@@ -53,6 +53,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_portal2d::{PlacedPortal, PortalChannel, PORTAL_VISUAL_THICKNESS};
 
+use crate::colors::{PortalColorsRule, PortalPalette};
 use crate::PortalFrames;
 
 /// How long a portal that is added takes to open, in seconds.
@@ -195,15 +196,15 @@ fn seed_of(pos: Vec2) -> f32 {
 }
 
 /// The light core and the saturated rim of `channel`'s colour, linear.
-fn core_and_rim(channel: PortalChannel) -> (Vec4, Vec4) {
-    let (rim, core) = channel.display();
+fn core_and_rim(channel: PortalChannel, colors: &PortalColorsRule) -> (Vec4, Vec4) {
+    let (rim, core) = colors.display(channel);
     (linear(core), linear(rim))
 }
 
-fn material_of(glow: &PortalGlow, partner_look: PortalChannel) -> PortalGlowMaterial {
+fn material_of(glow: &PortalGlow, partner_look: PortalChannel, colors: &PortalColorsRule) -> PortalGlowMaterial {
     let size = quad_size(glow.length);
-    let (front, front_rim) = core_and_rim(glow.look);
-    let (back, back_rim) = core_and_rim(partner_look);
+    let (front, front_rim) = core_and_rim(glow.look, colors);
+    let (back, back_rim) = core_and_rim(partner_look, colors);
     PortalGlowMaterial {
         shape: Vec4::new(glow.length, size.x, size.y, seed_of(glow.pos)),
         phase: Vec4::new(glow.appear, glow.dissolve, 0.0, 0.0),
@@ -236,6 +237,7 @@ pub fn sync_portal_glows(
     active_session: Option<Res<ActiveSessionScope>>,
     // How the game of each room colours the far side of a line.
     looks_of_games: Option<Res<crate::LiveRoomRules<PortalLineLook>>>,
+    palette: PortalPalette,
     mut glows: Query<(
         Entity,
         &mut PortalGlow,
@@ -357,7 +359,7 @@ pub fn sync_portal_glows(
         let mesh = unit_mesh.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
         // Of this session and of this room: it leaves with either.
         commands.spawn_session_scoped(scope.in_room(Some(placement.room)), (
-            PreparedPlanarMesh { mesh, material: materials.add(material_of(&glow, partner)) },
+            PreparedPlanarMesh { mesh, material: materials.add(material_of(&glow, partner, palette.of(placement.room))) },
             glow_transform(&placement.frame, glow.pos, glow.normal, glow.length),
             Name::new(format!("Portal glow ({})", portal.channel.name())),
             glow,
@@ -397,7 +399,7 @@ pub fn sync_portal_glows(
             *transform = placed;
         }
         // Written only when it changes: a portal at rest costs no upload.
-        let wanted = material_of(&glow, far_side_look(glow.room, glow.channel, glow.look));
+        let wanted = material_of(&glow, far_side_look(glow.room, glow.channel, glow.look), palette.of(glow.room));
         if materials.get(&material.material).is_some_and(|current| *current != wanted) {
             if let Some(mut current) = materials.get_mut(&material.material) {
                 *current = wanted;
@@ -546,6 +548,7 @@ pub fn sync_portal_light_lines(
     mut commands: Commands,
     time: Res<Time>,
     frames: PortalFrames,
+    palette: PortalPalette,
     mut lines: Query<(
         Entity,
         &PortalLightLine,
@@ -566,7 +569,7 @@ pub fn sync_portal_light_lines(
         let placed =
             glow_transform_at(&placement.frame, line.pos, normal, length, line.depth.unwrap_or(crate::PORTAL_FRAME_Z));
         let size = quad_size(length);
-        let (colour, rim) = core_and_rim(line.channel);
+        let (colour, rim) = core_and_rim(line.channel, palette.of(placement.room));
         let (Some(material), Some(mut transform)) = (material, transform) else {
             let mesh = unit_mesh.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
             commands.entity(entity).insert((

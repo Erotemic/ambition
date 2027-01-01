@@ -1526,6 +1526,10 @@ mod host_adapter {
                         ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook,
                         ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook,
                     >,
+                    ambition_platformer2d_runtime::project_live_room_rules::<
+                        ambition_platformer2d_shared_tangle::gameplay_presentation::PortalColors,
+                        ambition_portal2d_presentation::PortalColorsRule,
+                    >,
                 )
                     .in_set(PortalObservationSet)
                     .before(apply_portal_camera_continuity),

@@ -127,11 +127,12 @@ Looks that ship with the engine get ids that start with `engine.` (`engine.panel
   Two games in one process must not change each other's swords.
 
 **Built by kind:** the themes (`engine.night`), the bases of held items (`like: "engine.…"`) and the HUD pictures (`engine.heart`) have these ids.
-Particle looks have a fixed list of meanings, and a game's row already replaces the engine's. **Left:** the looks of
-[panels and looks](declared-panels-and-looks.md#d-looks), which are the first customer of a shared pack, and portals.
+Particle looks have a fixed list of meanings, and a game's row already replaces the engine's. Portals have
+their colours in `game_look` (`portal_colors`), by the names that a room authors, with `pairs` for the portals that a link joins. They need no `engine.` id, because the list is closed.
+**Left:** the looks of [panels and looks](declared-panels-and-looks.md#d-looks), which are the first customer of a shared pack.
 
 The engine's rows live in one pack, `crates/ambition_platformer2d/assets/engine_looks/`, compiled in. It uses the same schemas as a game, so our own
-defaults prove the road. Start with particles, the UI theme and portals. **Size** S for the pack, then with each kind.
+defaults prove the road. Start with particles and the UI theme. **Size** S for the pack, then with each kind.
 
 ### 5. The last resort
 

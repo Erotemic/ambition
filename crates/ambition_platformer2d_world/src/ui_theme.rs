@@ -15,35 +15,11 @@ use crate::scoped_rules::{ActiveRoom, DeclaredRules, RulesScope};
 /// The authored FILE kind.
 pub const UI_THEME_SCHEMA: &str = "ui_theme";
 
-/// sRGB and alpha, each from 0 to 1.
-pub type Ink = [f32; 4];
+pub use ambition_platformer2d_shared_tangle::gameplay_presentation::{Hex, Ink};
 
 /// A field that the file states, as itself and not in a `Some`.
 fn stated<'de, D: Deserializer<'de>, T: Deserialize<'de>>(field: D) -> Result<Option<T>, D::Error> {
     T::deserialize(field).map(Some)
-}
-
-/// A colour as an author writes it: `"#rrggbb"` or `"#rrggbbaa"`.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Hex(pub Ink);
-
-impl<'de> Deserialize<'de> for Hex {
-    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
-        let text = String::deserialize(from)?;
-        hex(&text).map(Hex).ok_or_else(|| {
-            serde::de::Error::custom(format!("{text:?} is not a colour; write \"#rrggbb\" or \"#rrggbbaa\""))
-        })
-    }
-}
-
-fn hex(text: &str) -> Option<Ink> {
-    let digits = text.strip_prefix('#').filter(|digits| digits.is_ascii())?;
-    let part = |at: usize| u8::from_str_radix(digits.get(at..at + 2)?, 16).ok().map(|part| f32::from(part) / 255.0);
-    match digits.len() {
-        6 => Some([part(0)?, part(2)?, part(4)?, 1.0]),
-        8 => Some([part(0)?, part(2)?, part(4)?, part(6)?]),
-        _ => None,
-    }
 }
 
 macro_rules! ui_roles {
@@ -129,7 +105,7 @@ pub const ENGINE_THEMES: [&str; 3] = ["engine.night", "engine.paper", "engine.ar
 impl UiTheme {
     /// A theme that the engine ships.
     pub fn engine(name: &str) -> Option<Self> {
-        let ink = |text| hex(text).expect("an engine colour is a colour");
+        let ink = |text| Hex::parse(text).expect("an engine colour is a colour").0;
         let colors = match name {
             "engine.night" => UiColors::default(),
             "engine.paper" => UiColors {

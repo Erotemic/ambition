@@ -54,6 +54,8 @@ pub fn portals_are_simulated(app: &App) -> bool {
 }
 /// Re-exported: the per-room rule table its readers take.
 pub use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomRules;
+mod colors;
+pub use colors::{PortalColorsRule, PortalPalette};
 pub use effects::{PortalEffectSelection, PortalVisualEffect};
 pub use glow::{
     dress_held_light_lines, opening_length, sync_portal_glows, sync_portal_light_lines, HeldLightLineOf, PortalGlow, PortalGlowMaterial, PortalLightLine, APPEAR_S, DISSOLVE_S, ROOM_SETTLE_S,

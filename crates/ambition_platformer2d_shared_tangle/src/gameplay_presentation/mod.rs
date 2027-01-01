@@ -800,6 +800,77 @@ pub enum PortalLineLook {
     Partners,
 }
 
+/// sRGB and alpha, each from 0 to 1.
+pub type Ink = [f32; 4];
+
+/// A colour as an author writes it: `"#rrggbb"` or `"#rrggbbaa"`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hex(pub Ink);
+
+impl Hex {
+    /// The colour that `text` writes, or `None`.
+    pub fn parse(text: &str) -> Option<Self> {
+        let digits = text.strip_prefix('#').filter(|digits| digits.is_ascii())?;
+        let part = |at: usize| u8::from_str_radix(digits.get(at..at + 2)?, 16).ok().map(|part| f32::from(part) / 255.0);
+        match digits.len() {
+            6 => Some(Self([part(0)?, part(2)?, part(4)?, 1.0])),
+            8 => Some(Self([part(0)?, part(2)?, part(4)?, part(6)?])),
+            _ => None,
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Hex {
+    fn deserialize<D: serde::Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let text = <String as serde::Deserialize>::deserialize(from)?;
+        Self::parse(&text).ok_or_else(|| {
+            serde::de::Error::custom(format!("{text:?} is not a colour; write \"#rrggbb\" or \"#rrggbbaa\""))
+        })
+    }
+}
+
+/// The colour that one game gives to each named portal, in place of the
+/// engine's. A portal whose colour is absent keeps the engine's.
+///
+/// The field names are the names of the portal channels
+/// (`PortalChannel::name`): `blue` and `orange` are the ends of the first
+/// portal gun, and the others are the pairs that a room authors.
+///
+/// A portal that is joined to its partner by a link has a number and not a
+/// name. Those pairs take the colours of `pairs` in turn.
+#[derive(Clone, Debug, Default, PartialEq, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PortalColors {
+    /// The colours of the two ends of each pair with a number: the first pair
+    /// of a room has the first row, and after the last row the first again.
+    pub pairs: Vec<(Hex, Hex)>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub blue: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub orange: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub purple: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub yellow: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub teal: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub red: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub green: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub magenta: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub cyan: Option<Hex>,
+    #[serde(deserialize_with = "stated_colour")]
+    pub rose: Option<Hex>,
+}
+
+/// A colour that the file states, as itself and not in a `Some`.
+fn stated_colour<'de, D: serde::Deserializer<'de>>(field: D) -> Result<Option<Hex>, D::Error> {
+    <Hex as serde::Deserialize>::deserialize(field).map(Some)
+}
+
 /// High-level mode for portal view windows.
 #[derive(Clone, Copy, Debug, bevy::reflect::Reflect, PartialEq, Eq, serde::Deserialize)]
 pub enum PortalViewConeMode {

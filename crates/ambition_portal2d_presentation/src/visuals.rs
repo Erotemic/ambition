@@ -92,10 +92,11 @@ pub fn sync_portal_visuals(
     projectiles: Query<(Entity, &PortalShot)>,
     presented_time: Option<Res<crate::PortalPresentedTime>>,
     debug: Option<Res<crate::PortalDebugOverlay>>,
+    palette: crate::colors::PortalPalette,
 ) {
     use shot_visuals::{PortalVisualDrawn, PortalVisualLook};
     let mut wanted: Vec<(PortalVisualDrawn, Transform)> = Vec::new();
-    shot_visuals::want_portal_shot_visuals(&frames, &projectiles, &mut wanted);
+    shot_visuals::want_portal_shot_visuals(&frames, &projectiles, &palette, &mut wanted);
     // Each portal in its own live room's frame, at the time bodies are drawn.
     for (source, portal) in crate::presented_portals(portals.iter(), presented_time.as_deref()) {
         let portal = &portal;
@@ -117,7 +118,7 @@ pub fn sync_portal_visuals(
         let label_pos = portal.pos + n * 24.0;
         let label_translation = placement.frame.to_render(label_pos, crate::PORTAL_FRAME_Z + crate::PORTAL_LABEL_STEP);
         wanted.push((
-            PortalVisualDrawn { source, room: placement.room, look: PortalVisualLook::Label(portal.channel) },
+            PortalVisualDrawn { source, room: placement.room, look: PortalVisualLook::Label(portal.channel), core: palette.of(placement.room).display(portal.channel).1 },
             Transform::from_translation(label_translation),
         ));
     }
@@ -138,7 +139,6 @@ pub fn sync_portal_visuals(
         }
         match drawn.look {
             PortalVisualLook::Label(channel) => {
-                let (_, core) = channel.display();
                 commands.spawn((
                     PortalVisual,
                     drawn,
@@ -147,7 +147,7 @@ pub fn sync_portal_visuals(
                         font_size: FontSize::Px(12.0),
                         ..default()
                     },
-                    TextColor(core),
+                    TextColor(drawn.core),
                     transform,
                     ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(drawn.room),
                     Name::new("Portal label"),

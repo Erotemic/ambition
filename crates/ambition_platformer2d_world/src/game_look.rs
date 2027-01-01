@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use ambition_platformer2d_shared_tangle::camera_ease::{CameraEaseTuning, CameraShakeTuning, FinishZoomTuning};
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
-pub use ambition_platformer2d_shared_tangle::gameplay_presentation::{PortalCameraTransitMode, PortalLineLook, PortalViewConeMode};
+pub use ambition_platformer2d_shared_tangle::gameplay_presentation::{PortalCameraTransitMode, PortalColors, PortalLineLook, PortalViewConeMode};
 use bevy_ecs::prelude::*;
 use serde::{Deserialize, Deserializer};
 
@@ -50,6 +50,9 @@ pub struct GameLook {
     /// The line of light of a portal.
     #[serde(deserialize_with = "stated")]
     pub portal_line: Option<PortalLineLook>,
+    /// The colours of the portals, by name.
+    #[serde(deserialize_with = "stated")]
+    pub portal_colors: Option<PortalColors>,
     /// What is seen through a portal. Absent: the player's setting.
     #[serde(deserialize_with = "stated")]
     pub portal_view: Option<PortalViewConeMode>,
@@ -470,6 +473,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
         nameplates,
         labels,
         portal_line,
+        portal_colors,
         portal_view,
         portal_camera,
         scenery_tint,
@@ -501,6 +505,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     state(world, scope, nameplates);
     state(world, scope, labels);
     state(world, scope, portal_line);
+    state(world, scope, portal_colors);
     state(world, scope, portal_view);
     state(world, scope, portal_camera);
     state(world, scope, scenery_tint);

@@ -28,6 +28,7 @@ the look of another game in the same process.
 | `nameplates` | The names over people and doors: `names` (`Shown` or `Hidden`), how many, how far, the size, the colours. |
 | `labels` | How the words in the world make room for each other: `spacing` (`Apart` or `AsAuthored`), `padding_px` and more. |
 | `portal_line` | `Own`, or `Partners`: the far side of a portal's line has the colour of the portal it leads to. |
+| `portal_colors` | The colours of the portals, by name, as `(purple: "#3b5bdb", yellow: "#ff8a3d")`. The names are `blue` and `orange` (the two ends of the first portal gun), `purple`, `yellow`, `teal`, `red`, `green`, `magenta`, `cyan` and `rose`. The line, the shot and the name have the colour. The light core is made from it. The picture of a gun is not changed. Portals that a `link` joins have a number and not a name: `pairs: [("#3b5bdb", "#ff8a3d")]` has the colours of their two ends, and the pairs of a room take the rows in turn. A portal without a stated colour keeps the colour of the engine. |
 | `portal_view` | What is seen through a portal: `Off`, `Static` (a small window of one shape) or `Dynamic` (it follows the eye of the player). Absent: the player's setting. |
 | `portal_camera` | The camera when its body goes through a portal: `Pop`, or `Continuous`. |
 | `scenery_tint` | The colour of background art beside the things that a player can use: red, green, blue, each 0 to 1. |

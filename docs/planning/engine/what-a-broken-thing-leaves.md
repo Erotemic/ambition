@@ -18,13 +18,12 @@ cubes coins. Keep all pieces in the room of the broken prop.
 - `a_chain_can_end_in_chips_but_cannot_make_a_parent_again` covers a cycle
   in the authored data.
 - `a_rock_comes_apart_until_nothing_is_left` checks the sky rock pieces.
+- On 2027-01-01 the assembled game released 17 squares on the Hotel
+  landing. All 17 came to rest. A tilted square kept its angle. The
+  player walked through the pieces and broke eight. Nine remained and
+  the wallet stayed at zero. The gallery had no pieces. On return, the
+  landing had the whole case and no loose pieces. See the four Medium
+  perspective views in the [Hotel check](../game/hylberts-hotel.md#packed-suitcases-in-the-spectral-wing).
 
-## Open
-
-Check that a loose cube settles, lets a body pass and breaks without
-another prop or a reward. Leave the room and return. Check that the case
-is whole and the loose pieces are gone. The baggage hall also uses the four breakable packing cases.
-
-When a room needs these interactions, consider the sock in an open case,
-apples in a crate or other baggage on the belt. Check the orientation
-of a tilted piece at release and at rest.
+The baggage hall has four more breakable cases. Use this feature for
+other rooms when the player can use the contents.

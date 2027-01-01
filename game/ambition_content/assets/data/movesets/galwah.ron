@@ -371,7 +371,7 @@
                     (
                         id: "galwah_grab_dash",
                         display_name: Some("Running Collar"),
-                        clip: (clip: "grab"),
+                        clip: (clip: "grab_dash"),
                         duration_s: 0.63,
                         windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.8),

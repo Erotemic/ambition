@@ -74,6 +74,9 @@ None open.
   [shared rules and report](../tools/generated-visual-tools.md#character-views-in-ambition-and-smash).
   Cricket uses `front_3q` for both `walk_view` and `run_view`. The
   sprint stays in profile. The locomotion and landmark checks pass.
+  Anvil, Cumference, Goose, Mara, Roan and Sable use both views like
+  Cricket (renderer `640e6bf3`). The walk and run review and all six
+  quality checks passed.
   Renderer `b0be5c0f` lists the source views for Scout, the polygons,
   Director, Performer, Officer and Medic. The review of idle, walk,
   run, jump and fall showed the same angle for each of these five
@@ -87,7 +90,10 @@ None open.
   passed the quality check. The clerk, Stargan, Noether and GNU-ton
   now reach in stride (renderer `0314de47`, `93a86efd`). All four
   sheets passed the quality check. The three oni leader sheets passed
-  with a separate reach (renderer `c306b0ea`). Eight moves still use
+  with a separate reach (renderer `c306b0ea`). Mary-O and the cellular
+  automaton reach in stride (renderer `8cdc7c24`, `aa8bbd2f`). All seven
+  sheets passed the quality check. Galwah also reaches in stride on
+  all six sheets (renderer `76e6c2e1`). Five moves still use
   the standing grab, including the demo duelist.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
@@ -98,7 +104,12 @@ None open.
 - **Terrain dressing and foreground.** (T15, T282, T289, T679, partly) All five parts
   exist. More rooms need them. Owner:
   [environmental composition](game/collision-guided-environmental-composition.md).
-- **The Monte Carlo player who stays.** (T21, open) Not started.
+
+### No specification
+
+- **The Monte Carlo player who stays (T21).** Only this title survives
+  in `86e30cb29a`. Jon could not recall the request on 2027-01-01.
+  Leave it aside until there is an example.
 
 ## 3. Done in source, not seen in play yet
 

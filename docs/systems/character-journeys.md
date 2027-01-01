@@ -58,6 +58,11 @@ is the limit. It waits at 300 px, or at 180 px near a door. After 8 seconds
 it resumes its own walk. A raider, a body in a fight, a follower and a
 resident on its own rounds do not lead.
 
+When the player crosses first, a solo traveler that leads keeps its
+pace and its lead for the crossing. If the next room is also empty,
+it returns to the usual pace. After a load, the traveler checks for a
+companion again. A party uses its formation instead.
+
 `actor.lead` is `actor.travel_to` for a guide: it leads from the start, and it waits for as long as the player is in the room.
 
 ## Parties

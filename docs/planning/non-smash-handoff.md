@@ -39,10 +39,9 @@ on that list have only verification or art work left.
    twice with the chain open, the boss cleared and the vermin removed.
    It checks pacing. A full run past live enemies remains separate. Check
    defender spacing during a strike and a late arrival at the pit.
-   A temporary probe set the boss to cleared and joined the party at
-   the mine. Duckworth offered five coins. The dialogue helper timed
-   out on that line. Check the wallet and the receipt before and after
-   a second talk and a reload. The timeout does not establish a game bug.
+   The wage check with a cleared boss passed at `ab236a57ea`. Interact
+   starts the talk. Send Select on the speaker's seat in `SeatMenuFrames`
+   to advance it. The gameplay Confirm bit alone leaves the line open.
    See the [fight measurements](../../dev/ambition_dev_measurements/summaries/slug-carrots-20261230.md).
 2. **[Guards](game/guards-and-jail.md).** Use the individual who caused
    the event. The nearest listener can be the other player.

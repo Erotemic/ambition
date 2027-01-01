@@ -23,8 +23,6 @@ pages).
 - **P1** [Save all rooms can overwrite a newer field value](shelved-room-revision.md)
 - **P1** [Room rewind can restore a fine without its expiry time](law-room-rewind.md)
 - **P2** [Web selection can omit the picture of a starting item](slice-held-item-art.md)
-- **P2** [A script can overflow the item count in a panel trade](panel-trade-quantities.md)
-- **P2** [A refresh from the panel file can send a false exit](panel-refresh-close.md)
 - **P2** [Two equal charges in one tick can become one after a save](law-identical-charges.md)
 - **P2** [Flight exit speed replaces the last step of the route](flight-final-step.md)
 - **P2** [Shared surface rain can use the wrong view for cover](rain-shared-view.md)

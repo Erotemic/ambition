@@ -1,23 +1,22 @@
 # Badely's ship flies, and the raids are on it
 
-**Status:** OPEN. (Jon, 2026-12-29.) Read from source and from the map generator; nothing was run.
+**In progress.** Jon requested the flight and the two decks on 2026-12-29.
 
 > Badely's ship needs to be able to fly in the sky, and the raid attack / defense encounters happen there, and we have a plank between the two ships that are raiding. We likely have backgrounds for "at sea" and "in air", especially as we have the ships climb higher into the atmosphere.
 
 **Goes with:** [the Voyage of the Beagle](voyage-of-the-beagle.md), which stays the story. This page changes where it happens.
 
-## What is there now
+## Joined decks
 
-- The deck (`pvn_voyage_ship`, 2720 x 1216) is **always** high over the clouds. The sky goes by at 90 px/s. She never leaves the sea and never climbs.
-- **The two ships are two rooms.** The rival (`pvn_voyage_rival`, 2304 x 1088) is not to be seen from Badely's deck. The "plank" is an exit at the edge: you walk off the stern, the picture changes, and you are on the other ship.
-- The defence (`beagle.boarders`) is in the first room, and the attack (`beagle.rival_captain`) in the second.
-- **The backgrounds exist** (`room_themes.json`):
+`269aabd7b0` replaced the exit between the ships with a 160 px plank in
+`pvn_voyage_raid`. Both fights and the chest use this room. A shield wall
+closes the west end during the defence. Keep the two ships in one room.
+The ship alone still serves the voyage to the island.
 
-| Height | Theme | Layers |
-|---|---|---|
-| At sea | `pirate_open_sea`, `pirate_island_passage` | an evening sea, with coast islands in the second |
-| In the air | `pirate_high_sea` | a high sky, a floor of clouds, clouds that race by |
-| Higher still | **none: make one** | see step 4 |
+The input check `the_rivals_ship_is_boarded_by_the_plank_and_left_again`
+crossed both ways and reached the hold. The fall check recovered Scout
+below the plank and beyond the bow in both rooms. Check the captain's
+introduction in the full story separately from the route.
 
 ## The design
 
@@ -36,15 +35,9 @@
 
 ## Steps, one commit each
 
-### 1. One room for the raid
+### 1. Check the view
 
-- New room `pvn_voyage_raid`, about 4960 x 1216: the rival's ship at the west and Badely's at the east. Take both from the functions `ship()` and `rival()` in `generators/voyage/make_specs.py`, each with an x and a y offset, so there is one drawing of each ship. The rival's bow deck and Badely's quarterdeck (y 688) must be level where the plank is.
-- **The plank:** a one-way ledge 160 px long over open air, with a sag of 6 px in the picture. Who falls is brought back by a shark (`fall_rescue`), as now.
-- A `LockWall` at the west end of the plank, `gated_by: "encounter.cleared beagle.boarders"`, drawn as shields: during the defence you hold **your** ship.
-- Both encounters and the hold's chest move here. Their spawn places change by the offset. Give the boarders places on the plank and in the rival's rigging.
-- `pvn_voyage_ship` stays: the trip with no enemy, the talk, the film and the island. `pvn_voyage_rival` goes away. Search for its name in the encounters, `door_locks.ron`, the yarn, the quest and `the_voyage_rooms.rs`.
-- **The change from one room to the other is hidden in the scene** of the rival's arrival (step 3). The player keeps the same place on the deck: arrive at the same x and y on Badely's ship.
-- Camera: a zone on the quarterdeck and the plank with a zoom that shows 1100 px of width. Check the frame cost: two crews and two ships are the largest thing in this dimension.
+Measure the cost of the view across the plank. Check that both decks fit.
 
 ### 2. A backdrop that can change while you stand in the room
 

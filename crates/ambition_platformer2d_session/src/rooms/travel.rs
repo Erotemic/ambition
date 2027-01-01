@@ -112,8 +112,14 @@ impl Default for TravelOutcomes {
 struct RoomTravelRequestedRecord {
     body: LiveBodyId,
     destination: String,
-    arrive_through: Option<String>,
+    arrival: TravelArrival,
     ticket: TravelTicket,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum TravelArrival {
+    Entrance(Option<String>),
+    At(Vec2),
 }
 
 /// The ticket of a request that has none.
@@ -125,7 +131,17 @@ impl TravelOutcomes {
     /// after [`admit_room_travel`] ran is lost, because a rewind clears that
     /// channel between ticks. No receipt answers this request.
     pub fn request(&mut self, body: LiveBodyId, destination: String, arrive_through: Option<String>) {
-        self.waiting.push((RoomTravelRequestedRecord { body, destination, arrive_through, ticket: NO_TICKET }, 0));
+        self.waiting.push((RoomTravelRequestedRecord { body, destination, arrival: TravelArrival::Entrance(arrive_through), ticket: NO_TICKET }, 0));
+    }
+
+    /// Keep the point the scene selected even if another trip takes the slot first.
+    pub fn request_at(&mut self, body: LiveBodyId, destination: String, at: Vec2) {
+        self.waiting.push((RoomTravelRequestedRecord {
+            body,
+            destination,
+            arrival: TravelArrival::At(at),
+            ticket: NO_TICKET,
+        }, 0));
     }
 
     /// The outcome of `ticket`, if the book holds its receipt.
@@ -160,7 +176,14 @@ impl TravelOutcomes {
             put_u64(&mut bytes, request.ticket.0);
             request.body.write_peer_stable_into(&mut bytes);
             put_str(&mut bytes, &request.destination);
-            put_opt_str(&mut bytes, request.arrive_through.as_deref());
+            match &request.arrival {
+                TravelArrival::Entrance(zone) => put_opt_str(&mut bytes, zone.as_deref()),
+                TravelArrival::At(at) => {
+                    bytes.push(2);
+                    put_u32(&mut bytes, at.x.to_bits());
+                    put_u32(&mut bytes, at.y.to_bits());
+                }
+            }
             put_u32(&mut bytes, *since);
         }
         checksum_bytes(&bytes)
@@ -197,7 +220,7 @@ pub fn admit_room_travel(
         let record = RoomTravelRequestedRecord {
             body: request.body.clone(),
             destination: request.destination.clone(),
-            arrive_through: request.arrive_through.clone(),
+            arrival: TravelArrival::Entrance(request.arrive_through.clone()),
             ticket: request.ticket.unwrap_or(NO_TICKET),
         };
         // A ticketed request opens its receipt first; one the book does not
@@ -257,12 +280,21 @@ pub fn admit_room_travel(
         }
         let participant = driver.map(|driver| driver.0);
         let catalog = set.room_index_by_id(&destination).and_then(|index| set.definition(index));
-        let intent = match (&catalog, &request.arrive_through) {
+        let intent = match (&catalog, &request.arrival) {
+            (_, TravelArrival::At(at)) => {
+                if !at.is_finite() {
+                    answer(TravelOutcome::Refused(TravelRefusal::NoArrival));
+                    continue;
+                }
+                let mut intent = RoomTransitionIntent::to_spawn_of(request.body.clone(), participant, &destination);
+                intent.initiator.arrival = crate::lifecycle_commit::RoomArrival::At(*at);
+                intent
+            }
             // An authored room: its spec is read, not made.
-            (Some(destination), None) => {
+            (Some(destination), TravelArrival::Entrance(None)) => {
                 RoomTransitionIntent::to_room_spawn(request.body.clone(), participant, destination.spec())
             }
-            (Some(destination), Some(zone)) => {
+            (Some(destination), TravelArrival::Entrance(Some(zone))) => {
                 let Some(at) = destination.arrival_at(zone) else {
                     answer(TravelOutcome::Refused(TravelRefusal::NoArrival));
                     continue;
@@ -274,13 +306,13 @@ pub fn admit_room_travel(
             // A source's room is made once, by the crossing's preparation,
             // which also finds the arrival (its zone, or its spawn point). A
             // missing zone fails there, and the outcome says so.
-            (None, Some(zone)) => RoomTransitionIntent::through_zone(
+            (None, TravelArrival::Entrance(Some(zone))) => RoomTransitionIntent::through_zone(
                 request.body.clone(),
                 participant,
                 &destination,
                 zone,
             ),
-            (None, None) => RoomTransitionIntent::to_spawn_of(request.body.clone(), participant, &destination),
+            (None, TravelArrival::Entrance(None)) => RoomTransitionIntent::to_spawn_of(request.body.clone(), participant, &destination),
         };
         let kind = LifecycleIntent::Transition(intent);
         let admission = if ticketed {

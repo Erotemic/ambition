@@ -571,16 +571,63 @@ pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_auth
     let (Some(room), Some(zone)) = (args[0].as_name(), args[1].as_name()) else {
         return CommandOutcome::refused("`room` and `zone` must be names");
     };
-    let arrive_through = (zone != "spawn").then(|| zone.to_owned());
+    send_drivers(world, room, None, |travel, body, _| {
+        travel.request(body, room.to_owned(), (zone != "spawn").then(|| zone.to_owned()));
+    })
+}
+
+fn shift_room_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "shift_room"),
+        summary: "move the participants in this room to the same scene at an offset",
+        params: &[
+            ROOM,
+            ParamSpec { name: "dx", kind: ParamKind::Number, summary: "horizontal offset in pixels" },
+            ParamSpec { name: "dy", kind: ParamKind::Number, summary: "vertical offset in pixels" },
+        ],
+    }
+}
+
+fn shift_room(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(source), Some(room), Some(dx), Some(dy)) =
+        (context.room, args[0].as_name(), args[1].as_number(), args[2].as_number())
+    else {
+        return CommandOutcome::refused("world.shift_room needs a source room, a destination and two offsets");
+    };
+    let offset = bevy::math::Vec2::new(dx as f32, dy as f32);
+    if !offset.is_finite() {
+        return CommandOutcome::refused("the room offset must be finite");
+    }
+    send_drivers(world, room, Some(source), |travel, body, at| {
+        travel.request_at(body, room.to_owned(), at + offset);
+    })
+}
+
+fn send_drivers(
+    world: &mut World,
+    room: &str,
+    source: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    send: impl Fn(
+        &mut ambition_platformer2d_session::rooms::TravelOutcomes,
+        ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId,
+        bevy::math::Vec2,
+    ),
+) -> CommandOutcome {
+    if room.is_empty() {
+        return CommandOutcome::refused("the destination is empty");
+    }
     let mut state = bevy::ecs::system::SystemState::<(
-        bevy::prelude::Query<(bevy::prelude::Entity, &ambition_characters::control::DrivingParticipant)>,
+        bevy::prelude::Query<(bevy::prelude::Entity, &ambition_characters::control::DrivingParticipant, &ambition_platformer2d_core::BodyKinematics)>,
         ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     )>::new(world);
-    let bodies: Vec<_> = {
+    let mut bodies: Vec<_> = {
         let Ok((drivers, live)) = state.get(world) else {
             return CommandOutcome::refused("the live bodies cannot be read");
         };
-        drivers.iter().filter_map(|(entity, _)| live.id_of(entity)).collect()
+        drivers.iter().filter_map(|(entity, _, body)| {
+            let id = live.id_of(entity)?;
+            (source.is_none() || id.room == source).then_some((id, body.pos))
+        }).collect()
     };
     if bodies.is_empty() {
         return CommandOutcome::refused("no participant drives a body");
@@ -588,8 +635,9 @@ pub fn travel_players(world: &mut World, args: &[AuthoredArg], _: &ambition_auth
     let Some(mut travel) = world.get_resource_mut::<ambition_platformer2d_session::rooms::TravelOutcomes>() else {
         return CommandOutcome::refused("this composition has no room travel");
     };
-    for body in bodies {
-        travel.request(body, room.to_owned(), arrive_through.clone());
+    bodies.sort_by(|a, b| a.0.cmp(&b.0));
+    for (body, position) in bodies {
+        send(&mut travel, body, position);
     }
     CommandOutcome::Done
 }
@@ -725,6 +773,7 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_command(wait_descriptor(), wait);
         app.publish_command(wait_until_descriptor(), wait_until);
         app.publish_command(travel_players_descriptor(), travel_players);
+        app.publish_command(shift_room_descriptor(), shift_room);
         app.publish_command(set_region_descriptor(), set_region);
         app.publish_condition(region_is_descriptor(), region_is);
         app.publish_condition(day_phase_descriptor(), day_phase);

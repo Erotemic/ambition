@@ -33,8 +33,19 @@
     // the deck is clear: a scene that waits for the end of the fight would go on
     // after the player has left the room.
     (
-        id: "beagle_board",
+        id: "beagle_alongside",
         starts_in: ["pvn_voyage_ship"],
+        starts_when: Some("world.flag_set beagle_hailed and not encounter.cleared beagle.rival_captain"),
+        holds: Cast,
+        beats: [
+            SetFlag(id: "beagle_alongside", on: true),
+            Command(line: "world.shift_room pvn_voyage_raid 2304 0"),
+            Wait(seconds: 0.5),
+        ],
+    ),
+    (
+        id: "beagle_board",
+        starts_in: ["pvn_voyage_raid"],
         starts_when: Some("world.flag_set beagle_hailed and not encounter.cleared beagle.boarders"),
         holds: Cast,
         beats: [
@@ -44,8 +55,6 @@
     ),
     (
         id: "beagle_thermidor",
-        starts_in: ["pvn_voyage_rival"],
-        starts_when: Some("encounter.cleared beagle.boarders and not encounter.cleared beagle.rival_captain"),
         beats: [
             Dialogue(speaker_character_id: "npc_rival_captain", text: "So! You have crossed my plank! You stand before Commodore Thermidor, Terror of the Tideline, Scourge of the—"),
             Dialogue(speaker_character_id: "npc_carmen_canary", text: "(from the other ship) We've got that one!"),
@@ -58,7 +67,7 @@
     // He fights when he has said his name. As `beagle_board`.
     (
         id: "beagle_thermidor_fights",
-        starts_in: ["pvn_voyage_rival"],
+        starts_in: ["pvn_voyage_raid"],
         starts_when: Some("world.flag_set beagle_thermidor_met and not encounter.cleared beagle.rival_captain"),
         holds: Cast,
         beats: [
@@ -69,7 +78,7 @@
     // The tale comes true.
     (
         id: "beagle_thermidor_falls",
-        starts_in: ["pvn_voyage_rival"],
+        starts_in: ["pvn_voyage_raid"],
         starts_when: Some("encounter.cleared beagle.rival_captain"),
         beats: [
             Wait(seconds: 1.0),
@@ -79,6 +88,14 @@
             Dialogue(speaker_character_id: "npc_carmen_canary", text: "(from the other ship) Got it!"),
         ],
         seen_flag: Some("beagle_thermidor_fell"),
+    ),
+    (
+        id: "beagle_part",
+        seen_flag: Some("beagle_back_aboard"),
+        beats: [
+            SetFlag(id: "beagle_alongside", on: false),
+            Command(line: "world.shift_room pvn_voyage_ship -2304 0"),
+        ],
     ),
     // The film, on the television of the Drowned Compass. The room goes dark,
     // and the lines are the film. It plays as often as somebody asks for it.

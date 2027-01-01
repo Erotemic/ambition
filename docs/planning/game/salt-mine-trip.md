@@ -37,10 +37,10 @@ The good part stays: the fight with the slug, and that the party helps in it.
 
 ### Route checks
 
-The starting kit reached the seam in 5,280 ticks (88 s) alone and with company.
-The test used the same controls with the vermin and slug cleared. At least
-three members were within 480 px horizontally and 270 px vertically of
-Scout for 3,246 ticks (61%).
+With the starting kit and the same controls, Scout reached the seam in
+the same time alone and with the group. Count companions only in the
+same live room (`d78b4c167f`). See the
+[road measurement](../../../dev/ambition_dev_measurements/summaries/2027-01-01-mine-road.md).
 
 The film before the spacing change used the player camera with enemies present.
 It samples the camera every 30 ticks. At least three members were in view

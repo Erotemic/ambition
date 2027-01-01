@@ -119,7 +119,10 @@ robot's blade), it draws no blade arc, and the noodle turns in the hand
 through the swing (`HeldItemArtEntry::gripped_at`, `ItemSwingFact`,
 `item_swing_angle`). Up, down and back use the same swing at different angles.
 The robot plays `item_swing`. The noodle draws a blue arc and bubbles
-inside the strike volume. Its sounds
+inside the strike volume. The free end bends behind the grip and springs
+back as the swing ends (`c9ab82f93a`). The held item art sets
+`flex_degrees`. A value of zero keeps the item rigid. The Medium perspective
+capture in the cistern showed the grip, bend and return. Its sounds
 are two cues the game has (`player.dash` in the air, `player.pogo` on a hit)
 until Jon chooses its own from `untracked/sfx-candidates/pool_noodle/`. While
 it is held it is the whole melee vocabulary of the holder, as each held
@@ -154,7 +157,7 @@ The sanctum's way in shuts while the monster fights (Q190, ruled
 
 ## Open
 
-- The pool noodle does not bend when it is swung. Its sounds are not its own yet. It is not a Smash item yet (no
+- The pool noodle still uses the two temporary cues. It is not a Smash item yet (no
   forward smash with it, no spawn in a match).
 - A door that the player can not open says nothing when he touches it. The
   writing by each door says what it wants.

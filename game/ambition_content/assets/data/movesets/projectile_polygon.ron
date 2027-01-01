@@ -1867,7 +1867,7 @@
                             id: "polygon_projectile_grab_dash",
                             display_name: None,
                             clip: (
-                                clip: "grab",
+                                clip: "grab_dash",
                                 fallbacks: [
                                     "attack",
                                     "idle",

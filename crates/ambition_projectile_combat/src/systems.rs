@@ -823,8 +823,6 @@ pub fn step_projectiles(
     // The pairs a shot's leg can enter, by live room.
     #[cfg(feature = "portal")]
     let portals_by_room = collision.portals_by_room();
-    #[cfg(feature = "portal")]
-    let portal_tuning = collision.portal_tuning();
     let tick = trace.current_tick();
 
     // Collect + sort by the GLOBAL spawn sequence (a single deterministic order
@@ -879,6 +877,8 @@ pub fn step_projectiles(
         // and reaches only that room's bodies (OW1 cut 4). A shot whose room
         // is not live is not stepped.
         let shot_room = collision.shot_room(proj_entity, owner_entity);
+        #[cfg(feature = "portal")]
+        let portal_tuning = collision.portal_tuning(shot_room);
         let hit_origin = shot_credit.map(|credit| ambition_combat::HitOrigin::projectile(
             shot_id, credit, shot_session.map(|scope| scope.0), shot_room,
         ));

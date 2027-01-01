@@ -53,8 +53,8 @@ impl ProjectileCollisionWorld<'_, '_> {
     }
 
     #[cfg(feature = "portal")]
-    pub fn portal_tuning(&self) -> ambition_portal2d::PortalTuning {
-        self.tuning.as_deref().copied().unwrap_or_default()
+    pub fn portal_tuning(&self, room: Option<LiveRoomInstance>) -> ambition_portal2d::PortalTuning {
+        self.live_rooms.tuning_in(room, &self.tuning.as_deref().copied().unwrap_or_default())
     }
 
     /// The pair `shot` is on the back of, if any.

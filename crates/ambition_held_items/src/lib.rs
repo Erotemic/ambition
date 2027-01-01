@@ -650,7 +650,7 @@ pub fn carry_or_wake_settled_items(
                 // so it wakes into flight next tick.
                 #[cfg(feature = "portal")]
                 let crossed = (|| -> Result<Option<(BodyKinematics, ae::SweepSample, ambition_portal2d::PreparedPortalTransfer)>, ae::frame::thread::Refusal> {
-                    let Some(tuning) = portals.tuning.as_deref() else { return Ok(None); };
+                    let Some(tuning) = portals.tuning_in(room) else { return Ok(None); };
                     let all = placed.in_room(room);
                     if all.is_empty() { return Ok(None); }
                     let numeric = |reason| ae::frame::thread::Refusal { path: vec![], link: None,
@@ -663,7 +663,7 @@ pub fn carry_or_wake_settled_items(
                         return Ok(None);
                     };
                     let at = BodyKinematics { pos: crossing.root.point, ..accepted };
-                    let (transfer, _) = ambition_portal2d::prepare_body_crossing(at, None, crossing, all, admission, 0, tuning)?;
+                    let (transfer, _) = ambition_portal2d::prepare_body_crossing(at, None, crossing, all, admission, 0, &tuning)?;
                     let travelled = ae::SweepSample { time: [record.time[0], crossing.root.world_time],
                         curr: crossing.root.point, ..record };
                     Ok(Some((*transfer.body(), travelled, transfer)))
@@ -671,7 +671,7 @@ pub fn carry_or_wake_settled_items(
                 #[cfg(feature = "portal")]
                 match crossed {
                     Ok(Some((arrived, travelled, transfer))) => {
-                        let cooldown = portals.tuning.as_deref().map_or(0.0, |tuning| tuning.teleport_cooldown_s);
+                        let cooldown = portals.tuning_in(room).map_or(0.0, |tuning| tuning.teleport_cooldown_s);
                         ambition_portal2d::commit_body_transfer(&mut commands, entity, &mut accepted, None, None, transfer, cooldown);
                         record = ae::SweepSample { time: [travelled.time[1], 1.0], ..ae::SweepSample::at_rest(arrived, down) };
                     }

@@ -98,6 +98,8 @@ pub fn publish_portal_apertures(
         for (a,b) in linked_pairs_iter(all) {
             passages.add_pair_with_steps(room,[(a.aperture(),a.step),(b.aperture(),b.step)],a.convention,[a.rim,b.rim]);
         }
+        let speed = live.tuning_in(room, &tuning).min_exit_speed;
+        if speed != tuning.min_exit_speed { passages.set_min_exit_speed(room, speed); }
         // A ring of pairs (a pair facing itself, two doors in line) cuts a
         // volume in it again and again until the budget stops it: said once,
         // where pieces are composed.

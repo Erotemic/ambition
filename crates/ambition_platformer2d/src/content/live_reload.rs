@@ -191,6 +191,18 @@ impl EmbeddedPackReloadPlugin {
         }
     }
 
+    /// The pack's `portal_rules`, stated again at each publication that changes them.
+    pub fn portal_rules(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::portal_rules::{state_portal_rules, PortalRules, PORTAL_RULES_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(PORTAL_RULES_SCHEMA, move |world, pack| {
+                state_portal_rules(world, scope, ambition_content_pack::lowered_rules::<PortalRules>(pack, PORTAL_RULES_SCHEMA));
+            })],
+        }
+    }
+
     /// The pack's `looks` and its look shaders, stated for `scope` once at
     /// start (`state_looks`), stated again at each publication that changes
     /// one of them.

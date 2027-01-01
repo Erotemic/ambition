@@ -654,3 +654,37 @@ fn transit_publishes_the_crossing_the_kernel_took_and_takes_none_of_its_own() {
     assert_eq!(pos, stepped, "transit did not cross a kernel body's travel itself");
     assert!(sent.is_empty(), "{sent:?}");
 }
+
+/// Two games in one process, each with a room live: a portal throws a body as
+/// the game of that room states (`portal_rules`), and the other keeps the
+/// tuning of the process.
+#[test]
+fn a_game_states_how_its_own_portals_throw_a_body() {
+    use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+    use ambition_platformer2d_world::governing_rules::test_fixtures::two_game_session;
+    use ambition_platformer2d_world::{portal_rules::{state_portal_rules, PortalRules}, scoped_rules::RulesScope};
+
+    let mut app = transit_app();
+    let hall = two_game_session(&mut app, true);
+    let rules = PortalRules { min_exit_speed: Some(900.0), teleport_cooldown_s: Some(2.0), ..Default::default() };
+    state_portal_rules(app.world_mut(), RulesScope::Mode("smash"), Some(&rules));
+    let bodies = [hall, hall.next()].map(|room| {
+        for end in wall_pair(&mut app) {
+            app.world_mut().entity_mut(end).insert(InRoomInstance(room));
+        }
+        let (from, to) = (Vec2::new(30.0, 200.0), Vec2::new(18.0, 200.0));
+        app.world_mut().spawn((physical_body(to, Vec2::new(-60.0, 0.0), Some((from, to))), InRoomInstance(room))).id()
+    });
+    app.update();
+    let process = PortalTuning::default();
+    let out = bodies.map(|body| {
+        let world = app.world();
+        (world.get::<BodyKinematics>(body).unwrap().vel.length(), world.get::<crate::PortalTransitCooldown>(body).expect("it crossed").remaining)
+    });
+    assert!((out[0].0 - process.min_exit_speed).abs() < 1.0 && out[0].1 == process.teleport_cooldown_s, "{out:?}");
+    assert!((out[1].0 - 900.0).abs() < 1.0 && out[1].1 == 2.0, "{out:?}");
+    // What the movement kernel is given for a body that it steps.
+    let geometry = app.world().resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
+    let kernel = [hall, hall.next()].map(|room| geometry.motion_for(bodies[0], Some(room)).unwrap().span.reroot.unwrap().min_exit_speed);
+    assert_eq!(kernel, [process.min_exit_speed, 900.0]);
+}

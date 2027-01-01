@@ -54,6 +54,8 @@ struct RecordedPos {
 struct RecordedFrame {
     tick: u64,
     controls: RecordedControls,
+    /// The whole input. Absent in a trace from before 2027.
+    input: Option<ambition_platformer2d::sim::ControlFrame>,
     player_pos: RecordedPos,
 }
 
@@ -168,6 +170,8 @@ fn parse_trace_json(text: &str) -> Result<Vec<RecordedFrame>, String> {
                 activity: controls.get("activity").map(|value| serde_json::from_value(value.clone()))
                     .transpose().map_err(|error| format!("frame {i}: invalid activity press: {error}"))?.unwrap_or_default(),
             },
+            input: frame.get("input").map(|value| serde_json::from_value(value.clone()))
+                .transpose().map_err(|error| format!("frame {i}: invalid input: {error}"))?,
             player_pos: RecordedPos {
                 x: f32_field(pos_obj, "x"),
                 y: f32_field(pos_obj, "y"),
@@ -248,8 +252,10 @@ fn replay(path: &PathBuf, tolerance: f32) -> Result<(), String> {
     // Apply frames[i].controls and expect the post-step `live.player_pos` to
     // match `frames[i].player_pos`.
     for (i, frame) in frames.iter().enumerate() {
-        let action = AgentAction::from(frame.controls);
-        let live = sim.step(action);
+        let live = match frame.input {
+            Some(input) => sim.step_frame(input),
+            None => sim.step(AgentAction::from(frame.controls)),
+        };
         let recorded = frame.player_pos;
         let dx = (live.player_pos.0 - recorded.x).abs();
         let dy = (live.player_pos.1 - recorded.y).abs();

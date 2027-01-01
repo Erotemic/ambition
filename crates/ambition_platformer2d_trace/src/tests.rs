@@ -96,6 +96,7 @@ fn ring_buffer_caps_at_capacity() {
                 attack_ability_enabled: true,
             },
             controls: ControlFrameTrace::default(),
+            input: Default::default(),
             nearby_collision: Vec::new(),
             moving_platforms: Vec::new(),
         });

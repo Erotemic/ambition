@@ -238,7 +238,11 @@ pub struct GameplayTraceFrame {
     pub world_size: TracePoint,
     pub world_spawn: TracePoint,
     pub player: PlayerTraceState,
+    /// The common controls by name, for a reader.
     pub controls: ControlFrameTrace,
+    /// All of the input, for a replay: the shield, the special, the aim and
+    /// the frame modes are in no field of `controls`.
+    pub input: ControlFrame,
     pub nearby_collision: Vec<CollisionTraceShape>,
     pub moving_platforms: Vec<MovingPlatformTraceState>,
 }

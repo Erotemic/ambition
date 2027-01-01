@@ -34,7 +34,7 @@ def fail(code: int, message: str) -> None:
 def build(target_dir: Path) -> Path:
     if shutil.which("cargo") is None:
         fail(2, "cargo is not on PATH")
-    command = ["cargo", "build", "--release", "--features", FEATURES, "--bin", BINARY]
+    command = ["cargo", "build", "--release", "--no-default-features", "--features", FEATURES, "--bin", BINARY]
     env = dict(os.environ, CARGO_TARGET_DIR=str(target_dir))
     print(f"package_outlander: {' '.join(command)}  (target {target_dir})")
     if subprocess.run(command, cwd=GAME, env=env).returncode != 0:

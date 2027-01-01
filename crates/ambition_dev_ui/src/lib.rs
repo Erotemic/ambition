@@ -49,6 +49,10 @@ pub struct DevToolsPlugin;
 
 impl Plugin for DevToolsPlugin {
     fn build(&self, app: &mut App) {
+        use ambition_platformer2d::host::developer_keys::DeveloperHotkeyPlugin;
+        if !app.is_plugin_added::<DeveloperHotkeyPlugin>() {
+            app.add_plugins(DeveloperHotkeyPlugin);
+        }
         #[cfg(feature = "world_reload")]
         world_reload::install(app);
         // FPS overlay (ON by default on wasm, OFF on desktop; F6 toggles).

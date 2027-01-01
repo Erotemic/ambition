@@ -368,6 +368,32 @@ use ambition_platformer2d::view::{GameAssets, RoomVisual, Platformer2dAssetCatal
 path/source policy the presentation reads, and `RoomVisual` marks the entities a
 room contributed. A game reads these; it does not own the render path.
 
+### Developer tools
+
+To use the inspectors, enable the `dev` feature of `ambition_standard_game`.
+Use `ambition_standard_game::run(game)`. If you set a profile, pass the
+configured builder to `ambition_standard_game::run_configured`.
+
+Outlander enables the tools in its visible development build. Run these
+commands in `fixtures/external_consumer`.
+
+```sh
+cargo run --features visible --bin outlander_visible -- --geometry
+cargo run --features visible --bin outlander_visible -- --room outlander_hollow --headless-ticks 40 --describe
+cargo run --features visible --bin outlander_visible -- --capture ridge.png --ticks 65 --size 1280x720
+```
+
+Give `--geometry` a room ID to show only that room. Use `--room ID` and
+`--as CHARACTER` to override the start. The game checks both names.
+The capture includes the HUD. The simulation and inspection commands
+do not need a window. Use `--help` for the full list.
+
+In the window, press F1 for the overlay, F3 and F4 for inspectors,
+F6 for the frame rate and F11 for the room editor. Use Shift+F11 to apply
+a map change. A game can change
+the bindings. For a package, omit the tools with `--no-default-features`
+and select the features for the package.
+
 ### Room coordinates
 
 **+y points DOWN**, and `Block::solid(name, min, size)` takes a **MIN CORNER,

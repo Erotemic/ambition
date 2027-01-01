@@ -6,9 +6,9 @@ use ambition_platformer2d::app::{
     prelude::{GameDescription, RoomLink},
     GameModule, ModuleDraft, PlatformerApp,
 };
-use ambition_platformer2d::engine_core::Aabb;
-use ambition_platformer2d::entity_catalog::{
-    placements::{ChestSpec, InteractableSpec, InteractionKindSpec, PickupSpec, PlacementSchema},
+use ambition_platformer2d::world::Aabb;
+use ambition_platformer2d::world::{
+    ChestSpec, InteractableSpec, InteractionKindSpec, PickupSpec, PlacementSchema,
     PickupKind,
 };
 use ambition_platformer2d::world::placements::PlacementRecord;

@@ -115,7 +115,7 @@ fn edge_door(id: &str, corner: Vec2) -> ambition_platformer2d::world::rooms::Loa
         id: id.to_string(),
         name: id.to_string(),
         activation: LoadingZoneActivation::EdgeExit,
-        aabb: ambition_platformer2d::engine_core::Aabb::new(corner + half, half),
+        aabb: ambition_platformer2d::world::Aabb::new(corner + half, half),
     }
 }
 
@@ -355,8 +355,8 @@ impl ambition_platformer2d::rollback::DomainDeclaration for OutlanderExperienceP
 /// Outlander's own jump, a sound file in its assets folder.
 pub const OUTLANDER_JUMP_FILE: &str = "sfx/jump.wav";
 
-fn outlander_sounds() -> ambition_platformer2d::audio::spec::SfxRegistry {
-    use ambition_platformer2d::audio::spec::{SfxRegistry, SfxSpec, SoundCueKey};
+fn outlander_sounds() -> ambition_platformer2d::effects::SfxRegistry {
+    use ambition_platformer2d::effects::{SfxRegistry, SfxSpec, SoundCueKey};
     SfxRegistry { sample_rate: 44_100, sfx: vec![SfxSpec::file(SoundCueKey::Jump, OUTLANDER_JUMP_FILE)], silent: Vec::new(), variation: Default::default() }
 }
 
@@ -456,7 +456,7 @@ pub fn build_windowed_app(gpu: bool) -> App {
 }
 
 #[cfg(feature = "visible")]
-fn windowed_game() -> ambition_platformer2d::app::PlatformerApp {
+pub fn windowed_game() -> ambition_platformer2d::app::PlatformerApp {
     ambition_standard_game::standard(OutlanderModule).profile(OUTLANDER_PROFILE)
 }
 
@@ -524,8 +524,8 @@ pub fn picture(output: std::path::PathBuf, ticks: usize, walk: usize, scene: Sce
     use ambition_platformer2d::world::{panels::PanelFile, scoped_rules::{DeclaredRules, RulesScope}, ui_theme::UiTheme};
     let title = scene == Scene::Title;
     // A computer with no graphics card draws the picture too, with each effect.
-    ambition_platformer2d::render::capture::name_capture_quality_profile();
-    use ambition_platformer2d::render::capture::{
+    ambition_platformer2d::capture::name_capture_quality_profile();
+    use ambition_platformer2d::capture::{
         install_capture_cameras, request_capture, setup_capture_target, CaptureProgress, CaptureSettings, CaptureTarget,
     };
     use ambition_platformer2d::sim::{ControlButton, ControlButtons};
@@ -562,9 +562,9 @@ pub fn picture(output: std::path::PathBuf, ticks: usize, walk: usize, scene: Sce
     };
     if let Some(panel) = panel {
         let world = app.world_mut();
-        let body = world.query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+        let body = world.query_filtered::<Entity, With<ambition_platformer2d::actor::PrimaryPlayer>>()
             .single(world).map_err(|error| error.to_string())?;
-        ambition_platformer2d::runtime::panels::open_panel(world, body, panel)?;
+        ambition_platformer2d::world::open_panel(world, body, panel)?;
         for _ in 0..30 {
             app.update();
         }

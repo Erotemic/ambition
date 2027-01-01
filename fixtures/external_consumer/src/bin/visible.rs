@@ -38,5 +38,5 @@ fn main() {
     // The composition lives in the lib so the headless render test builds the
     // SAME app. A `main` a test cannot call is a composition nothing
     // verifies.
-    outlander::build_windowed_app(true).run();
+    ambition_standard_game::run_configured(outlander::windowed_game());
 }

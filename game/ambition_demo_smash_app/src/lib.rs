@@ -42,7 +42,10 @@ pub fn build_demo_app() -> App {
     app.add_plugins(engine_plugins());
     app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
     #[cfg(feature = "visible")]
-    app.add_plugins(ambition_platformer2d::render::rendering::debug_viz::DebugVizPlugin::default());
+    app.add_plugins((
+        ambition_platformer2d::host::developer_keys::DeveloperHotkeyPlugin,
+        ambition_platformer2d::render::rendering::debug_viz::DebugVizPlugin::default(),
+    ));
     compose_smash_shell(&mut app);
     // After `compose_smash_shell`: the assets plugin reads the catalogs the
     // shell registers, and panics on the wrong order.

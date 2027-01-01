@@ -44,7 +44,8 @@ test = false
 bench = false
 
 [features]
-default = []
+default = ["dev"]
+dev = ["ambition_standard_game?/dev"]
 # A picture of the game with no window (`outlander_picture`).
 picture = ["visible", "ambition_platformer2d/capture"]
 visible = [

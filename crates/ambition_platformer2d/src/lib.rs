@@ -34,7 +34,9 @@ pub mod session;
 /// Sound and visual cues that a game sends from a body or a room.
 pub mod effects {
     pub use ambition_sfx::{AudioContextOwner, PresentationSourceId, SfxEmissionContext};
-    pub use ambition_audio::spec::SoundCueKey;
+    pub use ambition_audio::spec::{SfxRegistry, SfxSpec, SoundCueKey};
+    #[cfg(feature = "audio")]
+    pub use ambition_audio::{library::MusicPlaybackState, SfxPlaybackState, SfxSourceKind};
     pub use ambition_audio::{AudioBackendState, AudioOutputMode};
     pub use ambition_audio::{
         catalog::AudioCatalogRegistry, selection::{FrontendAudioProfile, FrontendAudioRegistry},
@@ -2134,6 +2136,9 @@ pub mod capture {
 }
 
 pub mod view {
+    #[cfg(feature = "ambition_render")]
+    pub use ambition_render::rendering::painted_tiles::PaintedMesh;
+    pub use ambition_platformer2d_shared_tangle::gameplay_presentation::{HudFigure, HudReadouts};
     #[cfg(feature = "ambition_portal2d_presentation")]
     pub use ambition_portal2d_presentation::{PortalViewConeConfig, PortalViewConeMode};
     #[cfg(feature = "ambition_render")]
@@ -2239,6 +2244,12 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
+    pub use ambition_entity_catalog::{
+        placements::{ChestSpec, InteractableSpec, InteractionKindSpec, PickupSpec, PlacementSchema},
+        PickupKind,
+    };
+    pub use ambition_platformer2d_core::Aabb;
+    pub use ambition_platformer2d_runtime::panels::open_panel;
     #[cfg(feature = "ambition_portal2d")]
     pub use ambition_portal2d::{
         PlacedPortal, PortalBodyTransited, PortalChannel, PortalChannelColor, PortalHost,

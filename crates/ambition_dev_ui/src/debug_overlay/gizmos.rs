@@ -70,6 +70,7 @@ pub struct FeatureDebugQueries<'w, 's> {
         ),
         With<ambition_platformer2d::actor::FeatureSimEntity>,
     >,
+    #[cfg(feature = "breakables")]
     pub breakables: Query<
         'w,
         's,
@@ -443,6 +444,7 @@ pub(crate) fn draw_feature_debug(
     // Colors per role — strong enough to read against most backgrounds.
     let npc_color = Color::srgba(0.30, 1.00, 0.45, 0.85); // green
     let enemy_color = Color::srgba(1.00, 0.32, 0.32, 0.88); // red
+    #[cfg(feature = "breakables")]
     let breakable_color = Color::srgba(0.55, 0.80, 1.00, 0.80); // light blue
     let chest_color = Color::srgba(1.00, 0.85, 0.25, 0.85); // gold
     let hazard_color = Color::srgba(1.00, 0.32, 0.92, 0.80); // magenta
@@ -520,6 +522,7 @@ pub(crate) fn draw_feature_debug(
             draw_aabb_styled(gizmos, world, ring, guard_color, developer_tools);
         }
     }
+    #[cfg(feature = "breakables")]
     for (_, aabb) in feature_q
         .breakables
         .iter()

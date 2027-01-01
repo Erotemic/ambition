@@ -1253,6 +1253,13 @@ MODULE_ALLOWLISTS: list[dict] = [
             "app",
             "bevy",
             "character",
+            # The SDK exposes the host, session, capture, movement and sound APIs.
+            "capture",
+            "effects",
+            "libraries",
+            "movement",
+            "session",
+            "windowed_host",
             # The files of a game: `docs/sdk/README.md`, Your files.
             "content",
             "content_pack",

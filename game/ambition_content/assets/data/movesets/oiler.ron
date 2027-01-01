@@ -571,7 +571,7 @@
                         (
                             id: "oiler_grab_dash",
                             display_name: Some("Dash Grab"),
-                            clip: (clip: "grab", fallbacks: ["attack_side", "attack", "idle"]),
+                            clip: (clip: "grab_dash", fallbacks: ["attack_side", "attack", "idle"]),
                             duration_s: 0.8,
                             windows: [
                                 (start_s: 0.0, end_s: 0.1833, tag: Startup),

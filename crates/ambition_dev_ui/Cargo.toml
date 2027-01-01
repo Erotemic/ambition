@@ -7,7 +7,7 @@ description = "Developer overlays, inspectors and room tools for a PlatformerApp
 
 [features]
 default = []
-render = ["bevy/bevy_dev_tools", "ambition_platformer2d/ambition_render", "ambition_platformer2d/ambition_portal2d_presentation"]
+render = ["bevy/bevy_dev_tools", "ambition_platformer2d/ambition_render"]
 visible = ["render", "ambition_platformer2d/visible"]
 input = ["ambition_platformer2d/input", "dep:leafwing-input-manager"]
 portal = ["ambition_platformer2d/portal"]
@@ -17,6 +17,7 @@ card_view = ["render", "ambition_platformer2d/card_view"]
 dev_tools = ["ambition_platformer2d/dev_tools", "ambition_platformer2d/rollback", "dep:bevy-inspector-egui", "dep:serde", "dep:serde_json"]
 world_reload = ["ambition_platformer2d/ldtk", "ambition_platformer2d/rollback"]
 dialogue = ["ambition_platformer2d/dialogue"]
+breakables = ["ambition_platformer2d/ambition_breakables"]
 test-support = []
 
 [dependencies]

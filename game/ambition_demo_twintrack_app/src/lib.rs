@@ -93,6 +93,9 @@ pub fn build_windowed_demo_app_with(render: RenderMode) -> App {
     );
     app.insert_resource(ClearColor(Color::srgb(0.015, 0.025, 0.055)));
     app.add_plugins(ambition_platformer2d::presentation::PlatformerPresentationPlugin);
-    app.add_plugins(ambition_platformer2d::render::rendering::debug_viz::DebugVizPlugin::default());
+    app.add_plugins((
+        ambition_platformer2d::host::developer_keys::DeveloperHotkeyPlugin,
+        ambition_platformer2d::render::rendering::debug_viz::DebugVizPlugin::default(),
+    ));
     app
 }

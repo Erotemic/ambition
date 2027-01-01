@@ -699,6 +699,23 @@ pub struct FollowStep {
 }
 
 impl RouteFollower {
+    /// End of the walk before the next stop or maneuver. On a slope,
+    /// include the flat run that has support beyond the landing.
+    pub fn walk_limit(&self, side: Vec2) -> Option<Vec2> {
+        let leg = self.leg.as_ref()?;
+        if leg.kind == NavLegKind::Slope {
+            let direction = (leg.land - leg.start).dot(side).signum();
+            let edge = leg.land_span[usize::from(direction > 0.0)];
+            let run = self.goal.map_or(0.0, |goal| {
+                let remaining = (goal - leg.land).dot(side) * direction;
+                let ground = (edge - leg.land.dot(side)) * direction;
+                remaining.min(ground).max(0.0)
+            });
+            return Some(leg.land + side * (direction * run));
+        }
+        (self.phase == LegPhase::Approach).then(|| approach_point(leg))
+    }
+
     /// Go to `goal`. A leg in progress is dropped: call this for a new place,
     /// not each step for the same one.
     pub fn go_to(&mut self, goal: Vec2) {
@@ -777,18 +794,20 @@ impl RouteFollower {
                 {
                     self.phase = LegPhase::Commit;
                 }
-                // Ask for the next leg on the landing. Keep room to
-                // stop on a short ledge or at the destination.
                 if self.phase == LegPhase::Commit
-                    && ahead(leg.land) <= ARRIVE_TOLERANCE
-                    && (leg.land - facts.leg.feet).dot(facts.leg.down).abs() <= LAND_TOLERANCE
-                    && leg.lands_at(facts.leg.feet.dot(side))
-                    && leg.lands_at(facts.leg.feet.dot(side) + direction * clearance)
-                    && self.goal.is_some_and(|goal| ahead(goal) > clearance)
+                    && self.walk_limit(side).is_some_and(|end| ahead(end) > clearance)
                 {
-                    self.leg = None;
-                    self.misses = 0;
-                    return going(None);
+                    if ahead(leg.land) > ARRIVE_TOLERANCE {
+                        let up = (leg.land - facts.leg.feet).dot(facts.leg.down) < -LAND_TOLERANCE;
+                        return going(Some((LegInput { axis: direction, up, ..LegInput::default() }, leg)));
+                    }
+                    if (leg.land - facts.leg.feet).dot(facts.leg.down).abs() <= LAND_TOLERANCE
+                        && leg.lands_at(facts.leg.feet.dot(side))
+                    {
+                        self.leg = None;
+                        self.misses = 0;
+                        return going(None);
+                    }
                 }
             }
             let (input, progress) = follow_leg(&leg, self.phase, &facts.leg);

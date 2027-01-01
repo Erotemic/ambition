@@ -80,8 +80,9 @@ None open.
   changing the view of the aerials.
 - **Grabs.** (T890, partly) The three polygon fighters use a running
   grab in both forms (`deddff6f26`, renderer `1f74dd27`). Ramen and Sanic use a
-  separate reach (`d99a713922`, renderer `0f29153d`). The 13 sheets
-  passed the quality check. Another 15 moves use the standing grab,
+  separate reach (`d99a713922`, renderer `0f29153d`). Dennis and Geppetto
+  use the new reach (`ae152e32ba`, renderer `660de1ac`). The 15 sheets
+  passed the quality check. Another 13 moves use the standing grab,
   including the demo duelist.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.

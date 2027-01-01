@@ -29,7 +29,7 @@ build without rollback (step 5) helps only the person who selects it, so do it l
 ## What was measured before
 
 `compile_units.jsonl` holds four optimized builds from 2026-09-05 (`release`, 12 CPUs,
-`cargo test -p ambition_app --test app_it --no-run`). In run `98e589311c2f` each workspace crate was edited:
+`cargo test -p ambition_app --test app_it --no-run`). In run `run:98e589311c2f` each workspace crate was edited:
 
 | Crate | Start | End | Type check | Code generation |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ build without rollback (step 5) helps only the person who selects it, so do it l
 
 - It was the longest crate of the build with 6,467 lines. `ambition_content` had 40,353.
 - It was 115 of 976 unit-seconds: 12% of the work.
-- `ambition_app` started at 184 s, when the rollback crate ended. The cold build `202a9d49f547` has the same
+- `ambition_app` started at 184 s, when the rollback crate ended. The cold build `run:202a9d49f547` has the same
   shape: the rollback crate ended 30 s after `ambition_content`.
 - So the most that a cheaper rollback crate could save was about 34 s of 244 s (14%), on a machine with
   enough CPUs.

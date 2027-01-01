@@ -2,12 +2,14 @@
 //! world-contact consumption (`world.consume_contact`, `world.consume_self`)
 //! and the destructible state a script observes. The runtime installs them in
 //! its ordered port list, because the host lowers request ports in install
-//! order (`install_consumption`).
+//! order (`install`).
 
 use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox};
 use ambition_extension_sdk::{action::ActionStage, phases::BODY_CONTACT};
 use ambition_platformer2d_shared_tangle::action_results::publish_action_result;
 use ambition_world_port::consumption::{ConsumeContactPort, ConsumeSelfPort, DestructibleStatePort, DestructibleState};
+use ambition_world_port::breakables::PogoImpactPort;
+use ambition_extension_sdk::phases::BOSS_CONDUCT;
 use bevy::prelude::*;
 
 const DOMAIN: &str = "world.consume_contact";
@@ -71,8 +73,9 @@ const SELF_OUTCOMES: &[O] = with_consumption_refusals![
     O::refusal("recipient_not_a_body", "the recipient has no body"),
 ];
 
-/// Declare the two action domains and install the three ports.
-pub fn install_consumption(app: &mut App) {
+/// Install contact, consumption and impact requests for destructible objects.
+pub fn install(app: &mut App) {
+    app.install_extension_request::<PogoImpactPort, _>(BOSS_CONDUCT, "ambition_breakables", lower_impacts);
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, DOMAIN,
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, CONTACT_OUTCOMES);
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.consume_self",
@@ -126,5 +129,31 @@ fn lower_self(world: &mut World) {
             Err(code) => (ActionStage::Rejected, code),
         };
         publish_action_result(world, dispatch.reply.as_ref(), stage, true, code, "", Vec::new());
+    }
+}
+
+fn lower_impacts(
+    mut outbox: ResMut<ExtensionOutbox>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    surfaces: Query<(Entity, &ambition_combat::components::CenteredAabb, &crate::BreakableFeature)>,
+    mut hits: MessageWriter<ambition_combat::events::HitEvent>,
+) {
+    for submitted in outbox.drain::<PogoImpactPort>(&BOSS_CONDUCT) {
+        let Some(room) = rooms.of(submitted.scope) else { continue };
+        let impact = submitted.value;
+        let center = Vec2::from(impact.at);
+        if !center.is_finite() || !impact.radius.is_finite() || impact.radius < 0.0 || impact.damage <= 0 {
+            continue;
+        }
+        for (entity, bounds, feature) in &surfaces {
+            if rooms.of(entity) == Some(room) && !feature.broken()
+                && crate::StrikeCause::Pogo.applies_to(feature)
+                && center.distance_squared(bounds.center) <= impact.radius * impact.radius
+            {
+                hits.write(ambition_combat::events::HitEvent::pogo_contact(
+                    submitted.scope, Some(room), entity, bounds.aabb(), impact.damage,
+                ));
+            }
+        }
     }
 }

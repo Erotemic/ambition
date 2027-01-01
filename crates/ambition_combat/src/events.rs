@@ -739,6 +739,34 @@ pub struct HitContact {
 }
 
 impl HitEvent {
+    /// A strike on one bounce surface. The caller owns any change to its velocity.
+    pub fn pogo_contact(
+        owner: bevy::prelude::Entity,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        feature: bevy::prelude::Entity,
+        bounds: ae::Aabb,
+        damage: i32,
+    ) -> Self {
+        Self {
+            origin: None,
+            properties: Default::default(),
+            contact: None,
+            volume: bounds.into(),
+            pieces: Vec::new(),
+            damage,
+            source: HitSource::Pogo,
+            attacker: Some(owner),
+            room,
+            target: HitTarget::Feature(feature),
+            mode: HitMode::Knockback,
+            knockback: None,
+            status: None,
+            ignored_targets: Vec::new(),
+            strike_sfx: None,
+            attacker_move_instance: None,
+        }
+    }
+
     /// What a body's mortality and death trees can know about this hit: its
     /// source, the damage types its origin declares, and the verb families of
     /// the move that made it.

@@ -25,7 +25,7 @@ use ambition_platformer2d_core::{self as ae, AabbExt};
 
 use crate::BodyMelee;
 use crate::components::{FeatureId, PogoTargetContributor};
-use crate::events::{HitEvent, HitMode, HitSource, HitTarget};
+use crate::events::HitEvent;
 
 use crate::feel::FeelTuning;
 use ambition_platformer2d_shared_tangle::frame_env as physics;
@@ -395,24 +395,7 @@ pub fn pogo_moveset_off_world_orbs(
             if let Some((feature, _)) = features.iter().find(|(entity, id)| {
                 id.as_str() == placement.as_str() && live.of(*entity) == room
             }) {
-                hit_events.write(HitEvent {
-                    origin: None,
-                    properties: Default::default(),
-                    contact: None,
-                    volume: surface.aabb.into(),
-                    pieces: Vec::new(),
-                    damage: 1,
-                    source: HitSource::Pogo,
-                    attacker: Some(owner),
-                    room,
-                    target: HitTarget::Feature(feature),
-                    mode: HitMode::Knockback,
-                    knockback: None,
-                    status: None,
-                    ignored_targets: Vec::new(),
-                    strike_sfx: None,
-                    attacker_move_instance: None,
-                });
+                hit_events.write(HitEvent::pogo_contact(owner, room, feature, surface.aabb, 1));
             }
         }
         // The bounce is the OWNER's technique, so it is the owner's cue (G1) —
@@ -435,6 +418,7 @@ pub fn pogo_moveset_off_world_orbs(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::HitTarget;
 
     /// Whether a down-air of a striker stamped `striker_room` bounces off a
     /// pogo orb under it. Two live rooms: #0 (`ACTIVATION`) is empty, #1 holds

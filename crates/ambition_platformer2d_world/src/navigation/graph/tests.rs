@@ -227,7 +227,7 @@ impl Fixture {
                     LegProgress::Arrived | LegProgress::Failed => None,
                 };
             }
-            step(&mut body, &self.world, normal_frame(), DT, input);
+            step(None, &mut body, &self.world, normal_frame(), DT, input);
         }
         Err(format!("still going at {:?}", body.kinematics.pos))
     }
@@ -1009,7 +1009,7 @@ fn a_compound_slope_exit_uses_the_native_support_of_each_footprint() {
         body.kinematics.canonical_size.x = width;
         body.kinematics.material = ae::frame::BodyMaterial::new(scale, Default::default()).unwrap();
         for _ in 0..120 {
-            assert!(!step(&mut body, &world, frame, 1.0 / 60.0, LegInput::default()));
+            assert!(!step(None, &mut body, &world, frame, 1.0 / 60.0, LegInput::default()));
             if body.ground.on_ground { break; }
         }
         assert!(body.ground.on_ground);
@@ -1126,6 +1126,7 @@ fn stated_graph(surfaces: &[(f32, f32, f32)], links: &[(usize, usize, f32, f32, 
         })
         .collect();
     NavGraph {
+        kernels: None,
         ground: Arc::new(GroundMap {
             frame: NavFrame { side: Vec2::X, down: Vec2::Y },
             half: Vec2::splat(1.0),
@@ -1363,4 +1364,28 @@ fn a_surfaces_reach_is_searched_once_and_kept() {
     assert_eq!(graph.reach_from(0), &[0, 1, 2, 3]);
     assert_eq!(graph.reach_from(3), &[3], "control: G leads nowhere");
     assert!(graph.reaches(2, 3) && !graph.reaches(3, 0));
+}
+
+#[test]
+fn a_kernel_that_always_walks_finds_the_same_jump_route() {
+    use ae::movement::{KernelBody, KernelEntry, KernelTurn, MotionKernel, MotionKernels};
+    struct Walker;
+    impl MotionKernel for Walker {
+        const ID: &'static str = "navigation.walker";
+        type State = ();
+        type Params = ();
+        fn step(_: &(), _: &mut (), _: &mut KernelBody<'_, '_>) -> KernelTurn { KernelTurn::Walk }
+    }
+    let fixture = Fixture::new();
+    let start = fixture.middle("floor");
+    let goal = fixture.middle("ledge");
+    let expected = fixture.graph.route(start, goal).expect("a jump across the gap");
+    let mut body = fixture.body;
+    let kernels = MotionKernels::new(vec![KernelEntry::of::<Walker>().unwrap()]).unwrap();
+    let spec = KernelEntry::spec::<Walker>(&(), body.model.axis().unwrap().params).unwrap();
+    body.model = ae::MotionModel::of_spec(spec);
+    let frame = normal_frame();
+    let motion = NavMotion::measure_with(&body, frame, Some(&kernels)).unwrap();
+    let graph = NavGraph::build_measured(&fixture.world, &[], &body, frame, &motion, None).unwrap();
+    assert_eq!(graph.route(start, goal).unwrap(), expected);
 }

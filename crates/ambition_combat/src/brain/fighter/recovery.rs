@@ -116,6 +116,7 @@ impl<'a> PreparedLens<'a> {
 /// between the lines of a single decision.
 #[derive(Clone, Debug)]
 pub struct RecoveryLens {
+    pub(super) custom_motion: Option<std::sync::Arc<(ae::MotionModel, ae::movement::MotionKernels)>>,
     world: ae::World,
     /// The stage box's own origin, subtracted from everything. `ae::World` is a
     /// `0..size` box while a [`ambition_characters::perception::StageView`] is an AABB
@@ -245,6 +246,7 @@ impl RecoveryLens {
             world = world.with_rise_out_margin(rise);
         }
         Some(Self {
+            custom_motion: None,
             world,
             origin,
             kit,
@@ -267,9 +269,10 @@ impl RecoveryLens {
         // The body's OWN movement law, not the engine default a scratch body is
         // born with. A character that authors its own gravity, air accel or jump
         // is probed as itself, and by its own model.
-        body.model = match self.kit.model {
-            Some(spec) => ae::MotionModel::of_spec(spec),
-            None => ae::MotionModel::axis_swept(self.kit.movement.axis_swept_params()),
+        body.model = match (&self.custom_motion, self.kit.model) {
+            (Some(entry), _) => entry.0.clone(),
+            (None, Some(spec)) => ae::MotionModel::of_spec(spec),
+            (None, None) => ae::MotionModel::axis_swept(self.kit.movement.axis_swept_params()),
         };
         body.kinematics.canonical_size = self.body_size;
         body.base_size.base_size = self.body_size;
@@ -490,7 +493,8 @@ impl RecoveryLens {
         probe: ae::movement::recovery::RecoveryProbe,
     ) -> ae::movement::recovery::RecoveryOutlook {
         let probe = probe.toward(self.homeward(body.kinematics.pos));
-        ae::movement::recovery::probe_recovery(&self.world, body, self.frame, probe)
+        ae::movement::recovery::probe_recovery_with(&self.world, body, self.frame, probe,
+            self.custom_motion.as_ref().map(|entry| &entry.1), |_, _| {})
     }
 
     /// The side the nearest support is on, or `0` above or below it.
@@ -534,7 +538,8 @@ impl RecoveryLens {
             RecoveryRoute::Wire(wire) => {
                 let catch = (wire.at_s / self.probe.dt).round() as usize;
                 let rate = ae::movement::winch_rate_for(wire.rise, wire.lift_s, wire.release_rise);
-                probe_recovery_with(&self.world, body, self.frame, self.probe.toward(self.homeward(body.kinematics.pos)), |step, scratch| {
+                probe_recovery_with(&self.world, body, self.frame, self.probe.toward(self.homeward(body.kinematics.pos)),
+                    self.custom_motion.as_ref().map(|entry| &entry.1), |step, scratch| {
                     if step == catch {
                         ae::catch_the_wire(
                             &mut scratch.model, scratch.kinematics.pos, self.frame, wire.rope_length,

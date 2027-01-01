@@ -237,6 +237,8 @@ pub struct BrainSnapshot {
     /// else. `None` means no model reached this snapshot, and a predictor
     /// falls back to the axis law built from `movement_tuning`.
     pub motion_model: Option<ae::MotionModelSpec>,
+    /// A custom controller needs its live state and its step function for recovery.
+    pub custom_motion: Option<std::sync::Arc<(ae::MotionModel, ae::movement::MotionKernels)>>,
 
     /// Which movement VERBS this body owns, beside the law that says what
     /// they are worth.
@@ -431,6 +433,7 @@ impl BrainSnapshot {
             max_run_speed: 120.0,
             movement_tuning: None,
             motion_model: None,
+            custom_motion: None,
             abilities: None,
             attack_cooldown_remaining: 0.0,
             attack_windup_remaining: 0.0,

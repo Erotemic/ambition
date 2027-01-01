@@ -780,7 +780,10 @@ fn decide(
                     },
                     &routes,
                     1.0 / cfg.tick_hz.max(1.0),
-                )
+                ).map(|mut lens| {
+                    lens.custom_motion = snapshot.custom_motion.clone();
+                    lens
+                })
             })
     });
     let lens = || prepared.get();

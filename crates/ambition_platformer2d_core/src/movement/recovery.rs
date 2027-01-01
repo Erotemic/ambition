@@ -309,7 +309,7 @@ pub fn probe_recovery(
     frame: MotionFrame,
     probe: RecoveryProbe,
 ) -> RecoveryOutlook {
-    probe_recovery_with(world, body, frame, probe, |_, _| {})
+    probe_recovery_with(world, body, frame, probe, None, |_, _| {})
 }
 
 /// Apply the move timeline to each independent attempt before its motion step.
@@ -319,13 +319,14 @@ pub fn probe_recovery_with(
     body: &BodyClusterScratch,
     frame: MotionFrame,
     probe: RecoveryProbe,
+    kernels: Option<&super::MotionKernels>,
     timeline: impl Fn(usize, &mut BodyClusterScratch),
 ) -> RecoveryOutlook {
     let mut every_effort_was_reset = true;
     let mut cause = None;
     let efforts = probe.policy.efforts;
     for effort in (0..efforts).map(|turn| (probe.first_effort + turn) % efforts) {
-        match run_effort(world, body, frame, probe, effort, &timeline) {
+        match run_effort(world, body, frame, probe, effort, kernels, &timeline) {
             EffortOutcome::Regained(steps) => return RecoveryOutlook::Regained { steps, effort },
             EffortOutcome::Reset(reset) => cause = cause.or(Some(reset)),
             EffortOutcome::StillFalling => every_effort_was_reset = false,
@@ -397,6 +398,7 @@ fn run_effort(
     frame: MotionFrame,
     probe: RecoveryProbe,
     effort: usize,
+    kernels: Option<&super::MotionKernels>,
     timeline: &impl Fn(usize, &mut BodyClusterScratch),
 ) -> EffortOutcome {
     let mut scratch = body.clone();
@@ -454,7 +456,7 @@ fn run_effort(
                 model,
                 &mut clusters,
                 MotionStepContext {
-                    kernels: None,
+                    kernels,
                     admission: None,
                     world,
                     input,

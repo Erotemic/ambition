@@ -331,7 +331,7 @@ pub fn tick_actor_brains(
     mut causal: CausalLend,
     // `CollisionWorld` is the seam that already owned that composition; the brain tick simply had
     // never adopted it.
-    collision: ambition_platformer2d_world::collision::CollisionWorld,
+    (collision, kernels): (ambition_platformer2d_world::collision::CollisionWorld, Option<Res<ae::movement::MotionKernels>>),
     // The live room each actor is in: it perceives that room's walls, bodies
     // and shots and no other live room's (OW1 cuts 3d and 4). And its pace: a
     // connect's room holds its brains too (ISL-1b).
@@ -794,6 +794,11 @@ pub fn tick_actor_brains(
                         ),
                         admission_reads.held_melee(this_actor_entity),
                     );
+                    if matches!(snapshot.motion_model, Some(ae::MotionModelSpec::Custom { .. })) {
+                        snapshot.custom_motion = kernels.as_deref().map(|table| {
+                            std::sync::Arc::new(((*motion_model).clone(), table.clone()))
+                        });
+                    }
                     snapshot.side_contact_normal = snapshot.side_contact_normal
                         .or_else(|| decision_facts.side_contacts.get(&this_actor_entity).copied());
                     if let (true, Some(normal), Some(water)) =
@@ -2882,6 +2887,7 @@ fn build_enemy_brain_snapshot(
         // The model that law is applied by, so a predictor steps this body as
         // the integrator does.
         motion_model: Some(model.spec()),
+        custom_motion: None,
         // THE VERBS THAT LAW APPLIES TO, from the body's own ability
         // cluster — the same component the movement kernel reads. A rollout that
         // asks whether a fall is recoverable has to drive the kernel, and the

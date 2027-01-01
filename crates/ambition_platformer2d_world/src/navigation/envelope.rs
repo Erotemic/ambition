@@ -100,6 +100,11 @@ impl TraversalEnvelope {
     /// built from axis-aligned blocks), or when the run-up never stands on its
     /// floor.
     pub fn measure(body: &BodyClusterScratch, frame: MotionFrame, probe: EnvelopeProbe) -> Option<Self> {
+        Self::measure_with(body, frame, probe, None)
+    }
+
+    pub fn measure_with(body: &BodyClusterScratch, frame: MotionFrame, probe: EnvelopeProbe,
+        kernels: Option<&ae::movement::MotionKernels>) -> Option<Self> {
         let side = frame.side();
         let down = frame.down();
         let half = super::surfaces::NavFrame { side, down }.body_half(body.kinematics.size())?;
@@ -140,7 +145,7 @@ impl TraversalEnvelope {
         let mut start_speed = None;
         let mut settled = 0;
         for _ in 0..probe.max_run_up_steps {
-            step(&mut runner, &run_world, frame, probe.dt, run_input(false, false));
+            step(kernels, &mut runner, &run_world, frame, probe.dt, run_input(false, false));
             let now = runner.kinematics.vel.dot(side);
             // The first step on the floor: a body placed above it falls first.
             if runner.ground.on_ground && start_speed.is_none() {
@@ -161,7 +166,7 @@ impl TraversalEnvelope {
             let mut body = runner.clone();
             let from = (body.kinematics.pos - origin).dot(side);
             for _ in 0..probe.max_run_up_steps {
-                step(&mut body, &run_world, frame, probe.dt, InputState::default());
+                step(kernels, &mut body, &run_world, frame, probe.dt, InputState::default());
                 if body.kinematics.vel.dot(side).abs() < ae::navigation::REST_SPEED {
                     break;
                 }
@@ -181,7 +186,7 @@ impl TraversalEnvelope {
                 // body falls.
                 let second = again && !air_jumped && index > 0 && body.kinematics.vel.dot(down) > 0.0;
                 air_jumped |= second;
-                step(&mut body, &takeoff_world, frame, probe.dt, run_input((jump && index == 0) || second, jump));
+                step(kernels, &mut body, &takeoff_world, frame, probe.dt, run_input((jump && index == 0) || second, jump));
                 let lead = (body.kinematics.pos - origin).dot(side) + half_along - edge;
                 let rise = -((body.kinematics.pos - origin).dot(down) + half_tall);
                 samples.push(ArcSample { step: (index + 1) as u16, lead, rise });
@@ -268,14 +273,14 @@ fn run_input(jump_pressed: bool, jump_held: bool) -> InputState {
     }
 }
 
-fn step(body: &mut BodyClusterScratch, world: &World, frame: MotionFrame, dt: f32, input: InputState) {
+fn step(kernels: Option<&ae::movement::MotionKernels>, body: &mut BodyClusterScratch, world: &World, frame: MotionFrame, dt: f32, input: InputState) {
     let facing_intent = input.local_axis().x;
     let (model, mut clusters) = body.parts();
     step_motion(
         model,
         &mut clusters,
         MotionStepContext {
-            kernels: None,
+            kernels,
             admission: None,
             world,
             input,

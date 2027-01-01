@@ -151,6 +151,7 @@ impl BuildCost {
 /// The standing surfaces of a room and the legs between them, for one body.
 #[derive(Clone, Debug)]
 pub struct NavGraph {
+    kernels: Option<ae::movement::MotionKernels>,
     pub ground: Arc<GroundMap>,
     /// The body's top speed along a surface, for the cost of a walk.
     pub run_speed: f32,
@@ -249,8 +250,9 @@ impl Clone for DestinationTables {
 /// for a body that flies, its flight law. Each is measured in a probe world
 /// of its own, so it depends on the body and its motion frame and on no
 /// room: a graph built in a second room need not measure it again.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct NavMotion {
+    kernels: Option<ae::movement::MotionKernels>,
     pub envelope: TraversalEnvelope,
     pub flight: Option<ae::navigation::FlightLaw>,
 }
@@ -259,9 +261,15 @@ impl NavMotion {
     /// Measure `body` under `frame`. `None` when the envelope cannot be
     /// measured (see [`TraversalEnvelope::measure`]): the body has no graph.
     pub fn measure(body: &BodyClusterScratch, frame: MotionFrame) -> Option<Self> {
-        let envelope = TraversalEnvelope::measure(body, frame, EnvelopeProbe::default())?;
-        let flight = body.abilities.abilities.fly.then(|| measure_flight(body, frame)).flatten();
-        Some(Self { envelope, flight })
+        Self::measure_with(body, frame, None)
+    }
+
+    /// Keep the same policies for the later trials of individual legs.
+    pub fn measure_with(body: &BodyClusterScratch, frame: MotionFrame,
+        kernels: Option<&ae::movement::MotionKernels>) -> Option<Self> {
+        let envelope = TraversalEnvelope::measure_with(body, frame, EnvelopeProbe::default(), kernels)?;
+        let flight = body.abilities.abilities.fly.then(|| measure_flight(kernels, body, frame)).flatten();
+        Some(Self { envelope, flight, kernels: kernels.cloned() })
     }
 }
 
@@ -395,7 +403,7 @@ impl NavGraph {
         let fly_reach = motion.flight.map_or(f32::INFINITY, |law| law.top_speed * MAX_LEG_STEPS as f32 * EnvelopeProbe::default().dt);
         let can_dash = verbs.dash;
         let can_wall_jump = verbs.wall_jump;
-        let mut graph = Self::prepared(ground, envelope, Coverage::Native);
+        let mut graph = Self::prepared(ground, motion, Coverage::Native);
         let endpoints = direct.and_then(|walk| graph.walk_endpoints(walk));
         if endpoints.is_some_and(|(from, to)| from == to) {
             graph.coverage = Coverage::Direct;
@@ -525,8 +533,8 @@ impl NavGraph {
     ) -> Option<Self> {
         let nav = NavFrame { side: frame.side(), down: frame.down() };
         let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size(), body.kinematics.material.profile())?);
-        let envelope = TraversalEnvelope::measure(body, frame, EnvelopeProbe::default())?;
-        Some(Self::estimate_on_ground(world, exits, body, frame, &envelope, ground, None))
+        let motion = NavMotion::measure(body, frame)?;
+        Some(Self::estimate_on_ground(world, exits, body, frame, &motion, ground, None))
     }
 
     pub(super) fn estimate_on_ground(
@@ -534,11 +542,12 @@ impl NavGraph {
         exits: &[ae::Aabb],
         body: &BodyClusterScratch,
         frame: MotionFrame,
-        envelope: &TraversalEnvelope,
+        motion: &NavMotion,
         ground: Arc<GroundMap>,
         span: Option<(f32, f32)>,
     ) -> Self {
-        let mut graph = Self::prepared(ground.clone(), envelope, Coverage::Estimated);
+        let envelope = &motion.envelope;
+        let mut graph = Self::prepared(ground.clone(), motion, Coverage::Estimated);
         let estimate = Approximate::new(world, exits, &ground, envelope, body.abilities.abilities);
         for from in (0..ground.surfaces.len()).filter(|from| ground.surfaces[*from].touches(span)) {
             let links = estimate.links(from, &mut graph.cost);
@@ -590,8 +599,10 @@ impl NavGraph {
         graph
     }
 
-    fn prepared(ground: Arc<GroundMap>, envelope: &TraversalEnvelope, coverage: Coverage) -> Self {
+    fn prepared(ground: Arc<GroundMap>, motion: &NavMotion, coverage: Coverage) -> Self {
+        let envelope = &motion.envelope;
         Self {
+            kernels: motion.kernels.clone(),
             braking: envelope.braking(),
             start_speed: envelope.start_speed,
             apex_rise: envelope.apex_rise(),
@@ -603,6 +614,7 @@ impl NavGraph {
     fn standing(ground: Arc<GroundMap>, run_speed: f32, coverage: Coverage) -> Self {
         let count = ground.surfaces.len();
         Self {
+            kernels: None,
             ground,
             run_speed: run_speed.max(1.0),
             braking: 0.0,
@@ -809,7 +821,7 @@ impl NavGraph {
         }
         for _ in 0..3 {
             *steps += 1;
-            if step(&mut body, world, frame, EnvelopeProbe::default().dt, LegInput::default()) {
+            if step(self.kernels.as_ref(), &mut body, world, frame, EnvelopeProbe::default().dt, LegInput::default()) {
                 return None;
             }
         }
@@ -884,7 +896,7 @@ impl NavGraph {
             }
             // A leg that touches a hazard (or leaves the world) fails: the
             // body that does it is reset, and it does not arrive.
-            if step(&mut body, world, frame, dt, input) {
+            if step(self.kernels.as_ref(), &mut body, world, frame, dt, input) {
                 return (None, index + 1);
             }
             // A body in an exit is in another room: the leg did not arrive.
@@ -1532,7 +1544,7 @@ const FLIGHT_PROBE_STEPS: usize = 240;
 /// How `body` flies under `frame`, measured in the kernel in open air: its
 /// speed at a full stick along the side axis, and how fast it sheds that speed
 /// with the stick let go. `None` when the body does not take flight.
-fn measure_flight(body: &BodyClusterScratch, frame: MotionFrame) -> Option<FlightLaw> {
+fn measure_flight(kernels: Option<&ae::movement::MotionKernels>, body: &BodyClusterScratch, frame: MotionFrame) -> Option<FlightLaw> {
     let dt = EnvelopeProbe::default().dt;
     let world = World::new("flight_probe", Vec2::splat(1.0e5), Vec2::ZERO, Vec::new());
     let mut body = body.clone();
@@ -1541,7 +1553,7 @@ fn measure_flight(body: &BodyClusterScratch, frame: MotionFrame) -> Option<Fligh
         ae::movement::transit_body(model, &mut clusters, Vec2::splat(5.0e4), ae::movement::TransitVelocity::Zero);
     }
     if !body.flight.fly_enabled {
-        step(&mut body, &world, frame, dt, LegInput { fly_toggle: true, ..LegInput::default() });
+        step(kernels, &mut body, &world, frame, dt, LegInput { fly_toggle: true, ..LegInput::default() });
     }
     if !body.flight.fly_enabled {
         return None;
@@ -1550,7 +1562,7 @@ fn measure_flight(body: &BodyClusterScratch, frame: MotionFrame) -> Option<Fligh
     let speed = |body: &BodyClusterScratch| body.kinematics.vel.dot(side);
     let mut top = 0.0_f32;
     for _ in 0..FLIGHT_PROBE_STEPS {
-        step(&mut body, &world, frame, dt, LegInput { axis: 1.0, full_speed: true, ..LegInput::default() });
+        step(kernels, &mut body, &world, frame, dt, LegInput { axis: 1.0, full_speed: true, ..LegInput::default() });
         let now = speed(&body);
         if now <= top + 0.01 && now > 0.0 {
             break;
@@ -1562,7 +1574,7 @@ fn measure_flight(body: &BodyClusterScratch, frame: MotionFrame) -> Option<Fligh
     }
     let mut stop_steps = FLIGHT_PROBE_STEPS;
     for index in 1..=FLIGHT_PROBE_STEPS {
-        step(&mut body, &world, frame, dt, LegInput::default());
+        step(kernels, &mut body, &world, frame, dt, LegInput::default());
         if speed(&body) <= top * 0.05 {
             stop_steps = index;
             break;
@@ -1571,7 +1583,7 @@ fn measure_flight(body: &BodyClusterScratch, frame: MotionFrame) -> Option<Fligh
     Some(FlightLaw { top_speed: top, braking: top * 0.95 / (stop_steps as f32 * dt) })
 }
 
-pub(super) fn step(body: &mut BodyClusterScratch, world: &World, frame: MotionFrame, dt: f32, input: ae::navigation::LegInput) -> bool {
+pub(super) fn step(kernels: Option<&ae::movement::MotionKernels>, body: &mut BodyClusterScratch, world: &World, frame: MotionFrame, dt: f32, input: ae::navigation::LegInput) -> bool {
     let input = InputState {
         // Up is toward -y in the body's local axes.
         axes: LocalAxes::new(input.axis, ae::navigation::leg_stick_y(input)),
@@ -1587,7 +1599,7 @@ pub(super) fn step(body: &mut BodyClusterScratch, world: &World, frame: MotionFr
         model,
         &mut clusters,
         MotionStepContext {
-            kernels: None,
+            kernels,
             admission: None,
             world,
             input,

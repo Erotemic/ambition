@@ -310,6 +310,7 @@ type PlayerBody<'a> = (
 pub fn drive_autopilot(
     order: Res<AutopilotOrder>,
     mut pilot: ResMut<Autopilot>,
+    kernels: Option<Res<ae::movement::MotionKernels>>,
     mut script: ResMut<ScriptedControls>,
     clock: Res<ambition_platformer2d_runtime::input_sampling::LocalInputClock>,
     collision: CollisionWorld,
@@ -412,13 +413,14 @@ pub fn drive_autopilot(
         let exits = pilot.inputs.as_ref().expect("navigation inputs").exits.clone();
         let direct_walk = if needs_links { None } else { direct_walk };
         // Both builds use the background pool, separate from the frame's systems.
+        let kernels = kernels.as_deref().cloned();
         let kept = pilot.graphs.kept_motion(&wanted).map(|motion| motion.cloned());
         let task = AsyncComputeTaskPool::get().spawn(async move {
             let body = wanted.probe_body();
             let (measured, motion_of) = match kept {
                 Some(kept) => (None, kept),
                 None => {
-                    let fresh = NavMotion::measure(&body, motion);
+                    let fresh = NavMotion::measure_with(&body, motion, kernels.as_ref());
                     (Some(fresh.clone()), fresh)
                 }
             };

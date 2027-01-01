@@ -126,6 +126,9 @@ impl SeatBodyRules {
     ) -> ambition_platformer2d_core::MotionModelSpec {
         use ambition_platformer2d_core::MotionModelSpec;
         match (authored, movement) {
+            (MotionModelSpec::Custom { kernel, params, .. }, Some(movement)) => {
+                MotionModelSpec::Custom { kernel, params, walker: movement.axis_swept_params() }
+            }
             (MotionModelSpec::SurfaceMomentum(_), Some(movement)) if self.body.is_some() => {
                 MotionModelSpec::AxisSwept(movement.axis_swept_params())
             }

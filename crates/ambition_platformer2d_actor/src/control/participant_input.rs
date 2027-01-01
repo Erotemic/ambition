@@ -245,6 +245,7 @@ pub fn tick_controlled_brains(
             // fact the avatar path never resolved.
             movement_tuning: None,
             motion_model: None,
+            custom_motion: None,
             // Same reason as the law above: the player brain translates a stick
             // and predicts nothing, so it never asks the kernel a question that
             // would need the kit.

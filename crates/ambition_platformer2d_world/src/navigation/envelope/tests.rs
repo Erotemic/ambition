@@ -75,7 +75,7 @@ fn cross(body: &BodyClusterScratch, gap: f32, rise: f32, jump: bool) -> Crossing
         let next_lead = lead + body.kinematics.vel.x.max(0.0) * DT;
         let press = jump && !jumped && body.ground.on_ground && lead < edge && next_lead >= edge;
         jumped |= press;
-        step(&mut body, &world, normal_frame(), DT, run_input(press, jumped));
+        step(None, &mut body, &world, normal_frame(), DT, run_input(press, jumped));
         let feet = body.kinematics.pos.y + half.y;
         let trailing = body.kinematics.pos.x - half.x;
         if body.ground.on_ground && trailing > edge && (feet - far_top).abs() < 1.0 {

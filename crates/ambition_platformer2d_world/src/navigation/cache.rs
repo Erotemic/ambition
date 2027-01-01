@@ -217,6 +217,7 @@ struct KeptGround {
 /// once, not evicted before their next use and built again every tick). A
 /// caller that never begins a demand cycle has a plain FIFO.
 pub struct NavGraphCache {
+    kernels: Option<ae::movement::MotionKernels>,
     graphs: Vec<(NavGraphKey, Option<NavGraph>)>,
     ground: Vec<KeptGround>,
     motions: Vec<(NavMotionKey, Option<NavMotion>)>,
@@ -229,8 +230,14 @@ pub struct NavGraphCache {
 }
 
 impl NavGraphCache {
+    /// An app registers its kernels once, before the first demand.
+    pub fn bind_kernels(&mut self, kernels: &ae::movement::MotionKernels) {
+        self.kernels.get_or_insert_with(|| kernels.clone());
+    }
+
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
+            kernels: None,
             graphs: Vec::with_capacity(capacity),
             ground: Vec::new(),
             motions: Vec::new(),
@@ -298,7 +305,7 @@ impl NavGraphCache {
     /// The motion of `key`'s body, kept or measured now.
     fn motion(&mut self, key: &NavGraphKey) -> Option<&NavMotion> {
         if self.kept_motion(key).is_none() {
-            self.keep_motion(key, NavMotion::measure(&key.probe_body(), key.frame));
+            self.keep_motion(key, NavMotion::measure_with(&key.probe_body(), key.frame, self.kernels.as_ref()));
         }
         self.kept_motion(key).flatten()
     }
@@ -315,7 +322,7 @@ impl NavGraphCache {
 
     /// Keep `motion`, measured for `key`'s body here or by a build off this
     /// thread; it counts as one measure. `motion` must be
-    /// `NavMotion::measure(&key.probe_body(), key.frame)`.
+    /// `NavMotion::measure_with(&key.probe_body(), key.frame, self.kernels.as_ref())`.
     pub fn keep_motion(&mut self, key: &NavGraphKey, motion: Option<NavMotion>) {
         self.motion_measures += 1;
         let motion_key = key.motion_key();
@@ -365,6 +372,7 @@ impl NavGraphCache {
     /// All that a build of `key`'s graph on another thread needs.
     pub fn order(&mut self, key: NavGraphKey, world: Arc<World>, exits: &[Aabb]) -> NavGraphOrder {
         NavGraphOrder {
+            kernels: self.kernels.clone(),
             ground: self.ground(&key, &world),
             motion: self.kept_motion(&key).map(|motion| motion.cloned()),
             air: self.air(&key),
@@ -454,6 +462,7 @@ impl NavGraphCache {
 
 /// A graph to build away from the cache ([`NavGraphCache::order`]).
 pub struct NavGraphOrder {
+    kernels: Option<ae::movement::MotionKernels>,
     key: NavGraphKey,
     world: Arc<World>,
     exits: Vec<Aabb>,
@@ -478,7 +487,7 @@ impl NavGraphOrder {
     /// Build it on this thread. The same graph as the cache builds.
     pub fn build(self) -> BuiltNavGraph {
         let known = self.motion.is_some();
-        let motion = self.motion.unwrap_or_else(|| NavMotion::measure(&self.key.probe_body(), self.key.frame));
+        let motion = self.motion.unwrap_or_else(|| NavMotion::measure_with(&self.key.probe_body(), self.key.frame, self.kernels.as_ref()));
         let graph = self.ground.and_then(|ground| {
             build_graph(&self.key, &self.world, &self.exits, motion.as_ref(), ground, self.air, None)
         });
@@ -501,7 +510,7 @@ fn build_graph(
     match key.method {
         GraphMethod::Ground => Some(NavGraph::connect_ground(world, exits, &body, key.frame, ground, span)),
         GraphMethod::Native => NavGraph::build_on_ground(world, exits, &body, key.frame, motion?, pool, None, ground, span, air),
-        GraphMethod::Estimated => Some(NavGraph::estimate_on_ground(world, exits, &body, key.frame, &motion?.envelope, ground, span)),
+        GraphMethod::Estimated => Some(NavGraph::estimate_on_ground(world, exits, &body, key.frame, motion?, ground, span)),
     }
 }
 

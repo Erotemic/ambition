@@ -106,6 +106,18 @@ pub fn probe_containment(
     bounds: Aabb,
     probe: ContainmentProbe,
 ) -> ContainmentOutcome {
+    probe_containment_with(world, spec, spawn, bounds, probe, None)
+}
+
+/// Test the same controller table that the simulation uses.
+pub fn probe_containment_with(
+    world: &World,
+    spec: MotionModelSpec,
+    spawn: Vec2,
+    bounds: Aabb,
+    probe: ContainmentProbe,
+    kernels: Option<&super::MotionKernels>,
+) -> ContainmentOutcome {
     let mut scratch = crate::body_clusters::BodyClusterScratch::new_with_abilities(
         spawn,
         crate::AbilitySet::sandbox_all(),
@@ -131,7 +143,7 @@ pub fn probe_containment(
             model,
             &mut clusters,
             MotionStepContext {
-                kernels: None,
+                kernels,
                 admission: None,
                 world,
                 input: InputState {

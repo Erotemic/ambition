@@ -375,7 +375,7 @@ pub fn advise_navigation(
     time: bevy::prelude::Res<ambition_time::WorldTime>,
     // The room graph and the live rooms, for an errand item in another room.
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    mut cache: ResMut<RoomNavigation>,
+    (mut cache, kernels): (ResMut<RoomNavigation>, Option<bevy::prelude::Res<ae::movement::MotionKernels>>),
     (mut advice, elbow): (ResMut<NavigationAdvice>, bevy::prelude::Res<super::elbow_room::ElbowRoom>),
     bodies: Query<
         (
@@ -434,6 +434,7 @@ pub fn advise_navigation(
 ) {
     advice.by_body.clear();
     cache.in_use.clear();
+    if let Some(table) = kernels.as_deref() { cache.graphs.bind_kernels(table); }
     cache.graphs.begin_demand();
     cache.by_body.clear();
     let tick = tick.map_or(0, |tick| tick.0);

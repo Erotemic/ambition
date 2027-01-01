@@ -75,6 +75,7 @@ fn fly_to(world: &World, map: &FlightMap, route: &[Vec2], arrival_region: Option
         );
     }
     step(
+        None,
         &mut body,
         world,
         frame,
@@ -99,7 +100,7 @@ fn fly_to(world: &World, map: &FlightMap, route: &[Vec2], arrival_region: Option
             (_, FlightProgress::Arrived) => return Ok((index, body)),
             (input, FlightProgress::Going(at)) => {
                 next = at;
-                if step(&mut body, world, frame, dt, input) {
+                if step(None, &mut body, world, frame, dt, input) {
                     return Err(format!("the body was reset at {:?}", body.kinematics.pos));
                 }
             }

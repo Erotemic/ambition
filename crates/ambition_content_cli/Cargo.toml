@@ -17,6 +17,8 @@ ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_content_pack = { path = "../ambition_content_pack" }
 # The schema registry owns composition. Inspection reads lowered owner types.
 ambition_engine_schemas = { path = "../ambition_engine_schemas" }
+ambition_cutscene = { path = "../ambition_cutscene", features = ["content_pack"] }
+strsim = "0.11"
 ambition_characters = { path = "../ambition_characters", features = ["content_pack"] }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
 ambition_platformer2d_ldtk = { path = "../ambition_platformer2d_ldtk", default-features = false, features = ["portal"] }

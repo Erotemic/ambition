@@ -573,6 +573,7 @@ dependencies = [
  "ambition_boss_encounter",
  "ambition_characters",
  "ambition_content_pack",
+ "ambition_cutscene",
  "ambition_encounter",
  "ambition_engine_schemas",
  "ambition_items",
@@ -580,6 +581,7 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_sprite_sheet",
  "serde_json",
+ "strsim",
 ]
 
 [[package]]

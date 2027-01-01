@@ -54,6 +54,11 @@ pub fn describe(pack: Option<&PreparedContentPack>, roots: &[PathBuf]) -> Value 
         }
     }
     for root in roots { visit(root, &actions, &bindings, &mut sheets, &mut failures); }
+    let mut warnings: Vec<_> = pack.into_iter().flat_map(|pack| &pack.diagnostics)
+        .map(|diagnostic| diagnostic.render()).collect();
+    if let Some(pack) = pack {
+        warnings.extend(clip_warnings(pack, sheets.values().filter_map(Value::as_array).flatten()));
+    }
     let mut semantics = BTreeMap::new();
     for records in sheets.values().filter_map(Value::as_array) {
         for record in records {
@@ -69,11 +74,52 @@ pub fn describe(pack: Option<&PreparedContentPack>, roots: &[PathBuf]) -> Value 
         .map(|manifest| manifest.worlds.iter().map(|world| json!({"id": world.id, "file": world.file, "required": world.required})).collect::<Vec<_>>());
     json!({"scope": pack.map(crate::asset_scope::describe), "semantics": semantics, "tool_version": env!("CARGO_PKG_VERSION"), "worlds": worlds, "schema": "ambition.art_content.v3", "provider": pack.map(|pack| pack.namespace.to_string()), "pack": pack.map(|pack| pack.id.to_string()),
         "fingerprint": pack.map(|pack| pack.fingerprint.hex()), "characters": characters, "sheets": sheets, "failures": failures,
-        "warnings": pack.into_iter().flat_map(|pack| pack.diagnostics.iter()).map(|diagnostic| diagnostic.render()).collect::<Vec<_>>(),
+        "warnings": warnings,
         "sources": pack.into_iter().flat_map(|pack| pack.sources.iter()).map(|source| json!({"path": source.declared_path, "schema": source.schema.to_string(),
             "fingerprint": source.content_fingerprint})).collect::<Vec<_>>(),
         "assets": pack.into_iter().flat_map(|pack| pack.assets.values()).map(|asset| json!({"path": asset.path,
             "required_by": asset.required_by.iter().map(ToString::to_string).collect::<Vec<_>>()})).collect::<Vec<_>>(),
         "references": pack.into_iter().flat_map(|pack| pack.resolved_references.iter()).map(|reference| json!({"from": reference.declared_by.to_string(),
             "field": reference.field, "to": reference.target.to_string()})).collect::<Vec<_>>()})
+}
+
+/// Check roles that have a known character. A placement can change its body at run time.
+fn clip_warnings<'a>(pack: &PreparedContentPack, sheets: impl Iterator<Item = &'a Value>) -> BTreeSet<String> {
+    use ambition_cutscene::{CutsceneBeat, RoleCast, authored_beats, content_schema::lowered_cutscenes};
+    let mut warnings = BTreeSet::new();
+    let Some(catalog) = ambition_characters::actor::character_catalog::content_schema::lowered_catalog(pack) else {
+        return warnings;
+    };
+    let mut names = BTreeMap::<&str, BTreeSet<&str>>::new();
+    for sheet in sheets {
+        let Some(product) = sheet["product"].as_str() else { continue };
+        for row in sheet["rows"].as_array().into_iter().flatten() {
+            if let Some(name) = row["name"].as_str() {
+                names.entry(product).or_default().insert(name);
+            }
+        }
+    }
+    for script in lowered_cutscenes(pack).into_iter().flatten() {
+        for beat in authored_beats(&script.beats) {
+            let (CutsceneBeat::Command { line } | CutsceneBeat::Attempt { line, .. }) = beat else { continue };
+            let mut args = line.split_whitespace();
+            let (Some("actor.pose"), Some(who), Some(clip)) = (args.next(), args.next(), args.next()) else { continue };
+            let character = if let Some(role) = who.strip_prefix('@') {
+                let Some((_, RoleCast::Character(id) | RoleCast::FirstOf(id))) =
+                    script.roles.iter().find(|(name, _)| name == role) else { continue };
+                id.as_str()
+            } else {
+                who
+            };
+            let Some(product) = catalog.characters.get(character).and_then(|row| row.manifest_target()) else { continue };
+            let Some(rows) = names.get(product) else { continue };
+            if rows.contains(clip) { continue; }
+            let mut nearest: Vec<_> = rows.iter().copied().collect();
+            nearest.sort_by_cached_key(|row| strsim::levenshtein(clip, row));
+            nearest.truncate(3);
+            warnings.insert(format!("{}: {character} has no pose '{clip}' on sheet '{product}'. The nearest rows are {}.",
+                script.id, nearest.join(", ")));
+        }
+    }
+    warnings
 }

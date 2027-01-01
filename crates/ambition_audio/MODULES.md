@@ -25,7 +25,7 @@
 | [`tune`](src/tune.rs) | Music as a text file of notes, played by the engine. |
 | [`tuned`](src/tuned.rs) | Cues that play along with the music: in the chord of the bar, on the beat. |
 | [`variation`](src/variation.rs) | Play-to-play SFX variation: alternate takes, pitch and loudness. |
-| [`web_unlock`](src/web_unlock.rs) | Cross-platform audio-start readiness. |
+| [`web_unlock`](src/web_unlock.rs) | The host reports the browser audio state. |
 
 _20 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 

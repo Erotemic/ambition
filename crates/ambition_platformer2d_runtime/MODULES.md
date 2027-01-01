@@ -8,6 +8,7 @@
 |---|---|
 | [`action_replies`](src/action_replies.rs) | Deliver native action results at the next actor read cut. |
 | [`activities`](src/activities.rs) | How a song, a card table or a fight ended, for a story to ask. |
+| [`activity_seat`](src/activity_seat.rs) | The claim of one body on one seat of one activity: a card table, a stage, an open panel. |
 | [`actor_creation`](src/actor_creation.rs) | Native character construction with declared script-state initialization. |
 | [`authored_switch_commands`](src/authored_switch_commands.rs) | Runs commands authored directly on `Switch` entities. |
 | [`authored_verdict_timeline`](src/authored_verdict_timeline.rs) | Reconcile the authored-verdict ring with the host's rollback timeline. |
@@ -49,6 +50,7 @@
 | [`object_behaviors`](src/object_behaviors.rs) | Private reusable behavior instances and bounded directed object calls. |
 | [`object_scripts`](src/object_scripts.rs) | The scripts of the placed objects of a room (`RoomSpec::object_scripts`): bound one time in each live room, on the road of `attach_behaviors`. |
 | [`obstructions`](src/obstructions.rs) | Crushing (docs/systems/collision-geometry-and-secondary-physics.md): each tick's obstruction facts, one per conflict a body's step reported, in identity order, for the responses (C3 movers, C4 bodies) and diagnostics to read. |
+| [`panels`](src/panels.rs) | Open panels (`ambition_platformer2d_world::panels`) as simulation state. |
 | [`player_schedule`](src/player_schedule.rs) | Engine-generic per-frame player lifecycle and its host extension slots. |
 | [`portal_body`](src/portal_body.rs) | Runtime witnesses for atomic portal body transfer. |
 | [`portal_fault`](src/portal_fault.rs) | The visible face of a numeric portal refusal (PSIM-5). |
@@ -89,7 +91,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_82 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_84 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

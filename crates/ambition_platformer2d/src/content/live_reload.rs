@@ -178,6 +178,19 @@ impl EmbeddedPackReloadPlugin {
         }
     }
 
+    /// The pack's `area_cards`, stated for `scope` once at start
+    /// (`state_area_cards`), stated again at each publication that changes them.
+    pub fn area_cards(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        use crate::world::area_cards::{state_area_cards, AreaCardRow, AREA_CARDS_SCHEMA};
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(AREA_CARDS_SCHEMA, move |world, pack| {
+                state_area_cards(world, scope, ambition_content_pack::lowered_rules::<Vec<AreaCardRow>>(pack, AREA_CARDS_SCHEMA));
+            })],
+        }
+    }
+
     /// The pack's `looks` and its look shaders, stated for `scope` once at
     /// start (`state_looks`), stated again at each publication that changes
     /// one of them.

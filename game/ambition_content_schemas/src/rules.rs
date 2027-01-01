@@ -491,7 +491,7 @@ pub struct QuestPayout {
 }
 
 /// Ambition's day: how long it is, the hour each phase begins at, the hour a
-/// session begins at, and the light over a sunlit room by the hour.
+/// session begins at, and when it rains. Its light is `game_look.daylight`.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Day {
@@ -502,9 +502,6 @@ pub struct Day {
     pub evening_at: f32,
     pub night_at: f32,
     pub start_hour: f32,
-    /// The veil over a sunlit room: (hour, (r, g, b, a)) in sRGB, in the
-    /// order of the hours. Between two keys the veil blends.
-    pub daylight: Vec<(f32, (f32, f32, f32, f32))>,
     /// When it rains, by the name of the climate.
     #[serde(default)]
     pub weather: std::collections::BTreeMap<String, Weather>,
@@ -831,17 +828,6 @@ impl AmbitionRules {
                 problems.push(format!("`day.weather.{name}.hours` is {:?}; it rains for 1 to 6 hours", weather.hours));
             }
         }
-        for (index, (hour, (r, g, b, a))) in day.daylight.iter().enumerate() {
-            if !(hour.is_finite() && (0.0..=24.0).contains(hour)) || index > 0 && *hour <= day.daylight[index - 1].0 {
-                problems.push(format!("`day.daylight[{index}]` is at hour {hour}; the keys are hours from 0 to 24, each after the one before"));
-            }
-            if ![r, g, b, a].iter().all(|c| c.is_finite() && (0.0..=1.0).contains(*c)) {
-                problems.push(format!("`day.daylight[{index}]`'s colour is {:?}; each part is from 0 to 1", (r, g, b, a)));
-            }
-        }
-        if day.daylight.is_empty() {
-            problems.push("`day.daylight` is empty; a sunlit room has a veil at every hour".to_string());
-        }
         for (field, value) in [
             ("overhead", duel.overhead),
             ("at_the_player", duel.at_the_player),
@@ -909,7 +895,6 @@ mod tests {
                 evening_at: 17.0,
                 night_at: 21.0,
                 start_hour: 8.0,
-                daylight: vec![(0.0, (0.05, 0.08, 0.26, 0.86)), (10.0, (1.0, 1.0, 1.0, 0.0))],
                 weather: Default::default(),
             },
             starting_character: "player_robot_v3".to_string(),

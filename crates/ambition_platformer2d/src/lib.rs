@@ -944,6 +944,16 @@ pub mod content {
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::ui_theme(self, scope));
         }
 
+        /// State the pack's `area_cards` for the rooms of `scope`: the card
+        /// shown on entering each area.
+        pub fn state_area_cards(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::world::area_cards::{state_area_cards, AreaCardRow, AREA_CARDS_SCHEMA};
+            let generation = self.selected_in(app.world());
+            let rows = Self::stated(&generation, AREA_CARDS_SCHEMA, |pack| ambition_content_pack::lowered_rules::<Vec<AreaCardRow>>(pack, AREA_CARDS_SCHEMA));
+            state_area_cards(app.world_mut(), scope, Some(rows));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::area_cards(self, scope));
+        }
+
         /// State the pack's `looks` for the rooms of `scope`: effects and
         /// shaders on characters, props and bodies that hold a status.
         pub fn state_looks(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
@@ -1915,7 +1925,7 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
-    pub use ambition_platformer2d_world::{cabins, game_look, governing_rules, looks, panels, scoped_rules, ui_theme};
+    pub use ambition_platformer2d_world::{area_cards, cabins, game_look, governing_rules, looks, panels, scoped_rules, ui_theme};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
     /// Cosmetic debris (the `secondary_motion` and `physics_debris`

@@ -6,7 +6,6 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`area_cards`](src/area_cards.rs) | Ambition's areas (`data/area_cards.ron`): the card shown on entering each. |
 | [`audio_registries`](src/audio_registries.rs) | Ambition's authored audio registries — CONTENT data, evicted from the engine core (R3.2: the engine ships no tracks and no cues). |
 | [`authored_movesets`](src/authored_movesets.rs) | Every move table this crate ships, in one list, read from the content pack. |
 | [`autoplay`](src/autoplay.rs) | Ambition plays itself, for unattended profiling: `AMBITION_AUTOPLAY=ambition`. |
@@ -15,7 +14,7 @@
 | [`character_catalog`](src/character_catalog.rs) | Ambition's character-catalog data and the cast it registers. |
 | [`content_validation`](src/content_validation.rs) | Cross-content validation for authored sandbox data. |
 | [`content_watch`](src/content_watch.rs) | ⭐ THE RUNNING GAME PLAYS A CONTENT EDIT (fast-iteration I3 step 4: "file watching calls the same request path"). |
-| [`day_cycle`](src/day_cycle.rs) | Ambition's day, as its pack states it (`day` in `data/ambition_rules.ron`): how long it is, where its phases begin, and how its light looks under the sky. |
+| [`day_cycle`](src/day_cycle.rs) | Ambition's day, as its pack states it (`day` in `data/ambition_rules.ron`): how long it is, where its phases begin, and when it rains. |
 | [`developer_triggers`](src/developer_triggers.rs) | The active pack supplies the list. |
 | [`dialogue`](src/dialogue/mod.rs) | Named Ambition dialogue / cutscene content registration. |
 | [`door_locks`](src/door_locks.rs) | Ambition's door locks (the pack's `data/door_locks.ron`), registered into the App's [`DoorLockRegistry`](ambition_platformer2d::world::rooms::DoorLockRegistry) by the loading zone each one holds. |
@@ -60,7 +59,7 @@
 | [`worlds`](src/worlds.rs) | World declarations for the installed Ambition profile. |
 | [`yarn_vocabulary`](src/yarn_vocabulary.rs) | Yarn command, function, and markup registrations available to authored `.yarn` content. |
 
-_53 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_52 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

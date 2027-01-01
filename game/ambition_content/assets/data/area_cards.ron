@@ -28,135 +28,135 @@
     (name: "Gradient Ascent", rooms: ["gradient_ascent", "gradient_summit_chamber"]),
     (name: "The Military Tower", rooms: ["military_tower", "military_gate_annex"]),
 
-    (name: "The Comet", subtitle: Some("Population: one"), rooms: ["comet_*"]),
+    (name: "The Comet", subtitle: "Population: one", rooms: ["comet_*"]),
 
     // ---- the intro ----
-    (name: "Hobford", subtitle: Some("The hill country"), rooms: [
+    (name: "Hobford", subtitle: "The hill country", rooms: [
         "intro_wake_room", "intro_woods", "intro_high_meadow", "hobford_lower_meadow",
         "intro_gate_clearing", "hobford_gate_freight_store", "intro_hobford", "hobford_downtown",
         "intro_millstream", "hobford_east_farm",
     ]),
     (name: "The Salt Mine", rooms: ["intro_salt_adit", "intro_salt_run", "intro_salt_cavern", "intro_salt_roots"]),
     (name: "The Old Iron Mine", rooms: ["hobford_iron_mine"]),
-    (name: "Hobford Canyon", subtitle: Some("From the falls to the clam beds"), rooms: [
+    (name: "Hobford Canyon", subtitle: "From the falls to the clam beds", rooms: [
         "hobford_western_falls", "hobford_narrows", "hobford_mill_race", "hobford_clam_banks",
     ]),
-    (name: "The Barrows", subtitle: Some("The old burial road"), rooms: ["intro_fell", "intro_moor", "intro_barrow", "intro_barrow_*"]),
-    (name: "The High Road", subtitle: Some("Over the workshop ridge"), rooms: ["fantasy_mountain_*"]),
-    (name: "Brackenford", subtitle: Some("Beyond the divide"), rooms: ["fantasy_brackenford", "fantasy_old_watch", "fantasy_dragon_cave"]),
-    (name: "The Drain Market", subtitle: Some("Under the gate stack"), rooms: ["drain_alley", "under_town_pipes"]),
+    (name: "The Barrows", subtitle: "The old burial road", rooms: ["intro_fell", "intro_moor", "intro_barrow", "intro_barrow_*"]),
+    (name: "The High Road", subtitle: "Over the workshop ridge", rooms: ["fantasy_mountain_*"]),
+    (name: "Brackenford", subtitle: "Beyond the divide", rooms: ["fantasy_brackenford", "fantasy_old_watch", "fantasy_dragon_cave"]),
+    (name: "The Drain Market", subtitle: "Under the gate stack", rooms: ["drain_alley", "under_town_pipes"]),
     (name: "The Gate Stack", rooms: ["gate_stack_lower", "combat_calibration_lab", "first_system_boss"]),
 
     // ---- the Dinosaur dimension ----
-    (name: "The Primeval Trail", subtitle: Some("The Dinosaur Dimension"), rooms: ["primeval_*"]),
+    (name: "The Primeval Trail", subtitle: "The Dinosaur Dimension", rooms: ["primeval_*"]),
 
     // ---- the Noodle dimension ----
-    (name: "The Noodly Temple", subtitle: Some("The Noodle Dimension"), rooms: ["noodly_*"]),
-    (name: "Brothlehem", subtitle: Some("The Noodle Dimension"), rooms: ["noodle_village_*"]),
-    (name: "The Pilgrims' Way", subtitle: Some("The Noodle Dimension"), rooms: ["noodle_durum_terraces", "noodle_temple_stair"]),
-    (name: "Mount Fizzuvius", subtitle: Some("The Noodle Dimension"), rooms: ["noodle_fizzy_flats", "noodle_fizzuvius_*"]),
+    (name: "The Noodly Temple", subtitle: "The Noodle Dimension", rooms: ["noodly_*"]),
+    (name: "Brothlehem", subtitle: "The Noodle Dimension", rooms: ["noodle_village_*"]),
+    (name: "The Pilgrims' Way", subtitle: "The Noodle Dimension", rooms: ["noodle_durum_terraces", "noodle_temple_stair"]),
+    (name: "Mount Fizzuvius", subtitle: "The Noodle Dimension", rooms: ["noodle_fizzy_flats", "noodle_fizzuvius_*"]),
 
     // ---- the Math dimension ----
-    (name: "Math Town", subtitle: Some("The Math Dimension"), rooms: ["math_*"]),
-    (name: "Hylbert's Hotel", subtitle: Some("The Math Dimension"), rooms: ["math_hotel_*"]),
+    (name: "Math Town", subtitle: "The Math Dimension", rooms: ["math_*"]),
+    (name: "Hylbert's Hotel", subtitle: "The Math Dimension", rooms: ["math_hotel_*"]),
 
     // ---- the Science dimension ----
-    (name: "Eureka", subtitle: Some("The Science Dimension"), rooms: ["eureka_*"]),
-    (name: "The Orbital Station", subtitle: Some("The Science Dimension"), rooms: ["orbital_station_*"]),
-    (name: "The Gravity Works", subtitle: Some("The Science Dimension"), rooms: ["gnu_ton_orchard", "gnu_ton_vector_well",
+    (name: "Eureka", subtitle: "The Science Dimension", rooms: ["eureka_*"]),
+    (name: "The Orbital Station", subtitle: "The Science Dimension", rooms: ["orbital_station_*"]),
+    (name: "The Gravity Works", subtitle: "The Science Dimension", rooms: ["gnu_ton_orchard", "gnu_ton_vector_well",
         "gnu_ton_conservation_hall", "gnu_ton_inversion_gallery", "gnu_ton_works_approach", "gnu_ton_shoulders"]),
 
     // ---- the PvN dimension: pirates and ninjas ----
-    (name: "Pirate Port", subtitle: Some("Pirates and Ninjas"), rooms: [
+    (name: "Pirate Port", subtitle: "Pirates and Ninjas", rooms: [
         "pirate_port_*", "pirate_sail_loft", "pirate_smugglers_hoard", "pirate_smugglers_tunnel",
         "pirate_customs_cellars", "pirate_wreckers_reef", "pirate_lighthouse_point",
     ]),
-    (name: "Pirate Cove", subtitle: Some("Pirates and Ninjas"), rooms: ["pirate_cove", "pirate_sky_lookout"]),
-    (name: "The Thrasher", subtitle: Some("She is meant to be on fire"), rooms: ["pvn_voyage_ship"]),
-    (name: "Parrot Island", subtitle: Some("Everything here has been said before"), rooms: ["pvn_voyage_isle"]),
-    (name: "Alongside the Commodore", subtitle: Some("Nobody here is on the menu"), rooms: ["pvn_voyage_raid"]),
-    (name: "Ninja Village", subtitle: Some("Pirates and Ninjas"), rooms: ["ninja_*"]),
-    (name: "The Crag of Dr. Tad Small", subtitle: Some("Pirates and Ninjas"), rooms: ["tad_*"]),
+    (name: "Pirate Cove", subtitle: "Pirates and Ninjas", rooms: ["pirate_cove", "pirate_sky_lookout"]),
+    (name: "The Thrasher", subtitle: "She is meant to be on fire", rooms: ["pvn_voyage_ship"]),
+    (name: "Parrot Island", subtitle: "Everything here has been said before", rooms: ["pvn_voyage_isle"]),
+    (name: "Alongside the Commodore", subtitle: "Nobody here is on the menu", rooms: ["pvn_voyage_raid"]),
+    (name: "Ninja Village", subtitle: "Pirates and Ninjas", rooms: ["ninja_*"]),
+    (name: "The Crag of Dr. Tad Small", subtitle: "Pirates and Ninjas", rooms: ["tad_*"]),
 
     // ---- the Evil dimension ----
-    (name: "Castle Godwin", subtitle: Some("The Evil Dimension"), rooms: [
+    (name: "Castle Godwin", subtitle: "The Evil Dimension", rooms: [
         "castle_godwin_*", "evil_crooked_lantern", "evil_founders_crypt", "evil_other_founders",
         "evil_catacombs", "evil_crumbs_bakery",
     ]),
-    (name: "The Lands of Godwin", subtitle: Some("The Evil Dimension"), rooms: [
+    (name: "The Lands of Godwin", subtitle: "The Evil Dimension", rooms: [
         "evil_gate_forest", "evil_searchlight_ridge", "evil_gallows_hill", "evil_lower_godwin", "evil_bellows_cottage", "evil_crumb_cottage",
         "evil_castle_allotments", "evil_searchlight_moor",
     ]),
-    (name: "Springtime", subtitle: Some("The Evil Dimension"), rooms: ["evil_springtime_*"]),
+    (name: "Springtime", subtitle: "The Evil Dimension", rooms: ["evil_springtime_*"]),
 
     // ---- the Magical dimension ----
-    (name: "Starlight", subtitle: Some("The Magical Dimension"), rooms: [
+    (name: "Starlight", subtitle: "The Magical Dimension", rooms: [
         "magical_gate_garden", "magical_starlight_square", "magical_starless_hollow", "magical_stardune_road",
     ]),
-    (name: "The Void", subtitle: Some("The Magical Dimension"), rooms: ["magical_void_*"]),
+    (name: "The Void", subtitle: "The Magical Dimension", rooms: ["magical_void_*"]),
 
     // ---- the Art dimension ----
-    (name: "Painter's Plaza", subtitle: Some("The Art Dimension"), rooms: [
+    (name: "Painter's Plaza", subtitle: "The Art Dimension", rooms: [
         "art_painters_plaza", "art_sculpture_garden", "art_gallery_unfinished", "art_curators_studio",
     ]),
-    (name: "The Sketchbook Cliffs", subtitle: Some("The Art Dimension"), rooms: ["art_sketchbook_cliffs"]),
-    (name: "The Inkfall Caverns", subtitle: Some("The Art Dimension"), rooms: ["art_inkfall_caverns"]),
-    (name: "The Story Stacks", subtitle: Some("The Art Dimension"), rooms: ["art_story_stacks", "art_library_of_endings"]),
-    (name: "The Amphitheatre", subtitle: Some("The Art Dimension"), rooms: ["art_amphitheatre", "art_backstage", "art_picture_palace"]),
-    (name: "The Resonant Reach", subtitle: Some("The Art Dimension"), rooms: ["art_resonant_reach", "art_concert_hall"]),
-    (name: "The Workshop Deeps", subtitle: Some("The Art Dimension"), rooms: ["art_workshop_deeps", "art_loom_hall"]),
+    (name: "The Sketchbook Cliffs", subtitle: "The Art Dimension", rooms: ["art_sketchbook_cliffs"]),
+    (name: "The Inkfall Caverns", subtitle: "The Art Dimension", rooms: ["art_inkfall_caverns"]),
+    (name: "The Story Stacks", subtitle: "The Art Dimension", rooms: ["art_story_stacks", "art_library_of_endings"]),
+    (name: "The Amphitheatre", subtitle: "The Art Dimension", rooms: ["art_amphitheatre", "art_backstage", "art_picture_palace"]),
+    (name: "The Resonant Reach", subtitle: "The Art Dimension", rooms: ["art_resonant_reach", "art_concert_hall"]),
+    (name: "The Workshop Deeps", subtitle: "The Art Dimension", rooms: ["art_workshop_deeps", "art_loom_hall"]),
 
     // ---- the History dimension ----
-    (name: "The Timeline", subtitle: Some("The History Dimension"), rooms: ["history_*"]),
+    (name: "The Timeline", subtitle: "The History Dimension", rooms: ["history_*"]),
 
     // ---- the Boss dimension (the stage shows the boss's own card) ----
-    (name: "The Final Tour", subtitle: Some("The Boss Dimension"), rooms: ["boss_lobby"]),
-    (name: "The Green Room", subtitle: Some("The Boss Dimension"), rooms: ["boss_green_room"]),
+    (name: "The Final Tour", subtitle: "The Boss Dimension", rooms: ["boss_lobby"]),
+    (name: "The Green Room", subtitle: "The Boss Dimension", rooms: ["boss_green_room"]),
 
     // ---- the Frontier dimension (the corral shows the Marshal's own card) ----
-    (name: "Dry Dock", subtitle: Some("The Leaden Saddle"), rooms: ["frontier_landing_pad", "frontier_main_street", "frontier_wet_whistle", "frontier_livery"]),
-    (name: "The Refinery", subtitle: Some("The Leaden Saddle"), rooms: ["frontier_refinery"]),
-    (name: "The Mesa Top", subtitle: Some("The Leaden Saddle"), rooms: ["frontier_saddle_lookout"]),
-    (name: "Halfway Siding", subtitle: Some("The Frontier"), rooms: ["frontier_siding_station", "frontier_siding_street", "frontier_lie_down_inn", "frontier_siding_trestle", "frontier_sprocket_row", "frontier_siding_rail_station"]),
-    (name: "The Number 9 Freight", subtitle: Some("The Frontier"), rooms: ["frontier_freight_tail", "frontier_freight_cars", "frontier_rustler_head"]),
-    (name: "The Iron Road", subtitle: Some("The Frontier"), rooms: ["frontier_belt"]),
-    (name: "Western Capital", subtitle: Some("The Frontier"), rooms: ["frontier_capital_*"]),
-    (name: "Clinker Flats", subtitle: Some("The Frontier"), rooms: ["frontier_clinker_yard", "frontier_clinker_works", "frontier_clinker_row", "frontier_clinker_railhead"]),
+    (name: "Dry Dock", subtitle: "The Leaden Saddle", rooms: ["frontier_landing_pad", "frontier_main_street", "frontier_wet_whistle", "frontier_livery"]),
+    (name: "The Refinery", subtitle: "The Leaden Saddle", rooms: ["frontier_refinery"]),
+    (name: "The Mesa Top", subtitle: "The Leaden Saddle", rooms: ["frontier_saddle_lookout"]),
+    (name: "Halfway Siding", subtitle: "The Frontier", rooms: ["frontier_siding_station", "frontier_siding_street", "frontier_lie_down_inn", "frontier_siding_trestle", "frontier_sprocket_row", "frontier_siding_rail_station"]),
+    (name: "The Number 9 Freight", subtitle: "The Frontier", rooms: ["frontier_freight_tail", "frontier_freight_cars", "frontier_rustler_head"]),
+    (name: "The Iron Road", subtitle: "The Frontier", rooms: ["frontier_belt"]),
+    (name: "Western Capital", subtitle: "The Frontier", rooms: ["frontier_capital_*"]),
+    (name: "Clinker Flats", subtitle: "The Frontier", rooms: ["frontier_clinker_yard", "frontier_clinker_works", "frontier_clinker_row", "frontier_clinker_railhead"]),
     // ---- the Business dimension ----
-    (name: "Founders' Plaza", subtitle: Some("Capital"), rooms: ["business_founders_plaza"]),
-    (name: "Records & Processing", subtitle: Some("Capital"), rooms: ["business_records_processing"]),
-    (name: "Capital Business College", subtitle: Some("Capital"), rooms: ["business_college_lecture_hall"]),
-    (name: "Arm's Length Lane", subtitle: Some("Capital"), rooms: ["business_arms_length_lane"]),
-    (name: "Sybil & Associates", subtitle: Some("Arm's Length Lane"), rooms: ["business_associates_*"]),
-    (name: "Supply Row", subtitle: Some("Capital"), rooms: ["business_supply_row"]),
-    (name: "Surprise Supplies", subtitle: Some("Supply Row"), rooms: ["business_surprise_*"]),
-    (name: "Slop Solutions", subtitle: Some("Capital"), rooms: ["business_slop_campus"]),
-    (name: "The Works", subtitle: Some("Slop Solutions"), rooms: ["business_slop_works"]),
-    (name: "Exchange Street", subtitle: Some("Capital"), rooms: ["business_exchange_street"]),
-    (name: "The Trading Floor", subtitle: Some("Exchange Street"), rooms: ["business_trading_floor"]),
-    (name: "The Loop", subtitle: Some("Arm's Length Lane"), rooms: ["business_the_loop"]),
-    (name: "The Patent Office", subtitle: Some("Exchange Street"), rooms: ["business_patent_office"]),
-    (name: "The Perpetual Summit", subtitle: Some("Day 4,012"), rooms: ["business_perpetual_summit"]),
-    (name: "The Write-Off", subtitle: Some("Under Capital"), rooms: ["business_write_off"]),
-    (name: "The Pawn Shop", subtitle: Some("The Write-Off"), rooms: ["business_pawn_shop"]),
-    (name: "The Paper Trail", subtitle: Some("Under Capital"), rooms: ["business_paper_trail"]),
+    (name: "Founders' Plaza", subtitle: "Capital", rooms: ["business_founders_plaza"]),
+    (name: "Records & Processing", subtitle: "Capital", rooms: ["business_records_processing"]),
+    (name: "Capital Business College", subtitle: "Capital", rooms: ["business_college_lecture_hall"]),
+    (name: "Arm's Length Lane", subtitle: "Capital", rooms: ["business_arms_length_lane"]),
+    (name: "Sybil & Associates", subtitle: "Arm's Length Lane", rooms: ["business_associates_*"]),
+    (name: "Supply Row", subtitle: "Capital", rooms: ["business_supply_row"]),
+    (name: "Surprise Supplies", subtitle: "Supply Row", rooms: ["business_surprise_*"]),
+    (name: "Slop Solutions", subtitle: "Capital", rooms: ["business_slop_campus"]),
+    (name: "The Works", subtitle: "Slop Solutions", rooms: ["business_slop_works"]),
+    (name: "Exchange Street", subtitle: "Capital", rooms: ["business_exchange_street"]),
+    (name: "The Trading Floor", subtitle: "Exchange Street", rooms: ["business_trading_floor"]),
+    (name: "The Loop", subtitle: "Arm's Length Lane", rooms: ["business_the_loop"]),
+    (name: "The Patent Office", subtitle: "Exchange Street", rooms: ["business_patent_office"]),
+    (name: "The Perpetual Summit", subtitle: "Day 4,012", rooms: ["business_perpetual_summit"]),
+    (name: "The Write-Off", subtitle: "Under Capital", rooms: ["business_write_off"]),
+    (name: "The Pawn Shop", subtitle: "The Write-Off", rooms: ["business_pawn_shop"]),
+    (name: "The Paper Trail", subtitle: "Under Capital", rooms: ["business_paper_trail"]),
     // ---- the Neural dimension ----
-    (name: "The Concourse", subtitle: Some("The Central Hub"), rooms: ["authority_concourse"]),
-    (name: "Authority Plaza", subtitle: Some("The Central Hub"), rooms: ["authority_plaza"]),
-    (name: "The Manifest Office", subtitle: Some("Authority Plaza"), rooms: ["authority_manifest_office"]),
-    (name: "The Staging Area", subtitle: Some("The Unfinished Dimension"), rooms: ["unfinished_staging"]),
-    (name: "The Draft", subtitle: Some("The Unfinished Dimension"), rooms: ["unfinished_draft"]),
-    (name: "The Site Office", subtitle: Some("The Staging Area"), rooms: ["unfinished_site_office"]),
-    (name: "Mara Town", subtitle: Some("The Unfinished Dimension"), rooms: ["mara_town"]),
-    (name: "The Copper Cog", subtitle: Some("Mara Town"), rooms: ["mara_tavern"]),
-    (name: "The Light", subtitle: Some("Mara Town"), rooms: ["mara_light"]),
-    (name: "The Works", subtitle: Some("The Automaton Dimension"), rooms: ["automaton_works"]),
-    (name: "The Life Field", subtitle: Some("The Automaton Dimension"), rooms: ["automaton_life"]),
-    (name: "The Tape Room", subtitle: Some("The Works"), rooms: ["automaton_tape_room"]),
-    (name: "The Cell-ular Arena", subtitle: Some("The Automaton Dimension"), rooms: ["automaton_arena"]),
-    (name: "The Callosum", subtitle: Some("The Mind"), rooms: ["neural_callosum"]),
-    (name: "The Neural Cathedral", subtitle: Some("The Cortex"), rooms: ["neural_cathedral"]),
-    (name: "The Weights", subtitle: Some("The Mind"), rooms: ["neural_weights"]),
-    (name: "The Echo Chamber", subtitle: Some("The Weights"), rooms: ["neural_echo_chamber"]),
-    (name: "The Register", subtitle: Some("The Weights"), rooms: ["neural_register"]),
+    (name: "The Concourse", subtitle: "The Central Hub", rooms: ["authority_concourse"]),
+    (name: "Authority Plaza", subtitle: "The Central Hub", rooms: ["authority_plaza"]),
+    (name: "The Manifest Office", subtitle: "Authority Plaza", rooms: ["authority_manifest_office"]),
+    (name: "The Staging Area", subtitle: "The Unfinished Dimension", rooms: ["unfinished_staging"]),
+    (name: "The Draft", subtitle: "The Unfinished Dimension", rooms: ["unfinished_draft"]),
+    (name: "The Site Office", subtitle: "The Staging Area", rooms: ["unfinished_site_office"]),
+    (name: "Mara Town", subtitle: "The Unfinished Dimension", rooms: ["mara_town"]),
+    (name: "The Copper Cog", subtitle: "Mara Town", rooms: ["mara_tavern"]),
+    (name: "The Light", subtitle: "Mara Town", rooms: ["mara_light"]),
+    (name: "The Works", subtitle: "The Automaton Dimension", rooms: ["automaton_works"]),
+    (name: "The Life Field", subtitle: "The Automaton Dimension", rooms: ["automaton_life"]),
+    (name: "The Tape Room", subtitle: "The Works", rooms: ["automaton_tape_room"]),
+    (name: "The Cell-ular Arena", subtitle: "The Automaton Dimension", rooms: ["automaton_arena"]),
+    (name: "The Callosum", subtitle: "The Mind", rooms: ["neural_callosum"]),
+    (name: "The Neural Cathedral", subtitle: "The Cortex", rooms: ["neural_cathedral"]),
+    (name: "The Weights", subtitle: "The Mind", rooms: ["neural_weights"]),
+    (name: "The Echo Chamber", subtitle: "The Weights", rooms: ["neural_echo_chamber"]),
+    (name: "The Register", subtitle: "The Weights", rooms: ["neural_register"]),
 ]

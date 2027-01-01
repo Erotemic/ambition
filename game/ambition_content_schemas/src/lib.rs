@@ -8,7 +8,6 @@
 //! both.
 
 pub mod developer_triggers;
-pub mod area_cards;
 pub mod break_remains;
 pub mod autoplay;
 pub mod cell_fields;
@@ -34,7 +33,6 @@ pub const AMBITION_CAPABILITY: &str = "ambition";
 /// Every schema Ambition's pack names beside the engine's.
 pub fn ambition_schemas() -> Vec<SchemaRegistration> {
     vec![
-        area_cards::area_cards_schema(),
         break_remains::schema(),
         autoplay::autoplay_schema(),
         cell_fields::cell_fields_schema(),

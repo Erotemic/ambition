@@ -81,7 +81,7 @@ pub struct AskedSky(pub Option<Sky>);
 
 Add `capture_scene --weather drizzle|rain|storm`, which sets `AskedSky`: rain 0.3, 0.7 and 1.0, with
 cloud 0.6, 0.9 and 1.0, wet 1, and storm 1 for the last. Until step 8 this is the only source.
-Outdoors is a room whose theme is in `DaylightStyle::sunlit`.
+Outdoors is a room whose theme is in `game_look.daylight.under_the_sky`.
 
 ### Where a drop lands: `Cover`
 

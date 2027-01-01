@@ -860,10 +860,6 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: crate::break_remains::publish,
     },
     PackDerivedFamily {
-        domain: ambition_content_schemas::area_cards::AREA_CARDS_SCHEMA,
-        publish: crate::area_cards::publish,
-    },
-    PackDerivedFamily {
         domain: ambition_content_schemas::vanity_gifts::VANITY_GIFTS_SCHEMA,
         publish: publish_nothing_the_vanity_card_reads_at_spawn,
     },
@@ -1034,6 +1030,13 @@ const PACK_RULES: &[PackRules] = &[
     PackRules {
         domain: ambition_platformer2d_world::looks::LOOK_SHADER_SCHEMA,
         state: |world, pack, _| state_looks(world, pack),
+    },
+    PackRules {
+        domain: ambition_platformer2d_world::area_cards::AREA_CARDS_SCHEMA,
+        state: |world, pack, _| {
+            use ambition_platformer2d_world::area_cards::{state_area_cards, AREA_CARDS_SCHEMA};
+            state_area_cards(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, AREA_CARDS_SCHEMA));
+        },
     },
     PackRules {
         domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
@@ -1493,8 +1496,6 @@ fn publish_ambition_tuning(
                 authored.restate_starting_character(crate::provider::AMBITION_EXPERIENCE, &rules.starting_character);
             }
             world.insert_resource(crate::day_cycle::day_cycle(&rules.day));
-            #[cfg(feature = "render")]
-            crate::day_cycle::state_daylight(world, &rules.day);
             // The arena room stages the new duel the next time its
             // contents are staged.
             crate::duel_arena::register_duel_content_staging(

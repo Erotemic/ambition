@@ -1,13 +1,9 @@
 //! Ambition's day, as its pack states it (`day` in `data/ambition_rules.ron`):
-//! how long it is, where its phases begin, and how its light looks under the
-//! sky. The town of the Math dimension and Hobford's valley are under the sky.
+//! how long it is, where its phases begin, and when it rains. Its light is
+//! `daylight` in `data/game_look.ron`. The town of the Math dimension and Hobford's valley are under the sky.
 //! A gate hall, a barrow or an indoor room keeps its lamps.
 
 use ambition_content_schemas::rules::Day;
-#[cfg(feature = "render")]
-use ambition_render::rendering::daylight::DaylightStyle;
-#[cfg(feature = "render")]
-use ambition_sprite_sheet::game_assets::ParallaxTheme;
 use ambition_combat::events::SetFlagsRequested;
 use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_shared_tangle::lifecycle::RoomReplay;
@@ -47,39 +43,6 @@ pub fn climates(day: &Day) -> Climates {
             })
             .collect(),
     )
-}
-
-/// The light of the pack's `day` over a sunlit room: the veil's colour at each
-/// hour, and the themes that are under the sky.
-#[cfg(feature = "render")]
-pub fn daylight(day: &Day) -> DaylightStyle {
-    DaylightStyle {
-        keys: day.daylight.iter().map(|(hour, (r, g, b, a))| (*hour, Color::srgba(*r, *g, *b, *a))).collect(),
-        // The town has white walls. The valley is dark wood and dark green, the
-        // West dark brick and red rock.
-        sunlit: [
-            ("math_town", 1.0),
-            ("hobford", 0.72),
-            ("hobford_woods", 0.72),
-            ("frontier", 0.72),
-            ("frontier_siding", 0.72),
-            ("frontier_works", 0.72),
-            ("frontier_refinery", 0.72),
-            ("frontier_salt", 0.72),
-        ]
-            .map(|(theme, depth)| (ParallaxTheme::new(theme), depth))
-            .to_vec(),
-    }
-}
-
-/// State the light of `day` for Ambition's own rooms. A hosted game has its
-/// own light, or none.
-#[cfg(feature = "render")]
-pub(crate) fn state_daylight(world: &mut World, day: &Day) {
-    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
-    world
-        .get_resource_or_insert_with(DeclaredRules::<DaylightStyle>::default)
-        .restate(RulesScope::UntaggedRooms, Some(daylight(day)));
 }
 
 /// The world flag that is set on `weekday` (0 to 6; day 1 is weekday 1, as in
@@ -135,9 +98,6 @@ impl Plugin for AmbitionDayPlugin {
                 .run_if(resource_exists::<AmbitionGameSave>)
                 .run_if(not(resource_exists::<RoomReplay>)),
         );
-        // The light is the renderer's veil; the clock is the simulation's.
-        #[cfg(feature = "render")]
-        state_daylight(app.world_mut(), &day);
     }
 }
 
@@ -182,9 +142,6 @@ mod tests {
         let shipped = crate::tuning::shipped().day;
         assert_eq!(*app.world().resource::<DayCycle>(), day_cycle(&shipped));
         assert_eq!(app.world().resource::<DayCycle>().day_length_s, shipped.length_seconds);
-        let declared = app.world().resource::<ambition_platformer2d_world::scoped_rules::DeclaredRules<DaylightStyle>>();
-        let lit: Vec<_> = declared.iter().map(|(scope, style)| (scope, style.keys.len())).collect();
-        assert_eq!(lit, [(ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, shipped.daylight.len())]);
 
         const START: &str = "start_hour: 8.0,";
         let edited = crate::pack::compile_pack_with(|path, text| {

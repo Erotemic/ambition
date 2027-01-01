@@ -29,6 +29,7 @@ the look of another game in the same process.
 | `labels` | How the words in the world make room for each other: `spacing` (`Apart` or `AsAuthored`), `padding_px` and more. |
 | `portal_line` | `Own`, or `Partners`: the far side of a portal's line has the colour of the portal it leads to. |
 | `scenery_tint` | The colour of background art beside the things that a player can use: red, green, blue, each 0 to 1. |
+| `daylight` | The light of the time of day: `hours`, each `(hour, "#rrggbbaa")`, and `under_the_sky`, each theme with the strength of the light there (1 is full). |
 | `rooms` | The parts that one room has of its own, by room id: `camera`, `transition` (how the entry to it is covered), `ground_shadows`, `scenery_tint`. |
 
 List the file in `pack.ron` (schema `game_look`, version 1). The plugin of the game states it for its own rooms:
@@ -43,5 +44,19 @@ PACK.state_game_look(app, RulesScope::EveryRoom);         // a game that is alon
 - A part that a room states takes the place of that whole part of the game: a room's `shake` does not keep the numbers of the game's `shake`.
 - A room id that no world has gives a warning in the log. A room that is built from a template (a hotel room) has its address as its id.
 - An edit acts after a content reload, with no restart.
-- Three looks are stated in Rust for a scope, with `app.declare_rules(scope, ..)`: `DaylightStyle`, `AreaCards` and `RoomTransitionStyles`
-  (another cover for one room change).
+- `RoomTransitionStyles` (another cover for one room change) is stated in Rust for a scope, with `app.declare_rules(scope, ..)`.
+- The hour of `daylight` comes from the game's clock, the resource `ambition_time::DayCycle`. A game without one has no light of the hour.
+
+## Area cards
+
+`area_cards` is a file of its own (schema `area_cards`, version 1): the name that is shown when a player enters another area.
+
+```ron
+// data/area_cards.ron
+[
+    (name: "The Salt Mine", subtitle: "Mind the lamps", rooms: ["salt_mine_*", "pit_head"]),
+]
+```
+
+A room id that ends in `*` is each room whose id starts so. A room that is named exactly is before a prefix, and a longer prefix before a shorter one.
+A room in no area shows nothing. State it with `PACK.state_area_cards(app, scope)`.

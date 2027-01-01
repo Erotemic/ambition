@@ -103,6 +103,7 @@ use bevy::platform::collections::{HashMap, HashSet};
 use std::sync::Arc;
 pub(in crate::rendering) mod plane_raster;
 pub(in crate::rendering) mod painted;
+mod footing;
 mod readiness;
 
 use bevy::camera::visibility::RenderLayers;
@@ -1687,6 +1688,7 @@ fn dye_parts(draws: &mut [PartDraw], tracks: &[String], dye: &ambition_character
 /// reads it. The blend and follow-through clocks advance here, beside the one
 /// interpretation that reads them.
 fn sample_rigged_presentations(
+    footing: footing::Footing,
     mut owners: Query<(&RiggedPresentationOf, &mut RiggedPresentation, &mut RiggedLocalSample), Without<RiggedPartSlot>>,
     roots: Query<
         (
@@ -1755,7 +1757,14 @@ fn sample_rigged_presentations(
             Some(feet_in_root(&flipbook, size, anchor, cell, margin, quad.mirror()))
         };
 
-        let stepped = if dye.is_none() && track_scale.is_none() && lean.is_none() && pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
+        let slope = quad.and_then(|quad| {
+            let pixel = quad.basis.render_size / flipbook.frame_size.as_vec2();
+            footing.tilt(root, animator.authored_row_name(), pixel).map(|(angle, drop)| {
+                let mirror = quad.mirror();
+                (angle * mirror.x * mirror.y, drop * mirror.y)
+            })
+        });
+        let stepped = if slope.is_none() && dye.is_none() && track_scale.is_none() && lean.is_none() && pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
             && animator.head_turn.is_none() && animator.expression.is_none() && animator.talk_face.is_none() && animator.layers.is_empty()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
             && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
@@ -1790,6 +1799,10 @@ fn sample_rigged_presentations(
             );
             if let Some(dye) = dye {
                 dye_parts(&mut sample.draws, flipbook.tracks(), dye);
+            }
+            if let Some((angle, drop)) = slope {
+                footing::plant(&mut sample.draws, flipbook.tracks(), angle, drop);
+                sample.check_composite_extent = true;
             }
             if let Some(lean) = lean {
                 lean.apply(&mut sample.draws, flipbook.tracks(), quad.map_or(Vec2::ONE, RiggedQuad::mirror));

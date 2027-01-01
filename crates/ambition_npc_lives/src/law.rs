@@ -327,7 +327,7 @@ pub(crate) fn observe(
     save: Option<Res<AmbitionGameSave>>,
     catalog: Res<CharacterCatalog>,
     tick: Res<SimTick>,
-    (clock, cycle): (Res<DayClock>, Res<DayCycle>),
+    (clock, cycle): (Res<DayClock>, Option<Res<DayCycle>>),
     rooms: LiveRooms,
     specs: LiveRoomSpecs,
     geometry: Query<(&LiveRoomInstance, &RoomGeometry)>,
@@ -341,7 +341,7 @@ pub(crate) fn observe(
     mut vfx: MessageWriter<ambition_vfx::vfx::VfxInRoom>,
 ) {
     let now = tick.0;
-    let minute = crate::performance::minute(&clock, &cycle);
+    let minute = crate::law::report_minute(&clock, cycle.as_deref());
     let mut investigate = |incident: Incident<'_>| {
         let Incident {
             room,
@@ -494,3 +494,8 @@ mod pursuit;
 pub(crate) use commands::publish;
 use pursuit::resist;
 pub(crate) use pursuit::{advance, due, protect};
+
+/// Without a day cycle, time cannot clear an offence.
+pub(crate) fn report_minute(clock: &DayClock, cycle: Option<&DayCycle>) -> i64 {
+    cycle.map_or(0, |cycle| crate::performance::minute(clock, cycle))
+}

@@ -357,7 +357,7 @@ pub(crate) fn due(tick: Res<SimTick>, ledger: Res<LawLedger>) -> bool {
 
 pub(crate) fn advance(world: &mut World) {
     let tick = world.resource::<SimTick>().0;
-    let minute = crate::performance::minute(world.resource(), world.resource());
+    let minute = crate::law::report_minute(world.resource(), world.get_resource());
     let mut ledger = world.resource_mut::<LawLedger>();
     ledger.rows.settle(tick);
     ledger

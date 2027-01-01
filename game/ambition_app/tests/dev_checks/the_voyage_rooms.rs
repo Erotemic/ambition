@@ -120,7 +120,7 @@ fn the_rivals_ship_is_boarded_by_the_plank_and_left_again() {
 #[test]
 #[ignore = "dev check: change the rooms of the Voyage of the Beagle"]
 fn a_body_that_falls_overboard_comes_back_to_the_deck() {
-    for (room, x) in [(SHIP, 2450.0), (RAID, 2224.0), (RAID, 4754.0)] {
+    for (room, x) in [(SHIP, 2450.0), (RAID, 2036.0), (RAID, 2224.0), (RAID, 2272.0), (RAID, 4754.0)] {
         let mut app = a_session_in(room);
         stand_primary_at(&mut app, ae::Vec2::new(x, 900.0));
         let mut lowest = 0.0_f32;

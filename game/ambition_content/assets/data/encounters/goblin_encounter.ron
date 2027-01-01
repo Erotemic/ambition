@@ -395,9 +395,6 @@
             ],
         ),
     ],
-    // The Voyage of the Beagle (`voyage.ldtk`; the deck of Badely's ship is at
-    // y=832, and the main yard at y=640). The scene `beagle_board` starts it.
-    // The prawns of Commodore Thermidor come over the rail in two waves.
     "tad.watch": [
         (
             label: "Silence the night watch",
@@ -406,6 +403,7 @@
             ],
         ),
     ],
+    // The boarding plank is at y 688. The east deck starts at x 2304.
     "beagle.boarders": [
         (
             label: "wave 1 — over the rail",
@@ -433,6 +431,41 @@
                 (kind: "combatant", character: Some("npc_rival_captain"), spawn: (620.0, 702.0), size: (44.0, 98.0), delay: 0.0),
                 (kind: "combatant", character: Some("npc_rival_deckhand_blue"), spawn: (960.0, 716.0), size: (30.0, 72.0), delay: 0.0),
                 (kind: "combatant", character: Some("npc_rival_deckhand_tiger"), spawn: (1120.0, 716.0), size: (30.0, 72.0), delay: 0.4),
+            ],
+        ),
+    ],
+    "voyage.defend": [
+        (
+            label: "Hold the plank",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_deckhand"), spawn: (2232.0, 652.0), size: (30.0, 72.0), delay: 0.0),
+                (kind: "combatant", character: Some("npc_rival_deckhand_blue"), spawn: (2320.0, 652.0), size: (30.0, 72.0), delay: 0.5),
+            ],
+        ),
+        (
+            label: "Watch the yards",
+            mobs: [
+                (kind: "combatant", character: Some("npc_ninja_shadow_duelist_eye_band"), spawn: (2624.0, 508.0), size: (32.0, 72.0), delay: 0.0),
+                (kind: "combatant", character: Some("npc_rival_deckhand_tiger"), spawn: (2770.0, 652.0), size: (30.0, 72.0), delay: 0.5),
+                (kind: "combatant", character: Some("npc_pirate_raider"), spawn: (3634.0, 600.0), size: (30.0, 80.0), delay: 1.0),
+            ],
+        ),
+        (
+            label: "Repel the last boat",
+            mobs: [
+                (kind: "combatant", character: Some("npc_pirate_raider"), spawn: (2224.0, 648.0), size: (30.0, 80.0), delay: 0.0),
+                (kind: "combatant", character: Some("npc_pirate_raider"), spawn: (2456.0, 648.0), size: (30.0, 80.0), delay: 0.6),
+                (kind: "combatant", character: Some("npc_ninja_shadow_duelist_eye_band"), spawn: (4080.0, 572.0), size: (32.0, 72.0), delay: 1.0),
+            ],
+        ),
+    ],
+    "voyage.attack": [
+        (
+            label: "Board Captain Musgrave",
+            mobs: [
+                (kind: "combatant", character: Some("npc_rival_musgrave"), spawn: (886.0, 708.5), size: (34.0, 87.0), delay: 0.0),
+                (kind: "combatant", character: Some("npc_ninja_shadow_duelist_eye_band"), spawn: (1296.0, 716.0), size: (32.0, 72.0), delay: 0.0),
+                (kind: "combatant", character: Some("npc_rival_deckhand"), spawn: (1696.0, 716.0), size: (30.0, 72.0), delay: 0.7),
             ],
         ),
     ],

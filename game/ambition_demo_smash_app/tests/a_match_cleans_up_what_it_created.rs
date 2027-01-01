@@ -47,6 +47,9 @@ fn seats(app: &mut App) -> usize {
 #[test]
 fn nothing_a_match_created_survives_into_the_next_one() {
     let mut app = build_demo_app();
+    // The mine belongs to the Polygon move in the main game. Its item
+    // must be available when this test gives that move to a demo fighter.
+    app.insert_resource(ambition_platformer2d::characters::held_items::test_held_items().clone());
     for _ in 0..30 {
         app.update();
     }

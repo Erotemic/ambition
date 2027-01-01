@@ -68,6 +68,7 @@ impl SpatialSceneryCard {
     }
 
     /// What an upright card covers of its plane, its skirt too.
+    #[cfg(feature = "card_view")]
     pub(super) fn plane_box(&self) -> Rect {
         let foot = 1.0 + self.spec.skirt / self.spec.size.y.max(1.0);
         Rect::from_corners(self.render_point(0.0, 0.0).truncate(), self.render_point(1.0, foot).truncate())

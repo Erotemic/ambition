@@ -8,6 +8,7 @@
 //! All of it is presentation. The simulation does not read the music, so the
 //! move that sounds the note keeps its own clock.
 
+#[cfg(any(feature = "kira", test))]
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -48,12 +49,15 @@ pub enum SfxBeat {
 }
 
 /// The wait of the last note that led, and when it was asked for.
+#[cfg(any(feature = "kira", test))]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Phrase(Option<(Duration, f64)>);
 
 /// A phrase is over when no note led for this long.
+#[cfg(any(feature = "kira", test))]
 const PHRASE_S: f64 = 1.0;
 /// A note this late after a line of the grid is on it.
+#[cfg(any(feature = "kira", test))]
 const LATE_S: f64 = 0.02;
 
 /// Tones as a set of pitch classes, C at bit 0.
@@ -82,6 +86,7 @@ fn tones(text: &str) -> Result<u16, String> {
     if set == 0 { Err("a chord needs a tone".to_owned()) } else { Ok(set) }
 }
 
+#[cfg(any(feature = "kira", test))]
 fn transposed(set: u16, semitones: i32) -> u16 {
     let up = semitones.rem_euclid(12);
     ((set << up) | (set >> (12 - up))) & 0xFFF
@@ -89,6 +94,7 @@ fn transposed(set: u16, semitones: i32) -> u16 {
 
 /// The smallest move, in semitones, that puts all of `note` in `chord`, and
 /// down before up. A note that fits nowhere stays.
+#[cfg(any(feature = "kira", test))]
 fn fit(note: u16, chord: u16) -> i32 {
     (0..=6)
         .flat_map(|by| [-by, by])
@@ -107,10 +113,12 @@ impl MusicScore {
         self.bars.iter().try_for_each(|bar| tones(bar).map(drop))
     }
 
+    #[cfg(any(feature = "kira", test))]
     fn beat_s(&self) -> f64 {
         60.0 / f64::from(self.bpm)
     }
 
+    #[cfg(any(feature = "kira", test))]
     fn chord_at(&self, seconds: f64) -> Option<u16> {
         let bar = (seconds / (self.beat_s() * f64::from(self.beats_per_bar)) + 1e-6).floor().max(0.0) as usize;
         tones(self.bars.get(bar % self.bars.len().max(1))?).ok()
@@ -127,6 +135,7 @@ impl SfxTunedRule {
 
     /// How long this note waits, and its move in semitones, when it is asked
     /// for at `position` of a track with `score`.
+    #[cfg(any(feature = "kira", test))]
     pub(crate) fn play(&self, score: &MusicScore, position: f64, now: Duration, phrase: &mut Phrase) -> (Duration, i32) {
         let grid = score.beat_s() / 4.0;
         let kept = phrase.0

@@ -46,12 +46,17 @@ See the [Medium view measurement](../../../dev/ambition_dev_measurements/summari
 
 `81cb96a7a7` stores the choice and fade with the live room. Use
 `room.backdrop <theme> <seconds>` and `room.sky_scroll <signed speed>`.
-Low and Potato cut in the cloud. Check rewind and a late join below.
+Low and Potato cut in the cloud. The upper sky diverged on a rewind because the restored scene lost its
+start conditions. `167adc042a` keeps those conditions in the library.
+`the_upper_sky_fades_on_the_same_ticks_under_rewinds` and the guest check
+passed with the same sky on both runs.
 
 ### 3. The scenes
 
 `033720e95d` moves the dock away, takes the ship through cloud and brings
-the rival alongside in two stages. Check each skip and the short trip.
+the rival alongside in two stages. `e07a7b8759` brings the ship back and
+saves a berth when the ships part. The skip check held Cancel through the
+climb and the approach. It reached the defence with no false ship in view.
 
 ### 4. The third sky
 
@@ -61,9 +66,17 @@ the runtime catalog. A file on disk alone can leave the view black.
 
 ### 5. Raids that come again
 
-- A command for Roo's talk that starts a raid by its name. Two to begin with: a defence with three waves, and an attack with a captain. Take the crews from people who exist: prawns, the ninja of the village, sky lookouts.
-- One raid pays each day; others are for fun. Pay 30 coins and one thing from the hold. **Tune.**
-- Add it to [ways to start a system](../engine/ways-to-start-a-system.md), so a developer can start it from the menu.
+`e07a7b8759` and map `46eee99` give Roo the choice at the wheel. After
+Charlie ends the shoot, select **Go raiding**. A defence of three waves and an attack
+on the captain take turns. The first share each day is 30 coins and a
+gold nugget. The [developer menu](../engine/ways-to-start-a-system.md)
+can also start a raid.
+
+`roo_alternates_raids_and_splits_the_takings_once_a_day` calls each raid
+through the dialogue and sends the encounter result. The full story check
+fights both crews. `daa8d33332` supplies `world.checkpoint`.
+`the_crew_can_try_each_deck_again` checks that death starts the right
+fight and that the first crew stays beaten on the second deck.
 
 ### 6. She is seen from elsewhere
 

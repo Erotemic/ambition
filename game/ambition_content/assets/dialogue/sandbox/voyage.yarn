@@ -83,7 +83,30 @@ title: voyage_cam_docks
 title: voyage_roo_ship
 ---
 <<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    <<if verdict("world.flag_set", "voyage_share_due") == "satisfied">>
+        <<command "wallet.pay" "@initiator" 30>>
+        <<command "actor.give" "@initiator" "goldnugget" 1>>
+        <<command "world.set_flag" "voyage_share_due" false>>
+        <<checkpoint>>
+        Admiral: Thirty coins for ye. And that lump of gold. It was making the ship list.
+    <<endif>>
     Admiral: Have ye seen it? I'm in it! I'm in nearly all of it!
+    -> Go home.
+        Admiral: Mind the gap. That first step's a long one.
+        <<command "world.travel_party" "pirate_port_docks" "docks_voyage_gangway">>
+    -> To the island.
+        Admiral: Best take the ladder. The sharks are off duty.
+        <<command "world.travel_party" "pvn_voyage_isle" "voyage_isle_landing">>
+    -> Go raiding.
+        <<if verdict("world.marked_today", "voyage.share") == "satisfied">>
+            Admiral: We've split today's takings. This one's for the story.
+        <<endif>>
+        <<if verdict("world.flag_set", "voyage_attack") == "satisfied">>
+            Admiral: Our turn. Over the plank with ye!
+        <<else>>
+            Admiral: Sails astern! Keep them off my deck!
+        <<endif>>
+        <<command "world.set_flag" "voyage_raiding" true>>
     -> Is that how it happened?
         Admiral: Word for word. I'd only forgotten that it started with the egg.
     -> The parrots changed your story.
@@ -244,6 +267,7 @@ Parrot: THAT'S AN EGG!
 <<present_speaker "npc_charley_beagle_svg">>
 Charlie: It'll be on the television in the Drowned Compass. Sit near the door, in case it's awful.
 <<command "world.set_flag" "beagle_wrapped" true>>
+<<checkpoint>>
 ===
 
 title: voyage_cam_ship

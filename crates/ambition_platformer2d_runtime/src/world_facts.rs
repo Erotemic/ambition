@@ -584,6 +584,30 @@ fn travel_through(
     })
 }
 
+fn checkpoint(world: &mut World, _: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_platformer2d_shared_tangle::lifecycle::{CheckpointEstablishRequested, LiveRooms};
+    let seat = if let Some(room) = context.room {
+        let mut state = bevy::ecs::system::SystemState::<(
+            bevy::prelude::Query<(bevy::prelude::Entity, &ambition_characters::control::DrivingParticipant)>,
+            LiveRooms,
+        )>::new(world);
+        let Ok((drivers, live)) = state.get(world) else {
+            return CommandOutcome::refused("the live rooms cannot be read");
+        };
+        let Some(slot) = drivers.iter().filter(|(body, _)| live.of(*body) == Some(room))
+            .map(|(_, driver)| driver.0).min() else {
+            return CommandOutcome::refused("no participant drives a body in this room");
+        };
+        Some(slot.0)
+    } else {
+        None
+    };
+    if world.write_message(CheckpointEstablishRequested { seat }).is_none() {
+        return CommandOutcome::refused("this composition has no checkpoints");
+    }
+    CommandOutcome::Done
+}
+
 fn shift_room_descriptor() -> CommandDescriptor {
     CommandDescriptor {
         id: CommandId::new(DOMAIN, "shift_room"),
@@ -794,6 +818,14 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
                 };
                 travel_through(world, args, Some(source))
             },
+        );
+        app.publish_command(
+            CommandDescriptor {
+                id: CommandId::new(DOMAIN, "checkpoint"),
+                summary: "request a checkpoint at the lowest occupied seat in this room or the primary seat for a world command",
+                params: &[],
+            },
+            checkpoint,
         );
         app.publish_command(shift_room_descriptor(), shift_room);
         app.publish_command(set_region_descriptor(), set_region);

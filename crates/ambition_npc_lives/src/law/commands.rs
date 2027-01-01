@@ -139,7 +139,7 @@ fn apply(world: &mut World, args: &[AuthoredArg], verb: &str) -> CommandOutcome 
     let amount = world.resource::<LawLedger>().owed(name, who);
     if verb == "report" {
         let kind = args[2].as_name().unwrap_or_default();
-        let minute = crate::performance::minute(world.resource(), world.resource());
+        let minute = crate::law::report_minute(world.resource(), world.get_resource());
         return world.resource_scope(|world, mut ledger: Mut<LawLedger>| {
             match ledger.report(at, case, &law, kind, world.get_resource(), minute) {
                 Ok(()) => CommandOutcome::Done,
@@ -185,7 +185,7 @@ fn apply(world: &mut World, args: &[AuthoredArg], verb: &str) -> CommandOutcome 
             }
         }
         "jail" | "resist" if !in_cell => {
-            let minute = crate::performance::minute(world.resource(), world.resource());
+            let minute = crate::law::report_minute(world.resource(), world.get_resource());
             let mut ledger = world.resource_mut::<LawLedger>();
             let Some(p) = ledger.pursuits.get_mut(&case) else {
                 return CommandOutcome::refused("No active pursuit.");

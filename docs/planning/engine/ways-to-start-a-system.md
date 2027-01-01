@@ -27,6 +27,15 @@ tick. The developer controls refuse requests in a session with remote peers.
   lightning. The player starts a song by using an instrument. Journeys,
   fires, set pieces and room looks have commands in the reference.
 
+## A raid from the wheel
+
+In **Encounters**, use **Voyage / go raiding from the ship** aboard
+`pvn_voyage_ship` after the story. This sets `voyage_raiding`, as Roo does.
+The trip includes the approach, the next fight and the return. To start
+only the fight in `pvn_voyage_raid`, select **Voyage / defend the Thrasher**
+or **Voyage / board Musgrave**. See `e07a7b8759` and the
+[ship checks](../game/badelys-ship-flies.md).
+
 ## Decisions
 
 1. **A command states a wish; the system decides.** `band.play` calls the band. The band still walks to the stage, claims its instruments and plays by

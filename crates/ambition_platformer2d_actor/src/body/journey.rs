@@ -137,7 +137,9 @@ pub struct JourneyRecord {
     pub via: Option<String>,
     pub commitment: Option<String>,
     pub guides: bool,
-    /// The traveler's top walking speed (px/s), for the dormant estimate.
+    /// Keep the live lead across one crossing. A save starts social contact again.
+    pub leading: Option<super::lead::Leading>,
+    /// The traveler's usual pace in pixels per second.
     pub speed: f32,
     /// Last live body dimensions. A traveler first sent while absent has no measurement.
     pub size: Option<ae::Vec2>,
@@ -234,6 +236,10 @@ impl Journeys {
             ae::snapshot::put_str(&mut bytes, record.via.as_deref().unwrap_or(""));
             ae::snapshot::put_str(&mut bytes, record.commitment.as_deref().unwrap_or(""));
             ae::snapshot::put_bool(&mut bytes, record.guides);
+            ae::snapshot::put_bool(&mut bytes, record.leading.is_some());
+            if let Some(leading) = &record.leading {
+                bytes.extend(leading.probe().to_le_bytes());
+            }
             bytes.extend(record.speed.to_bits().to_le_bytes());
             ae::snapshot::put_bool(&mut bytes, record.size.is_some());
             if let Some(size) = record.size {
@@ -576,6 +582,7 @@ fn record_of(
         commitment: journey.commitment.clone(),
         guides: journey.guides,
         size,
+        leading: None,
         speed: brain.and_then(ambition_characters::brain::Brain::travel_pace).map_or(top, |pace| pace.min(top)),
         dormant: None,
     }
@@ -588,16 +595,19 @@ fn record_of(
 #[allow(clippy::type_complexity)]
 pub fn keep_journey_records(
     mut journeys: ResMut<Journeys>,
-    travelers: Query<(&SimId, &Journey, &ambition_combat::actor_tuning::ActorConfig, Option<&ae::BodyBaseSize>, Option<&ambition_characters::brain::Brain>)>,
+    travelers: Query<(&SimId, &Journey, &ambition_combat::actor_tuning::ActorConfig, Option<&ae::BodyBaseSize>, Option<&ambition_characters::brain::Brain>, Option<&super::lead::Leading>)>,
 ) {
-    for (id, journey, config, shape, brain) in &travelers {
+    for (id, journey, config, shape, brain, leading) in &travelers {
         if journey.outcome != JourneyOutcome::Pending {
             if journeys.records.contains_key(id) {
                 journeys.records.remove(id);
             }
             continue;
         }
-        let record = record_of(journey, config, shape.map(|shape| shape.base_size), brain);
+        let mut record = record_of(journey, config, shape.map(|shape| shape.base_size), brain);
+        if journey.commitment.is_none() {
+            record.leading = leading.filter(|state| state.phase == super::lead::LeadPhase::Leads).cloned();
+        }
         if journeys.records.get(id) != Some(&record) {
             journeys.records.insert(id.clone(), record);
         }
@@ -656,6 +666,9 @@ pub fn resume_journeys(
         journey.via = record.via.clone();
         journey.commitment = record.commitment.clone();
         journey.guides = record.guides;
+        if let Some(leading) = record.leading.take() {
+            commands.entity(body).insert(leading);
+        }
         commands.entity(body).insert((journey, ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts));
         commands.queue(super::direction::bind_direction_of(body));
         brains.write(super::brain_command::BrainCommand::use_preset(
@@ -880,6 +893,7 @@ pub fn restore_journeys(
                 via: row.via,
                 commitment: row.commitment,
                 guides: row.guides,
+                leading: None,
                 speed: row.speed as f32,
                 size: row.size_bits.map(|(x, y)| ae::Vec2::new(f32::from_bits(x), f32::from_bits(y)))
                     .filter(|size| size.is_finite() && size.min_element() > 0.0),
@@ -1023,6 +1037,7 @@ pub fn send_unseen_on(world: &mut bevy::prelude::World, id: SimId, journey: Jour
         via: journey.via,
         commitment: journey.commitment,
         guides: journey.guides,
+        leading: None,
         speed,
         size: journeys.records.get(&id).and_then(|kept| kept.size),
         // A new destination starts a new leg from where the traveler is.

@@ -319,7 +319,10 @@ fn begin_leg(
     };
     // A completed leg in another room records a door crossing.
     let pause = if record.dormant.as_ref().is_some_and(|leg| leg.room != room) { DORMANT_PAUSE_S } else { 0.0 };
-    let seconds = travel_seconds(spec, at, to, record.speed.max(SLOWEST_WALK)) + pause;
+    let speed = record.leading.as_ref()
+        .and_then(|lead| lead.pace.map(|pace| pace * lead.stride))
+        .unwrap_or(record.speed);
+    let seconds = travel_seconds(spec, at, to, speed.max(SLOWEST_WALK)) + pause;
     let ticks = (seconds / seconds_per_tick.max(1e-6)).ceil() as u64;
     Ok(DormantLeg { room: room.to_owned(), hop, from: at, to, ticks, walked: 0, waiting: None })
 }
@@ -531,6 +534,10 @@ fn apply(world: &mut World, sim_id: &SimId, step: Step) {
             }
         }
         Step::Cross { room, at } => {
+            // The next room is also empty. Continue at the usual pace.
+            if let Some(record) = world.resource_mut::<Journeys>().records.get_mut(&id) {
+                record.leading = None;
+            }
             place(world, sim_id, &room, at);
         }
         Step::Enter { into, room, at } => match build_traveler(world, sim_id, into, at) {

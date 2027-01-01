@@ -28,12 +28,13 @@
 | [`presented_pose`](src/presented_pose.rs) | Presentation-time body poses sampled from tick read-models. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sim_view`. |
 | [`squash_view`](src/squash_view.rs) | Which bodies a pinch has squashed, and how flat (crushing C4/C6): the read model presentation draws a flattened body from, keyed by the body (a player's picture is its body) and by its feature id (an actor's picture is a visual of that id). |
+| [`status_facts`](src/status_facts.rs) | Which statuses a body holds, for presentation. |
 | [`talking`](src/talking.rs) | Which bodies are seen to speak now. |
 | [`tall_mount`](src/tall_mount.rs) | The big body under another one, for what is drawn beside the upper one. |
 | [`trail_snapshot`](src/trail_snapshot.rs) | Trail geometry captured on the presentation clock. |
 | [`view_index`](src/view_index.rs) | `FeatureViewIndex` resource and the per-frame rebuild pass. |
 
-_26 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_27 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

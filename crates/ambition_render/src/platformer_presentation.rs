@@ -194,11 +194,11 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(ambition_sim_view::PresentedPoseSet),
         );
         // The light of the time of day, over the camera's view (a game that
-        // states no `DaylightStyle` for its rooms has none).
+        // states no `daylight` for its rooms has none).
         app.add_systems(
             Update,
             crate::rendering::daylight::light_the_world
-                .run_if(resource_exists::<ambition_platformer2d_world::scoped_rules::DeclaredRules<crate::rendering::daylight::DaylightStyle>>
+                .run_if(crate::rendering::daylight::daylight_is_stated
                     .or_else(any_with_component::<crate::rendering::daylight::DaylightVeil>))
                 .after(crate::rendering::ViewCameraSet),
         );
@@ -244,7 +244,7 @@ impl Plugin for SessionRoomVisualsPlugin {
             Update,
             crate::rendering::area_card::show_area_card
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists)
-                .run_if(resource_exists::<ambition_platformer2d_world::scoped_rules::DeclaredRules<crate::rendering::area_card::AreaCards>>),
+                .run_if(resource_exists::<ambition_platformer2d_world::scoped_rules::DeclaredRules<ambition_platformer2d_world::area_cards::AreaCards>>),
         );
         // A boss's slow-motion finish: the picture drained but the boss, and
         // cinema bars (`ambition_boss_encounter::finish`).

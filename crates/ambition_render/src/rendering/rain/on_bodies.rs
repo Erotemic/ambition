@@ -311,7 +311,8 @@ pub(crate) fn install(app: &mut App) {
                 request.in_set(ComposedBodyDemandSet),
                 draw.after(request)
                     .after(RiggedDriveSet)
-                    .before(draw_the_weather),
+                    .before(draw_the_weather)
+                    .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync),
             ),
         );
 }

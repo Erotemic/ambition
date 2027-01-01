@@ -25,7 +25,8 @@ use ambition_time::weather::{strike, Climates, Sky, Strike};
 use self::cover::{Cover, Landing, Lands};
 use self::sheets::{dice, draw_drops, ring, Come, Fall, Sheet, FAR, ROOF, STREET};
 use super::camera::coverage::GameplayOutputs;
-use super::daylight::{multiplier, DaylightStyle};
+use super::daylight::{daylight_is_stated, light_at, multiplier};
+use ambition_platformer2d_world::game_look::Daylight;
 use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
 use super::lamps::room_lamps;
 use super::planar_mesh::PreparedPlanarMesh;
@@ -116,7 +117,7 @@ pub fn read_the_skies(
     asked: Option<Res<AskedSky>>,
     preview: Option<Res<super::lamps::RoomVisualPreview>>,
     climates: Option<Res<Climates>>,
-    styles: Option<Res<DeclaredRules<DaylightStyle>>>,
+    styles: Option<Res<DeclaredRules<Daylight>>>,
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
     (settings, save): (Option<Res<UserSettings>>, Option<Res<AmbitionGameSave>>),
@@ -133,7 +134,7 @@ pub fn read_the_skies(
             let asked = preview.as_ref().filter(|p| p.room == spec.id).and_then(|p| p.sky).or(asked);
             let Some(style) = styles.governing(ActiveRoom::live(metadata.mode.as_deref())) else { continue };
             let Some(theme) = ParallaxTheme::named_by_room_metadata(metadata) else { continue };
-            let open = style.sunlit.iter().any(|(named, _)| *named == theme);
+            let open = style.under_the_sky.contains_key(theme.key());
             let climate = climates.as_deref().and_then(|climates| {
                 let found = if open { climates.over(theme.key()) } else { climates.on_the_roof_of(theme.key()) };
                 found.map(|found| (climates, found))
@@ -147,7 +148,7 @@ pub fn read_the_skies(
             }
             let strike = strike(seconds, sky.storm).map(|strike| (strike, (seconds - strike.at) as f32));
             let setting = settings.as_ref().map_or(FlashIntensity::On, |settings| settings.video.flashes);
-            let light = multiplier(style.light_at(clock.hour(&cycle)));
+            let light = multiplier(light_at(style, clock.hour(&cycle)));
             let rooms = if open { &mut now.open } else { &mut now.indoors };
             rooms.insert(room, RoomSky {
                 sky,
@@ -719,7 +720,7 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(
         Update,
         (
-            read_the_skies.run_if(resource_exists::<DeclaredRules<DaylightStyle>>).before(super::daylight::light_the_world),
+            read_the_skies.run_if(daylight_is_stated).before(super::daylight::light_the_world),
             draw_the_weather
                 .run_if(weather_is_drawn)
                 .run_if(session_world_exists.or_else(any_with_component::<RainDrawing>))

@@ -132,7 +132,8 @@ pub(super) fn install(app: &mut App) {
     app.init_resource::<LookShaderTexts>();
     app.add_systems(
         Update,
-        wear.after(CharacterAnimation).after(super::actors::animate_props).in_set(ComposedBodyDemandSet).in_set(SpriteVisualSync),
+        wear.after(CharacterAnimation).after(super::actors::animate_props).in_set(ComposedBodyDemandSet).in_set(SpriteVisualSync)
+            .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync),
     );
     bevy_system_sleep::sleep_until(app, &[], bevy_system_sleep::any::<With<Worn>>(), |app| {
         app.add_systems(Update, (attach, draw).chain().in_set(ActorOverlaySet).in_set(BodyOwnedDrawableSync));

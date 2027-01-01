@@ -16,9 +16,10 @@
 | [`inventory`](src/inventory.rs) | Exact inventory exchanges and observations over native item authority. |
 | [`mechanisms`](src/mechanisms.rs) | Build a mechanism from parts of different native domains in one request: lifts the platform domain moves, doors that stand in the gate road, and switches that send a lift or open a door. |
 | [`object_target`](src/object_target.rs) | Typed occurrence targets and local names in a native construction batch. |
+| [`panel`](src/panel.rs) | Panels that a script opens, and what the player takes at any panel. |
 | [`story`](src/story.rs) | Portable room story observations and action requests. |
 
-_11 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

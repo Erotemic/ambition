@@ -69,6 +69,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for WorldDomain {
     }
 }
 
+pub mod area_cards;
 pub mod scoped_rules;
 pub mod governing_rules;
 pub mod game_look;

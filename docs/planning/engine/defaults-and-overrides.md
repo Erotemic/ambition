@@ -62,7 +62,7 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Held items | yes | yes, `like` too | yes, `script` | – | Enough |
 | Camera ease, shake, finishing zoom | yes, `game_look` | for each game and room | yes | yes | Enough |
 | Labels, nameplates, shadows, room changes, portal line | yes, `game_look` | for each game | no | in part | Step 2 |
-| Daylight, area cards | in Rust | for each game | no | in part | An engine schema (step 1) |
+| Daylight, area cards | yes, `game_look` and `area_cards` | for each game | no | in part | Step 2 |
 | Particles, ignition, projectiles, props, platforms | yes | yes | by name | no | Enough |
 | HUD | Rust | Rust | **no** | `DeclaredHudPlugin` | [Panels and looks](declared-panels-and-looks.md) |
 | Menu, dialogue and pause style | yes, `ui_theme` | for each game | no | `Part` | Enough |
@@ -80,7 +80,6 @@ A look belongs to a game, not to the process: a new look type is a field of `Gam
 `GameLook`, `state_game_look` and the reader `Look<T>` are in `ambition_platformer2d_world::game_look`; the schema is registered in
 `ambition_engine_schemas`. `state_game_look` takes `GameLook` apart, so the compiler asks about a new field. Left, each S:
 
-- **Daylight and area cards as data for each game.** Their types are for each scope now, but only Ambition has a schema for them.
 - **`FeelTuning`** goes to `room_rules`, because it changes the simulation. **`PortalTuning`** is split: its physics to `room_rules`, its picture here.
 - **`PlatformLooks`** is stated by kind for each provider. Two providers with one kind are refused at the start, not kept apart by scope.
 - **`PortalViewConeConfig`** has the player's settings and a developer's inspector as its writers. A game states its `PortalViewConeMode`.

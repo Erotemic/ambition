@@ -15,7 +15,6 @@
 //! ([`quest`], [`music`], [`intro`]) and the
 //! [`content_validation`] cross-reference checker.
 
-pub mod area_cards;
 mod break_remains;
 pub mod audio_registries;
 pub mod autoplay;

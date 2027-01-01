@@ -47,6 +47,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         gate_portals_schema(),
         game_look_schema(),
         ui_theme_schema(),
+        area_cards_schema(),
         looks_schema(),
         look_shader_schema(),
         hud_schema(),
@@ -250,6 +251,20 @@ pub fn panels_schema() -> ambition_content_pack::SchemaRegistration {
         "Panels that a game opens over play: a shop, a list, a question. Each \
          row says what it shows, what it exchanges and what it runs.",
         PanelFile::problems,
+    )
+}
+
+/// The `area_cards` schema: the card shown on entering each area of a game
+/// (`ambition_platformer2d_world::area_cards`).
+pub fn area_cards_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::area_cards::{area_card_problems, AreaCardRow, AREA_CARDS_SCHEMA};
+    use ambition_platformer2d_world::rooms::WORLD_CAPABILITY;
+    ambition_content_pack::rules_schema::<Vec<AreaCardRow>>(
+        AREA_CARDS_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "A game's areas: the card shown on entering each, and the rooms it holds.",
+        area_card_problems,
     )
 }
 

@@ -11,7 +11,7 @@
 //! screen shader, so it is the same with screen shaders off.
 //!
 //! A room is sunlit when its parallax theme is one the game names in its
-//! [`DaylightStyle`]; elsewhere (under the ground, indoors) the veil is clear.
+//! [`Daylight`]; elsewhere (under the ground, indoors) the veil is clear.
 //! The hour comes from [`ambition_time::DayClock`] under the game's
 //! [`ambition_time::DayCycle`]. A game with no style has no veil.
 //!
@@ -51,8 +51,10 @@ use bevy::{
 use ambition_persistence::settings::{DarknessQuality, ResolvedVisualQuality};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, LightBeam, PlayerLight};
+use ambition_platformer2d_world::game_look::Daylight;
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
 use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
+use ambition_platformer2d_world::ui_theme::Hex;
 use ambition_sim_view::PresentedForView;
 use ambition_sprite_sheet::game_assets::ParallaxTheme;
 
@@ -86,50 +88,33 @@ const FAR_Z: f32 = -10.1;
 /// How deep the night of the translucent sprite is about a carried light.
 const CARRIED_DEPTH: f32 = 0.45;
 
-/// How a game's day looks: the light at given hours (a colour and its
-/// strength: the world is multiplied by white mixed toward the colour by the
-/// alpha; between keys it goes smoothly round the clock), and which themes are
-/// under the sky. A game states it for its rooms as [`DeclaredRules`].
-#[derive(Clone, Debug)]
-pub struct DaylightStyle {
-    /// `(hour, colour)` in any order; the veil at an hour between two is
-    /// their mix, round midnight too.
-    pub keys: Vec<(f32, Color)>,
-    /// Each theme under the sky, and how deep the hour's light falls there:
-    /// the power on the multiplier. One is the keys' own light. Less keeps
-    /// the hue and leaves dark art (wood, a forest) readable at night.
-    pub sunlit: Vec<(ParallaxTheme, f32)>,
-}
-
-impl DaylightStyle {
-    /// The light at `hour` (0 to 24).
-    pub fn light_at(&self, hour: f32) -> Color {
-        let mut keys = self.keys.clone();
-        keys.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let Some(&first) = keys.first() else {
-            return Color::NONE;
-        };
-        let last = *keys.last().expect("not empty");
-        let hour = hour.rem_euclid(24.0);
-        // The keys before and after `hour`, round the clock.
-        let (before, after) = match keys.iter().position(|(at, _)| *at > hour) {
-            Some(0) | None => (last, (first.0 + 24.0, first.1)),
-            Some(i) => (keys[i - 1], keys[i]),
-        };
-        let mut from = before.0;
-        let mut at = hour;
-        if from > at {
-            from -= 24.0;
-        }
-        let span = (after.0 - from).max(1e-4);
-        if at < from {
-            at += 24.0;
-        }
-        let t = ((at - from) / span).clamp(0.0, 1.0);
-        let a = before.1.to_linear();
-        let b = after.1.to_linear();
-        Color::LinearRgba(a.mix(&b, t))
+/// The light of `daylight` at `hour` (0 to 24).
+pub fn light_at(daylight: &Daylight, hour: f32) -> Color {
+    let keys: Vec<(f32, Color)> =
+        daylight.hours.iter().map(|(hour, Hex([r, g, b, a]))| (*hour, Color::srgba(*r, *g, *b, *a))).collect();
+    let Some(&first) = keys.first() else {
+        return Color::NONE;
+    };
+    let last = *keys.last().expect("not empty");
+    let hour = hour.rem_euclid(24.0);
+    // The keys before and after `hour`, round the clock.
+    let (before, after) = match keys.iter().position(|(at, _)| *at > hour) {
+        Some(0) | None => (last, (first.0 + 24.0, first.1)),
+        Some(i) => (keys[i - 1], keys[i]),
+    };
+    let mut from = before.0;
+    let mut at = hour;
+    if from > at {
+        from -= 24.0;
     }
+    let span = (after.0 - from).max(1e-4);
+    if at < from {
+        at += 24.0;
+    }
+    let t = ((at - from) / span).clamp(0.0, 1.0);
+    let a = before.1.to_linear();
+    let b = after.1.to_linear();
+    Color::LinearRgba(a.mix(&b, t))
 }
 
 /// The one veil.
@@ -483,12 +468,17 @@ impl DaylightShading {
     }
 }
 
+/// Whether a game states a light for its rooms.
+pub fn daylight_is_stated(stated: Option<Res<DeclaredRules<Daylight>>>) -> bool {
+    stated.is_some_and(|stated| stated.iter().next().is_some())
+}
+
 /// Light each observer's room once for its gameplay outputs.
 #[allow(clippy::too_many_arguments)]
 pub fn light_the_world(
     preview: Option<Res<super::lamps::RoomVisualPreview>>,
     mut commands: Commands,
-    styles: Option<Res<DeclaredRules<DaylightStyle>>>,
+    styles: Option<Res<DeclaredRules<Daylight>>>,
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
     rooms: Option<LiveRoomSpecs>,
@@ -528,8 +518,8 @@ pub fn light_the_world(
             .and_then(|spec| {
                 let style = styles.governing(ActiveRoom::live(spec.metadata.mode.as_deref()))?;
                 let theme = ParallaxTheme::named_by_room_metadata(&spec.metadata)?;
-                let (_, depth) = style.sunlit.iter().find(|(named, _)| *named == theme)?;
-                Some((spec, *depth, style.light_at(clock.hour(cycle))))
+                let depth = style.under_the_sky.get(theme.key())?;
+                Some((spec, *depth, light_at(style, clock.hour(cycle))))
             });
         let hour_tint = sunlit.map_or(Color::NONE, |(_, _, tint)| tint);
         let carried: Vec<Lamp> = sunlit.zip(player_light.as_deref().and_then(|light| Some((light.radius, light.color?))))
@@ -601,24 +591,21 @@ pub fn light_the_world(
 mod tests {
     use super::*;
 
-    fn style() -> DaylightStyle {
-        DaylightStyle {
-            keys: vec![
-                (12.0, Color::srgba(0.0, 0.0, 0.0, 0.0)),
-                (0.0, Color::srgba(0.0, 0.0, 0.5, 0.5)),
-            ],
-            sunlit: vec![(ParallaxTheme::new("math_town"), 1.0)],
+    fn style() -> Daylight {
+        Daylight {
+            hours: vec![(0.0, Hex([0.0, 0.0, 0.5, 0.5])), (12.0, Hex([0.0; 4]))],
+            under_the_sky: [("math_town".to_owned(), 1.0)].into(),
         }
     }
 
     #[test]
     fn the_light_is_each_key_at_its_hour_and_a_mix_between_round_the_clock() {
         let s = style();
-        assert!((s.light_at(12.0).alpha() - 0.0).abs() < 1e-4);
-        assert!((s.light_at(0.0).alpha() - 0.5).abs() < 1e-4);
-        assert!((s.light_at(24.0).alpha() - 0.5).abs() < 1e-4);
-        assert!((s.light_at(6.0).alpha() - 0.25).abs() < 1e-3, "half way from midnight to noon");
-        assert!((s.light_at(18.0).alpha() - 0.25).abs() < 1e-3, "half way from noon to midnight");
+        assert!((light_at(&s, 12.0).alpha() - 0.0).abs() < 1e-4);
+        assert!((light_at(&s, 0.0).alpha() - 0.5).abs() < 1e-4);
+        assert!((light_at(&s, 24.0).alpha() - 0.5).abs() < 1e-4);
+        assert!((light_at(&s, 6.0).alpha() - 0.25).abs() < 1e-3, "half way from midnight to noon");
+        assert!((light_at(&s, 18.0).alpha() - 0.25).abs() < 1e-3, "half way from noon to midnight");
     }
 
     #[test]

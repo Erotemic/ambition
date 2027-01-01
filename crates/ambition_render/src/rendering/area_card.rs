@@ -18,39 +18,10 @@ use ambition_platformer2d_shared_tangle::body::PrimaryBody;
 use ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedGameplayPresentation;
 use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, SessionScopeId, SessionSpawnScope, SpawnSessionScopedExt};
 use ambition_platformer2d_shared_tangle::schedule::GameMode;
+use ambition_platformer2d_world::area_cards::{AreaCard, AreaCards};
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
 use ambition_sim_view::{LocalView, ResolvedViewSubject, ViewPlacement};
-
-/// What a card says.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AreaCard {
-    pub name: String,
-    pub subtitle: Option<String>,
-}
-
-/// The game's areas, by the rooms each holds.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct AreaCards {
-    /// Rooms named exactly.
-    pub rooms: HashMap<String, AreaCard>,
-    /// Rooms by the start of their id, the longest first.
-    pub prefixes: Vec<(String, AreaCard)>,
-}
-
-impl AreaCards {
-    /// The area a room id is in: the room named exactly, or else the longest
-    /// prefix it starts with.
-    pub fn of(&self, room: &str) -> Option<&AreaCard> {
-        self.rooms.get(room).or_else(|| {
-            self.prefixes
-                .iter()
-                .filter(|(prefix, _)| room.starts_with(prefix.as_str()))
-                .max_by_key(|(prefix, _)| prefix.len())
-                .map(|(_, card)| card)
-        })
-    }
-}
 
 /// How long the card takes to come in, stays, and takes to go, in seconds.
 const FADE_IN_S: f32 = 0.6;

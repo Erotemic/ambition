@@ -1,1 +1,32 @@
-(scenery_tint: (0.90, 0.90, 0.93))
+(
+    scenery_tint: (0.90, 0.90, 0.93),
+    daylight: (
+        // The world is multiplied by white mixed toward the colour by its
+        // alpha, so shadows stay dark and lit walls stay the brightest thing
+        // in view. Clear from 10 to 16, gold at 7:30, lilac at dawn, amber
+        // then violet at dusk, moonlit blue at night.
+        hours: [
+            (0.0, "#3d4a7aff"),
+            (4.5, "#3d4a7aff"),
+            (6.0, "#ccbddbff"),
+            (7.5, "#ffe3b8ff"),
+            (10.0, "#ffffff00"),
+            (16.0, "#ffffff00"),
+            (18.0, "#ffcc94ff"),
+            (19.5, "#a88fadff"),
+            (21.0, "#475285ff"),
+        ],
+        // The town has white walls. The valley is dark wood and dark green,
+        // the West dark brick and red rock.
+        under_the_sky: {
+            "math_town": 1.0,
+            "hobford": 0.72,
+            "hobford_woods": 0.72,
+            "frontier": 0.72,
+            "frontier_siding": 0.72,
+            "frontier_works": 0.72,
+            "frontier_refinery": 0.72,
+            "frontier_salt": 0.72,
+        },
+    ),
+)

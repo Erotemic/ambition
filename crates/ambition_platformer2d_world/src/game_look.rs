@@ -20,6 +20,7 @@ use serde::{Deserialize, Deserializer};
 use crate::governing_rules::{CurrentRoom, LiveRuleRooms};
 use crate::rooms::RoomSpec;
 use crate::scoped_rules::{ActiveRoom, DeclaredRules, RulesScope};
+use crate::ui_theme::Hex;
 
 /// The authored FILE kind.
 pub const GAME_LOOK_SCHEMA: &str = "game_look";
@@ -52,6 +53,9 @@ pub struct GameLook {
     /// The colour of background art relative to usable objects.
     #[serde(deserialize_with = "stated")]
     pub scenery_tint: Option<SceneryTint>,
+    /// The light of the hour, over the rooms that are under the sky.
+    #[serde(deserialize_with = "stated")]
+    pub daylight: Option<Daylight>,
     /// The parts that one room has in place of the game's, by room id.
     pub rooms: BTreeMap<String, RoomLook>,
 }
@@ -78,6 +82,41 @@ pub struct RoomLooks<T>(BTreeMap<String, T>);
 /// The ids that a game's `rooms` names.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoomsWithALook(Vec<String>);
+
+/// The light of the time of day. The hour comes from the game's clock
+/// (`ambition_time::DayCycle`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Daylight {
+    /// `(hour, colour)`. The world is multiplied by white mixed toward the
+    /// colour by its alpha. Between two hours the light changes smoothly, and
+    /// round midnight too.
+    pub hours: Vec<(f32, Hex)>,
+    /// Each theme that is under the sky, and how deep the light of the hour
+    /// falls there. 1 is the colours as they are. Less keeps dark art
+    /// readable at night.
+    pub under_the_sky: BTreeMap<String, f32>,
+}
+
+fn daylight_problems(daylight: &Daylight) -> Vec<String> {
+    let mut problems = Vec::new();
+    if daylight.hours.is_empty() {
+        problems.push("`daylight.hours` is empty; the sky has a light at each hour".to_owned());
+    }
+    let mut before = -1.0;
+    for (index, (hour, _)) in daylight.hours.iter().enumerate() {
+        if !((0.0..=24.0).contains(hour) && *hour > before) {
+            problems.push(format!("`daylight.hours[{index}]` is at {hour}; the hours are from 0 to 24, each after the one before"));
+        }
+        before = *hour;
+    }
+    for (theme, depth) in &daylight.under_the_sky {
+        if !(depth.is_finite() && *depth >= 0.0) {
+            problems.push(format!("`daylight.under_the_sky` has {depth} for {theme:?}; it is finite and not negative"));
+        }
+    }
+    problems
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 pub struct SceneryTint(pub f32, pub f32, pub f32);
@@ -263,6 +302,7 @@ impl Default for LabelLook {
 /// Each value that cannot be drawn, named by its field.
 pub fn game_look_problems(look: &GameLook) -> Vec<String> {
     let mut problems = problems_of(look);
+    problems.extend(look.daylight.iter().flat_map(daylight_problems));
     for (room, look) in &look.rooms {
         let RoomLook { camera, transition, ground_shadows, scenery_tint } = look.clone();
         let look = GameLook { camera, transition, ground_shadows, scenery_tint, ..GameLook::default() };
@@ -376,6 +416,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
         labels,
         portal_line,
         scenery_tint,
+        daylight,
         rooms,
     } = look.cloned().unwrap_or_default();
     fn by_room<T: std::fmt::Debug + Send + Sync + 'static>(
@@ -403,6 +444,7 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     state(world, scope, labels);
     state(world, scope, portal_line);
     state(world, scope, scenery_tint);
+    state(world, scope, daylight);
 }
 
 /// Say which rooms have a look and are in no world of the game.

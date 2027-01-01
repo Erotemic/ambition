@@ -29,6 +29,7 @@ fn app_with_bundled_fonts() -> App {
         .add_plugins(AssetPlugin::default())
         .init_asset::<Font>()
         .init_resource::<FontCx>()
+        .init_resource::<ambition_render::ui_fonts::ThemeFonts>()
         .add_systems(Update, (load_font_assets_into_font_collection, ambition_render::ui_fonts::bind_ui_font_families).chain());
 
     // Hold the handles. If they drop, the assets are released before the

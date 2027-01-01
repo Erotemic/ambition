@@ -30,10 +30,8 @@ the load screen, the touch buttons and the map. The default is `engine.night`; A
 A node with a fixed role takes it with `ambition_render::themed::Themed`. The type is in
 `ambition_platformer2d_world::ui_theme`, because the renderer does not link the menu crate. A host gets the theme from `MenuWindow::theme()` or `host_theme()`.
 
-What is left:
-
-1. `font` (three files; `UiFonts` keeps its families; a missing file keeps the engine's font and warns), `scale` (the player's text size multiplies it last), the panel
-   picture (Bevy's nine-slice `ImageNode`) and the `sounds` for a move and an accept. **S.**
+`font` and `panel_picture` are built. The sounds of a menu are rows of the game's `sfx_registry`, so the theme has no `sounds`. There is no `scale`: menus fit
+their words to the space, and a readout states its size.
 
 **Trap.** The cube menu (`ambition_menu_kaleidoscope`) compares nodes to decide what to redraw and has its own colours. A theme change must change the compared value.
 

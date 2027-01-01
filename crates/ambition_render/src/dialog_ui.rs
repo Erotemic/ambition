@@ -185,6 +185,7 @@ pub struct DefaultDialogUiPlugin;
 impl Plugin for DefaultDialogUiPlugin {
     fn build(&self, app: &mut App) {
         claim_dialog_presentation(app, "ambition_render::DefaultDialogUiPlugin");
+        crate::themed::picture_the_boxes::<DefaultDialogPanel>(app);
         app.add_systems(
             Update,
             sync_default_dialog_ui.in_set(DialogPresentationSet).run_if(a_dialogue_is_shown_or_changed),

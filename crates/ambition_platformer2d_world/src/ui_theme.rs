@@ -236,34 +236,77 @@ fn contrast(a: Ink, b: Ink) -> f32 {
     light(a).max(light(b)) / light(a).min(light(b))
 }
 
-/// A game's `ui_theme.ron`: an engine theme, and the colours that differ.
+/// The files of a theme: its font and the picture of its boxes. Apart from
+/// [`UiTheme`], which each screen compares and copies.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct UiFiles {
+    pub font: Option<FontFiles>,
+    pub panel_picture: Option<PanelPicture>,
+}
+
+/// Paths of font files. A weight that is absent is drawn with `regular`, and
+/// an absent `mono` with the engine's.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FontFiles {
+    pub regular: String,
+    #[serde(default, deserialize_with = "stated")]
+    pub semibold: Option<String>,
+    #[serde(default, deserialize_with = "stated")]
+    pub mono: Option<String>,
+}
+
+/// A picture that is stretched over a box. Its corners keep their size.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PanelPicture {
+    pub image: String,
+    /// How far the corners go in from each side, in pixels of the picture.
+    pub border: f32,
+}
+
+/// A game's `ui_theme.ron`: an engine theme, and what differs.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct AuthoredUiTheme {
     #[serde(deserialize_with = "stated")]
     like: Option<String>,
     colors: AuthoredColors,
+    #[serde(deserialize_with = "stated")]
+    font: Option<FontFiles>,
+    #[serde(deserialize_with = "stated")]
+    panel_picture: Option<PanelPicture>,
 }
 
 impl AuthoredUiTheme {
+    pub fn files(&self) -> UiFiles {
+        UiFiles { font: self.font.clone(), panel_picture: self.panel_picture.clone() }
+    }
+
     pub fn theme(&self) -> UiTheme {
         let base = self.like.as_deref().and_then(UiTheme::engine).unwrap_or_default();
         UiTheme { colors: self.colors.over(base.colors) }
     }
 
     pub fn problems(&self) -> Vec<String> {
-        match self.like.as_deref() {
-            Some(name) if UiTheme::engine(name).is_none() => {
-                vec![format!("`like` is {name:?}; the engine has {ENGINE_THEMES:?}")]
-            }
-            _ => Vec::new(),
+        let mut problems = Vec::new();
+        if let Some(name) = self.like.as_deref().filter(|name| UiTheme::engine(name).is_none()) {
+            problems.push(format!("`like` is {name:?}; the engine has {ENGINE_THEMES:?}"));
         }
+        if let Some(border) = self.panel_picture.as_ref().map(|picture| picture.border) {
+            if !(border.is_finite() && border >= 0.0) {
+                problems.push(format!("the `border` of `panel_picture` is {border}; it is 0 or more"));
+            }
+        }
+        problems
     }
 }
 
 /// State the theme for the rooms of `scope`, in place of what the scope stated
 /// before. `None` withdraws it. A text that is hard to read is a warning.
 pub fn state_ui_theme(world: &mut World, scope: RulesScope, theme: Option<&AuthoredUiTheme>) {
+    let files = theme.map(AuthoredUiTheme::files);
+    world.get_resource_or_insert_with(DeclaredRules::<UiFiles>::default).restate(scope, files);
     let theme = theme.map(AuthoredUiTheme::theme);
     for problem in theme.iter().flat_map(UiTheme::hard_to_read) {
         bevy_log::warn!("the ui_theme of {scope:?}: {problem}");
@@ -275,6 +318,7 @@ pub fn state_ui_theme(world: &mut World, scope: RulesScope, theme: Option<&Autho
 #[derive(bevy_ecs::system::SystemParam)]
 pub struct UiThemes<'w, 's> {
     declared: Option<Res<'w, DeclaredRules<UiTheme>>>,
+    files: Option<Res<'w, DeclaredRules<UiFiles>>>,
     room: CurrentRoom<'w, 's>,
 }
 
@@ -291,6 +335,16 @@ impl UiThemes<'_, '_> {
     /// screen with colours of its own keeps them otherwise.
     pub fn stated_here(&self) -> Option<UiTheme> {
         self.declared.as_deref()?.governing(self.room.get()).copied()
+    }
+
+    /// The files of the theme that is on the screen, as [`Self::here`] finds
+    /// it.
+    pub fn files(&self) -> Option<&UiFiles> {
+        let files = self.files.as_deref()?;
+        match self.room.get() {
+            ActiveRoom::NoRoom => files.governing(ActiveRoom::NoRoom).or_else(|| files.governing(ActiveRoom::Untagged)),
+            room => files.governing(room),
+        }
     }
 
     /// The theme of the program's own screens: a title, a launcher.

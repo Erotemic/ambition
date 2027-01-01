@@ -368,7 +368,10 @@ impl Plugin for HostInputBindingsPlugin {
         // not own the menu IR, so the host is where the font handle crosses —
         // and only a host that HAS a renderer has a font to carry.
         #[cfg(feature = "render")]
-        app.add_systems(Update, publish_menu_font);
+        {
+            app.add_systems(Update, publish_menu_font);
+            ambition_render::themed::picture_the_boxes::<ambition_menu::render::bevy_ui::BevyUiMenuPanel>(app);
+        }
     }
 }
 

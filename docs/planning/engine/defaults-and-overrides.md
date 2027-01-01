@@ -65,8 +65,8 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Daylight, area cards | in Rust | for each game | no | in part | An engine schema (step 1) |
 | Particles, ignition, projectiles, props, platforms | yes | yes | by name | no | Enough |
 | HUD | Rust | Rust | **no** | `DeclaredHudPlugin` | [Panels and looks](declared-panels-and-looks.md) |
-| Menu, dialogue and pause style | about 80 colours in the code of 12 files | **no** | no | dialogue only | The same page, then step 2 |
-| Font | one family, with its files fixed in `ui_fonts.rs` | **no** | no | no | The same page |
+| Menu, dialogue and pause style | yes, `ui_theme` | for each game | no | `Part` | Enough |
+| Font | yes, `ui_theme` | for each game | no | no | Enough |
 | Animation clips | – | rows of the sheet | yes, any row of the sheet | no | A warning for a wrong name (step 3) |
 | Sound and music | yes | yes | yes | yes | Enough |
 

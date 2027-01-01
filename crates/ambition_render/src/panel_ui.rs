@@ -132,7 +132,7 @@ fn draw_panels(
     engine: Res<EngineHudPictures>,
     assets: Option<Res<AssetServer>>,
     content: Option<Res<ambition_sprite_sheet::SpriteContent>>,
-    catalog: Option<Res<CharacterCatalog>>,
+    catalog: Res<CharacterCatalog>,
 ) {
     for (root, seat, _) in &roots {
         if !views.0.iter().any(|(other, _)| *other == seat.0) {
@@ -164,7 +164,7 @@ fn draw_panels(
         // The same share of a split view as of a whole one.
         let size = (rect.height() / 32.0).min(rect.width() / 44.0).clamp(9.0, 30.0);
         let brush = Brush { colors, size, fonts: fonts.as_deref(), engine: &engine, assets: assets.as_deref(), content: content.as_deref() };
-        let portrait = view.portrait.as_deref().and_then(|id| portrait_of(id, catalog.as_deref()?, &brush));
+        let portrait = view.portrait.as_deref().and_then(|id| portrait_of(id, &catalog, &brush));
         draw_one(&mut commands, *seat, now, &surface, &brush, portrait);
     }
 }

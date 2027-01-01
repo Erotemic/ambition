@@ -39,7 +39,7 @@ pub struct ContentSourceWatch {
     /// time is not the one seen. No frame waits for the disk.
     looking: Option<std::thread::JoinHandle<Vec<Seen>>>,
     /// When that look began: the next one begins [`LOOK_INTERVAL`] later.
-    looked: Option<std::time::Instant>,
+    looked: Option<std::time::Duration>,
     /// A change was seen and no reload has answered for it yet.
     dirty: bool,
     /// The last answer that kept the change waiting, so it is reported once.
@@ -112,7 +112,7 @@ impl ContentSourceWatch {
     }
 
     /// The changes of the look that is finished, and the next look begun.
-    fn take_changes(&mut self) -> Vec<std::path::PathBuf> {
+    fn take_changes(&mut self, elapsed: Option<std::time::Duration>) -> Vec<std::path::PathBuf> {
         let changes = match self.looking.take_if(|looking| looking.is_finished()) {
             Some(looking) => looking.join().unwrap_or_default(),
             None => Vec::new(),
@@ -125,8 +125,8 @@ impl ContentSourceWatch {
                 }
             }
         }
-        if self.looking.is_none() && self.looked.is_none_or(|began| began.elapsed() >= LOOK_INTERVAL) {
-            self.looked = Some(std::time::Instant::now());
+        if self.looking.is_none() && elapsed.zip(self.looked).is_none_or(|(now, began)| now.saturating_sub(began) >= LOOK_INTERVAL) {
+            self.looked = elapsed;
             let (root, files) = (self.root.clone(), self.files.clone());
             let look = move || {
                 files
@@ -245,9 +245,11 @@ pub fn watch_content_sources(world: &mut World) {
 /// One look of a watch that compiles on a thread: note each change, take a
 /// finished compile, ask for its reload, and start the next compile.
 fn compile_in_the_background(world: &mut World) {
+    // The editor can change a file while the game is paused.
+    let elapsed = world.get_resource::<Time<Real>>().map(Time::elapsed);
     let mut watch = world.resource_mut::<ContentSourceWatch>();
     let watch = &mut *watch;
-    let changed = watch.take_changes();
+    let changed = watch.take_changes(elapsed);
     if !changed.is_empty() {
         info!("content sources changed: {changed:?}");
         watch.dirty = true;

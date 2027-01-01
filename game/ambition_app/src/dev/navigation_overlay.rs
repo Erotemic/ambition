@@ -60,7 +60,7 @@ pub(crate) fn draw_navigation_overlay(
     cameras: Query<&ResolvedCameraSnapshot>,
     menu: Option<Res<ambition_platformer2d::menu::map::MapMenuState>>,
     ledger: Option<Res<ambition_platformer2d::lives::life::LifeLedger>>,
-    (book, catalog): (Option<Res<ambition_platformer2d::lives::life::LifeBook>>, Option<Res<CharacterCatalog>>),
+    (book, catalog): (Option<Res<ambition_platformer2d::lives::life::LifeBook>>, Res<CharacterCatalog>),
     players: Query<(Entity, &SimId, &ae::BodyKinematics), With<ambition_platformer2d::characters::control::DrivingParticipant>>,
 ) {
     let routes = overlay.shown || developer.as_ref().is_some_and(|d| d.show_navigation);
@@ -68,7 +68,7 @@ pub(crate) fn draw_navigation_overlay(
     if !trips && !routes { drawings.finish(); return; }
     let Some(navigation) = navigation else { drawings.finish(); return };
     let name = |id: &SimId, form: Option<&CharacterForm>| {
-        form.and_then(|form| catalog.as_ref()?.display_name(form.id())).unwrap_or(id.as_str()).to_owned()
+        form.and_then(|form| catalog.display_name(form.id())).unwrap_or(id.as_str()).to_owned()
     };
     for &room in &roots {
         let Some(walls) = collision.room(Some(&InRoomInstance(room))) else {

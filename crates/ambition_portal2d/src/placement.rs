@@ -14,6 +14,84 @@ use super::transit::PortalTransit;
 use super::tuning::PortalTuning;
 use super::types::{find_portal, PlacedPortal};
 
+/// Fit the whole opening on the exposed face that the ray hit. Use the
+/// nearest center on that face. Do not cross a gap or turn a corner.
+pub fn seat_on_surface<W: ae::cast::SolidWorldQuery + ?Sized>(
+    world: &W,
+    hit: ae::cast::SurfaceHit,
+    half: f32,
+) -> Option<Vec2> {
+    if let Some((a, b)) = hit.segment {
+        return seat_on_segment(hit.point, a, b, half);
+    }
+
+    // Along the normal, the face is at zero and open space is positive.
+    // Along the wall, use increasing world coordinates for either side.
+    let n = usize::from(hit.normal.y != 0.0);
+    let t = 1 - n;
+    let at = hit.point[t];
+    let mut faces = Vec::new();
+    let mut low = f32::NEG_INFINITY;
+    let mut high = f32::INFINITY;
+    world.for_each_solid_aabb(true, &mut |block| {
+        let a = (block.min[n] - hit.point[n]) * hit.normal[n];
+        let b = (block.max[n] - hit.point[n]) * hit.normal[n];
+        let (left, right) = (block.min[t], block.max[t]);
+        // Allow for rounding when the ray point converts from f64 to f32.
+        const EPS: f32 = 0.001;
+        if a.max(b).abs() <= EPS {
+            faces.push((left, right));
+        } else if a.min(b) <= EPS && a.max(b) > EPS {
+            // A floor or a ledge can hide part of the wall.
+            if right <= at {
+                low = low.max(right);
+            } else if left >= at {
+                high = high.min(left);
+            } else {
+                // The ray started inside another solid.
+                low = f32::INFINITY;
+            }
+        }
+    });
+
+    // Adjacent tiles form one wall. Merge only as far as the first gap
+    // after the hit, independent of the order of the blocks in the map.
+    faces.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let (mut start, mut end) = (-f32::INFINITY, -f32::INFINITY);
+    for (left, right) in faces {
+        if left > end {
+            if left > at {
+                break;
+            }
+            start = left;
+        }
+        end = end.max(right);
+    }
+    if end < at {
+        return None;
+    }
+    let (first, last) = (start.max(low) + half, end.min(high) - half);
+    if first > last {
+        return None;
+    }
+    let mut center = hit.point;
+    center[t] = at.clamp(first, last);
+    Some(center)
+}
+
+/// Where an opening of `half` centred near `hit` sits on the segment `a..b`:
+/// `hit`, slid along the segment until the opening is on it, or `None` when
+/// the segment is shorter than the opening.
+fn seat_on_segment(hit: Vec2, a: Vec2, b: Vec2, half: f32) -> Option<Vec2> {
+    let len = (b - a).length();
+    if len < half * 2.0 {
+        return None;
+    }
+    let t = (b - a) / len;
+    let along = (hit - a).dot(t).clamp(half, len - half);
+    Some(a + t * along)
+}
+
 /// Cast through placed portals. A refusal publishes no partial ray.
 #[allow(clippy::too_many_arguments)]
 pub fn raycast_through_portals(

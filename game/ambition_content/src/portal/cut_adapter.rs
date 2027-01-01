@@ -29,8 +29,7 @@ const SURFACE_LIFT: f32 = 2.0;
 const SURFACE_MARGIN: f32 = 12.0;
 
 /// Where a cut from `from` along the unit vector `along` opens its end: the
-/// end's place and its normal. `None` when the surface it meets is a line
-/// too short for the opening.
+/// end's place and its normal. Return `None` if the opening cannot fit.
 pub fn cut_place<W: ae::cast::SolidWorldQuery + ?Sized>(
     solids: &W,
     from: Vec2,
@@ -41,10 +40,7 @@ pub fn cut_place<W: ae::cast::SolidWorldQuery + ?Sized>(
     let Some(hit) = raycast_surfaces(solids, from, along, reach + SURFACE_MARGIN, true) else {
         return Some((from + along * reach, -along));
     };
-    let seat = match hit.segment {
-        None => hit.point,
-        Some((a, b)) => ambition_portal2d::seat_on_segment(hit.point, a, b, half_length)?,
-    };
+    let seat = ambition_portal2d::seat_on_surface(solids, hit, half_length)?;
     Some((seat + hit.normal * SURFACE_LIFT, hit.normal))
 }
 
@@ -168,6 +164,20 @@ mod tests {
             assert_eq!(cut_place(&floor(top), from, Vec2::Y, 28.0, 34.0), Some((Vec2::new(100.0, top - 2.0), -Vec2::Y)));
         }
         assert_eq!(cut_place(&floor(400.0), from, Vec2::X, 30.0, 34.0), Some((Vec2::new(130.0, 372.0), -Vec2::X)));
+    }
+
+    #[test]
+    fn a_cut_fits_the_exposed_wall_across_tiles_but_stops_at_the_floor() {
+        let tile = |top, bottom| ae::Aabb { min: Vec2::new(100., top), max: Vec2::new(120., bottom) };
+        let floor = ae::Aabb { min: Vec2::new(0., 100.), max: Vec2::new(100., 120.) };
+        let mut room = Room { solids: vec![tile(60., 120.), floor, tile(0., 60.)], lines: vec![] };
+        let from = Vec2::new(80., 98.);
+        let cut = |room: &Room| cut_place(room, from, Vec2::X, 28., 34.);
+        assert_eq!(cut(&room), Some((Vec2::new(98., 66.), -Vec2::X)));
+        room.solids.reverse();
+        assert_eq!(cut(&room), Some((Vec2::new(98., 66.), -Vec2::X)));
+        room.solids[0] = tile(0., 59.);
+        assert_eq!(cut(&room), None, "the opening cannot span a gap");
     }
 
     #[test]

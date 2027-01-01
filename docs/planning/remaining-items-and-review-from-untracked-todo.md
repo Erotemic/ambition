@@ -64,18 +64,8 @@ None open.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,
   freight store, lower meadow, eastern pass, western falls, narrows, mill race,
   clam banks, viaduct, cairnfield and mountain pass.
-- **A tool that lists doors that a player cannot see.** (T530, open) No check asks
-  whether a `SceneArt` door has art or a sign near it. Also list the eight links
-  that do not return to the same door, with a reason for each.
-- **Scout walks on past the edge of the screen.** (T615, open) The body is held at
-  the exit, and nothing draws the walk. A presentation offset and walk clip for
-  a held traveler would do it.
-
 ### Movement, portals and controls
 
-- **Fit a portal to a flat wall.** (T37, open) Only a slope hit fits the opening.
-  On a flat wall a shot close to the floor opens a portal that runs into it.
-  `gun_projectile.rs:146` and `cut_adapter.rs:44` need one shared fit.
 - **Feet on the ground.** (T692, open) No foot planting or tilt to the slope exists
   for walk and run. Measure the sole height of each frame first.
 - **Long bodies on a sliver of floor.** (T1, partly) `Balance` fixes this and is
@@ -102,10 +92,6 @@ None open.
 - **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
   twice as large when it strikes. One is loose in the warehouse of Surprise
   Supplies, and the next is in a box in the Surprise Closet. It has one attack.
-- **Boss rooms that hold you.** (T672, partly) Ruled in Q190: lock where it makes
-  sense. Only `frontier_ore_corral` and `noodly_sanctum` do. Decide for the
-  throne, tyrant hall, Gram Reaper, royal tomb, mine lode, GNU-ton, main stage
-  and mockingbird sky.
 - **Full Stack's speakers move with the music.** (T747, partly) The renderer exposes
   the tracks. No game code drives them.
 
@@ -126,8 +112,6 @@ None open.
   grab. Owner: the Smash quality page.
 - **Transform animations.** (T849, partly) Not found in source: Jeff Hinter's way
   back and the Wolfenstein inugami. Base to Malice in Smash has no beat on purpose.
-- **Fia's hand rings while she is ready to fight.** (T908, partly) Only the touched
-  look has them all the time.
 - **The pool noodle's own swing effect.** (T913, partly) The red shape is gone; it
   now gets the generic pale crescent.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the

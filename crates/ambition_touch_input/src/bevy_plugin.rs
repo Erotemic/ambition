@@ -690,17 +690,25 @@ pub fn sync_touch_ui_visibility(
     }
 }
 
-/// Mirror `UserSettings.controls.touch_controls_visible` into
-/// `TouchControlsVisible` every Update, so the settings toggle applies on the
-/// same frame. Both default to `true`.
+/// The same web build runs on a desktop and on a touch screen.
+/// A real touch selects the pad. A keyboard or controller releases its space.
+pub(crate) fn use_touch_pad(devices: Option<&ambition_input::SeatActiveDevices>) -> bool {
+    !cfg!(target_arch = "wasm32") || devices.is_some_and(|devices| {
+        devices.for_seat(ambition_input::ParticipantId::PRIMARY.slot()) == ambition_input::ActiveDevice::Touch
+    })
+}
+
 pub fn sync_touch_visibility_from_settings(
     settings: Res<ambition_persistence::settings::UserSettings>,
+    devices: Option<Res<ambition_input::SeatActiveDevices>>,
     hidden: Option<Res<crate::gamepad_toggle::GamepadHiddenByToggle>>,
     mut visible: ResMut<TouchControlsVisible>,
 ) {
     // The player's toggle hides it too (Q178), and a hidden gamepad stops
     // reserving its space as the setting's does.
-    let shown = settings.controls.touch_controls_visible && !hidden.is_some_and(|hidden| hidden.0);
+    let shown = settings.controls.touch_controls_visible
+        && use_touch_pad(devices.as_deref())
+        && !hidden.is_some_and(|hidden| hidden.0);
     if visible.0 != shown {
         visible.0 = shown;
     }

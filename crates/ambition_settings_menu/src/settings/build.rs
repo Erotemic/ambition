@@ -343,6 +343,12 @@ pub fn settings_menu_model(settings: &UserSettings) -> SettingsMenuModel {
                 )
             },
             toggle(
+                SettingsOptionId::ControlHints,
+                "Control Hints",
+                c.control_hints,
+                "Show the keys or buttons for the current actions.",
+            ),
+            toggle(
                 SettingsOptionId::TouchControls,
                 "Touch Overlay",
                 c.touch_controls_visible,

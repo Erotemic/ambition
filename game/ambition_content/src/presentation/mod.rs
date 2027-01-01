@@ -16,6 +16,7 @@
 mod body_trail;
 mod climb;
 pub mod cell_fields;
+mod control_hints;
 pub mod deep_dream;
 mod fia_aura;
 mod void_quads;
@@ -78,6 +79,7 @@ impl Plugin for AmbitionPresentationPlugin {
         app.add_plugins(vanity_card_made_this_meme::MadeThisMemeCardPlugin);
         body_trail::install(app);
         cell_fields::install(app);
+        control_hints::install(app);
         deep_dream::install(app);
         fia_aura::install(app);
         gate_terminal::install(app);

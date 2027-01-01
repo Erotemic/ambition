@@ -144,6 +144,7 @@ pub(crate) fn press_gamepad_toggle(
 
 /// Place the button by [`toggle_corner`] and show it by [`toggle_shown`].
 pub(crate) fn place_gamepad_toggle(
+    devices: Option<Res<ambition_input::SeatActiveDevices>>,
     settings: Res<UserSettings>,
     hidden: Res<GamepadHiddenByToggle>,
     active_context: Option<Res<ambition_input::SeatInputContexts>>,
@@ -152,8 +153,9 @@ pub(crate) fn place_gamepad_toggle(
     mut drawn: ResMut<GamepadToggleRect>,
 ) {
     let ui_owns_controls = active_context.as_deref().is_some_and(|seats| !seats.primary().gameplay_owned());
-    let shown = toggle_shown(settings.controls.toggle_gamepad_button, settings.controls.touch_controls_visible,
-        hidden.0, ui_owns_controls);
+    let shown = crate::bevy_plugin::use_touch_pad(devices.as_deref())
+        && toggle_shown(settings.controls.toggle_gamepad_button, settings.controls.touch_controls_visible,
+            hidden.0, ui_owns_controls);
     let corner = presentation.as_deref().map_or(Vec2::splat(TOGGLE_MARGIN), |presentation| {
         toggle_corner(presentation.display_safe_rect, &presentation.occlusions)
     });

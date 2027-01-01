@@ -688,6 +688,7 @@ fn curated_options(id: SystemMenuEntryId) -> &'static [SettingsOptionId] {
             SettingsOptionId::FlickSmash,
             SettingsOptionId::BurstInputMode,
             SettingsOptionId::RightStickMode,
+            SettingsOptionId::ControlHints,
             SettingsOptionId::TouchControls,
             SettingsOptionId::ToggleGamepadButton,
             SettingsOptionId::TouchLeftScale,

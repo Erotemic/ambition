@@ -26,6 +26,8 @@ pub struct DialogControls {
     pub confirm: Option<ambition_input::NamedControl>,
     /// Closes a conversation; held, skips a cutscene (`MenuBack`).
     pub back: Option<ambition_input::NamedControl>,
+    pub up: Option<ambition_input::NamedControl>,
+    pub down: Option<ambition_input::NamedControl>,
     /// The line is a cutscene's: back held skips the cutscene, and a tap does
     /// not close it.
     pub hold_to_skip: bool,
@@ -55,7 +57,14 @@ impl DialogControls {
             return Self { hold_to_skip, ..Self::default() };
         }
         let seat = bindings.for_profile(slot, ambition_input::InputProfile::SessionUi);
-        Self { confirm: seat.named_for(&ambition_input::InputAction::MenuSelect, device), back: seat.named_for(&ambition_input::InputAction::MenuBack, device), hold_to_skip }
+        use ambition_input::InputAction;
+        Self {
+            confirm: seat.named_for(&InputAction::MenuSelect, device),
+            back: seat.named_for(&InputAction::MenuBack, device),
+            up: seat.named_for(&InputAction::MenuNavigateUp, device),
+            down: seat.named_for(&InputAction::MenuNavigateDown, device),
+            hold_to_skip,
+        }
     }
 }
 

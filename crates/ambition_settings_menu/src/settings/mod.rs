@@ -120,6 +120,7 @@ pub enum SettingsOptionId {
     FlickSmash,
     BurstInputMode,
     RightStickMode,
+    ControlHints,
     TouchControls,
     ToggleGamepadButton,
     TouchLeftScale,
@@ -173,7 +174,7 @@ impl SettingsOptionId {
     /// This array is hand-kept. `scripts/checks/check_enum_all_constants_are_complete.py`
     /// checks it against the enum.
     /// alone would go stale silently.
-    pub const ALL: [Self; 74] = [
+    pub const ALL: [Self; 75] = [
         Self::AcceptLocalJoins,
         Self::CoopFriendlyFire,
         Self::CoopRespawnBesidePartner,
@@ -238,6 +239,7 @@ impl SettingsOptionId {
         Self::ShaderVignetteStrength,
         Self::ShowFps,
         Self::ToggleGamepadButton,
+        Self::ControlHints,
         Self::TouchControls,
         Self::TouchLeftScale,
         Self::TouchRightScale,

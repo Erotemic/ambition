@@ -285,3 +285,21 @@ def test_a_platform_takes_its_route_and_its_riders_along():
     assert {op["iid"] for op in ops if op["op"] == "move_prop"} == {"car", "way", "guard", "shark"}
     assert {op["iid"]: op["fields"] for op in ops if op["op"] == "set_prop"} == {
         "way": {"points": "116,108,4;316,108"}, "shark": {"loop_min_x": -15.0}}
+
+
+def test_the_words_of_a_sign_go_with_it_and_not_with_the_wall():
+    from ambition_ldtk_tools import sign_text
+
+    def entity(iid, kind, px, size, **fields):
+        return {"iid": iid, "__identifier": kind, "px": px, "width": size[0], "height": size[1],
+                "fieldInstances": [{"__identifier": k, "__value": v} for k, v in fields.items()]}
+
+    level = {"layerInstances": [{"entityInstances": [
+        entity("wall", "Prop", [0, 0], [900, 600]), entity("sign", "Prop", [100, 100], [200, 100]),
+        entity("words", "DebugLabel", [110, 130], [180, 24], text="QUARRY ROAD WEST"),
+        entity("title", "DebugLabel", [500, 30], [180, 24], text="SLATEPINE"),
+        entity("mark", "DebugLabel", [150, 190], [1, 1], name="stand_here"),
+    ]}]}
+    assert sign_text.holders(level) == {"words": "sign", "title": "wall"}
+    ops = sign_text.expand(level, [{"op": "move_prop", "iid": "sign", "dx": 5}, {"op": "remove_prop", "iid": "wall"}], [])
+    assert ops[1:] == [{"op": "move_prop", "iid": "words", "with": "sign"}, {"op": "remove_prop", "iid": "wall"}]

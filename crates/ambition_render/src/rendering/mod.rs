@@ -218,6 +218,7 @@ mod unauthored_volumes;
 pub mod view_isolation;
 /// Drawing placed against a view's camera, one entity for each view.
 pub mod per_view;
+pub mod view_lens;
 pub use per_view::{
     install_view_sights, mirror_for_each_view, view_follower_problems, view_follower_reports, FollowEachViewAppExt, FollowsEachView,
     ViewCopy, ViewCopySet, ViewFollowerReport, ViewSight, ViewSightSet, ViewSights,

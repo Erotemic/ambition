@@ -20,12 +20,17 @@ In the game press **F11** (or start it with `AMBITION_ROOM_EDITOR=1`).
 The game starts the editor server when none answers on port 8767, and stops it
 at the end. Its log is `.agent/editor_server.log`. To keep one server for
 several games, run `python3 scripts/asset_inspector.py serve`.
-The player is held while the editor is open.
+The player is held while the editor is open. Press F11 again to play on: what
+is not saved stays on the screen. Collision and platforms change only when you
+save. If you leave the room, its edits wait there, and the panel names each room
+that has some. They are lost when the game ends.
 
 ## Look
 
 - Hover names what is under the pointer; Tab steps through everything there.
 - Right-drag pans the camera, the wheel zooms, Home follows the player again.
+  Middle-drag turns the view and a double middle click puts it straight. The
+  pointer finds what you see in a turned view too, also outside the room.
 - Select a row of the list to bring that object into view. **F** looks at what
   is selected.
 - The panel lists every object (filter with Find) and hides depth bands: far
@@ -57,6 +62,7 @@ box shows the new place. Paint and **Add** write at once, and leave the draft as
 | Do | How |
 |---|---|
 | Move | Drag what is selected, or arrows (Shift: 16 px). A prop that stands on a floor stays on it ("Standing props stay on the floor"). A prop in the air stays at its height. A shelf takes the painted ground inside it along, on the grid ("Take its ground along"). A side exit moves with its pair in the next room, along the seam only (`move_exit`); validation warns when a pair no longer meets. A building takes its doors with it: each Door zone inside the moved prop moves by what the prop moved. |
+| Change the words | Select the sign, or words that are on no sign, and write in **Text**. The screen shows them as you type. Empty the box to remove them. A sign takes its words along when you move, copy or remove it. **Write on it** adds words to a prop that has none. |
 | Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
 | Remove | Delete, or the panel's Remove. Delete again puts it back until you save. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select the object. Edit the LDtk fields. Select **Save** or press Ctrl+S. |
@@ -74,8 +80,7 @@ pan and zoom during the review. Wait for
 
 If a write fails, correct the field or the cause of the error and select
 **Save** again. **Discard** drops the local edit. It does not undo an
-edit that is already in the source. If you close with a draft, select
-**Cancel** to continue work on that draft.
+edit that is already in the source.
 Without the editor server the game runs `scripts/regen/dress.sh` (slower).
 
 The brush stops at the edge of the selected grid. Layers with an offset

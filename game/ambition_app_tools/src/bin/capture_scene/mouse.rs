@@ -7,7 +7,8 @@
 
 use std::collections::VecDeque;
 
-use ambition_platformer2d::render::rendering::per_view::ViewSights;
+use ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit;
+use ambition_platformer2d::render::rendering::view_lens::ViewLenses;
 use bevy::app::AppExit;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::mouse::{MouseButtonInput, MouseScrollUnit, MouseWheel};
@@ -41,6 +42,8 @@ pub(super) enum Act {
     Button(MouseButton, bool),
     Wheel(f32),
     Key(KeyCode, Key, Option<String>, bool),
+    /// Turn the view by these degrees, as a middle drag does.
+    Orbit(Vec2),
     /// Wait until a panel shows this text.
     Until(String),
 }
@@ -114,6 +117,10 @@ pub(super) fn parse(step: &str) -> Option<Result<Vec<Act>, String>> {
         "pull" => drag(MouseButton::Left),
         "pan" => drag(MouseButton::Right),
         "wheel" => rest.parse().map(|lines| vec![Act::Wheel(lines)]).map_err(|_| format!("--press wheel: needs a number, got '{rest}'")),
+        "orbit" => match place(rest) {
+            Place::Window(by) => Ok(vec![Act::Orbit(by)]),
+            _ => Err(format!("--press orbit: needs YAWxPITCH in degrees, got '{rest}'")),
+        },
         "key" => chord(rest),
         "down" | "up" => chord(rest).map(|acts| acts.into_iter().filter(|act| matches!(act, Act::Key(.., down) if *down == name.eq_ignore_ascii_case("down"))).collect()),
         "until" => Ok(vec![Act::Until(rest.to_owned())]),
@@ -204,7 +211,7 @@ fn drive(
     mut mouse: ResMut<Mouse>,
     mut windows: Query<(Entity, &mut Window), With<PrimaryWindow>>,
     mut contexts: Query<(Entity, &mut EguiContextPointerPosition), With<PrimaryEguiContext>>,
-    sights: Option<Res<ViewSights>>,
+    lenses: ViewLenses,
     room: Option<ambition_platformer2d::world::rooms::SoleLiveRoomSpec>,
     mut send: Sends,
 ) {
@@ -222,10 +229,8 @@ fn drive(
         Place::Window(at) => Some(*at),
         Place::Label(text) => mouse.label(text),
         Place::Room(at) => {
-            let sight = sights.as_ref()?.sight_for(None, None)?;
             let spec = &room.as_ref()?.spec().world;
-            let from = super::world_to_render(spec.size, *at) - sight.center;
-            Some((Vec2::new(from.x, -from.y) / sight.size + Vec2::splat(0.5)) * size)
+            Some(lenses.lens()?.part(super::world_to_render(spec.size, *at).extend(0.0))? * size)
         }
     };
     let target = match &act {
@@ -260,6 +265,13 @@ fn drive(
         None => match &act {
             Act::Button(button, down) => {
                 send.buttons.write(MouseButtonInput { button: *button, state: state(*down), window });
+            }
+            Act::Orbit(by) => {
+                if let Some(sight) = lenses.sight() {
+                    commands.entity(sight.view).insert(CardViewOrbit {
+                        yaw_radians: by.x.to_radians(), pitch_radians: by.y.to_radians(), ..default()
+                    });
+                }
             }
             Act::Wheel(lines) => {
                 send.wheels.write(MouseWheel { unit: MouseScrollUnit::Line, x: 0.0, y: *lines, window, phase: TouchPhase::Moved });

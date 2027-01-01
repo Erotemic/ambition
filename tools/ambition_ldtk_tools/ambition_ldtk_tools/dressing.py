@@ -677,6 +677,7 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
     keeps = status == "generated" and bool(generator)
     overrides = room_overrides.load(world, stage.now(room_overrides.path_for(world))).get(room, [])
     lines: list[str] = []
+    moved: dict[str, tuple[int, int]] = {}
     # A room's own fields: one override per field.
     ops = [single for op in ops for single in (
         [{"op": "set_room_field", "name": k, "value": v} for k, v in (op.get("fields") or {}).items()]
@@ -730,6 +731,9 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             at = list(entity["px"])
             base = {"iid": op["iid"], "kind": entity["__identifier"]}
             if kind == "move_prop":
+                if op.get("with"):
+                    # By what the sign moved, its fit to the floor included.
+                    op = {**op, **dict(zip(("dx", "dy"), moved.get(op["with"], (0, 0))))}
                 px = op.get("px") or [at[0] + int(op.get("dx", 0)), at[1] + int(op.get("dy", 0))]
                 item = {"target": {"iid": op["iid"]}, "px": [int(px[0]), int(px[1])]}
                 if op.get("size"):
@@ -760,7 +764,7 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                     edit["size"] = item["size"]
                 # A building's doors go with it: each Door zone inside the
                 # prop's box moves by what the prop moved (snap included).
-                shift = (entity["px"][0] - at[0], entity["px"][1] - at[1])
+                shift = moved[op["iid"]] = (entity["px"][0] - at[0], entity["px"][1] - at[1])
                 if entity["__identifier"] == "Prop" and shift != (0, 0):
                     targeted = {o.get("iid") for o in ops}
                     for door in _doors_inside(level, at, entity["width"], entity["height"]):
@@ -1351,7 +1355,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
         world = _WORLD_OF[room] = areas.world_of(room)
     ops = load_ops(ops) if not isinstance(ops, list) else ops
     stage = Stage()
-    from . import generated_record, platform_routes, room_overrides
+    from . import generated_record, platform_routes, room_overrides, sign_text
     _check_source(room, source, stage)
     stage.watch(scenery.TABLE)
     definition_counts = {}
@@ -1431,7 +1435,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                 rows = json.loads(stage.now(scenery.TABLE).read_text())["rooms"]
             level_ops, its_pairs = _expand_exits(level, name, level_ops, lines)
             pairs += its_pairs
-            level_ops = platform_routes.expand(level, level_ops, lines)
+            level_ops = sign_text.expand(level, platform_routes.expand(level, level_ops, lines), lines)
             layouts.append((name, [op for op in level_ops if op["op"] in LAYOUT_OPS]))
         if refit:
             # Of the review and of the save, so that both have one revision.

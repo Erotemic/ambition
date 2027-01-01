@@ -30,8 +30,9 @@ use ambition_platformer2d::platformer::developer_hotkeys::DeveloperAction;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
 use ambition_platformer2d::render::rendering::retained_drawings::{DrawingScope, RetainedDrawings};
-use ambition_platformer2d::render::rendering::spatial_scenery::{plane_z, point_at_depth, SpatialSceneryCard};
-use ambition_platformer2d::render::rendering::{PropVisual, ViewSights};
+use ambition_platformer2d::render::rendering::spatial_scenery::{plane_z, SpatialSceneryCard};
+use ambition_platformer2d::render::rendering::view_lens::{ViewLens, ViewLenses};
+use ambition_platformer2d::render::rendering::PropVisual;
 use ambition_platformer2d::sim_view::camera_snapshot::ResolvedCameraSnapshot;
 use ambition_platformer2d::sim_view::local_view::PartyLeaderFocus;
 use ambition_platformer2d::world::rooms::{PrimaryLiveRoomSpec, SceneryPlane};
@@ -48,6 +49,7 @@ mod content;
 mod lighting;
 mod sound;
 mod review;
+mod words;
 mod playtest;
 
 
@@ -163,8 +165,8 @@ pub(crate) struct RoomEditor {
     proposal: Option<review::Proposal>,
     pending: Option<serde_json::Value>,
     failed: Option<serde_json::Value>,
-    confirm_close: bool,
-    close_after_save: bool,
+    /// What is not saved in the other rooms.
+    shelf: std::collections::BTreeMap<String, Unsaved>,
     pointer: Option<Vec2>,
     /// The pointer's place as the panel reports it.
     where_text: String,
@@ -193,11 +195,13 @@ pub(crate) struct RoomEditor {
     layers: layers::Layers,
     paint_value: i64,
     paint_start: Option<Vec2>,
-    /// A right drag in progress: where the cursor was, and the room point
-    /// the camera looked at then.
+    /// A right drag in progress: the part of the screen where the cursor was,
+    /// and the room point the camera looked at then.
     pan: Option<(Vec2, Vec2)>,
     /// What the screen shows now.
     screen: Option<Screen>,
+    /// The camera that shows it, turned or not.
+    lens: Option<ViewLens>,
     /// The zones that frame the room, when the Camera switch is on.
     camera: camera::CameraEdit,
     palette: Option<serde_json::Value>,
@@ -212,6 +216,22 @@ pub(crate) struct RoomEditor {
     selection_revision: u64,
     fetched_tx: Sender<Fetched>,
     fetched_rx: Mutex<Receiver<Fetched>>,
+}
+
+/// The edits of a room that the author left before a save. They wait for a
+/// return to the room.
+struct Unsaved {
+    draft: draft::Draft,
+    fields: Option<FieldsView>,
+    fields_asked: Option<(Kind, String)>,
+    room_rows: Vec<(String, serde_json::Value, String)>,
+    new_room_field: (String, String),
+    resize: Option<(String, [i64; 2])>,
+    haze: Option<f32>,
+    content: Option<content::Document>,
+    camera: camera::CameraEdit,
+    selected: Option<draft::Key>,
+    also: Vec<draft::Key>,
 }
 
 /// The part of the room on the screen, in room units.
@@ -299,8 +319,7 @@ impl Default for RoomEditor {
             proposal: None,
             pending: None,
             failed: None,
-            confirm_close: false,
-            close_after_save: false,
+            shelf: Default::default(),
             pointer: None,
             where_text: String::new(),
             room_size: Vec2::ZERO,
@@ -327,6 +346,7 @@ impl Default for RoomEditor {
             paint_start: None,
             pan: None,
             screen: None,
+            lens: None,
             camera: Default::default(),
             palette: None,
             palette_room: String::new(),
@@ -409,6 +429,47 @@ impl RoomEditor {
         ops.extend(self.content.as_ref().and_then(content::Document::op));
         ops.extend(self.camera.ops());
         ops
+    }
+
+    /// Follow the player to another room. What is not saved waits in the shelf.
+    fn enter(&mut self, room: &str) {
+        // A question about the room that was left is asked again by its next save.
+        (self.proposal, self.failed) = (None, None);
+        self.end_drag();
+        let on = self.camera.on;
+        if self.dirty() {
+            self.draft.before_button = false;
+            let left = Unsaved {
+                draft: std::mem::take(&mut self.draft), fields: self.fields.take(), fields_asked: self.fields_asked.take(),
+                room_rows: std::mem::take(&mut self.room_rows), new_room_field: std::mem::take(&mut self.new_room_field),
+                resize: self.resize.take(), haze: self.haze.take(), content: self.content.take(),
+                camera: std::mem::take(&mut self.camera), selected: self.selected.take(), also: std::mem::take(&mut self.also),
+            };
+            self.shelf.insert(std::mem::take(&mut self.room), left);
+        }
+        self.refresh();
+        self.mode = Mode::Select;
+        self.select(None);
+        self.camera = Default::default();
+        self.room = room.to_owned();
+        self.status = "Click to select, Shift for more. Drag to move.".into();
+        if let Some(back) = self.shelf.remove(room) {
+            (self.draft, self.fields, self.fields_asked) = (back.draft, back.fields, back.fields_asked);
+            (self.room_rows, self.new_room_field, self.resize) = (back.room_rows, back.new_room_field, back.resize);
+            (self.haze, self.content, self.camera) = (back.haze, back.content, back.camera);
+            (self.selected, self.also) = (back.selected, back.also);
+            self.status = "Your edits of this room are still here, not saved.".into();
+        }
+        self.camera.on = on;
+    }
+
+    fn end_drag(&mut self) {
+        if let Some(drag) = self.drag.take() { self.draft.step(drag.from); }
+    }
+
+    /// Whether the editor has work in a game that plays on without its panel.
+    fn at_work(&self) -> bool {
+        self.pending.is_some() || self.draft.is_shown() || !self.shelf.is_empty()
     }
 
     fn dirty(&self) -> bool {
@@ -509,7 +570,7 @@ pub(crate) fn install(app: &mut App) {
         .init_resource::<ambition_platformer2d::render::rendering::audio_listeners::SoundPreview>()
         .add_systems(PreUpdate, notes::open.after(bevy::input::InputSystems))
         .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
-        .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
+        .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, words::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draft::show_placements.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
@@ -529,20 +590,17 @@ fn open_at_start(tools: Option<ResMut<DeveloperTools>>, mut done: Local<bool>) {
 
 fn report_open_and_close(mut editor: ResMut<RoomEditor>, tools: Option<ResMut<DeveloperTools>>, mut was: Local<bool>) {
     let Some(mut tools) = tools else { return };
-    if !tools.room_editor_visible && *was && (editor.dirty() || editor.pending.is_some()) {
-        editor.confirm_close = true;
-        editor.close_after_save = editor.pending.is_some();
-        tools.room_editor_visible = true;
-    }
     if editor.notes.draft.is_some() { tools.room_editor_visible = true; }
     let open = tools.room_editor_visible;
     if open && !*was && !editor.dirty() && editor.pending.is_none() { editor.refresh(); }
     if !open && *was {
-        // The camera follows the player again when the editor closes.
+        // The draft stays in the room, to be played. The camera follows the player again.
+        editor.end_drag();
+        (editor.draft.before, editor.draft.before_button) = (false, false);
         tools.camera_look_at = None;
         editor.listen = false;
         editor.sky = None;
-        editor.motes = 1.; editor.haze = None;
+        editor.motes = 1.;
     }
     if open != *was {
         eprintln!("[room-editor] {}", if open { "open (F11 closes)" } else { "closed" });
@@ -555,9 +613,9 @@ fn editor_open(tools: Option<Res<DeveloperTools>>) -> bool {
 }
 
 /// Open, or closed since the last frame (to put hidden cards back and clear
-/// the outlines once).
-fn editor_open_or_closing(tools: Option<Res<DeveloperTools>>, mut was: Local<bool>) -> bool {
-    let open = tools.is_some_and(|tools| tools.room_editor_visible);
+/// the outlines once), or closed with a draft that the room shows.
+fn editor_open_or_closing(tools: Option<Res<DeveloperTools>>, editor: Res<RoomEditor>, mut was: Local<bool>) -> bool {
+    let open = tools.is_some_and(|tools| tools.room_editor_visible) || editor.at_work();
     let run = open || *was;
     *was = open;
     run
@@ -569,35 +627,25 @@ fn survey(
     tools: Res<DeveloperTools>,
     primary: PrimaryLiveRoomSpec,
     cards: Query<(Entity, &SpatialSceneryCard, Option<&InRoomInstance>), Without<ambition_platformer2d::render::rendering::per_view::ViewCopy>>,
-    sights: Res<ViewSights>,
+    lenses: ViewLenses,
     props: Query<(Entity, &PropVisual, &GlobalTransform)>,
     pictures: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
 ) {
-    if !tools.room_editor_visible {
-        return;
-    }
     let (Some(spec), Some(room)) = (primary.spec(), primary.room()) else { return };
     if editor.room != spec.id {
-        if editor.pending.is_some() || editor.dirty() {
-            editor.confirm_close = true;
-            return;
-        }
-        editor.refresh();
-        editor.mode = Mode::Select;
-        editor.confirm_close = false;
-        editor.select(None);
-        let on = editor.camera.on;
-        editor.camera = Default::default();
-        editor.camera.on = on;
+        // A save that is on its way is of the room that was left.
+        if editor.pending.is_some() { return; }
+        editor.enter(&spec.id);
         editor.listen = false;
         editor.sky = None;
-        editor.motes = 1.; editor.haze = None;
-        editor.room = spec.id.clone();
+        editor.motes = 1.;
     }
     let pictures = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&pictures);
     editor.objects.clear();
     editor.room_size = Vec2::new(spec.world.size.x, spec.world.size.y);
-    if !matches!(editor.focus, source::Focus::Scene | source::Focus::Platforms) && !editor.camera.on {
+    // A closed editor shows its draft on all that the room has.
+    let open = tools.room_editor_visible;
+    if open && !matches!(editor.focus, source::Focus::Scene | source::Focus::Platforms) && !editor.camera.on {
         editor.sources();
         return;
     }
@@ -606,12 +654,12 @@ fn survey(
     let room_rect = |min: ae::Vec2, max: ae::Vec2| Rect::from_corners(to_render(min), to_render(max));
     let order: std::collections::HashMap<&str, usize> =
         spec.scenery.iter().enumerate().map(|(index, card)| (card.id.as_str(), index)).collect();
-    let sight = sights.sight_for(None, None);
+    let lens = lenses.lens();
     for (entity, card, stamp) in &cards {
         if stamp.is_some_and(|stamp| stamp.0 != room) || card.spec.plane != SceneryPlane::Xy {
             continue;
         }
-        let Some((rect, scale)) = sight.and_then(|sight| card.seen_in(sight)) else { continue };
+        let Some((rect, scale)) = lens.and_then(|lens| card.seen_in(&lens)) else { continue };
         let depth = card.spec.depth;
         editor.objects.push(Object {
             kind: Kind::Card,
@@ -652,7 +700,7 @@ fn survey(
             depth: 0.0,
         });
     }
-    if editor.focus == source::Focus::Platforms && !editor.camera.on {
+    if open && editor.focus == source::Focus::Platforms && !editor.camera.on {
         editor.sources();
         return;
     }
@@ -698,6 +746,7 @@ fn survey(
             depth: 0.0,
         });
     }
+    editor.free_words();
     // Top of the draw order first: the first hit under the pointer is what it shows.
     editor.objects.sort_by(|a, b| b.rank.partial_cmp(&a.rank).unwrap_or(std::cmp::Ordering::Equal));
 }
@@ -736,7 +785,7 @@ fn point(
     mut tools: ResMut<DeveloperTools>,
     scroll: Res<bevy::input::mouse::AccumulatedMouseScroll>,
     window: Query<&Window, With<PrimaryWindow>>,
-    sights: Res<ViewSights>,
+    lenses: ViewLenses,
     cameras: Query<&Camera>,
     mut egui: Query<&mut EguiContext, With<PrimaryEguiContext>>,
     mouse: Res<ButtonInput<MouseButton>>,
@@ -752,42 +801,38 @@ fn point(
     });
     let window = window.single().ok();
     let cursor = window.and_then(Window::cursor_position);
-    // The primary view's sight (what the 2D view shows, in render units) over
-    // its rectangle of the window: a gameplay camera draws to its own target,
-    // so the window cursor is mapped through the sight, not the camera.
-    let sight = sights.sight_for(None, None);
-    let at = cursor.zip(window).zip(sight).map(|((cursor, window), sight)| {
-        let frame = cameras
-            .get(sight.view)
-            .ok()
-            .and_then(Camera::logical_viewport_rect)
+    // A gameplay camera draws to its own target, so the cursor goes through
+    // the lens as a part of the view's rectangle of the window.
+    let sight = lenses.sight();
+    editor.lens = lenses.lens();
+    let frame = window.zip(sight).map(|(window, sight)| {
+        cameras.get(sight.view).ok().and_then(Camera::logical_viewport_rect)
             .filter(|rect| rect.width() > 1.0 && rect.height() > 1.0)
-            .unwrap_or_else(|| Rect::new(0.0, 0.0, window.width(), window.height()));
-        let t = (cursor - frame.min) / frame.size() - Vec2::splat(0.5);
-        sight.center + Vec2::new(t.x * sight.size.x, -t.y * sight.size.y)
+            .unwrap_or_else(|| Rect::new(0.0, 0.0, window.width(), window.height()))
     });
+    let part = cursor.zip(frame).map(|(cursor, frame)| (cursor - frame.min) / frame.size());
+    let at = part.zip(editor.lens).and_then(|(part, lens)| lens.point(part, 0.0));
     editor.pointer = if over_panel { None } else { at };
 
     // Look around without moving the player: a right drag pans what the
     // camera looks at, the wheel zooms, Home follows the player again.
-    let units = cursor.zip(window).zip(sight).map(|((_, window), sight)| {
-        let frame = cameras.get(sight.view).ok().and_then(Camera::logical_viewport_rect)
-            .filter(|rect| rect.width() > 1.0 && rect.height() > 1.0)
-            .unwrap_or_else(|| Rect::new(0.0, 0.0, window.width(), window.height()));
-        (sight.size / frame.size(), editor.room_point(sight.center))
-    });
-    if let (Some(cursor), Some((per_pixel, centre))) = (cursor, units) {
+    let units = part.and(frame).zip(sight).map(|(frame, sight)| (sight.size / frame.size(), editor.room_point(sight.center)));
+    if let (Some(part), Some((_, centre))) = (part, units) {
         if mouse.just_pressed(MouseButton::Right) && !over_panel {
             if tools.camera_look_at.is_none() {
                 tools.camera_look_scale = 1.0;
             }
-            editor.pan = Some((cursor, tools.camera_look_at.map_or(centre, |at| Vec2::new(at.x, at.y))));
+            editor.pan = Some((part, tools.camera_look_at.map_or(centre, |at| Vec2::new(at.x, at.y))));
         }
         if let (Some((start, from)), true) = (editor.pan, mouse.pressed(MouseButton::Right)) {
-            let moved = (cursor - start) * per_pixel;
-            tools.camera_look_at = Some(ae::Vec2::new(from.x - moved.x, from.y - moved.y));
+            // What was under the cursor stays there, however the view is turned.
+            if let Some((a, b)) = editor.lens.and_then(|lens| lens.point(start, 0.0).zip(lens.point(part, 0.0))) {
+                let moved = (b - a) * Vec2::new(1.0, -1.0);
+                tools.camera_look_at = Some(ae::Vec2::new(from.x - moved.x, from.y - moved.y));
+            }
         }
-        if !over_panel && scroll.delta.y != 0.0 {
+        // With the middle button down, the wheel is the orbit's.
+        if !over_panel && scroll.delta.y != 0.0 && !mouse.pressed(MouseButton::Middle) {
             if tools.camera_look_at.is_none() {
                 tools.camera_look_scale = 1.0;
                 tools.camera_look_at = Some(ae::Vec2::new(centre.x, centre.y));
@@ -824,7 +869,7 @@ fn point(
     };
     editor.draft.before = !editor.draft.is_empty() && (editor.draft.before_button || (!typing && keys.pressed(KeyCode::KeyB)));
     // An author looks around to judge a review, but edits wait for its answer.
-    if editor.pending.is_some() || editor.confirm_close || editor.draft.before || (editor.locked() && !editor.camera.on) {
+    if editor.pending.is_some() || editor.draft.before || (editor.locked() && !editor.camera.on) {
         editor.hovered = None;
         return;
     }
@@ -902,7 +947,7 @@ fn point(
                     AddKind::Card => {
                         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
                         // The point of its plane that the view shows under the pointer.
-                        let foot = sight.and_then(|sight| point_at_depth(sight, at, editor.card_depth))
+                        let foot = editor.lens.and_then(|lens| lens.at_depth(at, editor.card_depth))
                             .map_or(foot, |at| editor.room_point(at).round());
                         serde_json::json!({"op": "add_card", "id": format!("{what}-{stamp}"), "target": what,
                             "room_px": [foot.x, foot.y], "z": editor.card_depth})
@@ -1083,7 +1128,7 @@ fn show_bands(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, mut cards: Qu
     for (entity, card, mut visibility) in &mut cards {
         let depth = card.spec.depth;
         let band = if depth < FAR { Band::Far } else if depth < 0.0 { Band::Behind } else { Band::Front };
-        let wanted = if tools.room_editor_visible && (editor.hidden.contains(&band) || editor.draft.hides(entity)) { Visibility::Hidden } else { Visibility::Inherited };
+        let wanted = if (tools.room_editor_visible && editor.hidden.contains(&band)) || editor.draft.hides(entity) { Visibility::Hidden } else { Visibility::Inherited };
         if *visibility != wanted && (wanted == Visibility::Hidden || *visibility == Visibility::Hidden) {
             *visibility = wanted;
         }
@@ -1091,16 +1136,12 @@ fn show_bands(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, mut cards: Qu
 }
 
 fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<DeveloperAction>, mut tools: ResMut<DeveloperTools>) {
-    if !tools.room_editor_visible {
-        return;
-    }
     let replies: Vec<Reply> = editor.inbox.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for reply in replies {
         let Some(sent) = editor.pending.take() else {continue};
         if sent["room"] != editor.room {continue;}
         if sent["action"] == "review" {
             editor.reviewed(sent, reply);
-            editor.close_after_save = false;
             continue;
         }
         let transfer = sent["ops"][0]["op"] == "send_to_mara";
@@ -1117,10 +1158,6 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             // The selection's fields and the room's may have changed: ask again.
             editor.refresh();
             if let Some(draft) = beside { editor.draft = draft; }
-            if editor.close_after_save {
-                tools.room_editor_visible = false;
-                editor.confirm_close = false;
-            }
             editor.status = reply.text;
         } else {
             // Keep editable text on failure. A direct operation needs its original request.
@@ -1134,8 +1171,8 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
             }
             editor.status = format!("Save unconfirmed for {}. {}", editor.room, reply.text);
         }
-        editor.close_after_save = false;
     }
+    if !tools.room_editor_visible { return; }
     // What the room can be given, once per room.
     let room = editor.room.clone();
     if !room.is_empty() && editor.palette_room != room {
@@ -1172,6 +1209,10 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
                             rows.push((name.into(), serde_json::Value::Null, "null".into()));
                         }
                     }
+                }
+                // What the author typed stays, on the value that the file has now.
+                for (name, _, text) in editor.room_rows.iter().filter(|(_, old, text)| field_text(old) != *text) {
+                    if let Some(row) = rows.iter_mut().find(|row| row.0 == *name) { row.2 = text.clone(); }
                 }
                 editor.room_rows = rows;
                 if let Some(revision) = value["recovered"].as_str() {
@@ -1350,6 +1391,8 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
             .interactable(false)
             .show(context, |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    // At the edge of the screen it moves in, it does not get narrow.
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
                     ui.label(&object.label);
                     if under > 1 {
                         ui.weak(format!("{under} objects here: Tab for the next"));
@@ -1379,14 +1422,11 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                 if ui.add_enabled(dirty && !busy, egui::Button::new("Save")).on_hover_text("Ctrl+S").clicked()
                     || (shortcut && dirty && !busy) {
                     editor.save();
-                    editor.close_after_save = editor.confirm_close && editor.pending.is_some();
                 }
                 if dirty && !busy && editor.pending.is_none() && ui.button("Discard").clicked() {
                     if editor.failed.is_some() { actions.write(DeveloperAction::ApplyLdtkReload); }
                     editor.refresh();
                     editor.status = "Edits discarded.".into();
-                    if editor.confirm_close { tools.room_editor_visible = false; }
-                    editor.confirm_close = false;
                 }
                 if !dirty && !busy {
                     if ui.button("Undo last edit").on_hover_text("Ctrl+Z").clicked() {
@@ -1396,13 +1436,12 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                 }
             });
             if !busy { draft::panel(ui, editor); }
-            if editor.confirm_close && !dirty && !busy { editor.confirm_close = false; }
-            if editor.confirm_close {
-                ui.label("Close this room? Save or discard its edits first.");
-                if ui.button("Cancel").clicked() {
-                    editor.confirm_close = false;
-                    editor.close_after_save = false;
-                }
+            if !editor.shelf.is_empty() {
+                let rooms: Vec<String> = editor.shelf.iter().map(|(room, left)| {
+                    if left.draft.is_empty() { room.clone() } else { format!("{room} ({})", left.draft.summary()) }
+                }).collect();
+                ui.colored_label(ui.visuals().warn_fg_color, format!("Not saved in other rooms: {}", rooms.join(", ")))
+                    .on_hover_text("Go back to a room to save or discard its edits. They are lost when the game ends.");
             }
             ui.label(egui::RichText::new(&editor.status).strong());
             if editor.pending.is_some() || editor.failed.is_some() { return; }
@@ -1466,6 +1505,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                             editor.select(None);
                         }
                     }));
+                    words::panel(ui, editor, &object);
                     fields_editor(ui, editor);
                 }
                 None => {
@@ -1577,7 +1617,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
         });
 }
 
-const KEYS: [(&str, &str); 18] = [
+const KEYS: [(&str, &str); 19] = [
     ("Click", "select"),
     ("Shift+click", "select one more, or one less"),
     ("Shift+drag", "select all in a box"),
@@ -1592,10 +1632,11 @@ const KEYS: [(&str, &str); 18] = [
     ("Ctrl+Z / Ctrl+Y", "step back / forward; then undo the last save"),
     ("Esc", "put the tool down, deselect"),
     ("Right drag", "look around"),
+    ("Middle drag", "turn the view (double click: straight)"),
     ("Wheel", "zoom"),
     ("F", "look at what is selected"),
     ("Home", "follow the player again"),
-    ("F11", "close"),
+    ("F11", "play on; what is not saved stays"),
 ];
 
 /// Several objects: what they are, and what can be done with all of them.
@@ -1635,7 +1676,9 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     for link in &view.inbound { ui.label(format!("Referenced by {link}")); }
     egui::CollapsingHeader::new(format!("{} fields ({})", view.kind, view.iid)).default_open(true).show(ui, |ui| {
         egui::Grid::new("room_editor_fields").num_columns(2).striped(true).show(ui, |ui| {
-            for (name, _, text) in view.rows.iter_mut() {
+            // The words have their own box.
+            let words = view.kind == "DebugLabel";
+            for (name, _, text) in view.rows.iter_mut().filter(|row| !(words && row.0 == "text")) {
                 let label = ui.label(name.as_str());
                 let def = editor.palette.as_ref().map(|p| &p["definitions"][&view.kind]["fields"][name.as_str()]);
                 if let Some(doc) = def.and_then(|d| d["doc"].as_str()).filter(|doc| !doc.is_empty()) {

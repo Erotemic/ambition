@@ -237,20 +237,28 @@ pub(super) fn cells(editor: &RoomEditor, context: &egui::Context) {
     if !(editor.layers.show || editor.mode == Mode::Paint) {
         return;
     }
-    let (Some(l), Some(screen)) = (editor.layers.readable(), editor.screen) else { return };
+    let (Some(l), Some(lens)) = (editor.layers.readable(), editor.lens) else { return };
     let painter = context.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::new("room-cells")));
     let window = context.content_rect();
+    let half = editor.room_size * 0.5;
     let place = |x: i64, y: i64| {
-        let part = (Vec2::new(x as f32, y as f32) - screen.centre) / screen.size;
-        window.center() + egui::vec2(part.x * window.width(), part.y * window.height())
+        let part = lens.part(Vec3::new(x as f32 - half.x, half.y - y as f32, 0.0))?;
+        Some(window.min + egui::vec2(part.x * window.width(), part.y * window.height()))
     };
+    // A view that is turned past the horizon of the room shows all of it.
+    let corners = [Vec2::ZERO, Vec2::X, Vec2::Y, Vec2::ONE].map(|part| lens.point(part, 0.0).map(|at| editor.room_point(at)));
+    let shown = corners.into_iter().collect::<Option<Vec<_>>>().and_then(|all| {
+        Some((all.iter().copied().reduce(Vec2::min)?, all.iter().copied().reduce(Vec2::max)?))
+    });
     let (g, origin) = (l.grid as f32, Vec2::new(l.origin[0] as f32, l.origin[1] as f32));
-    let first = ((screen.centre - screen.size * 0.5 - origin) / g).floor().max(Vec2::ZERO);
-    let last = ((screen.centre + screen.size * 0.5 - origin) / g).ceil().max(Vec2::ZERO);
+    let first = ((shown.map_or(Vec2::ZERO, |(min, _)| min) - origin) / g).floor().max(Vec2::ZERO);
+    let last = ((shown.map_or(editor.room_size, |(_, max)| max) - origin) / g).ceil().max(Vec2::ZERO);
     for y in first.y as usize..(last.y as usize).min(l.size[1]) {
         for ([x, top, w, h], value) in editor.layers.runs(l, y, first.x as usize, (last.x as usize).min(l.size[0])) {
-            let rect = egui::Rect::from_min_max(place(x, top), place(x + w, top + h));
-            painter.rect_filled(rect, 0.0, colour(value).gamma_multiply(0.45));
+            let corners = [(x, top), (x + w, top), (x + w, top + h), (x, top + h)].map(|(x, y)| place(x, y));
+            if let Some(quad) = corners.into_iter().collect::<Option<Vec<_>>>() {
+                painter.add(egui::Shape::convex_polygon(quad, colour(value).gamma_multiply(0.45), egui::Stroke::NONE));
+            }
         }
     }
 }

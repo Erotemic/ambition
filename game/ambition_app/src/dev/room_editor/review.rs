@@ -205,7 +205,6 @@ pub(super) fn panel(
     });
     if cancel {
         e.proposal = None;
-        e.confirm_close = false;
         if e.draft.is_empty() {
             e.status = "Proposal cancelled.".into();
             actions.write(DeveloperAction::ApplyLdtkReload);

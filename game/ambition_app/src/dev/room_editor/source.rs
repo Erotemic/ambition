@@ -33,7 +33,7 @@ impl Focus {
 
 #[derive(serde::Deserialize)]
 pub(super) struct Instance {
-    iid: String,
+    pub(super) iid: String,
     kind: String,
     layer: String,
     level: String,
@@ -51,6 +51,11 @@ pub(super) struct Instance {
     route: Option<Route>,
     #[serde(default)]
     along: Vec<String>,
+    /// What a `DebugLabel` says, and the prop that it is written on.
+    #[serde(default)]
+    pub(super) text: String,
+    #[serde(default)]
+    pub(super) sign: String,
 }
 
 /// The way of the middle of a platform, in room pixels.
@@ -83,7 +88,7 @@ impl Instance {
                     | "EncounterTrigger"
             )
     }
-    fn object(&self, half: Vec2) -> Object {
+    pub(super) fn object(&self, half: Vec2) -> Object {
         let min =
             Vec2::from_array(self.at) - Vec2::from_array(self.pivot) * Vec2::from_array(self.size);
         let size = Vec2::from_array(self.size);
@@ -91,7 +96,11 @@ impl Instance {
         Object {
             kind: Kind::Source,
             id: self.iid.clone(),
-            label: format!("{} · {} {} · {}", self.kind, self.name, self.id, self.layer),
+            label: if self.text.is_empty() {
+                format!("{} · {} {} · {}", self.kind, self.name, self.id, self.layer)
+            } else {
+                format!("“{}” · text {}", self.text, self.name)
+            },
             band: Band::Play,
             rank: (2., 0, 0),
             rect: Rect::from_center_size(center, size),
@@ -127,7 +136,7 @@ impl RoomEditor {
                 && i.pivot == [0., 0.]
                 && matches!(
                     i.kind.as_str(),
-                    "OneWayPlatform" | "LightSource" | "SoundSource"
+                    "OneWayPlatform" | "LightSource" | "SoundSource" | "DebugLabel"
                 )
         })
     }

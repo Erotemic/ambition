@@ -55,6 +55,8 @@ impl Picture {
 pub(super) struct Draft {
     homes: BTreeMap<Key, Home>,
     now: Changes,
+    /// New words of the texts of the room, by iid.
+    pub words: BTreeMap<String, String>,
     past: Vec<Changes>,
     future: Vec<Changes>,
     /// Show the room as saved, while the author holds B or the button.
@@ -64,7 +66,12 @@ pub(super) struct Draft {
 
 impl Draft {
     pub(super) fn is_empty(&self) -> bool {
-        self.now.is_empty()
+        self.now.is_empty() && self.words.is_empty()
+    }
+
+    /// Whether a picture of the room can differ from the files.
+    pub(super) fn is_shown(&self) -> bool {
+        !self.homes.is_empty() || !self.words.is_empty()
     }
 
     pub(super) fn now(&self) -> Changes {
@@ -74,6 +81,7 @@ impl Draft {
     /// Put back what the screen shows. The pictures follow in [`show`].
     pub(super) fn discard(&mut self) {
         self.now.clear();
+        self.words.clear();
         self.past.clear();
         self.future.clear();
         self.before_button = false;
@@ -114,7 +122,7 @@ impl Draft {
     }
 
     /// What the screen shows of an object now.
-    fn shown(&self, key: &Key) -> Change {
+    pub(super) fn shown(&self, key: &Key) -> Change {
         let change = self.now.get(key).filter(|_| !self.before).copied();
         // A copy that is taken back, or not yet made in the room as saved.
         let absent = Change { gone: self.is_copy(key), ..default() };
@@ -143,7 +151,7 @@ impl Draft {
         let gone = self.now.values().filter(|change| change.gone).count();
         let copied = self.now.values().filter(|change| change.born).count();
         let moved = self.now.len() - gone - copied;
-        [(moved, "moved"), (copied, "copied"), (gone, "removed")].iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
+        [(moved, "moved"), (copied, "copied"), (gone, "removed"), (self.words.len(), "reworded")].iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
     }
 }
 
@@ -389,6 +397,7 @@ impl RoomEditor {
         // A copy is of the thing where the file has it, so before that moves.
         ops.sort_by_key(|op| !op["op"].as_str().is_some_and(|name| name.starts_with("copy_")));
         ops.extend(self.layers.carry(&ground));
+        ops.extend(self.word_ops());
         ops
     }
 }
@@ -478,7 +487,10 @@ pub(super) fn show(
             }
         }
         let home = editor.draft.homes.get_mut(&key).expect("a key of the map");
-        let entity = if home.of.is_some() { home.picture.map(|picture| picture.entity()) } else { entities.get(&key).copied() };
+        let entity = if home.of.is_some() { home.picture.map(|picture| picture.entity()) } else {
+            // A tab that lists other things does not take the picture away.
+            entities.get(&key).copied().or_else(|| home.picture.map(|picture| picture.entity()).filter(|entity| cards.contains(*entity) || props.contains(*entity)))
+        };
         if home.picture.map(|picture| picture.entity()) != entity {
             // New, or drawn again by a reload: it stands where the file has it.
             home.shown = Change::default();

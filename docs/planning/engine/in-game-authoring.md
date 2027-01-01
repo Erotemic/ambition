@@ -39,7 +39,8 @@ continue the implementation.
   and darkness have a live preview. The room binding stores the haze
   scale. Weather and particle opacity are temporary. A new light, not saved, is
   checked at night and in rain at the High quality. Medium draws no placed
-  light, and the panel says so. Check room changes, reload and exit. Keep the renderer's beam support.
+  light, and the panel says so. A lamp that was moved and not saved does not change the next
+  room, and the panel names the room that has it (`intro_salt_cavern` to `intro_barrow`). Keep the renderer's beam support.
   It has no per-lamp shadow switch. The ring of a light is a handle, and
   each room value says whether the room or the theme gives it.
 - **NPC routines** (`d25ab3792`). The panel edits named places, integer
@@ -56,8 +57,9 @@ continue the implementation.
   that is retried has the same mobs, with no second set (checked in
   `goblin_encounter`).
 - **Soundscape** (`24aa4137b`). LDtk SoundSource instances drive spatial
-  loops. Check gain and range with two sources, the pointer listener
-  and the normal listener. Verify silence after a room change. Check
+  loops. `room_sounds` stops each loop of a room that no view is in, and runs also when
+  the game is left. No map has a SoundSource yet. Check by ear the gain and range of two
+  sources, with the pointer listener and the normal one. Check
   the first placement in native LDtk. The writer adds the definition.
 - **Dialogue** (`d25ab3792`). Edit Yarn text, choices and jumps. Follow
   a target from `creator_intro`. Conditions and commands are read-only.

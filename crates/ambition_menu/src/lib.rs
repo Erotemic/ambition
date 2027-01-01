@@ -151,12 +151,12 @@ pub enum MenuNode<Action> {
         color: MenuColor,
     },
     /// A picture, stretched to `rect` (the caller keeps its aspect). Pure
-    /// decoration: it takes no cursor and no click. `image` is an asset path.
+    /// decoration: it takes no cursor and no click.
     Image {
         rect: MenuRect,
-        image: String,
-        /// Column index, column count and square cell width in pixels.
-        column: Option<(u32, u32, u32)>,
+        image: MenuImage,
+        /// The part of the picture to show. `None` shows all of it.
+        part: Option<MenuImagePart>,
         /// Its place among the layered panels, as in [`MenuNode::Panel`].
         layer: Option<f32>,
     },
@@ -186,6 +186,49 @@ pub enum MenuNode<Action> {
         /// brighter thumb.
         thumb: Option<ScrollThumb>,
     },
+}
+
+/// Where the pixels of a picture come from.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MenuImage {
+    /// An asset path.
+    Path(String),
+    /// A picture that the game drew.
+    Drawn(bevy::asset::Handle<bevy::image::Image>),
+}
+
+impl<T: Into<String>> From<T> for MenuImage {
+    fn from(path: T) -> Self {
+        Self::Path(path.into())
+    }
+}
+
+impl MenuImage {
+    pub fn load(&self, assets: &bevy::asset::AssetServer) -> bevy::asset::Handle<bevy::image::Image> {
+        match self {
+            Self::Path(path) => assets.load(path.clone()),
+            Self::Drawn(image) => image.clone(),
+        }
+    }
+}
+
+/// A part of a picture, in pixels of the picture, and the size of all of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MenuImagePart {
+    pub rect: bevy::math::Rect,
+    pub of: bevy::math::Vec2,
+}
+
+impl MenuImagePart {
+    /// Cell `index` of a strip of `count` square cells, each `width` pixels.
+    pub fn column(index: u32, count: u32, width: u32) -> Self {
+        let width = width as f32;
+        let x = index as f32 * width;
+        Self {
+            rect: bevy::math::Rect::new(x, 0.0, x + width, width),
+            of: bevy::math::Vec2::new(count as f32 * width, width),
+        }
+    }
 }
 
 /// Scrollbar thumb geometry as track fractions in `0..=1`: `start` is the
@@ -414,21 +457,21 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
     }
 
     /// A picture at `rect` (see [`MenuNode::Image`]).
-    pub fn image(&mut self, rect: MenuRect, image: impl Into<String>) {
+    pub fn image(&mut self, rect: MenuRect, image: impl Into<MenuImage>) {
         self.nodes.push(MenuNode::Image {
             rect,
             image: image.into(),
-            column: None,
+            part: None,
             layer: None,
         });
     }
 
-    /// A picture among the layered panels (see [`Self::layered_panel`]).
-    pub fn layered_image(&mut self, rect: MenuRect, image: impl Into<String>, layer: f32) {
+    /// A part of a picture among the layered panels (see [`Self::layered_panel`]).
+    pub fn layered_image(&mut self, rect: MenuRect, image: MenuImage, part: Option<MenuImagePart>, layer: f32) {
         self.nodes.push(MenuNode::Image {
             rect,
-            image: image.into(),
-            column: None,
+            image,
+            part,
             layer: Some(layer.clamp(0.0, 1.0)),
         });
     }

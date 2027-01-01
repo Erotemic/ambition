@@ -246,11 +246,12 @@ touchpad scroll to zoom. Horizontal touchpad scroll pans the map.
 On a touch screen, spread two fingers to zoom in or pinch them together
 to zoom out. Move both fingers together to pan.
 
-A place can have a picture and a colour on the map. Write them in the `map`
-field of its row in `area_cards.ron`: `tint` is the colour, `picture` is the
-picture of each room, and `rooms` gives single rooms a picture of their own.
-A room that the player has not visited keeps a plain tile. The pictures of the
-Art dimension are the `map_pictures` target of the sprite renderer.
+Each visited room on the map is a small drawing of its own terrain: ground,
+ledges, water and large scenery (`menu/map_page/chart.rs`). The drawing comes
+from the room data. Do not put icons on the map. `tint` on a row of
+`area_cards.ron` is the colour of the rooms of that area; an area with none has
+a colour made from its name. A room that the player has not visited keeps a
+plain tile.
 
 A page that opens something over its contents calls `MenuPageModel::cover`
 first. Each node after the cover is in front of each node before it, with its

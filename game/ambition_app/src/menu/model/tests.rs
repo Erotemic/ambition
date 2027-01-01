@@ -512,9 +512,10 @@ fn system_page_drilled_into_video_shows_curated_options_and_back() {
     // The Video screen leads with the transactional Quality Profile row, then the
     // basic video rows.
     assert_eq!(
-        &options[..3],
+        &options[..4],
         &[
             SettingsOptionId::VisualQuality,
+            SettingsOptionId::RainOnCharacters,
             SettingsOptionId::DisplayMode,
             SettingsOptionId::CameraZoom,
         ]

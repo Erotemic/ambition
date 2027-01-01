@@ -1953,8 +1953,8 @@ impl QuestScroll {
                     for (index, &key) in ring.address.iter().enumerate() {
                         page.nodes.push(ambition_platformer2d::menu::MenuNode::Image {
                             rect: MenuRect::new(left + width * index as f32, y, width, 5.5),
-                            image: sheet.path.clone(),
-                            column: Some((key.into(), sheet.catalog.symbols() as u32, sheet.size)),
+                            image: sheet.path.clone().into(),
+                            part: Some(ambition_platformer2d::menu::MenuImagePart::column(key.into(), sheet.catalog.symbols() as u32, sheet.size)),
                             layer: None,
                         });
                     }

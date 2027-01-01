@@ -389,19 +389,18 @@ fn patch_node<Action>(
             MenuNode::Image {
                 rect: old_rect,
                 image: old_image,
-                column: old_column,
+                part: old_part,
                 ..
             },
-            MenuNode::Image { rect, image, column, .. },
+            MenuNode::Image { rect, image, part, .. },
         ) => {
             let mut plane = out.commands.entity(entity);
             if old_rect != rect {
                 plane.insert(rect_layout(*rect));
             }
-            if old_image != image || old_column != column {
-                let handle = out.asset_server.load::<Image>(image.clone());
-                let material = out.materials.add(super::page::picture_material(handle, *column));
-                plane.insert(MeshMaterial3d(material));
+            if old_image != image || old_part != part {
+                let handle = image.load(out.asset_server);
+                write_material(out.materials, live, entity, super::page::picture_material(handle, *part));
             }
         }
         _ => unreachable!("patch_node is only called for nodes of one shape"),

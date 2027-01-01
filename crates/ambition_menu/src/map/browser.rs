@@ -88,11 +88,14 @@ pub struct MapEntryView {
     pub title: String,
     /// The playable room id. None for a group.
     pub room: Option<String>,
-    /// The picture of the place and its colour. The host sets them
+    /// The drawing of the place, and its area. The host sets them
     /// ([`MapBrowserView::dress`]).
     pub look: MapEntryLook,
     /// Visible pieces in viewport fractions, with Y down.
     pub pieces: Vec<Rect>,
+    /// The part of the room that each piece shows, in fractions of the room.
+    /// `None` for a marker of a group.
+    pub parts: Vec<Option<Rect>>,
     pub here: bool,
     pub visited: bool,
     pub selected: bool,
@@ -101,15 +104,16 @@ pub struct MapEntryView {
 /// What a game adds to the tile of a place.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MapEntryLook {
-    /// An asset path.
-    pub picture: Option<String>,
-    /// Red, green and blue, mixed into the colour of the tile.
-    pub tint: Option<(u8, u8, u8)>,
+    /// A small drawing of the terrain of the room, and its size in pixels.
+    pub chart: Option<(Handle<Image>, Vec2)>,
+    /// The area that the room is in. The map names an area when the names of
+    /// its rooms do not fit.
+    pub area: Option<String>,
 }
 
 impl MapBrowserView {
     /// Give each room that the player has seen its look. A place not visited
-    /// yet keeps a plain tile: its picture would tell what is there.
+    /// yet keeps a plain tile: its drawing would tell what is there.
     pub fn dress(&mut self, look: impl Fn(&str) -> Option<MapEntryLook>) {
         for entry in self.entries.iter_mut().filter(|entry| entry.visited) {
             if let Some(look) = entry.room.as_deref().and_then(&look) {
@@ -751,7 +755,7 @@ impl MapBrowser {
         let mut doors = Vec::new();
         let mut pins = Vec::new();
         let links = if level.id != ROOT && entry.room().is_none() {
-            level.links().map(|[from, to]| [point(from), point(to)]).collect()
+            level.links(selected).map(|[from, to]| [point(from), point(to)]).collect()
         } else {
             Vec::new()
         };
@@ -767,11 +771,16 @@ impl MapBrowser {
                     (!clip.is_empty()).then(|| Rect::from_corners(point(clip.min), point(clip.max)))
                 };
                 let mut pieces: Vec<_> = placed.markers.iter().copied().filter_map(project).collect();
+                let mut parts = vec![None; pieces.len()];
+                let whole = item.room_bounds().unwrap_or_default();
                 for room in &item.pieces {
                     let Some(piece) = project(room_rect(room)) else {
                         continue;
                     };
                     pieces.push(piece);
+                    let clip = room_rect(room).intersect(frame);
+                    let of_room = |p: Vec2| (p - whole.min) / whole.size().max(Vec2::ONE);
+                    parts.push(Some(Rect::from_corners(of_room(clip.min), of_room(clip.max))));
                     // Leave space between markers at the scale of the visible piece.
                     let show_details = visited && piece.size().cmpge(Vec2::new(0.035, 0.045)).all();
                     if show_details {
@@ -808,6 +817,7 @@ impl MapBrowser {
                     room: item.room().map(|room| room_id(room).to_owned()),
                     look: MapEntryLook::default(),
                     pieces,
+                    parts,
                     here: atlas.is_here(id, level.current),
                     visited,
                     selected: selected == Some(id),
@@ -1219,7 +1229,7 @@ impl MapBrowser {
 }
 
 impl Level<'_> {
-    fn links(&self) -> impl Iterator<Item = [Vec2; 2]> + '_ {
+    fn links(&self, selected: Option<MapEntryId>) -> impl Iterator<Item = [Vec2; 2]> + '_ {
         let rooms: BTreeSet<_> = self.entries.iter()
             .filter(|entry| entry.markers.is_empty())
             .map(|entry| entry.id.0)
@@ -1230,9 +1240,13 @@ impl Level<'_> {
             let source = &self.atlas.entries[visible.id.0];
             for room in &source.pieces {
                 // On the world map a door marks a building. Its interior
-                // can occupy a distant part of the editor canvas.
+                // can occupy a distant part of the editor canvas, so only the
+                // doors of the selected place have a line there.
                 let interior = self.atlas.entries[self.id.0].parent != ROOT;
-                for exit in room.doors.iter().filter(|_| interior).chain(&room.edge_exits) {
+                let door = |exit: &&super::view::MapDoor| interior || selected.is_some_and(|id| {
+                    id == visible.id || self.atlas.find_room(&exit.target_room) == Some(id)
+                });
+                for exit in room.doors.iter().filter(door).chain(&room.edge_exits) {
                     let Some(target) = self.atlas.find_room(&exit.target_room) else { continue };
                     if visible.id == target || !rooms.contains(&target.0)
                         || (exit.secret && !self.entries.iter().any(|entry| entry.id == target && entry.visited))

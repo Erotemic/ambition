@@ -9,13 +9,11 @@
 use bevy::prelude::*;
 
 use ambition_demo_sanic_app::build_demo_app;
-use ambition_platformer2d::actors::control::possession::PossessionState;
-use ambition_platformer2d::game_shell::{ShellCommand, ShellLauncherCommand, ShellRouter};
-use ambition_platformer2d::platformer::lifecycle::{
-    ActiveSessionScope, SessionScopeId, SessionScopedEntity,
-};
-use ambition_platformer2d::platformer::markers::ControlledSubject;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PossessionState;
+use ambition_platformer2d::session::{ShellCommand, ShellLauncherCommand, ShellRouter};
+use ambition_platformer2d::session::{ActiveSessionScope, SessionScopeId, SessionScopedEntity};
+use ambition_platformer2d::actor::ControlledSubject;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::world::collision::MovingPlatformSet;
 use ambition_platformer2d::world::platforms::MovingPlatformState;
 
@@ -69,13 +67,13 @@ fn a_second_session_shares_no_entity_handle_cache_or_view_with_the_first() {
     // does NOT touch, so seeding them proves teardown — not the sweep — clears
     // them. Using the real player entity makes each a genuine dangling handle
     // the instant the sweep despawns it.
-    app.world_mut().resource_mut::<PossessionState>().get_mut(ambition_platformer2d::characters::control::PlayerSlot::PRIMARY).possessed = Some(player_a);
+    app.world_mut().resource_mut::<PossessionState>().get_mut(ambition_platformer2d::sim::PlayerSlot::PRIMARY).possessed = Some(player_a);
     app.world_mut().resource_mut::<ControlledSubject>().0 = Some(player_a);
     ambition_platformer2d::session::sole_live_room_component_mut::<MovingPlatformSet>(app.world_mut()).expect("the live room has moving platforms")
         .0
         .push(MovingPlatformState::from_authored(
-            ambition_platformer2d::engine_core::Vec2::new(1.0, 2.0),
-            ambition_platformer2d::engine_core::Vec2::new(16.0, 4.0),
+            ambition_platformer2d::observation::Vec2::new(1.0, 2.0),
+            ambition_platformer2d::observation::Vec2::new(16.0, 4.0),
             32.0,
             20.0,
         ));
@@ -110,7 +108,7 @@ fn a_second_session_shares_no_entity_handle_cache_or_view_with_the_first() {
         "session A's live room, and its platform state, survived to the launcher"
     );
     assert_eq!(
-        app.world().resource::<PossessionState>().get(ambition_platformer2d::characters::control::PlayerSlot::PRIMARY).possessed,
+        app.world().resource::<PossessionState>().get(ambition_platformer2d::sim::PlayerSlot::PRIMARY).possessed,
         None,
         "PossessionState still points at the despawned session-A body"
     );
@@ -151,7 +149,7 @@ fn a_second_session_shares_no_entity_handle_cache_or_view_with_the_first() {
     );
     // No mirror carries session-A state into B.
     assert_eq!(
-        app.world().resource::<PossessionState>().get(ambition_platformer2d::characters::control::PlayerSlot::PRIMARY).possessed,
+        app.world().resource::<PossessionState>().get(ambition_platformer2d::sim::PlayerSlot::PRIMARY).possessed,
         None,
         "session B inherited session A's possession handle"
     );
@@ -198,10 +196,8 @@ fn a_second_session_shares_no_entity_handle_cache_or_view_with_the_first() {
 /// crossing.
 #[test]
 fn a_second_session_does_not_inherit_the_first_sessions_occurrence_ledger() {
-    use ambition_platformer2d::platformer::lifecycle::{
-        AuthoredOccurrences, OccurrenceWhereabouts,
-    };
-    use ambition_platformer2d::platformer::sim_id::SimId;
+    use ambition_platformer2d::session::{AuthoredOccurrences, OccurrenceWhereabouts};
+    use ambition_platformer2d::observation::SimId;
 
     let mut app = build_demo_app();
     settle(&mut app);
@@ -217,7 +213,7 @@ fn a_second_session_does_not_inherit_the_first_sessions_occurrence_ledger() {
                 probe.clone(),
                 OccurrenceWhereabouts::Placed {
                     room: "somewhere_in_session_a".to_owned(),
-                    at: ambition_platformer2d::engine_core::Vec2::new(200.0, 200.0),
+                    at: ambition_platformer2d::observation::Vec2::new(200.0, 200.0),
                 },
             )]
             .into_iter()
@@ -230,13 +226,13 @@ fn a_second_session_does_not_inherit_the_first_sessions_occurrence_ledger() {
     {
         let world = app.world_mut();
         let ledger = world.resource::<AuthoredOccurrences>().clone();
-        ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<
-            ambition_platformer2d::platformer::lifecycle::OccurrenceBaseline,
+        ambition_platformer2d::session::session_world_component_mut::<
+            ambition_platformer2d::session::OccurrenceBaseline,
         >(world)
         .expect("A's root carries the occurrence baseline")
         .adopt(ledger);
-        ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<
-            ambition_platformer2d::platformer::lifecycle::CustodyBaseline,
+        ambition_platformer2d::session::session_world_component_mut::<
+            ambition_platformer2d::session::CustodyBaseline,
         >(world)
         .expect("A's root carries the custody baseline")
         .adopt(
@@ -247,20 +243,20 @@ fn a_second_session_does_not_inherit_the_first_sessions_occurrence_ledger() {
                 .into_iter()
                 .collect(),
             );
-        ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<
-            ambition_platformer2d::item_runtime::pickup::minted_horizon::MintedItemBaseline,
+        ambition_platformer2d::session::session_world_component_mut::<
+            ambition_platformer2d::item::MintedItemBaseline,
         >(world)
         .expect("A's root carries the minted-item baseline")
         .adopt(
                 [(
                     probe.clone(),
-                    ambition_platformer2d::item_runtime::pickup::minted_horizon::MintedItemDescription {
-                        origin: ambition_platformer2d::platformer::construction::SpawnOrigin::Dynamic {
+                    ambition_platformer2d::item::MintedItemDescription {
+                        origin: ambition_platformer2d::session::SpawnOrigin::Dynamic {
                             parent: SimId::placement("session_isolation_spawner"),
                             sequence: 0,
                         },
                         held_item: "axe".to_owned(),
-                        half_extent: ambition_platformer2d::item_runtime::pickup::minted_horizon::MintedItemDescription::half_extent_of_row(None),
+                        half_extent: ambition_platformer2d::item::MintedItemDescription::half_extent_of_row(None),
                     },
                 )]
                 .into_iter()
@@ -310,7 +306,7 @@ fn a_second_session_does_not_inherit_the_first_sessions_occurrence_ledger() {
     // Clears the PAIR: a custody row whose occurrence row is gone names
     // nothing, so the two empty together.
     app.world_mut()
-        .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .resource_mut::<ambition_platformer2d::session::AmbitionGameSave>()
         .0
         .set_durable_horizon(Vec::new(), Vec::new(), Vec::new());
 
@@ -348,11 +344,9 @@ fn a_second_session_does_not_inherit_the_first_sessions_occurrence_ledger() {
 /// baselines each hold a row for `id`. No live root holds none.
 fn checkpoint_rows_for(
     app: &App,
-    id: &ambition_platformer2d::platformer::sim_id::SimId,
+    id: &ambition_platformer2d::observation::SimId,
 ) -> [bool; 3] {
-    use ambition_platformer2d::platformer::lifecycle::{
-        session_world_component, CustodyBaseline, OccurrenceBaseline,
-    };
+    use ambition_platformer2d::session::{session_world_component, CustodyBaseline, OccurrenceBaseline};
     let world = app.world();
     [
         session_world_component::<OccurrenceBaseline>(world)
@@ -360,7 +354,7 @@ fn checkpoint_rows_for(
         session_world_component::<CustodyBaseline>(world)
             .is_some_and(|baseline| baseline.was_carried(id)),
         session_world_component::<
-            ambition_platformer2d::item_runtime::pickup::minted_horizon::MintedItemBaseline,
+            ambition_platformer2d::item::MintedItemBaseline,
         >(world)
         .is_some_and(|baseline| baseline.description_of(id).is_some()),
     ]
@@ -369,7 +363,7 @@ fn checkpoint_rows_for(
 /// Every identity the live occurrence ledger holds a row for.
 fn ledger_ids(app: &App) -> Vec<String> {
     app.world()
-        .resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>()
+        .resource::<ambition_platformer2d::session::AuthoredOccurrences>()
         .rows()
         .map(|(id, _)| id.as_str().to_owned())
         .collect()

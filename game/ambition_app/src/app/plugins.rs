@@ -16,18 +16,13 @@ use ambition_platformer2d::platformer::schedule::{
 #[cfg(all(feature = "input", feature = "render"))]
 use ambition_platformer2d::render::fx;
 #[cfg(feature = "render")]
-use ambition_platformer2d::render::rendering::{BodySpritesPlaced, ViewCameraSet};
+use ambition_platformer2d::render::rendering::BodySpritesPlaced;
 #[cfg(feature = "render")]
 use ambition_platformer2d::render::ui_fonts;
 use bevy::prelude::*;
 
-#[cfg(feature = "render")]
-use crate::dev::debug_overlay;
 use crate::host::windowing;
 
-use super::dev_runtime::{
-    handle_debug_hotkeys, handle_ldtk_hot_reload, restart_local_ggrs_after_hot_reload,
-};
 #[cfg(feature = "render")]
 use super::hud::{update_hud, update_quest_panel};
 use super::resources::init_sandbox_resources;
@@ -203,7 +198,7 @@ pub fn add_presentation_plugins(app: &mut App) {
     ));
     install_menu_setup_and_hotkeys(app);
     app.add_plugins(ambition_platformer2d::render::rendering::PresentationVisualAnimationPlugin);
-    install_camera_and_debug_overlay_systems(app);
+    app.add_systems(PostUpdate, super::hud::fit_primary_inspection_hud.before(bevy::ui::UiSystems::Prepare));
     app.add_plugins(ambition_platformer2d::render::rendering::ActorNameplatePresentationPlugin);
     install_fx_and_hud_systems(app);
     install_misc_visual_sync_systems(app);
@@ -260,6 +255,19 @@ fn install_presentation_resources_and_subplugins(app: &mut App) {
     // Loads baked `*_spritesheet.ron` manifests for runtime sheet metadata.
     app.add_plugins(ambition_platformer2d::sprite_sheet::SpriteContentPlugin);
     app.add_plugins(crate::dev::DevToolsPlugin);
+    #[cfg(feature = "dev_tools")]
+    {
+        use ambition_platformer2d::dev_tools::dev_tools::inspector_visible;
+        use bevy_inspector_egui::quick::ResourceInspectorPlugin;
+        crate::menu::triggers::install(app);
+        app.insert_resource(ambition_dev_ui::frame_data::TrainingResetAction(reset_match))
+            .add_plugins(
+            // Presentation numbers to tune by eye: the fog in front of the
+            // sky of the two-state room look. No simulation reads them.
+            ResourceInspectorPlugin::<ambition_content::presentation::room_look::RoomLookDepth>::default()
+                .run_if(inspector_visible),
+        );
+    }
     // No UI-widget-framework plugin is installed here, and there is no `add_ui_plugins` to
     // call. This app's UI is plain Bevy UI plus the typography Ambition owns (`MenuFont`, and
     // menu text sizes authored as `FontSize::Vh`). See the note on the `ui` feature in
@@ -399,54 +407,13 @@ fn install_menu_setup_and_hotkeys(app: &mut App) {
                 // construction — not the simulation world.
                 .after(ui_fonts::UiFontsLoaded),
         )
-        // ⛔⛔ F1 IS NOT A SESSION FACT, AND IT USED TO BE GATED LIKE ONE.
-        // `handle_debug_hotkeys` reads only `DeveloperRuntimeState` and
-        // `DeveloperTools` — two HOST resources — but it sat in the chain below
-        // under `session_world_exists`, so pressing F1 on the launcher, the
-        // title screen or a loading screen changed nothing, and the debug mode a
-        // developer thought they had turned on before entering a game was never
-        // on. The producer was never gated: `emit_developer_actions` runs in
-        // `PreUpdate` unconditionally, so the message was always there and only
-        // the consumer refused to hear it.
-        //
-        // ⭐ ORDERED, NOT MERELY UNGATED. It still runs before the session
-        // handlers, because both it and `handle_ldtk_hot_reload` write
-        // `DeveloperRuntimeState` and the chain used to decide that between
-        // them; an edge across a `run_if` boundary is honoured whether or not
-        // the gated system runs.
-        .init_resource::<super::dev_runtime::StagedWorldCandidate>()
-        .add_systems(Update, handle_debug_hotkeys.before(handle_ldtk_hot_reload))
         .add_systems(Update, crate::menu::day_time::advance_day_clock_by_key)
         .add_systems(
             Update,
-            (
-                // The developer world reload of the running session's world,
-                // whichever provider's: the watch follows that provider, its
-                // reader reads the file, and the publication rebuilds the live
-                // rooms. A hub without Ambition has no world manifest.
-                (
-                    super::dev_runtime::follow_the_running_world,
-                    super::dev_runtime::read_the_world_reload_candidate,
-                    handle_ldtk_hot_reload,
-                )
-                    .chain()
-                    .run_if(
-                        resource_exists::<ambition_platformer2d::world::world_manifest::WorldManifest>,
-                    ),
-                ambition_platformer2d::trace_recorder::handle_trace_hotkey,
-                // `handle_map_menu_hotkeys` LEFT THIS CHAIN: `MapStatePlugin`
-                // installs it now, ordered against the simulation phase rather
-                // than behind two systems it shares no state with. The chain's
-                // reason belongs to the pair above it.
-            )
-                .chain()
+            ambition_platformer2d::trace_recorder::handle_trace_hotkey
                 .after(Platformer2dSimulationPhase::CoreSimulation)
+                .after(ambition_dev_ui::WorldReload)
                 .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
-        )
-        .add_systems(
-            PostUpdate,
-            // Exclusive, so only on the frame a reload asks for it.
-            restart_local_ggrs_after_hot_reload.run_if(resource_exists::<super::dev_runtime::RestartLocalGgrsAfterLdtkReload>),
         );
 
     // Unified menu (the one menu): install backend-agnostic menu state first,
@@ -478,46 +445,6 @@ fn install_menu_setup_and_hotkeys(app: &mut App) {
     if ambition_platformer2d::menu::backend::BEVY_UI_MENU_BACKEND_ENABLED {
         crate::menu::grid_backend::install_grid_unified_menu(app);
     }
-}
-
-#[cfg(feature = "render")]
-fn install_camera_and_debug_overlay_systems(app: &mut App) {
-    app.add_plugins(ambition_platformer2d::render::rendering::observed_geometry::ObservedGeometryPlugin);
-    app.add_systems(PostUpdate, super::hud::fit_primary_inspection_hud.before(bevy::ui::UiSystems::Prepare));
-    app.init_resource::<debug_overlay::DebugOverlayLabels>();
-    // With portals, the continuity camera tag (registered by HostCameraPlugin)
-    // must land before the overlay reads it.
-    #[cfg(feature = "portal_render")]
-    let overlay = (
-        debug_overlay::draw_debug_overlay,
-        debug_overlay::label_observed_geometry
-            .after(ambition_platformer2d::render::rendering::observed_geometry::collect_observed_geometry),
-        // Labels use the same frame and room as their shapes.
-        debug_overlay::render_debug_overlay_labels,
-    )
-        .chain()
-        .after(ViewCameraSet)
-        .after(ambition_platformer2d::host::portal::PortalContinuityCameraTagged);
-    #[cfg(not(feature = "portal_render"))]
-    let overlay = (
-        debug_overlay::draw_debug_overlay,
-        debug_overlay::label_observed_geometry
-            .after(ambition_platformer2d::render::rendering::observed_geometry::collect_observed_geometry),
-        debug_overlay::render_debug_overlay_labels,
-    )
-        .chain()
-        .after(ViewCameraSet);
-    app.add_systems(
-        Update,
-        overlay.run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
-    );
-    app.init_resource::<crate::dev::navigation_overlay::NavigationOverlay>();
-    app.add_systems(
-        Update,
-        crate::dev::navigation_overlay::draw_navigation_overlay
-            .run_if(resource_exists::<Assets<bevy::gizmos::GizmoAsset>>)
-            .run_if(crate::dev::navigation_overlay::navigation_overlay_is_shown_or_drawn),
-    );
 }
 
 #[cfg(feature = "render")]
@@ -741,4 +668,17 @@ impl Plugin for AmbitionGamePresentationPlugin {
     fn build(&self, app: &mut App) {
         add_presentation_plugins(app);
     }
+}
+
+#[cfg(all(feature = "render", feature = "dev_tools"))]
+/// Put the match back to its start on `percent`, and start the local rollback
+/// timeline again from there.
+fn reset_match(world: &mut World, percent: u32) {
+    use ambition_demo_smash::training::{reset_fighters, TrainingReset};
+    use bevy::ecs::system::RunSystemOnce;
+    if let Err(problem) = world.run_system_once_with(reset_fighters, TrainingReset::at_percent(percent)) {
+        warn!("the training reset did not run: {problem}");
+        return;
+    }
+    ambition_platformer2d::rollback::rebase_local_timeline_onto_published_content(world);
 }

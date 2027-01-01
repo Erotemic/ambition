@@ -61,6 +61,7 @@ members = [
     "game/ambition_content_library",
     "crates/ambition_cutscene",
     "crates/ambition_dev_tools",
+    "crates/ambition_dev_ui",
     "crates/ambition_dialog",
     "crates/ambition_entity_catalog",
     "crates/ambition_geometry",

@@ -22,25 +22,25 @@
 use ambition_platformer2d::sim::ControlButton;
 use ambition_demo_sanic::{SanicActPhase, SanicActState};
 use ambition_demo_sanic_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// Act 1's course, as the level file lays it out.
-fn course(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> ae::World {
+fn course(sprite_content: &ambition_platformer2d::character::SpriteContent) -> ae::movement::World {
     ambition_demo_sanic::sanic_speedway(&ambition_demo_sanic::pack::PACK.prepared(), &sprite_content).world
 }
 
 /// Act 1's goal line, from its course.
-fn goal_x(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> f32 {
+fn goal_x(sprite_content: &ambition_platformer2d::character::SpriteContent) -> f32 {
     ambition_demo_sanic::goal_x_of(&ambition_demo_sanic::rules::sanic_rules_of(ambition_demo_sanic::pack::PACK.prepared()), &course(&sprite_content))
 }
 
 fn player_x(app: &mut App) -> f32 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -51,16 +51,16 @@ fn player_x(app: &mut App) -> f32 {
 /// Each burst the app played since `record_bursts`: (count, speed, colour,
 /// kind).
 #[derive(Resource, Default)]
-pub(crate) struct PlayedBursts(pub(crate) Vec<(u32, f32, [f32; 4], ambition_platformer2d::vfx::ParticleKind)>);
+pub(crate) struct PlayedBursts(pub(crate) Vec<(u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind)>);
 
 /// Record each burst the app plays from now on, in `PlayedBursts`.
 pub(crate) fn record_bursts(app: &mut App) {
     fn record(
-        mut played: MessageReader<ambition_platformer2d::vfx::VfxInRoom>,
+        mut played: MessageReader<ambition_platformer2d::effects::VfxInRoom>,
         mut bursts: ResMut<PlayedBursts>,
     ) {
         for message in played.read() {
-            if let ambition_platformer2d::vfx::VfxMessage::Burst { count, speed, color, kind, .. } = message.vfx {
+            if let ambition_platformer2d::effects::VfxMessage::Burst { count, speed, color, kind, .. } = message.vfx {
                 bursts.0.push((count, speed, color, kind));
             }
         }
@@ -70,8 +70,8 @@ pub(crate) fn record_bursts(app: &mut App) {
 }
 
 /// What a rules row plays, in the shape `PlayedBursts` records.
-pub(crate) fn shape_of(row: &ambition_demo_sanic::rules::Burst) -> (u32, f32, [f32; 4], ambition_platformer2d::vfx::ParticleKind) {
-    let kind = ambition_platformer2d::vfx::ParticleKind::named(&row.kind).expect("admission checked the kind");
+pub(crate) fn shape_of(row: &ambition_demo_sanic::rules::Burst) -> (u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind) {
+    let kind = ambition_platformer2d::effects::ParticleKind::named(&row.kind).expect("admission checked the kind");
     (row.count, row.speed, row.color, kind)
 }
 
@@ -82,7 +82,7 @@ fn phase(app: &mut App) -> Option<SanicActPhase> {
 
 #[test]
 fn holding_right_reaches_the_goal_and_clears_the_act() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = build_demo_app();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f32(1.0 / 60.0),
@@ -201,7 +201,7 @@ fn holding_right_reaches_the_goal_and_clears_the_act() {
 /// card was still counting down.
 #[test]
 fn clearing_the_act_does_not_kill_him_before_the_card_retires() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = build_demo_app();
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f32(1.0 / 60.0),

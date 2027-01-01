@@ -1,15 +1,15 @@
 //! Runner selection before the speedway session starts.
 
 use ambition_platformer2d::{
-    game_shell::{
+    participant::{
+        context_priority, ActiveUiCues, ContextClaim, InputParticipant, ParticipantContexts,
+        SeatInputContexts, UiCue, SELECT_CONTEXT,
+    },
+    session::{
         shell_action_edges, FrontendOwnedEntity, FrontendPresentationKind, ShellCommand,
         ShellRouteCatalog, ShellRouteSpec, ShellRouter,
     },
-    input::{
-        participant::{context_priority, ContextClaim, ParticipantContexts},
-        ActiveUiCues, InputParticipant, InputSet, MenuControlFrame, SeatInputContexts, UiCue,
-        SELECT_CONTEXT,
-    },
+    sim::{InputSet, MenuControlFrame},
 };
 use bevy::prelude::*;
 
@@ -68,11 +68,9 @@ pub(crate) fn install(app: &mut App) {
 
         #[cfg(feature = "render")]
         {
-            use ambition_platformer2d::menu::render::bevy_ui::{
-                install_bevy_ui_menu_actions, BevyUiMenuInteractionSet,
-            };
+            use ambition_platformer2d::view::{install_bevy_ui_menu_actions, BevyUiMenuInteractionSet};
             app.world_mut()
-                .spawn(ambition_platformer2d::menu::MenuInteraction::<Action>::default())
+                .spawn(ambition_platformer2d::view::MenuInteraction::<Action>::default())
                 .insert(SelectMenu);
             install_bevy_ui_menu_actions::<Action>(app);
             app.add_systems(
@@ -138,7 +136,7 @@ fn choose(
     menu: Option<Res<MenuControlFrame>>,
     contexts: Option<Res<SeatInputContexts>>,
     #[cfg(feature = "render")] mut taps: MessageReader<
-        ambition_platformer2d::menu::MenuActionActivated<Action>,
+        ambition_platformer2d::view::MenuActionActivated<Action>,
     >,
     mut cursor: ResMut<Cursor>,
     mut selected: ResMut<SelectedRunner>,
@@ -199,15 +197,15 @@ fn draw(
     menu: Single<Entity, With<SelectMenu>>,
     catalog: Option<Res<ambition_platformer2d::character::CharacterCatalog>>,
     assets: Option<Res<AssetServer>>,
-    content: Option<Res<ambition_platformer2d::sprite_sheet::SpriteContent>>,
-    font: Option<Res<ambition_platformer2d::menu::render::bevy_ui::MenuFont>>,
-    window: ambition_platformer2d::menu::render::bevy_ui::MenuWindow,
-    mut bodies: ambition_platformer2d::menu::render::bevy_ui::BevyUiMenuPageBodies<Action>,
+    content: Option<Res<ambition_platformer2d::character::SpriteContent>>,
+    font: Option<Res<ambition_platformer2d::view::MenuFont>>,
+    window: ambition_platformer2d::view::MenuWindow,
+    mut bodies: ambition_platformer2d::view::BevyUiMenuPageBodies<Action>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
-    use ambition_platformer2d::menu::{
-        render::bevy_ui::{spawn_bevy_ui_menu_with_font, BevyUiMenuView},
-        MenuColor, MenuControlKind, MenuFocusKey, MenuPageModel, MenuRect, MenuTextAlign,
+    use ambition_platformer2d::view::{
+        spawn_bevy_ui_menu_with_font, BevyUiMenuView, MenuColor, MenuControlKind, MenuFocusKey,
+        MenuPageModel, MenuRect, MenuTextAlign,
     };
 
     let font_arrived = font.as_ref().is_some_and(|font| font.is_changed());
@@ -242,7 +240,7 @@ fn draw(
                     .as_ref()
                     .and_then(|catalog| catalog.portrait_ref(id))
                     .and_then(|portrait| {
-                        let sheets = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(content.as_deref()?);
+                        let sheets = ambition_platformer2d::character::current_sprites(content.as_deref()?);
                         let face = sheets.portraits().resolve_face(&portrait.manifest, Some(&portrait.still_clip));
                         Some((
                             sheets.image_path(&portrait.image)?.to_owned(),

@@ -1,4 +1,4 @@
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::self as ae;
 
 use crate::speedway_oracle::{FLOOR_TOP, PIT_FLOOR_Y, PIT_LEFT_X, PIT_RIGHT_X};
 use crate::{sanic_speedway, LOOP_CLOSURE_POINT_INDEX, LOOP_ENTRY_POINT_INDEX, LOOP_SEGMENTS};
@@ -10,8 +10,8 @@ const DT: f32 = 1.0 / 60.0;
 /// The catalog-authored Sanic momentum row: `ground_accel`/`top_speed`/
 /// `jump_speed`/`stick_factor` are authored, everything else hydrates from
 /// the same `MomentumParams::default()` production uses.
-fn sanic_params() -> ae::MomentumParams {
-    ae::MomentumParams {
+fn sanic_params() -> ae::movement::MomentumParams {
+    ae::movement::MomentumParams {
         ground_accel: 900.0,
         top_speed: 1200.0,
         jump_speed: 700.0,
@@ -25,11 +25,11 @@ fn sanic_params() -> ae::MomentumParams {
 /// The oracles were written against a hand-plotted floor chain that began at
 /// x = 0. The painted floor's chain begins where the tracer began it, so an arc
 /// position is offset by where the course's west edge sits on it.
-fn west_s(world: &ae::World, floor: usize, s: f32) -> f32 {
-    s + world.chains[floor].project(ae::Vec2::new(0.0, FLOOR_TOP)).0
+fn west_s(world: &ae::movement::World, floor: usize, s: f32) -> f32 {
+    s + world.chains[floor].project(ae::observation::Vec2::new(0.0, FLOOR_TOP)).0
 }
 
-fn chain_index(world: &ae::World, name: &str) -> usize {
+fn chain_index(world: &ae::movement::World, name: &str) -> usize {
     world
         .chains
         .iter()
@@ -41,10 +41,10 @@ fn chain_index(world: &ae::World, name: &str) -> usize {
 #[derive(Clone, Copy, Debug)]
 struct Sample {
     tick: u32,
-    pos: ae::Vec2,
-    vel: ae::Vec2,
+    pos: ae::observation::Vec2,
+    vel: ae::observation::Vec2,
     /// `Some((surface, arc, v_t))` while riding.
-    ride: Option<(ae::SurfaceRef, f32, f32)>,
+    ride: Option<(ae::movement::SurfaceRef, f32, f32)>,
     lane: i8,
     /// The kernel's world-hazard gate fired this tick (the game layer would
     /// respawn the body; the probe records the fact).
@@ -52,29 +52,29 @@ struct Sample {
 }
 
 /// A traced surface-momentum body stepped through the production kernel —
-/// the same dispatch (`ae::step_motion`) and radius derivation
+/// the same dispatch (`ae::movement::step_motion`) and radius derivation
 /// (`size.min_element() * 0.5`, so a `splat(32)` box rides as a radius-16
 /// circle) the game uses.
 struct Probe {
-    scratch: ae::BodyClusterScratch,
-    model: ae::MotionModel,
+    scratch: ae::movement::BodyClusterScratch,
+    model: ae::actor::MotionModel,
     trace: Vec<Sample>,
 }
 
 impl Probe {
     fn with_state(
-        pos: ae::Vec2,
-        vel: ae::Vec2,
-        state: ae::SurfaceMotion,
+        pos: ae::observation::Vec2,
+        vel: ae::observation::Vec2,
+        state: ae::movement::SurfaceMotion,
         lane: i8,
-        params: ae::MomentumParams,
+        params: ae::movement::MomentumParams,
     ) -> Self {
         let mut scratch =
-            ae::BodyClusterScratch::new_with_abilities(pos, ae::AbilitySet::default());
-        scratch.kinematics.canonical_size = ae::Vec2::splat(32.0);
+            ae::movement::BodyClusterScratch::new_with_abilities(pos, ae::actor::AbilitySet::default());
+        scratch.kinematics.canonical_size = ae::observation::Vec2::splat(32.0);
         scratch.kinematics.vel = vel;
-        let mut model = ae::MotionModel::surface_momentum(params);
-        let ae::MotionModel::SurfaceMomentum(m) = &mut model else {
+        let mut model = ae::actor::MotionModel::surface_momentum(params);
+        let ae::actor::MotionModel::SurfaceMomentum(m) = &mut model else {
             unreachable!()
         };
         m.state = state;
@@ -87,26 +87,26 @@ impl Probe {
     }
 
     /// A ballistic body on simulated-depth lane `lane`.
-    fn airborne(pos: ae::Vec2, vel: ae::Vec2, lane: i8, params: ae::MomentumParams) -> Self {
-        Self::with_state(pos, vel, ae::SurfaceMotion::Airborne, lane, params)
+    fn airborne(pos: ae::observation::Vec2, vel: ae::observation::Vec2, lane: i8, params: ae::movement::MomentumParams) -> Self {
+        Self::with_state(pos, vel, ae::movement::SurfaceMotion::Airborne, lane, params)
     }
 
     /// A rider attached to `world.chains[chain_index]` at arc `s`, moving at
     /// signed tangential speed `v_t`.
     fn riding_chain(
-        world: &ae::World,
+        world: &ae::movement::World,
         chain_index: usize,
         s: f32,
         v_t: f32,
-        params: ae::MomentumParams,
+        params: ae::movement::MomentumParams,
     ) -> Self {
         let chain = &world.chains[chain_index];
         let frame = chain.frame_at(s);
         Self::with_state(
             frame.point + frame.normal * 16.0,
             frame.tangent * v_t,
-            ae::SurfaceMotion::Riding {
-                on: ae::SurfaceRef::Chain(chain_index),
+            ae::movement::SurfaceMotion::Riding {
+                on: ae::movement::SurfaceRef::Chain(chain_index),
                 s,
                 v_t,
             },
@@ -116,42 +116,42 @@ impl Probe {
     }
 
     /// One 60 Hz kernel tick under the standard downward gravity frame.
-    fn step(&mut self, world: &ae::World, steer: ae::Vec2, jump: bool) {
+    fn step(&mut self, world: &ae::movement::World, steer: ae::observation::Vec2, jump: bool) {
         let mut clusters = self.scratch.as_mut();
-        let result = ae::step_motion(
+        let result = ae::movement::step_motion(
             &mut self.model,
             &mut clusters,
-            ae::MotionStepContext {
+            ae::movement::MotionStepContext {
                 kernels: None,
                 admission: None,
                 world,
-                input: ae::InputState {
-                    movement: ae::ActionEdges::EMPTY.with(
-                        ae::MovementAction::Jump,
-                        ae::Edge {
+                input: ae::movement::InputState {
+                    movement: ae::movement::ActionEdges::EMPTY.with(
+                        ae::movement::MovementAction::Jump,
+                        ae::movement::Edge {
                             pressed: jump,
                             held: false,
                             released: false,
                         },
                     ),
-                    axes: ae::LocalAxes::new(steer.x, steer.y),
-                    ..ae::InputState::default()
+                    axes: ae::movement::LocalAxes::new(steer.x, steer.y),
+                    ..ae::movement::InputState::default()
                 },
-                frame: ae::MotionFrame::from_acceleration(ae::Vec2::new(0.0, GRAVITY))
+                frame: ae::movement::MotionFrame::from_acceleration(ae::observation::Vec2::new(0.0, GRAVITY))
                     .expect("non-zero acceleration"),
                 facing_intent: 0.0,
                 dt: DT,
-                contact: ae::BodyContactField::NONE,
+                contact: ae::movement::BodyContactField::NONE,
                 pose_owned_externally: false,
                 recovery_commitment_outstanding: false,
             },
         );
-        let ae::MotionModel::SurfaceMomentum(m) = &self.model else {
+        let ae::actor::MotionModel::SurfaceMomentum(m) = &self.model else {
             unreachable!()
         };
         let ride = match m.state {
-            ae::SurfaceMotion::Riding { on, s, v_t } => Some((on, s, v_t)),
-            ae::SurfaceMotion::Airborne => None,
+            ae::movement::SurfaceMotion::Riding { on, s, v_t } => Some((on, s, v_t)),
+            ae::movement::SurfaceMotion::Airborne => None,
         };
         self.trace.push(Sample {
             tick: self.trace.len() as u32,
@@ -163,19 +163,19 @@ impl Probe {
         });
     }
 
-    fn motion(&self) -> ae::SurfaceMotion {
-        let ae::MotionModel::SurfaceMomentum(m) = &self.model else {
+    fn motion(&self) -> ae::movement::SurfaceMotion {
+        let ae::actor::MotionModel::SurfaceMomentum(m) = &self.model else {
             unreachable!()
         };
         m.state
     }
 
-    fn pos(&self) -> ae::Vec2 {
+    fn pos(&self) -> ae::observation::Vec2 {
         self.scratch.kinematics.pos
     }
 
     fn riding(&self) -> bool {
-        matches!(self.motion(), ae::SurfaceMotion::Riding { .. })
+        matches!(self.motion(), ae::movement::SurfaceMotion::Riding { .. })
     }
 }
 
@@ -216,7 +216,7 @@ fn dump_window(trace: &[Sample], center: usize, before: usize, after: usize) -> 
 fn loop_top_crossings(trace: &[Sample], loop_chain: usize, top_s: f32) -> usize {
     let mut laps = 0;
     for pair in trace.windows(2) {
-        let (Some((ae::SurfaceRef::Chain(c0), s0, _)), Some((ae::SurfaceRef::Chain(c1), s1, _))) =
+        let (Some((ae::movement::SurfaceRef::Chain(c0), s0, _)), Some((ae::movement::SurfaceRef::Chain(c1), s1, _))) =
             (pair[0].ride, pair[1].ride)
         else {
             continue;
@@ -239,7 +239,7 @@ fn loop_top_crossings(trace: &[Sample], loop_chain: usize, top_s: f32) -> usize 
 fn rode_chain(trace: &[Sample], chain: usize) -> bool {
     trace
         .iter()
-        .any(|s| matches!(s.ride, Some((ae::SurfaceRef::Chain(c), _, _)) if c == chain))
+        .any(|s| matches!(s.ride, Some((ae::movement::SurfaceRef::Chain(c), _, _)) if c == chain))
 }
 
 /// Lap crossings up to (and including) the first sample satisfying `exit`,
@@ -266,7 +266,7 @@ fn laps_until_exit(
 
 #[test]
 fn oracle_held_up_forward_run_rides_the_loop_exactly_once() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
@@ -278,7 +278,7 @@ fn oracle_held_up_forward_run_rides_the_loop_exactly_once() {
     // whole way — the exact input a player uses to take the high route.
     let mut probe = Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 1200.0), 900.0, sanic_params());
     for _ in 0..1200 {
-        probe.step(&room.world, ae::Vec2::new(1.0, -1.0), false);
+        probe.step(&room.world, ae::observation::Vec2::new(1.0, -1.0), false);
     }
 
     assert!(
@@ -290,7 +290,7 @@ fn oracle_held_up_forward_run_rides_the_loop_exactly_once() {
         &probe.trace,
         loop_idx,
         top_s,
-        |s| matches!(s.ride, Some((ae::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc > closure_s + 100.0),
+        |s| matches!(s.ride, Some((ae::movement::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc > closure_s + 100.0),
     );
     assert!(
         laps == 1 && reached_overpass,
@@ -302,7 +302,7 @@ fn oracle_held_up_forward_run_rides_the_loop_exactly_once() {
 
 #[test]
 fn oracle_held_up_reverse_run_exits_down_the_ramp_after_one_lap() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
@@ -314,7 +314,7 @@ fn oracle_held_up_reverse_run_exits_down_the_ramp_after_one_lap() {
     // reverse revolution and out down the entry ramp.
     let mut probe = Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 3400.0), -600.0, sanic_params());
     for _ in 0..1400 {
-        probe.step(&room.world, ae::Vec2::new(-1.0, -1.0), false);
+        probe.step(&room.world, ae::observation::Vec2::new(-1.0, -1.0), false);
     }
 
     assert!(
@@ -324,8 +324,8 @@ fn oracle_held_up_reverse_run_exits_down_the_ramp_after_one_lap() {
     );
     let (laps, exited_down_ramp) =
         laps_until_exit(&probe.trace, loop_idx, top_s, |s| match s.ride {
-            Some((ae::SurfaceRef::Chain(c), arc, _)) if c == loop_idx => arc < entry_s - 100.0,
-            Some((ae::SurfaceRef::Chain(c), _, _)) if c == floor_idx => s.pos.x < 1700.0,
+            Some((ae::movement::SurfaceRef::Chain(c), arc, _)) if c == loop_idx => arc < entry_s - 100.0,
+            Some((ae::movement::SurfaceRef::Chain(c), _, _)) if c == floor_idx => s.pos.x < 1700.0,
             _ => false,
         });
     assert!(
@@ -350,8 +350,8 @@ fn oracle_held_up_reverse_run_exits_down_the_ramp_after_one_lap() {
 
 /// Route-topology isolation tuning: nothing sheds, nothing launches, speed
 /// never changes — only junction selection is under test.
-fn sticky_topology_params() -> ae::MomentumParams {
-    ae::MomentumParams {
+fn sticky_topology_params() -> ae::movement::MomentumParams {
+    ae::movement::MomentumParams {
         ground_accel: 0.0,
         brake: 0.0,
         friction: 0.0,
@@ -366,7 +366,7 @@ fn sticky_topology_params() -> ae::MomentumParams {
 
 #[test]
 fn oracle_route_bias_isolation_held_up_forward_rider_exits_after_one_lap() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let chain = &room.world.chains[loop_idx];
@@ -382,13 +382,13 @@ fn oracle_route_bias_isolation_held_up_forward_rider_exits_after_one_lap() {
         sticky_topology_params(),
     );
     for _ in 0..900 {
-        probe.step(&room.world, ae::Vec2::new(0.0, -1.0), false);
+        probe.step(&room.world, ae::observation::Vec2::new(0.0, -1.0), false);
     }
     let (laps, reached_overpass) = laps_until_exit(
         &probe.trace,
         loop_idx,
         top_s,
-        |s| matches!(s.ride, Some((ae::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc > closure_s + 100.0),
+        |s| matches!(s.ride, Some((ae::movement::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc > closure_s + 100.0),
     );
     assert!(
         laps == 1 && reached_overpass,
@@ -400,7 +400,7 @@ fn oracle_route_bias_isolation_held_up_forward_rider_exits_after_one_lap() {
 
 #[test]
 fn oracle_route_bias_isolation_held_up_reverse_rider_exits_after_one_lap() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let chain = &room.world.chains[loop_idx];
@@ -416,13 +416,13 @@ fn oracle_route_bias_isolation_held_up_reverse_rider_exits_after_one_lap() {
         sticky_topology_params(),
     );
     for _ in 0..900 {
-        probe.step(&room.world, ae::Vec2::new(0.0, -1.0), false);
+        probe.step(&room.world, ae::observation::Vec2::new(0.0, -1.0), false);
     }
     let (laps, exited_down_ramp) = laps_until_exit(
         &probe.trace,
         loop_idx,
         top_s,
-        |s| matches!(s.ride, Some((ae::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc < entry_s - 100.0),
+        |s| matches!(s.ride, Some((ae::movement::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc < entry_s - 100.0),
     );
     assert!(
         laps == 1 && exited_down_ramp,
@@ -443,7 +443,7 @@ fn oracle_route_bias_isolation_held_up_reverse_rider_exits_after_one_lap() {
 
 #[test]
 fn oracle_flat_floor_landings_attach_to_the_route_chain_not_the_block() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
     let runout_idx = super::floor_chain_at(&room.world, super::EAST_FLOOR_X);
@@ -462,20 +462,20 @@ fn oracle_flat_floor_landings_attach_to_the_route_chain_not_the_block() {
         (5600.0, 0.0),
     ] {
         let mut probe = Probe::airborne(
-            ae::Vec2::new(x, 480.0),
-            ae::Vec2::new(vx, 0.0),
+            ae::observation::Vec2::new(x, 480.0),
+            ae::observation::Vec2::new(vx, 0.0),
             0,
             sanic_params(),
         );
         for _ in 0..240 {
-            probe.step(&room.world, ae::Vec2::ZERO, false);
+            probe.step(&room.world, ae::observation::Vec2::ZERO, false);
             if probe.riding() {
                 break;
             }
         }
         match probe.motion() {
-            ae::SurfaceMotion::Riding {
-                on: ae::SurfaceRef::Chain(c),
+            ae::movement::SurfaceMotion::Riding {
+                on: ae::movement::SurfaceRef::Chain(c),
                 ..
             } if c == floor_idx || c == runout_idx => {}
             other => panic!(
@@ -489,7 +489,7 @@ fn oracle_flat_floor_landings_attach_to_the_route_chain_not_the_block() {
 
 #[test]
 fn oracle_descent_launched_rider_lands_on_the_route_chain() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
 
@@ -498,20 +498,20 @@ fn oracle_descent_launched_rider_lands_on_the_route_chain() {
     // over open floor. Launching there is authored as valid Sonic behavior,
     // so the landing must return the rider to the route network.
     let mut probe = Probe::airborne(
-        ae::Vec2::new(3050.0, 532.0),
-        ae::Vec2::new(900.0, 150.0),
+        ae::observation::Vec2::new(3050.0, 532.0),
+        ae::observation::Vec2::new(900.0, 150.0),
         1,
         sanic_params(),
     );
     for _ in 0..240 {
-        probe.step(&room.world, ae::Vec2::ZERO, false);
+        probe.step(&room.world, ae::observation::Vec2::ZERO, false);
         if probe.riding() {
             break;
         }
     }
     match probe.motion() {
-        ae::SurfaceMotion::Riding {
-            on: ae::SurfaceRef::Chain(c),
+        ae::movement::SurfaceMotion::Riding {
+            on: ae::movement::SurfaceRef::Chain(c),
             ..
         } if c == floor_idx => {}
         other => panic!(
@@ -524,7 +524,7 @@ fn oracle_descent_launched_rider_lands_on_the_route_chain() {
 
 #[test]
 fn oracle_block_stranded_rider_can_still_take_the_raised_route_by_holding_up() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
 
@@ -533,13 +533,13 @@ fn oracle_block_stranded_rider_can_still_take_the_raised_route_by_holding_up() {
     // raised-route forks (x=2920 runout, x=1740 ramp). A player doing this is
     // asking for the high route and must get it.
     let mut probe = Probe::airborne(
-        ae::Vec2::new(3050.0, 532.0),
-        ae::Vec2::new(600.0, 150.0),
+        ae::observation::Vec2::new(3050.0, 532.0),
+        ae::observation::Vec2::new(600.0, 150.0),
         1,
         sanic_params(),
     );
     for _ in 0..600 {
-        probe.step(&room.world, ae::Vec2::new(-1.0, -1.0), false);
+        probe.step(&room.world, ae::observation::Vec2::new(-1.0, -1.0), false);
         if probe.pos().x < 60.0 || rode_chain(&probe.trace, loop_idx) {
             break;
         }
@@ -560,7 +560,7 @@ fn oracle_block_stranded_rider_can_still_take_the_raised_route_by_holding_up() {
 
 #[test]
 fn oracle_speed_booster_boosts_a_momentum_rider() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
 
@@ -571,7 +571,7 @@ fn oracle_speed_booster_boosts_a_momentum_rider() {
     // 1120 px/s — not an airborne launch.
     let mut probe = Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 1500.0), 600.0, sanic_params());
     for _ in 0..90 {
-        probe.step(&room.world, ae::Vec2::X, false);
+        probe.step(&room.world, ae::observation::Vec2::X, false);
     }
     let boosted = probe
         .trace
@@ -641,7 +641,7 @@ fn find_flapping(trace: &[Sample]) -> Option<usize> {
 }
 
 /// Deterministic pseudo-random input script (no wall-clock, no `rand`).
-fn scripted_inputs(seed: u64, ticks: usize) -> Vec<(ae::Vec2, bool)> {
+fn scripted_inputs(seed: u64, ticks: usize) -> Vec<(ae::observation::Vec2, bool)> {
     let mut state = seed;
     let mut next = move || {
         state = state
@@ -659,19 +659,19 @@ fn scripted_inputs(seed: u64, ticks: usize) -> Vec<(ae::Vec2, bool)> {
             if out.len() == ticks {
                 break;
             }
-            out.push((ae::Vec2::new(ax, ay), jump && i == 0));
+            out.push((ae::observation::Vec2::new(ax, ay), jump && i == 0));
         }
     }
     out
 }
 
-fn held(steer: ae::Vec2, ticks: usize) -> Vec<(ae::Vec2, bool)> {
+fn held(steer: ae::observation::Vec2, ticks: usize) -> Vec<(ae::observation::Vec2, bool)> {
     vec![(steer, false); ticks]
 }
 
 #[test]
 fn oracle_soak_position_never_pins_and_ride_state_never_flaps() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
@@ -679,26 +679,26 @@ fn oracle_soak_position_never_pins_and_ride_state_never_flaps() {
     let entry_s = chain.arc_at_vertex(LOOP_ENTRY_POINT_INDEX);
     let closure_s = chain.arc_at_vertex(LOOP_CLOSURE_POINT_INDEX);
 
-    let scenarios: Vec<(&str, Probe, Vec<(ae::Vec2, bool)>)> = vec![
+    let scenarios: Vec<(&str, Probe, Vec<(ae::observation::Vec2, bool)>)> = vec![
         (
             "spawn drop, hold Right",
             Probe::airborne(
-                ae::Vec2::new(160.0, 608.0),
-                ae::Vec2::ZERO,
+                ae::observation::Vec2::new(160.0, 608.0),
+                ae::observation::Vec2::ZERO,
                 0,
                 sanic_params(),
             ),
-            held(ae::Vec2::X, 1800),
+            held(ae::observation::Vec2::X, 1800),
         ),
         (
             "floor run, hold Up+Right",
             Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 600.0), 300.0, sanic_params()),
-            held(ae::Vec2::new(1.0, -1.0), 1800),
+            held(ae::observation::Vec2::new(1.0, -1.0), 1800),
         ),
         (
             "right side, hold Up+Left",
             Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 3600.0), -300.0, sanic_params()),
-            held(ae::Vec2::new(-1.0, -1.0), 1800),
+            held(ae::observation::Vec2::new(-1.0, -1.0), 1800),
         ),
         (
             "slow climb up the right shoulder",
@@ -709,7 +709,7 @@ fn oracle_soak_position_never_pins_and_ride_state_never_flaps() {
                 250.0,
                 sanic_params(),
             ),
-            held(ae::Vec2::new(1.0, -1.0), 1800),
+            held(ae::observation::Vec2::new(1.0, -1.0), 1800),
         ),
         (
             "slow reverse climb up the left shoulder",
@@ -720,7 +720,7 @@ fn oracle_soak_position_never_pins_and_ride_state_never_flaps() {
                 -250.0,
                 sanic_params(),
             ),
-            held(ae::Vec2::new(-1.0, -1.0), 1800),
+            held(ae::observation::Vec2::new(-1.0, -1.0), 1800),
         ),
         (
             "seeded random play #11",
@@ -794,7 +794,7 @@ fn first_landing(trace: &[Sample]) -> Option<&Sample> {
 
 #[test]
 fn oracle_ramp_jump_relands_on_the_ramp() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let chain = &room.world.chains[loop_idx];
@@ -804,13 +804,13 @@ fn oracle_ramp_jump_relands_on_the_ramp() {
     // arc must come back down onto the ramp it left, exactly like jumping on
     // any slope — not slip through to the base floor.
     let mut probe = Probe::riding_chain(&room.world, loop_idx, mid_ramp_s, 120.0, sanic_params());
-    probe.step(&room.world, ae::Vec2::ZERO, true);
+    probe.step(&room.world, ae::observation::Vec2::ZERO, true);
     for _ in 0..120 {
-        probe.step(&room.world, ae::Vec2::ZERO, false);
+        probe.step(&room.world, ae::observation::Vec2::ZERO, false);
     }
     let landing = first_landing(&probe.trace).expect("the jump arc must land within two seconds");
     assert!(
-        matches!(landing.ride, Some((ae::SurfaceRef::Chain(c), ..)) if c == loop_idx),
+        matches!(landing.ride, Some((ae::movement::SurfaceRef::Chain(c), ..)) if c == loop_idx),
         "a hands-off ramp jump landed off the raised route: {}\n{}",
         fmt_sample(landing),
         dump_tail(&probe.trace, 20)
@@ -819,7 +819,7 @@ fn oracle_ramp_jump_relands_on_the_ramp() {
 
 #[test]
 fn oracle_ramp_jump_held_forward_lands_on_the_track() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let chain = &room.world.chains[loop_idx];
@@ -828,13 +828,13 @@ fn oracle_ramp_jump_held_forward_lands_on_the_track() {
     // Air steering carries the arc over the crest into the loop-mouth airspace; the mouth deck
     // and shoulders must catch it.
     let mut probe = Probe::riding_chain(&room.world, loop_idx, upper_ramp_s, 240.0, sanic_params());
-    probe.step(&room.world, ae::Vec2::X, true);
+    probe.step(&room.world, ae::observation::Vec2::X, true);
     for _ in 0..150 {
-        probe.step(&room.world, ae::Vec2::X, false);
+        probe.step(&room.world, ae::observation::Vec2::X, false);
     }
     let landing = first_landing(&probe.trace).expect("the jump arc must land");
     assert!(
-        matches!(landing.ride, Some((ae::SurfaceRef::Chain(c), ..)) if c == loop_idx),
+        matches!(landing.ride, Some((ae::movement::SurfaceRef::Chain(c), ..)) if c == loop_idx),
         "a forward ramp jump fell through the visible track and landed off the \
          raised route: {}\n{}",
         fmt_sample(landing),
@@ -844,7 +844,7 @@ fn oracle_ramp_jump_held_forward_lands_on_the_track() {
 
 #[test]
 fn oracle_floor_jump_lands_on_the_ramp_face() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
@@ -858,14 +858,14 @@ fn oracle_floor_jump_lands_on_the_ramp_face() {
     // (suppressed), separates at the apex (released), then lands on the very
     // track it launched beneath.
     let mut probe = Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 1780.0), 300.0, sanic_params());
-    probe.step(&room.world, ae::Vec2::ZERO, true);
+    probe.step(&room.world, ae::observation::Vec2::ZERO, true);
     for _ in 0..120 {
-        probe.step(&room.world, ae::Vec2::ZERO, false);
+        probe.step(&room.world, ae::observation::Vec2::ZERO, false);
     }
     let landing = first_landing(&probe.trace).expect("the jump arc must land");
     let on_ramp_face = matches!(
         landing.ride,
-        Some((ae::SurfaceRef::Chain(c), s, _)) if c == loop_idx && s < entry_s
+        Some((ae::movement::SurfaceRef::Chain(c), s, _)) if c == loop_idx && s < entry_s
     );
     assert!(
         on_ramp_face,
@@ -878,7 +878,7 @@ fn oracle_floor_jump_lands_on_the_ramp_face() {
 
 #[test]
 fn oracle_drop_onto_the_overpass_lands_on_the_raised_track() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let loop_idx = chain_index(&room.world, "sanic_loop");
 
@@ -886,13 +886,13 @@ fn oracle_drop_onto_the_overpass_lands_on_the_raised_track() {
     // marker platform at ~2600 is a real landing). A base-lane body must land
     // on this visible foreground track, not fall through to the floor.
     let mut probe = Probe::airborne(
-        ae::Vec2::new(2700.0, 520.0),
-        ae::Vec2::ZERO,
+        ae::observation::Vec2::new(2700.0, 520.0),
+        ae::observation::Vec2::ZERO,
         0,
         sanic_params(),
     );
     for _ in 0..240 {
-        probe.step(&room.world, ae::Vec2::ZERO, false);
+        probe.step(&room.world, ae::observation::Vec2::ZERO, false);
         if probe.riding() {
             break;
         }
@@ -900,7 +900,7 @@ fn oracle_drop_onto_the_overpass_lands_on_the_raised_track() {
     assert!(
         matches!(
             probe.motion(),
-            ae::SurfaceMotion::Riding { on: ae::SurfaceRef::Chain(c), .. } if c == loop_idx
+            ae::movement::SurfaceMotion::Riding { on: ae::movement::SurfaceRef::Chain(c), .. } if c == loop_idx
         ),
         "a drop onto the overpass must land on the raised route: {:?}\n{}",
         probe.motion(),
@@ -929,19 +929,19 @@ fn ground_y_at(room: &ambition_platformer2d::world::rooms::RoomSpec, x: f32) -> 
 
 #[test]
 fn oracle_every_platform_is_jumpable_or_spring_served() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let params = sanic_params();
     // Ballistic jump apex under the rig gravity, with a landing margin.
     let reachable_lift = params.jump_speed * params.jump_speed / (2.0 * GRAVITY) - 15.0;
     for block in &room.world.blocks {
-        if !matches!(block.kind, ae::BlockKind::OneWay) {
+        if !matches!(block.kind, ae::movement::BlockKind::OneWay) {
             continue;
         }
         let center_x = (block.aabb.min.x + block.aabb.max.x) * 0.5;
         let lift = ground_y_at(&room, center_x) - block.aabb.min.y;
         let spring_served = room.world.blocks.iter().any(|pad| {
-            matches!(pad.kind, ae::BlockKind::Rebound { impulse } if impulse.y <= -600.0)
+            matches!(pad.kind, ae::movement::BlockKind::Rebound { impulse } if impulse.y <= -600.0)
                 && pad.aabb.min.x < block.aabb.max.x + 200.0
                 && pad.aabb.max.x > block.aabb.min.x - 200.0
                 && pad.aabb.min.y > block.aabb.min.y
@@ -958,24 +958,24 @@ fn oracle_every_platform_is_jumpable_or_spring_served() {
 
 #[test]
 fn oracle_a_floor_jump_lands_on_a_marker_platform() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
     let floor = &room.world.chains[floor_idx];
     // Stand on the flat floor beneath marker platform 2 (top y=528, lift 144
     // — inside the ~169px apex) and jump straight up: the body passes through
     // the platform from below (one-way) and lands ON its head coming down.
-    let (s, _) = floor.project(ae::Vec2::new(1608.0, FLOOR_TOP));
+    let (s, _) = floor.project(ae::observation::Vec2::new(1608.0, FLOOR_TOP));
     let mut probe = Probe::riding_chain(&room.world, floor_idx, s, 0.0, sanic_params());
-    probe.step(&room.world, ae::Vec2::ZERO, true);
+    probe.step(&room.world, ae::observation::Vec2::ZERO, true);
     for _ in 0..90 {
-        probe.step(&room.world, ae::Vec2::ZERO, false);
+        probe.step(&room.world, ae::observation::Vec2::ZERO, false);
     }
     let landing = first_landing(&probe.trace).expect("the jump must land");
     let on_platform = matches!(
         landing.ride,
-        Some((ae::SurfaceRef::Block(i), ..))
-            if matches!(room.world.blocks[i].kind, ae::BlockKind::OneWay)
+        Some((ae::movement::SurfaceRef::Block(i), ..))
+            if matches!(room.world.blocks[i].kind, ae::movement::BlockKind::OneWay)
     );
     assert!(
         on_platform,
@@ -987,18 +987,18 @@ fn oracle_a_floor_jump_lands_on_a_marker_platform() {
 
 #[test]
 fn oracle_the_vertical_spring_lifts_a_slow_walker_to_the_perch() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let runout_idx = super::floor_chain_at(&room.world, super::EAST_FLOOR_X);
     let runout = &room.world.chains[runout_idx];
     // Walk onto the vertical spring (impulse (0,-1000)) at a stroll: the
     // launch keeps the walk speed, rises past the 256px perch lift (a plain
     // jump cannot reach it), and comes down on the perch.
-    let (s, _) = runout.project(ae::Vec2::new(4700.0, FLOOR_TOP));
+    let (s, _) = runout.project(ae::observation::Vec2::new(4700.0, FLOOR_TOP));
     let mut probe = Probe::riding_chain(&room.world, runout_idx, s, 100.0, sanic_params());
     let mut peak = f32::MAX;
     for _ in 0..150 {
-        probe.step(&room.world, ae::Vec2::ZERO, false);
+        probe.step(&room.world, ae::observation::Vec2::ZERO, false);
         peak = peak.min(probe.pos().y);
         if probe.trace.len() > 5 && probe.riding() {
             break;
@@ -1011,8 +1011,8 @@ fn oracle_the_vertical_spring_lifts_a_slow_walker_to_the_perch() {
     let landing = first_landing(&probe.trace).expect("the spring arc must land");
     let on_perch = matches!(
         landing.ride,
-        Some((ae::SurfaceRef::Block(i), ..))
-            if matches!(room.world.blocks[i].kind, ae::BlockKind::OneWay)
+        Some((ae::movement::SurfaceRef::Block(i), ..))
+            if matches!(room.world.blocks[i].kind, ae::movement::BlockKind::OneWay)
                 && (room.world.blocks[i].aabb.min.y - 416.0).abs() < 0.5
     );
     assert!(
@@ -1025,14 +1025,14 @@ fn oracle_the_vertical_spring_lifts_a_slow_walker_to_the_perch() {
 
 #[test]
 fn oracle_the_diagonal_spring_flings_the_runner_up_forward() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let runout_idx = super::floor_chain_at(&room.world, super::EAST_FLOOR_X);
     let runout = &room.world.chains[runout_idx];
-    let (s, _) = runout.project(ae::Vec2::new(5170.0, FLOOR_TOP));
+    let (s, _) = runout.project(ae::observation::Vec2::new(5170.0, FLOOR_TOP));
     let mut probe = Probe::riding_chain(&room.world, runout_idx, s, 150.0, sanic_params());
     for _ in 0..150 {
-        probe.step(&room.world, ae::Vec2::ZERO, false);
+        probe.step(&room.world, ae::observation::Vec2::ZERO, false);
         if probe.trace.len() > 5 && probe.riding() {
             break;
         }
@@ -1056,7 +1056,7 @@ fn oracle_the_diagonal_spring_flings_the_runner_up_forward() {
 
 #[test]
 fn oracle_a_walker_lands_on_the_spike_bed_and_a_speeding_jump_clears_it() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
     let floor = &room.world.chains[floor_idx];
@@ -1064,11 +1064,11 @@ fn oracle_a_walker_lands_on_the_spike_bed_and_a_speeding_jump_clears_it() {
     // A stroll off the west lip drops onto the pit's floor. The spikes there
     // are a damage volume (a HIT, which the game layer resolves), not a
     // kernel reset: the body lands on solid ground and stays in the world.
-    let (s, _) = floor.project(ae::Vec2::new(PIT_LEFT_X - 40.0, FLOOR_TOP));
+    let (s, _) = floor.project(ae::observation::Vec2::new(PIT_LEFT_X - 40.0, FLOOR_TOP));
     let mut probe = Probe::riding_chain(&room.world, floor_idx, s, 250.0, sanic_params());
     let mut landed_in_pit = false;
     for _ in 0..240 {
-        probe.step(&room.world, ae::Vec2::X, false);
+        probe.step(&room.world, ae::observation::Vec2::X, false);
         assert!(
             !probe.trace.last().is_some_and(|sample| sample.reset),
             "the pit is no longer a reset\n{}",
@@ -1092,7 +1092,7 @@ fn oracle_a_walker_lands_on_the_spike_bed_and_a_speeding_jump_clears_it() {
 
     // A speeding runner who jumps at the lip sails over the 256px gap and
     // continues on the east ground.
-    let (s, _) = floor.project(ae::Vec2::new(PIT_LEFT_X - 400.0, FLOOR_TOP));
+    let (s, _) = floor.project(ae::observation::Vec2::new(PIT_LEFT_X - 400.0, FLOOR_TOP));
     let mut probe = Probe::riding_chain(&room.world, floor_idx, s, 900.0, sanic_params());
     let mut jumped = false;
     for _ in 0..240 {
@@ -1100,7 +1100,7 @@ fn oracle_a_walker_lands_on_the_spike_bed_and_a_speeding_jump_clears_it() {
         if jump {
             jumped = true;
         }
-        probe.step(&room.world, ae::Vec2::X, jump);
+        probe.step(&room.world, ae::observation::Vec2::X, jump);
         if probe.pos().x > PIT_RIGHT_X + 300.0 {
             break;
         }
@@ -1116,7 +1116,7 @@ fn oracle_a_walker_lands_on_the_spike_bed_and_a_speeding_jump_clears_it() {
 
 #[test]
 fn oracle_hills_flow_without_pins_or_flapping() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
     // Run the hills from the start, held right: momentum carries over both
@@ -1124,7 +1124,7 @@ fn oracle_hills_flow_without_pins_or_flapping() {
     // pins and no attach/shed flapping, reaching the booster approach.
     let mut probe = Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 180.0), 300.0, sanic_params());
     for _ in 0..300 {
-        probe.step(&room.world, ae::Vec2::X, false);
+        probe.step(&room.world, ae::observation::Vec2::X, false);
         if probe.pos().x > 1600.0 {
             break;
         }
@@ -1148,7 +1148,7 @@ fn oracle_hills_flow_without_pins_or_flapping() {
 
 #[test]
 fn oracle_full_course_run_reaches_the_finish() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = sanic_speedway(&crate::pack::PACK.prepared(), &sprite_content);
     let floor_idx = super::floor_chain_at(&room.world, super::WEST_FLOOR_X);
     // The showcase line: hold Up+Right the whole way (hills → booster → ramp
@@ -1156,7 +1156,7 @@ fn oracle_full_course_run_reaches_the_finish() {
     // strip. The run must reach the finish approach with no hazard reset
     // (a reset shows as a giant backwards teleport to spawn).
     let mut probe = Probe::riding_chain(&room.world, floor_idx, west_s(&room.world, floor_idx, 180.0), 200.0, sanic_params());
-    let steer = ae::Vec2::new(1.0, -1.0);
+    let steer = ae::observation::Vec2::new(1.0, -1.0);
     let mut jumped_pit = false;
     let mut jumped_spikes = false;
     let mut best_x: f32 = 0.0;
@@ -1195,7 +1195,7 @@ fn oracle_full_course_run_reaches_the_finish() {
 
 #[test]
 fn oracle_every_highway_loop_is_ridden_exactly_once_holding_up() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = crate::sanic_highway(&crate::pack::PACK.prepared(), &sprite_content);
     for loop_name in ["highway_loop_a", "highway_loop_b", "highway_loop_d"] {
         let loop_idx = chain_index(&room.world, loop_name);
@@ -1206,7 +1206,7 @@ fn oracle_every_highway_loop_is_ridden_exactly_once_holding_up() {
             .iter()
             .flat_map(|junction| junction.ports.iter())
             .find_map(|port| match port {
-                ae::SurfacePort::Chain { chain, .. } => Some(*chain),
+                ae::movement::SurfacePort::Chain { chain, .. } => Some(*chain),
                 _ => None,
             })
             .unwrap_or_else(|| panic!("{loop_name} is attached to a floor"));
@@ -1225,8 +1225,8 @@ fn oracle_every_highway_loop_is_ridden_exactly_once_holding_up() {
         let start_s = (floor.arc_at_vertex(foot_vertex) - 300.0).max(10.0);
         let mut probe = Probe::riding_chain(&room.world, floor_idx, start_s, 900.0, sanic_params());
         for _ in 0..1200 {
-            probe.step(&room.world, ae::Vec2::new(1.0, -1.0), false);
-            if matches!(probe.motion(), ae::SurfaceMotion::Riding { on: ae::SurfaceRef::Chain(c), s, .. } if c == loop_idx && s > closure_s + 100.0)
+            probe.step(&room.world, ae::observation::Vec2::new(1.0, -1.0), false);
+            if matches!(probe.motion(), ae::movement::SurfaceMotion::Riding { on: ae::movement::SurfaceRef::Chain(c), s, .. } if c == loop_idx && s > closure_s + 100.0)
             {
                 break;
             }
@@ -1240,7 +1240,7 @@ fn oracle_every_highway_loop_is_ridden_exactly_once_holding_up() {
             &probe.trace,
             loop_idx,
             top_s,
-            |s| matches!(s.ride, Some((ae::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc > closure_s + 100.0),
+            |s| matches!(s.ride, Some((ae::movement::SurfaceRef::Chain(c), arc, _)) if c == loop_idx && arc > closure_s + 100.0),
         );
         assert!(
             laps == 1 && reached_overpass,

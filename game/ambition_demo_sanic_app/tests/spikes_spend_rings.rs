@@ -7,9 +7,9 @@
 use ambition_demo_sanic::speedway_oracle::PIT_LEFT_X;
 use ambition_demo_sanic::SUPER_SANIC_CHARACTER_ID;
 use ambition_demo_sanic_app::build_demo_app;
-use ambition_platformer2d::characters::actor::{BodyHealth, BodyWallet, CharacterForm};
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::{actor::{BodyHealth, BodyWallet}, character::CharacterForm};
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// Left edge of the authored strip (`mid_spikes`, 96px wide, sitting ON the
@@ -41,7 +41,7 @@ struct DeathsSeen(usize);
 
 fn count_deaths(
     mut seen: ResMut<DeathsSeen>,
-    mut deaths: MessageReader<ambition_platformer2d::combat::death_rules::ActorDiedMessage>,
+    mut deaths: MessageReader<ambition_platformer2d::actor::ActorDiedMessage>,
 ) {
     seen.0 += deaths.read().count();
 }
@@ -73,7 +73,7 @@ fn player(app: &mut App) -> Option<Entity> {
 fn pos(app: &mut App) -> Vec2 {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+        .query_filtered::<&ae::actor::BodyKinematics, With<PrimaryPlayer>>();
     q.iter(app.world())
         .next()
         .map(|k| k.pos)
@@ -86,7 +86,7 @@ fn pos(app: &mut App) -> Vec2 {
 /// describing the old place.
 fn displace(app: &mut App, to: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -95,11 +95,11 @@ fn displace(app: &mut App, to: Vec2) {
         .next()
         .expect("gameplay has a primary player");
     let mut clusters = cluster_item.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut motion_model,
         &mut clusters,
         to,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 
@@ -109,7 +109,7 @@ fn displace(app: &mut App, to: Vec2) {
 fn hold_right(app: &mut App) {
     ambition_platformer2d::scripted_input::hold(
         app,
-        ambition_platformer2d::input::ControlFrame {
+        ambition_platformer2d::sim::ControlFrame {
             axis_x: 1.0,
             right_pressed: true,
             ..Default::default()
@@ -122,7 +122,7 @@ fn hold_right(app: &mut App) {
 fn walk_right_into(from_x: f32, rings: i32, super_form: bool, frames: usize) -> Outcome {
     let mut app = boot();
     let body = player(&mut app).expect("a playable body");
-    let size = app.world().get::<ae::BodyKinematics>(body).unwrap().size();
+    let size = app.world().get::<ae::actor::BodyKinematics>(body).unwrap().size();
     if let Some(mut wallet) = app.world_mut().get_mut::<BodyWallet>(body) {
         wallet.balance = rings;
     }
@@ -137,8 +137,8 @@ fn walk_right_into(from_x: f32, rings: i32, super_form: bool, frames: usize) -> 
     app.update();
 
     let spawn_x = {
-        let mut q = app.world_mut().query_filtered::<&ae::RoomGeometry, With<
-            ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot,
+        let mut q = app.world_mut().query_filtered::<&ae::world::RoomGeometry, With<
+            ambition_platformer2d::session::RoomInstanceRoot,
         >>();
         q.iter(app.world())
             .next()

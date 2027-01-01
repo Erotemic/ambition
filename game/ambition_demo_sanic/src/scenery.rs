@@ -6,7 +6,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::self as ae;
 use ambition_platformer2d::world::rooms::{PropDraw, PropSpec, RoomSpec};
 
 #[cfg_attr(not(feature = "render"), allow(unused_imports))]
@@ -23,7 +23,7 @@ const CLEARED_ROW: &str = "cleared";
 
 /// The ground at `x`: the lowest surface there that a body stands on, from
 /// the chains and the solid blocks of `world`. `None` over a place with none.
-pub fn ground_at(world: &ae::World, x: f32) -> Option<f32> {
+pub fn ground_at(world: &ae::movement::World, x: f32) -> Option<f32> {
     let on_chains = world.chains.iter().flat_map(|chain| {
         (0..chain.segment_count()).filter_map(move |segment| {
             // Ground: its ride side is up (in a room y is down).
@@ -39,7 +39,7 @@ pub fn ground_at(world: &ae::World, x: f32) -> Option<f32> {
     let on_blocks = world
         .blocks
         .iter()
-        .filter(|block| matches!(block.kind, ae::BlockKind::Solid))
+        .filter(|block| matches!(block.kind, ae::movement::BlockKind::Solid))
         .filter(|block| block.aabb.min.x <= x && x <= block.aabb.max.x)
         .map(|block| block.aabb.min.y);
     on_chains
@@ -53,12 +53,12 @@ pub fn ground_at(world: &ae::World, x: f32) -> Option<f32> {
 ///
 /// A build that baked no sheet for it (sprites not generated) or a goal over
 /// no ground leaves the room as it was.
-pub fn dress_goal(rules: &crate::rules::SanicRules, sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, room: &mut RoomSpec) {
+pub fn dress_goal(rules: &crate::rules::SanicRules, sprite_content: &ambition_platformer2d::character::SpriteContent, room: &mut RoomSpec) {
     let goal_x = crate::goal_x_with(&rules.act, &room.world);
     let Some(ground) = ground_at(&room.world, goal_x) else {
         return;
     };
-    let Some(record) = ambition_platformer2d::sprite_sheet::character::sheets::record_for_sheet_key(&sprite_content,
+    let Some(record) = ambition_platformer2d::character::record_for_sheet_key(&sprite_content,
         GOAL_POST_SPRITE,
     ) else {
         return;
@@ -70,7 +70,7 @@ pub fn dress_goal(rules: &crate::rules::SanicRules, sprite_content: &ambition_pl
     else {
         return;
     };
-    let frame = ae::Vec2::new(record.frame_width as f32, record.frame_height as f32);
+    let frame = ae::observation::Vec2::new(record.frame_width as f32, record.frame_height as f32);
     let scale = rules.act.goal_post_height / body.h as f32;
     let (foot, centre_x) = (
         (body.y + body.h) as f32,
@@ -82,7 +82,7 @@ pub fn dress_goal(rules: &crate::rules::SanicRules, sprite_content: &ambition_pl
         kind: GOAL_POST_SPRITE.to_string(),
         // The middle of the frame, carried into the world through the post's
         // foot and its middle column.
-        pos: ae::Vec2::new(
+        pos: ae::observation::Vec2::new(
             goal_x + (frame.x * 0.5 - centre_x) * scale,
             ground + (frame.y * 0.5 - foot) * scale,
         ),
@@ -120,12 +120,12 @@ pub fn dress_goal_posts(
     acts: Query<&SanicActState>,
     posts: Query<(
         Entity,
-        &ambition_platformer2d::render::rendering::PropVisual,
-        &ambition_platformer2d::sprite_sheet::character::CharacterAnimator,
-        Option<&ambition_platformer2d::render::rendering::PropClip>,
+        &ambition_platformer2d::view::PropVisual,
+        &ambition_platformer2d::character::CharacterAnimator,
+        Option<&ambition_platformer2d::view::PropClip>,
     )>,
 ) {
-    use ambition_platformer2d::render::rendering::PropClip;
+    use ambition_platformer2d::view::PropClip;
     let cleared = acts
         .iter()
         .any(|act| matches!(act.phase, SanicActPhase::Cleared { .. }));
@@ -140,7 +140,7 @@ pub fn dress_goal_posts(
         }
         match want {
             Some(row) => {
-                let request = ambition_platformer2d::sim_view::ClipRequest::only(row);
+                let request = ambition_platformer2d::actor::ClipRequest::only(row);
                 commands.entity(entity).insert(PropClip(request));
             }
             None => {
@@ -159,7 +159,7 @@ mod tests {
     /// post and no error.
     #[test]
     fn each_act_has_a_goal_post_that_stands_on_its_ground() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let pack = crate::pack::PACK.prepared();
         for room in [
             crate::sanic_speedway(&pack, &sprite_content),

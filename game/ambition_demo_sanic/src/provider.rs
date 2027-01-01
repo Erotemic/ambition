@@ -4,12 +4,12 @@ use bevy::prelude::*;
 
 #[cfg(test)]
 use ambition_platformer2d::content::hole;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::gameplay_presentation::profiles;
-use ambition_platformer2d::provider::{AuthoredCatalogFragments, PlatformerExperienceAuthoring};
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::presentation::gameplay_presentation::profiles;
+use ambition_platformer2d::app::{AuthoredCatalogFragments, PlatformerExperienceAuthoring};
 use ambition_platformer2d::world::rooms::RoomSet;
 use ambition_platformer2d::session::StartingCharacter;
-use ambition_platformer2d::runtime::PreparedPlatformerSource;
+use ambition_platformer2d::session::PreparedPlatformerSource;
 
 use crate::{
     sanic_darkness, sanic_highway, sanic_speedway, SanicRulesPlugin, AVECICICIC_CHARACTER_ID,
@@ -23,7 +23,7 @@ pub const SANIC_LAUNCHER_ROUTE: &str = "sanic_launcher";
 
 #[derive(Clone)]
 pub struct SanicSessionWorld {
-    pub geometry: ae::RoomGeometry,
+    pub geometry: ae::world::RoomGeometry,
     pub room_set: RoomSet,
     pub starting_character: StartingCharacter,
 }
@@ -58,18 +58,18 @@ pub fn start_at_act(act: u32) -> Result<(), String> {
     Ok(())
 }
 
-pub fn sanic_session_world(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> SanicSessionWorld {
+pub fn sanic_session_world(pack: &ambition_platformer2d::content::PreparedContentPack, sprite_content: &ambition_platformer2d::character::SpriteContent) -> SanicSessionWorld {
     sanic_session_world_for(pack, sprite_content, crate::select::Runner::default())
 }
 
 fn sanic_session_world_for(
     pack: &ambition_platformer2d::content::PreparedContentPack,
-    sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+    sprite_content: &ambition_platformer2d::character::SpriteContent,
     runner: crate::select::Runner,
 ) -> SanicSessionWorld {
     let start = start_room();
     let rooms = vec![sanic_speedway(pack, sprite_content), sanic_highway(pack, sprite_content), sanic_darkness(pack, sprite_content)];
-    let geometry = ae::RoomGeometry(
+    let geometry = ae::world::RoomGeometry(
         rooms
             .iter()
             .find(|room| room.id == start)
@@ -88,7 +88,7 @@ fn sanic_session_world_for(
 
 /// Read the starting room's theme before sprite preparation and activation.
 pub fn sanic_starting_room_metadata() -> ambition_platformer2d::world::rooms::RoomMetadata {
-    use ambition_platformer2d::ldtk_map::LdtkProject;
+    use ambition_platformer2d::world::LdtkProject;
     let start = start_room();
     for world in [&crate::SPEEDWAY_WORLD, &crate::HIGHWAY_WORLD, &crate::DARKNESS_WORLD] {
         let project = LdtkProject::from_json_str(&crate::world_text(world))
@@ -115,9 +115,9 @@ pub fn sanic_authored_catalogs() -> AuthoredCatalogFragments {
 pub struct SanicExperiencePlugin;
 
 /// The controls of this game. Run and jump. The spin dash is on Attack, and the change of form on Utility.
-pub fn controls() -> ambition_platformer2d::input::GameControls {
-    use ambition_platformer2d::input::verbs;
-    ambition_platformer2d::input::GameControls::speaking([
+pub fn controls() -> ambition_platformer2d::sim::GameControls {
+    use ambition_platformer2d::sim::verbs;
+    ambition_platformer2d::sim::GameControls::speaking([
         verbs::JUMP, verbs::SHORT_HOP, verbs::ATTACK, verbs::UTILITY, verbs::INTERACT,
     ])
 }
@@ -125,14 +125,14 @@ pub fn controls() -> ambition_platformer2d::input::GameControls {
 impl Plugin for SanicExperiencePlugin {
     fn build(&self, app: &mut App) {
         crate::install_sanic_content(app);
-        ambition_platformer2d::input::DeclareGameControls::declare_game_controls(app, SANIC_EXPERIENCE, controls());
+        ambition_platformer2d::sim::DeclareGameControls::declare_game_controls(app, SANIC_EXPERIENCE, controls());
         crate::select::install(app);
         // A development build reads the three acts off disk, so the
         // developer's world reload reads them again into the running session.
-        ambition_platformer2d::provider::declare_world_reload_source(
+        ambition_platformer2d::world::declare_world_reload_source(
             app,
             SANIC_EXPERIENCE,
-            ambition_platformer2d::provider::WorldReloadSource {
+            ambition_platformer2d::world::WorldReloadSource {
                 files: [&crate::SPEEDWAY_WORLD, &crate::HIGHWAY_WORLD, &crate::DARKNESS_WORLD]
                     .into_iter()
                     .filter(|world| world.embedded.is_none())
@@ -158,7 +158,7 @@ impl Plugin for SanicExperiencePlugin {
         // platform, so the camera leads the runner instead of trailing it.
         .with_presentation_profiles(profiles::high_speed_full_bleed())
         .with_defense_presentation(
-            ambition_platformer2d::platformer::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
+            ambition_platformer2d::presentation::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
         .install(app, sanic_prepared_session_world);
         crate::hud_values::install(app);
@@ -169,7 +169,7 @@ impl Plugin for SanicExperiencePlugin {
 
 /// The provider's authored speedway source for the shared preparation lifecycle.
 fn sanic_prepared_session_world(
-    sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+    sprite_content: bevy::prelude::Res<ambition_platformer2d::character::SpriteContent>,
     packs: ambition_platformer2d::content::SelectedPacks,
     runner: Res<crate::select::SelectedRunner>,
 ) -> PreparedPlatformerSource {
@@ -197,7 +197,7 @@ fn read_sanic_world(
         std::fs::read_to_string(path).map_err(|error| vec![format!("{} is not readable: {error}", path.display())])
     };
     let sprite_content = world
-        .get_resource::<ambition_platformer2d::sprite_sheet::SpriteContent>()
+        .get_resource::<ambition_platformer2d::character::SpriteContent>()
         .ok_or_else(|| vec!["the sprite content is not installed".to_string()])?;
     let generation = crate::pack::PACK.selected_in(world);
     let rooms = vec![
@@ -207,7 +207,7 @@ fn read_sanic_world(
     ];
     let room_set = RoomSet::try_from_parts(active.active_room_id(), rooms, Vec::new())
         .map_err(|refused| vec![refused.to_string()])?;
-    let geometry = ae::RoomGeometry(room_set.activation_spec().world.clone());
+    let geometry = ae::world::RoomGeometry(room_set.activation_spec().world.clone());
     Ok(active.with_world(room_set, geometry))
 }
 

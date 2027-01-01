@@ -33,6 +33,8 @@ pub mod session;
 
 /// Sound and visual cues that a game sends from a body or a room.
 pub mod effects {
+    pub use ambition_sfx::{AudioContextOwner, PresentationSourceId, SfxEmissionContext};
+    pub use ambition_audio::spec::SoundCueKey;
     pub use ambition_audio::{AudioBackendState, AudioOutputMode};
     pub use ambition_audio::{
         catalog::AudioCatalogRegistry, selection::{FrontendAudioProfile, FrontendAudioRegistry},
@@ -1576,6 +1578,10 @@ pub use ambition_world_items as world_items;
 /// know that device discovery currently lives in `ambition_input`.
 pub mod participant {
     pub use ambition_input::{
+        ActiveUiCues, InputParticipant, SELECT_CONTEXT, SeatInputContexts, UiCue,
+        participant::{ContextClaim, ParticipantContexts, context_priority},
+    };
+    pub use ambition_input::{
         GAMEPLAY_CONTEXT, InstalledActions, LocalChannelPlan, LocalDeviceOrder, LocalInputSource, LocalSeatTopology,
         ParticipantId, SemanticActionId,
     };
@@ -1583,6 +1589,15 @@ pub mod participant {
 
 /// Items as simulation state, when the item capability is installed.
 pub mod item {
+    pub use ambition_entity_catalog::{PickupKind, placements::PickupSpec};
+    pub use ambition_platformer2d_items::{
+        construction::spawn_pickup,
+        pickup::minted_horizon::{MintedItemBaseline, MintedItemDescription},
+        pickups::{
+            PickupCollect, PickupCollectLock, PickupFeature, PickupMagnetize,
+            collect_ecs_pickups, magnetize_pickups, release_timed_pickup_locks,
+        },
+    };
     pub use ambition_world_items::{
         ItemMotionPlan, WorldItem, WorldItemPayload, collect_world_items, spawn_moving_world_item,
     };
@@ -1617,6 +1632,16 @@ pub mod settings {
 /// Closed list, like [`world`]. Adding a type to a mirrored crate does not
 /// silently become public API.
 pub mod actor {
+    pub use ambition_characters::actor::BodyWalletShield;
+    pub use ambition_characters::action_scheme::{ActorTechniques, derive_action_scheme, resolve_control_slots};
+    pub use ambition_combat::empowerment::empowerment_of;
+    pub use ambition_combat::extension::contact::ContactTouchers;
+    pub use ambition_combat::moveset::MeleeSwingQuery;
+    pub use ambition_platformer2d_actor::control::{
+        BodyControlGate, ControlledBrainTick, possession::PossessionState,
+    };
+    pub use ambition_platformer2d_core::{BodyEffects, BodyRestarted, EffectSource, NumericAttribute, NumericOp};
+    pub use ambition_damage::wallet_shield::WalletShieldRule;
     pub use ambition_damage::{BodyHitResolved, PlayerHitResolutionSet, WalletShieldSpent, healing::BodyHealRequested};
     pub use ambition_mount::Mountable;
     pub use ambition_platformer2d_actor::body::{
@@ -1853,6 +1878,11 @@ pub mod actor {
 ///
 /// Closed list.
 pub mod character {
+    pub use ambition_characters::brain::ChargesProjectiles;
+    pub use ambition_characters::{load_demand::CharacterLoadDemand, session_cast::session_cast};
+    pub use ambition_platformer2d_assets::materialization::CharacterLoadOutcome;
+    pub use ambition_sprite_sheet::character::sheets::record_for_sheet_key;
+    pub use ambition_sprite_sheet::baked_sheet_rons::current as current_sprites;
     pub use ambition_character_sprites::posed_body_geometry;
     pub use ambition_platformer2d_assets::character_sprites::sheet_for_character_id_in;
     pub use ambition_entity_catalog::{action_scheme, placements::PlacementSchema};
@@ -1948,6 +1978,8 @@ pub mod character {
 
 /// The simulation schedule a game joins its own systems to.
 pub mod sim {
+    pub use ambition_input::MenuControlFrame;
+    pub use ambition_platformer2d_runtime::{despawn_departed_mode_entities, in_mode, install_mode_owner};
     pub use ambition_platformer2d_runtime::{
         gravity::GravitySet, ModeOwnersSpawned, RulesScopeSet, ScopedSystemsAppExt,
         in_rules_scope, install_mode_owner_with,
@@ -2102,6 +2134,18 @@ pub mod capture {
 }
 
 pub mod view {
+    #[cfg(feature = "ambition_portal2d_presentation")]
+    pub use ambition_portal2d_presentation::{PortalViewConeConfig, PortalViewConeMode};
+    #[cfg(feature = "ambition_render")]
+    pub use ambition_render::rendering::{PlayerSpriteCharacter, control_legend::ControlLegend};
+    #[cfg(feature = "ambition_menu")]
+    pub use ambition_menu::{
+        MenuActionActivated, MenuInteraction, MenuColor, MenuControlKind, MenuFocusKey,
+        MenuPageModel, MenuRect, MenuTextAlign, render::bevy_ui::{
+            BevyUiMenuInteractionSet, BevyUiMenuPageBodies, BevyUiMenuView, MenuFont, MenuWindow,
+            install_bevy_ui_menu_actions, spawn_bevy_ui_menu_with_font,
+        },
+    };
     pub use ambition_camera_presentation::CameraEaseState;
     pub use ambition_sim_view::{camera_policy::CameraPolicyState, camera_snapshot::CameraSnapshot2d};
     pub use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_PLAYER};
@@ -2195,6 +2239,10 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
+    #[cfg(feature = "ambition_portal2d")]
+    pub use ambition_portal2d::{
+        PlacedPortal, PortalBodyTransited, PortalChannel, PortalChannelColor, PortalHost,
+    };
     pub use ambition_cutscene::{ActiveCutscene, CutsceneBeat, CutsceneScript, CutsceneTriggerQueue};
     #[cfg(feature = "content_pack")]
     pub use ambition_cutscene::content_schema::lowered_cutscenes;
@@ -2264,6 +2312,7 @@ pub use bevy;
 ///
 /// Observers sample the geometry with `CombatGeometryView::capture`.
 pub mod observation {
+    pub use ambition_platformer2d_shared_tangle::sim_id::SimIdCounter;
     /// The vocabulary an observation is expressed in. A consumer that can read a
     /// volume must be able to name its shape and its bounds.
     pub use ambition_platformer2d_core::{Aabb, AabbExt, CombatVolume, Vec2};
@@ -2941,6 +2990,11 @@ pub use ambition_world_returns as world_returns;
 
 /// Author a movement controller and test it in the simulation.
 pub mod movement {
+    pub use ambition_platformer2d_core::{
+        ActionEdges, LoopResolution, MomentumParams, MovementOp, SurfaceChain, SurfaceMotion,
+        SurfacePort, SurfaceRef, try_resize_feet_planted,
+        movement::{SurfaceMomentumMotion, sweep_ball},
+    };
     pub use ambition_platformer2d_core::{
         AxisHorizontalLaw, AxisJumpLaw, BlockKind, GeoId, GeoSource,
         GroundContactTransition, LocalAxes, PlacementId, SweepSample,

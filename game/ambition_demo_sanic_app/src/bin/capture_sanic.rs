@@ -24,9 +24,9 @@
 
 use std::path::PathBuf;
 
-use ambition_platformer2d::render::capture::{
-    install_capture_cameras, CaptureCameraSet, finish_after_capture, request_capture, setup_capture_target,
-    CaptureProgress, CaptureSettings, CaptureTarget,
+use ambition_platformer2d::capture::{
+    finish_after_capture, install_capture_cameras, request_capture, setup_capture_target,
+    CaptureCameraSet, CaptureProgress, CaptureSettings, CaptureTarget,
 };
 use bevy::prelude::*;
 
@@ -48,7 +48,7 @@ struct Warmup {
 }
 
 fn main() {
-    ambition_platformer2d::render::capture::name_capture_quality_profile();
+    ambition_platformer2d::capture::name_capture_quality_profile();
     let mut args = std::env::args().skip(1);
     let mut output = PathBuf::from("sanic.png");
     let mut size = UVec2::new(960, 540);
@@ -143,7 +143,7 @@ fn main() {
     });
     app.insert_resource(CenterSubject(center_subject));
     app.insert_resource(StandAt(at.map(|point| (point, warmup / 2))));
-    let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(&mut app);
+    let sim = ambition_platformer2d::sim::SimScheduleExt::sim_schedule(&mut app);
     app.add_systems(sim, stand_the_subject_at);
     app.add_systems(Startup, setup_capture_target);
     // ⭐ AFTER the gameplay camera resolver, not before it. The capture chain
@@ -158,7 +158,7 @@ fn main() {
             .run_if(|centered: Res<CenterSubject>| centered.0),
     );
     // the synthetic input must be written BEFORE the frame collects it.
-    // These sat in `Update` with no edge to `ambition_platformer2d::input::InputSet::Collect`,
+    // These sat in `Update` with no edge to `ambition_platformer2d::sim::InputSet::Collect`,
     // which is also in `Update` — so whether a press written here was seen by
     // the same frame or the next one was left to whatever order Bevy happened to
     // pick. Ambiguity in a measuring instrument is worse than a known offset:
@@ -166,7 +166,7 @@ fn main() {
     install_capture_cameras(&mut app);
     app.add_systems(
         Update,
-        hold_right_while_walking.before(ambition_platformer2d::input::InputSet::Collect),
+        hold_right_while_walking.before(ambition_platformer2d::sim::InputSet::Collect),
     );
     app.add_systems(
         Update,
@@ -194,10 +194,10 @@ fn stand_the_subject_at(
     mut at: ResMut<StandAt>,
     mut players: Query<
         (
-            ambition_platformer2d::engine_core::BodyClusterQueryData,
-            &mut ambition_platformer2d::engine_core::MotionModel,
+            ambition_platformer2d::actor::BodyClusterQueryData,
+            &mut ambition_platformer2d::actor::MotionModel,
         ),
-        With<ambition_platformer2d::platformer::markers::PlayerEntity>,
+        With<ambition_platformer2d::actor::PlayerEntity>,
     >,
 ) {
     if target.is_none_or(|target| target.adopted == 0) {
@@ -211,11 +211,11 @@ fn stand_the_subject_at(
     }
     let mut placed = false;
     for (mut clusters, mut model) in &mut players {
-        ambition_platformer2d::engine_core::movement::transit_body(
+        ambition_platformer2d::actor::transit_body(
             &mut model,
             &mut clusters.as_clusters_mut(),
-            ambition_platformer2d::engine_core::Vec2::new(point.x, point.y),
-            ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+            ambition_platformer2d::observation::Vec2::new(point.x, point.y),
+            ambition_platformer2d::actor::TransitVelocity::Zero,
         );
         placed = true;
     }
@@ -240,7 +240,7 @@ fn shoot_when_warm(
     cameras: Query<(&Camera, &GlobalTransform)>,
     players: Query<
         &GlobalTransform,
-        With<ambition_platformer2d::platformer::markers::PlayerEntity>,
+        With<ambition_platformer2d::actor::PlayerEntity>,
     >,
 ) {
     let Some(target) = target else {
@@ -289,7 +289,7 @@ fn warn_if_the_subject_left_the_frame(
     cameras: &Query<(&Camera, &GlobalTransform)>,
     players: &Query<
         &GlobalTransform,
-        With<ambition_platformer2d::platformer::markers::PlayerEntity>,
+        With<ambition_platformer2d::actor::PlayerEntity>,
     >,
 ) {
     let Ok(player) = players.single() else {
@@ -390,7 +390,7 @@ fn center_the_camera_on_the_subject(
     mut cameras: Query<(&Camera, &mut Transform)>,
     players: Query<
         &GlobalTransform,
-        With<ambition_platformer2d::platformer::markers::PlayerEntity>,
+        With<ambition_platformer2d::actor::PlayerEntity>,
     >,
 ) {
     let Ok(player) = players.single() else {

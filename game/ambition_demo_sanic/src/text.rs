@@ -5,7 +5,9 @@
 //! pack's compile refuses a line the file leaves out, a line no code shows,
 //! and a hole no code fills, each named by its key.
 
-use ambition_platformer2d::content::{lowered_shown_text, shown_text_schema, SchemaRegistration, ShownText, TextKey, TextKeys};
+use ambition_platformer2d::content::{
+    lowered_shown_text, shown_text_schema, SchemaRegistration, ShownText, TextKey, TextKeys,
+};
 
 /// The authored FILE kind: the lines the demo shows.
 pub const SANIC_TEXT_SCHEMA: &str = "sanic_text";

@@ -8,8 +8,8 @@
 
 use ambition_demo_sanic::speedway_oracle::{FLOOR_TOP, PIT_LEFT_X};
 use ambition_demo_sanic_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 fn boot() -> App {
@@ -34,12 +34,12 @@ fn boot() -> App {
 fn badniks(app: &mut App) -> Vec<Entity> {
     let world = app.world_mut();
     world
-        .query::<(Entity, &ambition_platformer2d::combat::actor_tuning::ActorConfig)>()
+        .query::<(Entity, &ambition_platformer2d::actor::ActorConfig)>()
         .iter(world)
         .filter(|(_, config)| {
             matches!(
                 &config.brain,
-                ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom(key)
+                ambition_platformer2d::character::CharacterBrain::Custom(key)
                     if key == ambition_demo_sanic::badnik::BADNIK_BRAIN_KEY
             )
         })
@@ -55,23 +55,23 @@ fn walk_from(at: Vec2, frames: usize) -> Vec<Vec2> {
     {
         let world = app.world_mut();
         let mut q = world.query::<(
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         )>();
         let (mut clusters, mut model) = q.get_mut(world, badnik).expect("a badnik body");
         let mut clusters = clusters.as_clusters_mut();
-        ae::movement::transit_body(
+        ae::actor::transit_body(
             &mut model,
             &mut clusters,
             at,
-            ae::movement::TransitVelocity::Zero,
+            ae::actor::TransitVelocity::Zero,
         );
     }
     (0..frames)
         .map(|_| {
             app.update();
             app.world()
-                .get::<ae::BodyKinematics>(badnik)
+                .get::<ae::actor::BodyKinematics>(badnik)
                 .expect("the badnik is still alive")
                 .pos
         })
@@ -137,12 +137,12 @@ fn gate_the_pit(
     mut overlays: Query<&mut ambition_platformer2d::world::FeatureEcsWorldOverlay>,
 ) {
     for mut overlay in &mut overlays {
-        overlay.gate_solids.push(ae::Block::solid(
+        overlay.gate_solids.push(ae::movement::Block::solid(
             MARKER,
             Vec2::new(PIT_LEFT_X - 1200.0, 100.0),
             Vec2::splat(16.0),
         ));
-        overlay.gate_solids.push(ae::Block::solid(
+        overlay.gate_solids.push(ae::movement::Block::solid(
             BRIDGE,
             Vec2::new(PIT_LEFT_X, FLOOR_TOP),
             Vec2::new(ambition_demo_sanic::speedway_oracle::PIT_RIGHT_X - PIT_LEFT_X, 32.0),
@@ -175,23 +175,23 @@ fn walk_the_bridge(marker_open_for_the_badnik: bool) -> Vec<Vec2> {
     {
         let world = app.world_mut();
         let mut q = world.query::<(
-            ae::BodyClusterQueryData,
+            ae::actor::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         )>();
         let (mut clusters, mut model) = q.get_mut(world, badnik).expect("a badnik body");
         let mut clusters = clusters.as_clusters_mut();
-        ae::movement::transit_body(
+        ae::actor::transit_body(
             &mut model,
             &mut clusters,
             Vec2::new((PIT_LEFT_X + ambition_demo_sanic::speedway_oracle::PIT_RIGHT_X) / 2.0, 600.0),
-            ae::movement::TransitVelocity::Zero,
+            ae::actor::TransitVelocity::Zero,
         );
     }
     (0..400)
         .map(|_| {
             app.update();
             app.world()
-                .get::<ae::BodyKinematics>(badnik)
+                .get::<ae::actor::BodyKinematics>(badnik)
                 .map(|kin| kin.pos)
                 .unwrap_or(Vec2::splat(f32::NAN))
         })

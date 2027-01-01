@@ -11,19 +11,19 @@ use ambition_platformer2d::sim::ControlButton;
 use bevy::prelude::*;
 
 use ambition_platformer2d::session::initial_body::StartingCharacter;
-use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::character::CharacterForm;
 
 fn worn_of_primary(app: &mut App) -> Option<CharacterForm> {
     let mut q = app
         .world_mut()
-        .query_filtered::<&CharacterForm, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+        .query_filtered::<&CharacterForm, With<ambition_platformer2d::actor::PrimaryPlayer>>();
     q.iter(app.world()).next().cloned()
 }
 
 fn primary_name(app: &mut App) -> Option<String> {
     let mut q = app
         .world_mut()
-        .query_filtered::<&Name, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+        .query_filtered::<&Name, With<ambition_platformer2d::actor::PrimaryPlayer>>();
     q.iter(app.world()).next().map(|n| n.as_str().to_string())
 }
 
@@ -71,7 +71,7 @@ fn identity_does_not_track_the_startup_selection_resource_after_spawn() {
     assert_eq!(worn_of_primary(&mut app).unwrap().id(), ambition_demo_sanic::AVECICICIC_CHARACTER_ID);
 
     // Change the session's startup selection to a DIFFERENT id after spawn.
-    ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<StartingCharacter>(
+    ambition_platformer2d::session::session_world_component_mut::<StartingCharacter>(
         app.world_mut(),
     )
     .expect("Sanic session world")
@@ -106,7 +106,7 @@ fn the_demo_body_rides_surface_momentum_and_arms_ball_dash() {
     let has_momentum = {
         let mut q = app.world_mut().query_filtered::<
             &ambition_platformer2d::actor::MotionModel,
-            With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+            With<ambition_platformer2d::actor::PrimaryPlayer>,
         >();
         matches!(
             q.iter(app.world()).next(),
@@ -146,7 +146,7 @@ fn the_demo_body_rides_surface_momentum_and_arms_ball_dash() {
 /// and the `ActionSet` alone, so the slots appeared, the persona gate kept the verbs, and every
 /// press answered.
 ///
-/// the ability is a real gate now (`ambition_platformer2d::characters::action_scheme`), and
+/// the ability is a real gate now (`ambition_platformer2d::character::action_scheme`), and
 /// what it gates is proved BEHAVIOURALLY next door in
 /// [`the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table`] —
 /// a count and an equality can only ever say what the body CARRIES. This one
@@ -154,8 +154,8 @@ fn the_demo_body_rides_surface_momentum_and_arms_ball_dash() {
 /// exact equality with the table he authored.
 #[test]
 fn the_demo_body_wears_the_authored_peaceful_kit_not_the_host_protagonist_kit() {
-    use ambition_platformer2d::characters::brain::ActionSet;
-    use ambition_platformer2d::combat::moveset::ActorMoveset;
+    use ambition_platformer2d::character::ActionSet;
+    use ambition_platformer2d::actor::ActorMoveset;
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
     app.update();
@@ -166,7 +166,7 @@ fn the_demo_body_wears_the_authored_peaceful_kit_not_the_host_protagonist_kit() 
     let (player, action_set, worn_move_ids) = {
         let mut q = app.world_mut().query_filtered::<
             (Entity, &ActionSet, &ActorMoveset),
-            With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+            With<ambition_platformer2d::actor::PrimaryPlayer>,
         >();
         let (entity, set, moveset) = q
             .iter(app.world())
@@ -208,7 +208,7 @@ fn the_demo_body_wears_the_authored_peaceful_kit_not_the_host_protagonist_kit() 
     );
     assert!(
         app.world()
-            .get::<ambition_platformer2d::characters::brain::ChargesProjectiles>(player)
+            .get::<ambition_platformer2d::character::ChargesProjectiles>(player)
             .is_none(),
         "an authored peaceful persona does not retain the host charge capability"
     );
@@ -234,8 +234,8 @@ fn the_demo_body_wears_the_authored_peaceful_kit_not_the_host_protagonist_kit() 
 /// and then released, and the whole sweep runs under a ceiling.
 #[test]
 fn the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table() {
-    use ambition_platformer2d::combat::moveset::MovePlayback;
-    use ambition_platformer2d::engine_core::ControlFrame;
+    use ambition_platformer2d::actor::MovePlayback;
+    use ambition_platformer2d::sim::ControlFrame;
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
     // the ordering lives in ONE place now — after the participant pipeline's routing stage and
@@ -248,12 +248,12 @@ fn the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table() {
     let body = {
         let mut q = app
             .world_mut()
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+            .query_filtered::<Entity, With<ambition_platformer2d::actor::PrimaryPlayer>>();
         q.iter(app.world()).next().expect("Sanic is seated")
     };
     assert!(
         app.world()
-            .get::<ambition_platformer2d::combat::moveset::ActorMoveset>(body)
+            .get::<ambition_platformer2d::actor::ActorMoveset>(body)
             .is_some_and(|m| !m.0.moves.is_empty()),
         "the gate must be the ABILITY — detaching his repertoire would break the \
          crossover grid that wants it (D146)"
@@ -329,7 +329,7 @@ fn the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table() {
     // above mean "the ability gate held" rather than "the buttons went nowhere".
     let x_before = app
         .world()
-        .get::<ambition_platformer2d::engine_core::BodyKinematics>(body)
+        .get::<ambition_platformer2d::actor::BodyKinematics>(body)
         .expect("Sanic has a body")
         .pos
         .x;
@@ -346,7 +346,7 @@ fn the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table() {
     }
     let x_after = app
         .world()
-        .get::<ambition_platformer2d::engine_core::BodyKinematics>(body)
+        .get::<ambition_platformer2d::actor::BodyKinematics>(body)
         .expect("Sanic has a body")
         .pos
         .x;
@@ -368,8 +368,8 @@ fn the_demo_body_cannot_trigger_a_single_move_from_its_own_smash_table() {
 /// other, so a test on either half alone passes while the button still lies.
 #[test]
 fn the_utility_control_is_named_by_the_worn_persona_not_by_a_generic_fly_verb() {
-    use ambition_platformer2d::entity_catalog::action_scheme::ControlSlot;
-    use ambition_platformer2d::sim_view::ControlPrompt;
+    use ambition_platformer2d::character::action_scheme::ControlSlot;
+    use ambition_platformer2d::view::ControlPrompt;
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
     settle_until_primary_player(&mut app);
@@ -394,14 +394,14 @@ fn the_utility_control_is_named_by_the_worn_persona_not_by_a_generic_fly_verb() 
 /// whole speedway and can walk off a ledge before Sanic arrives.
 #[test]
 fn every_authored_badnik_sleeps_under_sanics_rule() {
-    use ambition_platformer2d::actors::body::dormancy::wake_radius;
-    use ambition_platformer2d::combat::dormancy_rule::DormancyRule;
-    use ambition_platformer2d::characters::actor::limb::Limb;
-    use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-    use ambition_platformer2d::combat::components::EncounterMob;
+    use ambition_platformer2d::actor::wake_radius;
+    use ambition_platformer2d::actor::DormancyRule;
+    use ambition_platformer2d::actor::Limb;
+    use ambition_platformer2d::actor::ActorConfig;
+    use ambition_platformer2d::actor::EncounterMob;
     use ambition_platformer2d::actor::ActorFaction;
     use ambition_platformer2d::world::scoped_rules::DeclaredRules;
-    use ambition_platformer2d::mount::Mountable;
+    use ambition_platformer2d::actor::Mountable;
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
     for _ in 0..240 {
@@ -430,7 +430,7 @@ fn every_authored_badnik_sleeps_under_sanics_rule() {
         .filter(|(config, ..)| {
             matches!(
                 &config.brain,
-                ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom(key)
+                ambition_platformer2d::character::CharacterBrain::Custom(key)
                     // Each kind of badnik: the key of each starts with the plain one's.
                     if key.starts_with(ambition_demo_sanic::badnik::BADNIK_BRAIN_KEY)
             )
@@ -459,18 +459,18 @@ fn every_authored_badnik_sleeps_under_sanics_rule() {
 /// both away. The demo states the form in data and presents it in code.
 #[test]
 fn the_super_form_s_traits_are_stated_by_its_row() {
-    use ambition_platformer2d::combat::empowerment::empowerment_of;
-use ambition_platformer2d::combat::empowerment::Empowered;
+    use ambition_platformer2d::actor::empowerment_of;
+use ambition_platformer2d::actor::Empowered;
 use ambition_platformer2d::character::Empowerment;
-    use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability};
-    use ambition_platformer2d::characters::prepared::PreparedCharacterRegistry;
+    use ambition_platformer2d::actor::{BodyHealth, Invulnerability};
+    use ambition_platformer2d::character::PreparedCharacterRegistry;
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
     settle_until_primary_player(&mut app);
     let body = {
         let mut q = app
             .world_mut()
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+            .query_filtered::<Entity, With<ambition_platformer2d::actor::PrimaryPlayer>>();
         q.single(app.world()).expect("one primary player")
     };
     let traits = |app: &App| {
@@ -509,19 +509,19 @@ use ambition_platformer2d::character::Empowerment;
     let badnik_survives = |app: &mut App| {
         let pos = app
             .world()
-            .get::<ambition_platformer2d::engine_core::BodyKinematics>(body)
+            .get::<ambition_platformer2d::actor::BodyKinematics>(body)
             .unwrap()
             .pos;
         let badnik = {
             let mut q = app.world_mut().query::<(
                 Entity,
-                &ambition_platformer2d::combat::actor_tuning::ActorConfig,
+                &ambition_platformer2d::actor::ActorConfig,
             )>();
             q.iter(app.world())
                 .find(|(_, config)| {
                     matches!(
                         &config.brain,
-                        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom(key)
+                        ambition_platformer2d::character::CharacterBrain::Custom(key)
                             // A badnik of any kind: the first call can cost the act the one it took.
                             if key.starts_with(ambition_demo_sanic::badnik::BADNIK_BRAIN_KEY)
                     )
@@ -530,24 +530,24 @@ use ambition_platformer2d::character::Empowerment;
                 .expect("the speedway authors badniks")
         };
         app.world_mut()
-            .get_mut::<ambition_platformer2d::engine_core::BodyKinematics>(badnik)
+            .get_mut::<ambition_platformer2d::actor::BodyKinematics>(badnik)
             .unwrap()
             .pos = pos;
         app.world_mut()
-            .get_mut::<ambition_platformer2d::engine_core::CenteredAabb>(badnik)
+            .get_mut::<ambition_platformer2d::actor::CenteredAabb>(badnik)
             .expect("an integrated body carries its box")
             .center = pos;
         {
             let mut model = app
                 .world_mut()
-                .get_mut::<ambition_platformer2d::engine_core::MotionModel>(badnik)
+                .get_mut::<ambition_platformer2d::actor::MotionModel>(badnik)
                 .expect("an integrated body carries its motion model");
-            if let ambition_platformer2d::engine_core::MotionModel::SurfaceMomentum(motion) = &*model {
+            if let ambition_platformer2d::actor::MotionModel::SurfaceMomentum(motion) = &*model {
                 let params = motion.params;
-                *model = ambition_platformer2d::engine_core::MotionModel::surface_momentum(params);
+                *model = ambition_platformer2d::actor::MotionModel::surface_momentum(params);
             }
         }
-        let tick = |app: &App| app.world().resource::<ambition_platformer2d::runtime::SimTick>().0;
+        let tick = |app: &App| app.world().resource::<ambition_platformer2d::sim::SimTick>().0;
         let before = tick(app);
         for _ in 0..30 {
             app.update();
@@ -569,11 +569,11 @@ use ambition_platformer2d::character::Empowerment;
     // The transformation asks for Sanic's own beat, carried by the request.
     let beat = app
         .world()
-        .get::<ambition_platformer2d::combat::transform_beat::TransformBeat>(body)
+        .get::<ambition_platformer2d::actor::TransformBeat>(body)
         .map(|beat| (beat.policy.anim, beat.policy.clock_scale));
     assert_eq!(
         beat,
-        Some((ambition_platformer2d::sprite_sheet::character::CharacterAnim::Taunt, 0.5)),
+        Some((ambition_platformer2d::actor::CharacterAnim::Taunt, 0.5)),
         "becoming super plays Sanic's beat, not a default one"
     );
     assert!(!badnik_survives(&mut app), "so the badnik rule squashes what he touches");
@@ -586,14 +586,14 @@ use ambition_platformer2d::character::Empowerment;
 /// wears a row that does not state it (`sanic_badnik`), and gets it back.
 #[test]
 fn the_ring_shield_is_stated_by_the_worn_row() {
-    use ambition_platformer2d::characters::actor::BodyWalletShield;
+    use ambition_platformer2d::actor::BodyWalletShield;
 
     let mut app = ambition_demo_sanic_app::build_demo_app();
     settle_until_primary_player(&mut app);
     let body = {
         let mut q = app
             .world_mut()
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+            .query_filtered::<Entity, With<ambition_platformer2d::actor::PrimaryPlayer>>();
         q.single(app.world()).expect("one primary player")
     };
     let wear = |app: &mut App, id: &str| {

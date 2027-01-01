@@ -4,7 +4,7 @@ use ambition_demo_sanic::{
     DARKNESS_ROOM_ID, HIGHWAY_ROOM_ID, SPEEDWAY_ROOM_ID,
     autoplay::{ACT3_PROFILE, ALL_ACTS_PROFILE},
 };
-use ambition_platformer2d::{engine_core as ae, scripted_input};
+use ambition_platformer2d::{self as ae, scripted_input};
 use bevy::prelude::*;
 
 #[derive(Resource, Default)]
@@ -16,8 +16,8 @@ struct Progress {
 
 fn observe(
     mut seen: ResMut<Progress>,
-    mut portals: MessageReader<ambition_platformer2d::portal::PortalBodyTransited>,
-    mut replays: MessageReader<ambition_platformer2d::combat::RoomReplayAdmitted>,
+    mut portals: MessageReader<ambition_platformer2d::world::PortalBodyTransited>,
+    mut replays: MessageReader<ambition_platformer2d::sim::RoomReplayAdmitted>,
     acts: Query<&ambition_demo_sanic::SanicActState>,
 ) {
     seen.portals += portals.read().count();
@@ -112,8 +112,8 @@ fn the_act_three_profile_runs_through_a_portal_and_repeats_act_three() {
     let room = ambition_platformer2d::world::rooms::sole_live_room_spec(app.world()).unwrap();
     assert_eq!(room.id, DARKNESS_ROOM_ID);
     let spawn = room.world.spawn;
-    let mut bodies = app.world_mut().query_filtered::<&ae::BodyKinematics,
-        With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+    let mut bodies = app.world_mut().query_filtered::<&ae::actor::BodyKinematics,
+        With<ambition_platformer2d::actor::PrimaryPlayer>>();
     let body = bodies.single(app.world()).unwrap();
     assert!(
         body.pos.is_finite() && body.vel.is_finite(),

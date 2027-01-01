@@ -2774,7 +2774,7 @@ skip_paths = [
     # gravity at its own place.
     "ambition_tables/src/fifty_two.rs",
     # Presentation, dev tooling, and the RL observation port.
-    "ambition_app/src/dev/",
+    "ambition_dev_ui/src/",
     "ambition_app/src/rl_sim/",
     # The portal adapters orient exits from the presentation mirror (the
     # portal core moves cluster-less bodies too); recorded residual debt.

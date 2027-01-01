@@ -255,7 +255,12 @@ hides the remaining whole-crate aliases. The guards are `shell_cycle`,
 `ov1_draws_the_world` and the check of all targets with capture and
 card view. Place the label probe inside the view.
 
-Next, move Sanic to the same SDK. Remove a whole-crate alias after
+Sanic also built its own host. `42da89fb42` lets its module set the
+first route and menu sounds. `e05a0d05eb` moves its callers to the public
+modules. The guards are `shell_cycle` and `ov1_draws_the_world`. Send
+menu input after routing. Keep the host's input frame at the launcher.
+
+Remove a whole-crate alias after
 its last caller moves. Change `ambition_content` when other work
 opens a file there.
 

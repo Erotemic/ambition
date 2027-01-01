@@ -5,10 +5,10 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::game_shell::{ShellCommand, ShellLauncherCommand, ShellRouter};
-use ambition_platformer2d::platformer::lifecycle::{ActiveSessionScope, SessionScopeId, SessionScopedEntity};
+use ambition_platformer2d::session::{ShellCommand, ShellLauncherCommand, ShellRouter};
+use ambition_platformer2d::session::{ActiveSessionScope, SessionScopeId, SessionScopedEntity};
 use ambition_demo_sanic::{SanicActState, AVECICICIC_CHARACTER_ID, SANIC_CHARACTER_ID, SANIC_SELECT_ROUTE};
-use ambition_platformer2d::input::MenuControlFrame;
+use ambition_platformer2d::sim::{InputSet, MenuControlFrame};
 use ambition_demo_sanic_app::{build_demo_app, build_demo_app_with_home};
 
 fn active_route(app: &App) -> Option<String> {
@@ -22,7 +22,7 @@ fn active_route(app: &App) -> Option<String> {
 fn primary_players(app: &mut App) -> usize {
     let mut query = app
         .world_mut()
-        .query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+        .query_filtered::<Entity, With<ambition_platformer2d::actor::PrimaryPlayer>>();
     query.iter(app.world()).count()
 }
 
@@ -49,20 +49,29 @@ fn settle(app: &mut App) {
 fn choose_runner(app: &mut App, sanic: bool) {
     assert_eq!(active_route(app).as_deref(), Some(SANIC_SELECT_ROUTE));
     assert_eq!(primary_players(app), 0);
-    if sanic {
-        app.world_mut().insert_resource(MenuControlFrame { down: true, ..default() });
+    // Send the edges after device input. The host owns the frame for the full session.
+    let mut edges = [
+        sanic.then_some(MenuControlFrame { down: true, ..default() }),
+        Some(MenuControlFrame { select: true, ..default() }),
+        Some(MenuControlFrame::default()),
+    ].into_iter().flatten();
+    let presses = 1 + usize::from(sanic);
+    app.init_resource::<MenuControlFrame>().add_systems(
+        Update,
+        (move |mut frame: ResMut<MenuControlFrame>| {
+            if let Some(edge) = edges.next() {
+                *frame = edge;
+            }
+        }).after(InputSet::Route).before(InputSet::Consume),
+    );
+    for _ in 0..presses {
         app.update();
     }
-    app.world_mut().insert_resource(MenuControlFrame { select: true, ..default() });
-    app.update();
-    app.world_mut().remove_resource::<MenuControlFrame>();
     settle(app);
 }
 
 fn worn_runner(app: &mut App) -> String {
-    use ambition_platformer2d::{
-        characters::actor::CharacterForm, platformer::markers::PrimaryPlayer,
-    };
+    use ambition_platformer2d::{character::CharacterForm, actor::PrimaryPlayer};
     let world = app.world_mut();
     world.query_filtered::<&CharacterForm, With<PrimaryPlayer>>()
         .single(world).unwrap().id().to_owned()
@@ -152,11 +161,11 @@ fn simulation_sleeps_at_the_launcher_and_wakes_per_session() {
     settle(&mut app);
     assert_eq!(active_route(&app), Some("sanic_gameplay".to_owned()));
 
-    let in_session = app.world().resource::<ambition_platformer2d::runtime::SimTick>().0;
+    let in_session = app.world().resource::<ambition_platformer2d::sim::SimTick>().0;
     app.update();
     app.update();
     assert_eq!(
-        app.world().resource::<ambition_platformer2d::runtime::SimTick>().0,
+        app.world().resource::<ambition_platformer2d::sim::SimTick>().0,
         in_session + 2,
         "fixed-tick simulation advances while a session is live"
     );
@@ -165,12 +174,12 @@ fn simulation_sleeps_at_the_launcher_and_wakes_per_session() {
     app.world_mut().write_message(ShellCommand::QuitToHome);
     settle(&mut app);
     assert_eq!(active_route(&app), Some("sanic_launcher".to_owned()));
-    let at_home = app.world().resource::<ambition_platformer2d::runtime::SimTick>().0;
+    let at_home = app.world().resource::<ambition_platformer2d::sim::SimTick>().0;
     for _ in 0..8 {
         app.update();
     }
     assert_eq!(
-        app.world().resource::<ambition_platformer2d::runtime::SimTick>().0,
+        app.world().resource::<ambition_platformer2d::sim::SimTick>().0,
         at_home,
         "no fixed-update gameplay simulation runs at the launcher"
     );
@@ -181,11 +190,11 @@ fn simulation_sleeps_at_the_launcher_and_wakes_per_session() {
     settle(&mut app);
     choose_runner(&mut app, false);
     assert_eq!(worn_runner(&mut app), AVECICICIC_CHARACTER_ID);
-    let relaunched = app.world().resource::<ambition_platformer2d::runtime::SimTick>().0;
+    let relaunched = app.world().resource::<ambition_platformer2d::sim::SimTick>().0;
     app.update();
     app.update();
     assert_eq!(
-        app.world().resource::<ambition_platformer2d::runtime::SimTick>().0,
+        app.world().resource::<ambition_platformer2d::sim::SimTick>().0,
         relaunched + 2,
         "a fresh session resumes the simulation"
     );

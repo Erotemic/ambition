@@ -5,7 +5,7 @@
 //! airborne launch resolves the local side axis from gravity. Rolling shrinks
 //! `BodyKinematics::size` while leaving `BodyBaseSize` as the standing reference.
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::self as ae;
 use bevy::prelude::*;
 
 /// Feel knobs: the `spin_dash` row of the demo's rules
@@ -44,14 +44,14 @@ pub struct BallDashTuning {
 
 impl BallDashTuning {
     /// The balled-up body box.
-    pub fn ball_size(&self) -> ae::Vec2 {
-        ae::Vec2::splat(self.ball_side)
+    pub fn ball_size(&self) -> ae::observation::Vec2 {
+        ae::observation::Vec2::splat(self.ball_side)
     }
 }
 
 /// The roll's own law ([`hold_roll_law`]): one effect source, so the law is
 /// one application the kernel resolves over his momentum params.
-pub const ROLL_LAW: ae::EffectSource = ae::EffectSource::named("sanic.roll_law");
+pub const ROLL_LAW: ae::actor::EffectSource = ae::actor::EffectSource::named("sanic.roll_law");
 
 /// The spin dash tuning the demo plays: its pack's `spin_dash` row.
 pub fn spin_dash_tuning(packs: &ambition_platformer2d::content::SelectedPacks) -> ambition_platformer2d::content::PackRow<BallDashTuning> {
@@ -97,14 +97,14 @@ pub struct BallDashInput {
 /// reads that edge. Runs after the gate. Vacated bodies are reset so a
 /// possession handoff cannot replay a stale rev edge.
 pub fn capture_ball_dash_input(
-    subject: Option<Res<ambition_platformer2d::platformer::markers::ControlledSubject>>,
+    subject: Option<Res<ambition_platformer2d::actor::ControlledSubject>>,
     mut bodies: Query<
         (
             Entity,
-            &ambition_platformer2d::characters::control::ActorControl,
-            &ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges,
+            &ambition_platformer2d::actor::ActorControl,
+            &ambition_platformer2d::actor::ResolvedTechniqueEdges,
             &ambition_platformer2d::actor::MotionModel,
-            &ambition_platformer2d::engine_core::BodyGroundState,
+            &ambition_platformer2d::actor::BodyGroundState,
             &mut BallDashInput,
         ),
         With<BallDash>,
@@ -162,8 +162,8 @@ pub fn ball_up_on_jump(
     mut bodies: Query<
         (
             Entity,
-            &ambition_platformer2d::actors::body::BodyFrameOutput,
-            &mut ae::BodyKinematics,
+            &ambition_platformer2d::actor::BodyFrameOutput,
+            &mut ae::actor::BodyKinematics,
             Option<&mut Rolling>,
         ),
         bevy::prelude::With<BallDash>,
@@ -176,7 +176,7 @@ pub fn ball_up_on_jump(
             .events
             .operations
             .iter()
-            .any(|op| matches!(op, ae::MovementOp::Jump | ae::MovementOp::WallJump));
+            .any(|op| matches!(op, ae::movement::MovementOp::Jump | ae::movement::MovementOp::WallJump));
         if !jumped {
             continue;
         }
@@ -274,8 +274,8 @@ pub fn ball_dash_step(
 #[allow(clippy::type_complexity)]
 pub fn tick_ball_dash(
     mut commands: Commands,
-    time: Res<ambition_platformer2d::time::WorldTime>,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     mut bodies: Query<(
         Entity,
         &BallDashInput,
@@ -283,10 +283,10 @@ pub fn tick_ball_dash(
         // direction is the same frame the momentum kernel integrates under.
         &ambition_platformer2d::world::ResolvedMotionFrame,
         &mut ambition_platformer2d::actor::MotionModel,
-        &mut ae::BodyKinematics,
+        &mut ae::actor::BodyKinematics,
         &mut BallDash,
         Option<&Rolling>,
-        Option<&mut ambition_platformer2d::characters::actor::BodyAnimFacts>,
+        Option<&mut ambition_platformer2d::actor::BodyAnimFacts>,
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -333,8 +333,8 @@ pub fn tick_ball_dash(
                     // classic "reh-reh-REH" without per-play pitch.
                     sfx.write_for(
                         entity,
-                        ambition_platformer2d::sfx::SfxMessage::Play {
-                            id: ambition_platformer2d::sfx::SfxId::from_static(crate::rev_tier_id(
+                        ambition_platformer2d::effects::SfxMessage::Play {
+                            id: ambition_platformer2d::effects::SfxId::from_static(crate::rev_tier_id(
                                 &tuning, charge,
                             )),
                             emitter: (kin.pos).into(),
@@ -356,8 +356,8 @@ pub fn tick_ball_dash(
                 // The release whoosh — distinct from the generic dash cue.
                 sfx.write_for(
                     entity,
-                    ambition_platformer2d::sfx::SfxMessage::Play {
-                        id: ambition_platformer2d::sfx::SfxId::from_static(crate::SFX_LAUNCH),
+                    ambition_platformer2d::effects::SfxMessage::Play {
+                        id: ambition_platformer2d::effects::SfxId::from_static(crate::SFX_LAUNCH),
                         emitter: (kin.pos).into(),
                     },
                 );
@@ -384,11 +384,11 @@ pub fn tick_rolling(
         (
             Entity,
             &ambition_platformer2d::actor::MotionModel,
-            &mut ae::BodyKinematics,
-            &ae::BodyBaseSize,
+            &mut ae::actor::BodyKinematics,
+            &ae::actor::BodyBaseSize,
             &Rolling,
             &ambition_platformer2d::world::ResolvedMotionFrame,
-            Option<&ambition_platformer2d::platformer::lifecycle::InRoomInstance>,
+            Option<&ambition_platformer2d::session::InRoomInstance>,
         ),
     >,
     packs: ambition_platformer2d::content::SelectedPacks,
@@ -403,12 +403,12 @@ pub fn tick_rolling(
         // A ball flying off a ramp must not un-ball at the apex just because its
         // tangential speed no longer exists.
         let speed = match m.state {
-            ae::SurfaceMotion::Riding { v_t, .. } => v_t.abs(),
-            ae::SurfaceMotion::Airborne => kin.vel.length(),
+            ae::movement::SurfaceMotion::Riding { v_t, .. } => v_t.abs(),
+            ae::movement::SurfaceMotion::Airborne => kin.vel.length(),
         };
         let ends = match rolling.ends {
             RollEnd::Slow => speed < tuning.exit_speed,
-            RollEnd::Landing => matches!(m.state, ae::SurfaceMotion::Riding { .. }),
+            RollEnd::Landing => matches!(m.state, ae::movement::SurfaceMotion::Riding { .. }),
         };
         if !ends {
             continue;
@@ -416,8 +416,8 @@ pub fn tick_rolling(
         // The walls as this body meets them. No live room (a bare test app):
         // nothing to clear.
         let stood = match composed.solids_for(&collision, room, entity) {
-            Some(solids) => ae::try_resize_feet_planted(&mut kin, base.base_size, &solids, frame.down(),
-                |block| matches!(block.kind, ae::BlockKind::Solid)),
+            Some(solids) => ae::movement::try_resize_feet_planted(&mut kin, base.base_size, &solids, frame.down(),
+                |block| matches!(block.kind, ae::movement::BlockKind::Solid)),
             None => {
                 kin.canonical_size = base.base_size;
                 true
@@ -437,7 +437,7 @@ pub fn tick_rolling(
 /// ended the tick it is not, so it follows the [`Rolling`] authority through
 /// a stand-up, a restart or a rewind. A jump's ball keeps the run's law: it
 /// stands up on landing, so a ground law would never apply to it.
-pub fn hold_roll_law(mut bodies: Query<(Option<&Rolling>, &mut ae::BodyEffects), With<BallDash>>, packs: ambition_platformer2d::content::SelectedPacks) {
+pub fn hold_roll_law(mut bodies: Query<(Option<&Rolling>, &mut ae::actor::BodyEffects), With<BallDash>>, packs: ambition_platformer2d::content::SelectedPacks) {
     let tuning = spin_dash_tuning(&packs);
     for (rolling, mut effects) in &mut bodies {
         let rolls = rolling.is_some_and(|rolling| rolling.ends == RollEnd::Slow);
@@ -451,11 +451,11 @@ pub fn hold_roll_law(mut bodies: Query<(Option<&Rolling>, &mut ae::BodyEffects),
 
 /// The terms of the roll's law: no drive, the tuning's shares of friction
 /// and brake.
-pub fn roll_law(tuning: &BallDashTuning) -> [(ae::NumericAttribute, ae::NumericOp); 3] {
+pub fn roll_law(tuning: &BallDashTuning) -> [(ae::actor::NumericAttribute, ae::actor::NumericOp); 3] {
     [
-        (ae::NumericAttribute::GroundAccel, ae::NumericOp::Mul(0.0)),
-        (ae::NumericAttribute::GroundFriction, ae::NumericOp::Mul(tuning.roll_friction_scale)),
-        (ae::NumericAttribute::GroundBrake, ae::NumericOp::Mul(tuning.roll_brake_scale)),
+        (ae::actor::NumericAttribute::GroundAccel, ae::actor::NumericOp::Mul(0.0)),
+        (ae::actor::NumericAttribute::GroundFriction, ae::actor::NumericOp::Mul(tuning.roll_friction_scale)),
+        (ae::actor::NumericAttribute::GroundBrake, ae::actor::NumericOp::Mul(tuning.roll_brake_scale)),
     ]
 }
 
@@ -471,10 +471,10 @@ pub fn roll_law(tuning: &BallDashTuning) -> [(ae::NumericAttribute, ae::NumericO
 ///
 /// Standing up gives back the body's `BodyBaseSize`, as [`tick_rolling`] does.
 pub fn clear_ball_dash_on_restart(
-    restart: On<ae::BodyRestarted>,
+    restart: On<ae::actor::BodyRestarted>,
     mut commands: Commands,
     mut charges: Query<(&mut BallDash, &mut BallDashInput)>,
-    mut rolls: Query<(&ae::BodyBaseSize, &mut ae::BodyKinematics), With<Rolling>>,
+    mut rolls: Query<(&ae::actor::BodyBaseSize, &mut ae::actor::BodyKinematics), With<Rolling>>,
 ) {
     let body = restart.entity;
     if let Ok((mut dash, mut input)) = charges.get_mut(body) {
@@ -495,7 +495,7 @@ pub fn clear_ball_dash_on_restart(
 pub fn mirror_ball_anim_fact(
     mut bodies: Query<(
         Option<&Rolling>,
-        &mut ambition_platformer2d::characters::actor::BodyAnimFacts,
+        &mut ambition_platformer2d::actor::BodyAnimFacts,
     )>,
 ) {
     for (rolling, mut anim) in &mut bodies {
@@ -513,8 +513,8 @@ pub fn mirror_ball_anim_fact(
 ///
 /// Sanic's rules give it to the driven body as a `DrivenTechniques` rule.
 pub(crate) fn spin_dash_technique(
-) -> ambition_platformer2d::entity_catalog::action_scheme::ActionSpec {
-    use ambition_platformer2d::entity_catalog::action_scheme as sch;
+) -> ambition_platformer2d::character::action_scheme::ActionSpec {
+    use ambition_platformer2d::character::action_scheme as sch;
     sch::ActionSpec {
         id: sch::ActionId::new("spin_dash"),
         slot: sch::ControlSlot::Attack,
@@ -528,8 +528,8 @@ pub(crate) fn spin_dash_technique(
 /// possession can hand control to a body that has never revved.
 pub fn attach_ball_dash(
     mut commands: Commands,
-    subject: Option<Res<ambition_platformer2d::platformer::markers::ControlledSubject>>,
-    without: Query<(), (With<ae::BodyKinematics>, Without<BallDash>)>,
+    subject: Option<Res<ambition_platformer2d::actor::ControlledSubject>>,
+    without: Query<(), (With<ae::actor::BodyKinematics>, Without<BallDash>)>,
 ) {
     let Some(entity) = subject.and_then(|s| s.0) else {
         return;

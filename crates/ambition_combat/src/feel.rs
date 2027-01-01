@@ -8,7 +8,7 @@ use bevy::prelude::*;
 /// The developer-editable MIRROR of [`FeelTuning`].
 ///
 /// ⛔⛤ **THE INSPECTOR USED TO EDIT THE AUTHORITY ITSELF.**
-/// `game/ambition_app/src/dev/mod.rs` installed
+/// `crates/ambition_dev_ui/src/lib.rs` installed
 /// `ResourceInspectorPlugin::<FeelTuning>`, so bevy-inspector
 /// wrote the resource deterministic simulation reads — no proposal, no
 /// admission, no rebase — while `developer_edits_under_rollback.rs` already

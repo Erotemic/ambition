@@ -11,9 +11,9 @@ use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_sanic::monitors::SpentMonitors;
 use ambition_demo_sanic::{SanicActPhase, SanicActState, HIGHWAY_ROOM_ID};
 use ambition_demo_sanic_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 fn player(app: &mut App) -> Entity {
@@ -23,7 +23,7 @@ fn player(app: &mut App) -> Entity {
 
 fn pos(app: &mut App) -> Vec2 {
     let body = player(app);
-    app.world().get::<ae::BodyKinematics>(body).unwrap().pos
+    app.world().get::<ae::actor::BodyKinematics>(body).unwrap().pos
 }
 
 fn act(app: &mut App) -> SanicActState {
@@ -41,7 +41,7 @@ fn active_room(app: &mut App) -> String {
 /// The monitors broken in the live room the act is in.
 fn spent(app: &mut App) -> Vec<String> {
     let room = *ambition_platformer2d::session::sole_live_room_component::<
-        ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        ambition_platformer2d::session::LiveRoomInstance,
     >(app.world())
     .expect("the act is one live room");
     app.world().resource::<SpentMonitors>().spent_in(room).to_vec()
@@ -105,13 +105,13 @@ fn arrive_in_act_two() -> App {
 /// Put Sanic somewhere in Act 2 through the discrete-transit authority.
 fn place(app: &mut App, at: Vec2) {
     let mut q = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
     let (mut clusters, mut model) = q.iter_mut(world).next().unwrap();
     let mut clusters = clusters.as_clusters_mut();
-    ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
+    ae::actor::transit_body(&mut model, &mut clusters, at, ae::actor::TransitVelocity::Zero);
 }
 
 #[test]

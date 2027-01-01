@@ -6,7 +6,16 @@
 //! root does not exist, so gameplay-world access is structurally unavailable.
 //! No process-resident projection or synchronization bridge exists.
 
+pub use ambition_platformer2d_shared_tangle::{
+    lifecycle::{
+        AuthoredOccurrences, CustodyBaseline, DurableRestoreSet, OccurrenceBaseline,
+        OccurrenceWhereabouts, SaveRestored,
+    },
+    construction::SpawnOrigin,
+};
+pub use ambition_persistence::quest::QuestAdvanceRequested;
 pub use ambition_game_shell::{
+    FrontendOwnedEntity, FrontendPresentationKind, shell_action_edges,
     ActiveGameplaySession, MinimalShellPlugins, ShellCommand, ShellExperienceId,
     ShellHostConfiguration, ShellHostSpec, ShellLauncherCommand, ShellRouteCatalog,
     ShellRouteSpec, ShellRouter, shell_scope_is_on_screen_or_routing,

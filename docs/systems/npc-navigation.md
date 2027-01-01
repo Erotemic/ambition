@@ -129,7 +129,7 @@ to, and a cyan cross at the place beside its target. A room with no navigating
 body has no graph, so the overlay draws nothing there. In the game, the
 developer menu has the same overlay as the "Navigation Graph" toggle
 (`DeveloperTools::show_navigation`). The code is
-`game/ambition_app/src/dev/navigation_overlay.rs`.
+`crates/ambition_dev_ui/src/navigation_overlay.rs`.
 
 A test can read the graph: `RoomNavigation::graphs()` (a resource of the
 session) gives each `NavGraph`, with its `surfaces`, its `links`, the body's

@@ -10,7 +10,7 @@
 //! (`a_tall_body_rides_a_circle_whose_bottom_is_its_feet`); this test keeps
 //! the feet of the shipped body on the floor of the shipped room.
 
-use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::self as ae;
 use bevy::prelude::*;
 
 #[test]
@@ -24,7 +24,7 @@ fn sanic_stands_on_the_floor_he_rides() {
     }
     let world = app.world_mut();
     let (kin, on_ground) = world
-        .query_filtered::<(&ae::BodyKinematics, &ae::BodyGroundState), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+        .query_filtered::<(&ae::actor::BodyKinematics, &ae::actor::BodyGroundState), With<ambition_platformer2d::actor::PrimaryPlayer>>()
         .iter(world)
         .next()
         .map(|(kin, ground)| (*kin, ground.on_ground))
@@ -34,7 +34,7 @@ fn sanic_stands_on_the_floor_he_rides() {
     // The painted floor under him: the nearest floor segment (authored left to
     // right) below his centre.
     let floor = world
-        .query::<&ae::RoomGeometry>()
+        .query::<&ae::world::RoomGeometry>()
         .iter(world)
         .next()
         .expect("the room's geometry")

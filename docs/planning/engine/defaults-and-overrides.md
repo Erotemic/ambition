@@ -147,7 +147,10 @@ shader look, dust, rules and cast as files of `content/` (rungs 1 and 2), and it
 The module names the pack once (`ModuleDraft::content_pack`), and the engine states each file. `tests/looks_and_rules_are_files.rs` plays about 10 seconds.
 An item of the hand as a row is proved by `held_item_tests` in `ambition_platformer2d`.
 
-Its scripted rule (rung 3) is `content/rules.rhai`, stated with `ModuleDraft::script`, and its own movement (rung 4) is `src/movement.rs`.
+`0e827b9e3c` and `19f94c7dc9` use `ModuleDraft::script` for the hit count
+and map directions (rung 3). The shop test checks that the route appears
+after purchase. `86d38debe4` adds two movement kernels (rung 4).
+The tests in `src/movement.rs` cover rewind, lifts and portals.
 
 ## What an author cannot override
 

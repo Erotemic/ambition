@@ -11,10 +11,10 @@ use ambition_demo_sanic::{
     SanicActPhase, SanicActState, DARKNESS_ROOM_ID, HIGHWAY_ROOM_ID, SPEEDWAY_ROOM_ID,
 };
 use ambition_demo_sanic_app::build_demo_app;
-use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::portal::{PortalChannel, PortalChannelColor};
+use ambition_platformer2d::self as ae;
+use ambition_platformer2d::sim::ControlFrame;
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::world::{PortalChannel, PortalChannelColor};
 use bevy::prelude::*;
 
 #[derive(Resource, Default)]
@@ -22,22 +22,22 @@ struct PortalTransits(Vec<PortalChannel>);
 
 fn record_portal_transits(
     mut transits: ResMut<PortalTransits>,
-    mut events: MessageReader<ambition_platformer2d::portal::PortalBodyTransited>,
+    mut events: MessageReader<ambition_platformer2d::world::PortalBodyTransited>,
     players: Query<(), With<PrimaryPlayer>>,
 ) {
     transits.0.extend(events.read().filter(|event| players.contains(event.body))
         .map(|event| event.transfer.entry_channel));
 }
 
-fn body(app: &mut App) -> (ae::BodyKinematics, Option<ae::SurfaceMotion>) {
+fn body(app: &mut App) -> (ae::actor::BodyKinematics, Option<ae::movement::SurfaceMotion>) {
     let mut q = app
         .world_mut()
-        .query_filtered::<(&ae::BodyKinematics, &ae::MotionModel), With<PrimaryPlayer>>();
+        .query_filtered::<(&ae::actor::BodyKinematics, &ae::actor::MotionModel), With<PrimaryPlayer>>();
     q.iter(app.world())
         .next()
         .map(|(kin, model)| {
             let motion = match model {
-                ae::MotionModel::SurfaceMomentum(momentum) => Some(momentum.state),
+                ae::actor::MotionModel::SurfaceMomentum(momentum) => Some(momentum.state),
                 _ => None,
             };
             (*kin, motion)
@@ -59,7 +59,7 @@ fn room(app: &mut App) -> (String, Option<usize>, Option<usize>) {
     // underside (a right → left run, which faces down, over x = 8400) and the
     // sky bridge (a `Track` floor over x = 6000).
     let world = &room.world;
-    let spans = |chain: &ae::SurfaceChain, x: f32, leftward: bool| {
+    let spans = |chain: &ae::movement::SurfaceChain, x: f32, leftward: bool| {
         chain.points.windows(2).any(|p| {
             let (a, b) = if leftward { (p[1], p[0]) } else { (p[0], p[1]) };
             a.x < x && x < b.x
@@ -94,17 +94,17 @@ fn release(app: &mut App) {
 
 fn place(app: &mut App, at: Vec2) {
     let mut q = app.world_mut().query_filtered::<(
-        ae::BodyClusterQueryData,
+        ae::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
     let (mut clusters, mut model) = q.iter_mut(world).next().expect("Sanic exists");
     let mut clusters = clusters.as_clusters_mut();
-    ae::movement::transit_body(
+    ae::actor::transit_body(
         &mut model,
         &mut clusters,
         at,
-        ae::movement::TransitVelocity::Zero,
+        ae::actor::TransitVelocity::Zero,
     );
 }
 
@@ -141,7 +141,7 @@ fn ride_high_road(app: &mut App, spring_x: f32, spring_y: f32, road_x: f32) {
         let (kin, motion) = body(app);
         highest = highest.min(kin.pos.y);
         furthest = furthest.max(kin.pos.x);
-        if matches!(motion, Some(ae::SurfaceMotion::Riding { on: ae::SurfaceRef::Chain(on), .. }) if on == chain)
+        if matches!(motion, Some(ae::movement::SurfaceMotion::Riding { on: ae::movement::SurfaceRef::Chain(on), .. }) if on == chain)
         {
             return;
         }
@@ -151,7 +151,7 @@ fn ride_high_road(app: &mut App, spring_x: f32, spring_y: f32, road_x: f32) {
     panic!("spring at {spring_x:.0} did not reach {road}; highest y {highest:.0}, furthest x {furthest:.0}");
 }
 
-fn run_into_portal(app: &mut App, start: Vec2, entrance: PortalChannelColor) -> ae::BodyKinematics {
+fn run_into_portal(app: &mut App, start: Vec2, entrance: PortalChannelColor) -> ae::actor::BodyKinematics {
     place(app, start);
     for _ in 0..20 {
         release(app);
@@ -181,7 +181,7 @@ fn through_the_vault_rift(app: &mut App) {
         "the vault rift launches Sanic above the east road: {arrived:?}");
     for _ in 0..240 {
         let (kin, motion) = body(app);
-        if matches!(motion, Some(ae::SurfaceMotion::Riding { .. }))
+        if matches!(motion, Some(ae::movement::SurfaceMotion::Riding { .. }))
             && kin.pos.x > 22080.0 && kin.pos.y < 1160.0
             && kin.material.render_angle().abs() < 0.01
         {
@@ -272,11 +272,11 @@ fn the_three_acts_connect_and_clear() {
     for _ in 0..3000 {
         let (kin, motion) = body(&mut app);
         furthest = furthest.max(kin.pos.x);
-        if matches!(motion, Some(ae::SurfaceMotion::Riding { on: ae::SurfaceRef::Chain(chain), .. }) if chain == tunnel)
+        if matches!(motion, Some(ae::movement::SurfaceMotion::Riding { on: ae::movement::SurfaceRef::Chain(chain), .. }) if chain == tunnel)
         {
             rode_the_ceiling = true;
         }
-        if matches!(motion, Some(ae::SurfaceMotion::Riding { on: ae::SurfaceRef::Chain(chain), .. }) if chain == bridge)
+        if matches!(motion, Some(ae::movement::SurfaceMotion::Riding { on: ae::movement::SurfaceRef::Chain(chain), .. }) if chain == bridge)
         {
             rode_the_bridge = true;
         }
@@ -316,11 +316,11 @@ fn the_three_acts_connect_and_clear() {
     }
     let mut portals = app
         .world_mut()
-        .query::<&ambition_platformer2d::portal::PlacedPortal>();
+        .query::<&ambition_platformer2d::world::PlacedPortal>();
     let placed: Vec<_> = portals.iter(app.world()).collect();
     assert_eq!(placed.len(), 6, "all authored portals spawn");
     for portal in placed {
-        assert!(matches!(portal.host, ambition_platformer2d::portal::PortalHost::Face { .. }),
+        assert!(matches!(portal.host, ambition_platformer2d::world::PortalHost::Face { .. }),
             "portal at {:?} did not attach: {:?}", portal.pos, portal.host);
     }
     ride_high_road(&mut app, 5480.0, 1660.0, 6000.0);

@@ -23,8 +23,8 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::game_shell::{ShellCommand, ShellLauncherCommand, ShellRouter};
-use ambition_platformer2d::platformer::lifecycle::{RoomVisual, SessionScopedEntity};
+use ambition_platformer2d::session::{ShellCommand, ShellLauncherCommand, ShellRouter};
+use ambition_platformer2d::session::{RoomVisual, SessionScopedEntity};
 
 use ambition_demo_sanic_app::{build_windowed_demo_app, RenderMode};
 
@@ -34,7 +34,7 @@ fn drawn_demo() -> App {
 
 fn settle(app: &mut App) {
     use ambition_platformer2d::presentation::gameplay_presentation::PresentationCover;
-    use ambition_platformer2d::render::rendering::room_transition_cover::RoomTransitionCover;
+    use ambition_platformer2d::view::RoomTransitionCover;
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f64(1.0 / 60.0),
     ));
@@ -50,7 +50,7 @@ fn settle(app: &mut App) {
     }
     let router = app.world().resource::<ShellRouter>();
     let barrier = router.pending.as_ref().and_then(|pending| {
-        app.world().resource::<ambition_platformer2d::load::LoadCoordinator>()
+        app.world().resource::<ambition_platformer2d::session::LoadCoordinator>()
             .snapshot(&pending.barrier.load_id, &pending.barrier.barrier_id)
     });
     panic!(
@@ -164,7 +164,7 @@ fn the_demo_spawns_the_rooms_static_visuals() {
     let room_visuals = {
         let mut q = app
             .world_mut()
-            .query::<&ambition_platformer2d::platformer::lifecycle::RoomVisual>();
+            .query::<&ambition_platformer2d::session::RoomVisual>();
         q.iter(app.world()).count()
     };
     assert!(
@@ -182,7 +182,7 @@ fn the_demo_loads_shared_assets_and_draws_landmarks_and_the_loop() {
 
     assert!(
         app.world()
-            .get_resource::<ambition_platformer2d::sprite_sheet::game_assets::GameAssets>()
+            .get_resource::<ambition_platformer2d::view::GameAssets>()
             .is_some(),
         "the standalone demo must use the shared GameAssets loader, not an app-local sprite path"
     );
@@ -242,9 +242,9 @@ fn the_demo_spawns_a_renderable_player_sprite() {
 
     let visible_players = {
         let mut q = app.world_mut().query_filtered::<(
-            &ambition_platformer2d::render::rendering::PlayerSpriteCharacter,
+            &ambition_platformer2d::view::PlayerSpriteCharacter,
             &Sprite,
-        ), With<ambition_platformer2d::platformer::lifecycle::PlayerVisual>>(
+        ), With<ambition_platformer2d::session::PlayerVisual>>(
         );
         q.iter(app.world())
             .filter(|(bound, _)| bound.id == ambition_demo_sanic::AVECICICIC_CHARACTER_ID)
@@ -264,14 +264,14 @@ fn changing_the_worn_form_rebinds_the_charged_avecicicic_sheet_path() {
 
     {
         let mut q = app.world_mut().query_filtered::<
-            &mut ambition_platformer2d::characters::actor::CharacterForm,
-            With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+            &mut ambition_platformer2d::character::CharacterForm,
+            With<ambition_platformer2d::actor::PrimaryPlayer>,
         >();
         let mut worn = q
             .iter_mut(app.world_mut())
             .next()
             .expect("the visible demo spawned its canonical player");
-        *worn = ambition_platformer2d::characters::actor::CharacterForm::new(
+        *worn = ambition_platformer2d::character::CharacterForm::new(
             ambition_demo_sanic::CHARGED_AVECICICIC_CHARACTER_ID,
         );
     }
@@ -279,8 +279,8 @@ fn changing_the_worn_form_rebinds_the_charged_avecicicic_sheet_path() {
 
     let rebound = {
         let mut q = app.world_mut().query_filtered::<
-            &ambition_platformer2d::render::rendering::PlayerSpriteCharacter,
-            With<ambition_platformer2d::platformer::lifecycle::PlayerVisual>,
+            &ambition_platformer2d::view::PlayerSpriteCharacter,
+            With<ambition_platformer2d::session::PlayerVisual>,
         >();
         q.iter(app.world())
             .any(|bound| bound.id == ambition_demo_sanic::CHARGED_AVECICICIC_CHARACTER_ID)
@@ -301,14 +301,14 @@ fn the_demo_spawns_a_main_camera_and_publishes_it() {
     let cameras = {
         let mut q = app
             .world_mut()
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::camera_layers::MainCamera>>();
+            .query_filtered::<Entity, With<ambition_platformer2d::view::MainCamera>>();
         q.iter(app.world()).count()
     };
     assert_eq!(cameras, 1, "exactly one main camera");
 
     assert!(
         app.world()
-            .get_resource::<ambition_platformer2d::platformer::camera_layers::MainCameraEntity>()
+            .get_resource::<ambition_platformer2d::view::MainCameraEntity>()
             .is_some(),
         "`MainCameraEntity` must be published — the host's camera-follow and the \
          portal viewer both resolve the camera through it"
@@ -356,7 +356,7 @@ fn the_presentation_plugin_adds_no_hud_and_no_menu() {
     // `spawn_room_visuals` reads it to pick sprite variants.
     assert!(app
         .world()
-        .get_resource::<ambition_platformer2d::render::quality::ResolvedVisualQuality>()
+        .get_resource::<ambition_platformer2d::settings::ResolvedVisualQuality>()
         .is_some(),);
 }
 
@@ -517,15 +517,15 @@ fn the_declared_hud_shows_the_games_own_words_and_a_live_value() {
 /// nothing; the transform is D.
 #[test]
 fn the_start_line_sign_names_the_keys_his_actions_are_on() {
-    use ambition_platformer2d::render::rendering::{WorldLabel, WorldLabelFamily};
+    use ambition_platformer2d::view::{WorldLabel, WorldLabelFamily};
 
     let mut app = drawn_demo();
     // The words the sign states. A sign whose controls have published
     // pictures is drawn in pieces (`write_control_legends`), so its own text
     // is empty; each view's copy and a sign without pictures read these words.
     let sign = |app: &mut App| -> Option<String> {
-        use ambition_platformer2d::render::rendering::control_legend::ControlLegend;
-        let prompt = app.world().get_resource::<ambition_platformer2d::sim_view::ControlPrompt>()?.clone();
+        use ambition_platformer2d::view::ControlLegend;
+        let prompt = app.world().get_resource::<ambition_platformer2d::view::ControlPrompt>()?.clone();
         let mut query = app.world_mut().query::<(&WorldLabel, &ControlLegend)>();
         query
             .iter(app.world())

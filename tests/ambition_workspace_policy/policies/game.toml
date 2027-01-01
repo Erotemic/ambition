@@ -511,12 +511,12 @@ paths = ["crates/ambition_dev_tools/src/dev_tools", "crates/ambition_dev_tools/s
 id = "game.app-dev-overlays"
 scope = "game"
 kind = "required-path"
-owners = ["ambition_platformer2d_actor"]
-watch_paths = ["game/ambition_app/src/dev"]
-rationale = "app dev overlay files exist"
+owners = ["ambition_dev_ui"]
+watch_paths = ["crates/ambition_dev_ui/src"]
+rationale = "Each host can install the same developer overlays"
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-paths = ["game/ambition_app/src/dev/debug_overlay.rs", "game/ambition_app/src/dev/fps_overlay.rs"]
+paths = ["crates/ambition_dev_ui/src/debug_overlay.rs", "crates/ambition_dev_ui/src/fps_overlay.rs"]
 
 [[policy]]
 id = "game.dev-consumers-use-dev-tools"

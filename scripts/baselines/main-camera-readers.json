@@ -174,7 +174,7 @@
       "class": "one view by design"
     },
     {
-      "file": "game/ambition_app/src/dev/presentation_probe.rs",
+      "file": "crates/ambition_dev_ui/src/presentation_probe.rs",
       "code": "), With<MainCamera>>();",
       "class": "capture or tool"
     },

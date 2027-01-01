@@ -152,7 +152,7 @@ mod tests {
         let declared: Vec<String> = {
             let assets = app
                 .world()
-                .resource::<ambition_platformer2d::sprite_sheet::game_assets::GameAssets>();
+                .resource::<ambition_platformer2d::view::GameAssets>();
             assets
                 .characters
                 .declared_character_ids()
@@ -172,7 +172,7 @@ mod tests {
         {
             let mut demand =
                 app.world_mut()
-                    .resource_mut::<ambition_platformer2d::characters::load_demand::CharacterLoadDemand>();
+                    .resource_mut::<ambition_platformer2d::character::CharacterLoadDemand>();
             for (character_id, _) in forms {
                 demand.request(character_id);
             }
@@ -181,7 +181,7 @@ mod tests {
             app.update();
             let states = app
                 .world()
-                .resource::<ambition_platformer2d::assets::materialization::CharacterLoadStates>(
+                .resource::<ambition_platformer2d::character::CharacterLoadStates>(
             );
             if forms.iter().all(|(id, _)| {
                 states.outcome(id).is_some()
@@ -192,18 +192,18 @@ mod tests {
 
         let states = app
             .world()
-            .resource::<ambition_platformer2d::assets::materialization::CharacterLoadStates>(
+            .resource::<ambition_platformer2d::character::CharacterLoadStates>(
         );
         for (character_id, sheet_stem) in forms {
             assert_eq!(
                 states.outcome(character_id),
-                Some(ambition_platformer2d::assets::materialization::CharacterLoadOutcome::Ready),
+                Some(ambition_platformer2d::character::CharacterLoadOutcome::Ready),
                 "published {sheet_stem}.png + .ron must materialize for {character_id}"
             );
         }
         let assets = app
             .world()
-            .resource::<ambition_platformer2d::sprite_sheet::game_assets::GameAssets>();
+            .resource::<ambition_platformer2d::view::GameAssets>();
         for (character_id, _) in forms {
             assert!(
                 assets.characters.sheet(character_id).is_some(),

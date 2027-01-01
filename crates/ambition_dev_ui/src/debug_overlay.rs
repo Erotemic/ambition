@@ -321,22 +321,16 @@ pub(crate) fn draw_debug_overlay(
     drawings.finish();
 }
 
-#[cfg(all(test, feature = "input"))]
-mod two_live_rooms_tests {
+#[cfg(all(feature = "test-support", feature = "input"))]
+pub mod probe {
     use bevy::prelude::*;
-
-    use ambition_platformer2d::dev_tools::DeveloperRuntimeState;
-    use ambition_platformer2d::dev_tools::dev_tools::DeveloperTools;
-    use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
-    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
-    use ambition_platformer2d::world::rooms::{LiveRoomDefinition, RoomSet};
 
     /// Whether the overlay drew the player's label on the last frame, and how
     /// many labels the renderer left. The renderer drains them in the same
     /// frame, so one probe reads them between the two and one after the
     /// renderer. It holds no collection, so it is not a per-attempt resource.
     #[derive(Resource, Default)]
-    struct DrawnLabels(bool, usize);
+    pub struct DrawnLabels(pub bool, pub usize);
 
     fn record_drawn_labels(labels: Res<super::DebugOverlayLabels>, mut drawn: ResMut<DrawnLabels>) {
         drawn.0 = labels.0.iter().any(|label| label.text == "body");
@@ -349,29 +343,7 @@ mod two_live_rooms_tests {
         drawn.1 = labels.0.len();
     }
 
-    /// Whether the overlay drew the player's label, how many labels the
-    /// renderer did not draw, and the developer HUD's text.
-    fn shown(app: &mut App) -> (bool, usize, String) {
-        app.update();
-        let hud = app
-            .world_mut()
-            .query_filtered::<&Text, With<ambition_platformer2d::render::rendering::HudText>>()
-            .single(app.world())
-            .expect("one developer HUD")
-            .0
-            .clone();
-        let drawn = app.world().resource::<DrawnLabels>();
-        (drawn.0, drawn.1, hud)
-    }
-
-    /// OW1: with two live rooms, the developer overlay and the developer HUD
-    /// show the room of the primary body. Before, each read the sole live room
-    /// and did not run while two rooms were live: the overlay drew no label
-    /// and the HUD stood still on the room it showed last. The control is the
-    /// same app with one live room.
-    #[test]
-    fn the_developer_overlay_and_hud_show_the_primary_bodys_room_while_two_rooms_are_live() {
-        let mut app = crate::app::build_visible_app(crate::app::VisibleRenderMode::NoWindow, true);
+    pub fn install(app: &mut App) {
         app.init_resource::<DrawnLabels>();
         app.add_systems(
             Update,
@@ -383,126 +355,9 @@ mod two_live_rooms_tests {
             Update,
             record_undrawn_labels.after(super::render_debug_overlay_labels),
         );
-        app.finish();
-        app.update();
-        app.world_mut().write_message(ShellCommand::ReplaceWith {
-            route: ShellRouteId::new("ambition_gameplay"),
-            request: None,
-        });
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-        while app
-            .world_mut()
-            .query_filtered::<Entity, With<ambition_platformer2d::render::rendering::HudText>>()
-            .iter(app.world())
-            .next()
-            .is_none()
-        {
-            if std::time::Instant::now() >= deadline {
-                use ambition_platformer2d::{
-                    load::LoadCoordinator, load_presentation::LoadPresentations,
-                };
-                let snapshots: Vec<_> = app.world().get_resource::<LoadPresentations>().into_iter()
-                    .flat_map(|state| state.iter()).filter_map(|entry| {
-                        app.world().get_resource::<LoadCoordinator>().and_then(|coordinator|
-                            coordinator.snapshot(&entry.foreground.barrier.load_id, &entry.foreground.barrier.barrier_id))
-                    }).collect();
-                panic!("the session did not publish its HUD: {snapshots:#?}");
-            }
-            app.update();
-            std::thread::yield_now();
-        }
-        app.world_mut()
-            .resource_mut::<DeveloperRuntimeState>()
-            .debug = true;
-        {
-            let mut tools = app.world_mut().resource_mut::<DeveloperTools>();
-            tools.gizmos_enabled = true;
-            tools.show_player_hitbox = true;
-            tools.show_hud = true;
-            tools.compact_hud = false;
-        }
-        app.world_mut()
-            .resource_mut::<ambition_platformer2d::persistence::settings::UserSettings>()
-            .gameplay
-            .debug_hud_visible = true;
+    }
 
-        let (player_label, undrawn, hud) = shown(&mut app);
-        assert!(
-            player_label,
-            "control: one live room: the overlay drew no player label"
-        );
-        assert_eq!(
-            undrawn, 0,
-            "control: one live room: the renderer drew every label"
-        );
-        let (definition, geometry) = {
-            let world = app.world_mut();
-            let mut roots = world.query_filtered::<(
-                &LiveRoomDefinition,
-                &ambition_platformer2d::engine_core::RoomGeometry,
-            ), With<ambition_platformer2d::session::RoomInstanceRoot>>(
-            );
-            let (definition, geometry) =
-                roots.single(world).expect("the session has one live room");
-            (definition.clone(), geometry.clone())
-        };
-        assert!(
-            hud.starts_with(&format!("P1 inspector: {}  ", geometry.0.name)),
-            "control: the HUD names the one live room: {hud:?}"
-        );
-
-        // A second live room, of another definition and a geometry with its
-        // own name. The primary body stands in it.
-        let other = {
-            let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
-                RoomSet,
-            >(app.world())
-            .expect("the session has a room set");
-            let id = &rooms
-                .rooms()
-                .iter()
-                .find(|spec| spec.id != definition.id())
-                .expect("the shipped game has two rooms")
-                .id;
-            rooms.definition_by_id(id).unwrap()
-        };
-        let mut second_geometry = geometry.clone();
-        second_geometry.0.name = "the second live room".to_string();
-        let second_room = LiveRoomInstance::from_ordinal(1_000);
-        let second = ambition_platformer2d::platformer::lifecycle::spawn_live_room(
-            app.world_mut(),
-            second_room,
-            other.clone(),
-        );
-        app.world_mut().entity_mut(second).insert(second_geometry);
-        let primary = app
-            .world_mut()
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
-            .single(app.world())
-            .expect("one primary player, whose bundle holds the primary body");
-        app.world_mut()
-            .entity_mut(primary)
-            .insert(InRoomInstance(second_room));
-
-        let (player_label, undrawn, hud) = shown(&mut app);
-        assert!(
-            player_label,
-            "two live rooms: the overlay drew no player label"
-        );
-        assert_eq!(
-            undrawn, 0,
-            "two live rooms: the renderer did not draw the labels"
-        );
-        assert!(
-            hud.starts_with("P1 inspector: the second live room  ")
-                && hud.contains(&format!(" room {}/", other.catalog_index().expect("an authored room") + 1)),
-            "two live rooms: the HUD names the primary body's room: {hud:?}"
-        );
-        app.world_mut()
-            .resource_mut::<DeveloperRuntimeState>()
-            .debug = false;
-        app.update();
-        assert!(
+    pub fn cleared(app: &mut App) -> bool {
             app.world_mut()
                 .query_filtered::<Entity, Or<(
                     With<super::DebugOverlayDrawing>,
@@ -510,8 +365,6 @@ mod two_live_rooms_tests {
                 )>>()
                 .iter(app.world())
                 .next()
-                .is_none(),
-            "turning F1 off must remove shapes and labels"
-        );
+                .is_none()
     }
 }

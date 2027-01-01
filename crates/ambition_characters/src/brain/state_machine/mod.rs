@@ -826,6 +826,23 @@ fn tick_melee_brute(
         lurk(cfg, tactics.lurk_px, snapshot, out);
         return;
     }
+    // A moving foe can bring the rear fighter into range during a
+    // chase. Give the front fighter room before starting either strike.
+    if tactics.waits_its_turn && !swinging
+        && matches!(ai.intent, crate::actor::ai::CharacterAiIntent::Chase { .. } | crate::actor::ai::CharacterAiIntent::Attack { .. })
+    {
+        if let Some(ally) = ally_ahead(snapshot) {
+            let toward = local_target_side(snapshot);
+            // Each fighter keeps a place behind the next ally. A common
+            // distance from the foe puts the whole rear rank in one place.
+            let spacing = (snapshot.actor_half_width * 2.0 + 14.0).clamp(44.0, 60.0);
+            let speed = hold_band(ally, spacing, cfg.chase_speed * 0.6);
+            out.facing = snapshot.face_toward(toward);
+            out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(speed, 0.0));
+            out.holds_floor_edge = true;
+            return;
+        }
+    }
     if sees && !swinging && state.swings % 2 == 0 && snapshot.attack_cooldown_remaining <= 0.0 {
         if let Some(reach) = snapshot.overhead_attack {
             let across = local_target_side(snapshot);
@@ -847,12 +864,6 @@ fn tick_melee_brute(
             let toward = local_target_side(snapshot);
             out.facing = snapshot.face_toward(toward);
             let reach = snapshot.melee_reach.unwrap_or(cfg.attack_range);
-            // WAITING ITS TURN: an ally between it and its foe; it hangs back.
-            let wait_at = (reach * 2.4).max(96.0);
-            if tactics.waits_its_turn && ally_ahead(snapshot) {
-                out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(hold_band(toward, wait_at, cfg.chase_speed * 0.6), 0.0));
-                return;
-            }
             // FOOTSIES: hold out of reach, then commit in.
             if let (Some(footsies), false) = (tactics.footsies, state.closing) {
                 let at = hold_band(toward, footsies.hold_px.max(reach + 16.0), cfg.chase_speed * 0.55);
@@ -935,15 +946,12 @@ fn hold_band(toward: f32, at: f32, speed: f32) -> f32 {
     }
 }
 
-/// An ally crowds it from the side of its foe: the allies near it are, on
-/// the whole, between it and its foe (`CrowdingSignal::away_dir` points away
-/// from them, so away from the foe).
-fn ally_ahead(snapshot: &BrainSnapshot) -> bool {
-    let Some(crowd) = snapshot.crowding else {
-        return false;
-    };
-    let toward = snapshot.target_pos.x - snapshot.actor_pos.x;
-    crowd.same_faction_count > 0 && crowd.away_dir.x * toward < 0.0
+/// Allies on opposite sides of a foe can both attack. Use the
+/// direction of travel in the body's gravity frame.
+fn ally_ahead(snapshot: &BrainSnapshot) -> Option<f32> {
+    let toward = local_target_side(snapshot);
+    let ally = snapshot.acceleration_frame().to_local(snapshot.crowding?.nearest_ally).x;
+    (ally * toward > 0.0 && ally.abs() < toward.abs()).then_some(ally)
 }
 
 /// Its foe is above it and out of its reach: standing under it does nothing.

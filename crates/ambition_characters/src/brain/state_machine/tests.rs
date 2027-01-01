@@ -39,6 +39,7 @@ fn patrol_moves_when_no_target_exists() {
 fn same_faction_crowding(away_dir: ae::Vec2) -> crate::brain::smash::CrowdingSignal {
     crate::brain::smash::CrowdingSignal {
         same_faction_count: 1,
+        nearest_ally: -away_dir * 12.0,
         away_dir,
         pressure: 1.0,
     }
@@ -1973,10 +1974,15 @@ mod melee_tactics {
         let waits = MeleeTactics { waits_its_turn: true, ..Default::default() };
         let foe = ae::Vec2::new(70.0, 0.0);
         let mut s = snap(0.0, foe);
-        // The allies are toward the foe, so away from them is away from it.
-        s.crowding = Some(crate::brain::smash::CrowdingSignal { same_faction_count: 1, away_dir: ae::Vec2::new(-1.0, 0.0), pressure: 0.7 });
+        s.crowding = Some(same_faction_crowding(-ae::Vec2::X));
         assert!(tick(&mut brute(waits), &s).locomotion.x < 0.0, "inside the waiting distance it backs out");
-        s.crowding = Some(crate::brain::smash::CrowdingSignal { same_faction_count: 1, away_dir: ae::Vec2::new(1.0, 0.0), pressure: 0.7 });
+        s.target_pos.x = 24.0;
+        let behind = tick(&mut brute(waits), &s);
+        assert!(behind.locomotion.x < 0.0 && !behind.melee_pressed());
+        s.target_pos.x = 8.0;
+        assert!(tick(&mut brute(waits), &s).melee_pressed(), "the foe is between the allies");
+        s.target_pos = foe;
+        s.crowding = Some(same_faction_crowding(ae::Vec2::X));
         assert!(tick(&mut brute(waits), &s).locomotion.x > 0.0, "an ally behind it: it goes in");
     }
 

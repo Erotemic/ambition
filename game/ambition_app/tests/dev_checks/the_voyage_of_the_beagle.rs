@@ -15,7 +15,7 @@ use ambition_platformer2d::session::AmbitionGameSave;
 use bevy::prelude::{App, Entity, KeyCode, World};
 
 use crate::alices_reading_reaches_bob::{converse, dialog_active, flag, put_body_at, tap, the_shipped_session};
-use crate::common::walk::{fight, the_designed_kit, walk_through, walk_to, Keys, Press, Walker as _};
+use crate::common::walk::{fight, the_designed_kit, walk_to, Keys, Press, Walker as _};
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
 use crate::the_gate_network::room_with;
 
@@ -23,7 +23,7 @@ const DOCKS: &str = "pirate_port_docks";
 const TAVERN: &str = "pirate_port_tavern";
 const SHIP: &str = "pvn_voyage_ship";
 const ISLE: &str = "pvn_voyage_isle";
-const RIVAL: &str = "pvn_voyage_rival";
+const RAID: &str = "pvn_voyage_raid";
 
 const CHARLIE: &str = "npc_charley_beagle_svg";
 const CAM: &str = "npc_carmen_canary";
@@ -91,10 +91,14 @@ fn count_of(world: &mut World, who: &str) -> usize {
 /// else.
 fn the_crew_is_in(app: &App, place: &str) {
     let save = app.world().resource::<AmbitionGameSave>().data().clone();
-    for room in [DOCKS, SHIP] {
+    for room in [DOCKS, SHIP, RAID] {
         let mut sim = room_with(room, save.clone());
+        // On load the arrival scene moves the whole crew to the joined decks.
+        let expected = if place == RAID && room == SHIP { RAID } else { room };
+        let actual = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap();
+        assert_eq!(actual.id(), expected);
         for who in [CHARLIE, CAM] {
-            assert_eq!(count_of(sim.world_mut(), who), usize::from(room == place), "`{who}` in `{room}`, when the crew is in `{place}`");
+            assert_eq!(count_of(sim.world_mut(), who), usize::from(expected == place), "`{who}` in `{expected}`, when the crew is in `{place}`");
         }
     }
 }
@@ -128,27 +132,27 @@ fn take_the_booty(app: &mut App) {
         let me = primary_body(keys.app);
         keys.app.world().get::<BodyKinematics>(me).map(|body| body.pos.y + body.size().y * 0.5).unwrap()
     };
-    let over_the_hatch = Vec2::new(1400.0, 590.0);
+    let over_the_hatch = Vec2::new(1400.0, 718.0);
     walk_to(&mut keys, over_the_hatch).unwrap_or_else(|why| panic!("to the hatch: {why}"));
     for tick in 0..240 {
-        if feet(&mut keys) > 800.0 {
+        if feet(&mut keys) > 928.0 {
             break;
         }
         keys.step(Press { down: true, jump_pressed: tick == 5, jump_held: (5..12).contains(&tick), ..Press::default() });
     }
-    assert!(feet(&mut keys) > 800.0, "down the hatch: feet {}", feet(&mut keys));
+    assert!(feet(&mut keys) > 928.0, "down the hatch: feet {}", feet(&mut keys));
     // Stand up: the walk is planned for the body as it is.
     for _ in 0..20 {
         keys.step(Press::default());
     }
-    walk_to(&mut keys, Vec2::new(758.0, 780.0)).unwrap_or_else(|why| panic!("along the hold: {why}"));
+    walk_to(&mut keys, Vec2::new(758.0, 908.0)).unwrap_or_else(|why| panic!("along the hold: {why}"));
     tap(keys.app, KeyCode::KeyF);
     for _ in 0..120 {
         keys.step(Press::default());
     }
-    walk_to(&mut keys, Vec2::new(1400.0, 780.0)).unwrap_or_else(|why| panic!("back to the ladder: {why}"));
+    walk_to(&mut keys, Vec2::new(1400.0, 908.0)).unwrap_or_else(|why| panic!("back to the ladder: {why}"));
     for _ in 0..240 {
-        if feet(&mut keys) < 616.0 {
+        if feet(&mut keys) < 744.0 {
             break;
         }
         keys.step(Press { up: true, ..Press::default() });
@@ -157,7 +161,7 @@ fn take_the_booty(app: &mut App) {
     for tick in 0..60 {
         keys.step(Press { axis: if tick < 20 { 1.0 } else { 0.0 }, jump_pressed: tick == 0, ..Press::default() });
     }
-    assert!(feet(&mut keys) < 640.0, "up the ladder: feet {}", feet(&mut keys));
+    assert!(feet(&mut keys) < 768.0, "up the ladder: feet {}", feet(&mut keys));
 }
 
 fn voyage(booty: bool) {
@@ -189,22 +193,38 @@ fn voyage(booty: bool) {
     let hail = watch(&mut app, "beagle_boarders");
     says(&hail, "I swung across on HIM!");
     says(&hail, "Commodore Thermidor");
-    win(&mut app, BOARDERS, Vec2::new(1360.0, 796.0));
+    for _ in 0..180 {
+        if crate::common::world::live_room(&mut app) == RAID { break; }
+        app.update();
+    }
+    assert_eq!(crate::common::world::live_room(&mut app), RAID);
+    win(&mut app, BOARDERS, Vec2::new(2820.0, 652.0));
     if booty {
-        the_crew_is_in(&app, SHIP);
+        the_crew_is_in(&app, RAID);
     }
 
     // The plank is down.
-    walk_through(&mut Keys::new(&mut app), RIVAL).unwrap_or_else(|why| panic!("over the plank: {why}"));
+    crate::common::world::go_to(&mut app, Vec2::new(2224., 652.), "the plank");
+    assert!(!flag(&app, "beagle_thermidor_met"));
+    for _ in 0..120 {
+        if app.world().resource::<ActiveCutscene>().plays("beagle_thermidor") { break; }
+        Keys::new(&mut app).step(Press { axis: -1., ..Press::default() });
+    }
     says(&watch(&mut app, "beagle_thermidor"), "SCOURGE OF THE SAUCEPAN!");
-    win(&mut app, CAPTAIN, Vec2::new(1500.0, 588.0));
+    win(&mut app, CAPTAIN, Vec2::new(1500.0, 716.0));
     says(&watch(&mut app, "beagle_thermidor_falls"), "I have fallen in the sea!");
     if booty {
         take_the_booty(&mut app);
     }
     assert_eq!(flag(&app, "beagle_took_booty"), booty);
 
-    walk_through(&mut Keys::new(&mut app), SHIP).unwrap_or_else(|why| panic!("back over the plank: {why}"));
+    crate::common::world::go_to(&mut app, Vec2::new(2224., 652.), "the plank on the way home");
+    for _ in 0..180 {
+        if crate::common::world::live_room(&mut app) == SHIP { break; }
+        Keys::new(&mut app).step(Press { axis: 1., ..Press::default() });
+    }
+    assert_eq!(crate::common::world::live_room(&mut app), SHIP);
+    crate::common::world::settle(&mut app);
     converse(&mut app, CHARLIE, &["You have a pirate film."]);
     assert!(flag(&app, "beagle_wrapped"));
     for _ in 0..30 {

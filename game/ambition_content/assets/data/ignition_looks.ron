@@ -166,7 +166,7 @@
         "flame_lab_wind": (170.0, 0.0),
         // Both ships fly east.
         "pvn_voyage_ship": (-150.0, 0.0),
-        "pvn_voyage_rival": (-150.0, 0.0),
+        "pvn_voyage_raid": (-150.0, 0.0),
     },
     prop_placements: {
         // Room 451 of Hylbert's Hotel.

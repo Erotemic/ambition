@@ -19,7 +19,7 @@ use crate::neighbor_prefetch_prepares_rooms::alice as primary_body;
 
 const SHIP: &str = "pvn_voyage_ship";
 const ISLE: &str = "pvn_voyage_isle";
-const RIVAL: &str = "pvn_voyage_rival";
+const RAID: &str = "pvn_voyage_raid";
 const DOCKS: &str = "pirate_port_docks";
 
 fn at(x: f32, floor: f32) -> ae::Vec2 {
@@ -84,30 +84,35 @@ fn the_ship_and_the_island_are_climbed_by_each_road() {
     go_to(&mut app, at(980.0, 832.0), "the main deck");
 }
 
-/// ⭐ THE RIVAL'S SHIP IS BOARDED, SEARCHED AND LEFT.
+/// Cross both ways after the fights. Test the hatch and hold on the way.
 #[test]
 #[ignore = "dev check: change the rooms of the Voyage of the Beagle"]
 fn the_rivals_ship_is_boarded_by_the_plank_and_left_again() {
-    let mut app = a_session_in(RIVAL);
+    let mut app = a_session_in(RAID);
     the_designed_kit(&mut Keys::new(&mut app));
     beaten(&mut app, "beagle.boarders");
     beaten(&mut app, "beagle.rival_captain");
+    let mut save = app.world_mut().resource_mut::<AmbitionGameSave>();
+    for scene in ["beagle_thermidor_met", "beagle_thermidor_fell", "beagle_back_aboard"] {
+        save.data_mut().set_flag(scene, true);
+    }
     clear_the_foes(&mut app);
-    go_to(&mut app, at(160.0, 528.0), "the stern deck");
+    go_to(&mut app, at(2224.0, 688.0), "the plank");
+    go_to(&mut app, at(160.0, 656.0), "the stern deck");
     // Down through the hatch, and up its ladder again.
-    go_to(&mut app, at(1400.0, 624.0), "the hatch");
+    go_to(&mut app, at(1400.0, 752.0), "the hatch");
     Keys::new(&mut app).step(Press { down: true, jump_pressed: true, jump_held: true, ..Press::default() });
-    hold(&mut app, Press { down: true, ..Press::default() }, 6, "down the hatch", |app| place(app).y > 790.0);
+    hold(&mut app, Press { down: true, ..Press::default() }, 6, "down the hatch", |app| place(app).y > 918.0);
     let west = Press { axis: -1.0, ..Press::default() };
     hold(&mut app, west, 4, "off the foot of the ladder", |app| place(app).x < 1340.0);
-    go_to(&mut app, at(760.0, 816.0), "the booty in the hold");
-    go_to(&mut app, at(1400.0, 816.0), "the ladder of the hold");
-    hold(&mut app, Press { up: true, ..Press::default() }, 6, "up the hatch", |app| place(app).y < 602.0);
+    go_to(&mut app, at(760.0, 944.0), "the booty in the hold");
+    go_to(&mut app, at(1400.0, 944.0), "the ladder of the hold");
+    hold(&mut app, Press { up: true, ..Press::default() }, 6, "up the hatch", |app| place(app).y < 730.0);
     hold(&mut app, west, 4, "off the head of the ladder", |app| place(app).x < 1340.0);
-    assert!(place(&mut app).y < 624.0, "the body stands on the deck again");
-    go_to(&mut app, at(1120.0, 432.0), "the yard");
-    go(&mut app, SHIP, None);
-    go(&mut app, RIVAL, None);
+    assert!(place(&mut app).y < 752.0, "the body stands on the deck again");
+    go_to(&mut app, at(1120.0, 560.0), "the yard");
+    go_to(&mut app, at(2224.0, 688.0), "the plank from the rival deck");
+    assert_eq!(live_room(&mut app), RAID);
 }
 
 /// ⭐ OVERBOARD IS NOT THE END: from each side of each ship a body that falls
@@ -115,7 +120,7 @@ fn the_rivals_ship_is_boarded_by_the_plank_and_left_again() {
 #[test]
 #[ignore = "dev check: change the rooms of the Voyage of the Beagle"]
 fn a_body_that_falls_overboard_comes_back_to_the_deck() {
-    for (room, x) in [(SHIP, 2450.0), (RIVAL, 2100.0)] {
+    for (room, x) in [(SHIP, 2450.0), (RAID, 2224.0), (RAID, 4754.0)] {
         let mut app = a_session_in(room);
         stand_primary_at(&mut app, ae::Vec2::new(x, 900.0));
         let mut lowest = 0.0_f32;

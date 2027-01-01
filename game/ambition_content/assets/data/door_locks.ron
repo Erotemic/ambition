@@ -45,8 +45,4 @@
     "votive_to_field": Bars(until: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil"),
     "cairnfield_to_watch": Bars(until: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil"),
     "watch_to_field": Bars(until: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil"),
-
-    // The Voyage of the Beagle: the plank to the rival's ship goes down when
-    // her boarders are beaten.
-    "voyage_ship_plank": Bars(until: "encounter.cleared beagle.boarders"),
 }

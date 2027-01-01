@@ -2417,7 +2417,7 @@
                             id: "goblin_grab_dash",
                             display_name: None,
                             clip: (
-                                clip: "grab",
+                                clip: "grab_dash",
                                 fallbacks: [
                                     "attack",
                                     "idle",

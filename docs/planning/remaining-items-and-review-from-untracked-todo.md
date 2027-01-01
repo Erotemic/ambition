@@ -96,7 +96,8 @@ None open.
   all six sheets (renderer `76e6c2e1`). The admiral passed the same
   check (renderer `4fbd8e5a`). The robot and the demo duelist use
   the running grab (renderer `72455fc6`). All five sheets and four
-  atlas tiers passed. Goblin and Oiler still use the standing grab.
+  atlas tiers passed. The three goblins use the running reach
+  (renderer `3d51ebd9`). Only Oiler still uses the standing grab.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).

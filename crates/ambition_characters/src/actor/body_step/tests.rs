@@ -43,6 +43,7 @@ fn travel_out_of_play(body: &mut ae::BodyClusterScratch, combat: &mut BodyCombat
             &ae::MovementTuning::default(),
             true,
             ae::MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &world,
                 input: ae::InputState::default(),
@@ -148,6 +149,7 @@ fn stepped(
             &tuning,
             false,
             ae::MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &world,
                 input,
@@ -588,6 +590,7 @@ fn a_crumple_sags_then_collapses_into_the_floor_game() {
                 &tuning,
                 false,
                 ae::MotionStepContext {
+                    kernels: None,
                     admission: None,
                     world: &world,
                     input: ae::InputState::default(),

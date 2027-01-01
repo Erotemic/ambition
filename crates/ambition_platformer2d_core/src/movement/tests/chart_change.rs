@@ -25,6 +25,7 @@ fn falling_body() -> crate::body_clusters::BodyClusterScratch {
 fn step(body: &mut crate::body_clusters::BodyClusterScratch, world: &World, admission: Option<MotionAdmission<'_>>, dt: f32) -> MotionStepResult {
     let (model, mut clusters) = body.parts();
     let result = step_motion(model, &mut clusters, MotionStepContext {
+        kernels: None,
         admission, world, input: InputState::default(), frame: TEST_TUNING.frame(),
         facing_intent: 0.0, dt, contact: BodyContactField::NONE,
         pose_owned_externally: false, recovery_commitment_outstanding: false,
@@ -154,6 +155,7 @@ fn a_body_crosses_two_pairs_in_one_step() {
         body.flight.carried_run = body.kinematics.vel.x;
         let (model, mut clusters) = body.parts();
         let result = step_motion(model, &mut clusters, MotionStepContext {
+            kernels: None,
             admission: Some(admitted(links)), world: &world,
             input: InputState::default(), frame: crate::MotionFrame::from_direction(Vec2::Y, 0.0),
             facing_intent: 0.0, dt: DT, contact: BodyContactField::NONE,
@@ -187,6 +189,7 @@ fn a_fling_is_carried_along_the_bodys_own_run_axis() {
         body.kinematics.vel = Vec2::new(0.0, 500.0);
         let (model, mut clusters) = body.parts();
         let result = step_motion(model, &mut clusters, MotionStepContext {
+            kernels: None,
             admission: Some(admitted(&links)), world: &world, input: InputState::default(),
             frame: crate::MotionFrame::from_direction(down, 0.0), facing_intent: 0.0, dt: DT,
             contact: BodyContactField::NONE, pose_owned_externally: false, recovery_commitment_outstanding: false,
@@ -215,6 +218,7 @@ fn a_press_on_the_crossing_tick_counts_once() {
         input.set_movement(MovementAction::Blink, Edge { pressed: true, held: true, released: false });
         let (model, mut clusters) = body.parts();
         let result = step_motion(model, &mut clusters, MotionStepContext {
+            kernels: None,
             admission: links.map(admitted), world: &world, input, frame: TEST_TUNING.frame(),
             facing_intent: 0.0, dt: DT, contact: BodyContactField::NONE,
             pose_owned_externally: false, recovery_commitment_outstanding: false,

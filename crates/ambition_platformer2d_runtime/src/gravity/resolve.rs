@@ -460,6 +460,7 @@ mod tests {
         let mut model = ae::movement::MotionModel::axis_swept(tuning.axis_swept_params());
         (0..ticks).map(|_| {
             let result = ae::movement::step_motion(&mut model, &mut body.as_mut(), ae::movement::MotionStepContext {
+                kernels: None,
                 world: &world,
                 admission: None,
                 input: Default::default(),
@@ -563,6 +564,7 @@ mod tests {
         scratch.kinematics.vel = ae::Vec2::new(40.0, 0.0);
         let mut model = ae::movement::MotionModel::axis_swept(ae::ActiveMovementTuning::default().axis_swept_params());
         let result = ae::movement::step_motion(&mut model, &mut scratch.as_mut(), ae::movement::MotionStepContext {
+            kernels: None,
             world: &world, admission: None, input: Default::default(), frame, facing_intent: 0.0,
             dt: 1.0 / 60.0, contact: ae::movement::body_contact::BodyContactField::NONE,
             pose_owned_externally: false, recovery_commitment_outstanding: false,

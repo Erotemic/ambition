@@ -62,6 +62,7 @@ fn dash_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_dash: boo
     let dt = 1.0 / 60.0;
     for _ in 0..ticks {
         super::update_actor(
+            None,
             &mut em,
             &world,
             dt,
@@ -125,6 +126,7 @@ fn a_non_surface_walker_keeps_its_frame_normal_live_under_gravity() {
         let mut model = ambition_platformer2d_core::movement::MotionModel::default();
         let mut em = seed.as_actor_mut();
         super::update_actor(
+            None,
             &mut em,
             &world,
             1.0 / 60.0,
@@ -178,6 +180,7 @@ fn walk_run_staggered(sprite_content: &ambition_sprite_sheet::SpriteContent, mut
     let dt = 1.0 / 60.0;
     for _ in 0..ticks {
         super::update_actor(
+            None,
             &mut em,
             &world,
             dt,
@@ -275,6 +278,7 @@ fn an_uncapable_body_does_not_burst_and_just_walks() {
     frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
     frame.set_burst_pressed(true);
     super::update_actor(
+        None,
         &mut em,
         &world,
         1.0 / 60.0,
@@ -330,6 +334,7 @@ fn an_aerial_body_steers_toward_its_velocity_target_through_the_flight_limb() {
     let dt = 1.0 / 60.0;
     for _ in 0..60 {
         super::update_actor(
+            None,
             &mut em,
             &world,
             dt,
@@ -416,6 +421,7 @@ fn fly_toggle_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_fly
         frame.velocity_target = ae::WorldVec2::new(0.0, -260.0);
         frame.facing = 1.0;
         super::update_actor(
+            None,
             &mut em,
             &world,
             dt,

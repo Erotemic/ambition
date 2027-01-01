@@ -2166,20 +2166,36 @@ impl World {
     pub fn material_support<'w>(&'w self, body: crate::BodyKinematics, down: Vec2,
         reach: f32, time: f64, admission: Option<crate::frame::thread::MotionAdmission<'_>>,
     ) -> Result<Option<MaterialWorldHit<'w>>, crate::frame::thread::Refusal> {
-        use crate::frame::{NumericFault, Sim2, material_cast::{InitialOverlap, MaterialCast},
-            thread::{MaterialPrimitive, Refusal, RefusalReason}};
+        use crate::frame::{NumericFault, Sim2, thread::{Refusal, RefusalReason}};
         let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
         if !down.is_finite() || !reach.is_finite() { return Err(numeric(NumericFault::NonFinite)); }
         if reach <= 0.0 { return Err(numeric(NumericFault::InvalidScale)); }
         let down = down.as_dvec2().try_normalize().ok_or_else(|| numeric(NumericFault::InvalidFrame))?;
         let delta = Sim2::IDENTITY.vector_from_wide(down * f64::from(reach)).map_err(numeric)?;
+        self.material_probe_inner(body, delta, down.as_vec2(), time, admission, 0.5)
+    }
+
+    pub(crate) fn material_probe(&self, body: crate::BodyKinematics, delta: Vec2, gravity: Vec2,
+        time: f64, admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+    ) -> Result<Option<MaterialWorldHit<'_>>, crate::frame::thread::Refusal> {
+        self.material_probe_inner(body, delta, gravity, time, admission, 0.0)
+    }
+
+    fn material_probe_inner(&self, body: crate::BodyKinematics, delta: Vec2, gravity: Vec2,
+        time: f64, admission: Option<crate::frame::thread::MotionAdmission<'_>>, threshold: f64,
+    ) -> Result<Option<MaterialWorldHit<'_>>, crate::frame::thread::Refusal> {
+        use crate::frame::{material_cast::{InitialOverlap, MaterialCast},
+            thread::{MaterialPrimitive, Refusal, RefusalReason}};
+        let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
+        let direction = delta.as_dvec2().normalize();
         let domain = body.canonical_material().map_err(numeric)?;
         let cast = MaterialCast::new(MaterialPrimitive { domain: &domain, to_world: body.material_map().map_err(numeric)? },
             body.pos, delta, time..time).with_initial_overlap(InitialOverlap::Report);
         self.first_material_sweep(cast, admission, |collider, _, hit| {
-            if hit.normal.as_dvec2().dot(-down) <= 0.5 { return Ok(false); }
+            if hit.normal.as_dvec2().dot(-direction) <= threshold { return Ok(false); }
             Ok(match collider {
-                MaterialCollider::Block(block) => crate::collision_semantics::is_support_surface(block.kind),
+                MaterialCollider::Block(block) => crate::collision_semantics::is_full_collision_surface(block.kind)
+                    || (hit.normal.dot(gravity) < -0.5 && crate::collision_semantics::is_support_surface(block.kind)),
                 MaterialCollider::Chain { chain, segment, .. } => match chain.kind {
                     SurfaceKind::Solid => true,
                     SurfaceKind::Ground => hit.map.direction(hit.normal)

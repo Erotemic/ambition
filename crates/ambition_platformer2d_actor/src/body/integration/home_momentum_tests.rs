@@ -51,6 +51,7 @@ fn step_as(
 ) {
     let mut clusters = r.scratch.as_mut();
     integrate_home_body(
+        None,
         frame,
         &r.world,
         &mut clusters,

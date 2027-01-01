@@ -54,6 +54,7 @@ fn step_with_material(
     let mut em = seed.as_actor_mut();
     em.sweep = Some(&mut sample);
     super::update_actor(
+        None,
         &mut em,
         &world,
         1.0 / 60.0,

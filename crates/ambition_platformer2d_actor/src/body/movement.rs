@@ -35,6 +35,7 @@ pub(crate) fn fallback_movement_tuning(
 /// Step an actor's body: its revival, its step while dead, and its step.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn update_actor(
+    kernels: Option<&ambition_platformer2d_core::movement::MotionKernels>,
     em: &mut ActorMut<'_>,
     world: &ae::World,
     dt: f32,
@@ -122,6 +123,7 @@ pub(crate) fn update_actor(
         }
         let still = ambition_characters::actor::control::ActorControlFrame::neutral();
         let events = integrate_body(
+            kernels,
             em,
             world,
             &still,
@@ -148,6 +150,7 @@ pub(crate) fn update_actor(
     // body's explicit MotionModel (axis-swept, surface momentum, or the
     // adhesive crawler — the former hidden surface-walker path).
     let move_events = integrate_body(
+        kernels,
         em,
         world,
         &frame,
@@ -188,6 +191,7 @@ pub(crate) fn update_actor(
 /// it cares about (e.g. emit the blink sfx/vfx from `events.blinks`).
 #[allow(clippy::too_many_arguments)]
 fn integrate_body(
+    kernels: Option<&ambition_platformer2d_core::movement::MotionKernels>,
     em: &mut ActorMut<'_>,
     world: &ae::World,
     frame: &ambition_characters::actor::control::ActorControlFrame,
@@ -289,6 +293,7 @@ fn integrate_body(
         resolved_tuning,
         condition.out_of_play,
         ae::MotionStepContext {
+            kernels,
             admission: portal,
             world,
             input,
@@ -416,6 +421,7 @@ pub(crate) trait SeedActorIntegrationTestExt:
         motion_frame: ae::MotionFrame,
     ) -> ambition_characters::actor::control::ActorControlFrame {
         update_actor(
+                None,
                 &mut self.as_actor_mut(),
                 world,
                 dt,

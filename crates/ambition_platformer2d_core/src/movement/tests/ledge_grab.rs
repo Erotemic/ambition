@@ -258,6 +258,7 @@ mod hang_then_climb {
             model,
             &mut clusters,
             ae::MotionStepContext {
+                kernels: None,
                 admission: None,
                 world,
                 input,

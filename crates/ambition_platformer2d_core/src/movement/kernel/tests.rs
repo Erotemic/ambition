@@ -61,6 +61,7 @@ fn a_stationary_flyer_reuses_motion_until_terrain_or_input_changes() {
             InputState::default()
         };
         let ctx = MotionStepContext {
+            kernels: None,
             world: &world,
             admission: None,
             input,
@@ -123,6 +124,7 @@ fn a_resting_body_reuses_its_step_beside_far_water_and_ladders() {
     let mut sample = SweepSample::at_rest(body.kinematics, Vec2::Y);
     let mut step = |world: &World, body: &mut BodyClusterScratch| {
         let ctx = MotionStepContext {
+            kernels: None,
             world,
             admission: None,
             input: InputState::default(),
@@ -161,6 +163,7 @@ fn a_body_at_rest_on_a_still_platform_reuses_its_step_until_it_moves() {
         deck.velocity.x = shift;
         world.blocks.add(deck);
         let ctx = MotionStepContext {
+            kernels: None,
             world: &world,
             admission: None,
             input: InputState::default(),
@@ -264,6 +267,7 @@ fn settled_steps_keep_contact_and_wake_when_support_changes() {
         }
         let refill = (80..100).contains(&tick);
         let ctx = MotionStepContext {
+            kernels: None,
             world: &world,
             admission: None,
             input: InputState::default(),
@@ -333,6 +337,7 @@ fn step(
         model,
         &mut clusters,
         MotionStepContext {
+            kernels: None,
             admission: None,
             world,
             input,
@@ -1501,6 +1506,7 @@ fn a_grounded_body_walking_into_another_one_is_stopped_by_the_real_sweep() {
                 &mut model,
                 &mut clusters,
                 MotionStepContext {
+                    kernels: None,
                     admission: None,
                     world: &world,
                     input,
@@ -1618,6 +1624,7 @@ fn walk_a_pair(
                 &mut models[which],
                 &mut clusters,
                 MotionStepContext {
+                    kernels: None,
                     admission: None,
                     world: &world,
                     input,
@@ -1773,6 +1780,7 @@ fn a_body_transited_flush_with_the_ground_can_still_walk() {
             &mut model,
             &mut clusters,
             MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &world,
                 input: InputState::default(),
@@ -1803,6 +1811,7 @@ fn a_body_transited_flush_with_the_ground_can_still_walk() {
             &mut model,
             &mut clusters,
             MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &world,
                 input: InputState::default(),
@@ -1825,6 +1834,7 @@ fn a_body_transited_flush_with_the_ground_can_still_walk() {
             &mut model,
             &mut clusters,
             MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &world,
                 input,
@@ -1889,6 +1899,7 @@ fn a_held_body_banks_a_tumbling_launch_and_absorbs_one_that_does_not_tumble() {
                 &mut model,
                 &mut clusters,
                 MotionStepContext {
+                    kernels: None,
                     admission: None,
                     world: &world,
                     input: InputState::default(),
@@ -1933,6 +1944,7 @@ fn a_held_body_banks_a_tumbling_launch_and_absorbs_one_that_does_not_tumble() {
             model,
             &mut clusters,
             MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &world,
                 input: InputState::default(),
@@ -2010,6 +2022,7 @@ fn a_held_body_pinned_inside_solid_does_not_land() {
             &mut model,
             &mut clusters,
             MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &world,
                 input: InputState::default(),
@@ -2121,6 +2134,7 @@ fn a_hit_and_a_landing_give_the_ledge_grabs_back_and_a_push_does_not() {
                 &mut model,
                 &mut clusters,
                 MotionStepContext {
+                    kernels: None,
                     admission: None,
                     world: &world,
                     input: InputState::default(),
@@ -2178,6 +2192,7 @@ fn a_motion_refusal_steps_with_portals_closed_and_does_not_replay_an_old_sweep()
     let mut body = scratch.as_mut();
     body.sweep = Some(&mut sweep);
     let result = step_motion(&mut model, &mut body, MotionStepContext {
+        kernels: None,
         world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: None,
             budget: PieceBudget { max_scale_exponent: 12, max_hops: 0, max_pieces: 1 }}),
         input: InputState::default(), frame, facing_intent: 0.0, dt: 1.0 / 30.0,
@@ -2212,6 +2227,7 @@ fn a_body_can_withdraw_when_a_second_portal_exceeds_its_budget() {
     scratch.kinematics.vel = Vec2::new(0.0, -180.0);
     let mut model = MotionModel::axis_swept(AxisSweptParams::default());
     let result = step_motion(&mut model, &mut scratch.as_mut(), MotionStepContext {
+        kernels: None,
         world: &world,
         admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::SINGLE_HOP }),
         input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0),
@@ -2302,6 +2318,7 @@ fn an_unrepresentable_part_velocity_refuses_before_body_commit() {
     let mut model = MotionModel::default();
     let mut clusters = body.as_mut();
     let result = step_motion(&mut model, &mut clusters, MotionStepContext {
+        kernels: None,
         world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}),
         input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: 0.0, dt: 0.0,
         contact: crate::movement::BodyContactField::NONE, pose_owned_externally: false, recovery_commitment_outstanding: false,
@@ -2334,6 +2351,7 @@ fn carried_acceleration_is_admitted_before_the_source_body_moves() {
             MotionFrame::with_accelerations(crate::AccelerationFrame::new(Vec2::Y), Vec2::ZERO, acceleration)
         };
         let result = step_motion(&mut model, &mut body.as_mut(), MotionStepContext {
+            kernels: None,
             world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}),
             input: InputState::default(), frame, facing_intent: 0.0, dt: 1.0e-18,
             contact: crate::movement::BodyContactField::NONE, pose_owned_externally: false, recovery_commitment_outstanding: false,
@@ -2417,6 +2435,7 @@ fn a_still_body_refuses_a_portal_that_only_intersects_during_its_turn() {
     let mut model = MotionModel::default();
     let mut clusters = body.as_mut();
     let result = step_motion(&mut model, &mut clusters, MotionStepContext {
+        kernels: None,
         world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: None,
             budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }}),
         input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: 0.0, dt: 0.0,
@@ -2445,6 +2464,7 @@ fn control_facing_uses_physical_material_and_keeps_a_neutral_request() {
                     scratch.kinematics.material = material;
                     scratch.kinematics.facing = -1.0;
                     let result = step_motion(&mut model, &mut scratch.as_mut(), MotionStepContext {
+                        kernels: None,
                         world: &world, admission: None, input: InputState::default(), frame,
                         facing_intent: request, dt: 0.0, contact: crate::BodyContactField::NONE,
                         pose_owned_externally: false, recovery_commitment_outstanding: false,
@@ -2479,6 +2499,7 @@ fn an_explicit_facing_request_obeys_the_axis_air_turn_lock() {
         scratch.ground.contact_initialized = true;
         if grounded { scratch.kinematics.pos.y = 400.0 - scratch.kinematics.half_extent().y; }
         let result = step_motion(&mut model, &mut scratch.as_mut(), MotionStepContext {
+            kernels: None,
             world: &world, admission: None, input: InputState::default(),
             frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: 1.0, dt: 0.0,
             contact: crate::BodyContactField::NONE, pose_owned_externally: false,
@@ -2516,6 +2537,7 @@ fn a_reflected_crawler_faces_its_route_on_blocks_and_turned_chains() {
                     crawler.state = if on_chain { CrawlerState::attached_to_chain(0, 200.0) }
                         else { CrawlerState::attached(normal) };
                     let result = step_motion(&mut model, &mut scratch.as_mut(), MotionStepContext {
+                        kernels: None,
                         world: &world, admission: None, input: InputState { axes: LocalAxes::new(route, 0.0), ..Default::default() },
                         frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: route, dt: DT,
                         contact: crate::BodyContactField::NONE, pose_owned_externally: false,

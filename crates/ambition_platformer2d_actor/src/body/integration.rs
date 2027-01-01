@@ -15,6 +15,7 @@ use ae::{BodyFrameOutput, BodyReset};
 /// left alone, and hazard resets respect the body's vulnerability state.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn integrate_home_body(
+    kernels: Option<&ambition_platformer2d_core::movement::MotionKernels>,
     actor_control: ambition_characters::actor::control::ActorControlFrame,
     world: &ae::World,
     clusters: &mut ae::BodyClustersMut<'_>,
@@ -75,6 +76,7 @@ pub(super) fn integrate_home_body(
         axis_tuning,
         condition.out_of_play,
         ae::MotionStepContext {
+            kernels,
             admission: portal,
             world,
             input,

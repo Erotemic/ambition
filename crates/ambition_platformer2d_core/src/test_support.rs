@@ -98,6 +98,7 @@ pub(crate) fn update_player_with_tuning_clusters(
         model,
         clusters,
         MotionStepContext {
+            kernels: None,
             admission: None,
             world,
             input,

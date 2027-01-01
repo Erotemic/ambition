@@ -514,6 +514,7 @@ impl MomentumRig {
             &mut self.model,
             &mut clusters,
             ae::MotionStepContext {
+                kernels: None,
                 admission: None,
                 world,
                 input: ae::InputState {

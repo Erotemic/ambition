@@ -1219,6 +1219,7 @@ fn bank_ahead(
 /// fused loop did.
 #[allow(clippy::too_many_arguments)]
 fn integrate_actor_body(
+    kernels: Option<&ambition_platformer2d_core::movement::MotionKernels>,
     actor_entity: Entity,
     em: &mut ActorMut<'_>,
     aabb: &mut CenteredAabb,
@@ -1321,6 +1322,7 @@ fn integrate_actor_body(
     // Restoring a controlled-body/actor asymmetry here is forbidden, and a
     // comment recommending it is how the last one nearly got restored.
     let (frame, move_events) = update_actor(
+        kernels,
         em,
         feature_world,
         dt,
@@ -1637,11 +1639,12 @@ pub fn integrate_sim_bodies(
     mut buffers: Local<BodyIntegrationBuffers>,
     // The sim clock, and the pace of each body's room: a connect holds its
     // own room's bodies while another room plays on (ISL-1b).
-    (world_time, freeze, tick, sessions, sim_ids): (
+    (world_time, freeze, tick, sessions, sim_ids, kernels): (
         Res<WorldTime>, ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
         Option<Res<ambition_time::SimTick>>,
         Query<&ambition_platformer2d_shared_tangle::lifecycle::SessionScopedEntity>,
         Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+        Option<Res<ambition_platformer2d_core::movement::MotionKernels>>,
     ),
     // The one composer of the collision world: the room, its moving platforms
     // and the feature overlay, as every other simulated collider reads it.
@@ -1844,6 +1847,7 @@ pub fn integrate_sim_bodies(
         let action_share = ambition_characters::actor::BodyActionStep::share(action_step, &combat)
             * ambition_time::ClockDilation::or_default(dilation).0;
         let effects = integrate_actor_body(
+            kernels.as_deref(),
             actor_entity,
             &mut em,
             &mut aabb,
@@ -1947,6 +1951,7 @@ pub fn integrate_sim_bodies(
         let action_share = ambition_characters::actor::BodyActionStep::share(action_step, &combat)
             * ambition_time::ClockDilation::or_default(dilation).0;
         crate::body::integration::integrate_home_body(
+            kernels.as_deref(),
             control.0,
             feature_world,
             &mut clusters,

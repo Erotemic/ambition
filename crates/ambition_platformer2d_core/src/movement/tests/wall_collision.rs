@@ -1689,6 +1689,7 @@ fn an_axis_body_can_cross_a_portal_in_a_ground_line() {
     for _ in 0..30 {
         let (model, mut clusters) = body.parts();
         let result = step_motion(model, &mut clusters, MotionStepContext {
+            kernels: None,
             admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}), world: &world,
             input: InputState::default(), frame: crate::MotionFrame::from_direction(Vec2::Y, 900.0),
             facing_intent: 0.0, dt: 1.0 / 60.0, contact: BodyContactField::NONE,
@@ -1799,6 +1800,7 @@ fn a_drifting_exit_holds_the_material_through_it_at_a_still_wall() {
             let links = links_at(tick);
             let (model, mut clusters) = body.parts();
             let result = step_motion(model, &mut clusters, MotionStepContext {
+                kernels: None,
                 admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}), world: &world,
                 input: InputState::default(), frame: crate::MotionFrame::from_direction(Vec2::Y, 0.0),
                 facing_intent: 0.0, dt: 1.0 / 60.0, contact: BodyContactField::NONE,
@@ -1911,6 +1913,7 @@ fn a_support_met_through_a_turned_pair_keeps_the_exit_charts_facts() {
         for _ in 0..12 {
             let (model, mut clusters) = body.parts();
             let result = step_motion(model, &mut clusters, MotionStepContext {
+                kernels: None,
                 admission: admitted.then_some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}), world: &world,
                 input: InputState::default(), frame: crate::MotionFrame::from_direction(Vec2::Y, 0.0),
                 facing_intent: 0.0, dt: 1.0 / 60.0, contact: BodyContactField::NONE,

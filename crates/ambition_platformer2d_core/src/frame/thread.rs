@@ -625,6 +625,8 @@ fn cut_by(piece: &VolumePiece, reach: Option<Vec2>, link: &PortalLink) -> Result
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RefusalReason {
+    UnknownKernel(crate::movement::MotionKernelId),
+    InvalidKernelState(crate::movement::MotionKernelId),
     MissingMaterial,
     HopLimit,
     PieceLimit,

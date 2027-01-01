@@ -74,6 +74,7 @@ impl Approach {
             model,
             &mut clusters,
             MotionStepContext {
+                kernels: None,
                 admission: None,
                 world: &self.world,
                 input,

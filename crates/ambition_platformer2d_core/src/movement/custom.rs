@@ -2,7 +2,7 @@
 //!
 //! The kernel's parameters and its state are bytes that only it reads, and the
 //! engine's walker is under it. What other systems ask of a body's movement is
-//! [`KernelTraits`]. Nothing makes such a body yet: see
+//! [`KernelTraits`]. See
 //! `docs/planning/engine/own-movement-kernel.md`.
 
 use crate::snapshot::{put_bool, put_f32, put_u8, Reader};
@@ -127,6 +127,7 @@ pub(crate) enum KernelAnswer {
     /// The walker, with the numbers that it has now.
     #[default]
     Walker,
+    WalkWithTraits(KernelTraits),
     Kernel(KernelTraits),
 }
 
@@ -151,7 +152,7 @@ impl CustomMotion {
     pub fn traits(&self) -> KernelTraits {
         match self.answer {
             KernelAnswer::Walker => KernelTraits::of_walker(&self.walker),
-            KernelAnswer::Kernel(traits) => traits,
+            KernelAnswer::Kernel(traits) | KernelAnswer::WalkWithTraits(traits) => traits,
         }
     }
 
@@ -161,8 +162,12 @@ impl CustomMotion {
         crate::snapshot::put_u64(out, self.kernel.0);
         self.params.put(out);
         self.state.put(out);
-        let KernelAnswer::Kernel(traits) = self.answer else { return put_u8(out, 0) };
-        put_u8(out, 1);
+        let (tag, traits) = match self.answer {
+            KernelAnswer::Walker => return put_u8(out, 0),
+            KernelAnswer::Kernel(traits) => (1, traits),
+            KernelAnswer::WalkWithTraits(traits) => (2, traits),
+        };
+        put_u8(out, tag);
         put_f32(out, traits.top_speed);
         put_bool(out, traits.ground_speed.is_some());
         put_f32(out, traits.ground_speed.unwrap_or(0.0));
@@ -181,6 +186,7 @@ impl CustomMotion {
         let answer = match r.u8()? {
             0 => KernelAnswer::Walker,
             1 => KernelAnswer::Kernel(KernelTraits::read(r)?),
+            2 => KernelAnswer::WalkWithTraits(KernelTraits::read(r)?),
             _ => return None,
         };
         Some(Self { kernel, params, state, walker: walker(r)?, answer })

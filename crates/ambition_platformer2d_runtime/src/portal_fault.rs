@@ -29,7 +29,8 @@ pub(crate) fn fault_glyph(reason: RefusalReason) -> Option<FaultGlyph> {
             FaultGlyph::BitPattern
         }
         RefusalReason::ScaleLimit => FaultGlyph::ExponentBias,
-        RefusalReason::MissingMaterial | RefusalReason::HopLimit | RefusalReason::PieceLimit | RefusalReason::WorkLimit => {
+        RefusalReason::UnknownKernel(_) | RefusalReason::InvalidKernelState(_)
+        | RefusalReason::MissingMaterial | RefusalReason::HopLimit | RefusalReason::PieceLimit | RefusalReason::WorkLimit => {
             return None;
         }
     })
@@ -49,6 +50,8 @@ fn episode(
         RefusalReason::PieceLimit => 3,
         RefusalReason::WorkLimit => 4,
         RefusalReason::ScaleLimit => 5,
+        RefusalReason::UnknownKernel(_) => 6,
+        RefusalReason::InvalidKernelState(_) => 7,
         RefusalReason::Numeric(fault) => 16 + fault as u8,
     };
     let entity_bits = body.to_bits().to_le_bytes();

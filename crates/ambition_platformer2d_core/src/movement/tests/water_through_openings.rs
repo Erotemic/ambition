@@ -52,6 +52,7 @@ fn step_in(world: &World, through: Option<MapConvention>, swim: bool) -> Stepped
     let (model, mut clusters) = scratch.parts();
     switch_motion_model(model, MotionModelSpec::AxisSwept(AxisSweptParams::default()));
     let result = step_motion(model, &mut clusters, MotionStepContext {
+        kernels: None,
         world,
         admission: resolved.as_deref().map(admission),
         input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: 0.0,

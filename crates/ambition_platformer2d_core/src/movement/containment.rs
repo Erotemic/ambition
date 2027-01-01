@@ -131,6 +131,7 @@ pub fn probe_containment(
             model,
             &mut clusters,
             MotionStepContext {
+                kernels: None,
                 admission: None,
                 world,
                 input: InputState {

@@ -44,6 +44,7 @@ fn step_axis_scratch_through(
     let (model, mut clusters) = scratch.parts();
     ae::switch_motion_model(model, ae::MotionModelSpec::AxisSwept(tuning.axis_swept_params()));
     let result = ae::step_motion(model, &mut clusters, ae::MotionStepContext {
+        kernels: None,
         admission: Some(MotionAdmission { links: &links, first: None, budget: PieceBudget::COMPOSED,
             span: StepSpan { reroot: Some(Reroot { closed: &[], min_exit_speed: portal.min_exit_speed }), ..StepSpan::WHOLE } }),
         world, input: ae::InputState::default(), frame, facing_intent: 0.0, dt,

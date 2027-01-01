@@ -1587,6 +1587,7 @@ pub(super) fn step(body: &mut BodyClusterScratch, world: &World, frame: MotionFr
         model,
         &mut clusters,
         MotionStepContext {
+            kernels: None,
             admission: None,
             world,
             input,

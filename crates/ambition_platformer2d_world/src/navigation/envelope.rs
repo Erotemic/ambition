@@ -275,6 +275,7 @@ fn step(body: &mut BodyClusterScratch, world: &World, frame: MotionFrame, dt: f3
         model,
         &mut clusters,
         MotionStepContext {
+            kernels: None,
             admission: None,
             world,
             input,

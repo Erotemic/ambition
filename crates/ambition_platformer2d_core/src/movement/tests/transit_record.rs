@@ -101,6 +101,7 @@ fn step_transit_step(
     }
     clusters.sweep = Some(&mut sample);
     let context = MotionStepContext {
+        kernels: None,
         admission: None,
         world: &world,
         input: InputState::default(),

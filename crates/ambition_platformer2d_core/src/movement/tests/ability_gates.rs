@@ -1996,6 +1996,7 @@ fn a_ground_dash_stops_at_a_body_but_a_slow_roll_can_cross_it() {
         };
         let (model, mut clusters) = body.parts();
         step_motion(model, &mut clusters, MotionStepContext {
+            kernels: None,
             admission: None, world: &world, input, frame: tuning.frame(),
             facing_intent: 0.0, dt: 1.0 / 60.0,
             contact: BodyContactField::moving(&blockers, 1.0, crate::Vec2::ZERO),

@@ -36,6 +36,7 @@ fn step_axis_for_test(
         model,
         &mut clusters,
         ae::MotionStepContext {
+            kernels: None,
             admission: None,
             world,
             input,

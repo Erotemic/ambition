@@ -73,6 +73,7 @@ fn windup_travel(sprite_content: &ambition_sprite_sheet::SpriteContent, melee: M
     let ticks = (windup / dt).round() as u32;
     for _ in 0..ticks {
         super::update_actor(
+            None,
             &mut em,
             &world,
             dt,

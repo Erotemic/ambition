@@ -18,6 +18,7 @@ fn step_axis_player(
         model,
         &mut clusters,
         ae::MotionStepContext {
+            kernels: None,
             admission: None,
             world,
             input,

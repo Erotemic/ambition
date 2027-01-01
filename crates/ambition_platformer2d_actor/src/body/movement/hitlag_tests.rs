@@ -74,6 +74,7 @@ fn walk_distance_with_hitstop(sprite_content: &ambition_sprite_sheet::SpriteCont
         // would be a deadlock, and this is where that would show.
         combat.decay_reaction_timers(dt, dt);
         super::update_actor(
+            None,
             &mut em,
             &world,
             dt,

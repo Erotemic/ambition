@@ -53,6 +53,7 @@ fn a_body_that_grabs_a_ledge_turns_to_face_it() {
     let mut held = false;
     for _ in 0..4 {
         super::update_actor(
+            None,
             &mut em,
             &world,
             1.0 / 60.0,

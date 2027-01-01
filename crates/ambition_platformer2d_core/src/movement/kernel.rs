@@ -18,10 +18,15 @@ use super::{
     GroundContactTransition, InputState, ResetCause,
 };
 
+mod extension;
+pub use extension::{KernelBody, KernelEntry, KernelTurn, MotionKernel, MotionKernels};
+
 /// One deterministic movement tick's complete external context.
 #[derive(Clone, Copy)]
 pub struct MotionStepContext<'a> {
     pub world: &'a World,
+    /// The same table serves live steps and predictions.
+    pub kernels: Option<&'a MotionKernels>,
     pub admission: Option<crate::frame::thread::MotionAdmission<'a>>,
     /// The typed, already-frame-resolved motion intent (see [`InputState`]).
     pub input: InputState,
@@ -223,7 +228,9 @@ fn admit_motion(
     // runs into the second cut beyond its hop budget, stops at the second
     // cut's backing instead of being refused there every tick.
     // A refused response is not about portal material: no retry admits it.
-    if let Some(admission) = ctx.admission.filter(|admission| !admission.links.is_empty() && !ctx.frame.response_refused()) {
+    use crate::frame::thread::RefusalReason;
+    let controller_fault = matches!(refusal.reason, RefusalReason::UnknownKernel(_) | RefusalReason::InvalidKernelState(_));
+    if let Some(admission) = ctx.admission.filter(|admission| !controller_fault && !admission.links.is_empty() && !ctx.frame.response_refused()) {
         let retry = match straddled_links(clusters.kinematics, admission) {
             Some(keys) if keys.is_empty() => Some(Vec::new()),
             Some(keys) => {
@@ -514,11 +521,7 @@ fn step_world_motion(
     }
     let mut result = match model {
         MotionModel::AxisSwept(axis) => walk(axis, clusters, ctx, facing_intent),
-        // No kernel has a tick yet, so the walker has each one.
-        MotionModel::Custom(custom) => {
-            custom.answer = super::custom::KernelAnswer::Walker;
-            walk(&mut custom.walker, clusters, ctx, facing_intent)
-        }
+        MotionModel::Custom(custom) => extension::step(custom, clusters, ctx, facing_intent, launch_pending),
         MotionModel::SurfaceMomentum(momentum) => {
             let baseline = establish_ground_contact_baseline_from_sample(
                 clusters,

@@ -226,7 +226,7 @@ fn choose_terminal_row(app: &mut App, ring: &str, matches: impl Fn(&ListRow) -> 
     let positions = world.resource::<GateRingPositions>();
     let save = world.resource::<AmbitionGameSave>().data();
     let known = ambition_content::gate_terminal::known_addresses(catalog, words, directory, positions, ring, |flag| save.flag(flag));
-    let rows = ui.list(catalog, words, world.resource::<GateNetworkState>(), &known);
+    let rows = ui.list(catalog, words, &directory.pages, world.resource::<GateNetworkState>(), &known);
     let index = rows.iter().position(matches).unwrap_or_else(|| panic!("the terminal has no such row: {rows:?}"));
     let from = ui.list_cursor;
     let key = if index < from { KeyCode::ArrowUp } else { KeyCode::ArrowDown };

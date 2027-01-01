@@ -130,17 +130,17 @@ fn stand(climbers: Query<(&SimId, &Radicals, Option<&InRoomInstance>)>, mut over
 fn begin(
     mut commands: Commands,
     mut actions: ReplayMessageReader<ActorActionMessage>,
-    mut bodies: Query<(&mut ae::BodyKinematics, &MovePlayback, Has<Radicals>)>,
+    mut bodies: Query<(&mut ae::BodyKinematics, &ae::MotionModel, &MovePlayback, Has<Radicals>)>,
 ) {
     for message in actions.read() {
         let ActionRequest::Special { spec: SpecialActionSpec::Special(key), params } = &message.request else { continue };
         if key != catalog::RADICAL_ASCENT {
             continue;
         }
-        let (Ok(params), Ok((mut kin, playback, spent))) = (params.hydrate::<catalog::RadicalAscentParams>(), bodies.get_mut(message.actor)) else { continue };
+        let (Ok(params), Ok((mut kin, motion, playback, spent))) = (params.hydrate::<catalog::RadicalAscentParams>(), bodies.get_mut(message.actor)) else { continue };
         if spent {
             // His last tower has not let him go.
-            kin.vel.y = kin.vel.y.max(-120.0);
+            motion.steer(&mut kin, |v| ae::Vec2::new(v.x, v.y.max(-120.0)));
             continue;
         }
         let ahead = if kin.facing < 0.0 { -1.0 } else { 1.0 };
@@ -233,7 +233,7 @@ fn climb(
             let part = (t / params.vault_s).min(1.0);
             from.lerp(to, part) - ae::Vec2::new(0.0, 22.0 * (std::f32::consts::PI * part).sin() + 2.0)
         };
-        kin.vel = (at(me.t + dt) - at(me.t)) / dt;
+        motion.steer(&mut kin, |_| (at(me.t + dt) - at(me.t)) / dt);
         motion.set_gravity_modifier(&mut effects, 0.0, dt * 2.0);
         motion.hold_velocity(dt * 2.0);
         me.t += dt;
@@ -244,7 +244,7 @@ fn climb(
         if me.taken as usize == catalog::STEPS {
             me.climbs = None;
             // The last kick off the bar.
-            kin.vel = ae::Vec2::new(0.0, -160.0);
+            motion.steer(&mut kin, |_| ae::Vec2::new(0.0, -160.0));
             motion.set_gravity_modifier(&mut effects, 1.0, 0.0);
             motion.hold_velocity(0.0);
         }

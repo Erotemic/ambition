@@ -526,6 +526,7 @@ fn act(
         Entity,
         &mut StandIn,
         &mut ae::BodyKinematics,
+        &ae::MotionModel,
         &BodyHealth,
         &ae::BodyGroundState,
         Option<&MatchTeam>,
@@ -539,7 +540,7 @@ fn act(
     if dt <= 0.0 {
         return;
     }
-    for (entity, mut me, mut kin, health, ground, team, room, busy) in &mut stand_ins {
+    for (entity, mut me, mut kin, motion, health, ground, team, room, busy) in &mut stand_ins {
         let owner = owners.iter().find(|(_, id, ..)| **id == me.owner);
         let owner_gone = owner.is_none_or(|(_, _, _, facts, out, health)| facts.tumbling || out || !health.alive());
         me.left_s = if owner_gone { 0.0 } else { me.left_s - dt };
@@ -580,15 +581,15 @@ fn act(
         }
         if let Some((leg, side, t)) = me.flies.clone() {
             let way = if t < leg.seconds { crate::flight::step_on(&leg, 0.0, t, dt) } else { ae::Vec2::ZERO };
-            kin.vel = ae::Vec2::new(way.x * side, way.y) / dt;
+            motion.steer(&mut kin, |_| ae::Vec2::new(way.x * side, way.y) / dt);
             me.flies = Some((leg, side, t + dt));
             continue;
         }
         if let Some((speed, damage)) = me.walk {
-            kin.vel.x = if ground.on_ground { speed } else { kin.vel.x };
+            if ground.on_ground { motion.steer(&mut kin, |v| ae::Vec2::new(speed, v.y)); }
             let meets = foe.is_some_and(|foe| (foe.x - kin.pos.x).abs() < MEETS_PX + kin.half_extent().x && (foe.y - kin.pos.y).abs() < kin.half_extent().y * 2.0);
             if meets {
-                kin.vel.x = 0.0;
+                motion.steer(&mut kin, |v| ae::Vec2::new(0.0, v.y));
                 me.walk = None;
                 me.left_s = me.left_s.min(0.3);
                 let at = ae::Vec2::new(kin.facing * (kin.half_extent().x + 14.0), 0.0);

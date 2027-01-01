@@ -283,7 +283,7 @@ fn slide(
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
     mut slicks: Query<(Entity, &mut Slick, Option<&MatchTeam>)>,
-    mut bodies: Query<(Entity, &SimId, &mut ae::BodyKinematics, &ae::BodyGroundState, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
+    mut bodies: Query<(Entity, &SimId, &mut ae::BodyKinematics, &ae::MotionModel, &ae::BodyGroundState, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
 ) {
     let dt = time.sim_dt();
     if dt <= 0.0 {
@@ -297,13 +297,13 @@ fn slide(
         }
         let area = ae::Aabb::new(slick.center, ae::Vec2::from(slick.params.half));
         let mut now = Vec::new();
-        for (entity, id, mut kin, ground, combat, their_team) in &mut bodies {
+        for (entity, id, mut kin, motion, ground, combat, their_team) in &mut bodies {
             let on_it = ground.on_ground && ae::Aabb::new(kin.pos, kin.half_extent()).strict_intersects(area);
             if entity == owner || !on_it || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) {
                 continue;
             }
             if let Some((_, before)) = slick.slides.iter().find(|(who, _)| who == id) {
-                kin.vel.x = slid(*before, kin.vel.x, slick.params.grip);
+                motion.steer(&mut kin, |v| ae::Vec2::new(slid(*before, v.x, slick.params.grip), v.y));
             }
             now.push((id.clone(), kin.vel.x));
         }
@@ -321,7 +321,7 @@ fn pull(
     mut commands: Commands,
     time: Res<engine::time::WorldTime>,
     mut wells: Query<(Entity, &mut GravityWell, Option<&MatchTeam>)>,
-    mut bodies: Query<(Entity, &mut ae::BodyKinematics, &BodyHealth, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
+    mut bodies: Query<(Entity, &mut ae::BodyKinematics, &ae::MotionModel, &BodyHealth, &BodyCombat, Option<&MatchTeam>), With<ActorFaction>>,
     mut shots: ProjectileWriter,
 ) {
     let dt = time.sim_dt();
@@ -332,18 +332,18 @@ fn pull(
         let params = well.params.clone();
         well.age_s += dt;
         let ends = well.age_s >= params.seconds;
-        for (entity, mut kin, health, combat, their_team) in &mut bodies {
+        for (entity, mut kin, motion, health, combat, their_team) in &mut bodies {
             let gap = well.at - kin.pos;
             let far = gap.length();
             if entity == owner || !health.alive() || combat.hitstop_timer > 0.0 || !is_foe(team, their_team) || far > params.radius {
                 continue;
             }
             if ends {
-                kin.vel.y += params.end_push;
+                motion.steer(&mut kin, |v| v + ae::Vec2::Y * params.end_push);
             } else if far > 6.0 {
                 let way = gap / far;
                 let now = kin.vel.dot(way);
-                kin.vel += way * (params.speed - now).clamp(0.0, params.accel * dt);
+                motion.steer(&mut kin, |v| v + way * (params.speed - now).clamp(0.0, params.accel * dt));
             }
         }
         if let Some(shot) = params.drops.as_ref().filter(|shot| !well.dropped && well.age_s >= shot.after_s) {

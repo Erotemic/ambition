@@ -784,7 +784,7 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
     generator owns, recorded as overrides the generator keeps
     (`room_overrides`), with the room's record moved to the result so the
     edit does not read as a hand edit."""
-    from . import generated_record, room_overrides
+    from . import generated_record, platform_routes, room_overrides
     from .edit.entity_edit import move_entity
 
     level = _level(project, room)
@@ -804,11 +804,13 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             if hit is None:
                 raise SystemExit(f"{room} has no entity {op['iid']!r}; list them with `room owners --level {room}`")
             source = hit[1]
+            fields = {f["__identifier"]: copy.deepcopy(f["__value"]) for f in source["fieldInstances"]
+                      if f["__identifier"] != "id" and f.get("__value") is not None}
+            fields.update(platform_routes.shifted_fields(source["__identifier"], fields, int(op.get("dx", 0)), int(op.get("dy", 0))))
             kind, op = "add_prop", {"op": "add_prop", "entity": {
                 "type": source["__identifier"], "size": [source["width"], source["height"]],
                 "px": [source["px"][0] + int(op.get("dx", 0)), source["px"][1] + int(op.get("dy", 0))],
-                "fields": {f["__identifier"]: copy.deepcopy(f["__value"]) for f in source["fieldInstances"]
-                           if f["__identifier"] != "id" and f.get("__value") is not None}}}
+                "fields": fields}}
         if kind == "set_room_field":
             edit = {"op": "field", "name": op["name"], "value": op["value"]}
         elif kind == "paint":

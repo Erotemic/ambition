@@ -538,6 +538,11 @@ fn cluster_lights_on_the_cpu(settings: Option<ResMut<bevy::light::cluster::Globa
 #[derive(SystemSet, Debug, Clone, Eq, PartialEq, Hash)]
 pub struct CardOutputs;
 
+/// The time in `Update` when each body, prop and held item has its place, and no
+/// card of it is made yet. A tool that shows one of them elsewhere moves it here.
+#[derive(SystemSet, Debug, Clone, Eq, PartialEq, Hash)]
+pub struct PicturesPlaced;
+
 impl Plugin for CardViewPlugin {
     fn build(&self, app: &mut App) {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
@@ -545,6 +550,22 @@ impl Plugin for CardViewPlugin {
         app.configure_sets(Update, CardOutputs.run_if(card_outputs_enabled))
             .configure_sets(PostUpdate, CardOutputs.run_if(card_outputs_enabled))
             .configure_sets(Last, CardOutputs.run_if(card_outputs_enabled));
+        app.configure_sets(
+            Update,
+            PicturesPlaced
+                .after(super::actors::sync_visuals)
+                .after(super::actors::animate_player)
+                .after(super::actors::animate_characters)
+                .after(super::actors::animate_props)
+                .after(super::shrine_visuals::sync_shrine_visual)
+                .after(super::actors::BossAnimation)
+                .after(super::actors::apply_hide_sprites_override)
+                .after(super::actors::rigged::RiggedDriveSet)
+                .after(super::item_visuals::sync_held_item_visual)
+                .after(super::wielded_item_visuals::sync_wielded_item_visuals)
+                .after(super::moving_platforms::sync_moving_platform_visuals)
+                .after(super::moving_platforms::seat_bodies_in_vessels),
+        );
         app.init_resource::<CardViewSettings>();
         app.init_resource::<CardMeshes>();
         app.init_resource::<painted_area::PaintedAreas>();
@@ -572,17 +593,7 @@ impl Plugin for CardViewPlugin {
                 .chain()
                 .in_set(CardOutputs)
                 .after(ViewCameraSet)
-                .after(super::actors::sync_visuals)
-                .after(super::actors::animate_player)
-                .after(super::actors::animate_characters)
-                .after(super::actors::animate_props)
-                .after(super::actors::BossAnimation)
-                .after(super::actors::apply_hide_sprites_override)
-                .after(super::actors::rigged::RiggedDriveSet)
-                .after(super::item_visuals::sync_held_item_visual)
-                .after(super::wielded_item_visuals::sync_wielded_item_visuals)
-                .after(super::moving_platforms::sync_moving_platform_visuals)
-                .after(super::moving_platforms::seat_bodies_in_vessels),
+                .after(PicturesPlaced),
         );
         app.add_systems(
             PostUpdate,

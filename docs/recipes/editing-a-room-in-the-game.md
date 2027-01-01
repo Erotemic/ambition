@@ -53,10 +53,14 @@ once, and no file changes. The panel says how many things are not saved.
 5. **Save** (Ctrl+S) writes all of it as one edit, and one Undo takes that
    back. **Discard** puts everything back.
 
-**Ctrl+D** copies all that is selected and selects the copies. A resident, a
-pot and a door have no copy. A door has no picture of its own that moves: its
-box shows the new place. A mark, a light, a sound and the other objects of the
-tabs are written at once, and leave the draft as it is.
+**Ctrl+D** copies all that is selected and selects the copies. Residents,
+pots, pickups, shrines and most other LDtk entities can be moved, copied and
+removed in the draft. A copy does not keep the `id`. A door, a moving platform, its path and
+the player start have no copy. The save refuses to remove an object that another
+object names. Residents, pots, pickups and shrines show their new place at once.
+A door, a portal and other objects without a live picture show a box.
+A charging station is a picture and a `ShrineSpawn`: they move together.
+A new mark is written at once, and leaves the draft as it is.
 
 ## Change
 
@@ -106,7 +110,8 @@ combat or save a trace. A clock change affects the saved game. See
 
 Use **Scene** for the game view. **All LDtk entities** shows source boxes,
 including labels and things without a picture. Select a box to see its
-layer, pivot and size. An unsupported type is read-only.
+layer, pivot and size. **Scene** also has the shrines, switches, chests,
+portals, platforms and lock walls. Move a door or an exit in **Scene**.
 Change **W** or **H** on a supported object and select **Save**.
 
 - **Platforms** shows each moving platform, its route and the box at each

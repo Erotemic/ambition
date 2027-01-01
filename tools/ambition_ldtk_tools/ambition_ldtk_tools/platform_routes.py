@@ -13,6 +13,9 @@ from __future__ import annotations
 #: A move of one of these takes its links along, and so does a move of the
 #: picture of a platform. A rider can move alone.
 LEADERS = ("MovingPlatform", "KinematicPath")
+#: The end of the kind of a `Prop` that is the picture of a charger. The
+#: `ShrineSpawn` that it covers is where a body charges.
+STATION = "_charge_station"
 #: What `AuthoredPlatformMotion::classify` gives a platform without a field.
 SWEEP_DX = 240.0
 
@@ -39,6 +42,23 @@ def points(text) -> list[list[str]]:
 
 def shifted_points(text, dx, dy) -> str:
     return ";".join(",".join([f"{float(x) + dx:.10g}", f"{float(y) + dy:.10g}", *stop]) for x, y, *stop in points(text))
+
+
+#: Fields that hold points of the room, so they go along with the box.
+POINTS = {"KinematicPath": "points", "SurfaceChain": "points", "DamageVolume": "path_points"}
+
+
+def shifted_fields(kind: str, fields: dict, dx, dy) -> dict:
+    """The fields of an entity that hold a place of the room, moved by `dx, dy`."""
+    out = {}
+    name = POINTS.get(kind)
+    if name and fields.get(name) and (dx, dy) != (0, 0):
+        out[name] = shifted_points(fields[name], dx, dy)
+    if kind == "MovingPlatform":
+        for name, by in (("loop_min_x", dx), ("loop_min_y", dy)):
+            if fields.get(name) is not None and by:
+                out[name] = fields[name] + by
+    return out
 
 
 class Links:
@@ -71,9 +91,24 @@ class Links:
         return next((other for other, e in self.entities.items() if e["__identifier"] == "MovingPlatform"
                      and name in (other, self.fields[other].get("id")) and list(e["px"]) == list(prop["px"])), None)
 
+    def _station(self, iid: str) -> list[str]:
+        """The other half of a charger: the picture of a shrine, or its shrine."""
+        one = self.entities[iid]
+        kind = one["__identifier"]
+        if kind != "ShrineSpawn" and not (kind == "Prop" and str(self.fields[iid].get("kind")).endswith(STATION)):
+            return []
+
+        def over(a, b):
+            return all(a["px"][n] < b["px"][n] + b[side] and b["px"][n] < a["px"][n] + a[side] for n, side in enumerate(("width", "height")))
+        return [other for other, e in self.entities.items() if over(one, e) and (
+            e["__identifier"] == "ShrineSpawn" if kind == "Prop"
+            else e["__identifier"] == "Prop" and str(self.fields[other].get("kind")).endswith(STATION))]
+
     def group(self, iid: str) -> list[str]:
-        """All that a move of this platform or path takes along, itself first."""
+        """All that a move of this platform, path or charger takes along, itself first."""
         entity = self.entities.get(iid)
+        if entity and (station := self._station(iid)):
+            return [iid, *station]
         platform = self._platform_of(iid) if entity else None
         if platform:
             return list(dict.fromkeys([iid, *self.group(platform)]))
@@ -185,13 +220,7 @@ def expand(level: dict, ops: list[dict], lines: list[str]) -> list[dict]:
         if iid in turned:
             changes.append({"op": "set_prop", "iid": iid, "fields": links.with_points(iid, (dx, dy), turned[iid])})
             continue
-        fields = {}
-        if entity["__identifier"] == "KinematicPath" and (dx, dy) != (0, 0):
-            fields["points"] = shifted_points(f.get("points"), dx, dy)
-        if entity["__identifier"] == "MovingPlatform":
-            for name, by in (("loop_min_x", dx), ("loop_min_y", dy)):
-                if f.get(name) is not None and by:
-                    fields[name] = f[name] + by
+        fields = shifted_fields(entity["__identifier"], f, dx, dy)
         if fields:
             changes.append({"op": "set_prop", "iid": iid, "fields": fields})
     return [*ops, *changes]

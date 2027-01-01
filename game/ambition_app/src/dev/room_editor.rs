@@ -596,7 +596,8 @@ pub(crate) fn install(app: &mut App) {
         .add_systems(Last, (open_at_start, report_open_and_close, notes::pause, notes::advance).chain())
         .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, words::show, preview::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
-        .add_systems(PostUpdate, draft::show_placements.before(bevy::transform::TransformSystems::Propagate))
+        .add_systems(Update, draft::show_placements.in_set(ambition_platformer2d::render::rendering::card_view::PicturesPlaced))
+        .add_systems(PostUpdate, draft::show_names.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
 }
 
@@ -770,6 +771,7 @@ fn survey(
             depth: 0.0,
         });
     }
+    editor.scene_sources();
     editor.free_words();
     // Top of the draw order first: the first hit under the pointer is what it shows.
     editor.objects.sort_by(|a, b| b.rank.partial_cmp(&a.rank).unwrap_or(std::cmp::Ordering::Equal));
@@ -1598,7 +1600,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, owner:Option<Res<ambition_platform
                     }
                     ui.add_enabled_ui(!editor.locked(), |ui| ui.horizontal(|ui| {
                         if object.kind == Kind::Card { depth_buttons(ui, editor); }
-                        let editable = matches!(object.kind,Kind::Prop|Kind::Card) || editor.can_copy(&object.id);
+                        let editable = editor.can_take(&(object.kind, object.id.clone()));
                         if ui.add_enabled(editable, egui::Button::new("Duplicate")).on_hover_text("Ctrl+D").clicked() {
                             editor.copy();
                         }

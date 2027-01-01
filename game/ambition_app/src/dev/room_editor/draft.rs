@@ -6,7 +6,8 @@
 //! one revision or throws it away.
 use super::*;
 use ambition_platformer2d::render::rendering::spatial_scenery::{SceneryBatch, SceneryBatched};
-use ambition_platformer2d::render::rendering::FeatureVisual;
+use ambition_platformer2d::render::rendering::shrine_visuals::ShrineVisual;
+use ambition_platformer2d::render::rendering::{ActorNameplateVisual, FeatureVisual};
 use std::collections::BTreeMap;
 
 pub(super) type Key = (Kind, String);
@@ -322,6 +323,12 @@ impl RoomEditor {
             .map_or(Vec2::ZERO, |(_, change)| change.by.truncate())
     }
 
+    /// Whether a copy and the removal of this object can be written. The writer
+    /// refuses to remove what another object names.
+    pub(super) fn can_take(&self, key: &Key) -> bool {
+        matches!(key.0, Kind::Card | Kind::Prop | Kind::Placement) || (key.0 == Kind::Source && self.can_copy(&key.1)) || self.draft.is_new(key)
+    }
+
     fn remember(&mut self, key: &Key) -> bool {
         // What is where the files have it takes the ground that is there now.
         let known = self.draft.homes.contains_key(key);
@@ -399,7 +406,7 @@ impl RoomEditor {
         keys.sort();
         keys.dedup();
         let (all, was) = (keys.len(), self.draft.now());
-        keys.retain(|key| matches!(key.0, Kind::Card | Kind::Prop) || (key.0 == Kind::Source && self.can_copy(&key.1)) || self.draft.is_new(key));
+        keys.retain(|key| self.can_take(key));
         let back = !keys.is_empty() && keys.iter().all(|key| self.draft.is_removed(key));
         for key in &keys {
             if self.draft.is_new(key) {
@@ -411,7 +418,7 @@ impl RoomEditor {
         self.draft.step(was);
         self.tell_draft();
         if keys.len() < all {
-            self.status = format!("{} of them stay: remove a door, a resident or a linked object in LDtk.", all - keys.len());
+            self.status = format!("{} of them stay: remove a door or a linked object in LDtk.", all - keys.len());
         }
     }
 
@@ -420,8 +427,7 @@ impl RoomEditor {
         let (keys, was) = (self.chosen(), self.draft.now());
         let mut copies = Vec::new();
         for key in &keys {
-            let may = matches!(key.0, Kind::Card | Kind::Prop) || (key.0 == Kind::Source && self.can_copy(&key.1)) || self.draft.is_new(key);
-            if !may || self.draft.is_removed(key) || !self.remember(key) {
+            if !self.can_take(key) || self.draft.is_removed(key) || !self.remember(key) {
                 continue;
             }
             let from = &self.draft.homes[key];
@@ -444,7 +450,7 @@ impl RoomEditor {
         self.draft.step(was);
         self.tell_draft();
         if copies.len() < keys.len() {
-            self.status = format!("{} of them have no copy: copy a door or a resident in LDtk.", keys.len() - copies.len());
+            self.status = format!("{} of them have no copy: copy a door or a linked object in LDtk.", keys.len() - copies.len());
         }
         self.select(None);
         self.add(copies);
@@ -534,6 +540,7 @@ fn new_id(art: &str) -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |time| time.as_secs() % 10_000_000);
+    let art = if art.is_empty() { "copy" } else { art };
     format!("{art}-{stamp}{}", NEXT.fetch_add(1, Ordering::Relaxed))
 }
 
@@ -692,28 +699,72 @@ fn picture_of(
     Picture::Prop(commands.spawn((common, Transform::from_translation(at), prop)).id(), at)
 }
 
-/// Show the draft on the residents, pots and pickups. The simulation places
-/// their pictures, some of them each frame, so the move is added to what it
-/// wrote last.
+/// Where each picture was before the draft moved it, and where it is now.
+type Moved = std::collections::HashMap<Entity, (Vec3, Vec3)>;
+
+/// Add the move of the draft to what the game wrote last, as the game places
+/// some pictures each frame and others once.
+fn carry(entity: Entity, transform: &mut Mut<Transform>, moved: &Moved, next: &mut Moved, change: impl FnOnce(Vec3) -> Change) {
+    let was = moved.get(&entity).filter(|(_, written)| *written == transform.translation).map(|(home, _)| *home);
+    let home = was.unwrap_or(transform.translation);
+    let shown = change(home);
+    // The simulation owns what is visible, so one that is taken out stands far away.
+    let by = if shown.gone { Vec3::X * 1.0e6 } else { shown.by };
+    if by == Vec3::ZERO && was.is_none() {
+        return;
+    }
+    let to = home + Vec3::new(by.x, -by.y, 0.0);
+    if transform.translation != to { transform.translation = to; }
+    if by != Vec3::ZERO { next.insert(entity, (home, to)); }
+}
+
+impl RoomEditor {
+    /// The draft of an entity of the map, from the list of the room or from its source.
+    fn shown_entity(&self, id: &str) -> Change {
+        [Kind::Placement, Kind::Source].into_iter().map(|kind| self.draft.shown(&(kind, id.to_owned())))
+            .find(|change| *change != Change::default()).unwrap_or_default()
+    }
+
+    /// The draft of the shrine whose picture the game put at `at`: it has no name there.
+    fn shown_shrine(&self, at: Vec3) -> Change {
+        self.draft.homes.iter()
+            .find(|(key, home)| key.0 == Kind::Source && home.object.art == "ShrineSpawn" && home.object.rect.center().distance(at.truncate()) < 1.0)
+            .map_or_else(Change::default, |(key, _)| self.draft.shown(key))
+    }
+
+    fn drafts_entities(&self) -> bool {
+        self.draft.now.keys().any(|key| matches!(key.0, Kind::Placement | Kind::Source))
+    }
+}
+
+/// Show the draft on the residents, pots, pickups and shrines.
 pub(super) fn show_placements(
     editor: Res<RoomEditor>,
     mut pictures: Query<(Entity, &FeatureVisual, &mut Transform)>,
-    mut moved: Local<std::collections::HashMap<Entity, (Vec3, Vec3)>>,
+    mut shrines: Query<(Entity, &mut Transform), (With<ShrineVisual>, Without<FeatureVisual>)>,
+    mut moved: Local<Moved>,
 ) {
-    if moved.is_empty() && !editor.draft.now.keys().any(|key| key.0 == Kind::Placement) {
+    if moved.is_empty() && !editor.drafts_entities() {
         return;
     }
-    let mut next = std::collections::HashMap::new();
+    let mut next = Moved::default();
     for (entity, picture, mut transform) in &mut pictures {
-        let by = editor.draft.shown(&(Kind::Placement, picture.id.clone())).by;
-        let was = moved.get(&entity).filter(|(_, written)| *written == transform.translation).map(|(home, _)| *home);
-        if by == Vec3::ZERO && was.is_none() {
-            continue;
-        }
-        let home = was.unwrap_or(transform.translation);
-        let to = home + Vec3::new(by.x, -by.y, 0.0);
-        if transform.translation != to { transform.translation = to; }
-        if by != Vec3::ZERO { next.insert(entity, (home, to)); }
+        carry(entity, &mut transform, &moved, &mut next, |_| editor.shown_entity(&picture.id));
+    }
+    for (entity, mut transform) in &mut shrines {
+        carry(entity, &mut transform, &moved, &mut next, |home| editor.shown_shrine(home));
+    }
+    *moved = next;
+}
+
+/// The name over a resident goes with its picture.
+pub(super) fn show_names(editor: Res<RoomEditor>, mut names: Query<(Entity, &ActorNameplateVisual, &mut Transform)>, mut moved: Local<Moved>) {
+    if moved.is_empty() && !editor.drafts_entities() {
+        return;
+    }
+    let mut next = Moved::default();
+    for (entity, name, mut transform) in &mut names {
+        carry(entity, &mut transform, &moved, &mut next, |_| editor.shown_entity(&name.owner_id));
     }
     *moved = next;
 }

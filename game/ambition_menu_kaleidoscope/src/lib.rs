@@ -59,6 +59,9 @@ const DEPTH_SCROLLBAR_THUMB: f32 = -0.46;
 const DEPTH_ICON: f32 = -0.80;
 const DEPTH_TEXT_TOP: f32 = -0.96;
 const DEPTH_SELECTION: f32 = -1.12;
+/// How far a cover is in front of the sheet under it. It is more than the
+/// nearest part of a sheet: the selection corners of an edge button.
+const DEPTH_OF_A_SHEET: f32 = 2.0;
 const FONT_FAMILY: &str = "DejaVu Sans";
 
 /// Marks the rotating ring root that holds the cube faces.
@@ -1262,7 +1265,10 @@ fn fade_kaleidoscope_materials(
         }) else {
             continue;
         };
-        let (target_mode, target_alpha) = if textured {
+        let (target_mode, target_alpha) = if cur_mode == AlphaMode::AlphaToCoverage {
+            // A picture stands with the solid planes (`page::picture_material`).
+            (cur_mode, fade.base_alpha)
+        } else if textured {
             (AlphaMode::Blend, fade.base_alpha * amount)
         } else {
             (AlphaMode::Opaque, fade.base_alpha)

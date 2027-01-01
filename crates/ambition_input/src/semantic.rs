@@ -594,6 +594,12 @@ pub static ENGINE_ACTIONS: &[SemanticActionDef] = &[
         MENUS,
         "Paged menu: next page",
     ),
+    engine("menu_map_zoom_in", ActionControlKind::Button, MENUS, "Map: zoom in"),
+    engine("menu_map_zoom_out", ActionControlKind::Button, MENUS, "Map: zoom out"),
+    engine("menu_map_home", ActionControlKind::Button, MENUS, "Map: back to your room"),
+    engine("menu_map_places", ActionControlKind::Button, MENUS, "Map: the list of places"),
+    engine("menu_map_search", ActionControlKind::Button, MENUS, "Map: search for a place"),
+    engine("menu_map_star", ActionControlKind::Button, MENUS, "Map: star the selected room"),
     engine(
         "menu_stick",
         ActionControlKind::DualAxis,

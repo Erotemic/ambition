@@ -42,6 +42,7 @@ use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, 
 
 mod conditions;
 mod camera;
+mod connections;
 mod draft;
 mod followed;
 mod notes;
@@ -173,6 +174,7 @@ pub(crate) struct RoomEditor {
     /// A corner of the box that a Shift drag selects with.
     boxed: Option<Vec2>,
     draft: draft::Draft,
+    connections: connections::Connections,
     listed: Option<(Kind, String)>,
     drag: Option<Drag>,
     point_drag: Option<source::PointDrag>,
@@ -374,6 +376,7 @@ impl Default for RoomEditor {
             proposal: None,
             pending: None,
             failed: None,
+            connections: Default::default(),
             shelf: Default::default(),
             round: Default::default(),
             pointer: None,
@@ -684,6 +687,7 @@ pub(crate) fn install(app: &mut App) {
         .add_systems(Update, (survey, draft::place, notes::observe, point, draft::show, stills::show_bodies, stills::show_ground, words::show, preview::show, notes::capture, camera::resolve, show_bands, read_replies, lighting::preview, sound::preview).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(Update, placements)
+        .add_systems(Update, connections::observe.after(survey).before(point).run_if(editor_open))
         .add_systems(PostUpdate, draft::show_names.before(bevy::transform::TransformSystems::Propagate))
         .add_systems(Update, conditions::answer.run_if(editor_open))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
@@ -980,7 +984,7 @@ fn point(
         }
     }
     editor.screen = units.zip(sight).map(|((per_pixel, centre), sight)| Screen {
-        // Where the camera is, not where it was sent: a room's edge stops it.
+        // Where the camera is, not where it was sent.
         centre,
         size: sight.size,
         zoom: screen_zoom(&tools, views.iter().find_map(|view| view.frame()).map(|frame| frame.snapshot.zoom_multiplier)),
@@ -1567,6 +1571,7 @@ fn draw(editor: Res<RoomEditor>, followed: Res<followed::Followed>, tools: Res<D
             outline(g, Rect::from_corners(a, b), Color::srgb(1.0, 0.8, 0.2));
         }
         lighting::draw(&editor,g);
+        connections::draw(&editor, g);
         sound::draw(&editor,g);
         content::draw(&editor,g);
         followed::draw(&editor, &followed, g);
@@ -1767,6 +1772,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                         }
                     }
                     stands_button(ui, editor);
+                    if object.kind == Kind::Door { connections::info(ui, editor, &object.id); }
                     if object.kind == Kind::Card {
                         ui.weak("Move this copy locally. Removing it from the recipe affects every room that uses the recipe.");
                     }
@@ -1802,6 +1808,7 @@ fn panel(mut play:ResMut<playtest::Playtest>, mut followed: ResMut<followed::Fol
                 }
                 None => {
                     ui.weak("Nothing selected. Shift+click takes more than one, Shift+drag takes all in a box.");
+                    connections::list(ui, editor);
                 }
             } }
             ui.add_enabled_ui(!editor.locked(), |ui| {

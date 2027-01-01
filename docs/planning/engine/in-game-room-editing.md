@@ -3,7 +3,7 @@
 See [the other F11 tools](in-game-authoring.md) for lighting, atmosphere,
 routines, encounters, sound, dialogue and playtests.
 
-**Open.** Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
+**Built** (2027-01-01). Left: open a saved map in native LDtk, and hear two sound sources. This VM has neither. Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
 The editor decision is in [LDtk authoring](ldtk-authoring-and-world-tools.md#decisions).
 The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second
@@ -14,7 +14,7 @@ room format, a Rust world writer or a model benchmark.
 Start with the [controls and startup procedure](../../recipes/editing-a-room-in-the-game.md).
 Read [the other seven tools](in-game-authoring.md#implementation-and-next-checks)
 before extending the panel. The numbered tasks below give the acceptance
-criteria. The first changes are in the game. The full extension is open.
+criteria. They are built and checked in the game, but for what the top of this page names.
 
 | Work | In the repository | Next action |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ tile set painting, free rotation, a new renderer or replacing LDtk.
   a fitted floor, support under individual cards, clipping, exclusions
   and room dimensions. A refit can change the number of cards. A fixed
   origin does not exclude all terrain effects. The resolver decides.
-- [F11](../../../game/ambition_app/src/dev/room_editor.rs) already
+- [F11](../../../crates/ambition_dev_ui/src/room_editor.rs) already
   moves objects, edits fields, duplicates and deletes, adjusts card
   depth, paints Collision and supports undo. Building moves can carry
   doors. Side exits can move their partners. These are specific relations.

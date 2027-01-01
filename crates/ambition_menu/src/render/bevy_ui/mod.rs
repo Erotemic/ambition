@@ -461,9 +461,10 @@ where
                 ));
             let mut nodes = Vec::with_capacity(view.page.nodes.len());
             body.with_children(|body| {
-                for node in &view.page.nodes {
-                    let entity = spawn_node(body, view.menu, view.surface, node, view.focused, assets, font, &view.theme);
-                    nodes.push(entity.map(|entity| (entity, node.clone())));
+                for (index, node) in view.page.nodes.iter().enumerate() {
+                    let sheet = view.page.sheet_of(index);
+                    let entity = spawn_node(body, view.menu, view.surface, node, sheet, view.focused, assets, font, &view.theme);
+                    nodes.push(entity.map(|entity| (entity, node.clone(), sheet)));
                 }
             });
             body.insert(body::RenderedBody { nodes, tabs, font: font.cloned(), theme: view.theme });
@@ -487,6 +488,8 @@ pub(crate) const CONTROL_TEXT_VH: f32 = 20.0 / 7.2;
 
 const LAYER_CONTROL: i32 = 10_000;
 const LAYER_TEXT: i32 = 20_000;
+/// More than the layers of one sheet, so a cover is in front of all of them.
+const LAYERS_OF_A_SHEET: i32 = 30_000;
 
 /// The scrollbar track's screen rect `(top_y, height)` in logical pixels,
 /// from its `bevy_ui` layout. Scaled by `inverse_scale_factor` to match the

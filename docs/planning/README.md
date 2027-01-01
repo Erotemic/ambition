@@ -133,6 +133,7 @@ links to.
 - [`game/railway-car-insides.md`](game/railway-car-insides.md) — a car is entered by its door, and a drop from its roof falls in front.
 - [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
   the train's motion, and the engine leads.
+- [`engine/map-drawings.md`](engine/map-drawings.md) — an abstract drawing of each room on the map page.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
 - [`engine/rain-and-thunderstorms.md`](engine/rain-and-thunderstorms.md) — rain that lands on
   roofs and streets, and storms with lightning.
@@ -143,6 +144,7 @@ links to.
 - [`game/level-zero-report.md`](game/level-zero-report.md) — the opening
   (Act 0) build and playtest report: what passes, what is not tested.
 - [`game/art-dimension.md`](game/art-dimension.md) — visual language and art-direction requirements.
+- [`game/art-country.md`](game/art-country.md) — the towns of the Art dimension and the roads between them.
 - [`game/character-combat-quality.md`](game/character-combat-quality.md) —
   NPC combat coverage, readable attacks, per-strike depiction and bounded
   content batches; owns NPC-KIT-1/2.

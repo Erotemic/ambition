@@ -1,5 +1,5 @@
-//! The areas of a game's world: the card shown on entering each, and the rooms
-//! it holds.
+//! The areas of a game's world: the card shown on entering each, its
+//! colour on the map page, and the rooms it holds.
 //!
 //! Entering a room of another area shows that area's card: its name across
 //! the view, its subtitle under it. A room in no area shows nothing and
@@ -18,8 +18,8 @@ use crate::scoped_rules::{DeclaredRules, RulesScope};
 pub const AREA_CARDS_SCHEMA: &str = "area_cards";
 
 /// A field that the file states, as itself and not in a `Some`.
-fn stated<'de, D: Deserializer<'de>>(field: D) -> Result<Option<String>, D::Error> {
-    String::deserialize(field).map(Some)
+fn stated<'de, T: Deserialize<'de>, D: Deserializer<'de>>(field: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(field).map(Some)
 }
 
 /// One area: its card and its rooms.
@@ -33,6 +33,10 @@ pub struct AreaCardRow {
     /// what comes before it. A room named exactly wins over a prefix, and a
     /// longer prefix over a shorter one.
     pub rooms: Vec<String>,
+    /// The colour of its rooms on the map page: red, green and blue. An area
+    /// with none has a colour made from its name.
+    #[serde(default, deserialize_with = "stated")]
+    pub tint: Option<(u8, u8, u8)>,
 }
 
 /// Each row the cards cannot show, named by its index. `&Vec` because
@@ -64,6 +68,7 @@ pub fn area_card_problems(areas: &Vec<AreaCardRow>) -> Vec<String> {
 pub struct AreaCard {
     pub name: String,
     pub subtitle: Option<String>,
+    pub tint: Option<(u8, u8, u8)>,
 }
 
 /// The game's areas, by the rooms each holds.
@@ -79,7 +84,7 @@ impl AreaCards {
     pub fn from_rows(rows: &[AreaCardRow]) -> Self {
         let mut cards = Self::default();
         for row in rows {
-            let card = AreaCard { name: row.name.clone(), subtitle: row.subtitle.clone() };
+            let card = AreaCard { name: row.name.clone(), subtitle: row.subtitle.clone(), tint: row.tint };
             for room in &row.rooms {
                 match room.strip_suffix('*') {
                     Some(prefix) => cards.prefixes.push((prefix.to_owned(), card.clone())),

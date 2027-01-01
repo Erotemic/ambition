@@ -43,6 +43,7 @@ pub(super) fn render_page_model<PageId, Action>(
             menu,
             index,
             node,
+            model.sheet_of(index),
             active,
         );
     }
@@ -58,6 +59,7 @@ pub(super) fn spawn_node<Action>(
     menu: Entity,
     index: usize,
     node: &MenuNode<Action>,
+    sheet: usize,
     active: bool,
 ) where
     Action: Clone + Send + Sync + 'static,
@@ -67,14 +69,14 @@ pub(super) fn spawn_node<Action>(
             rect,
             color,
             action,
-            layer,
+            ..
         } => spawn_panel_at_depth(
             ui,
             materials,
             *rect,
             menu_color(*color),
             action.clone(),
-            layered_panel_depth(*rect, action.is_some(), *layer),
+            node_depth(node, sheet),
             active,
         ),
         MenuNode::Text {
@@ -96,15 +98,12 @@ pub(super) fn spawn_node<Action>(
             active,
             None,
         ),
-        MenuNode::Image { rect, image, column } => {
-            let handle = asset_server.load::<Image>(image.clone());
-            let material = materials.add(picture_material(handle, *column));
+        MenuNode::Image { rect, image, part, .. } => {
+            let material = materials.add(picture_material(image.load(asset_server), *part));
             ui.spawn((
                 Name::new("menu picture"),
                 KaleidoscopeFade { base_alpha: 1.0 },
                 rect_layout(*rect),
-                // Behind the text that names its parts, in front of the page.
-                plane_depth(DEPTH_CARD, active),
                 UiMeshPlane3d,
                 MeshMaterial3d(material),
                 Pickable::IGNORE,
@@ -170,17 +169,35 @@ pub(super) fn spawn_node<Action>(
         }
     };
     ui.commands().entity(root).insert((
+        plane_depth(node_depth(node, sheet), active),
         ambition_menu::MenuSurface(menu),
         RenderedNode {
             index,
             node: node.clone(),
+            sheet,
         },
     ));
 }
 
-pub(super) fn layered_panel_depth(rect: MenuRect, actionable: bool, layer: Option<f32>) -> f32 {
-    // Keep the viewport, its contents and markers between the page and its text.
-    layer.map_or_else(|| panel_depth(rect, actionable), |layer| -0.12 - 0.72 * layer)
+/// The one place that says how far in front of its face a node of the page is.
+/// The sheet comes first ([`MenuPageModel::cover`]), then the band of its kind.
+/// The parts of a control are its children and move with it.
+///
+/// Each plane writes its depth (solid panels and pictures), so the depth test
+/// keeps this order from each angle. Only text and the icons of controls are
+/// blended, and they are in front of the planes that they lie on.
+pub(super) fn node_depth<Action>(node: &MenuNode<Action>, sheet: usize) -> f32 {
+    // Keep the layered panels and pictures between the page and its text.
+    let layered = |layer: f32| -0.12 - 0.72 * layer;
+    let band = match node {
+        MenuNode::Panel { rect, action, layer, .. } => {
+            layer.map_or_else(|| panel_depth(*rect, action.is_some()), layered)
+        }
+        MenuNode::Image { layer, .. } => layer.map_or(DEPTH_CARD, layered),
+        MenuNode::Text { y, .. } | MenuNode::DynamicText { y, .. } => text_depth(*y),
+        MenuNode::Control { rect, kind, action, .. } => control_plane_depth(*rect, *kind, action.is_some()),
+    };
+    band - DEPTH_OF_A_SHEET * sheet as f32
 }
 
 fn spawn_panel<Action>(
@@ -793,6 +810,8 @@ pub(super) fn active_depth(depth: PlaneDepth, active: bool) -> UiDepth {
 pub struct RenderedNode<Action> {
     pub index: usize,
     pub node: MenuNode<Action>,
+    /// The covers under the node ([`MenuPageModel::sheet_of`]).
+    pub sheet: usize,
 }
 
 /// The child entities that carry a control's content: what `reconcile`
@@ -952,13 +971,16 @@ pub(super) fn solid_material(color: Color) -> StandardMaterial {
     }
 }
 
-/// An item icon's material: the sprite, tinted, blended over the cell.
-pub(super) fn picture_material(image: Handle<Image>, column: Option<(u32, u32, u32)>) -> StandardMaterial {
+/// The material of a picture on the page. Its clear parts are cut out by
+/// coverage, and the rest writes depth as a solid plane does. A blended plane
+/// writes none: the renderer then sorts it by the distance of its middle, and
+/// that order changes while the cube turns.
+pub(super) fn picture_material(image: Handle<Image>, part: Option<ambition_menu::MenuImagePart>) -> StandardMaterial {
     let mut material = icon_material(image, Color::WHITE);
-    if let Some((index, count, _)) = column {
-        let width = 1.0 / count as f32;
+    material.alpha_mode = AlphaMode::AlphaToCoverage;
+    if let Some(part) = part {
         material.uv_transform = bevy::math::Affine2::from_scale_angle_translation(
-            Vec2::new(width, 1.0), 0.0, Vec2::new(index as f32 * width, 0.0),
+            part.rect.size() / part.of, 0.0, part.rect.min / part.of,
         );
     }
     material

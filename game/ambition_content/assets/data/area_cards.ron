@@ -96,15 +96,118 @@
     (name: "The Void", subtitle: "The Magical Dimension", rooms: ["magical_void_*"]),
 
     // ---- the Art dimension ----
-    (name: "Painter's Plaza", subtitle: "The Art Dimension", rooms: [
-        "art_painters_plaza", "art_sculpture_garden", "art_gallery_unfinished", "art_curators_studio",
-    ]),
-    (name: "The Sketchbook Cliffs", subtitle: "The Art Dimension", rooms: ["art_sketchbook_cliffs"]),
-    (name: "The Inkfall Caverns", subtitle: "The Art Dimension", rooms: ["art_inkfall_caverns"]),
-    (name: "The Story Stacks", subtitle: "The Art Dimension", rooms: ["art_story_stacks", "art_library_of_endings"]),
-    (name: "The Amphitheatre", subtitle: "The Art Dimension", rooms: ["art_amphitheatre", "art_backstage", "art_picture_palace"]),
-    (name: "The Resonant Reach", subtitle: "The Art Dimension", rooms: ["art_resonant_reach", "art_concert_hall"]),
-    (name: "The Workshop Deeps", subtitle: "The Art Dimension", rooms: ["art_workshop_deeps", "art_loom_hall"]),
+    // `tint` is the colour of an area on the map page. An area with none has a
+    // colour made from its name.
+    (
+        name: "Painter's Plaza", subtitle: "The Art Dimension",
+        rooms: ["art_painters_plaza", "art_sculpture_garden", "art_gallery_unfinished", "art_curators_studio"],
+        tint: (206, 120, 160),
+    ),
+    (
+        name: "The Sketchbook Cliffs", subtitle: "The Art Dimension",
+        rooms: ["art_sketchbook_cliffs"],
+        tint: (214, 206, 178),
+    ),
+    (
+        name: "The Inkfall Caverns", subtitle: "The Art Dimension",
+        rooms: ["art_inkfall_caverns"],
+        tint: (110, 70, 180),
+    ),
+    (
+        name: "The Resonant Reach", subtitle: "The Art Dimension",
+        rooms: ["art_resonant_reach", "art_concert_hall"],
+        tint: (90, 110, 200),
+    ),
+    (
+        name: "The Workshop Deeps", subtitle: "The Art Dimension",
+        rooms: ["art_workshop_deeps", "art_loom_hall"],
+        tint: (190, 120, 60),
+    ),
+    (
+        name: "Ultramarine", subtitle: "The Art Dimension",
+        rooms: ["art_ultramarine_street", "art_ultramarine_roofs", "art_ultramarine_cafe"],
+        tint: (48, 76, 200),
+    ),
+    (
+        name: "Lawn Green", subtitle: "The Art Dimension",
+        rooms: ["art_lawn_green"],
+        tint: (110, 190, 80),
+    ),
+    (
+        name: "The Great Lawn", subtitle: "The Art Dimension",
+        rooms: ["art_great_lawn"],
+        tint: (90, 160, 70),
+    ),
+    (
+        name: "Yellow Orchard", subtitle: "The Art Dimension",
+        rooms: ["art_yellow_orchard"],
+        tint: (220, 180, 50),
+    ),
+    (
+        name: "Lake Phthalo", subtitle: "The Art Dimension",
+        rooms: ["art_phthalo_lake", "art_phthalo_shore"],
+        tint: (20, 110, 150),
+    ),
+    (
+        name: "Off-White", subtitle: "The Art Dimension",
+        rooms: ["art_press_row", "art_press_hall", "art_story_stacks", "art_library_of_endings", "art_amphitheatre", "art_backstage"],
+        tint: (214, 206, 192),
+    ),
+    (
+        name: "Crimson", subtitle: "The Art Dimension",
+        rooms: ["art_crimson", "art_picture_palace"],
+        tint: (206, 40, 56),
+    ),
+    (
+        name: "The Crimson Hills", subtitle: "The Art Dimension",
+        rooms: ["art_crimson_hills"],
+        tint: (190, 90, 60),
+    ),
+    (
+        name: "Chartreuse", subtitle: "The Art Dimension",
+        rooms: ["art_chartreuse"],
+        tint: (176, 200, 50),
+    ),
+    (
+        name: "Alabaster", subtitle: "The Art Dimension",
+        rooms: ["art_alabaster"],
+        tint: (210, 206, 224),
+    ),
+    (
+        name: "The Marble Canyon", subtitle: "The Art Dimension",
+        rooms: ["art_marble_canyon"],
+        tint: (170, 164, 196),
+    ),
+    (
+        name: "The Silver Mountains", subtitle: "The Art Dimension",
+        rooms: ["art_silver_mountains"],
+        tint: (140, 156, 186),
+    ),
+    (
+        name: "Sad Purple", subtitle: "The Art Dimension",
+        rooms: ["art_sad_purple", "art_sad_purple_clinic"],
+        tint: (140, 100, 200),
+    ),
+    (
+        name: "The Umber Road", subtitle: "The Art Dimension",
+        rooms: ["art_umber_road"],
+        tint: (170, 110, 60),
+    ),
+    (
+        name: "Umber", subtitle: "The Art Dimension",
+        rooms: ["art_umber"],
+        tint: (150, 96, 50),
+    ),
+    (
+        name: "The Midnight Black Caves", subtitle: "The Art Dimension",
+        rooms: ["art_midnight_black"],
+        tint: (40, 24, 70),
+    ),
+    (
+        name: "Sap Green Forest", subtitle: "The Art Dimension",
+        rooms: ["art_sap_green_*"],
+        tint: (50, 110, 60),
+    ),
 
     // ---- the History dimension ----
     (name: "The Timeline", subtitle: "The History Dimension", rooms: ["history_*"]),

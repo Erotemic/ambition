@@ -151,12 +151,14 @@ pub enum MenuNode<Action> {
         color: MenuColor,
     },
     /// A picture, stretched to `rect` (the caller keeps its aspect). Pure
-    /// decoration: it takes no cursor and no click. `image` is an asset path.
+    /// decoration: it takes no cursor and no click.
     Image {
         rect: MenuRect,
-        image: String,
-        /// Column index, column count and square cell width in pixels.
-        column: Option<(u32, u32, u32)>,
+        image: MenuImage,
+        /// The part of the picture to show. `None` shows all of it.
+        part: Option<MenuImagePart>,
+        /// Its place among the layered panels, as in [`MenuNode::Panel`].
+        layer: Option<f32>,
     },
     Control {
         rect: MenuRect,
@@ -184,6 +186,49 @@ pub enum MenuNode<Action> {
         /// brighter thumb.
         thumb: Option<ScrollThumb>,
     },
+}
+
+/// Where the pixels of a picture come from.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MenuImage {
+    /// An asset path.
+    Path(String),
+    /// A picture that the game drew.
+    Drawn(bevy::asset::Handle<bevy::image::Image>),
+}
+
+impl<T: Into<String>> From<T> for MenuImage {
+    fn from(path: T) -> Self {
+        Self::Path(path.into())
+    }
+}
+
+impl MenuImage {
+    pub fn load(&self, assets: &bevy::asset::AssetServer) -> bevy::asset::Handle<bevy::image::Image> {
+        match self {
+            Self::Path(path) => assets.load(path.clone()),
+            Self::Drawn(image) => image.clone(),
+        }
+    }
+}
+
+/// A part of a picture, in pixels of the picture, and the size of all of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MenuImagePart {
+    pub rect: bevy::math::Rect,
+    pub of: bevy::math::Vec2,
+}
+
+impl MenuImagePart {
+    /// Cell `index` of a strip of `count` square cells, each `width` pixels.
+    pub fn column(index: u32, count: u32, width: u32) -> Self {
+        let width = width as f32;
+        let x = index as f32 * width;
+        Self {
+            rect: bevy::math::Rect::new(x, 0.0, x + width, width),
+            of: bevy::math::Vec2::new(count as f32 * width, width),
+        }
+    }
 }
 
 /// Scrollbar thumb geometry as track fractions in `0..=1`: `start` is the
@@ -351,6 +396,8 @@ pub struct MenuPageModel<PageId, Action> {
     pub title: String,
     pub background: MenuColor,
     pub nodes: Vec<MenuNode<Action>>,
+    /// Where each cover starts in `nodes` ([`Self::cover`]).
+    pub covers: Vec<usize>,
 }
 
 impl<PageId, Action> MenuPageModel<PageId, Action> {
@@ -360,7 +407,25 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
             title: title.into(),
             background,
             nodes: Vec::new(),
+            covers: Vec::new(),
         }
+    }
+
+    /// Draw each node that comes after this in front of each node that came
+    /// before it, text and controls too. A popup starts with a cover.
+    ///
+    /// Inside one sheet a renderer orders nodes by their kind: panels by their
+    /// layer, then controls, then text. That order cannot put a control over a
+    /// label, so a thing that opens over the page needs a sheet of its own.
+    pub fn cover(&mut self) {
+        if self.covers.last() != Some(&self.nodes.len()) {
+            self.covers.push(self.nodes.len());
+        }
+    }
+
+    /// How many covers are under the node at `index`.
+    pub fn sheet_of(&self, index: usize) -> usize {
+        self.covers.partition_point(|&start| start <= index)
     }
 
     pub fn panel(&mut self, rect: MenuRect, color: MenuColor, action: Option<Action>) {
@@ -392,11 +457,22 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
     }
 
     /// A picture at `rect` (see [`MenuNode::Image`]).
-    pub fn image(&mut self, rect: MenuRect, image: impl Into<String>) {
+    pub fn image(&mut self, rect: MenuRect, image: impl Into<MenuImage>) {
         self.nodes.push(MenuNode::Image {
             rect,
             image: image.into(),
-            column: None,
+            part: None,
+            layer: None,
+        });
+    }
+
+    /// A part of a picture among the layered panels (see [`Self::layered_panel`]).
+    pub fn layered_image(&mut self, rect: MenuRect, image: MenuImage, part: Option<MenuImagePart>, layer: f32) {
+        self.nodes.push(MenuNode::Image {
+            rect,
+            image,
+            part,
+            layer: Some(layer.clamp(0.0, 1.0)),
         });
     }
 

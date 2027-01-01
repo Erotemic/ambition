@@ -1,13 +1,16 @@
 //! The Art dimension: its gate is EASEL.
 //!
-//! Fifteen rooms (`game/ambition_map_assets/ambition_content/generators/art_dimension/`): the
+//! The quarters (`game/ambition_map_assets/ambition_content/generators/art_dimension/`): the
 //! plaza with the ring, the sketchbook cliffs over it, the sculpture garden
 //! east of it, the inkfall caverns under both, the unfinished gallery by a
-//! door in the garden, and four quarters for the arts that are not paint:
+//! door in the garden, and the places of four arts for the arts that are not paint:
 //! fiction (the story stacks, the library of endings), performance (the
 //! amphitheatre, backstage), music (the resonant reach, the concert hall) and
 //! teknis, the art of making (the workshop deeps, the loom hall), and the
-//! Picture Palace off the amphitheatre (writers, directors and their machines). This asks the game what the generator takes as given: that the
+//! Picture Palace (writers, directors and their machines). Round them is the
+//! country (`generators/art_country/`, `docs/planning/game/art-country.md`): a
+//! town for each art and the roads between them. This asks the game what the
+//! generators take as given: that the
 //! rooms join as the flat map says, that each room places its cast, that a
 //! pigment opens its own door of the colour gate and no other, that the lever
 //! in the caverns opens the plaza's drain, and that the palette lift carries
@@ -76,18 +79,14 @@ pub(crate) fn centre_of<F: bevy::prelude::Component>(sim: &mut Platformer2dSimHa
 /// the garden are a loop, and so are the plaza, the caverns and the garden.
 #[test]
 pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
-    const WAYS: [(&str, &str); 26] = [
+    const WAYS: [(&str, &str); 57] = [
         ("art_painters_plaza", "art_sketchbook_cliffs"),
         ("art_painters_plaza", "art_sculpture_garden"),
         ("art_sketchbook_cliffs", "art_sculpture_garden"),
         ("art_painters_plaza", "art_inkfall_caverns"),
         ("art_sculpture_garden", "art_inkfall_caverns"),
         ("art_sculpture_garden", "art_gallery_unfinished"),
-        // The quarters: the stacks, the amphitheatre and the cliffs close a
-        // loop over the plaza; the reach and the deeps are branches.
-        ("art_painters_plaza", "art_story_stacks"),
         ("art_amphitheatre", "art_story_stacks"),
-        ("art_sketchbook_cliffs", "art_amphitheatre"),
         ("art_sketchbook_cliffs", "art_resonant_reach"),
         ("art_inkfall_caverns", "art_workshop_deeps"),
         ("art_story_stacks", "art_library_of_endings"),
@@ -104,7 +103,44 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
         ("museum_first_gallery", "museum_early_works"),
         ("museum_early_works", "museum_alice_and_bob"),
         ("museum_alice_and_bob", "museum_first_morning"),
-        ("art_amphitheatre", "art_picture_palace"),
+        // The country: Ultramarine and the west.
+        ("art_ultramarine_street", "art_painters_plaza"),
+        ("art_ultramarine_street", "art_ultramarine_roofs"),
+        ("art_ultramarine_street", "art_ultramarine_cafe"),
+        ("art_ultramarine_roofs", "art_sketchbook_cliffs"),
+        ("art_phthalo_shore", "art_ultramarine_street"),
+        ("art_phthalo_shore", "art_phthalo_lake"),
+        ("art_phthalo_shore", "art_lawn_green"),
+        ("art_phthalo_lake", "art_inkfall_caverns"),
+        ("art_lawn_green", "art_great_lawn"),
+        ("art_lawn_green", "art_yellow_orchard"),
+        ("art_great_lawn", "art_yellow_orchard"),
+        ("art_great_lawn", "art_crimson_hills"),
+        ("art_yellow_orchard", "art_crimson_hills"),
+        // The main road through Off-White, to the forest.
+        ("art_great_lawn", "art_story_stacks"),
+        ("art_story_stacks", "art_press_row"),
+        ("art_amphitheatre", "art_press_row"),
+        ("art_press_row", "art_press_hall"),
+        ("art_press_row", "art_umber_road"),
+        ("art_umber_road", "art_umber"),
+        ("art_umber", "art_sap_green_forest"),
+        ("art_sap_green_forest", "art_sap_green_deep"),
+        // The low road, through Crimson.
+        ("art_crimson_hills", "art_crimson"),
+        ("art_crimson", "art_picture_palace"),
+        ("art_crimson", "art_midnight_black"),
+        ("art_midnight_black", "art_umber_road"),
+        // The mountain road, and the towns on it.
+        ("art_resonant_reach", "art_chartreuse"),
+        ("art_resonant_reach", "art_alabaster"),
+        ("art_alabaster", "art_marble_canyon"),
+        ("art_chartreuse", "art_marble_canyon"),
+        ("art_workshop_deeps", "art_marble_canyon"),
+        ("art_marble_canyon", "art_silver_mountains"),
+        ("art_silver_mountains", "art_sad_purple"),
+        ("art_sad_purple", "art_amphitheatre"),
+        ("art_sad_purple", "art_sad_purple_clinic"),
     ];
     let manifest = ambition_content::worlds::world_manifest();
     let project = LdtkProject::load_default_for_dev(&manifest).expect("the world loads");

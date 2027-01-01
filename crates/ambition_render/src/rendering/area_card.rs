@@ -239,7 +239,7 @@ mod tests {
     use super::*;
 
     fn card(name: &str) -> AreaCard {
-        AreaCard { name: name.into(), subtitle: None }
+        AreaCard { name: name.into(), subtitle: None, tint: None }
     }
 
     #[test]

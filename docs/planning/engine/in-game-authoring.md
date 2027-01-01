@@ -73,7 +73,7 @@ continue the implementation.
   A retry brings an opponent back once, and a reload or another room clears
   the points (`retry_brings_an_opponent_back_and_a_reload_ends_the_point`). A shared
   session has no points. It works under the rollback session that the game keeps for one
-  player (`retry_works_under_the_rollback_session_of_the_game`). A trace has the whole input of each
+  player (checked 2027-01-01). A trace has the whole input of each
   tick (`GameplayTraceFrame::input`), and `trace_replay` uses it. Disk saves and external effects stay outside Undo.
 
 Run `cargo test -p ambition_app --lib room_editor::playtest` for the
@@ -86,9 +86,8 @@ Check the current tree before acting on those findings.
 
 ## Extensions for later
 
-- **Connections.** Show the destination room beside the current room. Drag
-  the seam, inspect each exit and test both directions. Keep deliberate
-  one-way links. See [level connections](../../concepts/level-connections.md).
+- **Connections.** Built: **Exits**, **Show both rooms** and **Go through**
+  ([recipe](../../recipes/editing-a-room-in-the-game.md#follow-an-exit)).
 - **Animation.** Select a body, pause its motion and scrub a clip. Show
   joints, attachment sockets and contact points on the body in the scene.
   Check the opposite view and the transition into the next action.

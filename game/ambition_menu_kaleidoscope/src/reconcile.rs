@@ -14,9 +14,9 @@
 use bevy::ecs::system::SystemParam;
 
 use super::page::{
-    active_depth, control_disabled, control_icon_tint, control_plane_depth,
-    control_visual_state, icon_material, IconPicture, layered_panel_depth, plane_depth, rect_layout, solid_material, spawn_node,
-    text_depth, text_styling, thumb_layout, ControlParts, PlaneDepth, RenderedNode, TextWidthLimit,
+    active_depth, control_disabled, control_icon_tint, node_depth,
+    control_visual_state, icon_material, IconPicture, plane_depth, rect_layout, solid_material, spawn_node,
+    text_styling, thumb_layout, ControlParts, PlaneDepth, RenderedNode, TextWidthLimit,
 };
 use super::*;
 
@@ -130,13 +130,18 @@ pub(super) fn reconcile_face<PageId, Action>(
     let previous: Vec<_> = drawn.iter().map(|node| node.map(|(_, old, _)| &old.node)).collect();
     let matches = ambition_menu::render::match_page_nodes(&previous, &model.nodes);
     for (index, (new, matched)) in model.nodes.iter().zip(matches).enumerate() {
+        let sheet = model.sheet_of(index);
         if let Some((entity, old, parts)) = matched.and_then(|before| drawn[before].take()) {
             if node_shape(&old.node) == node_shape(new) {
                 if old.node != *new {
-                    patch_node(out, live, entity, parts, &old.node, new, active);
+                    patch_node(out, live, entity, parts, &old.node, new);
                 }
-                if old.index != index || old.node != *new {
-                    out.commands.entity(entity).insert(RenderedNode { index, node: new.clone() });
+                let depth = node_depth(new, sheet);
+                if depth != node_depth(&old.node, old.sheet) {
+                    out.commands.entity(entity).insert(plane_depth(depth, active));
+                }
+                if old.index != index || old.node != *new || old.sheet != sheet {
+                    out.commands.entity(entity).insert(RenderedNode { index, node: new.clone(), sheet });
                 }
                 continue;
             }
@@ -146,7 +151,7 @@ pub(super) fn reconcile_face<PageId, Action>(
             (&mut *out.materials, out.asset_server, out.config);
         let menu = out.menu;
         out.commands.entity(face).with_children(|ui| {
-            spawn_node(ui, materials, asset_server, config, menu, index, new, active);
+            spawn_node(ui, materials, asset_server, config, menu, index, new, sheet, active);
         });
     }
     for (entity, _, _) in drawn.into_iter().flatten() {
@@ -190,7 +195,6 @@ fn patch_node<Action>(
     parts: Option<&ControlParts>,
     old: &MenuNode<Action>,
     new: &MenuNode<Action>,
-    active: bool,
 ) where
     Action: Clone + PartialEq + Send + Sync + 'static,
 {
@@ -200,22 +204,18 @@ fn patch_node<Action>(
                 rect: old_rect,
                 color: old_color,
                 action: old_action,
-                layer: old_layer,
+                ..
             },
             MenuNode::Panel {
                 rect,
                 color,
                 action,
-                layer,
+                ..
             },
         ) => {
             let mut plane = out.commands.entity(entity);
             if old_rect != rect {
                 plane.insert(rect_layout(*rect));
-            }
-            let depth = layered_panel_depth(*rect, action.is_some(), *layer);
-            if depth != layered_panel_depth(*old_rect, old_action.is_some(), *old_layer) {
-                plane.insert(plane_depth(depth, active));
             }
             if old_action != action {
                 if let Some(action) = action {
@@ -257,7 +257,6 @@ fn patch_node<Action>(
                 entity,
                 (*old_x, *old_y, *old_size),
                 (*x, *y, *size),
-                active,
             );
             patch_text_style(
                 out.commands,
@@ -295,7 +294,6 @@ fn patch_node<Action>(
                 entity,
                 (*old_x, *old_y, *old_size),
                 (*x, *y, *size),
-                active,
             );
             patch_text_style(
                 out.commands,
@@ -335,10 +333,6 @@ fn patch_node<Action>(
             let mut plane = out.commands.entity(entity);
             if old_rect != rect {
                 plane.insert(rect_layout(*rect));
-                let depth = control_plane_depth(*rect, *kind, action.is_some());
-                if depth != control_plane_depth(*old_rect, *kind, old_action.is_some()) {
-                    plane.insert(plane_depth(depth, active));
-                }
             }
             if old_rect != rect || old_action != action {
                 plane.insert(AmbitionMenuControl {
@@ -395,18 +389,18 @@ fn patch_node<Action>(
             MenuNode::Image {
                 rect: old_rect,
                 image: old_image,
-                column: old_column,
+                part: old_part,
+                ..
             },
-            MenuNode::Image { rect, image, column },
+            MenuNode::Image { rect, image, part, .. },
         ) => {
             let mut plane = out.commands.entity(entity);
             if old_rect != rect {
                 plane.insert(rect_layout(*rect));
             }
-            if old_image != image || old_column != column {
-                let handle = out.asset_server.load::<Image>(image.clone());
-                let material = out.materials.add(super::page::picture_material(handle, *column));
-                plane.insert(MeshMaterial3d(material));
+            if old_image != image || old_part != part {
+                let handle = image.load(out.asset_server);
+                write_material(out.materials, live, entity, super::page::picture_material(handle, *part));
             }
         }
         _ => unreachable!("patch_node is only called for nodes of one shape"),
@@ -418,7 +412,6 @@ fn patch_text_placement(
     entity: Entity,
     (old_x, old_y, old_size): (f32, f32, f32),
     (x, y, size): (f32, f32, f32),
-    active: bool,
 ) {
     let mut text = commands.entity(entity);
     if (old_x, old_y) != (x, y) {
@@ -430,9 +423,6 @@ fn patch_text_placement(
         });
         if old_x != x {
             text.insert(TextWidthLimit::at(x));
-        }
-        if text_depth(old_y) != text_depth(y) {
-            text.insert(plane_depth(text_depth(y), active));
         }
     }
     if old_size != size {

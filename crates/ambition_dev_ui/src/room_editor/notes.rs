@@ -61,6 +61,7 @@ pub(super) fn observe(
     skies: Option<Res<ambition_platformer2d::render::rendering::rain::RoomSkies>>,
     settings: Option<Res<ambition_platformer2d::persistence::settings::UserSettings>>,
     save: Option<Res<ambition_platformer2d::persistence::save::AmbitionGameSave>>,
+    #[cfg(feature = "dialogue")]
     dialogue: Option<Res<ambition_platformer2d::dialog::DialogState>>,
     keys: Res<ButtonInput<KeyCode>>,
     players: Query<(&ae::BodyKinematics, Option<&CharacterForm>, Option<&BodyPoseClock>), With<PrimaryPlayer>>,
@@ -87,6 +88,9 @@ pub(super) fn observe(
             else if sky.rain > 0.0 { "drizzle" } else if sky.wet > 0.0 { "after" } else { "clear" };
         Some(json!({"preset": preset, "rain": sky.rain, "storm": sky.storm, "cloud": sky.cloud, "wet": sky.wet}))
     });
+    #[cfg(not(feature = "dialogue"))]
+    let line = serde_json::Value::Null;
+    #[cfg(feature = "dialogue")]
     let line = dialogue.as_ref().filter(|d| d.active()).map(|d| json!({
         "node": d.dialogue_id(), "speaker": d.speaker_label(), "character": d.speaker_character_id(), "line": d.body()
     }));

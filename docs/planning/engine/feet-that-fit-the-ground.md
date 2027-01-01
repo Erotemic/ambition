@@ -1,6 +1,6 @@
 # Feet that fit the ground
 
-**Status.** The six subjects passed the ground contact check. Check the other story rigs.
+**Status.** The six subjects passed the ground contact check. The [guide checks](leading-the-player.md) also cover the sprints of Bob, Geppetto and Fia. Check the other story rigs.
 **Queue:** [cast and combat](../queues/cast-and-combat.md), item 16.
 
 Jon, 2026-12-29:

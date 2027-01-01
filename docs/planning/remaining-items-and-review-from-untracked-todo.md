@@ -43,10 +43,6 @@ None open.
 
 ### Opening, Hobford and the cartographers
 
-- **Companions keep the leader's pace.** (T888, T586, partly) A follower
-  (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
-  its own. A single traveler waits and resumes. See the
-  [guide routes](engine/leading-the-player.md) for the remaining checks.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,
@@ -83,10 +79,6 @@ None open.
   actions on each body. The SVG rigs use one drawing per part.
   Keep the jumps and falls. Add profile drawings for the fast moves.
   Review the other residents in groups.
-- **Grabs.** (T890, done) The dash grabs now show a running reach.
-  Oiler was the last fighter to use the standing grab (`dcb8420342`,
-  renderer `aac114b6`). All six Oiler sheets passed the quality check.
-  The renderer tests check the frame counts and poses for each side.
 - **Combat polish and the Smash CPU.** (T119, T791, partly) Open-ended. Owners: the
   Smash quality page, [Eve](engine/eve-combat-presentation.md) and
   [Mallory](engine/mallory-probability-techniques.md).
@@ -125,6 +117,14 @@ None open.
 - **Draw order (T378).** `8d7c956467` reports overlaps that reverse
   source depth. See [the capture check](../tools/asset-inspector.md#check-draw-order).
   Check the image for mistakes that both views share.
+- **Grabs.** (T890, done) The dash grabs now show a running reach.
+  Oiler was the last fighter to use the standing grab (`dcb8420342`,
+  renderer `aac114b6`). All six Oiler sheets passed the quality check.
+  The renderer tests check the frame counts and poses for each side.
+- **Companions keep the leader's pace.** (T888, T586, done) A follower
+  (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
+  its own. A single traveler waits and resumes. See the
+  [guide routes](engine/leading-the-player.md) for the crossing and sprint checks.
 - **Surprise Elemental (T729).** Both forms had only a forward attack.
   `6443b93074` adds a paper drop. See
   `a_diver_waits_for_vertical_reach_and_aims_below`. The creature in

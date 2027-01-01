@@ -1,6 +1,6 @@
 # A character that leads you keeps your pace
 
-**Status:** The simulation checks pass. The camera checks continue.
+**Status:** Bob, Geppetto and Fia passed the route and sprint checks.
 
 Jon (2026-12-26): "when you're trying to follow characters, they often move much, much slower than you do. [...] They need to rubber band somehow."
 
@@ -34,5 +34,9 @@ The rule and its numbers are in `body/lead.rs` (`ambition_platformer2d_actor`), 
 - Bob ran faster than his feet could move. Renderer `4164df54` gives
   him a longer sprint. The Medium perspective capture in Lower Meadow
   shows a full cycle at 310 px/s. Both boots leave the ground between
-  contacts. The 38 frames start at tick 614. Check the other guides
-  at up to 1.75 times the usual speed.
+  contacts. The 38 frames start at tick 614.
+- Geppetto used the sprint at 310 px/s in the gallery. Fia had no
+  sprint. Renderer `9b9b2739` adds one to all six forms and gives
+  the distance per cycle. The Medium perspective capture in the
+  workshop used all 12 poses from ticks 522 to 559 at 274 to 286 px/s.
+  A market stall hid part of her stride.

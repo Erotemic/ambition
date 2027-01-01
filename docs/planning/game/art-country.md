@@ -48,7 +48,7 @@ R6                                                     [deep wood]───[Fore
 
 | place | rooms | its art |
 | --- | --- | --- |
-| Ultramarine, the capital | `art_ultramarine_street`, `_roofs`, `_bar`; the plaza and its loop | painting |
+| Ultramarine, the capital | `art_ultramarine_street`, `_roofs`, `_cafe`; the plaza and its loop | painting |
 | Lawn Green, Yellow Orchard | `art_lawn_green`, `art_yellow_orchard` | painting out of doors |
 | Off-White | `art_press_row`, `art_press_hall`, the stacks, the amphitheatre | print and the stage |
 | Crimson | `art_crimson`, the Picture Palace | film |

@@ -133,10 +133,10 @@
     ),
     (
         name: "Ultramarine", subtitle: "The Art Dimension",
-        rooms: ["art_ultramarine_street", "art_ultramarine_roofs", "art_ultramarine_bar"],
+        rooms: ["art_ultramarine_street", "art_ultramarine_roofs", "art_ultramarine_cafe"],
         map: (tint: (48, 76, 200), picture: "sprites/full/map/map_ultramarine.png", rooms: {
             "art_ultramarine_roofs": "sprites/full/map/map_rooftops.png",
-            "art_ultramarine_bar": "sprites/full/map/map_bar.png",
+            "art_ultramarine_cafe": "sprites/full/map/map_cafe.png",
         }),
     ),
     (

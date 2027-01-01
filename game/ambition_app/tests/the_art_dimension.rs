@@ -106,7 +106,7 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
         // The country: Ultramarine and the west.
         ("art_ultramarine_street", "art_painters_plaza"),
         ("art_ultramarine_street", "art_ultramarine_roofs"),
-        ("art_ultramarine_street", "art_ultramarine_bar"),
+        ("art_ultramarine_street", "art_ultramarine_cafe"),
         ("art_ultramarine_roofs", "art_sketchbook_cliffs"),
         ("art_phthalo_shore", "art_ultramarine_street"),
         ("art_phthalo_shore", "art_phthalo_lake"),

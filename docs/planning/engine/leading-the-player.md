@@ -20,5 +20,10 @@ The rule and its numbers are in `body/lead.rs` (`ambition_platformer2d_actor`), 
   cross East Farm in view. At a full run, Scout can still leave Bob behind
   on the slopes and enter the Fell alone. Check the speed on changes of
   slope and at the edge of the next room.
-- Check Fia from the workshop through the capital. Check the feet at up to
-  1.75 times the usual stride and the wait at 300 px at each zoom.
+- `ba09b1b8a2` gives Scout four seconds to follow Fia before the story
+  puts her at the research site. She stayed in view on the way through
+  the workshop, market and terminus. She crossed into High Country with
+  Scout. The view extends 313 px each way in the workshop and at least
+  569 px outside. The shortcut and return to Oiler passed
+  `the_outcrop_takes_one_part_of_a_joined_thing`.
+- Check the feet at up to 1.75 times the usual stride.

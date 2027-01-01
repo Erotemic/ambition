@@ -2,6 +2,7 @@
 (
     slots: {
         "strength": (region: "bottom_left", show: Gauge(value: "body.health", of: "body.max_health", text: "STRENGTH"), color: "#ffd08a", size: 18.0),
+        "blows": (region: "top", show: Text("BLOWS {script.blows}"), color: "#5a2408", plate: true),
         "purse": (region: "bottom_right", show: Text("{wallet.coins} shells"), color: "#5a2408", plate: true),
     },
 )

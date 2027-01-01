@@ -377,6 +377,7 @@ impl ambition_platformer2d::app::GameModule for OutlanderModule {
     fn define(&self, module: &mut ambition_platformer2d::app::ModuleDraft) {
         module.motion_kernel::<movement::WallRunner>();
         module.motion_kernel::<movement::TopDown>();
+        module.script(ambition_platformer2d::content_text!("content/rules.rhai"));
         use ambition_platformer2d::app::prelude::{GameDescription, RoomLink};
         module
             .game(

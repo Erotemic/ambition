@@ -403,6 +403,36 @@ struct ExperienceDraft {
     music: Option<crate::audio::spec::MusicRegistry>,
 }
 
+#[cfg(all(feature = "script_modules", feature = "content_pack"))]
+impl ModuleDraft {
+    /// Check each script. One in a file joins the list of files that the engine
+    /// loads and watches, and one in the program is installed with the capabilities.
+    fn take_scripts(&mut self, app: &mut App, problems: &mut Vec<String>) {
+        use crate::extension::{add_prepared_script, prepare_platformer_script, ExtensionModuleFiles, EXTENSION_MODULES_VAR};
+        let mut files = Vec::new();
+        for (owner, script) in std::mem::take(&mut self.scripts) {
+            let prepared = script.text().and_then(|text| {
+                prepare_platformer_script(script.file, &text, |id| Err(format!("the game has no library {id:?}")))
+            });
+            match prepared {
+                Err(problem) => problems.push(format!("`{owner}`: {problem}")),
+                Ok(_) if script.embedded.is_none() => files.push(std::path::PathBuf::from(script.file)),
+                Ok(prepared) => self.capabilities.push(Box::new(move |app: &mut App| add_prepared_script(app, script.file, &prepared))),
+            }
+        }
+        if files.is_empty() {
+            return;
+        }
+        // The list takes the place of the variable, so it keeps what that names.
+        let listed = app.world_mut().remove_resource::<ExtensionModuleFiles>().map(|list| list.0).unwrap_or_else(|| {
+            std::env::var_os(EXTENSION_MODULES_VAR)
+                .map(|list| std::env::split_paths(&list).filter(|path| !path.as_os_str().is_empty()).collect())
+                .unwrap_or_default()
+        });
+        app.insert_resource(ExtensionModuleFiles(files.into_iter().chain(listed).collect()));
+    }
+}
+
 /// What a module says about its cast.
 ///
 /// An `Option<CharacterContent>` rather than a bare `Option<&str>` so that
@@ -450,6 +480,9 @@ pub struct ModuleDraft {
     /// The schemas each content domain reads, with the module that mounted it.
     #[cfg(feature = "content_pack")]
     domain_schemas: Vec<(String, crate::content::SchemaRegistration)>,
+    /// The scripts of the modules, with the module that stated each.
+    #[cfg(all(feature = "script_modules", feature = "content_pack"))]
+    scripts: Vec<(String, crate::content::PackText)>,
     /// What admission prepared from `content_packs`, read by each content
     /// domain's installer.
     #[cfg(feature = "content_pack")]
@@ -460,6 +493,20 @@ impl ModuleDraft {
     /// Make this controller available to character rows and motion prediction.
     pub fn motion_kernel<K: ambition_platformer2d_core::movement::MotionKernel>(&mut self) {
         self.motion.register::<K>();
+    }
+
+    /// Add a script that declares itself (`fn declare()`): a rule, an enemy or
+    /// a move in Rhai. A development build reads the file and loads an edit
+    /// while the game runs. With the crate's `static_content` feature the text
+    /// is in the program. A script that does not load refuses the composition.
+    ///
+    /// ```ignore
+    /// module.script(ambition_platformer2d::content_text!("content/rules.rhai"));
+    /// ```
+    #[cfg(all(feature = "script_modules", feature = "content_pack"))]
+    pub fn script(&mut self, script: crate::content::PackText) -> &mut Self {
+        self.scripts.push((self.defining.clone(), script));
+        self
     }
 
     /// Declare a content pack this module ships. The composition admits it
@@ -1124,6 +1171,8 @@ impl PlatformerApp {
         if draft.experiences.is_empty() {
             problems.push("no module declared an experience id".into());
         }
+        #[cfg(all(feature = "script_modules", feature = "content_pack"))]
+        draft.take_scripts(app, &mut problems);
         // A build without the rollback backend cannot seat rollback
         // participants; dropping them would start a game the caller did not ask for.
         #[cfg(not(feature = "rollback"))]

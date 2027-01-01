@@ -45,8 +45,8 @@ None open.
 
 - **Companions keep the leader's pace.** (T888, T586, partly) A follower
   (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
-  its own. Not seen in a game. Open: a single traveler does not wait for a player
-  who follows; only a group trip does.
+  its own. A single traveler waits and resumes. See the
+  [guide routes](engine/leading-the-player.md) for the remaining checks.
 - **The canyon river is deep only at the fell.** (T611, partly) It is 184 px there
   and 56 px in the falls pool, the narrows, the mill race and the clam banks.
 - **"A Possible Morning" still plays in 11 rooms.** (T374, partly) East farm,
@@ -93,10 +93,6 @@ None open.
 
 ### Rooms, art and interface
 
-- **White overlay on characters in water.** (T448, T496, open) The water tint is
-  drawn over bodies (`crates/ambition_render/src/rendering/world.rs:819`) and is the main suspect. Hide it in a
-  running game to confirm. Owner: WATER-HIT-LOOK in
-  [render, animation and VFX](engine/render-animation-and-vfx.md).
 - **Terrain dressing and foreground.** (T15, T282, T289, T679, partly) All five parts
   exist. More rooms need them. Owner:
   [environmental composition](game/collision-guided-environmental-composition.md).

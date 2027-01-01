@@ -96,19 +96,19 @@ impl Instance {
     }
 
     fn movable(&self) -> bool {
-        self.offset == [0, 0]
-            && matches!(
-                self.kind.as_str(),
-                "OneWayPlatform"
-                    | "MovingPlatform"
-                    | "KinematicPath"
-                    | "LightSource"
-                    | "SoundSource"
-                    | "DebugLabel"
-                    | "NpcSpawn"
-                    | "EnemySpawn"
-                    | "EncounterTrigger"
-            )
+        // An exit has a pair in another room, so it moves as a door of the scene.
+        self.offset == [0, 0] && self.kind != "LoadingZone"
+    }
+
+    /// A thing that the player sees in the room, so the scene has it too. Zones
+    /// and volumes would take the clicks of all that is in them.
+    fn in_scene(&self) -> bool {
+        matches!(
+            self.kind.as_str(),
+            "ShrineSpawn" | "Switch" | "ChestSpawn" | "PickupSpawn" | "GroundItem" | "PortalGunSpawn" | "Portal"
+                | "MovingPlatform" | "BreakablePlatform" | "LockWall" | "ReboundPad" | "PogoOrb" | "BreakablePogoOrb"
+                | "MaryOBlock" | "MaryOPipe" | "HazardBlock" | "BossSpawn"
+        )
     }
     pub(super) fn object(&self, half: Vec2) -> Object {
         let min =
@@ -201,6 +201,16 @@ impl RoomEditor {
                 .map(|i| i.object(half)),
         );
     }
+    /// The things of the scene that the running room has no list of: a shrine, a
+    /// portal, a platform that moves.
+    pub(super) fn scene_sources(&mut self) {
+        let half = self.room_size * 0.5;
+        let listed: std::collections::HashSet<&str> = self.objects.iter().map(|o| o.id.as_str()).collect();
+        let more: Vec<Object> = self.instances.iter()
+            .filter(|i| i.in_scene() && !listed.contains(i.iid.as_str()))
+            .map(|i| i.object(half)).collect();
+        self.objects.extend(more);
+    }
     pub(super) fn can_move(&self, id: &str) -> bool {
         self.instances.iter().any(|i| i.iid == id && i.movable())
     }
@@ -208,12 +218,8 @@ impl RoomEditor {
         self.instances.iter().any(|i| {
             i.iid == id
                 && i.movable()
-                && i.id.is_empty()
-                && i.pivot == [0., 0.]
-                && matches!(
-                    i.kind.as_str(),
-                    "OneWayPlatform" | "LightSource" | "SoundSource" | "DebugLabel"
-                )
+                // Others find a platform and its path by name, and a room has one start.
+                && !matches!(i.kind.as_str(), "MovingPlatform" | "KinematicPath" | "PlayerStart")
         })
     }
     /// What a move of this object takes along: the route of a platform, its

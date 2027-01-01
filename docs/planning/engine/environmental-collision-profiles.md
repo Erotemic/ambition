@@ -57,3 +57,11 @@ root box is not enough for a body in a pair), then by segment.
 - Navigation uses the same profile and the same kernel, and it does not make
   every line a standing place. Many small lines once made a graph take seconds.
 - Rectangles keep their direct sweeps. Compare a flat room before and after.
+
+## Balance on ledges (T1)
+
+A long animal could stand on the tip of one foot. `7941501c46` gives ten
+ground animals `Balance` through their gaits. In the simulation a cow
+stood on the platform and a bull slipped off when its center passed the edge.
+See the balance tests in the movement kernel. Keep this choice in locomotion.
+The `Wide` art category also includes vehicles, upright actors and flyers.

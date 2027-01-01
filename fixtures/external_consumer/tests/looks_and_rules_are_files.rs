@@ -46,6 +46,7 @@ fn the_files_of_the_pack_act_in_the_game() {
     world.get_mut::<BodyWallet>(body).expect("a purse").balance = 3;
     steps(&mut app, 4);
     let hud = words(&mut app);
+    assert!(!hud.iter().any(|text| text.contains("West to the hollow")));
     for word in ["STRENGTH", "3 shells"] {
         assert!(hud.iter().any(|text| text.contains(word)), "hud.ron: no {word:?} in {hud:?}");
     }
@@ -56,6 +57,7 @@ fn the_files_of_the_pack_act_in_the_game() {
     tap(&mut app, KeyCode::Enter);
     let coins = app.world().get::<BodyWallet>(body).unwrap().balance;
     assert_eq!(coins, 1, "the map costs 2 shells; the panel is {:?}", app.world().resource::<PanelViews>());
+    assert!(words(&mut app).iter().any(|text| text.contains("West to the hollow")));
 
     // rules.rhai: a touch of the sentry is a blow, and the ridge counts it.
     assert!(!words(&mut app).iter().any(|text| text.contains("BLOWS")), "premise: no blow yet");

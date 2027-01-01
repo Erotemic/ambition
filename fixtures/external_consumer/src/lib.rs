@@ -378,6 +378,7 @@ impl ambition_platformer2d::app::GameModule for OutlanderModule {
         module.motion_kernel::<movement::WallRunner>();
         module.motion_kernel::<movement::TopDown>();
         module.script(ambition_platformer2d::content_text!("content/rules.rhai"));
+        module.script(ambition_platformer2d::content_text!("content/ridge_map.rhai"));
         use ambition_platformer2d::app::prelude::{GameDescription, RoomLink};
         module
             .game(

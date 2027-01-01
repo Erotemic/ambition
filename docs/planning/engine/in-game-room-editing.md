@@ -116,14 +116,16 @@ tile set painting, free rotation, a new renderer or replacing LDtk.
 
 ## What moves today?
 
-- The map submodule holds `<world>.ldtk` and `<world>.scenery.json`.
+- The map submodule holds `<world>.ldtk`, `<world>.scenery.json` and the room rows (`room_scenery.json`). A Save of a room
+  writes no other repository (`test_a_room_edit_writes_only_the_maps_repository`): `_keep_sky` states the room's present sky depth
+  in its row, where a moved card would change the file of the skies.
   [The adapter](../../../tools/ambition_ldtk_tools/ambition_ldtk_tools/ldtk/scenery_file.py)
   attaches cards by level identifier and local coordinates. The
   [game loader](../../../crates/ambition_platformer2d_ldtk/src/scenery_file.rs)
   also reads them. Moving a whole room on the world map preserves local
   placement. Moving a floor or entity inside it does not carry a card.
   A rename or change of world needs an [identity review](room-inspection-and-relocation.md).
-- [Room bindings](../../../tools/ambition_editor/scenes/room_scenery.json)
+- [Room bindings](../../../game/ambition_map_assets/ambition_content/room_scenery.json)
   select a recipe and placement rules. The resolver can use an origin,
   a fitted floor, support under individual cards, clipping, exclusions
   and room dimensions. A refit can change the number of cards. A fixed

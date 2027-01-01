@@ -293,9 +293,10 @@ def _move_copies(row, level, entities, moves, stage):
         _write_table(path, doc)
 
 
-def redress(row: dict, project: dict, scenes: Path, recipes: dict, *, moves=None, stage=None) -> str:
+def redress(row: dict, project: dict, scenes: Path, recipes: dict, *, moves=None, stage=None, own_sky=False) -> str:
     """`scenery apply` for one room, on an already loaded project, with the
-    recipe read from `scenes`; updates `recipes` (the backdrop file's rows)."""
+    recipe read from `scenes`; updates `recipes` (the backdrop file's rows),
+    but not with `own_sky`: the sky then stays as it is."""
     level = _level(project, row["room"])
     room_size = (level["pxWid"], level["pxHei"])
     row, entities, _left_out = scenery.compose(row, project, _art(), scenes=scenes)
@@ -303,10 +304,38 @@ def redress(row: dict, project: dict, scenes: Path, recipes: dict, *, moves=None
         _move_copies(row, level, entities, moves, stage)
     note = scenery.apply(row, entities, project)
     recipe = scenery.backdrop_recipe(row, entities, room_size)
+    if own_sky:
+        return note + _keep_sky(row, entities, recipe, recipes.get(scenery.backdrop_name(row)), stage)
     recipes.pop(scenery.backdrop_name(row), None)
     if recipe:
         recipes[scenery.backdrop_name(row)] = recipe
     return note
+
+
+def _keep_sky(row: dict, entities: list[dict], recipe, saved, stage) -> str:
+    """The sky of a room is a file of the content library, in another repository
+    than the room, and its depth comes from the deepest card. An edit of the room
+    alone keeps the sky: where the depth would change, the row states the depth
+    that the room has. Returns what is left to say."""
+    if recipe == saved:
+        return ""
+    sky = ((saved or {}).get("spatial") or {}).get("sky") or {}
+    wanted = ((recipe or {}).get("spatial") or {}).get("sky")
+    depth = sky.get("depth")
+    if not wanted or depth is None or {**recipe, "spatial": 0} != {**saved, "spatial": 0}:
+        return f"; its sky is out of date: scripts/regen/scenery.sh apply --room {row['room']}"
+    deepest = max([0.0] + [-float(e["fields"]["depth"]) for e in entities])
+    if deepest >= depth:
+        raise SystemExit(f"{row['room']}: a card at depth {deepest:g} is behind the sky, which is at {depth:g}. Keep it nearer.")
+    if stage is None:
+        return ""
+    path = stage.take(scenery.TABLE)
+    doc = json.loads(path.read_text())
+    target = next(r for r in doc["rooms"] if r["room"] == row["room"])
+    if "backdrop" in target and target["backdrop"].get("sky_depth") != depth:
+        target["backdrop"]["sky_depth"] = depth
+        _write_table(path, doc)
+    return ""
 
 
 def _write_backdrops(path: Path, recipes: dict, order: list[str]) -> None:
@@ -389,7 +418,7 @@ def _stage_own_cards(room: str, level: dict, ops: list[dict], stage: "Stage", li
 
 
 def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[dict], card_ops: list[dict],
-                      stage: "Stage", lines: list[str], touched_cards: set[str]) -> tuple[list[dict], Path]:
+                      stage: "Stage", lines: list[str], touched_cards: set[str], cards_here: set[str]) -> tuple[list[dict], Path]:
     """Stage the recipe, backdrop-row and annotation edits of `ops`; return the
     rooms to re-dress (every room the recipe dresses) and the staged scenes."""
     # The recipe: one Scene Composer edit for every card op.
@@ -488,20 +517,23 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
             # A card this room alone goes without: its row's `exclude_ids`.
             # The recipe dresses other rooms, which keep the card.
             card_id = str(op["id"]).split("@")[0]
-            if card_id not in {c["id"] for c in json.loads(recipe_staged.read_text()).get("cards") or []}:
-                raise SystemExit(f"recipe {row['recipe']} has no card {card_id!r}")
             staged_table = stage.take(scenery.TABLE)
             doc = json.loads(staged_table.read_text())
             target = next(r for r in doc["rooms"] if r["room"] == room)
-            hidden = list(target.get("exclude_ids") or [])
+            key = "exclude_ids"
+            if card_id not in {c["id"] for c in json.loads(recipe_staged.read_text()).get("cards") or []}:
+                key = "hidden_cards"
+                if card_id not in cards_here and card_id not in target.get(key, ()):
+                    raise SystemExit(f"{room} has no card {card_id!r}")
+            hidden = list(target.get(key) or [])
             if op["op"] == "hide_card" and card_id not in hidden:
                 hidden.append(card_id)
             elif op["op"] == "show_card" and card_id in hidden:
                 hidden.remove(card_id)
             if hidden:
-                target["exclude_ids"] = hidden
+                target[key] = hidden
             else:
-                target.pop("exclude_ids", None)
+                target.pop(key, None)
             _write_table(staged_table, doc)
             rows_by_room = {r["room"]: r for r in doc["rooms"]}
             # Only this room is re-dressed unless a recipe edit reaches more.
@@ -509,7 +541,7 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
             row = target
             touched_cards.add(card_id)
             lines.append(f"card {card_id}: {'hidden in' if op['op'] == 'hide_card' else 'shown again in'} {room} only "
-                         f"(row exclude_ids; recipe {row['recipe']} unchanged)")
+                         f"(row {key}; recipe {row['recipe']} unchanged)")
         elif op["op"] == "backdrop":
             staged_table = stage.take(scenery.TABLE)
             doc = json.loads(staged_table.read_text())
@@ -1603,7 +1635,8 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                 touched_cards.update(moves)
                 lines.append(f"{name}: move local copies {', '.join(moves)}")
             card_ops = [op for op in level_ops if op["op"] in CARD_OPS]
-            dressed, scenes = _stage_recipe_ops(name, row, rows, level_ops, card_ops, stage, lines, touched_cards)
+            dressed, scenes = _stage_recipe_ops(name, row, rows, level_ops, card_ops, stage, lines, touched_cards,
+                                                {c["fields"]["id"].split("@")[0] for c in _cards(level).values()})
             to_dress += [r["room"] for r in dressed if r["room"] not in to_dress]
             if scenery.TABLE.resolve() in stage.files:
                 rows = json.loads(stage.now(scenery.TABLE).read_text())["rooms"]
@@ -1625,10 +1658,10 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
         scenes = scenery.SCENES
         for r in rooms_to_dress:
             _scene_inputs(stage, r, rows)
-        if any(path.parent == scenery.SCENES.resolve() and path != scenery.TABLE.resolve() for path in stage.files):
+        if any(path.parent == scenery.SCENES.resolve() for path in stage.files):
             scenes = stage.root / "scenes"
             for path in stage.inputs:
-                if path.parent == scenery.SCENES.resolve() and path != scenery.TABLE.resolve():
+                if path.parent == scenery.SCENES.resolve():
                     shutil.copy2(stage.now(path), scenes / path.name)
         if pending:
             if local_moves or any(o["op"] in CARD_OPS | ROW_OPS for o in ops):
@@ -1636,9 +1669,16 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
             rooms_to_dress = []
             if not any(o.get("pending") == "unaffected" for o in all_ops):
                 lines.append("Scenery refit pending")
+        # Only an edit of a shared recipe writes outside the maps' repository.
+        own_sky = (not any(real.parent == scenery.SCENES.resolve() for real, _ in stage.changed())
+                   and not any(op["op"] == "backdrop" and {"base", "sky_depth", "sky_center_y"} & set(op) for op in all_ops))
         if rooms_to_dress:
-            staged_backdrops = stage.take(scenery.BACKDROPS)
-            recipes = json.loads(staged_backdrops.read_text())["backdrops"]
+            if own_sky:
+                stage.watch(scenery.BACKDROPS)
+                recipes = json.loads(scenery.BACKDROPS.read_text())["backdrops"]
+            else:
+                staged_backdrops = stage.take(scenery.BACKDROPS)
+                recipes = json.loads(staged_backdrops.read_text())["backdrops"]
             for r in rooms_to_dress:
                 name = r["room"]
                 other = world if name in {l["identifier"] for l in levels} else default_worlds_dir() / r["world"]
@@ -1651,7 +1691,7 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                     baseline = {**original, "levels": [copy.deepcopy(l) if l is lv else l for l in original["levels"]]}
                     before_recipes = dict(recipes)
                     old_row = next(v for v in _table_doc["rooms"] if v["room"] == name)
-                    redress(old_row, baseline, scenery.SCENES, before_recipes)
+                    redress(old_row, baseline, scenery.SCENES, before_recipes, own_sky=own_sky)
                     fit[name] = (old, _fit_state(_level(baseline, name), before_recipes, old_row))
                 writable(other, name)
         for name, layout_ops in layouts:
@@ -1674,12 +1714,13 @@ def _plan(room, ops, *, pictures=False, review=False, source=None):
                 other = world if name in {l["identifier"] for l in levels} else default_worlds_dir() / r["world"]
                 worlds.setdefault(other.resolve(), []).append(name)
                 target = writable(other, name)
-                lines.append(redress(r, target, scenes, recipes, moves=local_moves.get(name), stage=stage))
+                lines.append(redress(r, target, scenes, recipes, moves=local_moves.get(name), stage=stage, own_sky=own_sky))
                 if review:
                     old, before = fit[name]
                     after = _fit_state(_level(target, name), recipes, r)
                     fit[name] = dict(drift=_fit_delta(old, before), effect=_fit_delta(before, after), write=_fit_delta(old, after))
-            _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
+            if not own_sky:
+                _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
         for real, room_ids in worlds.items():
             kept, text = edited[real]
             if definition_counts[real] != len(kept.get("defs", {}).get("entities", [])):

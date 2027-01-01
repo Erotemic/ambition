@@ -135,7 +135,7 @@ Both views apply the haze of a card.
 ### Author a room's scenery
 
 Compose the scenery in Scene Composer (`tools/ambition_editor/SCENE_AUTHORING.md`).
-Then add a row to `tools/ambition_editor/scenes/room_scenery.json`: the
+Then add a row to `game/ambition_map_assets/ambition_content/room_scenery.json`: the
 room, its world file, the composition and the room point of the
 composition's origin. Run:
 

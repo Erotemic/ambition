@@ -601,7 +601,7 @@ def geometry(repo, doc, known=()):
     }
 
 
-ROOM_TABLE = 'tools/ambition_editor/scenes/room_scenery.json'
+ROOM_TABLE = 'game/ambition_map_assets/ambition_content/room_scenery.json'
 
 
 def scenery_rows(repo):

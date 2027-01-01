@@ -272,7 +272,7 @@ in one room.
 The [V22 collision proposal](../../../tools/ambition_editor/authoring/math_mountains_v12_collision.json)
 supplies the rectangles. The Math generator clips them at the room bounds
 and writes the LDtk Collision cells. The
-[scenery transfer table](../../../tools/ambition_editor/scenes/room_scenery.json)
+[scenery transfer table](../../../game/ambition_map_assets/ambition_content/room_scenery.json)
 uses the same origins for art. Its `extra_recipes` entry uses selected
 Cantor cards in the saddle room. The two card exceptions let the curtain
 and crown cover the exit. The transfer keeps the height of the floating

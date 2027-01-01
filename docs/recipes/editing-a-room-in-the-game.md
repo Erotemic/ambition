@@ -245,7 +245,11 @@ See the [editor plan](../planning/engine/in-game-room-editing.md).
 
 ## Check
 
-- `git -C game/ambition_map_assets diff --stat` names the files an edit wrote.
+- **A Save of a room writes one repository, `game/ambition_map_assets`**: the world, its cards and the room's row in
+  `ambition_content/room_scenery.json`. One commit there has the whole edit, and `git restore .` there discards all of it.
+  `git -C game/ambition_map_assets diff --stat` names the files.
+- Three other things are files of the engine's repository, each with its own button: **Remove from recipe** (a recipe dresses
+  many rooms), the base and depth of a sky, and what the content panels edit (conversations, routines, encounters).
 - A generator room keeps the edit through `level regenerate` (it is an
   override); `level ownership status` still reads it as generated.
 

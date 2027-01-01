@@ -34,7 +34,7 @@ def main():
                            if c['target'].startswith('math_layer_') and c['band'] not in ('ground','room-doors'))
         print(' '.join(sorted(targets)))
         return
-    path=HERE/'room_scenery.json'
+    path=HERE.parents[2]/'game/ambition_map_assets/ambition_content/room_scenery.json'
     doc=json.loads(path.read_text())
     existing={r['room']:r for r in doc['rooms']}
     conflicts=[r['room'] for r in ROWS if r['room'] in existing and r!=existing[r['room']]]

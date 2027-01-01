@@ -17,6 +17,13 @@ pages).
 
 ## Open findings
 
+- **P1** [Save all rooms can overwrite a newer field value](shelved-room-revision.md)
+- **P1** [Save all rooms can discard an unnamed field value](incomplete-room-field.md)
+- **P1** [Room rewind can restore a fine without its expiry time](law-room-rewind.md)
+- **P2** [Two equal charges in one tick can become one after a save](law-identical-charges.md)
+- **P2** [Flight exit speed replaces the last step of the route](flight-final-step.md)
+- **P2** [Shared surface rain can use the wrong view for cover](rain-shared-view.md)
+
 - [`a-composition-acceptance-that-only-fails-in-company.md`](a-composition-acceptance-that-only-fails-in-company.md)
   — an `app_it` arm that failed once in a full run and passes alone. Owner:
   the requests of [agent 5](../queues/engine-and-release.md#requests).

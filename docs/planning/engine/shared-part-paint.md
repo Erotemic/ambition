@@ -49,15 +49,34 @@ Jon chose the usual form of 3D games: normal art, and a second picture that says
 - `part_paint.wgsl` puts the art together. The part slots of a body (in the world and in a composed cell) draw it with
   `PaintedPartMaterial`, and the card view with `FlatCardMaterial`.
 
+## Looks in other colours
+
+Jon, 2027-01-01: a look that is only other colours must not be drawn and stored as its own pictures. Use the colours that the
+drawing names, and recolour in the engine.
+
+- A character of the cast is drawn from a table of named colours, and a look is another set of values for some of them. The
+  renderer draws each distinct part once more with a mark in the place of each of these colours (`authoring/recolour.py`). So the
+  drawing says how much of each colour a texel has. Nothing is searched or fitted.
+- A look publishes masks and a short list of colours. Each mask slot adds the DIFFERENCE from the colour in the art:
+  `art' = art + mask * (new - old)`. The character keeps his art and does not load the masks.
+- Part schema 13: a table has `recolour` in place of draws, and its parts are the masks. `Published::recoloured` joins it with
+  its base when it is decoded. A part can have two masks, which is six colours.
+- The copies of a dash and of a star KO have the paint too (`PartColours` on the copy).
+- `RECOLOURED` in `_cast/swaps.py` names the characters that publish in this way. Keep a look with other clothes, and an older
+  form of a character, as its own pictures.
+- Portraits are still pictures of their own.
+- Eve is the first, 2027-01-01. Her six palettes were pictures of their own, and are now 9.6 MB of masks that all of them
+  read, and 0.4 MB of tables for each. In a match she is the same, and sharper: the palettes were published at a lower texel
+  density. Four Eves in four palettes take no more time for a frame than four plain Eves (software rendering, 2 runs each).
+- Next: the other characters of `SWAPS`. Alice and Bob have their own `render`, and need the marks there.
+
 ## What is left
 
 1. The largest picture that is not shared is the tender, because the load is drawn in it. A load that is a part of its own is one
    more draw, and the locomotives are at the limit of 96 (`REALIZE_CEILING_DRAWS`).
-2. The ghosts of a dash (`dash_afterimage.rs`) read one page, so they show the neutral art. Correct this before a fighter is
-   painted.
-3. Each paint of a part is a material, so painted parts batch less than sprites. Measure draw calls and frame time on High and on
+2. Each paint of a part is a material, so painted parts batch less than sprites. Measure draw calls and frame time on High and on
    Potato before a crowd uses this; per-instance paint is the next step if it costs.
-4. The player robot and its two colour versions: 52.9 to 41.9 MiB of tight texels with this paint. Item 2 comes first.
+3. The player robot and its two colour versions: 52.9 to 41.9 MiB of tight texels with this paint.
 
 Counted 2026-12-27 on the published tables: no other family with more than 3 MiB to give. The Bobs (46 to 13 MiB) and the Maras
 have identical pictures and share them without paint (`SHARED_BODIES`). The 147 residents of the wardrobes take 288 MiB in

@@ -24,6 +24,7 @@ use ambition_sim_view::ActorAnimIndex;
 use ambition_sprite_sheet::character::NO_BAKED_IMAGE;
 use ambition_time::SimTick;
 
+use super::actors::rigged::painted::PartColours;
 use super::actors::rigged::{
     part_color, part_local_transform, root_shows, RiggedLocalSample, RiggedPresentation,
     RiggedPresentedBy,
@@ -112,7 +113,7 @@ pub(super) fn leave_dash_afterimages(
         let whole = PreparedSpriteFrame::select(prepared, sprite, anchor, placeholder);
         let rigged = presented.and_then(|by| owners.get(by.owner()).ok());
         let mut copied = false;
-        for (sprite, anchor, mut pose) in picture_of(root, whole, rigged) {
+        for (sprite, anchor, mut pose, colours) in picture_of(root, whole, rigged) {
             pose.translation.z -= AFTERIMAGE_DEPTH;
             let (alpha, life) = match mark {
                 // The world of the simulation has +y down.
@@ -122,7 +123,7 @@ pub(super) fn leave_dash_afterimages(
                 }
                 None => (AFTERIMAGE_ALPHA, AFTERIMAGE_LIFE),
             };
-            copied |= leave_copy(&mut commands, scope, layers, sprite, anchor, pose, (alpha, life));
+            copied |= leave_copy(&mut commands, scope, layers, (sprite, anchor, colours), pose, (alpha, life));
         }
         if copied {
             memory.left.insert(entity, now);
@@ -131,12 +132,12 @@ pub(super) fn leave_dash_afterimages(
 }
 
 /// The picture a body at `root` draws, as sprites in the world, back to
-/// front: the parts of its rig, or its one sprite. Empty when it draws none.
+/// front: the parts of its rig in its colours, or its one sprite. Empty when it draws none.
 pub(super) fn picture_of(
     root: GlobalTransform,
     whole: Option<(&Sprite, Option<&Anchor>)>,
     rigged: Option<(&RiggedPresentation, &RiggedLocalSample)>,
-) -> Vec<(Sprite, Anchor, Transform)> {
+) -> Vec<(Sprite, Anchor, Transform, Option<PartColours>)> {
     if let Some((rig, sample)) = rigged {
         if let (Some(parts), Some(feet)) = (sample.parts(), sample.feet) {
             let place = root.mul_transform(feet);
@@ -157,7 +158,7 @@ pub(super) fn picture_of(
                     };
                     let mut pose = place.mul_transform(part_local_transform(draw, 0.0)).compute_transform();
                     pose.translation.z = start + step * index as f32;
-                    Some((sprite, Anchor(part.anchor), pose))
+                    Some((sprite, Anchor(part.anchor), pose, part.paint))
                 })
                 .collect();
         }
@@ -166,7 +167,7 @@ pub(super) fn picture_of(
         }
     }
     whole
-        .map(|(sprite, anchor)| (sprite.clone(), anchor.copied().unwrap_or_default(), root.compute_transform()))
+        .map(|(sprite, anchor)| (sprite.clone(), anchor.copied().unwrap_or_default(), root.compute_transform(), None))
         .into_iter()
         .collect()
 }
@@ -176,8 +177,7 @@ fn leave_copy(
     commands: &mut Commands,
     scope: SessionSpawnScope,
     layers: Option<&RenderLayers>,
-    mut sprite: Sprite,
-    anchor: Anchor,
+    (mut sprite, anchor, colours): (Sprite, Anchor, Option<PartColours>),
     transform: Transform,
     (alpha, life): (f32, f32),
 ) -> bool {
@@ -199,6 +199,9 @@ fn leave_copy(
     ));
     if let Some(layers) = layers {
         spawned.insert(layers.clone());
+    }
+    if let Some(colours) = colours {
+        spawned.insert(colours);
     }
     true
 }

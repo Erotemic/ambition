@@ -83,6 +83,15 @@ fn apply_character_frame(
         return;
     };
     let mode = sprite.image_mode.clone();
+    if let Some(cell) = animator.studied {
+        animator.study(cell);
+        let flip = ambition_sprite_sheet::art_is_mirrored(animator.spec.authored_faces_left(), facing) ^ cell.turned;
+        let flip = animator.face(flip);
+        let select_page = animator.is_paged();
+        let frame = sample_animator_frame(animator, sprite, anchor, 0.0, flip, StanceSquash::NONE, color);
+        binding.publish(scene, entity, &frame, &mode, select_page);
+        return;
+    }
     // The stance squash is a placeholder for sheets that lack a row for the
     // compact pose.
     let stance = if animator.spec.maps(anim) {

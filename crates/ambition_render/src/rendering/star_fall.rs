@@ -160,9 +160,9 @@ pub(super) fn start_star_falls(
         let rigged = presented.and_then(|by| owners.get(by.owner()).ok());
         let ending = ending_of(knockout.launch, knockout.pos);
         let middle = Transform::from_translation(root.translation()).compute_affine().inverse();
-        for (index, (raster, anchor, pose)) in picture_of(root, whole, rigged).into_iter().enumerate() {
+        for (index, (raster, anchor, pose, colours)) in picture_of(root, whole, rigged).into_iter().enumerate() {
             let piece = Transform::from_matrix(Mat4::from(middle * pose.compute_affine()));
-            commands.spawn_session_scoped(
+            let mut star = commands.spawn_session_scoped(
                 scope.in_room(knockout.room),
                 (
                     Name::new("knockout star"),
@@ -172,6 +172,9 @@ pub(super) fn start_star_falls(
                     StarFall { age: 0.0, piece, from: knockout.pos, room: knockout.room, leads: index == 0, ending },
                 ),
             );
+            if let Some(colours) = colours {
+                star.insert(colours);
+            }
         }
     }
 }

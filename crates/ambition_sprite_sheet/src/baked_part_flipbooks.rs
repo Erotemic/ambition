@@ -114,19 +114,18 @@ pub(crate) fn decode_row(rows: &[PartFlipbookRow], row: &PartFlipbookRow) -> Res
         )
     };
     let published = row.1.published()?;
-    let worn = published.worn.as_ref().map(|worn| worn.base.as_str());
-    let Some(base) = worn.or(published.over.as_ref().map(|over| over.base.as_str())) else {
+    let Some(base) = published.base() else {
         let landmarks = own(&published);
         return Ok(DecodedRow { asset: RiggedSpriteAsset::from_published(published)?, base: None, landmarks });
     };
-    let dressed = worn.is_some();
     let base = base_key(row.0, base);
     let index = rows.binary_search_by(|(key, ..)| (*key).cmp(base.as_str()))
         .map_err(|_| RiggedSpriteError::Look(format!("its base `{base}` is not published")))?;
     let shared = rows[index].1.published()?;
-    let whole = if dressed { published.dressed(&shared) } else { published.over(shared) }.map_err(RiggedSpriteError::Look)?;
+    let of_the_base = published.moves_as_its_base();
+    let whole = published.joined(shared).map_err(RiggedSpriteError::Look)?;
     // The shared tracks of a wardrobe hold the hands and feet of who wears it.
-    let landmarks = if dressed { own(&whole) } else { RowLandmarks::OfTheBase };
+    let landmarks = if of_the_base { RowLandmarks::OfTheBase } else { own(&whole) };
     Ok(DecodedRow { asset: RiggedSpriteAsset::from_published(whole)?, base: Some(base), landmarks })
 }
 

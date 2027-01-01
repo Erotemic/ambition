@@ -119,6 +119,7 @@ use ambition_platformer2d_shared_tangle::feature_kind::{BoundFeatureKind, Featur
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms, PlayerVisual, PresentationOf};
 use ambition_sprite_sheet::character::rigged::PartDraw;
 
+use super::actors::rigged::painted::{PaintKey, PartColours, PartPaintUniform};
 use super::retained_entities::RetainedEntities;
 use super::supported_carry::{SlingSpan, SlingString};
 use super::actors::rigged::{
@@ -818,9 +819,8 @@ pub struct CardMeshes {
     materials: HashMap<(AssetId<Image>, u8), RecentAsset<FlatCardMaterial>>,
     /// The same, for the solid parts of a picture.
     solid_materials: HashMap<(AssetId<Image>, u8), RecentAsset<FlatCardMaterial>>,
-    /// By the art, the mask, the exposure, and the bits of the paint and the
-    /// place of the mask.
-    painted_materials: HashMap<(AssetId<Image>, AssetId<Image>, u8, [u32; 13]), RecentAsset<FlatCardMaterial>>,
+    /// By the art and its masks, the exposure, and the paint.
+    painted_materials: HashMap<([AssetId<Image>; 3], u8, PaintKey), RecentAsset<FlatCardMaterial>>,
     tiled_materials: HashMap<Entity, RecentAsset<FlatCardMaterial>>,
     frames: u8,
     passes: u8,
@@ -1167,7 +1167,8 @@ fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> FlatCardMate
         uv_transform: bevy::math::Affine2::IDENTITY,
         alpha_mode: AlphaMode::Blend,
         mask: None,
-        paint: None,
+        more_mask: None,
+        paint: PartPaintUniform::default(),
     }
 }
 
@@ -1547,14 +1548,13 @@ pub(super) fn realize_card_bodies(
                     anchor,
                     flip: [false; 2],
                 }, &mut meshes);
-                let painted = paint.and_then(|(mask, mask_rect, colours)| {
-                    let mask_page = images.get(mask)?.size().as_vec2();
-                    let mask_uv = super::actors::rigged::painted::mask_uv(rect, page_size, mask_rect, mask_page);
-                    Some((mask, flat_material::CardPaint { colours, mask_uv }))
+                let painted = paint.and_then(|colours| {
+                    let paint = colours.uniform(rect, page_size, &images)?;
+                    Some((colours, paint))
                 });
                 let color = part_color(draw, body_color);
-                let skin = if let Some((mask, paint)) = painted {
-                    cache.painted_skin(page, mask, color, paint, &mut materials)
+                let skin = if let Some((colours, paint)) = painted {
+                    cache.painted_skin(page, &colours, color, paint, &mut materials)
                 } else {
                     cache.skin(page, color, &mut materials)
                 };
@@ -1872,7 +1872,7 @@ pub(super) fn realize_card_scenery(
         (
             Entity,
             (Option<&Sprite>, Option<&bevy::sprite::Anchor>, Option<&super::sprite_frame::PreparedSpriteFrame>,
-                Has<super::actors::SpriteOriginalState>, Option<&SpatialSceneryDepth>),
+                Has<super::actors::SpriteOriginalState>, Option<&SpatialSceneryDepth>, Option<&PartColours>),
             &Transform, &GlobalTransform,
             &InheritedVisibility, Option<&MovingPlatformVisual>,
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
@@ -1987,7 +1987,11 @@ pub(super) fn realize_card_scenery(
             frame.size = Vec2::ONE;
         }
         let mesh = cache.sprite_mesh(TextureQuad::baked(&frame, page_size), &sprite.image_mode, &mut meshes);
-        let skin = cache.skin(&frame.image, sprite.color, &mut materials);
+        let painted = art.5.and_then(|colours| Some((colours, colours.uniform(frame.rect, page_size, &images)?)));
+        let skin = match painted {
+            Some((colours, paint)) => cache.painted_skin(&frame.image, colours, sprite.color, paint, &mut materials),
+            None => cache.skin(&frame.image, sprite.color, &mut materials),
+        };
         match card {
             Some((mut card_mesh, mut card_skin, mut transform, mut global, mut order, mut card_visibility, mut inherited)) => {
                 if card_mesh.0 != mesh {

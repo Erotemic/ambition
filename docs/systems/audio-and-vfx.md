@@ -108,7 +108,11 @@ shakes and provider-specific art. Hit/hurt geometry, shield state, movement,
 projectile trajectories and action timing remain simulation authority.
 
 A sender names what happened (`VfxMessage::Cue`), and a data row gives its
-particles. See [particle meanings](../planning/engine/particle-meanings.md).
+particles. See [particle cues](#particle-cues).
+
+An effect, a beam or an aura must follow its owner through a portal. Jon: "it
+should not be structurally possible to add something into the game that doesn't
+work with portals." Draw a line or a polygon with `folded_mesh::FoldedMesh`.
 
 Held rays can carry a set of game-defined damage type IDs. A jump carries
 the types of the ray that caused it. The damage receiver publishes the types
@@ -120,6 +124,31 @@ The shock uses its skull with the shared upright skeleton. Catalog tags select
 skulls and layouts for other characters. A quadruped has a horizontal spine
 and four legs. The effect uses the head landmark when available. Boneless
 characters show arcs.
+
+### Particle cues
+
+- **The sender names the meaning** (Jon, 2026-12-24). It writes
+  `VfxMessage::Cue` with a `ParticleCue` and the facts: position, direction,
+  strength and body height. It gives no colour, count or shape.
+- **A row gives the look.** The shared rows are in
+  `crates/ambition_vfx/data/particle_looks.ron`. A game replaces a row in its
+  own `particle_looks` source.
+- **An empty row is a decision.** That event has no particles, because a sound,
+  a pose or a message already tells the player.
+- Two events that a player must tell apart are two cues. A small landing and a
+  large one are one cue with a different strength.
+- A module names a cue on the port `ambition.feedback.cue` (`particle_cue` in a
+  script). The names of the bosses are in `ambition_content_modules::cues`.
+- Dust shrinks as it fades. Dust that grows reads as smoke. Use smoke only for
+  a thing that smokes, and stars only for a comic blow.
+
+To add a cue, add it to `crates/ambition_vfx/src/cue.rs` with a sentence that
+says what it means, and add its shared row. A test refuses a cue with no row.
+
+Some senders still give numbers in code: `HitBurst::HURT`, the bursts of one
+boss on `ambition.feedback.burst`, and the trail, knockout and dizzy stars. A
+door that is not an edge exit still uses `VfxMessage::ResetEffects`. Convert a
+sender when you work on it.
 
 ### Body ignition
 

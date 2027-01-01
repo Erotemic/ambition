@@ -100,6 +100,22 @@ domain concept for a reusable ownership contract. Use procedural code for the
 algorithm. Quests, factions and world algorithms do not become fake moves to
 get an entry point.
 
+## Which closed lists to open
+
+A closed list is not wrong. Open one only where a game needs a new member.
+
+| List | Verdict |
+| --- | --- |
+| Buttons (12) | Open with `input_actions` ([game rules](game-rules-in-scripts.md#5-its-own-commands-words-and-buttons-r11)) |
+| Animation rows | Open: a pose claim names any row of the sheet. The fixed names stay for the states that the engine selects |
+| Placement kinds | Open: an [object template](../../sdk/object-templates.md) of them needs no Rust |
+| Ability grants | Leave. They are verbs of the movement kernel. A new verb is a technique |
+| Brain templates | Leave. [A script brain](../../sdk/script-enemies.md) is the road |
+| Block kinds | Leave. Give a surface new data (a belt's speed, a sound, damage), not a new kind |
+| Particle kinds, engine sounds | Leave. `particle_looks` and the `id` of a sound are open |
+
+Do not migrate working gameplay to a script to show coverage.
+
 ## Two uses of a script
 
 - **Authoring mode** runs offline and emits an artifact. Play never reruns the
@@ -132,23 +148,12 @@ artifacts. No target may fall back silently to a hidden local file.
    compiled in (`add_shipped_script`) and run on all targets. Give the two
    readers a byte provider for native files, packaged assets and browser fetch.
    Accept it only from a run on the target.
-2. **Project data that changes only at the next start.** The world file list,
-   the content root, the entry room and the module selection are read once.
-   Change this when an author needs it.
-3. **Project-authored body grants and behaviour attachments.** Add them when a
-   project needs them.
-4. **Limits of body behaviour that a customer can lift:**
-   - a refused body-form transition returns only `false`, with no reason;
-   - a new compact body form is still an enum arm;
-   - a `body_contact` rule is selected by the brain and skips a driven body. A
-     contact that must survive possession belongs to a status;
-   - a project's effects end by time only;
-   - `whereabouts` is offered only in `actor_think`, and reports a cleared boss
-     as `dormant`, not as `ended`.
-5. **Measure the edit-to-run time of a change in a crate that many crates
-   depend on.** A cut that removes a leaf crate saves only its own unit. Further
-   optional-domain cuts belong to
-   [capability composition](capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core).
+
+Known limits, each for a customer to lift: the world file list, content root,
+entry room and module selection of a project are read once at the start; a refused
+body-form transition gives no reason; a new compact body form is an enum arm; a
+`body_contact` rule skips a driven body, so a contact that must survive possession
+belongs to a status; `whereabouts` reports a cleared boss as `dormant`.
 
 ## Acceptance
 

@@ -1,24 +1,22 @@
 # What a script can call
 
-**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), and a refusal says where a port is offered. Step 2 is built: [a move calls a script](../../sdk/script-moves.md). Step 3 is built: [an enemy presses buttons and sees](../../sdk/script-enemies.md). `Toward` is in `place.rs`.
-The [reference](../../sdk/script-ports.md) lists the phases of each port.
-The other steps are a design, read from the code at `f6d2c40065`; the example scripts were not parsed.
+**State:** steps 4 to 9 are a design; take them in the [order](#steps) below. The phases have the same feedback requests, [a move calls a script](../../sdk/script-moves.md),
+and [an enemy presses buttons and sees](../../sdk/script-enemies.md). Of the types of `place.rs`, only `Toward` exists.
+The [reference](../../sdk/script-ports.md) lists the ports that have a script name. The example scripts were not parsed.
 **Asked by:** Jon, 2026-12-27.
-**Scope:** the requests, observations and triggers of a script: the 56 engine ports with no script name, an enemy's
-buttons and senses, a driven platform, a body on a path.
-**Owner of the problem:** [R3](architecture-review-2026-12-27.md#r3--a-script-has-the-ports-it-needs),
-[R9](architecture-review-2026-12-27.md#r9--move-a-platform-take-a-body-along-a-path).
+**Scope:** the requests, observations and triggers of a script: the 54 engine ports with no script name, a driven platform (R9), a
+body on a path (R9).
 
 Other pages own the rest. Do not design it here: conditions, tables, events, the script library, modifiers and commands are in
-[game rules in scripts](game-rules-in-scripts.md); `hud_value`, `open_panel`, `panel_chosen` and `look` in [panels and looks](declared-panels-and-looks.md); clips by name
-(`actor_pose`) in [defaults and overrides](defaults-and-overrides.md); items in [held items as data](held-items-as-data.md); a kernel in [own movement kernel](own-movement-kernel.md).
+[game rules in scripts](game-rules-in-scripts.md); `hud_value` in [HUD](../../sdk/hud.md), `open_panel` and `panel_chosen` in [panels](../../sdk/panels.md); clips by name
+in [`pose_pin`](../../sdk/script-ports.md); items in [held items as data](../../sdk/held-items.md#why-it-has-this-form); a kernel in [own movement kernel](../../sdk/own-movement.md).
 
 **Rulings (Jon, 2026-12-27).** Do the important ports now, each with the design that it should have, not only a name. Defaults look good and work alone.
 **Rule that stays.** A script asks the owner of a fact; it writes no position, velocity, health or custody itself. No port has the name of one game.
 
-## The 56 ports: the decision
+## The ports with no script name: the decision
 
-**11 get their own name now. 33 join another port now. 6 wait. 5 stay native.** A port is important when an author of another game needs it for a move, an enemy, a pickup, a
+**11 get their own name now. 32 join another port now. 6 wait. 5 stay native.** A port is important when an author of another game needs it for a move, an enemy, a pickup, a
 boss or a set piece.
 
 | Now, own name (11) | Script name | Why it is important |
@@ -34,7 +32,7 @@ boss or a set piece.
 | `BodyLine` | `body_line` | A hook or a tether that one can see |
 | `Dismount`, `Dismiss` | `dismount`, `dismiss_self` | `summon_ride` has a name already; a script that starts a ride must be able to end it |
 
-| Join now (33) | Into | Reason |
+| Join now (32) | Into | Reason |
 | --- | --- | --- |
 | `DamageBox`, `Strike`, `BodyStrike`, `RidingHitbox` (and the named `held_damage_box`) | `strike` | Five requests for "hurt what is here", with five spellings of size, push and place |
 | `OnGround`, `Tumbling`, `BodyPresses`, `AimedStick`, `PlayingMove`, `BodyRoom`, `BodyAttachments` | `body` | Each is one fact of the same body |
@@ -42,9 +40,7 @@ boss or a set piece.
 | `Ride`, `Saddle` | `ride` | The two ends of one relation |
 | `SpawnerBody`, `ItemState`, `ToucherCredits` | fields of `module_entity_tick` | The entity's own facts |
 | `SpawnModuleItem`, `EndOwnedEntity` | `spawn_module_entity { item }`, `end_module_entity { handle }` | One optional field each |
-| `BossHealthFloor`, `BossIntangible`, `BossScale` (and `boss_guard`) | `boss_vitals` | request | `floor` limits damage. `take` spends health down to that floor without a hit. The encounter records defeat at zero. | BC | | in use |
-| `room_props` | observation | Created props in the same room instance, in object order. Read `hung` and `on_ground` to tell a suspended prop from one in flight or at rest. | BC | | in use |
-| `body_state` | Four switches that hold until changed |
+| `BossIntangible`, `BossScale` (and the named `boss_guard`) | `body_state` | Switches that hold until changed |
 | `BossWalk`, `MountWalk` | `walk_to { who }` | The same code for two bodies |
 | `FoeLaunch`, `MountLaunch` (and `launch_toucher`) | `launch { who }` | The same |
 | `HoldCourse` (and `boss_drive`) | `drive` | Hold a velocity through the body's own controls |
@@ -52,6 +48,9 @@ boss or a set piece.
 | `AimCast` | `rays` | One ray with a fixed reach, where an entry can declare its own |
 | `HitMark` | `particle_cue`, cue `hit_mark` | It is one particle look |
 | `MovementCooldown` (and `spend_mana`) | `spend` | One price, paid whole or not at all |
+
+`boss_vitals { floor, take }` has its name and stays as it is. `floor` limits damage and holds until changed. `take` spends health down to
+that floor without a hit, and the encounter records defeat at zero. `body_state` does not repeat it.
 
 | Wait (6) | Reason, and what starts it |
 | --- | --- |
@@ -136,7 +135,7 @@ Phases: **TE** `technique_execution`, **WU** `wielded_use`, **ME** `module_entit
 | `launch` | request | `who, velocity, flinchless = false` | BC AT TE ME CO | | 3 ports |
 | `body_path` | request | `who = "self", points: [Where], seconds, ease = "smooth", through_walls = false, leave_velocity = [0, 0], reply` | AT TE CO | `arrived`, `blocked`, `interrupted`; refused `busy` | new |
 | `drive_platform` | request | `platform: "id"` or an object, `to: [x, y], speed = 120.0, ease = "smooth", reply` | All | `arrived`, `replaced`, `gone`; refused `unknown_platform` | new |
-| `body_state` | request | `passes_walls, guarded, scale, health_floor`; a field that is left out does not change | BC AT | | 4 ports |
+| `body_state` | request | `passes_walls, guarded, scale`; a field that is left out does not change | BC AT | | 3 ports |
 | `boss_stage` | request | `lit = 1.0, flash = 0.0, card = 0.0` | BC | | same |
 | `change_form` | request | `form: "row"` or `skin: "row"`, `reply` | TE WU AT CO HR | `changed`, `unchanged`; refused `not_a_form` | same |
 | `spend` | cost | `resource = "mana", amount = 0.0, cooldown = 0.0` | WU TE | the call is refused whole | 2 ports |
@@ -255,7 +254,7 @@ fn cast() {
 fn declare() { #{ provider: "my_game", key: "ogre",
     schemas: [ #{ key: "fight", fields: [ #{ tag: 1, name: "stage", kind: "u32" }, #{ tag: 2, name: "floor", kind: "i32" }, #{ tag: 3, name: "left", kind: "f32" } ] } ],
     entries: [ #{ key: "conduct", phase: "boss_conduct", trigger: #{ port: "boss_conduct", selector: "ogre" }, writes: ["fight"],
-        requests: ["body_state", "afflict", "launch", "drawn_row", "boss_stage", "camera_shake", "walk_to"] } ] } }
+        requests: ["boss_vitals", "body_state", "afflict", "launch", "drawn_row", "boss_stage", "camera_shake", "walk_to"] } ] } }
 
 fn conduct() {
     let b = this.trigger;
@@ -263,7 +262,7 @@ fn conduct() {
     if !b.alive || !b.awake { return; }
     if s.stage == 0 {
         s.stage = 1; s.floor = b.health / 2;
-        this.requests.push(request("body_state", #{ health_floor: s.floor }));
+        this.requests.push(request("boss_vitals", #{ floor: s.floor }));
     } else if s.stage == 1 && b.health <= s.floor {
         s.stage = 2; s.left = 1.5;
         this.requests.push(request("afflict", #{ on: "self", effect: "stun", seconds: s.left }));
@@ -273,7 +272,7 @@ fn conduct() {
         s.left -= this.dt;
         this.requests.push(request("boss_stage", #{ flash: max(0.0, s.left - 1.2) }));
         this.requests.push(request("drawn_row", #{ on: "body", names: ["stagger", "hurt"], elapsed: 1.5 - s.left }));
-        if s.left <= 0.0 { s.stage = 3; this.requests.push(request("body_state", #{ health_floor: 0, scale: 1.25 })); }
+        if s.left <= 0.0 { s.stage = 3; this.requests.push(request("boss_vitals", #{ floor: 0 })); this.requests.push(request("body_state", #{ scale: 1.25 })); }
     } else if s.stage == 3 && b.target != () {
         this.requests.push(request("walk_to", #{ x: b.target[0], speed: 150.0 }));
     }
@@ -318,7 +317,7 @@ fn came() { if this.trigger.terminal { this.state.lift.moves = false; } }
 ## Steps
 
 Each step is one commit, or more where it says so. It moves every caller (Rhai, linked Rust modules, tests), deletes the old port, and makes the reference again. The ports' `KEY` version goes up when the value
-changes, so a stale `.wasm` is refused by name. The first of them are each useful alone.
+changes, so a stale `.wasm` is refused by name.
 
 ### 4. The types, and one `strike`. Size L, three commits
 
@@ -340,7 +339,7 @@ changes, so a stale `.wasm` is refused by name. The first of them are each usefu
 
 ### 5. `body`, `foes`, `ride`, `rays`, `spend`, and `transit` for all. Size M, one commit for each
 
-- `body`: new `crates/ambition_abilities/src/body_now.rs`, from `on_ground_of`, `tumbling_of`, `aimed_stick_of` and their neighbours. The supplier always gives a value (`()` for a room or a module entity): a port with no value faults the call.
+- `body`: new `crates/ambition_abilities/src/body_now.rs`, from `on_ground_of`, `tumbling_of`, `aimed_stick_of` and their neighbours. The supplier always gives a value (`()` for a room or a module entity): a port with no value faults the call. <!-- cite-ok: not written yet -->
 - `foes`: from `foe_bodies_of`, sorted by distance, then `SimId`. In `module_entity_tick` it asks for the spawner's relation and measures from the entity. The seeker locks on `id` in place of the credit number.
 - `rays`: `EntryDescriptor.rays: Vec<RaySpec { name, from: Where, toward, reach, hits }>`, at most 8, reach at most 800; the places of step 4 again. The supplier finds the specs with `AdmittedExtensions.0.entry_named(context.entry)` and casts with the body of
   `aim_cast_of`, which already asks only the caller's live room and breaks a tie by `SimId`. It does not go through portals.
@@ -352,7 +351,7 @@ changes, so a stale `.wasm` is refused by name. The first of them are each usefu
 
 ### 6. Boss and set-piece requests. Size L, one commit for each line
 
-- `body_state`: `passes_walls` (`PassesSolids`) for any body; `guarded`, `scale` and `health_floor` only for a boss, refused by name for others. **Install it before `conducted_pose`.** Now `BossIntangible` is installed after it, so a pose and "intangible" in one call work one tick late
+- `body_state`: `passes_walls` (`PassesSolids`) for any body; `guarded` and `scale` only for a boss, refused by name for others. **Install it before `conducted_pose`.** Now `BossIntangible` is installed after it, so a pose and "intangible" in one call work one tick late
   (about 90%, read only).
 - `drive`: `CommandedVelocity` gets `left: f32`. `drive_commanded_velocities` removes it when `left < 0`, else applies it and subtracts the tick's time. So a drive asked each tick holds, and one that nobody asks for ends by itself after a reload or a death. Delete `HeldCourse`,
   `retire_drives_without_a_conductor`. Keep `drive_bosses`' care for a mounted boss (release `PoseHold::Ride`, claim it at the end). One change: a control hold stopped a `HeldCourse` and does not stop a drive (the shark; about 80% harmless).
@@ -371,7 +370,7 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 
 ### 7. `drive_platform` (R9). Size M
 
-- New `crates/ambition_platformer2d_world/src/platforms/drive.rs`; the port is in `crates/ambition_world_port/src/mechanisms.rs`; the adapter is in `mechanism_creation.rs`, written like `set_door` there.
+- New `crates/ambition_platformer2d_world/src/platforms/drive.rs`; the port is in `crates/ambition_world_port/src/mechanisms.rs`; the adapter is in `mechanism_creation.rs`, written like `set_door` there. <!-- cite-ok: not written yet -->
 - `MovingPlatformMotion::Driven { from, to, seconds, elapsed, ease }`. `update` moves by it; `last_delta` then carries riders with no new code. `seconds` is distance over speed; `smooth` is `3t² - 2t³`. Another drive starts from where the platform is. A driven platform does not go back to its
   authored route; it stands until the room is built again.
 - `find_platform(world, room, name)` gives one platform of the **caller's live room**, by `id` or by an object's `MechanismLift`. `send_lift_from_switch` uses it. The two-stop rule of `send` stays; a lift that a script drives answers `false` to `send`.
@@ -383,7 +382,7 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 
 ### 8. `body_path` (R9). Size M
 
-- New `crates/ambition_abilities/src/body_path.rs`. Component `BodyPath { points, seconds, elapsed, ease, through_walls, leave_velocity, room, reply }`, rollback state. `follow_body_paths` in `BodyPathSet::Carry`, beside `move_pending_transits`, calls `transit_body` each tick, as `run_zone_passages` and Mary-O's pipe do.
+- New `crates/ambition_abilities/src/body_path.rs`. Component `BodyPath { points, seconds, elapsed, ease, through_walls, leave_velocity, room, reply }`, rollback state. `follow_body_paths` in `BodyPathSet::Carry`, beside `move_pending_transits`, calls `transit_body` each tick, as `run_zone_passages` and Mary-O's pipe do. <!-- cite-ok: not written yet -->
   The places are resolved once, at the start.
 - It holds its own bits: `ControlHold::ScriptPath = 1 << 9` and `PoseHold::ScriptPath = 1 << 5`. Do not borrow `Transit`: a door would free it. Claim them again on each tick that lacks them, so a restore is whole.
 - It ends, and frees both, when it arrives, when the body dies, leaves play or leaves its room (`interrupted`), or when `through_walls` is false and `shift_frozen_body` moves it less than asked (`blocked`). A body that another `PoseHold` holds is refused with `busy`.
@@ -394,7 +393,7 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 ### 9. The rest of the names, and the old words. Size M
 
 1. `change_form` in its phases with a reply: `form` is the row to wear; `skin` puts a skin on, and takes it off when it is on, as `toggle_skin` does now (`form_change.rs`, one generic function; it still refuses a row that is not a form of the same character), `refill`, `body_line`, `dismount`, `dismiss_self`, `owned_entities`, `move_module_entity`, the fields of `module_entity_tick`, `spawn_module_entity { item }` (use the
-   catalog of [held items as data](held-items-as-data.md)), `end_module_entity { handle }`.
+   catalog of [held items as data](../../sdk/held-items.md#why-it-has-this-form)), `end_module_entity { handle }`.
 2. The words of the vocabulary in the old requests: `projectile` (`origin`→`at`, `dir`→`toward`, `half_extent`→`size`, `max_lifetime`→`seconds`), `attack_mark`, `blast`, `lightning_aura`, `pull_bodies` (`center`→`at`, halves→`size`, `*_s`→`seconds`), `spawn_module_entity`, `summon_ride`, `boss_summon`,
    `create_actors`, `caption`, `reel_in`, `parry_window`, `fire` (`direction`→`toward`), `body_query` (`origin`→`at`); `held_ray` becomes `ray`, `held_art_strike` becomes `art_strike`. About 120 call sites in 20 scripts and their tests.
    **A half that becomes a full size must be doubled:** do each by hand; the parity tests of the sentry and the vortex show a miss.
@@ -425,4 +424,5 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 If a clock or condition starts a system, publish a command that can start it
 and a condition that tells when it can start. Use the same start function
 for both paths. Add the command and condition to `developer_triggers.ron`.
-A dialogue choice can use the same pair. See [Ways to start a system](ways-to-start-a-system.md).
+A dialogue choice can use the same pair (Jon, 2026-12-29). See
+[authored operations](../../sdk/authored-operations.md).

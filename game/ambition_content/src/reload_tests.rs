@@ -753,7 +753,7 @@ fn the_published_moveset_keeps_the_kit_moves_the_table_does_not_name() {
 // Cross-domain atomicity.
 //
 // Move reload must not conclude `Unchanged` from the move material and then
-// install a pack whose items changed (`docs/planning/queue.md`). Special-casing
+// install a pack whose items changed. Special-casing
 // `Unchanged` does not fix it: `Unchanged` is correct for the move section. The
 // fix is a decision on the whole candidate pack.
 // ---------------------------------------------------------------------------

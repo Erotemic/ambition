@@ -1,5 +1,7 @@
-# Boss design pipeline — how mid-tier agents author genuinely good fights
+# Boss design pipeline
 
+**State:** the vocabulary, the seeds, the validator and the first fight report are built. The
+validator is diagnostic. [Open work](#6-open) is at the end.
 **Scope:** how an agent authors a boss fight that is structurally good before
 Jon's taste pass. **Mechanism:** [boss system](../../systems/boss-encounter-architecture.md).
 **Playtester brain:** [fighter brain](fighter-brain.md).
@@ -22,7 +24,7 @@ movement, `limb_routing`, `possessed_verbs`) + `BossEncounterSpec` + optional
 mount pair and limb actors + moveset `MoveSpec`s + specials as procedural
 modules. Profiles and encounters are content-pack data.
 
-**Pattern control flow (BD1, landed)** in
+**Pattern control flow (BD1)** in
 `ambition_boss_encounter::pattern::control_flow`:
 
 - `BossPatternStep::Select { table: Vec<WeightedArm> }`, gated on the closed
@@ -47,17 +49,11 @@ Runtime rules:
 - An unknown stance id is a no-op (the validator reports it). A self-referencing
   `Select` stops at a depth limit.
 
-No shipped boss uses `Select`, `Stance` or interrupts yet.
+About half of the shipped profiles use `Select`. GNU-ton and the Boss of the Game also use
+stances, and GNU-ton enters them by interrupts.
 
-**Open slices:**
-
-- **BD2 — arena beats as data:** hazard waves, summons and terrain changes
-  authored from the encounter spec through the existing geometry overlay and
-  encounter-script bus.
-- **BD3 — telegraph presentation:** `TelegraphSpec { pose, cue, vfx }` on
-  `BossPatternStep::Telegraph` is landed and projected into `BossAttackState`.
-  The presentation emitter and its sfx/vfx consumer are owed; they land with the
-  first fight that needs them.
+`TelegraphSpec { pose, cue, vfx }` on a `Telegraph` step names what a player reads. The cue and
+the effect are baked as move events.
 
 ## 2. The seed library
 
@@ -127,10 +123,8 @@ counts after a trailing strike.
 - `game/ambition_content/tests/boss_fight_validator.rs` prints the roster's
   findings as an advisory report; it does not pin their count (ADR 0040).
   The errors are rule 3 findings in Enrage, where the authored sequence chains a
-  strike into the next telegraph. Whether that is unfair or intended escalation
-  is a per-fight taste call (BD7 with Jon).
-- GNU-ton is the only boss that authors telegraph identities. For every other
-  boss, a missing telegraph is a warning.
+  strike into the next telegraph. That can be intended escalation.
+- Most profiles author telegraph identities. A missing identity is a warning.
 
 **Enforcement is deferred by maintainer decision.** The validator is diagnostic.
 It does not gate installation and does not block other work. The engine cannot
@@ -152,60 +146,38 @@ Headless, deterministic, agent-runnable:
   commit with the metric report in the message -> Jon's taste pass -> feedback
   becomes seed annotations or band changes. Never tune against your own sense
   of fun.
-- **Report format:**
+- **Bands:** win rate rises with difficulty. Median hits taken is inside the
+  band. No damage source is above 0.5. Verb usage covers every core verb.
+  Threat density does not decrease across phases, and it has a valley.
 
-  ```ron
-  FightReport(
-      boss_id: "...", build: "<git sha>", runs: 32, seed0: 1234,
-      per_difficulty: { 3: RunBand(...), 6: RunBand(...), 9: RunBand(...) },
-  )
-  RunBand(
-      win_rate: f32,
-      time_to_kill_s: (min, med, max),
-      hits_taken: (min, med, max),
-      threat_density: [f32; N_PHASES],
-      verb_usage: { "jump": u32, "dash": u32, ... },
-      punish_conversion: f32,
-      damage_sources: { "<attack id>": f32 },
-  )
-  ```
-
-  In-band assertions: win rate rises with difficulty; median hits taken is
-  inside the band; no damage source above 0.5; verb usage covers every core
-  verb; threat density does not decrease across phases and has a valley.
-
-**First cut (BD6): `fight_discovery`.** It runs a boss in its real arena
+**The tool (BD6): `fight_discovery`.** It runs a boss in its real arena
 headlessly and writes a choreography, a §4-shaped summary per run and named
 findings:
 
 ```text
 cargo run -p ambition_app_tools --release --bin fight_discovery -- \
-    --room gnu_ton_arena [--policy all|sandbag|random|aggressor] [--seconds 180] [--seeds 2]
+    --room gnu_ton_arena [--policy <name>] [--seconds 180] [--seeds 2]
 ```
 
 Beats come from `BossAttackState`; threat comes from `CombatObservation` rows
-for the boss, what it rides and their limbs. Policies are floors (sandbag,
-seeded random, scripted aggressor). Finding thresholds are guesses until a
-rated fight calibrates them. The next rung is the fighter brain in the player
-seat, which `win_rate` needs.
+for the boss, what it rides and their limbs. The policies are scripts:
+`sandbag`, `sentry`, `dodge`, `random`, `aggressor`, `summons` and `ranged`.
+Finding thresholds are guesses until a rated fight calibrates them.
 
 ## 5. The ceiling
 
 The pipeline gets structural quality: readable, fair, escalating fights that
 exercise the kit. Signature-move invention, humor and dramatic pacing stay
 with Jon or a stronger model. Hollow Lite's boss
-([`../demos/hollow-lite.md`](../demos/hollow-lite.md)) is the acceptance test: an
+([demos](../demos/README.md)) is the acceptance test: an
 agent-authored fight that Jon rates as fun.
 
-## 6. Slices
+## 6. Open
 
-| # | Slice | State |
-|---|---|---|
-| BD1 | Pattern control-flow atoms | done |
-| BD2 | Arena beats from the encounter spec | open |
-| BD3 | Telegraph identity | data and validator done; presentation consumer open |
-| BD4 | Seed library | done |
-| BD5 | Fight validator | diagnostic; rule 4 blocked; enforcement deferred |
-| BD6 | Playtester rig and report | `fight_discovery` first cut; fighter-brain rung needs F1-F4 of [fighter brain](fighter-brain.md) (ladder authority, representative rosters, mid-ladder progression) |
-| BD7 | Pilot: re-author one boss (mockingbird or behemoth) through the loop; calibrate bands with Jon | open |
-| BD8 | Hollow Lite boss through the pipeline | open |
+- **A real player in the report (BD6).** Put the [fighter brain](fighter-brain.md) in the player
+  seat of `fight_discovery`. `win_rate` and punish conversion need it. Then run the story bosses.
+- **Telegraph identities.** `tad_large`, `clockwork_warden`, `smirking_behemoth`, `mode_collapse`
+  and `overflow` author none. `marshal_gallus` and `rocq` have them on part of their strikes.
+  First check if attack marks already show each blow. Then give a pose and a cue, or state which
+  mark shows it.
+- **Rule 4** waits for a lifetime of persistent threats that data can show.

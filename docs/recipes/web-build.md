@@ -189,3 +189,10 @@ Use [the browser audio check](web-audio-manual-test.md) for changes to audio
 or gesture handling. Run focused Rust tests when changing a shared loader,
 serialization contract or other behavior they actually exercise. Browser-only
 device/presentation defects should be fixed at the relevant boundary.
+
+Two limits of WebGL2 to keep in mind:
+
+- A device can allow 14 uniform buffers in the fragment stage. Put the parameters
+  of an effect in one uniform buffer for each material.
+- Keep a hidden mesh out of the upload queue until it has vertices. An empty mesh
+  makes a copy to a slot that is not allocated.

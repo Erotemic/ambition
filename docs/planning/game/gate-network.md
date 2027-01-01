@@ -1,15 +1,12 @@
 # The gate network
 
-The terminal reads names and order from `dimensions` in `gate_network.ron`.
-Administration comes first. History is in Development, after Boss. Sandbox
-comes last. LATENT and CELLS both go to Automaton.
-
-**State:** built core. The interdimensional gate system and authored destinations are built and
-tested. The [Act Zero encounter](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
-has impact damage, allies and a freight route. Review the timing and the
-[dial presentation](#dial-and-address-presentation). Keep dialing and crossing separate.
+**State:** LIVE. The gates, the local arches and their destinations are in the game.
 Rules for the engine: `ambition_platformer2d_world::rooms::gate_network`.
 Ambition's catalog: `game/ambition_content/assets/data/gate_network.ron`.
+What a terminal lists: `data/gate_directory.ron`.
+
+The terminal reads the names and the order of the dimensions from `dimensions` in
+`gate_network.ron`. Keep dialing and crossing separate.
 
 ## What a gate is
 
@@ -90,12 +87,12 @@ ring's zone. A dial never moves a body.
    to leave.
 10. **Knowledge** is the save flag `gate.known.<ADDRESS>`. A dial that answers
     sets it; a sign, a person or a document sets it with Yarn
-    `<<command "world.set_flag" "gate.known.TANGENT" true>>`. The catalog's
+    `<<command "world.set_flag" "gate.known.TANGENT" true>>`. The directory's
     `start_known` decides what a traveller knows before learning anything:
     `All` (every address, hidden ones too) or `Discovered` (only what was
     learned). **Development uses `All`** (Jon, 2026-10-24: development starts
     with everything unlocked). To release with discovery, write
-    `start_known: Discovered` in `gate_network.ron`; nothing else changes.
+    `start_known: Discovered` in `gate_directory.ron`; nothing else changes.
 
 The connection lifetime guards are
 `a_connection_routes_both_ways_and_counts_idle_time_after_use`,
@@ -216,7 +213,7 @@ from the start.
 | `TESLA` (hidden) | `trail_survey_gate` | `gnu_ton_works_approach` | the tower top by GNU-ton's door; the lift down to the spoke | yes |
 | `LEGACY` (hidden) | `boss_lobby_gate` | `boss_lobby` | the stage door to the final boss ([final-boss](final-boss.md)); the green room's door home to the lobby | yes |
 | `LEADENSADDLE` | `frontier_pad_gate` | `frontier_landing_pad` | east into Dry Dock, up through the refinery to Marshal Gallus's corral ([leadensaddle](leadensaddle.md)) | yes |
-| `SIDING` | `frontier_siding_gate` | `frontier_siding_station` | Halfway Siding's street, the inn, the trestle (down onto the Number 9 freight), on to Clinker Flats and the rail line east to Pad Three ([first slice](techno-western-frontier-first-slice.md)) | yes |
+| `SIDING` | `frontier_siding_gate` | `frontier_siding_station` | Halfway Siding's street, the inn, the trestle (down onto the Number 9 freight), on to Clinker Flats and the rail line east to Pad Three ([Halfway Siding](leadensaddle.md#halfway-siding-and-clinker-flats)) | yes |
 | `SIDELINE` | `frontier_capital_gate` | `frontier_capital_civic` | Civic Concourse in the Western capital, with stairs to the heights. ([Iron Road](world-composition.md#western-capital)) | yes |
 | `DEALINGS` | `business_plaza_gate` | `business_founders_plaza` | Capital: Founders' Plaza, Records & Processing east of it, the Business College by a door ([business dimension](business-dimension.md)) | yes |
 | `LATENT` | `neural_callosum_gate` | `neural_callosum` | the Callosum: the Neural Cathedral west, the Weights east and the Echo Chamber in it ([Automaton](automaton-dimension.md#the-mind)) | yes |
@@ -271,134 +268,37 @@ GENESIS and CITADEL; the gate janitor of the gate stack teaches TANGENT; the
 General teaches SENTINEL with the clearance. A content test holds every
 address a dialogue teaches to the catalog.
 
-## Startup rendering
+## Engine and game parts
 
-Jon reports wormhole flicker on desktop and Steam Deck. Warmed High and Ultra
-captures show one opening flare, then continuous steady rendering. Cold startup
-remains unverified. Capture the first incorrect frame before changing the art
-or shader. GATE-STARTUP-FLICKER
-owns this issue.
+Jon (2026-11-26): the details of Ambition's gates belong to the game, not to the
+engine.
 
-**A tier landing broke the loop (fixed 2026-11-11).** At startup the art
-arrives a tier at a time, and each landing rebinds every prop's sprite
-(`refresh_prop_sprites_on_game_assets_change`) with a new animator. The
-membrane's and ring's systems were not ordered against that rebind, so on the
-landing frame the membrane drew the new bundle's idle cell, and the next frame
-started its stable loop again from frame 0. Measured with a temporary probe
-(the robot sheet as a membrane, phase `On`, a Half then a Full realization):
-before, the landing frame drew cell 0 (Idle) where the loop was at cell 14,
-then the loop restarted at frame 0; after, the landing frame drew frame 7
-(cell 15), the loop's next. The rebind now keeps the animator's cursor
-(`CharacterAnimator::continued_on`) and the gate's systems run after it. This
-is one wrong frame per landing, so it is a candidate for the reported flicker,
-not a proof: a cold-start capture on the Deck is still owed.
+| Part | Owner |
+| --- | --- |
+| A dialed passage: numbered endpoints, symbols, the dial and the kind of its refusal, the link, its idle time and hangup, the phases, rollback, the terminal's simulation | The engine. Another game can use it with any key |
+| The inscription, words and chevrons, `position_grid`, the 16-chevron limit, `gate.known.*`, dimensions, the directory, the words of a refusal, the panel | Ambition (`ambition_content::{gate_inscription, gate_network}`, `ambition_content_schemas`) |
 
-**Desktop cold start captured 2026-12-14.** `capture_scene central_hub_complex
-1440,832 cold.png 640x360 --warmup 0 --frames 150 --stride 1 --dial-gate
-hub_public_gate_zone:LEGAL@1` films the hub's gate from the first frame,
-dialed on tick 1, so it opens while the art tiers land. Measured over the
-portal's opening (mean and frame-to-frame change):
-- Frames 0–2 are black (nothing drawn yet).
-- Frame 3 draws the room before its full tier: no purple wash, and a red
-  placeholder where the gate terminal stands. The full tier lands by frame 6.
-- The opening flare is frames 3–10 (mean 134–153), and the wormhole settles
-  by frame 11.
-- From frame 11 to 149 the membrane loops with a 13-frame period (mean
-  97–101). No frame differs from both of its neighbours by more than they
-  differ from each other: there is no dropped or wrong frame.
-Without the dial the hub's gate stays idle and its portal image is never
-drawn, so a startup flicker in the hub is the room's tier landing, not the
-wormhole. This is the offscreen production renderer on this VM, stepped one
-simulation frame per shot. It is not a real-time display, and the shader
-layer it draws is the one the desktop uses. The Steam Deck capture is
-still owed.
+No engine crate names an inscription, a chevron, a directory or an Ambition
+address. The engine's tests dial a fixture of numbered endpoints.
 
-## Engine and game parts (planned 2026-11-26)
+## Local arches
 
-Jon (2026-11-26): the gate network's Ambition details belong to the game,
-not the engine, and the games are to move to their own repository so the
-engine's is dedicated. The tier rule is already stated
-([architecture](../engine/architecture.md#converged-shape): engine crates in
-`crates/`, named games in `game/`), and an author outside the engine
-repository is the [project road](../engine/extension-model.md).
-Shared conventions sit between the two as opinions (`opinions/`, as the
-input bindings did on 2026-11-24). About 2 400 lines of gate code live in
-engine crates today (`ambition_platformer2d_world::rooms::{gate_network,
-gate_portal}`, `ambition_platformer2d_session::rooms::gate_network`, and the
-terminal and ring visuals in `ambition_render`). They are two things:
+A portal arch is a ring with `kind: Portal`. It uses the machinery of a gate, and it
+joins places of **one** dimension.
 
-| Part | What it is | Where it belongs |
-| --- | --- | --- |
-| A dialed passage | Endpoints in rooms, each with a key; a dial that finds the endpoint or refuses (none answers, down, busy, same site); one link joining two endpoints, its idle timeout and hangup; the phases a passage opens, holds and closes through (`GatePortalPhases`); rollback, room retraction and the navigator's route through a link | engine: a generic "linked passages" capability another game can use with any key |
-| Ambition's gates | Addresses as words over the ring's inscription (the k-th use of a letter is its k-th chevron, `position_grid`), the fifteen-chevron limit, posted addresses and `gate.known.*` knowledge, facilities and dimensions as a directory, the terminal panel and its words, `LEGAL` and the Gate Authority | game (`game/`, the gate catalog's own crate or `ambition_content`), with the terminal's UI conventions as an opinion if a second game wants them |
+- An arch reaches another arch within its `reach` on the flat map. The default is
+  8,000 px. The Jungle's arches state 6,400, so that each one reaches its neighbour
+  and not the next one. Past the reach, a traveler chains arches or walks.
+- A visit to an arch attunes it. Its terminal posts the next arch of the chain.
+  The refusals are `wrong_kind` and `out_of_reach`.
+- Magical: STEADY, CASTLE, CANDLE (`starlit_arch`). The Jungle: GIANTS, TALLEST,
+  LIANAS, DIGSITE (`jungle_arch`).
+- A crossing lands the traveler in front of the arch (`GATE_LANDING`), outside its
+  narrow zone.
+- New travel inside a dimension uses arches. Add one only where the distance needs
+  it.
 
-The cut: the engine keeps endpoint keys opaque (an address is a key the game
-supplies and compares), the dial reasons generic, and the panel out. The
-game supplies the spelling, the directory and the terminal. Witness: the
-same engine capability serves a fixture game that dials numbered endpoints
-with no inscription, and Ambition's gate tests pass unchanged. Queue:
-GATE-SPLIT. Changing the addresses (GATE-LEGAL) touched only game data.
+## Not selected
 
-*Slice 1 (2026-11-27).* The spelling is the game's: `position_grid`, the
-limits and `address_fits` live in `ambition_content::gate_inscription`, and
-the content plugin installs them as the engine's `GateAddressRule`, which
-the dial asks before it looks an address up (`DialRefusal::Malformed`;
-Ambition words it with its limits). The engine's catalog check no longer
-knows the limits; `every_shipped_address_keeps_the_inscription` checks
-Ambition's rings. What a ring lights is the game's too: the terminal
-presentation turns the address being entered (`GateDialPreview`, moved to
-content) or sent into `GateRingOverlays`, and the engine draws each
-overlay's row and place of the ring's glyph sheet.
-
-*Slice 2 (2026-11-27).* Knowledge is the game's. The engine's dial writes
-no save: it reports `GateAddressLearned { ring }` when a ring answers or a
-portal's terminal is opened at it, and Ambition's
-`remember_learned_addresses` (in the same tick, after the dial) sets
-`gate.known.<ADDRESS>`. The flag's spelling and `knows` (what a terminal
-lists) are `ambition_content::gate_network`'s.
-
-*Slice 3 (2026-11-27).* What a terminal lists is Ambition's own file:
-`data/gate_directory.ron` (schema `gate_directory`,
-`ambition_content_schemas::gate_directory`) holds `start_known` and each
-ring's `posted` addresses by zone; the engine's catalog no longer has either.
-A content reload restates it. `the_directory_posts_only_addresses_of_the_network`
-checks the file against the network, which the engine's per-file check could
-not.
-
-*Slice 4 (2026-11-27).* The words are the game's. The engine's
-`GateNetworkCatalog` is a number of chevrons and rings whose `address` is
-their chevrons (no inscription, no word, no `spell`), built in code by the
-game, and the engine registers no `gate_network` schema. Ambition's file
-(schema `gate_network`, `ambition_content_schemas::gate_network`, its own
-capability) keeps the inscription and the word or glyph addresses; its
-lowering spells each word into chevrons and keeps the words apart
-(`GateWords`, the `GateWordsResource`): what a terminal shows, the ring a
-word names, and the `gate.known.*` key. The engine's own tests now dial a
-fixture network of numbered endpoints with no inscription.
-
-*Slice 5 (2026-11-27).* The refusal words are the game's: the engine's
-`DialRefusal` has a `kind` and its payload, no `message`; Ambition's
-`gate_inscription::refusal_words` words every kind. The network's checksum
-folds each refusal's payload, not its words.
-
-*Slice 6 (2026-11-27).* The engine speaks of symbols and worlds: its
-address is a sequence of `GateSymbol` (`symbols` on the catalog,
-`DialRefusal::NoSuchSymbol`), a facility is in a `world`, and a portal
-refuses `OtherWorld`. Chevrons and dimensions are Ambition's words: its file
-keeps `dimension` (`AuthoredGateFacility`, lowered to the engine's `world`)
-and its code calls a symbol a `Chevron` (the alias in
-`ambition_content_schemas::gate_network`). No engine crate names an
-inscription, a chevron, a dimension directory or an Ambition address; the
-engine's own tests dial a fixture of numbered endpoints; the terminal's
-simulation (a press opens it, a request dials, a close leaves) stays the
-engine's, and its panel is the game's. GATE-SPLIT is done.
-
-## Future expansion
-
-- Several public gates in one hub (the rules hold already: one facility).
-- More knowledge sources: signs and documents that set `gate.known.*` (the
-  addresses on the away terminals are posted already), and the news board.
-- A guard at the checkpoint (no fitting NPC character yet; the sign and the
-  General carry it now).
-- More bands (freight), tolls, schedules of outages from authored time.
-- Rings in the other 8 of the 17 dimensions.
+- More knowledge sources: signs and documents that set `gate.known.*`.
+- A guard at the annex's checkpoint. Tolls, freight bands, schedules of outages.

@@ -345,6 +345,27 @@ To review a cosmetic Smash skin, give both tools the base fighter ID and
 specified skin. For example, use `--characters goblin --skin goblin_raider`
 with `moveset_takes`.
 
+### Hand-drawn art over a chargen character
+
+"3D places, 2D draws" (Jon, 2026-10-25). The model gives the place of a feature,
+and the drawing gives its look. An overlay is optional for each character.
+
+- `overlay: <name>` in the record names `data/overlays/<name>.overlay.svg`. The
+  file has one `<g data-view>` cell for each view.
+- Each group in a cell draws one rig part. `data-overlay-part` names the part.
+  `data-overlay-mode` is `replace` or `over`. `data-overlay-anchor` names a joint,
+  and `data-overlay-scale` names the measures that size the art.
+  `data-overlay-gear="true"` marks the gear of a target.
+- Use paths only, with no arcs. A part that the view does not draw is an error.
+- For an eye or a mouth, draw over the face channel (`face_eyes__<emotion>`,
+  `face_mouth__<emotion>__<viseme>`).
+- **Mirror only what is symmetric.** A detail on one side needs
+  `data-figure="mirrored"` cells. The sheet then has a `<row>~mirrored` for each
+  row, and the detail stays on its side when the character turns. An item in a hand
+  does not need this.
+- **Seed order.** `generate()` draws each field in a fixed order. Draw a new field
+  after all the others. If not, each saved seed changes.
+
 ## Maintained character lineage variants
 
 Important old looks are authored values or assets rendered by the current

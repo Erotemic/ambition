@@ -2,7 +2,7 @@
 
 **State:** READY for an agent on a machine that can build. The reading is done (2026-12-26). Step 1
 of the work is the timing, and its result decides the other steps. Item 7 of the
-[engine queue](../queues/engine-and-release.md) selects this page.
+[engine queue](../queues/engine-pictures-and-speed.md) selects this page.
 **Direction:** Jon, 2026-12-26: is there an obvious way to improve build time, and
 is rollback, which single player does not need, optional and composable?
 **Evidence:** a static read of the manifests, the host code and `bevy_ggrs` at its pinned commit;
@@ -49,7 +49,7 @@ build without rollback (step 5) helps only the person who selects it, so do it l
 
 **What changed since, and what to expect:**
 
-- The schema grew from 481 rows to 717. The per-type code grew with it.
+- The schema grew from 481 rows to about 760 (2027-01-01). The per-type code grew with it.
 - The app library is an `rlib` only now. It can start when the *type check* of its dependencies ends, so
   the rollback crate no longer holds it back. The **link** still waits for all code generation. Expect the
   rollback crate to end last and to hold back the link.
@@ -65,7 +65,7 @@ crate at opt-level 3. It is at 0 there now.
 registrar. The rollback crate calls it with `GgrsRollbackRegistrar`, so the code for every engine type
 is generated in that one crate.
 
-The 717 rows of `game/ambition_app/tests/rollback_schema_baseline.txt`:
+The 717 rows of `game/ambition_app/tests/rollback_schema_baseline.txt` on 2026-12-26:
 
 | Kind | Rows |
 | --- | --- |
@@ -128,12 +128,12 @@ Outside the engine and the tests:
 
 | Crate | Names | What replaces it |
 | --- | --- | --- |
-| `ambition_cards`, `ambition_rhythm`, `ambition_tables`, `ambition_content` (`gate_terminal.rs`), the app's `departure.rs` and `lifecycle.rs` | `LocalPlayers` | a neutral resource. No resource already means "all players are local" (`claim.rs`, `local_slots`) |
+| `ambition_cards`, `ambition_rhythm`, `ambition_tables`, `ambition_content` (`gate_terminal.rs`, `sentence.rs`), the app's `departure.rs` and `lifecycle.rs` | `LocalPlayers` | a neutral resource. No resource already means "all players are local" (`claim.rs`, `local_slots`) |
 | `ambition_demo_mary_o`, `ambition_demo_sanic`, `ambition_demo_twintrack`, the app's `versus.rs` | `AmbitionRollbackApp` | `DomainDeclaration` with `engine::declare_domain_rows`, which works without the feature |
 | `ambition_content` (`reload.rs`), the app's `frame_data.rs` | `mechanical_mutation_boundary`, `locally_rebasable_timeline`, `rebase_local_timeline_onto_published_content` | the same names in the facade, which answer "no timeline" without the feature |
 | the app's `day_time.rs`, `map_page.rs`, `lifecycle.rs`, `dev_runtime.rs` | `RollbackSessionOwnership`, `SyncTestSettings` | one facade question, for example "does a peer own the timeline?" |
 | the app's `plugins.rs`, `shell_host.rs` | the plugin and the session start | a feature gate |
-| the app's `rollback_observatory.rs`, `frame_step.rs`, `presentation_probe.rs` | GGRS schedules and counters | a feature gate on the module |
+| `rollback_observatory.rs`, `frame_step.rs`, `presentation_probe.rs` of `ambition_dev_ui` | GGRS schedules and counters | a feature gate on the module |
 | `ambition_sim_harness` (by the app's `rl_sim`), `ambition_app_tools`, `match_report` | sessions and probes | they keep rollback. A build without it leaves `rl_sim` out |
 
 `ambition_demo_smash` selects the `rollback` feature and names nothing from it. Cargo joins the features of all

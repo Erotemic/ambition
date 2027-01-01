@@ -64,8 +64,8 @@ being steered (Jon, 2026-11-14).
 Metric is the source of truth. **A metre is 48.5 units** (`world_units_per_metre` in Ambition's `character_catalog.ron`), so a unit is
 about 2 cm. Scout is 99 cm tall (48 units), and a grown person is 150 to 190 cm (73 to 92 units). Before you draw or place a thing
 that people use, write down its real size in centimetres and multiply by 0.485. Do not make a thing larger to fill a wall: put more
-things there, or leave the wall. Places that are not in the [rescaling campaign](../planning/game/rescaling-campaign.md) yet have
-people of the old size, 20% smaller.
+things there, or leave the wall. The [rescaling page](../planning/game/rescaling-campaign.md)
+has the steps for a new person or place.
 
 | Thing | Centimetres | Units |
 |---|---|---|
@@ -89,6 +89,25 @@ people of the old size, 20% smaller.
 - **Check with a person in the picture.** Take one capture with a grown person
   beside the thing. Scout is short and wide (48 by 36 units), so a room that
   looks correct beside Scout alone can be too large for the rest.
+
+## Windows
+
+"There should never be a window that's not an actual window" (Jon, 2026-12-26). A
+window is an opening. It shows the scenery behind the building, with depth.
+
+1. Leave the panes empty in the art of the wall. Draw the frame, the bars, a thin
+   shine and the curtains. `interior_window_bay` (`fantasy_country_props.py`) is an
+   example.
+2. Give the room a `backdrop`: a recipe of `room_themes.json` that shows what is
+   outside. The `window_*` recipes put the horizon in the window. Keep the
+   `parallax_theme` of the room. It gives the floors, and an outdoor theme brings
+   rain and daylight into the room.
+3. Take the outer bays of the wall behind the ceiling and the side walls
+   (`back_wall` in `country_houses.py`). If not, light shows around them.
+4. If walls stand side by side, draw each one unit wider on each side and keep its
+   `body`.
+
+The view does not follow the hour.
 
 ## Backgrounds
 

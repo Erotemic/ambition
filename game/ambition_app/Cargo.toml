@@ -378,6 +378,6 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", features 
 ambition_demo_pocket = { path = "../ambition_demo_pocket" }
 # Compiler-confirmed unused under default AND --all-features at [dependencies]
 ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
-# (-W unused_crate_dependencies, docs/planning/triage/unused-dependency-census.md,
+# (-W unused_crate_dependencies, docs/recipes/unused-dependencies.md,
 # 2026-09-18): only tests/replay_fixture_regression.rs (serde) names this directly.
 serde = { workspace = true }

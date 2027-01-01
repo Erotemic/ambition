@@ -1,10 +1,6 @@
-# The Automaton dimension: clockwork and cells (started 2026-11-25)
+# The Automaton dimension: clockwork and cells
 
-**State:** BEGUN. Nine rooms, five biomes, the residents of the Mind and the Works, Busy Beaver
-redrawn as an automaton, one enemy, glider lifts, the gate, the
-Perfect Cellular Automaton's arena with its fight music, and live cells
-(the Life field's sky and the Sierpinski panel) are in the game.
-What is under "Next" is not built.
+**State:** LIVE. Nine rooms: the Works and its field, and the Mind west of them.
 
 Jon (2026-11-24) asked for the beginnings of the Automaton dimension, with
 four concept images in the assets submodule, `assets/concept_art/misc/`:
@@ -125,11 +121,8 @@ brain).
   lead to a viewing balcony between the rows of screens.
 - **The Register** (`neural_register`), by a second door on the Weights'
   deck: Overflow's room. Eight glass cells on the wall show his count in
-  binary. The room is flat and one view wide, with four
-  floating ledges. It joins the
-  dimension by one door only, so it can move if Neural and Automaton
-  become one dimension (Jon, 2026-12-23: "we may merge neural with
-  automaton").
+  binary. The room is flat and one view wide, with
+  four floating ledges.
 
 ### Residents and enemies in the Mind
 
@@ -149,14 +142,13 @@ brain).
 | `overflow_boss` | Overflow | Register | A counter that cannot stop counting ([bosses](bosses.md)). |
 | `stereotyping` | Stereotyping | Weights | It types and shoots paper labels beside the classifier's board. |
 
-### Next in the Mind
+### Ideas for the Mind
 
 - The Memory Bank (MEMORY BANK A on the concept sheet) and the gallery of
   memories as a place to walk through.
 - Biases as rooms: pattern recognition that sees a cat in everything, the
   red herring the classifier is sure of.
 - Training: a room where the floor is learned, wrong at first.
-- Its own music.
 
 ## The people and the things that fight
 
@@ -190,7 +182,7 @@ brain).
 - Conway's Life: a live cell with two or three live neighbours lives; a dead
   cell with exactly three is born.
 
-## Live cells (2026-12-02)
+## Live cells
 
 The cellular kind of automaton is live in two places. The Life field's sky
 has a soup of Conway's Life between the sky and the floor of cells on the
@@ -217,32 +209,24 @@ Nothing in the simulation reads a cell. The same core can drive other
 pictures later: a character's cells (the PCA's body, Busy Beaver's grid),
 a crowd, a screen.
 
-Not done:
-
-- The arena's glider-gun screen is part of the `automaton_arena` backdrop
-  art (its near layer). A live gun needs the screen as a room prop first,
-  then `cells.<gun field>` on its face. A live layer behind the arena shows
-  almost nothing: the stands and the screen cover its sky.
-- A content reload does not restate the fields; a restart does.
-
 In a split screen each view draws its own backdrop field against its own
 camera (`ambition_render::rendering::per_view`); the copies share the one
 picture, so the field steps once a frame.
 The 2D and 2.5D views use the same texture region for each panel.
 
-## Next
+## Open
 
-- A field whose cells really live: a room-sized Life board stepped by the
-  rule, its live cells the platforms (it needs a solid the room can switch).
-  The live cells above are presentation only; a board a body stands on is
-  simulation, stepped on the sim clock, and can use the same `ambition_cells`
-  core.
-- Gears as platforms (a turning gear's teeth) and the clock tower's
-  insides.
-- The clockwork deer and birds of the concept art as wildlife; the giant
-  robot as a place.
-- The Perfect Cellular Automaton's link to the field: where its kind came
-  from.
-- The challenge starts `glider_gun` (`<<music "glider_gun">>`); whether
-  `busy_beaver` comes back after the fight has not been checked.
-- A boss practice room and a reward for beating the PCA in its arena.
+- **A settlement.** The dimension is two short strips, and the stories call it a
+  country. Build a town: its capital has a landmark tree with a top that no one can
+  see. Small network towns and a comfort zone fit on the Mind's side.
+  - First slice: one street of the town with homes and six residents, joined to the
+    Life field or the Works by a side exit.
+- **A reward** for beating the Perfect Cellular Automaton in its arena. Check that
+  `busy_beaver` comes back after the fight.
+
+Ideas:
+
+- A room-sized Life board whose live cells are platforms. It is simulation, so it
+  steps on the sim clock. It can use the `ambition_cells` core.
+- Gears as platforms, and the insides of the clock tower.
+- Clockwork deer and birds as wildlife. The giant robot as a place.

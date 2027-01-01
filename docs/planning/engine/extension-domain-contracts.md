@@ -180,12 +180,6 @@ presentation is released by owner identity; clearing a whole tier removes other
 valid owners. Inboxes, retries, latches and continuations that cross a tick are
 registered state.
 
-## Open work
-
-1. Operations whose callers still poll a condition can move to a deferred
-   result when a customer asks. No operation is selected.
-2. Limited-knowledge observation demand (OBS3, linked above).
-
 ## Acceptance
 
 A port is complete when a real consumer reaches its owner, its absence refuses,

@@ -1,6 +1,6 @@
 # Save all rooms can overwrite a newer field value
 
-**P1 · Static review at `f2b3c809fe`** (2027-01-01)
+**P1** — several authors write maps at the same time, so this can lose work today.
 
 Change a room field in A. Go to B. Let a second editor save a different value for the same field in A. Select **Save all rooms** in B. The writer can replace the second edit without a conflict message.
 
@@ -12,9 +12,9 @@ Change a room field in A. Go to B. Let a second editor save a different value fo
 
 Keep the source state with the draft. On a conflict, keep both the file and the draft and identify the room. Check the sequence above and also save two independent edits in the same world. The first write of the batch can change the revision of the whole world. Account for that change.
 
-**Owner** — [room editor](../engine/in-game-authoring.md)
+**Owner** — [room editor](../engine/in-game-room-editing.md)
 
-**Trigger to promote** — Before the next change to multi-room saves.
+**Queue** — none. The agent of the in-game map editor takes it.
 
 ## Evidence from the repository root
 

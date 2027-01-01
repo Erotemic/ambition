@@ -1,7 +1,7 @@
 #![cfg(feature = "rl_sim")]
 //! A window of a resident's day happens on an ordinary day: the walk to it
 //! fits, the hour does not cut it, and a room that you open is under way.
-//! (`docs/planning/engine/resident-days-review.md`)
+//! (`docs/authoring/npc-routines.md`)
 
 use crate::common::{base, fixed_60hz_room_options};
 use ambition_app::rl_sim::AmbitionSim as _;

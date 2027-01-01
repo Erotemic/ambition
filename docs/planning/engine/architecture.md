@@ -8,10 +8,9 @@ authorities and the rules that workspace policies cite.
 **Implementation reference:** [the durable engine architecture](../../architecture/engine-architecture.md)
 and [package and capability boundaries](../../architecture/package-and-capability-boundaries.md).
 **Priority:** [the work queues](../queues/README.md) alone select work.
-**Open reassessment:** a global GGRS lifecycle is the current implementation, not a
-requirement on every game. See [composable multiplayer and crate
-boundaries](../../adr/0039-evidence-based-crate-boundaries.md) and
-[ADRs 0035-0039](../../adr/README.md).
+**Optional rollback:** a global GGRS lifecycle is the current implementation, not
+a requirement on every game. See [ADR 0039](../../adr/0039-evidence-based-crate-boundaries.md)
+and [ADRs 0035-0039](../../adr/README.md).
 **Packets:** [ownership migration packets](actor-monolith-decomposition.md#ownership-packets-a1-a12) (A1-A12)
 and [actor residual-kernel decomposition](actor-monolith-decomposition.md).
 
@@ -278,7 +277,7 @@ code over spatial dimension to advertise parity.
 | Program | Acceptance | Owner |
 | --- | --- | --- |
 | E1 simulation authority and lifetime | canonical writers, stable identity, explicit tick and confirmation, correct retirement | [simulation authority](simulation-authority-and-determinism.md), [instance lifetime](../../systems/construction-and-session-lifetimes.md#lifetimes) |
-| E2 construction and reconstitution | typed domain plans, singular occurrence construction, distinct transit and hydration | [construction](construction-and-reconstitution.md), [immutable content](../../systems/construction-and-session-lifetimes.md) |
+| E2 construction and reconstitution | typed domain plans, singular occurrence construction, distinct transit and hydration | [construction](../../systems/construction-and-session-lifetimes.md) |
 | E3 persistent systemic world | occurrences, custody, durable disposition, nonresident state | [open world](open-world-runtime-and-residency.md), [items](item-custody-and-accounting.md), [progression](../../systems/gates-and-body-abilities.md) |
 | E4 body kernel and domain ownership | A-packets; no SCC target | [decomposition](actor-monolith-decomposition.md), [packets](actor-monolith-decomposition.md#ownership-packets-a1-a12) |
 | E5 capability and host composition | explicit prerequisites, owner installation, absence and re-entry, measured closure | [composition](capability-and-runtime-composition.md) |
@@ -288,7 +287,7 @@ code over spatial dimension to advertise parity.
 | E9 agent-native authoring | data and module edits without a host relink | [authoring](authoring-and-tools.md), [world tools](ldtk-authoring-and-world-tools.md), [extension](extension-model.md) |
 | E10 world facts and orchestration | bounded observations, typed domain operations | [facts](world-facts-observations-and-memory.md), [orchestration](authored-gameplay-logic-and-orchestration.md), [agentic runtime](agentic-character-runtime.md) |
 | E11 presentation and observability | read models, body-owned drawable geometry, per-view composition | [presentation](render-animation-and-vfx.md), [inspection](inspection-diagnostics-and-workbench.md) |
-| E12 competitive capability | real authored game slices | [capability bar](godot-class-2d-capability.md) |
+| E12 competitive capability | real authored game slices | [capability bar](../vision.md#engine-10-competitive-gates) |
 
 Program exit: a small independent game selects a supported headless profile,
 authors a world, body, action and object, drives them through semantic input,

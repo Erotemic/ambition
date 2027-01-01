@@ -58,6 +58,86 @@ part, and the volume of its strike stays in the simulation.
 `PosedParts` binds tracks to the joints of a body rig, and `PartPose` lets
 another source supply the joints. A physical pose would use the same road.
 
+### Motion between frames
+
+A track moves smoothly to its next draw when the part is the same. It also moves
+when the next part is the same picture drawn again (`same_picture_redrawn`): one
+size within a pixel, one angle, one scale, and a step no longer than the picture.
+A part that turns or flips is another picture, and it holds until its frame. A
+longer step is a cut, and it holds too. The renderer has the same rule
+(`part_flipbook.tween_draws`). Change the two together.
+
+### Paint and looks in other colours
+
+Characters that share a shape share its pictures. `part_paint.wgsl` puts the art together,
+on premultiplied values in the space of the art (sRGB). It paints the four texels round a
+point and then blends them. The other order draws a bright line where two colours meet.
+
+- **Shared body, own paint.** A part has a neutral picture and a mask with three paint
+  slots (red, green, blue): `art = neutral + mask.r * A + mask.g * B + mask.b * C`. A table
+  gives the colours in `paints`. `PAINTED_BODIES` in the renderer's `wardrobes.py` names the
+  characters. The publisher refuses a picture that does not come back within its bounds.
+- **A look in other colours** (Jon, 2027-01-01) is not drawn or stored as its own pictures.
+  It publishes masks and a short list of colours: `art' = art + mask * (new - old)`. A part
+  can have two masks, so six colours. `RECOLOURED` in `_cast/swaps.py` names the characters.
+- A look with other clothes, and an older form, keep their own pictures. So do portraits.
+- A look that is one shape in one other hue uses `color_shift`.
+- Each paint of a part is a material, so painted parts batch less than sprites. Measure
+  before a crowd uses them.
+
+### Shared wardrobes
+
+A chargen file that names a standard body in `wardrobe:` shares its pictures and movements.
+The publisher puts what two or more characters have in `wardrobe_<body>`. The table of each
+character holds the rest. The game joins them when it loads (`Published::dressed`). Sharing
+is by content, so a character with another skeleton is still correct. A part with two
+colours must be two parts.
+
+A **headwear look**, such as Wren's hood, publishes only its own head art (Jon, 2026-12-22:
+reuse the other parts). `over` in its table names the base, the tracks that it hides, and
+the track that each new part follows. Its landmarks are those of the base, so a look cannot
+change the simulation.
+
+## From one pose to the next
+
+`ClipRequest` is a list of `ClipCandidate`s in order of preference. Each candidate owns its rows, its clock, its legs
+mask, its occurrence and its end rule. A missing upper candidate leaves the lower one whole. `AMBITION_CLIP_TRACE=1`
+prints the requested chain and the row drawn.
+
+- **A row is not an event.** A new hit restarts the recoil through its occurrence count. A render request alone
+  restarts nothing.
+- **The picture has its own lifetime.** A landing picture can go on after control returns. A shorter defense window
+  does not end a recovery picture.
+- **The sheet says if a row loops.** A phase from the owner of a move wins over the sheet clock.
+- **Carriage poses blend** (`CharacterAnim::blends_in`, `CLIP_BLEND_SECONDS`), from the pose that was drawn last. A
+  hit, a strike, a dodge, a hard landing and a death stay sharp. Do not hide a missing pose behind a blend.
+- **Planted ends stay.** `CharacterAnim::planted_contacts` names the hands that hold a ledge. They stay on it while
+  the body comes up.
+- **Follow-through** (`CharacterAnim::follow_through`) swings the arms and the head after a landing, a brake or a
+  blow. A strike drops it at once.
+- Advance a blend and a follow-through on the clock of the pose, not on the raw render time.
+- A sheet can name one pose in two ways, such as `hit` and `hurt`, or `idle` and `rest`.
+  `SheetRecord::first_bound_row` binds both.
+
+Each character gets the reaction poses and the turn (Jon, 2026-10-31: "everyone really"). A new pose needs a new shape,
+not a copy of another row. `scripts/measure/campaign_sheet_gaps.py` lists the sheets that miss one, and
+`devtools/clip_alias_audit.py` in the sprite renderer finds the copies.
+
+### The source time of a retimed move
+
+A game can change the clock of a move. The art keeps its own beats.
+
+| Reader | Time that it uses |
+| --- | --- |
+| Playback, active and cancel windows, events | The selected gameplay seconds |
+| Hurt keys from the source move | The source seconds, mapped one time (`SourceMotionMap`) |
+| Clip, rig, landmarks, live strike, strike forecast | The source clip phase (`MoveSpec::clip_phase_at`) |
+| Charge budget, loop duration, external lease | The duration of its owner |
+
+A live strike and its forecast read the same phase at the entry of the window. A charge keeps its source pose while
+its own budget runs. Do not retime every field that ends in `_s`. A picture that is missing never selects a different
+damage shape.
+
 ## Body rig
 
 - Preparation checks the joints, parents and values once. Nothing finds a joint

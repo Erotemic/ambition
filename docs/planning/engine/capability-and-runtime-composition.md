@@ -1,8 +1,8 @@
 # Capability and runtime composition
 
-**State:** IN PROGRESS. The profiles, the selected domains and the durable
-sections are in source. The open part is the [list of domains that the core still
-names](#optional-domains-are-customers-of-the-core). Nobody has selected it.
+**State:** the profiles, the selected domains and the durable sections are in
+source. The [domains that the core still names](#optional-domains-are-customers-of-the-core)
+are PARKED: no small game asks for a smaller closure.
 **Scope:** installation, scheduling, prerequisites and supported absence of
 engine capabilities. **Doctrine:** [engine architecture](architecture.md) and
 [package and capability boundaries](../../architecture/package-and-capability-boundaries.md).
@@ -57,27 +57,13 @@ Rest points, the flight recorder, physics debris, wave encounters, cutscene
 playback and breakables are selected domains. `BossEncounterPlugins` is selected
 too, but the core still links the boss crate.
 
-**Still open.** Run `measure_core_domain_edges.py` for the current sites:
-
-- **Bosses.** The runtime and the provider hold the frozen boss catalog
-  (candidate, freeze, fingerprint, adoption, room build) and the runtime installs
-  the boss ports. A contract for a frozen catalog would have one implementor
-  today, so it waits for a second domain with such a catalog. The ports stay
-  because their installation order is their lowering order.
-- **The encounter vocabulary.** The runtime installs its plugin and declares its
-  rows. Mary-O uses its music request with no encounter domain, and the item
-  domain pays from its cleared list. It needs a home that those customers also
-  add.
-- **Mounts and held items.** The kernel names them for real integration: a
-  rider's pose, custody across a room, errands and scripted item acts. Each needs
-  its own seam. Some duties that install with held use (session-start checkpoint
-  resume, whereabouts recording, match item spawning) can have the wrong owner.
-  Settle the owner of each duty with a real consumer before you add a gate.
-- **Items, abilities, world items, world returns and the match.** The runtime
-  names them in its schedules, ports and rows.
-- **The hub's asset catalog.** The hub builds it from Ambition's registries and
-  world manifest before any plugin. Build it from the fragments of each selected
-  game.
+**Parked.** Run `measure_core_domain_edges.py` for the current sites. The core
+still names bosses (the frozen boss catalog and its ports), the encounter
+vocabulary, mounts and held items, items, abilities, world returns and the match,
+and it builds the asset catalog of the hub. A contract for a frozen catalog would
+have one implementor. Settle the owner of each duty with a real consumer before
+you add a gate. For a small game, cut cutscenes, resident lives and boss
+encounters first.
 
 Combat, damage, projectile travel, sheets, the save and interaction are core.
 They are not cuts.

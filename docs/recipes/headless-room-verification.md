@@ -86,6 +86,9 @@ sequence can repeat `--player-at` and `--interact-at`. Use `--art-snapshot`
 to read the resolved quality, active cameras, and backdrop entity identities,
 positions, and texture coordinates at each shot.
 
+To go on in a talk, send Select on the seat of the speaker in `SeatMenuFrames`.
+The Confirm bit of gameplay alone leaves the line open. Interact starts the talk.
+
 ## Acceptance observations
 
 In a gameplay scenario, first establish that the target situation occurred.

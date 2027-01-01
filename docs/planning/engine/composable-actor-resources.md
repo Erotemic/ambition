@@ -61,22 +61,6 @@ Ambition Mana use it. The open work is at the end.
    no engine edit when a name, capacity, binding or price changes. If a new identity needs
    an engine edit, reopen the design.
 
-### Prepared handles, when a customer needs them
-
-No prepared slot, plan identity or layout migration exists, and one-resource layouts give
-no reason to build them. If role bindings, large layouts or a loadout that changes the set
-make them necessary, keep these rules:
-
-- The identity of a plan covers layout, bound prices and role bindings. Two plans can share
-  a layout and differ in a price or a binding, so a layout check does not prove a payment.
-- Resolve role aliases before the affordability check, and total the terms by slot.
-- Rollback restores the values and the plan they are read through. A plan that a snapshot
-  can name stays until its generation ends. An identity is a digest or a canonical ordinal,
-  never a cache insertion index.
-- A stale or foreign binding refuses before mutation in each build, not only in debug.
-- Publish repertoire, bindings and plan at one boundary, so new prices are never read
-  through old slots.
-
 ## Acceptance
 
 - A body with no resource, a body with one, and a body with several each start, pay, refuse,

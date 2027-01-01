@@ -1,12 +1,12 @@
 # Bounded perception and attention
 
 **State:** demand, cheap belief and the attention budget are built. The crowd
-representation and one timing measurement are open. This page owns how much of
+representation is not selected. This page owns how much of
 the world a brain gets each tick. **Ruling:**
 [ADR 0034](../../adr/0034-perception-is-bounded-by-attention.md).
 **Related:** [fighter brain](fighter-brain.md),
 [world facts](world-facts-observations-and-memory.md) and
-[behavioral fidelity](behavioral-fidelity-and-approximate-navigation.md).
+[navigation](platformer-navigation-and-reachability.md).
 
 ## The rule
 
@@ -56,44 +56,26 @@ ADR 0034), not a performance change.
 
 ## Target representation
 
-Open. Each fighter perceives at three fidelities:
+Not selected: no shipped room shows a cost. If a crowd needs it, each fighter
+perceives at three fidelities, and each has a bound:
 
-```text
-EXACT ATTENTION       bounded: the attackers, the target, the nearest threat,
-                      the projectile that is about to land
-PERSISTENT WATCHLIST  bounded: boss, rival, escort target, objective carrier.
-                      Reached by stable SimId through an index, not by a scan
-AGGREGATED WORLD      bounded: some groups and one summary
-                      "7 hostiles approach from the right"
-```
+- **Exact attention:** the attackers, the target, the nearest threat and the
+  projectile that is about to land.
+- **Watchlist:** a boss, a rival, an escort target. An index by stable `SimId`
+  finds them, not a scan.
+- **Aggregated world:** some groups and one summary.
 
-**A mob is one percept.** Many enemies around a body become one
-`CrowdPressure` (count, nearest distance, centre, approach velocity, angular
-coverage, combined threat, escape gap) and a few exact actors. A member becomes
-exact only after the brain selects it.
-
-- Salience adds time to collision, recent damage, objectives, power difference,
-  line of sight and the watchlist. Today it uses hostility and distance only.
-- Aggregate one time each tick for the room. A fixed grid of cells is a
-  candidate. A grid alone does not solve a mob, because adjacent cells can hold
-  many actors.
-- Target acquisition reads the attention set, the watchlist and promoted group
-  members, not the room.
-- Brain classes have different budgets. An ordinary Hall actor does not pay for
-  this representation.
-
-Optional: a streaming top-K selector in `attend`, which now sorts all visible
-candidates before the cut. Do it only after a measurement separates selection
-from memory and reports. Keep the order, the ties and the remainder counts.
+**A mob is one percept.** Many enemies around a body become one crowd row
+(count, nearest distance, direction, threat, escape gap) and a few exact
+actors. Aggregate one time each tick for the room. A grid alone does not solve
+a mob, because adjacent cells can hold many actors. Target acquisition reads
+this set, not the room.
 
 ## Acceptance
 
-- Structural: at a population of 200, each fighter keeps at most K exact
-  actors, W watchlist rows and G groups.
-- Empirical, with tactical brains in `dense_melee_pit` (Q93): without a budget
-  the decision cost increases with the population, and with the budget it goes
-  flat. This needs interleaved timing arms on a quiet machine. It is not
-  measured. The structural clause for the exact view is.
+- At a population of 200, each fighter keeps a bounded number of exact actors.
+- With tactical brains in `dense_melee_pit` (Q93), the decision cost goes flat
+  with the budget and increases without it. The timing is not measured.
 - A sparse room does not count.
 
 Measure with `scripts/measure/measure_perception_density.sh`. Its rows separate

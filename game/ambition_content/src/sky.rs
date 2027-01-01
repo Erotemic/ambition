@@ -1,6 +1,6 @@
 //! The sky of a planet, up to space: a room source that opens the top of
 //! each outdoor room of a country and hangs one sky over all of them
-//! (`docs/planning/engine/continuous-space-travel-spike.md`, S2).
+//! (`docs/planning/engine/space-travel.md`, S2).
 //!
 //! The country is a ring: its rooms go round the planet. The sky is one flat
 //! room at a smaller scale ([`Ring::scale`]): across is a place on the ring,

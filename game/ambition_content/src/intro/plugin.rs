@@ -44,7 +44,7 @@ impl Plugin for IntroPlugin {
         // `Update` is outside the resimulated frame, so the replay would diverge on
         // a checksummed value. Deriving inside the schedule is possible because this
         // producer is a pure derivation over rollback state, not a latched input
-        // edge; see `Q136` in `docs/planning/awaiting-maintainer-decision.md` for the
+        // edge; see `Q136` in `docs/planning/maintainer-decisions.md` for the
         // intents that cannot do this.
         //
         // The change gate survives the rewind: `bevy_ggrs` restores a resource with

@@ -1,9 +1,7 @@
 # The Art dimension
 
-**State:** BUILT (2026-11-03). Fifteen rooms, seven biomes, the cast, the
-gate, the four quarters and the machines of the concept sheets are in the
-game, and their art is published. What is at the end of this document is
-ideas for later, not missing work.
+**State:** LIVE. The four quarters, the museum and the cast are in the game. The
+towns and the roads are in [the country of the Art dimension](art-country.md).
 
 Jon, in the original brainstorm: "The art dimension is also seriously
 underdeveloped, and its very important. It's how humans communicate with each
@@ -17,7 +15,7 @@ They show the four places, the props, and the cast below.
 
 ## What it is
 
-A planet-like dimension (`world-layers-and-travel.md`) where art is the
+A planet-like dimension (`world-composition.md`) where art is the
 material of the world. Paint runs in rivers, the cliffs are pages of a
 sketchbook, statues are not finished, and ink is under all of it. Things
 that people make here come alive.
@@ -119,8 +117,6 @@ each creature in `targets/characters/`, and a chargen spec for each person in
 
 ## The concept sheets' machines
 
-The four things to use from the concept sheets are built:
-
 - **The Curator's studio** (`art_curators_studio`), by a door in the plaza:
   canvases that nobody finished, a map of the quarters, and a storeroom
   behind a wall of scribble.
@@ -138,135 +134,35 @@ The art is `targets/props/art_studio_props.py` in the renderer.
 
 ## The Museum of Superseded Things
 
-Use the eraser in the Curator's studio. The door in the studio
-storeroom leads to the Grand Hall (`museum_first_gallery`) in
-`museum.ldtk`. The return door is below the featured picture.
-The Curator in the plaza gives directions to the door. Ask Geppetto
-at the register for the west or east tour. Follow him to the next
-exhibit. He waits there until you ask him to continue. You can ask
-questions, send him back to the register or take the lead yourself.
-When you lead, he follows the visitor who asked him. Talk to him in
-each room to ask about the exhibits. He continues to follow you until
-you ask him to lead or return to the desk.
+World file `museum.ldtk`, generator `generators/museum/make_specs.py`. The way in
+is a door in the storeroom of the Curator's studio, behind the scribble wall. The
+[country page](art-country.md#open) has the public door.
 
-The Grand Hall has the only museum placement for Geppetto. Each tour stop
-has a `tour_stop` marker. The dialogue in `sandbox/art.yarn` sends the
-speaker to that marker with `actor.lead`. The arrival flag opens
-the talk for that exhibit. During a visitor-led walk, `conversation_room()`
-selects the same dialogue from the room where the conversation started.
-
-The upper walk connects Open Stores, the Grand Hall and Early Works.
-Use the brass steps at either end of each room. The ground floor has
-the same connections and continues to the other galleries.
-
-Walk west to **Open Stores** to see the rest of the rotating collection.
-The hall shows the flying shark from `a842e24bf2`. The first bay west of
-the hall shows **Galwah at the Lectern**. The eight manuscript poses come
-from `9047f03cf4`. Each frame lasts 110 ms, as in `1099ff2cd6`. The two
-pirate portraits farther west use the idle poses from `663bd66a36`.
-
-Use `YYYY-MM` and a short model name on each plaque. Use the commit
-that introduced the drawing. A small edit or a registration does not
-change the artist. The maintainer confirmed that substantial code
-without a co-author trailer is GPT work. For an unsigned drawing, use
-the newest GPT version known on that date. See `design_history/models.py`
-in the renderer. Galwah is GPT 5.5. The May 13 session in `54bf91b54f`
-also identifies GPT 5.5. A question mark marks an uncertain credit.
-
-To change the display for a release, set `FEATURED` to a key in
-`COLLECTION` in `game/ambition_map_assets/ambition_content/generators/museum/make_specs.py`.
-Run that script with `--apply`. Each remaining work gets one bay in
-Open Stores. The room grows to the west. The selection stays the same
-until the next map revision. To extend the museum, put a gallery at
-the start of `WEST` or at the end of `EAST`. The generator keeps the
-hall at the origin. It aligns the floors and makes the exits and the
-directory. Keep the generated `museum.scenery.json` with the map.
-
-Continue west through the stores to **Eight Steps**. The light table
-shows the eight frames of the walk in `12501aacd8`. Each red dot marks
-a frame. The projector plays the same drawings at 95 ms per frame.
-
-In **The Matinee**, jump onto the footlights to stand between the
-goblin and AI Slop Zeta. The stage and the sunset are new. The boss
-uses the rest loop from `aba08ca516`. The projection faces left. Keep
-the pixel grid when you enlarge the frames.
-
-West of The Matinee, **The Missing Model** shows two robot designs. The
-cases use the scout and compact designs with seed 7. Their dates
-refer to the first designs in `12501aacd8` and `5bfd5e4346`. The
-empty case at the top is intentional. See `configs/player_robot_v2.yaml`
-in the sprite renderer. Both rows of brass steps lead to it. The chest
-is on the west side. The floor route stays open under the steps.
-
-The **Recovery Lounge** is the last public room in the west wing.
-Visitors can leave **The Old Gates** through its east exit into the
-lounge. There is no entrance from the lounge.
-
-At the Grand Hall desk, ask Geppetto why the last gallery is closed.
-Scout starts with the pass in the developer kit. If the bag has no pass,
-ask Geppetto for one. At the plaza terminal, dial `STALE` for the
-steel ring (renderer revision `e462ef1c`) or `GILT` for the bronze arch
-(`e032a8eb`). The pass readers check Scout when a connection opens.
-The link then allows travel in both directions. Both terminals list
-`LEGAL` and `EASEL`.
-
-Walk east from the hall to **Early Works**. Geppetto gives a tour of
-the cart, the Creator, the puppy slug and GNU-ton. Each picture plays
-one loop from the old sprite. The cart has a new background that uses
-the colours and pipes of the old lab.
-
-Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
-follow A on the teal line and B on the gold line. Each column
-compares one stage of their designs. Read the two rows from left to right.
-The figures get taller at each step. Panel IV changes between the two
-original Alice drawings every eight seconds. All other figures stay still.
-
-Continue east to **The First Morning** in `museum_first_morning`.
-The lab uses the room size, equipment locations and music from
-`8e0efb6e09`. The `museum_first_morning` backdrop uses the four lab
-layers from the same revision. The sprite renderer keeps their source
-in `backgrounds/first_morning.py`. The terrain uses the two 32 px
-tiles from the same map. The floor, ceiling and walls use `wall_plain`.
-The cart deck uses the plate from `platform_single`. Its length and
-height fit the exhibit cart. To rebuild the scene and terrain, run
-`./scripts/regen/backgrounds.sh --theme museum_first_morning --skin museum_first_morning`.
-
-The cart and the Creator use the loops from `ce23f46dd4`.
-The scout uses the classic side renderer. The figures are exhibits.
-The opening quest does not run here. Jump onto the cart to take the
-scout's place. On the east tour, Geppetto waits by the vat.
-
-The first three pairs in `museum/procession/` are SVG studies of walk
-poses. The sprite renderer's `DrawRecorder` captured the shapes from
-the old Python generators. Panel IV uses the original SVG of Bob with the wrench
-and both front views of Alice. The white coat is from `b656e038c`.
-The teal jacket is the reference drawing in `assets/alice.svg`.
-Panel V uses the side view from the run of `alice_v2` and `bob`.
-Panel VI uses the side view from the walk of `alice_v3` and `bob_v2`.
-
-Read the credits from top to bottom. A is Alice and B is Bob. The date
-is the author date of the design commit. The commit author can differ
-from the artist. The subject of `ac2c9c47f` credits GPT-5.6 for the July
-Alice design. The maintainer confirmed that GPT-5.6 also made the July
-Bob design in `38f1fec37`. In panel VI, Opus 4.6 traced both drawings.
-The concept art came from a GPT 6.3-astra session. The image model
-in that session is uncertain.
-
-In Smash, select Alice or Bob. Select the portrait on the seat card to
-cycle through the five earlier designs in exhibit order. Smash fits
-the old costumes to the fighter rigs. Keep these versions in Smash.
-Use the source drawings in the museum. See `targets/characters/procession_looks.py` and
-`museum/procession/costumes.py` in the sprite renderer.
-
-To add a picture, select a loop that shows a distinct design. Keep its
-drawing code and source commit in the sprite renderer's
-`ambition_sprite2d_renderer/museum/` directory. Add the loop to
-`EXHIBITS` and its prop key to `data/prop_sheets/museum.ron`. The sprite publisher
-reads the local code. It does not need the history repository.
-
-The gallery layout is in the map repository at
-`ambition_content/generators/museum/make_specs.py`. Run it with
-`--apply` to update the museum. Edit the studio door in LDtk.
+- **Geppetto** is at the desk of the Grand Hall (`museum_first_gallery`). It is his
+  only place in the museum. He gives a west or an east tour, or follows the visitor
+  who asked him. Each stop has a `tour_stop` marker, and `actor.lead` sends him to
+  it. `conversation_room()` selects his talk for the room where the talk started.
+- **West:** Open Stores, Eight Steps, The Matinee, The Missing Model, the Recovery
+  Lounge. **East:** Early Works, The Ascent of Sprite, The First Morning. An upper
+  walk and a floor join the rooms.
+- **The Old Gates** (`museum_old_gates`) is a restricted gallery with two working
+  gates: the steel ring `STALE` and the bronze arch `GILT`. Both keep the round
+  dial. A pass reader checks Scout for the museum pass when a caller opens a link.
+  Other people can follow through the open link. Its exit leads to the Recovery
+  Lounge, and no one can enter from there. Geppetto gives a pass at the desk.
+- **The collection.** The hall shows one work (`FEATURED`, a key of `COLLECTION`).
+  Each other work gets one bay in Open Stores. Put a new gallery at the start of
+  `WEST` or at the end of `EAST`. Keep `museum.scenery.json` with the map.
+- **A new picture:** pick a loop that shows a distinct design. Keep its drawing code
+  and source commit in the renderer's `museum/` directory. Add the loop to
+  `EXHIBITS` and its key to `data/prop_sheets/museum.ron`.
+- **Plaques:** `YYYY-MM` and a short model name, from the commit that introduced the
+  drawing. A small edit or a registration does not change the artist. Substantial
+  code without a co-author trailer is GPT work (Jon); then use the newest GPT
+  version known on that date (`design_history/models.py`). A question mark marks
+  an uncertain credit.
+- The figures in The First Morning are exhibits. The opening quest does not run
+  there. Keep the old fighter costumes in Smash, and the source drawings here.
 
 ## The Picture Palace
 
@@ -345,7 +241,6 @@ The caverns play `mages_guild_arcane_lanterns`.
 
 ## Ideas for later
 
-- A score of its own for each quarter and for the caverns: each plays a cue
-  of the music renderer that fits it now (the table of the quarters).
-- More arts with their own idea, not a list of references: film, dance,
-  architecture as a place of its own, games.
+- A score of its own for each quarter and for the caverns.
+- More arts with their own idea, not a list of references: dance, games,
+  architecture as a place of its own.

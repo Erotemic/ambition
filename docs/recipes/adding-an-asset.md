@@ -104,6 +104,9 @@ missing: the producer did not run, or the content did not sync. The game
 must stay playable with a placeholder. Write one warning that gives the
 command that publishes the product (see `ambition_cards::skin`).
 
+Do not remove a sheet because no file names it. Wardrobes, effects and stages
+make the names of their sheets at run time.
+
 ## Check before you commit
 
 ```bash
@@ -221,7 +224,10 @@ If a broken prop leaves other props, add its look to `data/break_remains.ron`.
 Use the full frame for `frame` and the centre of each piece for `at`.
 Give each piece a prop look, a square size, and a clockwise angle in radians.
 Set the outward speed, upward speed, and fraction of the blow in `throw`.
-Draw only the empty shell in the fracture row. To update the packing cases,
+Draw only the empty shell in the fracture row: each loose piece must appear
+once. The pieces are props that can break too. They stay in the room of the
+broken prop. For ordinary pots and crates, use drawn fragments, not loose
+pieces. To update the packing cases,
 run `python -m ambition_sprite2d_renderer.targets.props.math_packing_luggage --remains`
 in the sprite renderer and replace the eight case rows with the result.
 

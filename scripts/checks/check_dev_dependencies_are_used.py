@@ -2,9 +2,8 @@
 """Every declared `[dev-dependencies]` entry is named by that crate's own code.
 
 ⛔⛤ **THE UNUSED-DEPENDENCY CENSUS CLOSED WITHOUT ASKING THIS.** Its detector is
-a `--lib` run and a dev-dependency never enters one, which
-`docs/planning/triage/unused-dependency-census.md` states in its own words —
-and the page still reported 64 crates as needing "no further work". Asking the
+a `--lib` run and a dev-dependency never enters one
+(`docs/recipes/unused-dependencies.md`), and the census still reported 64 crates as needing "no further work". Asking the
 question properly on 2026-09-18 found SEVEN stranded entries across four
 crates, one of them carrying a comment that described a use which did not
 exist. This exists so the next one cannot arrive unnoticed.

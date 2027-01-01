@@ -1,5 +1,5 @@
 //! The Risen Conscript is taken by the ground after a death and digs himself
-//! out where he fell, each time (`docs/planning/game/conscripts-dig-out.md`).
+//! out where he fell, each time (`ambition_platformer2d_actor::body::digs_out`).
 
 #![cfg(feature = "rl_sim")]
 

@@ -86,6 +86,18 @@ body (`AttentionSource` is in the order of priority). Do not write `facing` in a
   (`talk_spacing.rs`). The speaker looks at the initiator. When the initiator speaks,
   the initiator looks at the original talker.
 
+Jon, 2026-12-27: "We should really have characters that are interacting with each
+other look like they are interacting with each other", and "correctness by default is
+what we really want". So an author names who talks and writes the lines, and the engine
+finds the posture, the side and the row.
+
+- Being named in a scene is the opt-in to turn. A standing body that no talk names turns
+  only when its author asks for it (Jon, 2026-11-24).
+- Missing art gives the author a warning. It is never an error, and it never stops a scene.
+- Do not use `turn_to_visitors` for residents who talk to each other. It turns them to the
+  player.
+- Do not write a fixed `Left` or `Right` where the default is right.
+
 The body that speaks is drawn so in any posture (`social_row`): the talk row of its
 posture (`talk`, `chair_talk`, `lie_talk`), or else the face of `talk` on the row it has,
 or else its own row. The face goes on only when both rows draw the head from the same
@@ -107,6 +119,9 @@ People near a player talk to each other, and the player keeps control. The scene
   not start one.
 - Defaults are right for each posture. `stage`, `far` and `acts` change them. The content
   validation warns when the art or the places do not allow the right picture.
+- An overheard line has its own caption and takes no input. A conversation hides the
+  caption. A bark is drawn on the HUD of each view, at the resolution of that view, so it
+  stays sharp when the camera scales.
 
 ## Callers: people who come aboard, talk, and fight
 

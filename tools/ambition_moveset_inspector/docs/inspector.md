@@ -808,3 +808,35 @@ schedule both binaries execute.
 ⚠ Capture-state verbs (pummels, throws) are deliberately absent from the shared
 exercise: they need a grabbed opponent, which it cannot set up, and listing them
 would promise a capture that would only ever report a mismatch.
+
+## Rules of combat inspection
+
+- The runtime is the authority. Do not write a second combat evaluator, hit
+  resolver or move driver in a tool. If the runtime does not show a fact, make it
+  show the fact.
+- `CombatGeometryView` is the only source of attack and hurt geometry. Compare the
+  art with it; never find combat geometry from the art.
+- `move_exercise` is the one authority for "perform this move".
+- A recorded take is evidence, not content. A missing take must not hide a fighter.
+- **Overlap is not contact.** `overlap_ticks` says that boxes meet. `contacts` is the
+  hit-once memory of the runtime.
+- A layer switch changes what is drawn, never what is measured.
+- A consequence is the difference between states that the runtime published. Do
+  not calculate it from a knockback formula. `--features causal` adds the
+  resolution of the engine.
+- The press of `--chain-at` is an input to sweep. It does not wait for the first
+  move to connect.
+- The default target is `sandbag_infinite`. Three places must agree:
+  `ambition_demo_smash::INSPECTION_TARGET`, `DEFAULT_SCENARIO_TARGET` in the
+  server, and the same constant in `web/app.js`.
+- A report names its recording and its schema versions. `--against` refuses two
+  different scenarios. An old render stays marked as old.
+
+## Not built
+
+- **Agreement of art and geometry in pixels.** First define the anchor, the
+  tolerance and the zoom. Then measure with the camera that drew the frame
+  (`Camera::world_to_viewport`), not with a copy of the projection.
+- Traces of status effects, visual effects and sounds.
+- The frames of `moveset_render` are not copied into the `render/` directory of
+  the report.

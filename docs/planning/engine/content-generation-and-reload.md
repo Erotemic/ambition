@@ -1,9 +1,10 @@
 # Content generations, incremental preparation and development reload
 
+**State:** the reload road is in source. Nothing here is selected.
 **Scope:** the road from an authored artifact to an active content generation,
 and the development reload that uses it. The
 [extension model](extension-model.md) owns the architecture.
-[Construction](construction-and-reconstitution.md) owns materialization.
+[Construction](../../systems/construction-and-session-lifetimes.md) owns materialization.
 [Capability linking](capability-linking-and-prepared-facets.md) owns the
 planned contribution and linking API. The
 [work queues](../queues/README.md) select work.
@@ -70,17 +71,6 @@ Several providers share the cutscene library. A candidate row whose id a foreign
 provider holds is refused at the request and at the gate, because the commit
 cannot refuse. A playing cutscene holds its own copy of its script.
 
-## Representations and owners
-
-| Value | Owner and contents | Must not be |
-| --- | --- | --- |
-| Portable section | Pure domain schema: canonical values, references, codec version | Callbacks, `Any`, entities, loader policy |
-| Checked fragment | The domain's validator: typed local data and unresolved imports | A claim that host support exists |
-| Linked value | The owning binder: immutable, with its resolved imports | Live health, inventory or playback |
-| Candidate generation | The lifecycle coordinator: the complete selected view | A partly published set |
-| Active selection | The session owner: the generation and its activation epoch | A process-global mutable selection |
-| Live state | The body, item, world and extension owners | A copy inside a content cache |
-
 ## Link one selected generation
 
 A binding pass receives an explicit immutable view of the definitions, metadata
@@ -104,7 +94,7 @@ description prepares its whole section again and does not claim a hit. A field
 with uncertain mechanical influence is mechanical. Reuse of prepared values
 still gives one candidate, one decision and one visibility boundary. The disk
 cache proposal stays on hold in
-[prevalidated content artifacts](prevalidated-content-artifacts.md).
+[ADR 0040](../../adr/0040-correctness-by-construction-and-permissive-composition.md#startup-rules).
 
 ## Identity
 
@@ -188,22 +178,12 @@ row down. Do not make each leaf accessor query the world.
   older generation, not only when its quality tier changes.
 - Packaged builds use the baked tables.
 
-## Open work
+## Limits
 
-1. **The linking pilot.** Bind a character, one selected facet and the sheet
-   metadata of its body through one owner operation at boot and at reload.
-   Remove that facet's central entry in `fold_character_facets` and the
-   spawn-time string resolution. [Capability linking](capability-linking-and-prepared-facets.md)
-   owns the API. Accept it with one edit that changes sheet metadata, a move
-   table and the manifest: an invalid move keeps the active generation; the
-   correction publishes all three together; a host without a required technique
-   refuses.
-2. **Restated schemas inside a live session.** Publication is between sessions.
-   A path inside a session must state what happens to active `MovePlayback`,
-   cooldowns, attached capabilities and derived caches.
-3. **Stage timings.** Measure source read, preparation, construction,
-   activation, reset and first observed behaviour separately
-   ([M0](extension-iteration-evidence.md#m0---edit-to-observable-result-method)).
+A restated schema is published between sessions. A road inside a session must
+first state what happens to active `MovePlayback`, cooldowns, attached
+capabilities and derived caches. The linking pilot, which binds a character, one
+facet and its sheet metadata through one owner operation, has no customer.
 
 Accepted limits: a change to the world files needs a restart. A partial pack
 without `ambition_rules` keeps the old tuning with a log, because the reload

@@ -76,9 +76,8 @@ activation. Unselected experiences, later-room art, optional audio with defined
 absence semantics, and authoring diagnostics are not intrinsically blockers.
 The historical manifest above describes the implemented path, not a permanent
 requirement to wait on every LDtk handle. Preserve coherent reveal for genuinely
-required assets and avoid shifting all load cost into a later cover. The
-[deferred startup plan](../planning/engine/prevalidated-content-artifacts.md)
-owns implementation investigation; no change is authorized here.
+required assets and avoid shifting all load cost into a later cover. No change
+is authorized here.
 
 ## Current implications for agents
 

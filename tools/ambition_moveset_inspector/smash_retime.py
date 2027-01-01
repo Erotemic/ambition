@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Write a fighter's Smash-stage move clocks (`move_timing`) into its facet.
 
-The feel audit (docs/planning/demos/smash-feel-audit-2026-10-29.md, R3)
-measured one frame-data shape across the roster: aerials of 17-29 frames with
+An audit of the roster (2026-10-29) measured one frame-data shape across the roster: aerials of 17-29 frames with
 no landing lag on most fighters, tilts a few frames longer than the jab, and
 `3/8/24` dash attacks everywhere. Ultimate's are 32-56 frame aerials with
 landing lag, tilts at twice the jab's recovery, and a fast up smash.

@@ -380,7 +380,7 @@ fn two_participants_start_a_match_and_can_still_pause_it() {
 
     // The select screen is a frontend: there Escape is Back and controller
     // Start keeps the shell menu (the binding contract,
-    // docs/planning/contextual-input-and-island-pause-2026-11-24.md).
+    // docs/systems/input-control-and-ui.md).
     for value in [1.0, 0.0] {
         app.world_mut().write_message(bevy::input::gamepad::RawGamepadEvent::Button(
             bevy::input::gamepad::RawGamepadButtonChangedEvent::new(pads[0], GamepadButton::Start, value),

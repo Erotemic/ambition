@@ -94,6 +94,28 @@ specials are procedural modules.
 
 To extract boss support as an independent capability waits for mature seams (Q48).
 
+## The staging of a fight
+
+These values are on the row of the encounter (`BossEncounterSpec`), unless the
+text names another owner.
+
+- **Name card.** Each boss has one. `name_card` says when it shows: a time after
+  the boss wakes, or the beat of its conductor.
+- **View.** The camera keeps a fighting boss in view while it is within
+  `view_reach` of the player (`BossBehaviorProfile`). State zero when the room or
+  a conductor frames the fight.
+- **Health bars.** Each boss that fights in the room of the view has a bar. The
+  bars stack.
+- **Escort.** A boss with `escort: true` stands beside the boss that it wakes
+  after. No hit lands on it, it has no bar, and it falls when that boss is
+  cleared.
+- **Aftermath.** When a boss dies, its shots, its warning lights and its minions
+  go (`aftermath.rs`). Nothing that it sent can still hurt the player.
+- **Slow finish.** `slow_motion_finish` is for the boss that ends a fight. Do not
+  set it on a boss whose death starts the next boss.
+- **Practice.** The room states it (`RoomMetadata::practice`). The fight is the
+  same, and its end has no result in the story: no reward and no checkpoint.
+
 ## Adding or changing an encounter
 
 Start with a nearby `boss_encounters/<id>.ron` and corresponding

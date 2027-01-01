@@ -1,6 +1,8 @@
-# The Frontier dimension: Dry Dock and Marshal Gallus (started 2026-11-20)
+# The Frontier dimension: Dry Dock, Halfway Siding and Marshal Gallus
 
-**Queue row:** [LEADENSADDLE](../queues/western.md).
+**State:** LIVE. The towns, the residents and the fight are in the game. The
+[railway](seamless-railway.md) and the
+[capital](world-composition.md#western-capital) have owners of their own.
 **Gate address:** `LEADENSADDLE` (Λ Ε Α Δ Ε Ν Σ Α Δ Δ Λ Ε, every letter on the ring).
 
 Jon, 2026-11-20 (relayed by the coordinator): a robot chicken boss, "Foghorn
@@ -57,7 +59,7 @@ and the livery are interiors, so their ways in are doors
 | `frontier_livery` | The livery has stalls and a hayloft. A ladder and a crate lead up at the west end. Stacked bales give access at the east end below the loft window. | Gus Bell, who hires out mules. |
 | `frontier_refinery` | The refinery on the flank of the east mesa: terraces cut into the slope, pipe racks, tanks, the cracking tower, catwalks. The Marshal's posse are here (chickens). | Ruth Harlan, the night-shift foreman. |
 | `frontier_ore_corral` | The arena: a level yard on a shelf of the mesa, ore carts, the corral fence, the steam whistle on its stack. Two raised loading docks at the sides, one jump up. | Marshal Gallus. |
-| `frontier_saddle_lookout` | The mesa path and the survey decks lead from the corral to the summit. The upper deck leads to the shelter roof. The shelter, spyglass, and reward chest are on the summit. | Marshal Gallus after the fight (planned). |
+| `frontier_saddle_lookout` | The mesa path and the survey decks lead from the corral to the summit. The upper deck leads to the shelter roof. The shelter, spyglass, and reward chest are on the summit. | |
 | `hall_marshal_gallus_corral` | The Hall of Bosses' practice copy of the corral (placement `hall.marshal_gallus`). | |
 
 Each room has a title and a blurb (two Room DebugLabels) that says where it
@@ -90,10 +92,8 @@ money.
 `assets/concept_art/misc/Marshal Gallus “Rocq” Character Sheet-2.png`).** A
 stout man with a rooster's head and a rooster's feet, dressed as a
 gunfighter. The sprite (`targets/characters/marshal_gallus.py`) follows it.
-His first draft (2026-11-20: a robot rooster with a boiler-plate chest and a
-steam whistle for a voice) is kept as the first look of his lineage,
-`marshal_gallus_v1` (renderer `data/lineage_variants.yaml`,
-`design_history/lineages.yaml`). It is rendered for review, not shipped.
+His first look, a robot rooster, is `marshal_gallus_v1` of his lineage. It is
+not shipped.
 
 | Part | What it is |
 | --- | --- |
@@ -118,10 +118,11 @@ for the arena's entry:
 > **Marshal Gallus:** I blew the whistle an hour ago. You did not hear it? Everybody hears it.
 > **Marshal Gallus:** Hold still. This is the good hat.
 
-## Coyote Lean, his partner
+## Coyote Lean
 
-Jon, 2026-11-21: Marshal Gallus was a lawman and is now a train robber, and
-he has a partner: **Coyote Lean**, a coyote outlaw (concept art
+**Rocq robs the freight, and Coyote Lean rides with him. Marshal Gallus of Dry
+Dock is another character: the law of the town.** Do not give one the other's
+lines or art. **Coyote Lean** is a coyote outlaw (concept art
 `assets/concept_art/misc/Peyote Lean*.png`). His name is a quiet nod to the
 Lean proof assistant, as the Marshal's card title is to Coq/Rocq; it is not
 his personality.
@@ -145,7 +146,7 @@ the game and turned to where he aims.
 
 **Who he is.** Quiet and watchful where the Marshal is loud. His story is not
 set: the muzzle is there to make a player curious, and no line explains it.
-He and the Marshal ride together as equals, not as a hero and a sidekick.
+He and Rocq ride together as equals, not as a hero and a sidekick.
 
 **How he fights.** Catalog row `npc_peyote_lean` (198 cm, 8 HP), action set
 `peyote_revolver`: a `Skirmisher` that keeps its distance, aims for half a
@@ -224,13 +225,8 @@ its `module_entity_tick` entry reads its touchers and requests
 `launch_toucher`). They cannot request `held_damage_box`, `conducted_pose`,
 `summon`, `burst`, `camera_shake` or `speech_bubble`: the runtime's script
 alias table (`ambition_platformer2d_runtime::extension_composition`) does
-not name them. So:
-
-- the spur kick is the generic body strike of the boss pattern
-  (`Strike("side_sweep")`), not a script;
-- the whistle hurts with projectiles (rings along the floor), not a burst;
-- the Marshal does not walk under script control. His walk is the pattern's
-  `AnchorSway`.
+not name them. So the spur kick is the generic body strike, the whistle hurts with projectiles,
+and his walk is the pattern's `AnchorSway`.
 
 If a later slice needs a scripted melee volume or a scripted walk, the
 missing capability is a script alias for `held_damage_box` and
@@ -253,7 +249,7 @@ dog, an alligator. A new chargen hat, `cowboy`, is added for them.
 | Low Tom | cat | the saloon's stage | the bass; he tunes down to a piano that has been flat since spring. |
 | High Hattie | rabbit | the saloon's stage | the drums; she left a magic act and kept the hat. |
 | Ruth Harlan | dog | the refinery | the night-shift foreman; the Marshal crows at four in the morning and the shift has to start. |
-| Marshal Gallus | (the boss) | the corral; the lookout after | |
+| Marshal Gallus | (the boss) | the corral | |
 
 ## The music
 
@@ -282,30 +278,26 @@ the world in `worlds.ron`, area cards ("Dry Dock", "The Refinery", "The
 Mesa Top", each "The Leaden Saddle"; the corral shows the Marshal's own
 card).
 
-## Slices
+## Halfway Siding and Clinker Flats
 
-1. This page and the queue row.
-2. The boss's art: renderer target `marshal_gallus` (a paper doll, like the
-   Gram Reaper's), stills checked.
-3. The environment: the biome, the rooms (generator
-   `game/ambition_map_assets/ambition_content/generators/frontier/make_specs.py`),
-   the gate, the world.
-4. The fight: catalog rows, profile, encounter, sheet rows, the Rhai script,
-   the hall copy; played headless. Done 2026-11-20: the corral seals its way in while he
-   fights (`corral_west_gate`, gated by `boss.at_rest`), and his defeat
-   opens the grille to the lookout and the way back. No test plays this
-   fight; film it (`capture_scene hall_marshal_gallus_corral --boss-hp 0.5`)
-   after a change to his script.
-5. The music.
-6. The people, their talk, signs, captures of the main rooms.
+- `SIDING` is a facility of its own (`halfway_siding`): an auxiliary terminal is a
+  separate gate, and an address reaches one gate. Its terminal posts `LEGAL` and
+  `LEADENSADDLE`. Do not put the main Gate Authority city here.
+- The siding has a street, an inn, a trestle and Sprocket Row. The loose planks
+  in the middle of the trestle drop a body onto the Number 9 freight.
+- The freight stands still in its rooms and its backdrop runs past
+  (`sky_scroll`).
+- Clinker Flats is a loop. The tipple road and the railhead's grade join the
+  level of the works and the level of the street, so either way leads to Pad Three.
+- Backdrops: `frontier_siding`, `frontier_rails`, `frontier_works`. Props:
+  `frontier_slice_props.py`, on the walk lines of each room
+  (`generators/frontier/props.py`).
+- Music (Jon, 2026-11-20): every cue loops and starts on its first section. The
+  town is a dry boom-chuck guitar and a harmonica, not schmaltz.
 
 ## Open
 
-- Jon, 2026-11-21: the Marshal was a lawman and is now a train robber. "Who
-  he is" above, his card and his lines in the game are older: they make him the
-  marshal of Dry Dock. Align them with the train robber, and decide if he
-  rides the Rustler with Coyote Lean.
-
-- The boss's art is a baked sheet. PART-FIRST
-  ([part-first publication](../../tools/sprite-publication.md#characters-that-draw-from-parts)) may move it
-  to parts later.
+- **The streets of the capital** have no people:
+  [the Western capital](world-composition.md#western-capital).
+- No test plays the Marshal's fight. Film it after a change to his script
+  (`capture_scene hall_marshal_gallus_corral --boss-hp 0.5`).

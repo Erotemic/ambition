@@ -96,6 +96,9 @@ parry index. `credit` and `struck.striker` supply opaque decimal tokens for
 `u64` values use decimal strings in scripts, including initial values such
 as `initial: "18446744073709551615"`. Use `u32` for small arithmetic counters.
 
+A character that a pattern summons must state `locomotion` or
+`locomotion_preset`. Without it the summon is refused.
+
 ## Script an encounter pattern
 
 The [Gram Reaper](../../game/ambition_content/rhai/gram_reaper.rhai) uses

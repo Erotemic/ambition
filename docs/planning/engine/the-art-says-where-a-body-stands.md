@@ -39,11 +39,11 @@ rule to a character's contact geometry.
 
 Each step is of use alone.
 
-1. **Seat, back and slope from the sheet.** `npc_giant_gnu` in the character
-   catalog still types the saddle, the back, the horn ledges and the slope
-   points. The slope is a copy of `giant_art.hump_line_world()`: until this
+1. **Seat, back and slope from the sheet.** Three rows still type the saddle,
+   the back, the horn ledges and the slope points: `npc_giant_gnu`,
+   `npc_giant_gnu2` and `npc_giant_gnu_whole`. The slope is a copy of `giant_art.hump_line_world()`: until this
    step is done, change the two together. The fight test's `SEAT` is one more
-   copy. Remove all of them. Check the rollback baselines if `BackLedge`
+   copy. Remove all of them, in the three rows. Check the rollback baselines if `BackLedge`
    changes shape.
 2. Done: the carry uses measured displacement.
 3. **The room places by feet.** An `EnemySpawn` box copies the body's size,

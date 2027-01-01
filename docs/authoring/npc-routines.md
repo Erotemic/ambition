@@ -60,6 +60,12 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
 - A room that Scout opens is under way: a resident is at the place that the
   current hour gives. An hour that changes does not cut a task of half an
   hour or less.
+- Do not give a day to a person whose scene needs them in place, or whose ID is
+  placed in more than one room. For the first, use `active_after_flag` or
+  `away_between`.
+- A resident that goes home needs a bed there: a bed in the room, its name in the
+  `beds` of the place, and the sleep rows in the sheet. Without a bed, the
+  resident stands in the room all night.
 - Use `then` for the next destination after success. Use `fallback` if
   the activity is unavailable. Without a fallback, the resident waits
   for conditions to change or for the window to close.
@@ -218,6 +224,12 @@ To pin a routine in a test, start the room at a window's hour
 (`fixed_60hz_room_options(room).with_start_hour(hour)`) and check the
 resident plans that window or set off for its place
 (`game/ambition_app/tests/hobford_residents_keep_their_days.rs`).
+
+Add a test for each new day in
+`game/ambition_app/tests/residents_keep_their_windows.rs`. Let the day run, and
+check that the window happens in its hours. A test that only sees the resident
+set off does not find a walk that is too long or a door that stops the body.
+Add the room of a new lodger to `LODGINGS` in that file.
 
 Use `capture_scene --art-snapshot` to inspect a resident's current
 action, selected methods, claimed slot, observations, and last stop

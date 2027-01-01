@@ -21,6 +21,11 @@ Loose and carried objects are a different subject
 - A wrapping platform jumps. It is not a closed path, and the jump is not
   carry.
 
+A conveyor belt is not a moving solid. `Block::drag` moves what stands on the
+surface, and `Block::velocity` stays the motion of the block. A belt that is
+seen to move moves you at the speed that is seen. A belt that does not move you
+is still ([recipe](../../recipes/ldtk-authoring.md#moving-platforms-and-kinematic-world-objects)).
+
 ### PATH1 — Prepare one spatial path law
 
 `PreparedPath` (`kinematic_path.rs` in core) is the only path law. It checks the
@@ -35,8 +40,8 @@ arrives.
 
 | Item | Work | Start when |
 | --- | --- | --- |
-| `KinematicPath.points` | An `x,y;x,y` string. A third number in a point is a wait there, in seconds. A malformed wait is refused, but `parse_points` skips a malformed point. `SurfaceChain` is authored the same way. Give both a typed spatial field and refuse a bad one ([tool owner](ldtk-authoring-and-world-tools.md)) | It has customers now |
-| `MovingPlatform.path_id` | A plain string, where `EnemySpawn.path_ref` is an entity reference. Migrate it to a reference | A platform is authored on a path |
+| `KinematicPath.points` | An `x,y;x,y` string. A third number in a point is a wait there, in seconds. A malformed wait is refused, but `parse_points` skips a malformed point. `SurfaceChain` is authored the same way. Give both a typed spatial field and refuse a bad one ([tool owner](ldtk-authoring-and-world-tools.md)) | Now. First step: refuse a malformed point with its level and entity |
+| `MovingPlatform.path_id` | A plain string, where `EnemySpawn.path_ref` is an entity reference. More than 100 platforms use it, and an unknown ID is already reported. A migration has little gain | Not selected |
 | Routes past walking | A brain walks toward the target's x. A leg that needs a jump, climb or flight belongs to [navigation](platformer-navigation-and-reachability.md) | A route needs one |
 
 ## Acceptance

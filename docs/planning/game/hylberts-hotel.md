@@ -1,22 +1,8 @@
 # Hylbert's Hotel
 
-**State (2026-12-10):** playable. The maintainer's visual playtest of
-`e8f7616cfbae` confirmed the floors, the one-cabin lift, `ZoneRoutes` and the
-symbolic travel preparation; the continued closure campaign
-([below](#remaining-work)) is under way. This page is the one description of
-the hotel's current behaviour and its remaining work: older topology and lift
-instructions are superseded and removed.
+**State:** in the game. This page is the description of the hotel's behaviour.
 **Architecture:** [addressed and generated rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms).
-
-## Agent entry point
-
-A request to "do the Hylbert hotel plan" continues [remaining work](#remaining-work)
-in its order: mechanical correctness first, presentation that communicates
-mechanics second, aesthetic polish third. Commit and push usable slices with
-their evidence; merge the other machine's work at slice boundaries. Do not
-take over SEMANTIC-AUTHORABILITY (verification tooling, inventory authority,
-unrelated native mechanics), and do not reopen the addressable-world
-architecture.
+Do not reopen the architecture of addressed rooms for a hotel task.
 
 ## Product requirements
 
@@ -208,142 +194,24 @@ numbered corridor and its east door leads to the courtyard.
 (seed 2) stairs; each visit is a new stay. A distinct optional dungeon,
 separate from the spectral wing and the numbered floors.
 
-## Remaining work
-
-In order; each item ends with its evidence.
-
-**Guard reds closed 2026-12-11** (by the semantic-authorability session;
-no hotel behaviour changed):
-- `capture_scene --hotel-express` is split by data owner.
-  `hold_the_hotel_panel` (sim, one tick, no memory) writes the
-  rollback-registered `HotelLift` holder, and `open_hotel_express` (Update)
-  opens the keypad once the holder is set. The capture still opens the
-  keypad with the digits typed (checked at 1600x900).
-- `LiftHint`, `LiftIndicator`, `PassingLight` and `SoughtMark` are waived as
-  presentation markers. Each is spawned and filtered only by `Update`
-  systems in `presentation/hotel_lift.rs`.
-- `HotelLift` and `PendingWingStays` are recorded as not per-attempt in the
-  census, with the reason given there.
-
-1. **Travel authority and lift correctness** — landed: receipts with a
-   lifetime, tickets carried to the commit, symbolic spawn arrival, zone-route
-   conflicts refused by name, one panel holder, kept calls, passenger policy,
-   keypad bound to its body. Review of 621ff3559e: receipts opened before any
-   effect, full-book and call-queue refusals observable, wing stays reserved,
-   folded inputs defined (tests `a_request_with_no_receipt_…`,
-   `the_panel_has_one_user_…`, `the_doors_do_not_open_…`,
-   `two_requests_at_once_reserve_two_stays`, receipts unit tests).
-2. **Player-facing lift mechanics** — landed: Call/Shut prompts, call lamps
-   and words, travel bar, sought door, HERE. Clipboard paste and copy are not
-   wanted (maintainer, 2026-12-10).
-3. **Addressable-world contracts.** Landed: exact generator identity (each
-   source states its algorithm version, its configuration and an
-   `implementation_digest` of the files `resolve` reads, plus the engine's
-   `ENGINE_GENERATION_DIGEST` of `seed.rs` and `instantiation.rs`; the wing's
-   stays moved to `wing_stays.rs` so they are not part of it; test
-   `a_room_source_with_other_generator_code_is_another_generation`), and
-   template diagnostics (`RoomSpec::instantiation_problems`, refused by
-   `hotel::validate`; switch commands, gated lock walls and door-locked zones
-   are refused in a template, and a value that does not serialize is a
-   problem, not a pass). Catalog invariant: the catalog is private
-   (`RoomSet::rooms()`, read-only; `into_rooms`), the catalog changes only through
-   `RoomSet::edit_room` (ids kept), no fallback scan, and a source's address
-   skips the catalog. Determinism: 10,000 addresses give the same complete
-   `canonical_digest` in two worlds built apart, forward and backward, and
-   10,000 distinct rooms. Retention: `RoomSet::resolved_alive` counts every
-   resolved definition still held (live roots, rollback frames, plans); a
-   walk through 36 more rooms keeps it at 3, with save flags, ledger rows,
-   live roots and load plans unchanged. Done.
-4. **Verification.** Topology (2026-12-10 maintainer playtest: the residents'
-   corridor was cut off from the lift's floors, and no floor led to the next
-   on foot): `holding_right_climbs_floor_after_floor_and_holding_left_comes_back`,
-   `each_floor_leads_to_its_neighbours_at_every_size` (to the end of the
-   budget), `a_named_guests_room_is_one_room_on_foot_and_by_lift`,
-   `the_lift_and_the_stairs_are_one_hotel` (ride to a floor of twenty-one
-   digits, walk to both neighbours, call the lift from the floor below, ride
-   home; walk up two floors and call it home). Landed: two players and one panel
-   (`the_panel_has_one_user_…`), competing and duplicate requests and a full
-   book (`a_request_with_no_receipt_…`), an object left in the cabin rides
-   and stays one (`an_apple_left_in_the_lift_…`), a journey replayed in
-   every phase in a sync-test session with the save keeping its destination
-   (`a_journey_replays_in_every_phase_…`), a save at a floor of a thousand
-   digits (`a_save_at_a_distant_floor_…`), a holder's death
-   (`a_holder_that_dies_…`), a stale keypad, a controller change at the panel
-   (`a_controller_change_closes_the_keypad_…`), two players and an idle
-   body in one cabin (`two_players_ride_one_cabin_…`). Open: a companion
-   (a following body, not an idle seat) in the cabin.
-5. **Mechanical presentation.** Landed: the doors open and shut by the
-   lift's state (`PropClip` phases, landing and cabin), lit call buttons, the
-   indicator's blinking arrow and floor, a band of light passing the cabin's
-   shut doors (ramping with the journey), the chime and shake at arrival,
-   plaques at each stair end, the hotel floor art in every room. Open: a
-   body's own pose at the panel and doors (it uses the engine's interact
-   pose), and a check of the presentation in 2.5D for the new rooms.
-6. **Inhabitants and hotel art.** Landed: the hotel's furniture set (beds,
-   nightstands, telephones, lamps, wardrobes, washstands, radiators, desks,
-   chairs, armchairs, luggage, trunks, housekeeping cart, paintings, a
-   window, three wallpapers; a stove, dresser and kitchen table; orange
-   trees; the courtyard's wall and ground), furnished by seed; eight guests,
-   a bellhop and a housekeeper (chargen), with a Hall wing. Evidence:
-   `named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number` (one
-   variant per group, every variant and every guest somewhere in 1..=300,
-   occupied rooms hold one guest, vacant none, the housekeeper with her
-   cart, every way out of the apartment and courtyard a way back), captures
-   of rooms 2–16, 3, 4, 6, floors 3 and 6, the lobby, the apartment and
-   courtyard rows 0 and 1 (quality `low`).
-   The art pass in renderer commit `43cfd58a` adds leaded glass, matching
-   room finishes, and a clear space for the register text. The stair runner
-   follows the walk surface. Map commit `c7b1c1fa` aligns the Spectral Gap
-   art with the two floors. Use `capture_scene` at quality `medium` to check
-   the room art and the position of the signs and walk surfaces.
-   The corridor has deep window frames and door surrounds. Its cutaway
-   rail is in front of the walk surface. The windows show a gallery and
-   skyline at separate depths. The floor number selects one of 18
-   combinations of these three layers. The same floor has the same
-   composition on return.
-7. **Visual acceptance** of every hotel place, then the regression gates.
-
 ### Packed suitcases in the spectral wing
 
-Six cases stand in the spectral wing (`935efb70f1`). The landing has
-Bidwell's open 17. The suites have a closed 10 and an open 11. The chute
-has the open 5. The treasury has a closed 17 and an open 10. See
-[what a broken thing leaves](../engine/what-a-broken-thing-leaves.md).
+Six packed cases stand in the wing: the landing has Bidwell's open 17, the suites a closed 10
+and an open 11, the chute the open 5, and the treasury a closed 17 and an open 10. For what a broken thing leaves see [adding an asset](../../recipes/adding-an-asset.md). Keep each one clear of ledges,
+walls, crystals, the grille and the arena of the Reaper.
 
-The four Medium 2.5D perspective views on 2027-01-01 show all six
-cases on their feet. The landing tray has ten squares along the edges
-and seven tilted squares in the middle. Keep the scale and orientation.
-Keep the cases clear of ledges, walls, crystals, the grille and the
-Reaper's arena.
+## Notes
 
-## Placeholders and known shortcomings
+- Switch commands, gated lock walls and door-locked zones are refused in a template
+  (`hotel::validate`). A named guest's room is one room by each route.
+- A source states its algorithm version and a digest of the files that `resolve` reads.
+  A change of the generator is another generation of rooms.
+- Clipboard paste and copy are not wanted on the panel (Jon, 2026-12-10).
+- Every guest room has an apple, so there is no limit to apples. If an apple gets a value,
+  keep it in some rooms by seed.
 
-- The lobby's desk and key rack are part of its backdrop. The chair and palm
-  are separate props.
-- Girdle's drafting table is the Math town office's (`math_office_drafting`).
-- Every guest room has an apple: infinite rooms give unbounded apples. An
-  apple is a small reward, but if it becomes valuable, keep it in one room
-  in several by seed.
-- Guests stand still or roam their room; they have no activity of their own
-  (reading, packing, card play).
-- `math_hotel_lift_shaft` art is unused since the lift became a cabin.
+## Open
 
-## Product acceptance
-
-Verify in the actual host, by normal input where a player would:
-
-1. Walk from the lobby to the ground-floor lift and ride between floors.
-   Return to floor 0 and walk west to the lobby. Cancel and refuse without moving the lift; no
-   exit while it moves. Walk floor 0 from the lobby to both ends and back.
-2. Room mode for ordinary numbers and 10, 100, 1,000 and 4,096 digits;
-   arrive at the floor and walk to the door; enter and return to it.
-3. Girdle by his full number with no favour; his apartment, courtyard rows
-   and the way back. The spectral wing and back. The shifting wing's stays.
-4. Two players sharing the cabin; a call from a landing; save and load at a
-   distant floor; rollback during a journey.
-5. Revisit rooms: the same furniture, occupants and identities; a moved
-   durable object stays moved; a long walk accumulates nothing (the
-   architecture owner's bounded-work witness).
-6. Screenshots and short recordings of the lobby, cabin, departure, arrival,
-   a landing, guest rooms and the spectral arch, inspected; the presentation
-   modes and hardware exercised are recorded.
+- **A companion in the lift.** Two players, an idle body and an apple are tested in one cabin
+  (`hylberts_hotel_rooms.rs`). A body that `actor.follow` sends after its leader is not.
+- **Unused art:** `math_hotel_lift_shaft`, since the lift is a cabin.

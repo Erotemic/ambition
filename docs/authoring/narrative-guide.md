@@ -106,6 +106,19 @@ Do not mention major plot characters merely to make dialogue appear connected to
 
 Allow rumors, disagreement, ignorance, and mistaken beliefs, while preserving the distinction between character knowledge and established world facts.
 
+Rules for playable dialogue:
+
+- A first-meeting flag changes the greeting. It does not use up the questions
+  that the player did not ask. Keep quest hand-ins, purchases and one-time story
+  choices apart from this rule.
+- A rumor is never objective narration. A person speaks from what they saw, did
+  or heard. A player can hear the conversations in any order.
+- Do not assume that the player won a fight, met a person or heard another
+  conversation. Read the fact for it.
+- A bark is a short reaction, not a small conversation. The player can hear it
+  many times.
+- Zorlack is not in the Business dimension at the start (Jon, 2026-12-26).
+
 ## 7. Check the surrounding cast
 
 After generating multiple characters or conversations, review them together.

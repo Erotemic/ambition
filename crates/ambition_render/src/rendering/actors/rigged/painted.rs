@@ -3,7 +3,7 @@
 //! Characters that are one body in different paint share one neutral picture
 //! and one mask of three paint slots. A look in other colours is the picture of its
 //! base with one or two masks (`part_paint.wgsl`,
-//! `docs/planning/engine/shared-part-paint.md`). A sprite reads one texture, so
+//! `docs/systems/rigged-sprites.md`). A sprite reads one texture, so
 //! the slot of such a part draws a quad with [`PaintedPartMaterial`] in place
 //! of its sprite. The slot keeps its transform, its layers and its visibility.
 

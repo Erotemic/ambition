@@ -1,7 +1,6 @@
 # The rescaling campaign
 
-**State:** DONE. Jon, 2026-12-25: "I think we need to make this a rescaling campaign." Done 2026-12-26: 428 people state
-`height_cm`. Use this page for each new person, door and piece of furniture.
+**State:** done. Use this page for each new person, door and piece of furniture.
 
 **Result:** people, doors and furniture have one scale. A person looks like a person beside Scout, a door and a chair.
 
@@ -28,7 +27,7 @@ Each game has its own scale. Mary-O, Sanic and the others do not change.
 1. **People.** `python scripts/maintenance/state_heights_in_cm.py <character ids>` changes `standing_height` (the old scale) to
    `height_cm`. A person has one size in all the game, so a person who is in two places moves in both. The moves of a person who
    fights grow in the same run.
-2. **Ceilings.** `python scripts/measure/measure_placed_bodies_headroom.py`. At 25% only 7 more of 1,318 people touch something.
+2. **Ceilings.** `python scripts/measure/measure_placed_bodies_headroom.py`.
 3. **Props.** `python scripts/measure/measure_prop_scale.py --rooms <start of the rooms' names>` lists what is far from its real size.
    Change the size in the room's generator, in centimetres (`HEIGHT_CM` in `specs/district_scenery.py` for the hotel's
    furniture). A thing that stands on another thing moves with it.
@@ -38,36 +37,13 @@ Each game has its own scale. Mary-O, Sanic and the others do not change.
 
 The Hall of Characters is laid out from the heights. Generate it again after a group of people moves.
 
-## Order
+## What keeps its size
 
-| Place | People | Props |
-|---|---|---|
-| Springtime | done, six residents | correct already |
-| Math hotel | done, 33 people | done: each piece has its height in centimetres (`HEIGHT_CM`) |
-| Those who fight in Ambition: the fascists, the Authority, the ninjas, the pirates, the vikings, the tower | done, 72 people | |
-| All other people | done, 428 people | done where a drawing was wrong: the two cottages of Lower Godwin, the Manifest Office, the Picture Palace, the schoolhouse, the pond cottage. All house doors of Hobford and the villages are 50 by 96 (198 cm), and counters are 44 to 48 (91 to 99 cm) |
-| The Smash roster | done with the people: a fighter has one size in all the game | |
-| The Hall of Characters | generated again from the new heights | |
+Creatures, robots, goblins, gnomes and kobolds keep their size. Dwarves are people. The
+bunk beds of Castle Godwin keep theirs, because their mattresses are the climbing route.
 
-Creatures, robots and goblins keep their size, and so do gnomes and kobolds. Dwarves are people and moved. The Perfect Cellular
-Automaton moved too: he is a fighter with the height of a person.
-
-Not changed, on purpose: the bunk beds of Castle Godwin, because their mattresses are the climbing route. Still at the old
-proportion: the doors of the Mara clock tower and lighthouse (about 65 units) and the benches of the frontier parts yard.
-
-## Oiler's workshop
-
-Map `52d99f0` set the furniture to the scale of the people. The check for
-T835 used Fia (181 cm) and Oiler (185 cm). The scale tool (`066201af99`)
-measures the full frame. Read the contact surface in the drawing for
-a prop with equipment above it.
-
-- Both worktops are 37.5 units (77 cm) above the floor. The lamp and
-  the lathe extend above them.
-- The stove top is 47 units (97 cm) above the floor. Its pipe goes to the loft.
-- Galwah uses Fia's 54-unit bed. His coat adds 20 units to the frame.
-- Keep the 1.1 zoom. In the Medium perspective check the camera showed
-  313 px on each side of the center. A guide can wait at 300 px.
+For a prop with equipment on it, the scale tool measures the full frame. Read the contact
+surface in the drawing.
 
 ## The size of an attack
 
@@ -90,9 +66,3 @@ He left the choice open. The choice made is the consistent space:
   that swing hit the raptor at each tested height from 155 to 200 cm. `measure_strikes_over_scout.py` reads the move tables
   and the drawn boxes, not the shared swings.
 - The AI reads its distance from the moves (`melee_reach`), so it needs no change.
-
-## Measured at the start (2026-12-25, at the new scale)
-
-The median height of placed props against the real thing: washstand 3.4 times, stove 2.8, wardrobe 1.9, chair 1.8, desk 1.9,
-armchair 1.6, bookcase 1.5, door 1.2, table 1.2, bench 1.1, crate 1.0, stool 0.7. Doors and tables are near enough. Chairs and
-bedroom furniture are not.

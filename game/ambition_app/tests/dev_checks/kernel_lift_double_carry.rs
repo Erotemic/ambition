@@ -1,6 +1,6 @@
-//! A reproduction of an open engine defect, the kernel lift double carry
-//! (`docs/planning/queue.md`, "Kernel lift double carry"): a rider on the
-//! Mockingbird's shore shark, a one-way lift, is carried twice on one tick.
+//! A reproduction of an open engine defect, the kernel lift double carry:
+//! a rider on the Mockingbird's shore shark, a one-way lift, is carried twice on
+//! one tick.
 //! It is red until that defect is fixed; then make it a suite test or delete it.
 
 #![cfg(feature = "rl_sim")]
@@ -72,7 +72,7 @@ fn platforms(sim: &mut Platformer2dSimHarness) -> Vec<(String, ae::Vec2, Option<
 /// other tick its feet are within 6.2e-5 px of the top. The steady stutter
 /// was the platform drawn at its tick position under a rider drawn between
 /// ticks (`a_moving_platform_is_drawn_between_its_ticks`); this hitch is the
-/// kernel's, filed in `docs/planning/queue.md`.
+/// kernel's.
 #[test]
 #[ignore = "dev check: work on the kernel lift double carry (a known red)"]
 fn a_rider_rises_with_the_shore_shark_without_bouncing() {

@@ -40,7 +40,7 @@ hear their results, create and retire objects, keep typed state, and change the
 world for other rooms. Rhai, WASM and linked Rust use the same contracts, so a
 Rhai prototype can move to another backend without a change to its content or its
 state meaning. The other way is not always open: 56 engine ports have no Rhai
-name ([R3](architecture-review-2026-12-27.md#r3--a-script-has-the-ports-it-needs)).
+name ([script ports](script-ports.md)).
 
 ## How to add a capability
 
@@ -66,36 +66,21 @@ feel; do not change a product requirement to fit an evaluation.
 ## Open work
 
 The ordered work, with a design for each step, is
-[lane B of the architecture review](architecture-review-2026-12-27.md#lane-b-scripts).
-These gaps are known and are not in it, or only in part:
+[script ports](script-ports.md#steps).
+These gaps are not in it:
 
-1. **Presentation.** `sound`, `effect`, `play_cutscene`, `held_ray`, `drawn_row`,
-   `camera_policy` and `camera_intent` work, but not each one in each phase (R1).
-   The HUD, screens and new looks are not Rhai contracts (R8, R10). Do not
-   expose a general rendering or UI mutation API.
-2. **Births of placed objects.** A script cannot subscribe to the birth of an
+1. **Births of placed objects.** A script cannot subscribe to the birth of an
    object that the room places, because its reference does not exist before the
-   birth. This needs a new source kind (the room, or a placement locator). A
-   script today finds the object after publication with
+   birth. A script today finds the object after publication with
    `resolve_authored_objects`.
-3. **Subscriptions.** There is no live replacement of a subscription and no
-   general discovery of objects.
-4. **Actors that outlast their room.** A created actor lives with its room. What
-   must outlast it is a world value. A script-created body that is saved as an
-   occurrence is outside the contract.
-5. **Persistent identity of the home avatar.** The home body has no durable
-   identity, so a body-durable record does not return to it.
-6. **Music.** An SFX request is not control of a music program. Prepared state
-   selection is owned by
-   [MUS8](music-programs-and-playback.md#mus8--select-prepared-music-states-through-authored-gameplay).
-7. **Targets.** Scripts load from the file system or from the compiled game. The
-   browser and Android project loader is in the
-   [extension model](extension-model.md#open-work).
-8. **Cost.** Contact collection with many subscribers has a local benchmark. No
-   release or device budget is verified.
+2. **Subscriptions.** There is no live replacement of a subscription.
+3. **Actors that outlast their room.** A created actor lives with its room. What
+   must outlast it is a world value.
+4. **The home avatar** has no durable identity, so a body-durable record does not
+   return to it.
 
-Faction authorization for a gate is a product decision of the gate owner. It is
-not a missing capability.
+Do not expose a general rendering or UI mutation API. Faction authorization for a
+gate is a product decision of the gate owner, not a missing capability.
 
 ## Acceptance
 

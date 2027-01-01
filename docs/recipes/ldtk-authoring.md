@@ -284,6 +284,20 @@ Paint tiles in LDtk and the game draws them. Collision does not change: the `Col
   picture with it, and a release package refuses a map whose picture is absent.
 - LDtk works out auto tiles when a person saves. Our tools do the same for a map that they write (`ldtk/auto_tiles.py`), except for a layer with a rule of chance.
 
+The order of depth in the plane view:
+
+| Place | z | Between |
+| --- | --- | --- |
+| Far (parallax) | -14.0 | The backdrop of the room, and water and motes |
+| `back` | -0.9 | Motes, and the earth of a line |
+| Ground | 2.5 | The theme's skin and turf, and the scenery |
+| `front` | 26.0 | Bodies, and front scenery, effects and labels |
+
+- Each peer and each guest reads the paint from its own copy of the map. Paint is not in
+  the fingerprint of a room.
+- Not supported: the alpha of one tile, animated tiles, a front layer that fades when a
+  body goes behind it, light maps, and levels in separate files.
+
 For the first map of a new game, with these layers and the rules for its ground:
 
 ```sh
@@ -467,6 +481,13 @@ path moved by its place in the train, and the same name in each room: a train
 that was stopped or delayed goes on in the next room from where it was
 (`TrainsSeen`), and a rider keeps it.
 
+A conveyor belt is a surface, not a moving platform. Give a `Solid` or a
+`OneWayPlatform` the Float field `belt_speed`, in px/s, positive to the right.
+The surface then stays an entity, and it carries what stands on it
+(`Block::drag`). Set the speed that the picture draws: 56 px in 8 frames of
+70 ms is 100 px/s. A belt that is seen to move must move a body at the speed
+that is seen. A belt that does not move a body must be a still picture.
+
 To put a person on such a car, draw the `NpcSpawn` on the car's box and set
 `rides` to the car's id. The body starts on the car, wherever the train is.
 `pose` is the row that it holds (a passenger who sits: `chair_sit_idle`) and
@@ -511,6 +532,21 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools entity query 
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools entity check --help
 cargo run -p ambition_app_tools --features game --bin render_room_geometry -- <ROOM_ID>
 ```
+
+### Hazards
+
+- The `look` of a `DamageVolume` fills its box (`spawn_feature_look`). To correct
+  the fit, crop the art or move the volume. Do not resize the box: that
+  stretches the picture.
+- The path of a moving hazard names centers, not top-left corners. Examine the
+  whole area that it sweeps, and leave a refuge.
+- The box hurts while it is enabled, whatever the picture shows. A head that
+  goes back must hide behind solid ground. Do not use an empty frame to mean
+  "safe".
+- A turning picture does not turn the box. Wind art exerts no wind.
+- Do not give a hazard a box as large as a wave, a cloud or a thin stem.
+- Do not block the only route, a door, a spawn or a story stop. A gap beside a
+  hazard in a side-view room is not a detour.
 
 ## Representation rules
 

@@ -12,31 +12,31 @@ def test_the_live_control_plane_is_intact_today():
 
 
 def test_every_named_document_has_required_sections_and_body():
-    assert "docs/planning/queue.md" in guard.LIVE_CONTROL_PLANE
+    assert "docs/planning/vision.md" in guard.LIVE_CONTROL_PLANE
     assert "docs/planning/awaiting-maintainer-decision.md" in guard.LIVE_CONTROL_PLANE
     assert not guard.findings_for(guard.REPO, guard.LIVE_CONTROL_PLANE)
 
 
 def test_a_short_but_complete_document_is_valid(tmp_path: Path):
-    rel = "docs/planning/queue.md"
+    rel = "docs/planning/tracks.md"
     path = tmp_path / rel
     path.parent.mkdir(parents=True)
-    path.write_text("# The queue\nThere are no active tasks.\n", encoding="utf-8")
-    assert guard.findings_for(tmp_path, {rel: ("# The queue",)}) == []
+    path.write_text("# Tracks\nThere is no parked work.\n", encoding="utf-8")
+    assert guard.findings_for(tmp_path, {rel: ("# Tracks",)}) == []
 
 
 def test_missing_file_heading_or_body_is_reported(tmp_path: Path):
-    rel = "docs/planning/status.md"
-    named = {rel: ("# Planning status", "## Current execution")}
+    rel = "docs/planning/vision.md"
+    named = {rel: ("# The vision", "## North star")}
     path = tmp_path / rel
     path.parent.mkdir(parents=True)
     assert "missing" in " ".join(guard.findings_for(tmp_path, named))
 
-    path.write_text("# Planning status\nA status.\n", encoding="utf-8")
+    path.write_text("# The vision\nA text.\n", encoding="utf-8")
     assert "heading" in " ".join(guard.findings_for(tmp_path, named))
 
-    path.write_text("# Planning status\n## Current execution\n", encoding="utf-8")
+    path.write_text("# The vision\n## North star\n", encoding="utf-8")
     assert "body" in " ".join(guard.findings_for(tmp_path, named))
 
-    path.write_text("# Planning status\n## Current execution\nNo active tasks.\n", encoding="utf-8")
+    path.write_text("# The vision\n## North star\nA world.\n", encoding="utf-8")
     assert guard.findings_for(tmp_path, named) == []

@@ -33,7 +33,7 @@ written once before relativity samples their clocks.
 
 ## Status
 
-**Parked** (Jon, 2026-08-20: *"I want to put twintrack down for now and get back
+**State:** parked (Jon, 2026-08-20: *"I want to put twintrack down for now and get back
 to the main games. Twin track is fun, but not the primary target."*). The plaza
 is in a finished state and the second seat drives on hardware. Nothing here is
 queued work.
@@ -137,41 +137,10 @@ past light cone, and lab and observer simultaneity planes. After reunion,
 left/right scrubs the replay. The room has no perimeter walls and the camera is
 unclamped.
 
-## Open acceptance
+## Follow-ups if Jon takes it up again
 
-None is queued while the demo is parked. Recorded follow-ups:
-
-- **Player-fired pulse.** It needs the emission event (coordinate time, position,
-  direction) persisted on `TwinTrackExperiment`, which is a snapshot schema
-  change.
-- **Which pane shows which observer's aberrated sky.** The two gameplay panes
-  still draw the same world-space sprites. This is a presentation design choice,
-  not a missing seam.
-
-Standing acceptance contract:
-
-- the provider runs standalone and inside `ambition_app`;
-- the action scheme has Interact and no Jump or Fly Toggle;
-- free flight moves diagonally below the terminal speed and `c`;
-- a forced 0.9c worldline matches the analytic proper-time ratio;
-- seven named clocks are published (participant, laboratory, five plaza
-  characters);
-- requests and replies carry stable character identity and clock values as
-  light-signal payloads;
-- the opening requires synchronization, separation and at least 50% of light
-  speed before the census, and all three reports return before the course
-  advances;
-- the DJ passband accepts the exact 0.6c octave shift;
-- Photon Fox's visible direction and intercept direction differ; three hits
-  advance through reduced assistance;
-- a scripted course reaches reunion with the lab clock ahead;
-- switching views changes presentation only;
-- a completed experiment scrubs its replay cursor over retained history;
-- the 3D exhibit renders helical worldlines, beads, a past light cone and
-  distinct simultaneity planes;
-- two bodies move at once through participant-aware input, each pane follows its
-  observer, and rollback and headless state do not depend on the view count;
-- leaving the session removes its spacetime provider and derived views.
+- A pulse that the player fires. It needs the emission event in `TwinTrackExperiment`, which changes the snapshot schema.
+- Which pane shows which observer's aberrated sky. The two panes draw the same world sprites today.
 
 ## Deliberate limits
 

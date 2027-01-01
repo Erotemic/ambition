@@ -1,13 +1,12 @@
 # Ambition multiplayer
 
-**2026-10-26 maintainer direction:** Ambition multiplayer should let players split up across
-rooms, coordinate in chat, search/explore independently and receive benefits for regrouping; a
-company-operated central server must never be required for play. A peer may temporarily host the
-world, but the concrete authority, host migration, isolation and replication protocols remain
-open. Per-room rollback is a candidate only where causal boundaries can be enforced. See [engine
-reassessment](../../adr/0035-distributed-multiplayer-without-required-services.md) and [ADR
-0035](../../adr/0035-distributed-multiplayer-without-required-services.md).
-**State:** OPEN product plan. Ambition remains the main game.
+**State:** Local co-op is in the game: two or three players, one room or several, with
+a view for each. Online parties are not selected without a request from Jon.
+
+Jon (2026-10-26): players can split up across rooms, coordinate in chat, explore on
+their own and get a benefit when they regroup. Play must never need a central server
+of a company. A peer can host the world for a time. See
+[ADR 0035](../../adr/0035-distributed-multiplayer-without-required-services.md).
 
 This document states Ambition-specific multiplayer product intent. Reusable
 participant, networking, world-residency and multi-view machinery belongs in
@@ -87,27 +86,20 @@ remain in [`local-multiplayer-and-views.md`](../../systems/local-multiplayer-and
   viewport, controls, or gameplay, even when they are in different rooms.
   With shared views, the presentation must separate the affected view before
   showing a private loading cover, or use another presentation that does not
-  cover the other player's image. Ordinary GGRS peer room travel now commits
-  on the shared input timeline without a global hold/rebase (2026-11-04).
-  The remaining acceptance covers broader peer/feature verification,
-  distinct checkpoint/rebuild barriers, and real external transport; see
+  cover the other player's image. A peer
+  crossing commits on the shared input timeline and holds no other peer; see
   [peer room commits](../../systems/peer-rollback.md#a-room-crossing-between-peers).
 - **Debugging:** F1 diagnostics must use the viewed room and participant, not
   the primary player's room. Developer-only graphics must obey the same
   room/view isolation rules as gameplay graphics.
 
-These are product rules, not a request for `player2` variants of engine
-systems. The executable work is the `MULTIPLAYER-SEAMS` row in
-[the work queues](../queues/README.md).
+These are product rules, not a request for `player2` variants of engine systems.
 
 ## Configurable party travel
 
-**Implemented 2026-11-04 (PARTY-TRAVEL-POLICIES).** Independent exploration
-with adaptive split/merge remains the default, and `Always Split` is a separate
-view option. The optional leader-following view, out-of-view return prompt and
-semantic Select return use shared bindings. A return preserves the controlled
-body, inventory and capabilities. The rules below remain the authoritative
-product contract for regression and future extension.
+Independent exploration with adaptive split and merge is the default, and
+`Always Split` is a separate view option. The leader-following view, the prompt
+to return and the return on Select are optional.
 
 Keep view choice and travel rules separate. A game can configure these travel
 rules for a group:
@@ -142,9 +134,6 @@ shared; return moves only its requester; leader and any-member travel move the
 selected group once; a follower cannot cross a forbidden edge; all-member
 agreement cancels on departure; conflicting exits do not commit; replay and
 peer confirmation preserve the same group, room state, and item ownership.
-
-The completed PARTY-TRAVEL-POLICIES receipt
-records the implementation. Do not requeue its acceptance as if it were unbuilt.
 
 ### Gate connection lifetime
 
@@ -192,129 +181,30 @@ These are product questions, not reasons to block the engine architecture:
 Use concrete Ambition content to answer them rather than inventing a universal
 multiplayer narrative framework up front.
 
-## Incremental acceptance path
+## Parties and rooms that work
 
-The engine side is owned by
-[`open-world-runtime-and-residency.md`](../engine/open-world-runtime-and-residency.md)
-(OW1 and the view cuts V1–V5). Witnesses for A1–A3 are in
-`game/ambition_app/tests/two_players_two_live_rooms.rs` unless stated.
+Two local seats keep their own input, attacks, safety anchors and heal routing.
+Each seat crosses its own doors. A door that one player crosses opens a second live
+room and leaves the other one live. A carried item crosses whole. A shrine heals
+each driven body in its own room, and the checkpoint stays one fact. A conversation
+holds only the talker. Witnesses: `two_players_two_live_rooms.rs`,
+`multiplayer_smoke_tests.rs`, `the_screen_splits_when_two_players_drift_apart.rs`.
 
-### A1 — two local participants, same room, shared view
+The split opens when a body leaves 0.9 of half the size of the shared view. It closes
+when every body is within 0.5 of that size for 1 second. A match that frames a
+declared cast does not split by distance.
 
-✅ Built. Two participants keep independent input, attacks, safety anchors and
-heal routing (`multiplayer_smoke_tests.rs`). Shrines heal every driven body;
-each body rests only at a shrine in its own live room; the checkpoint stays one
-fact, written by the first resting body in seat order
-(`two_driven_bodies_resting_at_a_shrine_both_heal_and_write_one_checkpoint` in
-`shrine/tests.rs`).
+`PrimaryPlayerOnly` is correct in single-player tools and demos. When you touch a
+shipped simulation site that uses it, ask whether the fact is per participant.
 
-`PrimaryPlayerOnly` (`(With<PlayerEntity>, With<PrimaryPlayer>)`) is still used
-in production. Most uses are in single-player tools, the sim harness and the
-demos, where one player is correct by construction. When you touch a shipped
-simulation site that uses it, ask whether the fact should be per participant.
+## Known limits, not selected
 
-### A2 — adaptive split in one room
-
-✅ Built. Adaptive multiview is the ordinary co-op default (Q162, 2026-10-19);
-the thresholds below are engineering tuning. A
-game that declares `AdaptiveSplit` (`ambition_sim_view`; Ambition declares it)
-opens a view for each seat when a seat's body in seat zero's room leaves 0.9 of
-half the shared view's visible size. The views close when every body has been
-within 0.5 of that size for 1 second. The merge measures by the size of the
-shared view when the split opened, because the column views are narrower. A
-match that frames a declared cast (`FramedCast`), or a composition that placed
-its own views, does not split by distance. Witness:
-`a_second_view_opens_when_the_players_drift_apart_in_one_room_and_closes_when_they_regroup`
-in `the_screen_splits_when_two_players_drift_apart.rs`.
-
-Not done in a one-room split: the two views share the through-portal windows
-of the FIRST view. A live room has one eye (`PortalViewers`: the body of the
-first view, by view id, that frames the room). The window of a portal is the
-wedge that eye sees, and a body behind a pane is cut by where that eye is, so
-the second view sees the first view's wedge and cut. A window for each view
-needs a capture rig, a window mesh on a per-view layer and far-side pieces for
-each view. Before 2026-10-06 the two views shared the windows of the primary
-seat, so this is not a regression; it is now written down.
-
-### A3 — two rooms resident
-
-◐ Simulation built; view mostly built.
-
-- Simulation: each seat crosses its own doors. A door one player crosses opens a
-  second live room (`LiveRooms`) and leaves the other player's room live. A
-  player who comes back joins the room the other holds. Encounters, bosses,
-  switches, shrines, chests and items run in their own room, and a carried item
-  crosses whole. One player's door load or conversation does not stop the other
-  player's room. A GGRS sync test with two seats resimulates to the same world
-  (`two_players_in_two_live_rooms_resimulate_to_the_same_world`).
-- View: each view frames its own player in that player's room; each camera
-  draws only its own room's visuals, sprites, items, projectiles, effects, LDtk
-  levels, parallax, body-riding visuals and portals. A second view opens while
-  the players are in two rooms and closes when they meet
-  (`a_second_view_opens_while_the_players_are_in_two_rooms_and_closes_when_they_meet`).
-- **Through-portal windows:** each live room has its own portal eye
-  (`PortalViewers`) and per-view camera sample (`PortalObserverViews`); portal
-  meshes and capture rigs isolate windows to their room. Separate-room
-  system witnesses cover eyes, camera samples, room window layers and captures;
-  this does not substitute for a full graphical two-view acceptance test.
-  **Still open:** windows do not recurse across two live rooms sharing a channel;
-  channel-keyed sky captures can mix the rooms' skies. Two views of one room
-  share the first view's portal eye (A2), portal continuity has one process
-  screen anchor, and the portal dump describes only the first eye. The portal
-  owner must address these without regressing room isolation.
-- **Player trails are room-isolated** (2026-10-06): each trail follows
-  its body's room band (`each_trail_is_drawn_in_the_gizmo_group_of_its_rooms_band`).
-- **Developer view isolation fixed (`0e0099f0e`).** The debug presenters
-  now use native room/view-owned retained drawings for grids, labels and
-  portal diagnostics, with separate-room GPU witnesses. See
-  [local co-op integration](../../systems/local-multiplayer-and-views.md).
-  The rollback observatory's cross-room ghost presentation and any untested
-  debug overlay paths need their own evidence; do not revive the old
-  default-gizmo-group diagnosis as a current failure.
-- **HUD/music:** the Q150/Q72 music priority rule is implemented, and vitals
-  HUDs follow their owning views/participants, including stacked shared-view
-  labels. **Still open:** the declared `HudReadouts` (Mary-O coins, Sanic rings)
-  remain session-scoped, and remote local-seat filtering needs A4's
-  client-local layout. Do not confuse those residuals with the finished
-  built-in vitals HUD.
-- A conversation holds only the talker, also with two players in one room
-  (ruling 2026-08-06; Q163, its one-room duplicate, closed 2026-10-19):
-  the session enters the dialogue mode only while one seat drives a body and
-  one room is live. Before 2026-10-06 the mode was entered in one room, so a
-  second player beside the talker moved but could not pick up or take a door
-  (`a_conversation_holds_only_the_talker_with_two_players_in_one_room`).
-
-### A4 — online participant
-
-▢ Feed a remote participant through the same intent/control seam. Keep the local
-view layout client-local.
-
-✔ Measured 2026-10-04: what a room crossing costs a remote player. The rebase
-does not use the rollback window: under a peer session the crossing freezes the
-simulation, each peer commits alone on the frozen world, and each peer starts a
-new session at frame zero (the "Remote peers" row of
-[`open-world-runtime-and-residency.md`](../engine/open-world-runtime-and-residency.md)).
-The cost is the freeze, for each peer and each live room:
-
-    freeze = (confirmed frame reaches the freeze frame, and readiness)
-           + (the handshake of the next session)
-           = (2 to 7 updates) + (21 to 36 updates)
-           = 23 to 43 updates = 0.38 s to 0.72 s at 60 Hz
-
-at a link latency of 3 updates each way (`two_peers.rs`, four runs, two
-crossings). The handshake is five GGRS round trips and is most of the cost.
-Q155 (2026-10-19) treated the hold as a performance issue, not a fixed
-policy. The 2026-10-24 requirement above now calls for uninterrupted gameplay
-for an unaffected participant. That makes a global peer freeze on a routine
-door crossing a **netplay readiness blocker**. Preserve the current barrier
-until a peer-consistent, no-global-hold lifecycle passes the required tests. Named remainders: a link that loses
-parcels needs a linger before the old session ends, and the freeze is of the
-whole world, also of the room that nobody leaves.
-
-### A5 — mixed local + remote party
-
-▢ Prove the architecture does not assume one input device per machine, one local
-participant, or one view per participant.
+- Two views of one room share the portal eye of the first view. Windows do not
+  recurse across two live rooms that share a channel, and sky captures by channel can
+  mix the skies of two rooms. These are new portal features.
+- The declared `HudReadouts` (Mary-O's coins, Sanic's rings) stay per session.
+- An online participant, and a party with local and remote players. Feed a remote
+  participant through the same control seam. Keep the view layout local to the client.
 
 ## Relationship to other games
 

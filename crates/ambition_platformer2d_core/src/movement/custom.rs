@@ -3,7 +3,7 @@
 //! The kernel's parameters and its state are bytes that only it reads, and the
 //! engine's walker is under it. What other systems ask of a body's movement is
 //! [`KernelTraits`]. See
-//! `docs/planning/engine/own-movement-kernel.md`.
+//! `docs/sdk/own-movement.md`.
 
 use crate::snapshot::{put_bool, put_f32, put_u8, Reader};
 

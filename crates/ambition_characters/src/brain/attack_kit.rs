@@ -4,8 +4,8 @@
 //! ⭐⭐ IT LIVED IN `brain/fighter/options` BECAUSE THE FIGHTER IS THE ONLY
 //! SCORER, and that made a generic thing look like a fighter thing:
 //! `BrainSnapshot::attack_kit` — a field EVERY brain carries — was typed
-//! `Vec<fighter::options::AttackCandidate>`, which is the first of the five edges
-//! `docs/planning/queue.md` D166 prices the fighter carve at.
+//! `Vec<fighter::options::AttackCandidate>`, the first of the five edges between
+//! the fighter and the rest of the brains.
 //!
 //! ⛔ AND IT WAS NEVER FIGHTER VOCABULARY. `AttackBinding`'s own doc says so:
 //! *"the ordinary gesture vocabulary, not a fighter-only bypass: a verb plus a

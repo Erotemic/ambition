@@ -15,13 +15,11 @@ quest does not stop because a camera moved. A one-room game uses the same code.
 | Work | Start when | Done when |
 | --- | --- | --- |
 | **Two live instances of one room.** `DefinitionAlreadyLive` refuses this today. `FeatureViewIndex` and the durable rows use an authored id with no instance. | A product needs instanced rooms | Views, bodies and saved places of the two instances stay separate |
-| **Declared HUD readouts.** `HudReadouts` is one value for the session. | Two participants of a game need different values | Each participant sees its own value |
-| **Claims and budgets.** Only driven bodies hold a room. Views and pending transitions do not. | A measured case needs a limit or an eviction rule | A canceled or repeated entry cannot retire a room that another claim holds |
 | **One-room readers.** `SoleLiveRoom` marks them. | A two-room customer meets one | The reader names the room of its subject |
-| **Shop restock.** Shops have no count. Breakables and pickups already return. | A shop has an authored stock | The stock returns on `WorldTimeSchedule` |
 | **Mounts through a dormant room.** A ride, or a hand that stays full, cannot be rebuilt, so the crossing is refused or the item is put down. | The story sends a rider or a holder there | The room builds the same group once |
-| **Wounds that stay.** An ordinary enemy returns fresh. Q149 allows an actor to keep its wounds, and no actor does. | A character needs it | The author opts in for that actor |
-| **World clock in a save.** No global clock is saved. | A saved game needs it | A product decision states it |
+
+The day clock is already in the save (`time.day_clock`). Budgets for claims, a readout for
+each participant and wounds that stay have no customer.
 
 ## Activity policy and deterministic inputs
 

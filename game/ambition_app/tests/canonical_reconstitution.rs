@@ -2,7 +2,7 @@
 #![cfg(feature = "rl_sim")]
 //! Every lifecycle path that rebuilds a room must rebuild the SAME room.
 //!
-//! `docs/planning/engine/construction-and-reconstitution.md` states the model:
+//! `docs/systems/construction-and-session-lifetimes.md` states the model:
 //!
 //! ```text
 //! prepared immutable content + durable facts + retention policy

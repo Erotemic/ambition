@@ -1,9 +1,9 @@
 # Springtime, the capital of the Evil dimension
 
-Status: the first seven rooms are in the game (2026-12-25). What is under "Next" is not built.
+**State:** seven rooms are in the game. What is under "Next" is not built.
 
-Canon: the story repo, `docs/storylines/worlds/fascist.md` (§ Gold and Springtime; D15, D24) and
-`characters/supreme-leader.md`. Jon chose the name, the robot artists whose work is good, and the painter who is hurt
+Canon: the story repo, `docs/storylines/worlds/fascist.md` (§ Gold and Springtime; D15, D24) and <!-- cite-ok: ambition_story path -->
+`characters/supreme-leader.md`. Jon chose the name, the robot artists whose work is good, and the painter who is hurt <!-- cite-ok: ambition_story path -->
 because his work was not in the degenerate show.
 
 ## The rules
@@ -81,6 +81,7 @@ Jon (2026-12-26): "Springtime's waltz is perfect. It was made for springtime." D
 ## Next
 
 - Apprentice 7 can be taken out through the Flower Works before Thursday.
+- **Days for the six residents.** `npc_lives.ron` has no row for Springtime, so each one stands all day.
 - A street with ordinary people in it, and a check that goes badly for one of them beside Scout.
 - The Leader's residence, seen and not entered; a boss for the city.
 - The city goes to war: the flag is ready, and the story is not.

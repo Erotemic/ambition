@@ -1,6 +1,6 @@
 //! Oracle-violation OV1, closed and gate-enforced.
 //!
-//! > *"A demo cannot DRAW its own world."* — `docs/planning/tracks.md`, OV1
+//! > *"A demo cannot DRAW its own world."*
 //!
 //! Playbook exit 3 proved the demo shell ASSEMBLES from the engine's public
 //! groups. It then drew nothing, because spawning a camera and the room's static

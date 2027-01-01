@@ -7,8 +7,6 @@ last_verified: 2026-12-23
 
 New sessions, crossings, replays, restores and reloads use the same domain
 constructors. They differ in who authorizes the operation and in what stays.
-Open work is in
-[construction and reconstitution](../planning/engine/construction-and-reconstitution.md).
 [ADR 0026](../adr/0026-immutable-prepared-content-and-exact-session-identity.md)
 and [ADR 0030](../adr/0030-spawn-provenance-is-data.md) own the decisions.
 
@@ -67,7 +65,8 @@ rows. It does not run the constructor. Three obligations are separate:
 | Derived state | Its writer runs again before a reader |
 
 Do not repair a missing row with a constructor call. A constructor can mint
-identities and publish effects.
+identities and publish effects. A scripted lift keeps its platform key
+(`MechanismLift`) as a value row for this reason.
 
 ## The session edge
 
@@ -85,6 +84,26 @@ same save, from tick zero.
   writes it in a session.
 - A shared claim, such as a music tier, needs a release that runs on each frame
   with no claimant. A despawn sends no effect.
+
+### Known limits
+
+- A shell that lowers a composition-level bag into one experience gets an error.
+  No composition does this.
+- A content reload can change item uniqueness between the preparation and the
+  adoption of a candidate. The bag then has the older rule.
+- A save that changes on each frame holds the route. No field does this.
+- A refused room transition cancels cleanly and only a log records it. The
+  player sees nothing. No shipped road refuses.
+- Restore verification does not check clocks and portals: they have no accepted
+  snapshot.
+
+## Do not
+
+- Do not add a second constructor for a player, an enemy, a boss, a form or a peer.
+- Do not publish the part of one domain before the others.
+- Do not add a universal recipe enum, or a registry of string or `TypeId` callbacks.
+- Do not let a request change a domain before the lifecycle slot admits it.
+- Do not take a new rollback baseline before verification.
 
 Tests: `shell_host_lifecycle.rs`, `canonical_reconstitution.rs` and
 `rollback_lifecycle_reset.rs` in `game/ambition_app/tests`.

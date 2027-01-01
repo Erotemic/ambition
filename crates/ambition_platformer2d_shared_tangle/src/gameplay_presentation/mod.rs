@@ -1,7 +1,7 @@
 //! Gameplay presentation policy: where the gameplay camera renders on the
 //! physical display, and where important subjects should stay inside it.
 //!
-//! Design of record: `docs/planning/triage/gameplay-presentation-profiles.md`.
+//! Design of record: `docs/systems/gameplay-presentation-profiles.md`.
 //!
 //! Four INDEPENDENT axes, deliberately not collapsed into one enum:
 //!

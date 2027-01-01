@@ -27,6 +27,8 @@
                     ],
                     gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ), (
+                    // The roots and the strike follow the caster, and do not look for ground.
+                    // Place a treant on a flat floor with no gap, wall or step before it.
                     id: "treant_uproot",
                     display_name: Some("Uproot"),
                     clip: (clip: "uproot", fallbacks: ["idle"]),

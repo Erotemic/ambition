@@ -18,6 +18,6 @@ See [the map](../../systems/input-control-and-ui.md#map).
 ## Next
 
 - Give the areas of the other dimensions a `tint` in `area_cards.ron`. An area
-  with none has a colour made from its name.
+  with none has a colour made from its name. Only the Art dimension has tints now.
 - A new dimension needs an emblem and a land: see
   `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/icons/map_dimensions.py`.

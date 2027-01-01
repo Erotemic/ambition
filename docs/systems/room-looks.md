@@ -75,6 +75,14 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools.edit.level_se
 
 The target field must exist in the LDtk project's `defs.levelFields`.
 
+## Structural dressing
+
+A terrain skin can give a block more than its surface. `RoomDressingPart::ROLES`
+in `terrain_skin.rs` lists the roles: `side_trim`, `pillar`, `underhang`,
+`pendant`, `ledge_end`, `trailing` and `motif`. Each piece has the size of its
+picture. The middle of a `side_trim` is on the edge of the wall, so it covers the
+straight edge. Dressing has no collision.
+
 ## Budget and lifecycle behavior
 
 If quality settings disable screen shaders, the two-state room retains its

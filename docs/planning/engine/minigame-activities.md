@@ -1,38 +1,10 @@
 # Minigame activities: seats, views, input and online play
 
-**State:** MG0 to MG4 are built, and MG5 between two peers. Open: a table in
-the hosted world (MG5), MG6 and MG7.
+**State:** built for one player, for several local players, between two peers and in the hosted
+world: poker, War, rummy and the bands. Two extractions (MG6, MG7) are open.
 
-This document owns the design of a minigame that players enter from the
-world or from a launcher route: alone, with other players on the same
-screen, or with friends online. Poker (`crates/bevy_cards`,
-`game/ambition_cards`) is the first customer. The document also lists the
-engine pieces that the minigame must use or extract, so that the next
-minigame costs less than the first.
-
-## Scope
-
-In scope:
-
-- An activity that one or more participants enter: how a seat is taken,
-  who controls it, and what happens to the world while they play.
-- Input and button prompts for each seat.
-- Presentation for each viewer, in a full screen or in one split-screen
-  view, with a layout that changes with the view's size.
-- Shared-screen play: open hands, and the peek.
-- The table as simulation state, in a rollback (GGRS) session and in the
-  hosted world.
-- Results that change the world (flags, chips, a wallet).
-- Reusable pieces to extract from Ambition crates into small engine crates.
-
-Out of scope:
-
-- Poker rules. `crates/bevy_poker_core` owns them.
-- Network transport. [`netcode.md`](netcode.md) and
-  [`hosted-multiplayer.md`](../../systems/hosted-multiplayer.md)
-  own it.
-- General split-screen layout.
-  [`multiplayer-and-multiview.md`](multiplayer-and-multiview.md) owns it.
+[Card tables](../../systems/card-tables.md) describes the tables as they are. This page keeps the
+contract that each minigame follows, so that the next one costs less.
 
 ## Maintainer direction (2026-12-17)
 
@@ -64,61 +36,15 @@ direction, [`../maintainer-decisions.md`](../maintainer-decisions.md)):
   possible later mechanic, not a requirement now.
 - Trust between friends is not a license for simulation bugs. Chips are
   conserved, every action is checked, and the state stays in sync.
-- Extract per-player input, controller glyph resolution, activity ownership
-  and card drawing where they fit. The gate terminal is the second user of
-  the activity contract.
 - Keep the identities of seat, character, player, input owner and viewer
   apart.
-- Keep today's poker visuals and animation quality through the refactor.
+- Keep the quality of poker's visuals and animation.
 - Test several view sizes and player counts. A small view changes the
   composition; it does not only scale down the full-screen layout.
-- Intermediate acceptance: two local players play at one table while a
-  third player keeps adventuring.
-- Work in steps, starting with MG0 and the existing controller glyphs.
 
 The Ambition product rules in [`../game/multiplayer.md`](../game/multiplayer.md)
 also apply. Dialogue shows only in the talker's view. Each local player has
 an independent menu. The online pause rule is not decided.
-
-## Current state
-
-### Poker as built
-
-| Concern | Now | Where |
-|---|---|---|
-| Players | One human seat (`hero: Option<Seat>`). A command names no seat. | `CardSession`, `TableCommand` in `crates/bevy_cards/src/session.rs` |
-| State | One resource outside any simulation holds the full table. | `CardSession` |
-| Determinism | The rules engine (`chironaut`) shuffles with `thread_rng` in each new hand; `crates/bevy_poker_core/src/deal.rs` replaces the deck after it. The core depends on `rand`, which the determinism policy bans in a simulation crate (`tests/ambition_workspace_policy/policies/determinism.toml`). | `crates/bevy_poker_core/Cargo.toml` |
-| Input | Reads the bindings table `TableBindings` from the devices that `TableInputSource` names. Ambition names the primary seat's keyboard and pads, and stops the reader while a menu, a conversation or a cutscene has that seat's input (MG0, 2026-12-17). | `crates/bevy_cards/src/input.rs`, `game/ambition_cards/src/controls.rs` |
-| Prompts | Ambition names each control with the glyph of the player's device (MG0, 2026-12-17). The plugin alone prints its bindings ("F · pad B"). | `crates/bevy_cards/src/prompts.rs`, `game/ambition_cards/src/prompts.rs` |
-| Views | One fixed 1920 by 1080 canvas, one 2D camera (and one 3D camera in depth), one render layer, full screen. | `crates/bevy_cards/src/layout.rs`, `crates/bevy_cards/src/scene.rs` |
-| What the viewer saw | One `TableView`. | `crates/bevy_cards/src/view.rs` |
-| In the world | `hold_the_world` sets `GameMode::Cutscene`, which stops the world for every player. `claim_input` claims every participant, below the pause menu (MG0): a seated player can pause. | `game/ambition_cards/src/in_world.rs` |
-| Results | Flags, written from `Update`. Not a confirmed world operation. | `game/ambition_cards/src/in_world.rs` |
-| Local seats | Ambition offers two local seats (`AMBITION_SEATS`); the engine has four input slots. | `game/ambition_content/src/provider.rs` |
-
-The rules core already keeps information apart. `Observation::of` gives one
-seat's view of the table, `PokerEvent::visible_to` hides the hole cards that
-a viewer may not see, and a computer player decides from an `Observation`
-only.
-
-### Engine pieces a minigame can use
-
-| Concern | Piece | Status for a minigame |
-|---|---|---|
-| A player's activity | A per-seat `ContextClaim`, resolved into `SeatInputContexts` (`crates/ambition_input/src/participant.rs`). Dialogue, room cutscenes and the gate terminal use it. | Use it. Do not use a `GameMode`. |
-| A sim-owned activity | The gate terminal: the simulation records which body uses which terminal (`GateNetworkState`), and a press enters the simulation as a `GateTerminalIntent` through the `HostIntentLedger` (`game/ambition_content/src/gate_terminal.rs`). | The template for "this body sits at this table", and the second user of the activity contract. |
-| Seats for a route | `declare_route_seating` with a `RouteSeating` (`crates/ambition_game_shell/src/route_seating.rs`). | Use it for the launcher route. |
-| Per-seat menu input | `SeatMenuFrames` (`crates/ambition_input/src/menu.rs`). | Use it in the glue. |
-| Prompts | `glyph_for` names the control for a seat's device. `GamepadStyle` (Xbox, PlayStation, Switch, generic) comes from the pad's vendor id. `SeatActiveDevices` gives each seat's device. `PhysicalControl::glyph_path` and `ControlGlyphImages` give the icon image. The icons are drawn by `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/icons/input_glyphs/`. | Use them in the glue. The touch overlay already does this (`crates/ambition_touch_input/src/bevy_plugin.rs`). |
-| A player's screen area | `ParticipantSurface` maps an `InputOwner` to that player's view rectangle (`crates/ambition_render/src/ui_surface.rs`). Cameras bind to a view with `PresentsView`. | Use them in the glue. |
-| Rollback state | `RollbackRegistrar`; the determinism rules of ADR 0023. | The table becomes rollback state (D5). |
-| Online | GGRS peer sessions, and the hosted world (the host simulates; a guest sends `GuestInput` for its `GuestSeat`, `crates/ambition_hosted_world`). | The same simulated table serves both. |
-| Pause | `MenuPauseHold` is the session-wide adapter. `NetworkMenuPause` asks the host, which needs every guest to agree. | A minigame must not add a third pause. |
-
-Most of these pieces live in crates that depend on the platformer core.
-`bevy_cards` must not depend on Ambition, so today only the Ambition glue
-can use them. D9 names the pieces to extract.
 
 ## Design
 
@@ -147,10 +73,10 @@ for the others.
   travels with the seat's input.
 - While a player sits, a `ContextClaim` takes that player's input only. Its
   priority is below the pause menu, so a seated player can open the menu.
-- The world keeps running. Remove `hold_the_world`.
 - The seated body stays in the world, in a seated pose, and it can be hurt.
   A hit that interrupts the body (combat reception decides which hits do)
   is a forced departure (D6).
+- The world keeps running. Do not use a `GameMode` for one player's activity.
 
 ### D2. The minigame plugin names seats, not players
 
@@ -182,8 +108,6 @@ never a participant.
   become rules over the viewport size and the seat count.
 - Test matrix: full 16:9, Steam Deck 16:10, half-width, half-height, and a
   quarter; two, four and six seats.
-- Keep today's look and motion. Each step compares captures with today's
-  full-screen captures.
 
 ### D4. Shared-screen play: open hands and the peek
 
@@ -301,104 +225,8 @@ the platformer without a reason.
 | Sprite-to-card drawing for 2.5D: quads for atlas, sliced and tiled sprites, the card material, the mesh cache, the paint-order hook for blended cards, the off-axis projection | `crates/ambition_render/src/rendering/card_view.rs`, `crates/ambition_render/src/rendering/card_view/paint_order.rs`, `crates/bevy_cards/src/spatial.rs` | Poker has a smaller copy of each. Two paint-order overrides of one render phase can conflict when both run in one app. |
 | Presentation motion: tweens, a presentation clock with speed and skip | `crates/bevy_cards/src/motion.rs`; the repository has about fifteen private copies of an ease function | Extract when a second minigame needs it, not before. |
 
-The poker glue uses these now, with no new dependency (done in MG0):
+## Open
 
-- sound takes by the `ambition_sfx` convention (`poker.card.deal.01` to
-  `.03`), picked by `SfxVariation`. The route's allowlist names each take,
-  because it authorizes clips.
-- names and table talk from the character catalog: the display name, and
-  lines under `barks.occasions` (`poker.won`, `poker.all_in`, ...), read by
-  `CharacterCatalog::occasion_line`. An occasion is a free key, so another
-  activity adds its own without a change to the catalog's code.
-- Bevy's `EaseFunction` for the linear and cubic eases. The plugin keeps its
-  own back and bounce curves: Bevy's `BackOut` overshoots by 10% (the
-  plugin's by 7%), and its `BounceOut` falls back 0.30 after the first
-  contact (the plugin's 0.25). A card placed or a chip dropped wants the
-  smaller motion.
-- the render layer and camera order from the game's camera layer registry.
-- the menu sounds on the controls that are not table actions (`ControlUsed`:
-  the bet size moves, speed and skip accept, leave and close go back).
-
-## Executable work
-
-Each step ends committed, with its check. The selected step goes to
-its page in the [work queues](../queues/README.md) when it starts.
-
-- **MG0. One player, done right.** Done (2026-12-17): prompts with the
-  controller glyph icons from the host (D7); the music reads `TableView`,
-  not sound cues; input from the seat's own devices (`TableInputSource`,
-  with the device rules of `SeatDeviceOwners`); the poker claim below the
-  pause menu, with the table's cameras under the HUD camera while a menu has
-  the input (`TableCameraOrder`, the camera layer registry); the glue items
-  of D9.
-  *Check (done):* a unit test maps each `GamepadStyle` to the icon for each
-  control; captures with a keyboard prompt and with each pad style; a
-  plugin test that a press from before the reader resumes does not reach
-  the table; captures and a trace of an in-world table: Escape opens the
-  menu over the table, C under the menu does nothing, and C after it calls
-  once; a route session at 4× with a skip, where 57 sounds play with none
-  refused, a character speaks a catalog line, and every character stays
-  drawn.
-- **MG1. Seats and viewers in `bevy_cards`.** D2 and D3, with the layout for
-  each view size. Done (2026-12-17): D2. The core's `SessionLimits` names
-  several heroes; any seat can leave, and the session ends for every seat
-  (the engine has no empty seat: D6 in MG4). Commands that concern a seat
-  name it. The director makes a human seat's `ToAct` a `Beat::Turn`, waits
-  on that seat (`Director::turn`), and the driver takes an action only from
-  it. The view is again a pure function of the beats: the driver no longer
-  writes its turn flags. Done (2026-12-17): D3 without the layout for each
-  view size. Each viewer is an entity with its own view (the beats as its
-  seat may see them), layout, layer, cameras, area of the window, controls,
-  devices and prompts; everything drawn for it carries `InView`. The first
-  viewer is the table's voice: it sounds the cues and starts the reactions
-  once, and the characters in every view react. In depth, each viewer has
-  its own 3D camera and orbit; two 3D cameras at one order in one window
-  draw only one view, so each view has orders of its own. Done
-  (2026-12-17): the layout for each view size. A view shows the canvas
-  while a unit takes at least half a pixel, and less of it when it is
-  smaller (`layout::frame_for`). `TableLayout::fit` composes the table for
-  that frame by rules over its width, its height and the seat count: up
-  from the bottom edge, the far seats taking what is left under a band for
-  the controls; in a narrow frame a table as wide as the frame, plates on
-  the far seats' chests in a row above the board, and the action bar a
-  column. Each viewer's layout is fitted again when its view's size
-  changes, and everything placed from it (`scene::Spot`) moves to its new
-  place. The design frame keeps today's composition, except that a seat
-  near the middle now keeps the pot's label clear.
-  *Check:* a headless test where two human seats and two computer players
-  finish a session; the test that skipping the presentation does not change
-  the game passes for each viewer; the capture matrix of D3. Met: the two
-  tests pass; a layout test fits the matrix (16:9, 16:10, half-width,
-  half-height and quarter views of 1280 by 720 and 1920 by 1080 screens,
-  with two, four and six seats); captures of the matrix, flat and in depth,
-  and of the in-world table.
-- **MG2. Sitting down does not stop the world.** D1 for one local player,
-  with forced departure. Ambition offers three local seats.
-  *Check:* an app test where player 2's body moves while player 1 sits; an
-  app test where a hit on the seated body folds the hand and stands it up;
-  a split-screen capture with the table in one view and the world in the
-  other. Met (2026-12-23): `game/ambition_tables/src/claim.rs` owns the claim,
-  and `tables_in_the_world` in the app's tests holds the three checks.
-- **MG3. Two local players at one table.** D4: open hands, the peek, its
-  events and the Ambition reactions.
-  *Check:* a test that no viewer's `TableView` holds another seat's face-up
-  hole cards before the showdown in peek mode, and that no computer player
-  reads more than its `Observation`; the intermediate acceptance below.
-  Met (2026-12-23): `bevy_cards/src/peek.rs`. A player on a touch screen has
-  an open hand. One poker table is drawn at a time on one machine.
-- **MG4. The table in the simulation.** D5 and D6: the core's own
-  deterministic deal, rollback registration, actions as seat input,
-  presentation after the confirmed boundary, the turn clock, departure.
-  *Check:* the core tests; a GGRS sync test with a hand in play; a
-  determinism policy run with `bevy_poker_core` as a simulation root. Met
-  (2026-12-23): the tables are rollback state of `ambition_tables`, and a
-  choice is input of the seat (`ActivityPress` on the control frame).
-- **MG5. Online.** The simulated table in a GGRS peer session and in the
-  hosted world.
-  *Check:* two peers finish a hand with the same checksums; a human session
-  (with HOSTED-PLAY). The first part is met (2026-12-23), for poker and for
-  War (`two_peers_finish_a_hand_of_poker`, `two_peers_fight_a_war`). Open: the
-  hosted world, and the human session.
 - **MG6. One sprite-to-card crate.** D9. The game's card view and poker both
   use it.
   *Check:* before-and-after captures of the game's card view and of the
@@ -406,17 +234,6 @@ its page in the [work queues](../queues/README.md) when it starts.
 - **MG7. The input core and the activity contract.** D9. Measure the cut of
   the input core and record the decision here. Extract the activity
   contract, with the gate terminal and poker as its users.
-
-## Acceptance
-
-Intermediate (after MG3): two local players sit at one table in their own
-views and play a hand at the same time, while a third local player keeps
-adventuring in the world. Each prompt shows that player's controller glyphs.
-The world does not stop.
-
-Final: two friends online walk into the Wet Whistle and sit at one table. A
-third friend keeps adventuring. When they stand up, each one's result is in
-that player's world state, and every peer's checksums agree.
 
 ## Forbidden regressions
 

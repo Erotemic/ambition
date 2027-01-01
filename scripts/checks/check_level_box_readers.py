@@ -5,8 +5,8 @@ A body that is not square has one box, turned to its DOWN. Since the body
 material (2026-11), `BodyKinematics::aabb()` IS that box: the envelope of the
 material in the room chart (`material.half_extent(canonical_size * 0.5)`),
 which righting turns toward the body's DOWN. The level box, the one that is
-right in normal gravity and wrong in a room whose gravity is turned
-(LEVEL-BOX-READERS, `docs/planning/queue.md`), is now spelled with the
+right in normal gravity and wrong in a room whose gravity is turned,
+is now spelled with the
 unturned half: `canonical_size * 0.5` laid at a world position.
 
 The first form of this check searched `kin.aabb()` and `kin.size * 0.5`. The

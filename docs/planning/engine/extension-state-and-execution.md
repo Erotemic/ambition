@@ -203,20 +203,10 @@ a host link.
 
 ## Open work
 
-1. **A checkpoint save road**, when a declaring customer needs it (packet I5).
-2. **Durable references to unloaded entities.**
-3. **Build identity on browser and Android.** A process executable cannot supply
-   it. The artifact loaders must (with the
-   [project loader work](extension-model.md#open-work)).
-
-## Acceptance
-
-- Populate, save, rewind and replay an extension record under GGRS; the state
-  and the requests are equal.
-- Clear all caches before each call; the result does not change.
-- A refused call leaves no write, request or counter other than its fault.
-- Remove a module and restore it with a live body; its durable counter
-  continues, and a later rewind does not read a saved future.
+**Build identity on browser and Android.** A process executable cannot supply it.
+The artifact loaders must (with the
+[project loader work](extension-model.md#open-work)). A checkpoint save road (I5)
+and durable references to unloaded entities wait for a customer.
 
 ## Forbidden regressions
 

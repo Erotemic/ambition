@@ -1466,7 +1466,7 @@ fn one_way_yields_by_default() -> bool {
 /// 2026-08-22, which put a platform-fighter noun in every world in the tree —
 /// Mary-O's `World` had a `blast_margin`, and so did TwinTrack's. The number was
 /// always generic; only the word was not. (Jon's ruling,
-/// `docs/planning/awaiting-maintainer-decision.md` §26.)
+/// 2026-08-22, in `docs/planning/maintainer-decisions.md`.)
 ///
 /// ⛔ readers DESTRUCTURE this exhaustively — see `apply_world_hazard_gate` — so
 /// a fourth axis is a compile error at every gate rather than a comparison

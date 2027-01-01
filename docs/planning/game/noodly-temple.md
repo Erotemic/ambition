@@ -1,4 +1,6 @@
-# The Noodly Temple: a level of keys and doors (started 2026-10-12)
+# The Noodly Temple: a level of keys and doors
+
+**State:** LIVE. A test plays the level from the hub to the monster's defeat.
 
 Jon, 2026-10-12: "I want to build a level that has the FSM as the boss at the
 end. It should be a puzzle style level that keys you have to find and doors to
@@ -71,17 +73,12 @@ green door. Each key but the last opens a second door with a reward behind it
 - The sheets are targets of the sprite renderer
   (`targets/props/_temple_kit.py`), and `ambition_content::noodly_temple`
   registers them.
-- A `DamageVolume` may name a prop sheet with `look`. The belfry meatballs
-  and reliquary sauce trays use the two `noodly_hazard_*` sheets; without
+- A `DamageVolume` may name a prop sheet with `look`. The belfry uses
+  `noodly_ravioli_saw` and the reliquary trays use `noodly_hazard_sauce_tray`; without
   a look the generic spikes remain the fallback. Their authored damage,
   box and kinematic path are independent of the artwork.
 
 ## The noodly biome
-
-The Hall of Biomes has a door to `biome_noodly` at its east end
-(`917a69522a`, maps `81f05d0`). The exhibit uses the temple theme and
-the same test surfaces as the other rooms.
-
 
 The rooms select the authored `"noodly"` theme. All of it is pasta.
 The art is in the sprite renderer:
@@ -107,30 +104,11 @@ Publish it with `python -m ambition_sprite2d_renderer.backgrounds draw
 
 ## The pool noodle
 
-A held item, `pool_noodle`: a tube of foam, long, quick and weak (a swing
-of 88 reach and 1 damage, with a knockback of 300). `Attack` over it picks it
-up, and `Attack` swings it.
-
-It is an item of a platform fighter (Jon, 2026-10-12: "It's like a smash
-item (will eventually become a smash item)"). Its swing is the swing of the
-item (`MeleeActionSpec::Batter`), not of the body that holds it: the move
-names the clip `item_swing` (so it does not take the hit polygon of the
-robot's blade), it draws no blade arc, and the noodle turns in the hand
-through the swing (`HeldItemArtEntry::gripped_at`, `ItemSwingFact`,
-`item_swing_angle`). Up, down and back use the same swing at different angles.
-The robot plays `item_swing`. The noodle draws a blue arc and bubbles
-inside the strike volume. The free end bends behind the grip and springs
-back as the swing ends (`c9ab82f93a`). The held item art sets
-`flex_degrees`. A value of zero keeps the item rigid. The Medium perspective
-capture in the cistern showed the grip, bend and return. Its sounds
-are two cues the game has (`player.dash` in the air, `player.pogo` on a hit)
-until Jon chooses its own from `untracked/sfx-candidates/pool_noodle/`. While
-it is held it is the whole melee vocabulary of the holder, as each held
-weapon is: the robot has no smash attack with it. Two lie in the cistern: one on the landing by the basin, one on the shelf
-of the vault. It is a row of the held-item table
-(`ambition_characters::brain::action_set`), a renderer target (`pool_noodle`)
-and an art entry (`ambition_content::items::held_visuals`). A room places one
-with a `GroundItem` (`held_item: "pool_noodle"`).
+Jon, 2026-10-12: "It's like a smash item (will eventually become a smash item)".
+The held item `pool_noodle` is long, quick and weak. Two lie in the cistern. The
+swing is the swing of the item (`MeleeActionSpec::Batter`), not of the body that
+holds it, and it is the whole melee vocabulary of its holder. `flex_degrees` in the
+held item art bends the free end. A room places one with a `GroundItem`.
 
 ## The check
 
@@ -144,25 +122,14 @@ takes as given. Its `a_player_walks_in_takes_the_four_keys_and_beats_the_monster
 plays the level from the hub to the monster's defeat with the player's own
 inputs (the room graph and `common::walk::fight`): the wheels are turned in
 the order the check prints, and no step moves the body or writes health.
-It is green (2026-12-22). The scullery's "no route to a foe" of 2026-12-15
-no longer happens; the walk then needed what a player does: face the
-cracked wall standing, a step back from it (Ambition locks facing in the
-air, and a body flush with the block under the wall grabs it), and rest at
-the nave's shrine before the monster, so a death wakes next door and not
-in the hub.
-
 The sanctum's way in shuts while the monster fights (Q190, ruled
 2026-12-15): a `LockWall` in the passage's column, `gated_by:
 "boss.at_rest noodly_temple.fsm"`.
 
-The HUD did not show the keys or the reason a grille stayed shut.
-In `873dc2fcfe` each seat shows the keys in its save. At a locked
-grille the HUD names the missing key. See the Marinara Key in
-`screenshots/temple-keys.png`.
+Each seat's HUD shows the keys of its save. At a locked grille it names the missing
+key.
 
 ## Open
 
-- The pool noodle still uses the two temporary cues. It is not a Smash item yet (no
-  forward smash with it, no spawn in a match).
-- The key of a fight is in the room past its grille. The chest that the
-  engine gives at the end of each fight has two hearts in it.
+- The pool noodle uses two temporary sound cues until Jon chooses its own from
+  `untracked/sfx-candidates/pool_noodle/`.

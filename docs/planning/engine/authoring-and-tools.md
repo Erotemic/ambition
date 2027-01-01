@@ -108,19 +108,10 @@ compare the second run.
   first.
 - Check an edit of one world with all the worlds that it links to.
 
-**Divergent submodule history.** Do not take the newest commit, and do not run
-`git submodule update` and accept the result. In order:
-
-1. List the commits that are unique to each line (`git rev-list A --not B`, and
-   `--all --not --remotes`).
-2. State the source change that each one represents. Separate source from
-   generated files.
-3. Find the line that contains the other's meaning. Keep unique work with a
-   merge, never a rebase.
-4. Push it, and pin the parent to the pushed commit.
-
-A renderer change can move sprite sizes, and a tool can then change the maps.
-Q62 and Q78 use this one workflow.
+**Divergent submodule history.** Do not take the newest commit. List the commits
+that are unique to each line, state the source change of each one apart from
+generated files, and keep unique work with a merge. Then push and pin the parent
+(Q78 in [maintainer decisions](../maintainer-decisions.md)).
 
 ## Open work
 
@@ -133,29 +124,8 @@ Q62 and Q78 use this one workflow.
    positions that LDtk owns. Let the recipe read the authored positions, and show
    the sprite bounds with the collision surfaces.
 3. **Theme art** for vines and climbable walls, as themes already supply ladders.
-   The Callosum bundle uses the Neural ladder art.
 4. **The Curator's painted route map** is drawn by hand. The renderer can draw it
    from the `route-map` output.
-5. **Stable keys for generated spawns**, which the tool and the runtime both use.
-6. **The Sanic worlds** take their fixed uid base at their next rebuild. Expect
-   one large rewrite then.
-7. **One complete agent-authored slice** (A7): a flagship slice and an external
-   provider slice go through inspection, plan, edit, preparation, test, review
-   and publication. Each includes one invalid reference and one missing
-   capability that fail before play.
-8. **Held for a consumer:** a discovery record across domains (A1), and reverse
-   references with a rename plan (A9). A rename plan must name the domains that
-   it cannot see.
-
-Content leads from the room tools, for the map owner to judge:
-
-- `math_gate_return_zone` ends above its floor, so a body has no place to stand
-  in it. The validator lists the other doors in mid-air.
-- The shaft ladders of the Void Falls and the Void Coliseum hang above the reach
-  of a jump. The Falls can be climbed only with wall jumps.
-- Down+Jump does not pass the surface above the ladder tops of the smugglers'
-  tunnel and of two Wreckers' Reef ladders.
-- A one-way deck cuts the lower ladder of `noodly_belfry`.
 
 ## Acceptance
 

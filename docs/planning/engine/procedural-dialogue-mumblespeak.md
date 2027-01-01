@@ -71,23 +71,9 @@ Check versions and licenses again if the gate opens. Add one thing at a time.
 | `hypher` | Hyphens are not syllables |
 | `espeak-ng` | GPL. Not a runtime dependency without a license decision by the maintainer |
 
-## Acceptance
+## Limits for the feature
 
 - The same line, voice, expression and seed give the same events.
-- Emoji, combined marks and mixed scripts do not split or panic. An unsupported
-  script is silent or neutral.
-- Voices, events, level and overlap have limits that come from profiles on weak
-  devices.
-- The player can set the reveal speed, show a line at once, and turn the voice off.
-  The text is complete without sound.
-- Listen to short A/B samples. A waveform is not evidence.
-
-## Open choices when the gate opens
-
-- Does the reveal pause at punctuation now, or after a comparison with the present
-  feel?
-- Does the game synthesize while it runs, or use a small bank of vowel units?
-- Does expression come from Yarn markup or from a presentation cue?
-- When the speaker changes in a line, does the voice stop or fade?
-- Is a separate crate correct? It needs a pure API and a second user. Start with a
-  listening test outside the game, not with a crate.
+- The player can set the reveal speed, show a line at once, and turn the voice off. The text is
+  complete without sound.
+- Start with a listening test outside the game, not with a crate.

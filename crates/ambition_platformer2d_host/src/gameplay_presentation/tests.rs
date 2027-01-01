@@ -1,7 +1,7 @@
 //! Runtime oracles for the host presentation cluster.
 //!
-//! These pin acceptance oracles 3, 5 and 9 from
-//! `docs/planning/triage/gameplay-presentation-profiles.md` against the real
+//! These pin the layout rules of
+//! `docs/systems/gameplay-presentation-profiles.md` against the real
 //! systems, with a synthetic primary window instead of a winit surface.
 
 use bevy::camera::RenderTarget;

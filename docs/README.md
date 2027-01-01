@@ -69,6 +69,7 @@ plans:
 - [`architecture/architecture-boundaries.md`](architecture/architecture-boundaries.md) — policy/guardrail ownership.
 - [`architecture/bevy-system-boundaries.md`](architecture/bevy-system-boundaries.md) — ECS query/SystemParam/phase boundary doctrine without parameter-ceiling packing.
 - [`architecture/package-and-capability-boundaries.md`](architecture/package-and-capability-boundaries.md) — package extraction, Bevy plugin maturity, capability composition and residual actor-kernel doctrine.
+- [`architecture/frame-awareness.md`](architecture/frame-awareness.md) — Jon's manifesto: state the frame that each spatial fact is relative to.
 - [`architecture/spatial-model.md`](architecture/spatial-model.md) — backend-neutral world/spatial representation, geometry policy and reopen triggers.
 
 Active migration/extraction work stays in `planning/`; once a campaign settles a

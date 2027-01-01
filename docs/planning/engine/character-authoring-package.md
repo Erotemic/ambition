@@ -1,6 +1,7 @@
 # Character authoring package
 
-**State:** OPEN. This page owns the remaining character-authoring boundary.
+**State:** the ownership rules are current. No field has a named bypass, so no
+migration is open.
 
 ## Goal
 
@@ -92,7 +93,7 @@ its fill/spend policy. Composition binds the capability role to the character's
 resource. The final prepared actor/resource composition carries the resolved
 layout and bindings; runtime systems do not search authored names again.
 
-## Current execution work
+## Rules for a change
 
 ### A1 — migrate a field only when it has a named bypass
 
@@ -117,32 +118,6 @@ Rules that completed slices established:
 - A body that a sprite authors is constructed through the same geometry call as the pose
   pass.
 
-### A1b — factor repeated authored archetypes before runtime, not in ECS
-
-Sanic's badniks repeat one enemy with a different identity, size, speed and sheet. Mary-O's
-enemy rows give similar pressure. Support a named, typed preset for one coherent facet, with
-explicit override fields.
-
-- Composition occurs at source preparation, before admission and fingerprinting. The result
-  is one resolved `PreparedCharacterDefinition` for each character. ⛔ No inheritance chain at
-  runtime, no `Badnik` engine variant and no second store of facts.
-- Start with the smallest helper that expresses two current variants. Keep the fully
-  expanded RON road.
-- State the composition law of each field. Some traits union, and some lists replace. Do not
-  use one global merge rule. `None` cannot mean both "inherit" and "remove".
-- An unknown override, a conflict or a cycle refuses the content. Diagnostics keep the preset
-  and the override source.
-
-**Acceptance:** one base plus overrides gives the same prepared values as the expanded rows;
-an edit of the base changes all its variants at one generation and no other character; and a
-second game can use the primitive without an import of Sanic. Measure edited source to
-visible behavior, not only fewer lines.
-
-### A2 — keep the first fighter facet load-bearing
-
-Extend the platform-fighter facet only when a real value still needs a game-owned patch or a
-central closed table. Do not move the ordinary repertoire into the facet for symmetry.
-
 ### A3 — preserve one preparation authority
 
 There is one published `PreparedCharacterDefinition`. Nothing downstream derives it again from
@@ -152,17 +127,6 @@ compatibility before it becomes a public format.
 Preparation keeps a decision until the native owner has used it. No consumer rebuilds a
 decision from the absence of a derived field. Invalid required data refuses admission, and an
 explicit absence is a valid authored choice.
-
-### A4 — make authoring inspection useful before building a large editor
-
-```text
-inspect package -> edit source -> validate -> review products -> run the experience -> observe
-```
-
-Inspection answers the actual decision: which source replaced an attack family and which
-executor owns it; which geometry sample was selected and why a fallback was permitted; which
-intrinsic form facts and role terms a body applies. Use the prepared values and diagnostics.
-Do not create a second provenance registry or need a renderer for these facts.
 
 ## Shared versus ruleset-specific facts
 
@@ -175,19 +139,6 @@ remain ruleset-specific until multiple consumers prove shared semantics:
 - intrinsic capabilities versus ruleset grants.
 
 Do not generalize those merely because several games use the same character.
-
-## Action-authoring residuals
-
-The completed character-actions campaign is folded here. Two trigger-based
-questions remain:
-
-- only generalize prompt layout when a real repertoire exceeds the current
-  control surface;
-- expose cooldown/charge availability separately from repertoire presence only
-  when a real UI/agent consumer needs that distinction.
-
-Input/seat/provider-action routing remains owned by
-[`participant-action-system.md`](participant-action-system.md).
 
 ## Do not pre-generalize
 
@@ -216,19 +167,28 @@ The boundary is wrong if any of these become necessary:
 - abstraction reduces expressive character-specific mechanics in order to make
   the data look uniform.
 
-## Exit
+## Second homes
 
-This program can leave active planning when:
+For a field of `PreparedCharacterDefinition`, ask whether the character catalog
+holds the same fact, and whether a disagreement is reported.
 
-1. character-specific source is discoverable coherently;
-2. prepared character values are the only runtime-facing authority;
-3. at least one real ruleset facet is authored, validated, selected and lowered
-   without a game-owned character table;
-4. ordinary edits to migrated facts require no unrelated engine registry edit;
-5. another experience can consume the same character identity without pulling
-   irrelevant facets;
-6. remaining moves are opportunistic authoring/tooling improvements rather than
-   an unresolved ownership boundary.
+| Field | Second home | State |
+| --- | --- | --- |
+| `kit`, `death_traits`, `mount`, `id` | None | One authority |
+| `provider` | The catalog's owner map | One authority. `ProviderDisagreement` checks the map |
+| `sheet` | The catalog row's sheet and manifest | Two authorities. `SheetDisagreement` watches them |
+| `autonomous_profile` | The catalog's named profiles | One resolution, in preparation |
+| `movement_tuning`, `motion_model` | The catalog row | One authority. Preparation folds the row in |
+
+- The wear road reads the prepared cast only, with no fallback. A body that is
+  told to wear an unknown id keeps its previous character (Q103).
+- Before a field moves, list its readers with
+  `scripts/measure/measure_field_readers_by_seal.py PreparedCharacterDefinition`.
+  The last member list is `dev/prepared_definition_members.json`.
+- `ambition_app_tools` writes several fields into the moveset bundle, which has a
+  schema id. A move of such a field changes a versioned schema.
+- Preparation keeps the name of only the provoked policy
+  (`provoked_profile_id`). A named autonomous policy then looks like an inline one.
 
 ## Definitions, preparation and live actors are different responsibilities
 

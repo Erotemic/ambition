@@ -9,37 +9,27 @@ secondary game may eventually graduate into a **first-class game** if its produc
 quality warrants that investment. Super Smash Siblings is a plausible candidate.
 Ambition remains the main game.
 
-Index of this directory:
+**State:** live doctrine. No queue selects a feature that only one of these games uses, unless Jon asks.
 
-| demo | stresses | status | run |
+| demo | stresses | state | run |
 |---|---|---|---|
 | [Sanic](sanic.md) | surface-momentum movement beside AABB platforming | built (three acts) | `./run_game.sh sanic` |
-| [Super Mary-O](super-mary-o.md) | classic axis-swept AABB platforming, items, room transitions | built (three levels) | `./run_game.sh mary-o` |
-| [Super Smash Siblings](super-smash-siblings.md) | body-generic combat, participants, fighter brain | S0 closed; [fighter combat quality](smash-combat-quality.md) before broad NPC attack production | `./run_game.sh smash` |
-| [Hollow Lite](hollow-lite.md) | encounters and the boss-design pipeline | not built | — |
+| [Super Mary-O](super-mary-o.md) | classic AABB platforming, items, room transitions | built (two worlds) | `./run_game.sh mary-o` |
+| [Super Smash Siblings](super-smash-siblings.md) | body-generic combat, participants, fighter brain | built | `./run_game.sh smash` |
 | [TwinTrack](twintrack.md) | multi-view observers, reference-frame presentation | built, parked | `./run_game.sh twintrack` |
+| Hollow Lite | encounters and the boss-design pipeline | not built | — |
 
-Smash also has [the parity inventory](smash-parity-inventory.md) (feature status
-and execution order) and [moveset reviews](moveset-reviews.md) (maintainer move
-intent). [Oiler](oiler-two-sided-fighter.md) is the two-sided fighter lane:
-his rulings, both kits and the open quality pass. Each demo crate pair is `game/ambition_demo_<name>` (content) and
-`game/ambition_demo_<name>_app` (standalone shell). Add `--headless` to a
-`run_game.sh` demo target for its sim-only shell.
+Each demo is a pair of crates: `game/ambition_demo_<name>` (content) and `game/ambition_demo_<name>_app` (standalone
+shell). Add `--headless` to a `run_game.sh` demo target for its shell with no picture.
 
-The [Smash feel audit](smash-feel-audit-2026-10-29.md) is a compact
-record of completed October feel changes and the posing, camera and CPU
-work that is not playtested yet. The shipped-features inventory remains
-[Smash parity](smash-parity-inventory.md), not the old feel roadmap.
+Smash also has [the inventory](smash-parity-inventory.md), [the rules of its moves](moveset-reviews.md),
+[how to make a good fighter](smash-combat-quality.md), [Oiler](oiler-two-sided-fighter.md) and [Sybil](sybil-fighter.md).
 
-SMASH-DEFECTS (closed 2026-11-10; its text is in the Git history of `queue.md`)
-is the receipt of the 2026-10-31 defect review; all its findings are fixed.
-[Expressive fighter poses](smash-expressive-fighter-poses.md)
-owns visual design; POSE-CONTINUITY in the queue owns its remaining work.
+**Hollow Lite** is an idea, inspired by the first area of Hollow Knight: about ten connected rooms, a fight with pogo, a
+bench, coins lost on a death, four enemies and one boss. Its boss is the acceptance test of
+[boss design](../engine/boss-design.md). It has no crate.
 
-`game/ambition_demo_pocket` is not a customer. Its manifest calls it a "tiny
-fourth-provider acceptance fixture for Ambition's provider authoring surface".
-It has no product charter and needs no plan. If it gets a product charter, add
-it to this list.
+`game/ambition_demo_pocket` is a small fixture for the provider authoring surface. It has no product charter.
 
 ## Ownership rule
 

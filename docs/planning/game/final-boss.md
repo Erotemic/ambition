@@ -1,14 +1,10 @@
-# The final boss: the bossofthegame on the shoulders of a giant (started 2026-11-12)
+# The final boss: the bossofthegame on the shoulders of a giant
 
-**Model:** GNU-ton's fight ([bosses](bosses.md#gnu-ton--standing-on-shoulders),
-[GNU-ton as a fighter](gnu-ton-fighter.md)): a rider who is the boss, on a
-giant that is a mount and a stage.
-**Sources** (story repo): `original_brainstorm.md` (the "vibe kill", the
-typed characters that fall on a climbing player, an agent that carries the
-Boss on its shoulders) and
-`good_llm_ideas/creator_agents_and_endgame.md` (the Boss
-acquiesces; "the bossofthegame is the bossofthegame until the day he dies or
-retires").
+**State:** built. The fight, the band, the music and the ending are in the game. This
+page owns the design.
+
+**Model:** GNU-ton's fight ([bosses](bosses.md#gnu-ton--standing-on-shoulders)): a rider
+who is the boss, on a giant that is a mount and a stage.
 
 Jon, 2026-11-12: *"the bossofthegame fight should mirror gnuton somewhat in
 that he stands on the shoulders of giants. ... The shoulders of the giant he
@@ -75,45 +71,13 @@ table):
 | Clause | Drums: the methodical one keeps time. |
 | Wren | Triangle: the smallest instrument, for the model Jon gives the smallest jobs (Jon, 2026-11-17: a joke on Qwen). |
 
-The bass assignment is the current design (2026-11-27). The instrument
-art and animation still need a separate review. Keep the existing path
-up the neck to Full Stack's shoulders.
+The bass is Full Stack's (2026-11-27). The path up the neck to his shoulders stays.
+Each agent can play each instrument. The Boss alone has the microphone.
 
-Every agent can play every instrument: the guitar, the bass, the keytar, the
-drumsticks and the triangle are parts of each agent's rig, hidden until a row
-shows one (`band_guitar`, `band_bass`, `band_keytar`, `band_drums`,
-`band_triangle`; each drawn from the
-front three-quarter view). The drum kit is a prop of the stage, not of a body
-(renderer target `band_drum_kit`: rows `idle` and `played`); the drummer sits
-at it in `band_drums`. The Boss's microphone is in his far hand, with his
-rows at it: `mic_sing` (the riff's tell), `mic_point` (the feedback's),
-`mic_call` (Geppetto's call) and `mic_encore` (Clause and Wren's). Full
-Stack plays `solo` (a windmill, both heads banging, the cones flashing)
-while he holds his beat between phases, and `outro` (a slow strum, the
-robot's head bowed) once he is down: it plays him off.
-
-How it folds into the fight. Built 2026-11-13: the intro's band, and each
-call taking the called agents off their instruments. As the show opens the
-module's conductor summons Geppetto, Wren and Clause themselves onto the
-trusses, with Clause at the drum kit (`band_drum_kit`, a prop of both
-stages), and asks each to play the row of its instrument
-(`ambition.boss.perform`): out of the fight, and nothing can hurt it. A call
-ends the performance, and the same body fights from where it played. There
-is one catalog row for each agent (Jon, 2026-12-22: "the same character that
-can just do different things"). Witness:
-`an_agent_leaves_the_band_for_the_fight_as_the_same_body`. The rest is still
-to build:
-
-- **Intro**: the lights come up on the band playing the opening chord;
-  the agents are at their instruments upstage, the Boss at the front of
-  Full Stack's top.
-- **Phase 1**: the agents play on while Full Stack fights; the chord, the
-  riff and the feedback are the band's song.
-- **Phase 2**: "Do I need to get Geppetto to do it?": the rhythm guitar
-  stops, Geppetto puts it down and joins the fight.
-- **The encore**: Clause leaves the drums and Wren their triangle; the Boss's
-  keystroke rain and backspace are his keytar solo.
-- **The departure**: the band plays him off.
+**How the band folds into the fight.** The agents play while he fights. A call takes the
+called agent off its instrument, and the same body fights from where it played (Jon,
+2026-12-22: "the same character that can just do different things"). The band goes back
+to its instruments for the last solo and for his exit.
 
 ## The place: the Boss dimension
 
@@ -151,34 +115,14 @@ Stack's body is a box; its surfaces are ground:
 - **The amp's top handle and the cabinet's step** (`ledges`): one-way
   ledges on each side.
 
-The stage's camera zone uses zoom 1.4, about 430 world units high at scale 1.
-It follows the player's climb. From the risers, the view includes Full
-Stack's top and the Boss. The stage generator keeps this closer view in
-place of the earlier whole-stage view.
-
-The look: the dimension has a biome of its own, `boss_stage` (the renderer's
-`backgrounds/boss_stage.py` and its skin, decor, door and confetti in
-`terrain/`): a stadium at night, beams of the light rig over the smoke, the
-stands full of lights held up, an LED wall with the show's meter over the
-stage, speaker arrays hung on scaffold towers and a truss of lamps, the
-crowd's hands in front. Its floor is black stage boards with a magenta edge,
-its risers a steel catwalk, its floor decor monitor wedges, cable, mic
-stands, flight cases, a setlist and a pedal board; its door is a stage door
-with a star on it. Nothing on the backdrop is writing: the game draws some
-rooms' backdrops mirrored (`parallax.rs` `room_mirrors_its_backdrop`), so
-the tour's name is a sign in the room.
-
-The stage gives the second way: tiered risers (low, middle, high) at each
-side and a lighting truss over the stage. From the high riser a jump reaches
-the Boss. Jon prefers tiered rooms to shafts; this room is tiers, with no
-ladder.
+The stage is a stadium at night. Nothing on the backdrop is writing, because the game
+draws some backdrops mirrored. The tour's name is a sign in the room. The tiered risers
+give a second way up (Jon prefers tiered rooms to shafts).
 
 ## The fight (rewritten 2026-12-23)
 
 Jon: *"it would be fun if I was playing guitar hero, in the fight, and your
-job was to make me mess up."* And of the first fight: *"It's currently not fun
-at all."* Measured then: he stood still and was open the whole time, each of
-his hits took 1 of the player's 60 health, and about 25 blows ended the fight.
+job was to make me mess up."*
 
 **The rule.** He plays a song at the player. Enough notes cut out of the air
 (4, then 5, then 6) break his streak: he falls down for eight beats and is
@@ -190,10 +134,7 @@ his streak: a player who only swings at him is thrown off.
 **How long it is.** `dev_checks::the_final_boss_is_played_through` plays the
 fight with a plain player that cuts and jumps, and never steps out from under
 the falling keys. Run it after a change to the fight: it prints the length and
-the cost of each part. Measured 2026-12-23, by part: 70 s and 18 health, 52 s
-and 42, 37 s and 49, and 25 s and 19 for the last solo. In all, 3 minutes, 128
-health lost and 46 given back, so that player needs one more bar of 60. A death
-after the first part tries again from the second.
+the cost of each part.
 
 **The lane.** The fight is at the height of Full Stack's top, which is also
 the height of the two trusses: one level of ground about 1840 units wide with
@@ -310,8 +251,22 @@ the rest of the game (Jon, 2026-12-23). The Boss is 190 cm, which is 73.5 units;
 Scout is 48. The Director of Smash is the same person with his pen: his row is
 a `form_of` the Boss, and keeps its own name.
 
-[Geppetto plays the stage](geppetto.md) describes his attacks and the ways
-to answer them. His moves and their timing are the same in both fights.
+#### Geppetto's moves
+
+Watch his left hand for the thread and his right for the baton. His moves and
+their timing are the same in this fight and in Smash (`movesets/geppetto.ron`);
+`fighters/npc_geppetto.ron` sets percent damage, weight and movement for Smash.
+One beat at 150 BPM is 24 ticks, and the three notes start eight ticks apart.
+
+| Input | Move | How to use it |
+| --- | --- | --- |
+| Special | Three Part Invention | Send E, G and B in one beat. Each note starts higher and travels faster. Fire from a distance to bring the three notes together. |
+| Forward special | Pull Strings | Pull the target toward the baton. On a hit, start an attack or a smash during the pull. If the thread misses, the opponent can punish the recovery. |
+| Down special on the ground | Music Box | Hit low and set a pedal in front of you. It can launch twice. Either fighter can step on it after it arms. |
+| Down special in the air | Broken String | Drive the baton down. The thread pulls you back a short distance. Allow room below you for the catch. |
+| Up special | Fly by Wire | Strike above your head and swing on the wire. Steer toward the stage. Only the start of the lift can hit. |
+| Grab | Casting Call | Catch a shield with the thread. Run first to extend the cast. In the air, the thread hits and pulls. |
+| Taunt | Thank You, Goodnight | Bow to the audience. The three notes play in reverse. |
 
 ### The Early Early Access endpoint
 
@@ -375,96 +330,8 @@ republish with `scripts/regen/music.sh --cue make_no_mistakes`.
 - It reads the fight and never changes it. The 2D view has no highway, and
   every warning of an attack is on the stage in both views.
 
-## Art
-
-- **The Boss** (renderer target `bossofthegame_boss`): the Director's SVG
-  and motion library with a keyboard slung on a strap (`director_boss`,
-  derived from `director.svg` by `scripts/svg_art/director_boss_art.py`), his
-  clips under the boss slots: `Rest` (`idle`), `FloorSlam` (`smash_down`),
-  `SideSweep` (`smash_forward`), `SpikeHalo` (`smash_up`, the pen raised),
-  `Hit`, and `Death` (`stage_stagger_fall`). His show has rows of its own
-  (`devtools/boss_stage_keys.py`): `shred`, `slide_tell`, `knee_slide`,
-  `type_rage`, `amp_smash`, `sit_slump`, `sit_talk` and `sit_rise`. The first drawing of him
-  (a developer in a hoodie and headset) is kept, unworn, as
-  `hoodie_developer`.
-- **Full Stack** (renderer target `full_stack_giant`): a square amp stack on
-  two short legs, with arms and an electric guitar; rows `idle` (a low
-  strum), `strum` (the power chord), `riff`, `feedback` (the grille glows).
-- **Full Stack's head** is drawn into its body art behind the playable
-  plane; its strings run straight and parallel from the headstock to the
-  bridge (Jon, 2026-11-13).
-- **Geppetto, Clause and Wren** (renderer targets `geppetto`, `clause`,
-  `wren`): each is drawn by the character generator (`chargen`), as Alice v2
-  is, so each has the standard views (front, front three-quarter, side, back
-  three-quarter, back, and their mirrors: eight angles), the turns through
-  the front and the back, the generator's whole fighter vocabulary, the
-  band's rows, and the rows of its own moves (`_agent_moves.py`; their effects
-  are `agent_combat_fx`). A spec per agent (`data/characters/<name>/<name>.chargen.yaml`)
-  draws the body and clothes; `targets/characters/_band_agents_gear.py`
-  draws what makes each that agent, in 3D in every view; the instruments
-  and the rows that play them are `_band_instruments.py`; the sheet is
-  `_band_agent_sheet.py`. All three are in the `runtime` collection.
-- **The stage** (`boss_stage` biome): parallax layers, foreground crowd,
-  terrain skin, decor, door, motes; bound in `authored/catalog.json`
-  (`background.parallax.boss_stage.*`, `room.dressing.boss_stage.*`), so
-  `--only-missing` builds them as `theme:boss_stage` units.
-- **Projectile looks:** `boss_note_0` to `boss_note_4` (renderer target
-  `boss_notes`, a cut triangle in each lane's colour), `keycap_a` to
-  `keycap_z` (`boss_keycaps`, one row a key); the chord uses the shot kit's
-  `sound_ring`.
-
-## Where it is built
-
-- The moves: `game/ambition_content/rhai/bossofthegame.rhai`, with
-  `boss_stage_pyro.rhai` and `boss_stage_feedback.rhai`.
-- The fight: `boss_profiles.ron` and `boss_encounters/bossofthegame.ron`
-  (`bossofthegame`); the sheets `boss_sheets.ron`, `boss_art_keys.ron`; the
-  catalog rows `npc_full_stack`, `npc_bossofthegame`, `npc_geppetto`,
-  `npc_clause` and `npc_wren`. A summoned character must state how its body
-  moves (`locomotion`): only such rows are in the prepared cast, and a summon
-  of any other is refused. `npc_agent_swarm` lacked it, so the encore's
-  subagents had never appeared until 2026-11-13.
-- The cinematics: `data/cutscenes/boss_stage.ron`.
-- The rooms: the map's `generators/boss_stage/make_specs.py`, which also
-  makes the Hall of Bosses' practice copy (`hall_bossofthegame_stage`,
-  `hall.bossofthegame`) and its door.
-- The art: the renderer's `scripts/svg_art/director_boss_art.py` (the
-  Director with the keyboard), `scripts/svg_art/full_stack_art.py` and
-  `scripts/build_full_stack_rig.py`, the agents' chargen specs
-  (`data/characters/{geppetto,clause,wren}/*.chargen.yaml`) and
-  `targets/characters/_band_agents_gear.py`, `_band_instruments.py` and
-  `_band_agent_sheet.py`, the drum kit `targets/props/band_drum_kit.py`,
-  `backgrounds/boss_stage.py` (the stage), the targets
-  `bossofthegame_boss`, `full_stack_giant`, `boss_keycaps`, `geppetto`,
-  `clause`, `wren` and `band_drum_kit`, all in the `runtime`
-  collection of `game/ambition_content_library/authored/sprites.yaml`, so
-  `regen/assets.sh --only-missing` builds them.
-- Witness: `the_final_boss_stands_on_full_stack` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
-
-Full Stack is drawn by the Boss's move: the script draws its `strum` row on
-the power chord, `riff` on the solo and `feedback` on the keystroke rain, and
-its `idle` strum between. The four speaker cones follow the beats of the
-playing section. The first beat of each bar has a larger stroke. The chart
-and the sound share one clock. A hold stops the cones. The rig scales only
-the tracks that `pulse` names in `songs.ron`. The cabinet and the collision
-box keep their size.
-
-## Not in this design (later work)
-
-- The brainstorm's endgame road (restrict his remote models and compute
-  before the fight, so he changes the world more slowly). The fight does not
-  read any of that state yet.
-- Keystrokes that land and stay as steps to climb (the brainstorm's
-  "characters fall on the player as they try to climb"). Deferred: it needs a
-  generic engine piece, a falling body that settles into a one-way platform
-  and expires; the first cut has keycaps that hurt and break on the floor.
-- Ideas kept for a later pass, none started: the light rig's colour follows
-  the phase (blue for Make No Mistakes, red for the encore); the crowd's hands go up on a
-  phase change; the agents bark to each other (Clause hedges, Wren answers in
-  another language, Geppetto overpromises).
-- A fork ending ("change the rules in a fork of the open-source game").
-- His appearance at other places in the game (the brainstorm: a later-game
-  reveal).
+Full Stack's row follows the move of the Boss. His speaker cones follow the beat, and a
+hold stops them. His box keeps its size.
 
 ## Rulings
 

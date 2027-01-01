@@ -91,14 +91,3 @@ A delayed model response needs a subject and session identity, an observation
 revision, an expiry and a cancellation policy. Rollback consumes the accepted
 intent and does not ask the model again. Do not build a universal runtime
 service bus.
-
-## Open design questions
-
-- Which decisions must be deterministic for rollback and network play?
-- Can a remote decision be authoritative, or only advisory or outside the
-  rollback window?
-- What is the fallback with no model?
-- How are long goals represented and interrupted?
-- How do characters coordinate shared plans?
-- What is the latency and cost budget?
-- Which safety and content limits belong to the game?

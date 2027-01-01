@@ -78,7 +78,7 @@ Use `--form malice` or `--form heart`, `--background '#d8d7cd'`, `--zoom 1`,
 `--anchors`, and `--speed 0.5` to review color, scale, origin and movement.
 The projectile review uses a fixed authored origin, not a simulated flight
 or collision box. The art has five tiers; the gameplay charge fraction will
-be continuous. See `docs/planning/engine/mallory-probability-techniques.md`.
+be continuous. See `docs/planning/demos/moveset-reviews.md`.
 
 ### Probability choreography review (V2)
 

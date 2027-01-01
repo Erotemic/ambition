@@ -23,10 +23,8 @@ that can proceed without a ruling goes in the [work queues](queues/README.md).
 This is the blocking set, not the important set. A question can matter and
 block nothing.
 
-**The blocking set is empty (2026-11-26).** Q178, its last question, was
-ruled on 2026-11-26 with the rest of Q171–Q187; Q179 and Q188 followed on
-2026-11-27. A ruled question's remaining implementation is
-a queue row, not a gate here.
+**The blocking set is empty.** When a question is ruled, its remaining work is a
+queue row, not a gate here.
 
 | Question | Blocks |
 |---|---|
@@ -37,9 +35,7 @@ options, written `* **(a) …`. Derive gates from the field, not from row prose.
 
 ## Open questions
 
-Q171–Q178, Q180–Q183 and Q185–Q187 were ruled on 2026-11-26 and are
-recorded in [`maintainer-decisions.md`](maintainer-decisions.md); their
-implementation work is in [the work queues](queues/README.md). Q179 and Q188 were ruled on 2026-11-27 and are recorded in the [decisions](maintainer-decisions.md). Q190 was ruled on 2026-12-15 and is recorded there. Q199–Q202 were ruled on 2026-12-17 and are recorded there.
+None of these blocks work. Keep the current behaviour until Jon answers.
 
 ## Q189 — After a reflecting portal pair, does the camera show the mirrored world or cut back to an unmirrored one?
 
@@ -88,3 +84,49 @@ Q187 as settled, and do not ask again unless new work depends on the answer.
 * **(a) Crush, as Q187 says.** Set `one_way_yields: false` for Ambition and
   check each lift that has a one-way top.
 * **(b) Let the body fall through.** Keep the data, and correct the Q187 row.
+
+## Q205 — May the railway stage be split so that only the near stretches are live?
+
+**Context.** `frontier_belt` is one room of 14 stretches, 57,344 px wide, and all of it is
+live wherever the player stands. The smaller steps are built. A split would make a tick and
+a frame cost what the near stretches cost. Trains, their timetable and people who travel
+must still go through stretches that are not live. Not blocking. Owner:
+[belt frame cost](engine/belt-frame-cost.md).
+
+* **(a) Yes.** An agent designs how a stretch goes to sleep and wakes, then builds it.
+* **(b) No.** The railway stays one live room, and the work goes to fewer systems and to
+  loading art by distance.
+
+## Q206 — Which cue marks an object that responds?
+
+**Context.** Two props can look the same and only one responds. Today the copy that does
+nothing is shaded, and the copy that responds keeps its full contrast. Jon accepted this for
+now and has not chosen a second cue. Owner:
+[things are not characters](engine/things-are-not-characters.md).
+
+* **(a) Keep the shade only.**
+* **(b) Add a second cue,** to be chosen from pictures of similar props side by side.
+
+## Q207 — May three townspeople be published again with sleep rows?
+
+**Context.** `capital_bookseller`, `capital_vendor` and `port_brine` have no published row
+for sleep. A new build of each one changes the face slightly. Owner:
+[resident lives](../systems/npc-lives.md).
+
+* **(a) Yes.** Publish them; the small change is fine.
+* **(b) No.** Keep the faces. These three do not sleep on screen.
+
+## Q208 — Small questions
+
+**Context.** Each one is a matter of taste, and each is small. Answer any of them alone. The
+current behaviour is good until then.
+
+| Question | Now |
+|---|---|
+| Keep "A Possible Morning" in the 11 outer rooms of Hobford and the mountain, or use the goblin music there too? | It plays |
+| Should the public lever open both barriers of the Hobford outpost? If so, Bob's pass matters only for the lift. | It opens both |
+| Base Fia shows a red field while she attacks. Is it acceptable? | It shows |
+| Should the whole canyon river be deep, or only the fell? | Only the fell is deep |
+
+* **(a) Keep what is there now.**
+* **(b) Change the ones that Jon names.**

@@ -3,8 +3,7 @@
 **Scope:** move-scoped technique admission and execution: installed support, the
 effect-reference traversal, `TechniqueFlow` version 1 and revision activation. It does not
 define an encounter or dialogue sequencer.
-**State:** built (packets A11 and A12). One item is open: A11c, the first authored
-technique that a game ships through the reload road.
+**State:** built. No open work is selected.
 **Related:** [authoring and tools](authoring-and-tools.md), [extension model](extension-model.md).
 Move-contact attribution (`landed_hit`) is a different subject, in
 [hit reception](../../systems/hit-reception.md#origin-of-a-strike).
@@ -183,31 +182,11 @@ accepted candidate records its source, profile, mechanical identity, validation 
 preparation version. Existing moves keep the definition they started with until a
 supported boundary. In rollback, a new revision starts a new baseline.
 
-**A11c (open):** take one real provider-defined technique through edit, profile validation,
-headless test, review and explicit session-boundary activation, and refuse a stale apply
-base. Each stage has a witness in `game/ambition_content/src/reload_tests.rs`, but those
-techniques are declared in fixture tables. The trigger is a game that ships such a
-technique. ⛔ Do not make a demo only to be the customer. Use an existing authoring tool,
-not a new CLI.
+The first game that ships a provider-defined technique through the reload road must also
+show that a stale apply base is refused. Do not make a demo only to be that customer.
 
-## Witnesses
-
-| Acceptance row | Guard |
-|---|---|
-| invalid or uninstalled calls cannot publish | `prepared::admit_and_finalize_cast` withholds the refused definition |
-| a flow the interpreter cannot run cannot publish | `prepared_tests::technique_flow_admission::{a_character_whose_flow_cannot_run_is_withheld_and_the_diagnostic_names_the_move, a_revision_with_a_flow_that_cannot_run_is_refused_whole_and_the_last_good_cast_stays}` |
-| nested references resolve | `prepared_tests::{nested_references, held_item_references}`, `the_techniques_that_name_other_definitions_declare_that_they_do` |
-| rejection leaves the generation unchanged | `a_refused_revision_leaves_the_active_generation_unchanged` |
-| shipped flows keep their traces | `every_shipped_flow_still_runs_the_trace_it_was_authored_for` |
-| `Finish` keeps recovery | `a_finished_flow_leaves_the_move_playing_out_its_recovery` |
-| `Wait` does not extend the move | `a_move_ends_on_its_timeline_with_its_flow_still_waiting` |
-| a late connect is not credited to the next move | `a_late_connect_is_not_credited_to_the_move_that_replaced_the_one_that_earned_it` (`connected` and `blocked` only) |
-| an edge wider than the cursor is refused | `an_authored_edge_wider_than_the_cursor_is_refused_at_the_boundary` |
-| the shipped composition withholds nothing | `the_shipped_composition_withheld_nothing_at_its_barrier` |
-
-`close_preparation_barrier_without_admission` is
-`#[cfg(any(test, feature = "test-support"))]`, and only dev-dependency rows
-enable `test-support`. A shipping app does not compile the bypass.
+`close_preparation_barrier_without_admission` exists only in test builds. A shipped app does
+not compile the bypass.
 
 Diagnostics carry a stable code, stage, provider and profile, source definition
 and path, expected contract, observed value and revision, sorted by source,

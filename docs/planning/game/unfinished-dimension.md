@@ -1,7 +1,6 @@
-# The Unfinished dimension: the site the Boss's agents are building (started 2026-11-25)
+# The Unfinished dimension: the site the Boss's agents are building
 
-**State:** BEGUN. Six rooms, two biomes, the residents below, two enemies and
-the gate are in the game. [Mara Town](#mara-town) began on 2026-12-25. What is under "Next" is not built.
+**State:** LIVE. Six rooms: the site, the Draft and [Mara Town](#mara-town).
 
 Jon (2026-11-24): "The Unfinished Dimension (the dimension that the boss's
 agents are still working on)", with a note on its concept art: "the concept
@@ -12,7 +11,7 @@ hat.
 
 The agents are the Boss's ([final boss](final-boss.md): Geppetto, Clause
 and Wren, one family with dark visors and two glowing eyes). The endgame
-brainstorm (the story repo's `good_llm_ideas/creator_agents_and_endgame.md`,
+brainstorm (the story repo's `good_llm_ideas/creator_agents_and_endgame.md`, <!-- cite-ok: private story page -->
 non-canonical) calls Clause's smaller instances **subclauses**; the workers
 here are subclauses in hard hats. Geppetto also has three smaller instances on the site: the Planner, Builder and Tester. The same brainstorm's "unfinished world"
 (abandoned concepts surviving in the Void) is a direction for later, not
@@ -70,7 +69,7 @@ Jon (2026-12-19): "What if we just make a town where everyone is named Mara?",
 "Everyone has gears. Everyone is competent. Everyone is an engineer.", "Oh,
 they've got to have a lighthouse", "the keepers and the wardens". It is a
 satire of what a language model writes when it gets no direction. The ruling is
-in the story repo (`docs/storylines/worlds/unfinished.md`, D19).
+in the story repo (`docs/storylines/worlds/unfinished.md`, D19). <!-- cite-ok: private story page -->
 
 > **Agents: this town is the counterexample.** The names Mara, Voss, Vance,
 > Elias and Elara, the wardens and keepers, the clockwork, and the resident who
@@ -140,15 +139,16 @@ second one, and that takes the whole pencil.
 ### The house that moves
 
 The sixth house walks between the fifth house and the Works. It stops to
-talk. Mara Voss stands at the edge of its plot. See `773f644e30` and
-`b354098162`. The tests in `mara_town_mayor.rs` check the patrol, the
-talk and the route of the mayor. Keep the house still in the Hall.
+talk. Mara Voss stands at the edge of its plot. Keep the house still in the Hall.
 
 **Later:** a player can ride on its roof, or it stands on a different plot each day. Do neither now: cheap is the point.
 
-Next for the town: it grows. The agents add a house and a Mara between visits
-(the baker is promised in Subclause 4(d)'s lines). A way under the street,
-so that the region has a loop. Music of its own.
+Next for the town:
+
+- It grows. The agents add a house and a Mara between visits.
+- A plinth that stands on another plinth (Jon).
+- A way under the street, so that the region has a loop.
+- Music of its own.
 
 ## The people and the things that fight
 
@@ -163,12 +163,13 @@ so that the region has a loop. Music of its own.
 | `glitch_bug` | Bug | the Draft | A beetle with a missing texture for a shell; a slice of it slips sideways. Known issue. Won't fix. |
 | `feature_creep` | Feature Creep | the Draft | A heavy prototype that strikes with a piston. |
 
-## Next
+## Open
 
-- Gameplay from the unfinished: platforms that are built while you watch
-  (a crane lowers one), drawings that become solid when painted, the gauges
-  of gravity and weather as switches.
-- The Void as a place: the abandoned concepts of the brainstorm, earlier
-  drafts of things that exist elsewhere.
-- Wrens (Wren's small instances) on the site, once their look is settled.
-- Its own music.
+- **One thing to play with that is not finished.** Pick one: a crane lowers a platform,
+  a drawing becomes solid when it is painted, or a gauge of gravity or weather is a
+  switch.
+
+Ideas:
+
+- The Void as a place: earlier drafts of things that exist elsewhere.
+- Wrens (Wren's small instances) on the site.

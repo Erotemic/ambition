@@ -77,7 +77,7 @@ for intended direction.
 
 ## Source-of-truth and intent
 
-For content revisions, consult [content decisions](docs/authoring/content-decisions.md) and run `python3 scripts/content_decisions.py show SCOPE`. Approval is property-specific; existing unreviewed geometry, rewards, sprite assignments and dialogue are revisable, not implicitly protected. Read the [Act Zero human playtest owner](docs/planning/game/act-zero-playtest.md) for this customer.
+For content revisions, consult [content decisions](docs/authoring/content-decisions.md) and run `python3 scripts/content_decisions.py show SCOPE`. Approval is property-specific; existing unreviewed geometry, rewards, sprite assignments and dialogue are revisable, not implicitly protected. Read [Act Zero](docs/planning/game/act-zero.md) for the opening.
 
 Fresh user instructions set the task and priorities. Current source defines the
 implemented behavior. Plans under `docs/planning/` state intended direction;

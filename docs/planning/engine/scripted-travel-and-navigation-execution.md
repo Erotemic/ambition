@@ -57,25 +57,22 @@ Open:
 `ambition.boss.drive` installs `CommandedVelocity` for A NEW CAR. The body
 holds the velocity until a new request or an explicit release.
 [drive_bosses](../../../crates/ambition_boss_encounter/src/conduct.rs) keeps
-only the velocity and drops the issuer.
+only the velocity and drops the issuer. When a reload removes the entry that
+conducts the body, `retire_drives_without_a_conductor` ends the drive.
 
 Open:
 
-- Retire or transfer the drive when its admitted authority ends, also when a
-  reload replaces the entry. Today a removed entry can leave its drive active.
 - An old release must keep a newer accepted drive.
 - Select walk or drive before its movement and attack policy apply. Today a
   walk clears attack intent and then the drive wins the velocity, and a
   released drive can show an earlier walk again.
 
-**Acceptance:** submit through the real script port, remove the issuer at a
-normal reload, and see the drive end before the next eligible control cut.
-Keep the car's movement and portal fixture and GNU-ton's finale and reset
-fixture. Rewind inside one admitted generation.
+**Acceptance:** an old release leaves a newer drive active, also when the
+values are equal. Keep the walls and portals of the car, and GNU-ton's finale.
 
 ## TR2 — Charge a route only when it can execute
 
-Built. `tick_actor_brains` sets `execution_withheld` for a body that carries
+`tick_actor_brains` sets `execution_withheld` for a body that carries
 `ControlHolds` or `CommandedMove`. The follower then calls
 `RouteFollower::withhold`: no input, no time charged and no miss.
 
@@ -87,8 +84,6 @@ Built. `tick_actor_brains` sets `execution_withheld` for a body that carries
 - Price each part of an approach at the pace that the drive uses. A budget at
   the near pace for a far walk makes a blocked body fail very late. A budget
   at full speed for a slow walk makes a free body fail.
-
-No open item.
 
 ## TR3 — Give a Visit one admitted owner
 

@@ -53,6 +53,6 @@ keys as the project grows. The tool is offline, standard-library Python and has
 no runtime dependency.
 
 Source for the first entries: the maintainer's December 13, 2026 human playtest
-and opening-direction decisions. See the [revision plan](../planning/game/act-zero-playtest.md)
-for defects and completion checks. The private story repository remains the
+and opening-direction decisions. See [Act Zero](../planning/game/act-zero.md)
+for its rules and checks. The private story repository remains the
 authority for deeper narrative decisions.

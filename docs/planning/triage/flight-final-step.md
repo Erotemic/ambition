@@ -1,6 +1,6 @@
 # Flight exit speed replaces the last step of the route
 
-**P2 · Static review at `f2b3c809fe`** (2027-01-01)
+**P3** — a flight loses about one tick of travel. Only Smash fighters use it.
 
 A body can leave a flight short of its endpoint. A one-tick leg with zero retained speed loses its entire displacement. The automaton also has a nonzero step on its final tick.
 
@@ -12,9 +12,9 @@ A body can leave a flight short of its endpoint. A one-tick leg with zero retain
 
 Let the shared motion system resolve the final step before exit speed takes effect. Check the position of an unobstructed body at the end of a one-tick leg and its speed on the next tick. Check the last cell of the stepped route with neutral input. Keep contact resolution active.
 
-**Owner** — [Smash flight](../demos/smash-combat-quality.md)
+**Owner** — `game/ambition_fighter_specials`
 
-**Trigger to promote** — Before the next change to flight distance or recovery.
+**Queue** — 5, [simulation and scripts](../queues/engine-simulation-and-scripts.md).
 
 ## Evidence from the repository root
 

@@ -1,10 +1,10 @@
 # Fantasy dimension expansion
 
-The Fantasy dimension extends past the High Road and the Old Watch.
-Build connected districts that Scout can leave and return to. Each
-district needs a place to rest, an outdoor route with a local hazard,
-and a reason to explore away from that route. The opening in Hobford
-keeps its current progression.
+**State:** the slate country and Reedwater are in the game. The road ends at the undercroft of the Reed Chapel.
+
+Build connected districts that Scout can leave and return to. Each district needs a place to rest, an outdoor
+route with a local hazard, and a reason to explore away from that route. The opening in Hobford keeps its
+progression. For placement rules see [level connections](../../concepts/level-connections.md).
 
 ## Western slate country
 
@@ -28,8 +28,6 @@ the keeper's chest or cross through the water. The far door leads to
 the outdoor spillway. Both doors permit return.
 
 The level source is `game/ambition_map_assets/ambition_content/generators/intro/make_specs.py`.
-The encounter contracts are in [Enemy patterns](enemy-patterns.md)
-and [Character combat quality](character-combat-quality.md).
 
 ## Reedwater
 
@@ -46,42 +44,22 @@ the floor to the undercroft. A Naga holds the crypt approach.
 Short ledges reach the ferry charter chest, and the west stairs
 return to the landing.
 
-## Review the routes
+## Kobolds
 
-The map changes are in `eb7d0fb`, `05d4b83`, and `2f8d168` in the
-map repository.
-The flat-map check found no overlaps or misaligned side exits. The
-headless room checks crossed each new connection in both directions.
-The western route has two loops. Enter the adit from the quarry and
-leave the reservoir at the spillway. Enter the chapel at the east end
-of the ferry landing and return from the undercroft at its west end.
-Scout completed both loops in one run from the Old Watch with full
-health at each crossing.
-[Route measurements](../../../dev/ambition_dev_measurements/summaries/fantasy-western-road-2026-12-12.md).
+Civilians, guards and adventurers have one draconic ancestry. Color and wings are individual. They are not a
+caste, and they say nothing about work or character. Use hostility for one actor and never for the species.
+Ordinary people live in a settlement beside the specialists. The winged ones have work too, and are not only
+flying enemies. Not each encounter needs a joke, a quest or a fight. Names, politics, religion and the relation
+to dragons are open.
 
-```bash
-python3 tools/ambition_ldtk_tools/specs/check_flat_map.py fantasy.ldtk
-AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene \
-  fantasy_reed_chapel player target/reed-chapel.png 960x540 --renderer plane \
-  --player-at 793,488@40 --at-tick 57
-```
+The looks are `kobold`, `kobold_spearman`, `kobold_miner`, `kobold_merchant`, `kobold_shaman`,
+`kobold_inventor` and `kobold_winged`. The miner, the merchant and the inventor live at Slatewater.
 
-## Continue the region
+## Open
 
-- Add an upland route from Slatepine to an exposed roost. Connect it
-  back to Reedwater from the west. Give the Wyvern room to
-  turn without leaving Scout's view. A grounded Drake can defend a
-  lower passage where its bite and ledge behavior matter.
-- Extend the ferry beyond the lower valley to a new destination.
-  Use a separate region and settlement whose inhabitants have a
-  reason to travel back through Reedwater. Add a deeper dungeon
-  with a climax, its own arena, and a reward that matters on the
-  return route.
-- Revisit each open district in order from the High Road. Check the
-  route in both directions with the abilities available on arrival.
-  Check room entry and return after defeat. Keep residents peaceful
-  when their role is work or refuge. Verify danger, avoidance and
-  recovery with actual Scout inputs. Review Medium captures at play
-  scale as well as the flat map.
-
-For placement rules see [Level connections](../../concepts/level-connections.md).
+- **Days and trade at Slatewater.** The three kobolds stand and talk. Give them work, a day and a shop in
+  `npc_lives.ron` and `fantasy.yarn`.
+- **An upland route** from Slatepine to an exposed roost, back to Reedwater from the west. The Wyvern needs
+  room to turn inside the view. A grounded Drake can hold a lower passage.
+- **Past the ferry:** a region and a settlement whose people travel back through Reedwater, and a deeper
+  dungeon with a climax, its own arena and a reward that matters on the way home.

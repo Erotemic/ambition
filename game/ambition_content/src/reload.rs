@@ -2639,7 +2639,7 @@ pub fn register(app: &mut bevy::prelude::App) {
             // in `prepare_candidate_platformer_session`, before `Pending`, and
             // the commit must run after `Pending`. So a candidate is prepared
             // from the generation current before its activation commits. If
-            // that is correct is an open question in `docs/planning/queue.md`.
+            // that is correct is an open question.
             .before(ambition_platformer2d::game_shell::GameplaySessionSet::Providers)
             .run_if(shell_is_installed),
     )

@@ -1,6 +1,6 @@
 # Room rewind can restore a fine without its expiry time
 
-**P1 · Static review at `f2b3c809fe`** (2027-01-01)
+**P2** — only a session whose rooms rewind alone (a hosted world) can meet it.
 
 In a region with a time limit, rewind one room to a point after an offence and before payment. The fine returns. It can remain due indefinitely because the clock has no starting minute. Rewind across a pardon also leaves the one-time pardon spent.
 
@@ -14,7 +14,7 @@ Restore the time and pardon state from the changes that survive the room rewind.
 
 **Owner** — [guards and jail](../game/guards-and-jail.md)
 
-**Trigger to promote** — Before the next change to room rewind or regional law.
+**Queue** — 5, [simulation and scripts](../queues/engine-simulation-and-scripts.md).
 
 ## Evidence from the repository root
 

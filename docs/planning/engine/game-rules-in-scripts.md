@@ -1,7 +1,7 @@
 # The rules of a game, in data and scripts
 
-**Status:** design (2026-12-27), read from the code. `asks` ([conditions in a script](../../sdk/script-conditions.md)) and [tables](../../sdk/script-tables.md) are built. Items R6, R7 and R11 to R13 of the
-[architecture review](architecture-review-2026-12-27.md). What a script can *do* in a phase is in [script ports](script-ports.md).
+**State:** a design that Jon asked for (2026-12-27). None of sections 1 to 6 is built. [Conditions in a script](../../sdk/script-conditions.md) (`asks`) and [tables](../../sdk/script-tables.md) are built.
+What a script can *do* in a phase is in [script ports](script-ports.md).
 
 ## The goal
 
@@ -120,7 +120,7 @@ goes down once for each defeat, also when the guest's input is late.
 3. **Data:** an equipment row and a status can state `terms`. **S.**
 4. The values have limits (0.05 to 20), and a value that is not finite is refused.
 
-A custom movement kernel reads `body.speed_scale()`, which has the same product ([own movement kernel](own-movement-kernel.md)).
+A custom movement kernel reads `body.speed_scale()`, which has the same product ([own movement kernel](../../sdk/own-movement.md)).
 
 ## 5. Its own commands, words and buttons (R11)
 

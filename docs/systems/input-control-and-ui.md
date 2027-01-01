@@ -182,6 +182,17 @@ is Enter, which is also Select: outside the open menu it pauses, and the
 opening press confirms nothing underneath; inside the menu it confirms. A
 dedicated Start, such as gamepad Start, also closes the menu.
 
+The flat menus (`ambition_menu/src/render/bevy_ui/`) hold still:
+
+- A host changes its live tree. It calls `BevyUiMenuPageBodies::update` first, and spawns
+  a tree only when that returns `false`.
+- A text starts at the size that the fit settles at. `BevyUiMenuView::surface` gives it.
+- `focused` is the cursor, and `selected` is a chosen value. Do not pass a cursor as
+  `selected`.
+- Rows have one height on each page. Do not size a row from the row count, or a list from
+  its longest text. A longer list scrolls with `scroll_into_view`, by one row at its edge.
+- The wheel and the scroll bar move the rows and not the cursor.
+
 Menu controls have their own binding tables in
 `opinions/ambition_input_opinions/src/defaults.rs`. They do not come from the
 gameplay bindings. On a pad (`GAMEPAD_UI`), A confirms, B backs out, the bumpers
@@ -215,6 +226,27 @@ and launcher interfaces. A gate terminal suspends its panel and pointer
 input while its participant's menu is open. Its model and simulation state
 remain intact. Menu pause restores Playing, Dialogue, or Cutscene after the
 last local menu closes. A local menu does not stop a remote shared timeline.
+
+### What each control means
+
+| Control | Play | Session interface (a gate) | Pause menu | Launcher |
+|---|---|---|---|---|
+| Enter, numpad Enter | Pause | Confirm | Confirm | Confirm |
+| Escape | Pause | Pause | Back | Back |
+| Gamepad Start, touch Menu | Pause | Pause | Resume | Shell menu |
+| Gamepad South | Game action | Confirm | Confirm | Confirm |
+| Gamepad East | Game action | Back | Back | Back |
+| Backspace, Android Back | None | Back | Back | Back |
+| Delete, Select | Reset (development) | None | None | None |
+| Home | Return to the party leader | None | None | None |
+| I, M | Inventory, map | Inventory, map | Inventory, map | None |
+
+- Back at the first page closes the menu. A pause interrupts a gate terminal and does
+  not destroy it.
+- A consumer reads the resolved intent, not the key. It does not take a pause from Back
+  or Reset.
+- One press does not also act in the new context.
+- A game with no map or inventory page does not open another page for I or M.
 
 ## Map
 

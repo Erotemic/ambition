@@ -1,6 +1,6 @@
 # Two equal charges in one tick can become one after a save
 
-**P2 · Static review at `f2b3c809fe`** (2027-01-01)
+**P3** — no scene reports two offences in one tick today.
 
 Issue two identical `law.report` commands for one body and law in the same tick. For two reports of worth 8, the live balance is 16. A save and load can reduce it to 8. Settlement can make the same change without a load.
 
@@ -14,7 +14,7 @@ Decide whether the two reports represent one offence or two at entry. Keep that 
 
 **Owner** — [guards and jail](../game/guards-and-jail.md)
 
-**Trigger to promote** — Before a scene can report several offences in one tick.
+**Queue** — 5, [simulation and scripts](../queues/engine-simulation-and-scripts.md).
 
 ## Evidence from the repository root
 

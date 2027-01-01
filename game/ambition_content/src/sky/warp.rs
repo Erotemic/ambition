@@ -1,5 +1,5 @@
 //! Warp, the fast flight of the Ship of the Imagination
-//! (`docs/planning/engine/continuous-space-travel-spike.md`, S5). The ship's
+//! (`docs/planning/engine/space-travel.md`, S5). The ship's
 //! warp drive is an upgrade (`warpdrive` in `items.ron`): with it, the ship
 //! has a Warp button. One press starts warp and the next one ends it. In warp
 //! the ship goes faster and faster the way it is steered: a little in a room,

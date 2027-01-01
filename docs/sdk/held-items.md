@@ -75,3 +75,12 @@ Then a ground item of a room (`held_item: "bone_sword"`), a character (`held_ite
 - The `visual` of a shot is a row of `projectile_visuals`. The pack check refuses a name that no row has.
 - An item with no art gives a warning in the content check and at the start of the game.
 - An edit acts after a content reload, at the next pick up. An item in a hand does not change.
+
+## Why it has this form
+
+These designs were rejected:
+
+- **A Rust function that adds rows.** A project with no Rust could not use it, and each change would be a build.
+- **One file for the item, its art and its bag row.** Three schemas have three owners, and a bag item that nobody holds needs only two of them. The
+  shared id and the typed references give the same safety.
+- **Many levels of `like`.** Nobody could then say what an item does without a tool.

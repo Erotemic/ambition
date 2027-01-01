@@ -2030,8 +2030,7 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     // CURRENT gravity basis for two of its three modes and both shipped defaults
     // are `ScreenRelative` under a `WorldFixed` camera, so baking a direction at
     // capture resolves the DEFAULT player's gestures against a stale basis at
-    // every gravity flip. Carrying the mode keeps the basis live. See
-    // `docs/planning/queue.md`'s `SETTINGS-ROLLBACK` row for the measurement.
+    // every gravity flip. Carrying the mode keeps the basis live.
     //
     // ⛔ SO WHY IS THIS STILL WAIVED? Because this guard's population is every
     // mutable Ambition RESOURCE, not the types simulation reads — removing the

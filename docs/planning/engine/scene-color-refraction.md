@@ -1,13 +1,13 @@
 # Scene color sampling and ordered refraction
 
-**State:** proposed, 2026-12-14. The maintainer asked for a general renderer
-capability. Eve is the first customer. Nothing is built. The method and the quality
-rules below are proposals.
+**State:** not built. The maintainer asked for a general renderer capability. Eve is the
+first customer: her concealed body, and the pane of her *Prism* special, which has facets now
+and does not bend the picture behind it. The method and the quality rules are proposals.
 
 **Owners:** [presentation order](../../systems/presentation-order-and-renderers.md)
 owns paint order. [Render and VFX](render-animation-and-vfx.md) owns effects.
 [Portal views](../../systems/portals.md) owns projection and capture.
-[Optical camouflage](optical-camouflage.md) owns Eve's look and her concealment.
+[Moveset reviews](../demos/moveset-reviews.md#the-look-of-eves-moves) owns Eve's look.
 
 ## Goal
 

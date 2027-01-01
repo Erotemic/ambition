@@ -6,8 +6,7 @@ Do not start a new portal feature without a request from Jon
 ([work that no queue selects](../queues/README.md#work-that-no-queue-selects)).
 Correct a defect when other work meets it.
 
-**Authority:** PORTAL-SIMILARITY
-is the row; the ruling is the 2026-11-06 row in
+The ruling on similarity is the 2026-11-06 row in
 [maintainer decisions](../maintainer-decisions.md).
 
 ## Reflection is a policy boundary, not an angle
@@ -36,17 +35,12 @@ policy at the crossing, and the physical and input state do not change with it.
 | Item | Current source | Wanted |
 | --- | --- | --- |
 | Channel as identity | `PortalTransit`, `PortalBackside` and the cooldown name a pair by its channel, which a later pair can reuse. The known roads clear them when a pair closes | A latch names the connection. `PortalConnection` already names the partner end |
-| Authored link names | `PortalSchema.link` is hashed as it is written. Two copies of one assembly in a room make one group of four ends, which is closed at run time | Preparation binds local names to the [assembly's occurrence](reusable-authored-world-composition.md) and refuses a malformed pair with its source |
+| Authored link names | `PortalSchema.link` is hashed as it is written. Two copies of one assembly in a room make one group of four ends, which is closed at run time | Preparation binds local names to the [occurrence of the object](object-templates.md#identity-rules) and refuses a malformed pair with its source |
 | `channel_index` of an authored move | `smash_portal.rs` refuses a value under 8, but the value is only a look now | Remove the refusal when the field becomes a look in the data |
 | Stamp of a loose item's or a shot's record | The body systems stamp `SweepSample::tick`; items and shots leave it 0, so their readers cannot reject an old path | Stamp them, then move their readers to `of_step` |
 
 ## Presentation work with no selected customer
 
-- **Reuse of a finished picture.** The carry captures each family again, also
-  when a composed image of the whole family exists. Feed that image to the same
-  cut and map only when it holds the complete family: children, gear, glow and
-  materials included. All other drawables keep the capture. Independent bodies
-  keep their own roots and depth.
 - **Partly covered opening.** `compute_cone` reduces the sight rays to one
   fraction. An opening that is covered on its left and one that is covered on
   its right can get the same window. More rays do not help, because the
@@ -67,9 +61,8 @@ policy at the crossing, and the physical and input state do not change with it.
 - Within a step that crosses, solid boxes are at their place at the end of the
   tick, and the carried acceleration is not turned for the rest of that step.
 - A line that stretches along a turning opening uses the rigid fit.
-- Frame time on a GPU is not measured, on a displayed host or on a device. A debug-build count found that a cache of
-  prepared cells would save about two percent of a step, so none was built. Do
-  not add one without a profile that shows the cost in a release build.
+- A cache of prepared cells would save about two percent of a step, so none was built. Do not add one without a
+  profile of a release build that shows the cost.
 
 ## Forbidden regressions
 

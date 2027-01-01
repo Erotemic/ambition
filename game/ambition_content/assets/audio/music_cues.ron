@@ -102,7 +102,7 @@
         ),
         (
             // The Frontier's first slice (scores/active/halfway_siding.music.yaml,
-            // `techno-western-frontier-first-slice.md`): Halfway Siding, its
+            // `leadensaddle.md`): Halfway Siding, its
             // station and street, its inn and trestle, and Sprocket Row, on
             // one motif, the detour.
             id: "halfway_siding",

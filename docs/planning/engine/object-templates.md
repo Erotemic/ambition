@@ -1,54 +1,66 @@
 # Object templates
 
-**Status:** built (2026-12-28): placed groups, a script on a part, `create_object`, and an edit while the game runs. `switch_lab` uses one. Left: the two things in
-[What is left](#what-is-left). Item C4 of the [architecture review](architecture-review-2026-12-27.md) and slice W3 of
-[reusable authored world composition](reusable-authored-world-composition.md), which owns the identity rules.
+**State:** built. A map places a template, a script creates one (`create_object`), and an edit
+acts while the game runs. Two small items are [left](#what-is-left). How to write one:
+[the SDK guide](../../sdk/object-templates.md).
 
-How to write one: [object templates](../../sdk/object-templates.md).
+## The design
 
-## What is built
+- An `Object` of a map becomes its parts before anything reads the map. A part is thus an
+  ordinary entity of the map. Conversion, validation, links between rooms and the checks of a
+  game see it as if an author placed it by hand.
+- There is no tree of objects at run time. A part knows its object by its ID.
+- A part keeps its native owner. A lift uses kinematic motion. A door uses the gate solids of
+  its own live room. An object does not move, save or rewind its parts.
+- `create_mechanism` creates lifts, switches and doors in one request. Each one retires and
+  rewinds alone.
 
-| Part | Where |
+## Identity rules
+
+| Identity | Meaning |
 | --- | --- |
-| The definition, its checks and `ObjectTemplate::expand` | `ambition_platformer2d_world::object_templates` |
-| The schema `object_templates` | `ambition_engine_schemas` |
-| The entity `Object`, replaced by its parts when a map is read | `ambition_platformer2d_ldtk::objects`, called for each map of a `WorldManifest`, which carries the templates of its pack |
-| The entity and the list of names in a map | `ambition_ldtk_tools def object-templates` |
-| The scripts of a room's objects, bound one time in each live room (`RoomSpec::object_scripts`) | `ambition_platformer2d_runtime::object_scripts`, on the road of `attach_behaviors` |
-| `create_object` | `ambition_platformer2d::object_template_creation`, on the road of `create_objects` |
-| An edit while the game runs | `publish_object_templates` in Ambition's reload: it states the rows in the `WorldManifest` and asks for a map reload |
+| Definition | Shared authored content of one generation |
+| Local child key | A part within that definition |
+| Authored placement | One persistent use of the definition |
+| Live occurrence | The live object under its session and lifetime rules |
+| External binding | A reference that the caller supplies through a declared slot |
 
-**A part is an entity of the map**, and not a record of a list of its own (this plan had `Prop(..)`, `Door(..)`, ..). An `Object` becomes entities before anything reads
-the map, so conversion, validation, the links between rooms and the checks of a game see what an author places by hand. Reasons:
+- A child key resolves only in its instance. It never falls back to a lookup by name in the
+  room.
+- A persistent child gets its identity from the placement and the child key. The order of the
+  declarations does not change it. A renamed child key is a new identity.
+- Save the placement and the child key. Do not save an `Entity` or a session reference.
+- One invalid part, unknown parameter, duplicate key or conflicting value refuses the whole
+  instance before publication. The message names the definition, the key, the field and the
+  source.
+- A local operation counts and changes only what its simulation island owns
+  (`max_bindings_per_island`). The creator of an object gets no right to change it from another
+  island. A foreign target gets the same refusal when it is visible and when a replay hides it.
 
-- Each noun of the engine and of a game is a kind of part at once: the plan had nine.
-- A door is a `LockWall` and a lift is a `MovingPlatform`. Both save and rewind today, so the step "doors, lifts and switches as parts", and its wait for W2, is gone.
-- One list says what a field means: `ldtk_entity_contract.json`.
+## A door that would close on a body
 
-
-There is no tree of objects at run time: a part knows its object by its id.
+The door owner decides whether a door can close (`mechanism_doors`).
+`DoorClose::IfClear` leaves the door open when a body or a ground item is in the space.
+`DoorClose::Immediate` forces it. A script cannot query first and toggle later, because the
+answer can change. Unknown coverage is not clear. Condition walls and encounter seals have their
+own policies.
 
 ## What is left
 
-1. **`create_object` in a game with no content pack.** Its maps place templates (`ModuleDraft::object_templates`), but the port reads the templates from the
-   `WorldManifest`, which such a game does not have. The port then refuses, with a message.
-2. **A tick for an object.** The room script of `switch_lab` still finds the lever, to wake it twice a second: a press whose notification was lost is then paid. A trigger that
-   an object's own script can have each tick (or each half second) deletes that code. It is a port, so it belongs to [script ports](script-ports.md).
-
-`examples/projects/bridge_warden` stays as it is. Its yard is a warden that is neutral and two posts that are new at each visit. `create_object` would replace 15 lines of script by a template of the same
-length, and an `EnemySpawn` cannot say "neutral".
+1. **`create_object` in a game with no content pack.** Its maps place templates
+   (`ModuleDraft::object_templates`), but the port reads the templates from the `WorldManifest`,
+   which such a game does not have. The port refuses, with a message.
+2. **A tick for an object.** The room script of `switch_lab` finds the lever and wakes it twice
+   a second. A trigger for the object's own script would delete that code. It is a port, so it
+   belongs to [script ports](script-ports.md).
 
 ## Rejected
 
-- **A tree of entities with a parent**, as Godot has. The identity page forbids it: a lift, a door and an actor each have an owner that moves,
-  saves and rewinds them, and a second owner of their place is the bug that the engine has removed many times.
-- **Inheritance between templates.** Parameters cover the real cases. A template that is nearly another is a copy.
-- **A template in a template.** Refused with a message. Add it when a real one needs it.
-- **A template as a small LDtk level.** It is nice to draw, but LDtk cannot place a level inside a level, so the editor would show nothing.
-  A tool can read the parts' places from such a level later.
-- **A picture for each template in the editor.** It needs an entity for each. The tool can make them later.
-
-## Done when
-
-A project places one template in two rooms with other parameters, has no Rust for it, and saves, dies, rewinds and reloads with it:
-`game/ambition_app/tests/a_placed_object_is_played.rs`.
+- **A tree of entities with a parent**, as Godot has. A lift, a door and an actor each have an
+  owner that moves, saves and rewinds them. A second owner of their place makes defects.
+- **Inheritance between templates.** Parameters cover the real cases. A template that is nearly
+  another is a copy.
+- **A template in a template.** It is refused with a message. Add it when a real one needs it.
+- **A template as a small LDtk level.** LDtk cannot place a level inside a level, so the editor
+  would show nothing.
+- **A picture for each template in the editor.** It needs an entity for each.

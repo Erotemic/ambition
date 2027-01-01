@@ -195,8 +195,8 @@ in Act 1. This route does not visit every optional road or portal.
 `pose_transitions.py` reads a published sprite target's parts and reports, for
 each gameplay transition (fall to land, run to jump squat, ...), how far the
 body parts jump at the cut against how far they move between frames inside
-either clip. It is POSE-CONTINUITY's measurement
-(`docs/planning/demos/smash-expressive-fighter-poses.md`, Phase 3).
+either clip. The transition rules are in
+[rigged sprites](../../docs/systems/rigged-sprites.md#from-one-pose-to-the-next).
 
 ```bash
 python3 scripts/measure/pose_transitions.py player_robot_v3

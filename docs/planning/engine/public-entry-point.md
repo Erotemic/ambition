@@ -1,18 +1,17 @@
 # The way in for another game
 
-**State:** step 1 is built (2026-12-28). The rest is a design, read from the code.
+**State:** a game of another author has a window, keys, sound, doors, a title, a HUD, neutral art, plain sheets and developer tools. OPEN: steps 9 to 11, and [small parts](#small-parts-that-are-left).
 **Asked by:** Jon, 2026-12-27: "make it easy to author a game … that's distinct from exactly what I'm doing. We should offer defaults, like nice looking defaults".
-**Scope:** the front door with sound, save, doors and a HUD; plain sheets and sounds; a neutral player for `project.ron`; developer tools for each game; one package command; a starter and its guide.
-**Owner of the problem:** [G1](architecture-review-2026-12-27.md#g1--the-front-door-has-sound-save-doors-and-a-hud), [G3](architecture-review-2026-12-27.md#g3--plain-art-and-sound-files), [G4](architecture-review-2026-12-27.md#g4--a-player-that-is-not-ambition), [G5](architecture-review-2026-12-27.md#g5--one-command-makes-a-build-for-a-friend), [G6](architecture-review-2026-12-27.md#g6--a-starter-project-and-one-page-that-teaches-it), [G7](architecture-review-2026-12-27.md#g7--the-tools-to-see-a-game-belong-to-each-game).
+**Scope:** a neutral player for `project.ron`, one package command, a starter and its guide.
 
 Other pages own parts of the picture. Use their names; do not build a second form.
 
 | Subject | Page |
 | --- | --- |
-| Value, row, script, part; who wins; `Part`, `PartSet`, `module.replace`, `module.without`; `game_look`; `engine.` rows | [defaults and overrides](defaults-and-overrides.md) |
-| `ui_theme`, `hud`, `panels`, `looks` | [panels and looks](declared-panels-and-looks.md) |
+| Value, row, script, part; who wins; `Part`; `engine.` rows | [defaults and overrides](../../sdk/defaults-and-overrides.md) |
+| `ui_theme`, `hud`, `panels`, `looks` | [theme](../../sdk/ui-theme.md), [HUD](../../sdk/hud.md), [panels](../../sdk/panels.md), [looks](../../sdk/looks.md) |
 | Lives, game over rule, a game's own table | [game rules in scripts](game-rules-in-scripts.md) |
-| Painted LDtk tiles, the starter map | [painted tiles](painted-tiles.md) |
+| Painted LDtk tiles, the starter map | [paint a room](../../recipes/ldtk-authoring.md#paint-a-room) |
 
 This work is for us and our agents. It has no release, no tag and no announcement: Jon decides that later.
 
@@ -90,7 +89,7 @@ impl GameModule for CoinCave {
 fn main() { ambition_standard_game::run(CoinCave) }
 ```
 
-`run(game: impl GameModule)` is `standard(game).run()`. `standard(game)` is `PlatformerApp::for_game().mount(StandardGame).mount(game)` plus the developer flags of step 8.
+`run(game: impl GameModule)` is `standard(game).run()`. `standard(game)` is `PlatformerApp::for_game().mount(StandardGame).mount(game)` plus the developer flags.
 `PlatformerApp::for_game()` is `windowed(..)` with the title of the first game.
 A game that wants no defaults writes `PlatformerApp::for_game().mount(CoinCave)` and answers the questions itself: `m.controls(..)`, `m.sounds(..)` or `m.no_audio()`.
 
@@ -130,7 +129,8 @@ A sound that the game does not state is the standard one. `silent: ["player.foot
 
 ## The description, field by field
 
-New file `crates/ambition_platformer2d/src/game.rs`. `#[serde(default, deny_unknown_fields)]`, except `id`, which is required. In a file, a path is relative to the file.
+`GameDescription` is in `crates/ambition_platformer2d/src/game.rs`. Built: `id`, `title`, `summary`, `start`, `assets`, `opens_on`. The other fields, and the serde form, come with step 9:
+`#[serde(default, deny_unknown_fields)]`, except `id`, which is required. In a file, a path is relative to the file.
 
 | Field | Default | Read by |
 | --- | --- | --- |
@@ -147,8 +147,8 @@ New file `crates/ambition_platformer2d/src/game.rs`. `#[serde(default, deny_unkn
 | `start.character` | the only row of the cast; else the only one with the tag `player` | Session. No clear answer: refused, with the list |
 | `start.items` | `[]` | `with_initial_inventory` through `PreparedStartingBag` |
 | `window` | `(size: (1280, 720), icon: None, view: Full)` | `install_windowed_foundation`; `view` picks `profiles::fixed_four_by_three()` or the full view |
-| `save` | `Keep` | Step 3, on hold: the field comes with it. `Never` keeps the save in memory only; settings are still written |
-| `default_music` | `true` | Step 2. `false`: a game with no music of its own is silent |
+| `save` | `Keep` | On hold (section 3): the field comes with it. `Never` keeps the save in memory only; settings are still written |
+| `default_music` | `true` | Not built. `false`: a game with no music of its own is silent |
 | `opens_on` | `Title` | `StartAt`. `Room` goes straight into play |
 | `without` | `[]` | Each is a `Part`; the same as `module.without(part)` |
 | `profile` | all capabilities | Name of an `EngineProfile` (`level-platformer`, …). Unknown: refused with the names |
@@ -156,28 +156,10 @@ New file `crates/ambition_platformer2d/src/game.rs`. `#[serde(default, deny_unkn
 **Not here, on purpose:** HUD, UI theme, looks, sounds, controls, words. They are rows of the pack, so a reload can change them and each hosted game can have its own.
 `PlatformerExperienceAuthoring` stays the one lowering target: `experience_installer` in `app.rs` calls its `with_*` methods from the description.
 
-**The trait.** `GameModule::define` is all that an author must write. `manifest()` gets a default body (the type's name, no source). `PlatformerApp::mount` turns `assets` into `AssetSource::at("game", ..)`.
-`ModuleDraft::game(GameDescription)` fills the private `ExperienceDraft`: id, both routes, label, start. `deny_unknown_fields` gives the author the wrong word and its line.
-
-**Builder words that stay on `ModuleDraft`:** `characters`, `no_characters`, `no_audio`, `content_pack` (renamed `content`), `capability`, `domain`, `content_domain`, and
-`experience` + `launcher_route` + `gameplay_route` + `room` for a module whose capability registers its own route (the case that `GhostRoute` in the tests covers).
-**Words that go:** `playable(..)`. `game` + `rooms` replace it in the three fixtures (`minimal_game`, `headless_profile`, `external_consumer`), in the same commit.
-**New words:** `game`, `rooms`, `links`, `world`, `controls`, `no_controls`, `sounds`, `sheet`, `defaults`.
-
 ## The defaults, and how a game replaces each
 
-`GameDefaults` (new, in `game.rs`) is what a starting point states with `m.defaults(..)`. The facade's own value is empty. A second module that states defaults is refused.
-
-```rust
-pub struct GameDefaults {
-    pub controls: Option<BindingDefaults>,
-    pub sounds: Option<SfxRegistry>,        // rows for ids that the game does not state
-    pub room_theme: Option<String>,         // for a room that names no `parallax_theme`
-    pub character_sheet: Option<String>,    // for a catalog row with no `manifest`
-    pub fonts: Option<UiThemeFont>,         // for a `ui_theme` that leaves `font` out; the type is that page's
-    pub plugins: Vec<DefaultPlugin>,        // pause pages: Box<dyn FnOnce(&mut App) + Send + Sync>
-}
-```
+`GameDefaults` is what a starting point states with `m.defaults(..)`. The facade's own value is empty. A second module that states defaults is refused.
+`Part` has `Title`, `Pause`, `Hud`, `Dialogue` and `Panels`. Add one when a game asks for it.
 
 | What | Default, and where it comes from | A value or row | Rust |
 | --- | --- | --- | --- |
@@ -186,140 +168,49 @@ pub struct GameDefaults {
 | Music | `standard.tune`: one very simple loop, two voices, 23 s. **A text file of notes**, so no recording and no generator goes with the engine | `music_registry` replaces it whole; `default_music: false` for silence | `m.music(..)`, `no_audio()` |
 | Font | Inter and JetBrains Mono (open licence), in the library `ambition_starter`. Absent: Bevy's own font | `ui_theme.font` | – |
 | Colours of menus, dialogue, HUD | the theme `engine.night` | `ui_theme` | – |
-| Backdrop and ground | room theme `starter`: soft hills, earth and grass | level field `parallax_theme`; `"none"` for flat shapes | `Part::Terrain`, `Part::Backdrop` |
+| Backdrop and ground | room theme `starter`: soft hills, earth and grass | level field `parallax_theme`; `"none"` for flat shapes | – |
 | Hero | renderer target `starter_hero`, a traveller in a hood, with 12 rows | `manifest` or `sprite_grids` | – |
-| HUD | `engine.hud.basic`: hearts, and coins when there are some | `hud` | `Part::Hud` |
-| Title and launcher | today's title of `ambition_app`: the drifting backdrop of the start room, the game's title, Play / Settings / Exit | `title_look` row | `Part::Title`, `Part::Launcher` |
+| HUD | `engine.hud.basic` | `hud` | `Part::Hud` |
+| Title and launcher | today's title of `ambition_app`: the drifting backdrop of the start room, the game's title, Play / Settings / Exit | `title_look` row | `Part::Title` |
 | Pause | `ShellPauseMenuPlugin` with the video and rebind pages | more pages with `ShellPausePages::register`; a panel | `Part::Pause` |
-| Loading, room change | `LoadExperienceSpec::basic`; fade to black | `loading` words; `game_look.transition` | `Part::Loading`, `Part::Transition` |
+| Loading, room change | `LoadExperienceSpec::basic`; fade to black | `loading` words; `game_look.transition` | – |
 | Dialogue box, cutscene text | `DefaultDialogUiPlugin`, `sync_cutscene_ui` | `ui_theme` | `Part::Dialogue` |
-| Game over | the panel `engine.game_over` (Try again, Quit to title). A rule opens it: `panel.open engine.game_over`. With no such rule a death returns the body to its room, as now | a panel row of the game | `Part::Panels` |
+| Game over (not built) | the panel `engine.game_over` (Try again, Quit to title). A rule opens it: `panel.open engine.game_over`. With no such rule a death returns the body to its room, as now | a panel row of the game | `Part::Panels` |
 
-### How the shell surfaces are chosen today, and the change
-
-| Surface | Today | Change |
-| --- | --- | --- |
-| Launcher, pause | Cargo feature `basic_presentation`: `MinimalShellPlugins` adds `BasicShellPresentationPlugin` and `ShellPauseMenuPlugin` for the whole build | The feature only links the code. `MinimalShellPlugins` asks `engine_draws(Part::..)` |
-| Title | A provider that registers its own experience on the launcher route wins over `ShellExperienceId::basic_launcher()` in `ShellComposition::install`. Smash uses it | Keep this seam. `replace(Part::Title, P)`: the host does not register the basic launcher, and `P` registers the route |
-| Good title look | `game/ambition_app/src/app/title_screen.rs` only | Moves to the facade, step 5 |
-| Dialogue | `claim_dialog_presentation` panics on a second owner | Becomes the `Part::Dialogue` case |
-
-**Host parts and room parts.** `Title`, `Launcher`, `Pause` and `Loading` belong to the **host**: one owner for the process. `Hud`, `Dialogue`, `Transition` and the world's parts belong to the room of a view.
+**Host parts and room parts.** `Title` and `Pause` belong to the **host**: one owner for the process. `Hud`, `Dialogue` and the parts of the world belong to the room of a view.
 So a game that Ambition hosts can replace its HUD, but not Ambition's pause menu. It adds a page to that menu. `replace` of a host part by a module that is not the first is a refusal that says this.
 
 ## Steps
 
-Each step is one commit, unless it says more. Steps 1 to 4 are useful alone.
+Each step is one commit, unless it says more. The numbers are names that other pages use.
 
-### 1. A windowed game that you can play: built 2026-12-28
+### Small parts that are left
 
-`opinions/ambition_standard_game` has `StandardGame`, `standard(title, game)` and `run(title, game)`. `ModuleDraft::{controls, no_controls, defaults}` and `GameDefaults` are in
-`crates/ambition_platformer2d/src/app.rs`. The host ends the process on `ShellEvent::ExitRequested` (`HostExitPlugin`). `fixtures/external_consumer/tests/plays_with_keys.rs` walks with a
-real key and leaves with Exit. Step 4 takes the title out of the two functions.
+- **The description:** the fields `window`, `profile` and `default_music`. Its serde form comes with step 9, which is the first to read it from a file.
+- **Game over:** the panel `engine.game_over`, and the two story commands that its rows run: `game.again` and `game.quit`. Each waits for its tick
+  to be confirmed, then sends the shell `GoTo(the session's route)` or `QuitToHome`. From a guest, `game.quit` leaves the guest's own session and
+  `game.again` is refused. Confidence 60% in `GoTo` for the running route: read `router.rs` first.
+- **A live reload of `sprite_grids`:** a `Restater`, prepared with the cast. Today an edit needs a restart.
+- **Aseprite JSON**, array form (`frames`, `meta.frameTags`): each tag is a row. Each frame has its own duration, so `SheetRow` needs the mean until it has a list.
+- **The content check** does not look for the files of `sample` and of a grid.
+- **`from_renderer_output`** in `crates/ambition_sfx/src/lib.rs` has no caller. Delete it.
 
-### 2. Sound: built 2026-12-28
+### 3. Save and settings: on hold
 
-- `Platformer2dAudioPlugin::for_provider(id)` makes the music library at startup, in `AudioInitSet`. The three copies are deleted. Each windowed composition of `PlatformerApp` installs it; only a real window opens the sound device.
-- `m.sounds(..)`, `m.music(..)`, `GameDefaults::{sounds, music}`. A pack of the module that states audio needs no call. The defaults live in `AudioCatalogRegistry` (`set_defaults`), which completes each provider when it registers and when
-  its pack is reloaded, so there is no `game_audio` function for two callers to share.
-- `crates/ambition_audio/src/tune.rs` plays `*.tune.ron`, a text file of notes. `opinions/ambition_standard_game/src/` has `standard.tune.ron` and `sounds.ron`. The notes are a first guess: **nobody has listened to them yet.**
-- An experience with no audio at all is still refused when the session starts, not when the app is built, because a capability can register audio itself. The message names the three ways out.
-- Left for step 4: the field `default_music`.
+**Do not build this now (Jon, 2026-12-27): saves do not matter until he says that they do.** Nothing waits for it. A game of another author writes no
+save and no settings. When he asks:
 
-**Trap.** `MusicRegistry::validate` refuses an empty list, so a game with "no music" states `None`. `MusicRegistry::none()` is only for the library of a host.
-
-### 3. Save and settings (M): on hold
-
-**Do not build this now (Jon, 2026-12-27): saves do not matter until he says that they do.** Nothing waits for it. Where another step says that it needs "1 to 9", this one is not counted.
-Until then a game of another author writes no save and no settings, as today. The design stays here for that day.
-
-Today `PersistenceRoot::default()` is the shared data folder, the settings file is `ambition/settings.ron` below it, and a save is `<root>/<experience>/sandbox_save.ron`.
-
-1. The root is the game's own folder: `PersistenceRoot::of_game(id)`, with the id of the first experience, = `data_dir_root().join(id)`. Delete `Default`, so each host must choose; the compiler lists the callers. `ambition_app` says `of_game("ambition")`.
-2. `SETTINGS_FILE` becomes `settings.ron`.
-3. `save_path_for(root, owner, primary)`: the save of the primary experience is in the root; a hosted experience has `<root>/<owner>/`. New resource `PrimarySaveOwner(String)` from the first experience; it replaces `SANDBOX_SAVE_OWNER`.
-4. `install_into` adds `PersistenceSchedulePlugin`. A `Display::Window` face uses `of_game(id)`; every other face uses `PersistenceRoot::isolated()`. An app that already has a root keeps it.
-5. `save: Never` uses the owner that keeps its save in memory (`save_path_for` gives `None`).
-
-**What this moves.** Ambition's two files stay where they are: `ambition/settings.ron`, `ambition/sandbox_save.ron`. On the web the keys are the same text. The saves of Sanic and Mary-O **inside** Ambition, and the settings of the
-stand-alone demos, start new once. Write no migration: no save of any game must be kept.
-**Test** in `fixtures/external_consumer/tests/gameplay.rs`: take 3 coins, save, build the app again on the same `PersistenceRoot::at(tmp)`, the wallet has 3. (`persist_inventory_to_save` in `ambition_platformer2d_items` writes the wallet, and `DurableSaveHorizonPlugin` installs it for each composition. I did not run it outside Ambition.)
-
-### 4. The description, doors, HUD, first items (L)
-
-**Built 2026-12-28.** `crates/ambition_platformer2d/src/game.rs` has `GameDescription` (`id`, `title`, `summary`, `start.room`, `start.character`, `assets`) and the rule that finds the starting character. `ModuleDraft` has `game`, `rooms`,
-`links` and `hud`; `playable` is gone. `GameModule::manifest` has a default. `PlatformerApp::for_game()` takes the title of the first game, so `standard(game)` and `run(game)` need none. The rooms and the doors are joined when the game is
-declared: an unknown start room, room or zone is refused with its name. `StandardGame` shows a health bar, and coins once there are some. The plain dialogue box is installed when no module draws one, and `CutsceneUiPlugin` draws the
-cutscene cards of each game. `m.world(..)` takes the rooms and doors of an LDtk file, beside rooms in code or alone, and `start_with(item, count)` fills the first bag. `fixtures/external_consumer` has two linked rooms, one sound of its own and no HUD of its own; `tests/plays_with_keys.rs` plays it with real keys.
-
-**Left:**
-
-1. `default_music`, `window` and `profile`. The description gets its serde form with step 9, which is the first to read it from a file.
-2. Hearts in place of the bar come with `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). The two standard slots go then.
-
-### 5. The title and pause of a game that is not Ambition (M)
-
-**Built 2026-12-28.** `crates/ambition_platformer2d/src/title_screen/` (feature `title_screen`) is the title screen that `ambition_app` had. `TitleLook` is a resource with a default, and `title_look_schema` reads it from a file of a pack; Ambition's row
-names its two scenes. The hold of Ambition's engine card is in its `cover_look`. A host of one game has the game's name as heading, a tab and a row `Play` (`ShellLauncherPresentation::of_one_game`). The scene is the backdrop of the
-start room, else a flat colour. A real window opens on the title (`OpensOn`), and every other face in the room. The pause menu was in the shell already. `m.replace(Part::Title, ..)` and `m.without(Part::Pause)` take the place of a part. `fixtures/external_consumer/tests/plays_with_keys.rs` goes from the title into the
-game and back.
-
-**Left:**
-
-1. After [panels](declared-panels-and-looks.md#c-panels), a commit of its own: the panel `engine.game_over` and the two story commands that its rows run, which do not exist: `game.again` and `game.quit`. Each waits for its tick to be confirmed, then sends the shell
-   `GoTo(the session's route)` or `QuitToHome`. The new session reads the save, so "again" means "from the last save"; with no save the game starts new. From a guest, `game.quit` leaves the guest's own session and `game.again` is refused. Confidence 60% in `GoTo` for the running route: read `router.rs` first.
-
-### 6. Neutral art (M; needs 1)
-
-**Built 2026-12-28.** `opinions/ambition_standard_game/library/` is the library `ambition_starter`: 4 MB with its four quality tiers and two fonts. [Its README](../../../opinions/ambition_standard_game/library/README.md) says what is in it, how to make it
-(`./scripts/regen/starter_library.sh`) and how a game replaces each thing. The drawings are the renderer's targets `starter_hero`, `starter_entities` and `starter_tileset`, the scene and the skin `starter`.
-
-- `GameDefaults::{library, room_theme, character_sheet}`. The theme goes into the field `parallax_theme` of a room that has none (the engine draws from that field; nothing reads the older `visual_theme`). The theme `none` is flat shapes.
-  The sheet goes to `CharacterCatalogRegistry::set_default_sheet`, so also a character of a pack that is reloaded has it. A row with no `manifest` in a game with no default sheet is refused when the cast is joined.
-- A library can **yield** (`"yields": true` in `library.json`): another library that declares the same role wins. So the starter's coin and fonts have the engine's own role names, and a game can select `ambition_shared` beside it.
-- `content_library.SCENERY_OWNERS` of the renderer says which library publishes the scene and skin `starter`, so Ambition's own library does not have them.
-- The Cargo feature `static_content` puts the library in the program. `package_outlander.py` uses it.
-- `fixtures/external_consumer/src/first_game.rs` is a game that names no theme and no sheet; `outlander_picture OUT.png --first [--title] [--walk=TICKS]` draws it.
-- With no art the game starts: `tests/a_game_with_no_art.rs`.
-
-**Left:**
-
-1. The white text and bar of the HUD are hard to read on a bright sky. They need a plate or an outline: [`hud`](declared-panels-and-looks.md#b-hud).
-2. The rows `slash`, `ledge_grab` and `wall_grab` were seen as pictures, not in play: no game with the standard hero has a sword or a ledge yet.
-
-### 7. Sheets and sounds from plain files (M)
-
-**Built 2026-12-28.** [Pictures and sounds from plain files](../../sdk/pictures-and-sounds.md) is the guide. `crates/ambition_sprite_sheet/src/grid.rs` has `GridSheet`, the schema `sprite_grids` and the manifest that a grid stands for. A sheet is keyed by
-the path of its picture, and a catalog row names the same path, so no other name joins the two. The picture is loaded with sharp pixels by the one road that loads sheets. `SfxSpec` has `sample` beside `waveform`, exactly one of them; the files of each
-provider load when it registers. `external_consumer` uses both, from files that its `build.rs` writes.
-
-**Left:**
-
-1. A live reload of `sprite_grids`: a `Restater`, prepared with the cast. Today an edit needs a restart.
-2. Aseprite JSON, array form (`frames`, `meta.frameTags`): each tag is a row, each frame has its own duration, so `SheetRow` needs the mean until it has a list. State that in the field's comment.
-3. A row name that no animation uses is a **warning** in the content check, with the nearest names. With [clips by name](defaults-and-overrides.md#3-clips-by-name), a row is also a clip, so the text says "only a move or a script can play it".
-4. The content check does not look for the files of `sample` and of a grid. The asset server names a missing one when the game runs.
-5. Delete `from_renderer_output` (`crates/ambition_sfx/src/lib.rs`): it has no caller.
-
-### 8. The developer tools belong to each game (built)
-
-`878daaec75` moved the tools into `ambition_dev_ui`. `0269df7e4a`
-moved map reload with them. `2c34d5aff1` lets each game enable the
-keys and commands with the `dev` feature. The host leaves the keys
-free until a game installs the plugin. Outlander enables the tools
-for development and omits them from its package.
-
-The Outlander key test uses F1 to open the overlay. The command
-`--geometry` showed all three rooms. A headless run used the selected
-room and character. A capture at tick 65 showed the HUD. See the
-[SDK guide](../../sdk/README.md) for the commands and keys.
+1. The root is the game's own folder: `PersistenceRoot::of_game(id)`. Delete `Default`, so each host must choose. `ambition_app` says `of_game("ambition")`, so its files stay.
+2. The save of the first experience is in the root; a hosted experience has `<root>/<owner>/`.
+3. `install_into` adds `PersistenceSchedulePlugin`. Only a window uses `of_game(id)`; each other face uses `PersistenceRoot::isolated()`.
+4. `save: Never` keeps the save in memory. Write no migration.
 
 ### 9. A neutral player for `project.ron` (L, 6 to 8 commits; needs 4 and 8)
 
-**This differs from the review.** It says: move `reload` and `content_watch` of `ambition_content` to the engine. Do not. That is 3,000 lines, mostly about Ambition's own families. The engine has its own road since then:
+**Do not move `reload` and `content_watch` of `ambition_content` to the engine.** That is 3,000 lines, mostly about Ambition's own families. The engine has its own road since then:
 `content::live_reload::EmbeddedPackReloadPlugin` with a `Restater` for each product, `EmbeddedPack`, and `WorldReloadSource`. Mary-O and Sanic use it. The player uses it too.
 
-*9a. Install a whole pack with one call.* `content::install_pack(app, &'static EmbeddedPack, provider: &'static str, scope: RulesScope)`, new file `crates/ambition_platformer2d/src/content/install.rs`. It walks a list of families. A family that the pack
+*9a. Install a whole pack with one call.* `content::install_pack(app, &'static EmbeddedPack, provider: &'static str, scope: RulesScope)`, new file `crates/ambition_platformer2d/src/content/install.rs`. It walks a list of families. A family that the pack <!-- cite-ok: not written yet -->
 does not state is skipped. `install_into` calls it for `m.content(..)`, and Mary-O and Sanic replace their hand lists by it.
 
 | Family | Today | Do |
@@ -333,7 +224,7 @@ does not state is skipped. `install_into` calls it for `m.content(..)`, and Mary
 
 One commit for each line. *The table is done when* a pack with **only** a cast, a sheet and a world compiles and plays, and Ambition's reload tests (`reload_tests.rs`) pass unchanged.
 
-*9b. The project in the facade.* `crates/ambition_platformer2d/src/project.rs` (features `content_pack`, `ldtk`): `Project::load` with the checks of today's `Project::from_manifest`, and `impl GameModule for Project`.
+*9b. The project in the facade.* `crates/ambition_platformer2d/src/project.rs` (features `content_pack`, `ldtk`): `Project::load` with the checks of today's `Project::from_manifest`, and `impl GameModule for Project`. <!-- cite-ok: not written yet -->
 The project's folder is the asset source `project://`, so `worlds/cave.ldtk` can name `../assets/cave.png`. Its pack is one leaked `EmbeddedPack::rooted(root, None)`: one project for each process, so the leak is bounded.
 A project's watch is the `EmbeddedPackReloadPlugin` watch, the module watch and `WorldReloadSource`. Delete `watch_project`; a change of `project.ron` needs a restart, with one log line that says so.
 
@@ -341,7 +232,7 @@ A project's watch is the `EmbeddedPackReloadPlugin` watch, the module watch and 
 
 *9d. Remove the old road, same commit as 9c.* Delete `game/ambition_app/src/app/project.rs` and `--project`. Move its tests to the new file. `examples/projects/*` go to v2 and drop each path into `game/ambition_content` and the sources
 `ambition_rules`, `ambition_text`, `ambition_autoplay`, `gate_network`, `flag_chains`, `npc_lives`, `area_cards`. They state `start.character`, which `ambition_rules` said before. They keep the library `ambition_shared`, because they use its robot sheet. `pulse_forge/host` depends on `StandardGame` in place of
-`ambition_app`; `--linked` modules use `add_extension_module` in a `capability`. `project_export`, `inspect_geometry` and `extension_inspect` become flags of step 8.
+`ambition_app`; `--linked` modules use `add_extension_module` in a `capability`. `project_export`, `inspect_geometry` and `extension_inspect` become flags of the developer tools.
 
 **A loss to repair in 9c.** Under `ambition_app`, an edit of a move or a character reaches the running session. `EmbeddedPackReloadPlugin` keeps such an edit until the session ends. So with the feature `dev`, when a generation waits, the player starts the session again
 in the same room: `ShellCommand::QuitToHome`, publish, enter, then the road of `room_jump` (`Departure::leave(Destination::Room)`). The body stands at the room's entry, not where it was. Only in a session with one local player.
@@ -357,7 +248,7 @@ in the same room: `ShellCommand::QuitToHome`, publish, enter, then the road of `
    For a project, a zip: the player, and `project/` beside it with its files and the library's. The player with no argument opens the project beside it. One file is not worth it here: `Project::load` reads real files. For the web, a folder and a zip, from the parts of `build_for_web.sh` and `web_bundle.py`.
 4. **Only used files.** The game's own `assets/`, and from a library only what its catalog names for the roles in use. If that query is not ready, take the whole `ambition_starter`: it is small.
 5. **It proves itself** as `package_outlander.py` does: run it from an empty folder and refuse an asset opened outside. Use `strace` when it exists, else print that this check did not run.
-6. `package_outlander.py` and `package_project.py` go away in this step. `package_single_exe.py` stays for Ambition and imports the shared parts from `scripts/package/game_bundle.py`.
+6. `package_outlander.py` and `package_project.py` go away in this step. `package_single_exe.py` stays for Ambition and imports the shared parts from `scripts/package/game_bundle.py`. <!-- cite-ok: not written yet -->
 
 Order: Linux, then Windows (the cross build exists for `ambition_app` and nobody has run its output on Windows), then web. macOS: say "not supported" and stop.
 **Asset root.** `AssetSource::at("game", concat!(env!("CARGO_MANIFEST_DIR"), "/assets"))` is an absolute path of the build machine. With a bundle it must not be read: `ExeBundle::of_running_exe()` wins. Then delete `outlander_asset_root()`.
@@ -369,7 +260,7 @@ Written before its needs, the page would teach workarounds.
 
 1. `examples/starter/`: `project.ron`, `content/{pack,characters,sheets,sounds,hud}.ron`, `worlds/cave.ldtk`, `scripts/coin.rhai`, `assets/`, `README.md`. Two rooms, a door, a coin, an enemy, a switch and a lift. No Rust.
 2. `examples/starter_rust/`: the same files, a `Cargo.toml` (own `[workspace]`, the `bevy_ggrs` patch) and 30 lines of Rust with one own rule. Its pictures come from `ambition_starter`; no binary is in Git.
-3. `docs/sdk/make-a-small-game.md`, at most 200 lines, in this order: run it; change a number; draw a room; add a character from a PNG; add a sound; write a script; change the look; replace a part; build it for a friend. Each part links the page that owns the subject.
+3. `docs/sdk/make-a-small-game.md`, at most 200 lines, in this order: run it; change a number; draw a room; add a character from a PNG; add a sound; write a script; change the look; replace a part; build it for a friend. Each part links the page that owns the subject. <!-- cite-ok: not written yet -->
    Its first line says that it is for us and that the interface still changes.
 4. `docs/sdk/README.md`: replace `Standing a game up`, and delete the false line that a module with no asset source still finds the engine's assets (`library_source.rs` has no fallback). The same line is in the rustdoc of `app.rs`.
 
@@ -391,15 +282,13 @@ Written before its needs, the page would teach workarounds.
 | What | Why |
 | --- | --- |
 | A version, a tag, an announcement (G8) | Jon: not before it is usable |
-| `hud`, `ui_theme`, panels, `Part`, lives, templates | Owned by the pages named above |
-| Mary-O on the front door | Item C3 of the review; do it after step 5. It is the real test of this design |
 | Several local players in the description | `RouteSeating` exists in Rust. Wait for a game that asks |
 | macOS and Android from the package command | No machine to try macOS; `build_for_android.sh` is for our app |
 | An editor for `project.ron` | The file is 6 lines |
 
-**Order.** The numbers are the order for one agent. For several: 2 after 1. 3 is on hold. 4 opens 5, 8, 9 and 10. 6 and 7 fit anywhere after 2. 11 is last.
+**Order.** 9, then 10, then 11. Step 10 can package a game with a `Cargo.toml` before step 9.
 
 ## Decided (Jon, 2026-12-27)
 
 - **Saves** do not matter until he says so. Step 3 is on hold, and no old save must be kept.
-- **Music:** a new game gets one very, very simple tune (step 2). The music generator does not have to go with the engine.
+- **Music:** a new game gets one very, very simple tune (`standard.tune.ron`). The music generator does not have to go with the engine.

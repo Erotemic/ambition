@@ -26,6 +26,14 @@ effect handles, so it needs a direct-Kira backend or an upstream seam.
 - Mute wins over environment effects.
 - A track switch must not drop the environment effect chain.
 
+## Known limit
+
+`detect_audio_environment` reads the body with `PrimaryPlayer`. If the player
+possesses or rides another body, or a second local view follows one, the mix
+can be wrong. Spatial sound already follows the subject of each view. The mix
+must use the same subject. The one music bus also needs a stated rule for two
+local views.
+
 ## Validation
 
 ```bash

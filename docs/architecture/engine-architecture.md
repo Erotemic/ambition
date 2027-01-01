@@ -177,7 +177,7 @@ they target, which population they retire, and whether they read or forget
 durable occurrence facts. A save load adopts its occurrence ledger at activation,
 before initial construction. Retention follows declared lifetime: an object in a
 body's custody rides through a rebuild; room residents do not. The owner is
-`docs/planning/engine/construction-and-reconstitution.md`.
+`docs/systems/construction-and-session-lifetimes.md`.
 
 ## Gameplay-session and rollback authority
 
@@ -294,6 +294,16 @@ Current shape:
   simulation.
 - `SoleLiveRoom` reads are a named debt: they assume one live room.
 
+Rules for state that rewinds:
+
+- Each writer of hashed save state runs in the simulation schedule. Disk I/O stays
+  outside the simulation.
+- The rollback schema fingerprint hashes the mechanism token of each row, not its
+  prose `detail` (Q122).
+- A live editor proposes, admits and publishes a change. A new editable domain uses
+  that protocol and does not add a second rollback road.
+- A rollback session that is invalidated is refused, not stepped (Q138).
+
 The owner is `docs/planning/engine/open-world-runtime-and-residency.md`.
 
 ## Architectural enforcement
@@ -315,8 +325,7 @@ When changing a boundary:
 
 This document states what the architecture is. Forward work belongs in:
 
-- `docs/planning/status.md` for current orientation;
-- `docs/planning/roadmap.md` for strategic ordering;
+- `docs/planning/vision.md` for direction and strategic ordering;
 - `docs/planning/queues/README.md` for executable work;
 - `docs/planning/tracks.md` for deferred work and promotion triggers;
 - focused plans for unresolved design.

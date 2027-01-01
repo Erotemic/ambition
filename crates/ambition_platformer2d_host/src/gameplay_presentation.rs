@@ -1,6 +1,6 @@
 //! Visible-host integration for gameplay presentation profiles.
 //!
-//! Design of record: `docs/planning/triage/gameplay-presentation-profiles.md`.
+//! Design of record: `docs/systems/gameplay-presentation-profiles.md`.
 //!
 //! This module owns everything the pure resolver deliberately cannot know: the
 //! primary window, the platform safe area, which stable presentation

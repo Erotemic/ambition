@@ -5,7 +5,7 @@
 **Accepted direction (2026-12-06); the startup plan was authorized 2026-12-07.** This records
 maintainer guidance. It establishes policy, not a claim that the current
 implementation already satisfies it or permission to start a new campaign.
-Concrete startup work is held in the [startup plan](../planning/engine/prevalidated-content-artifacts.md).
+The startup work is done. Its rules are in [Startup rules](#startup-rules).
 
 ## Context
 
@@ -21,7 +21,7 @@ The December 6 desktop release startup trace reports 5.54 s before the first
 frame, whole-world advisory diagnostics and large amounts of metadata and asset
 preparation before gameplay. The trace does not attribute that time to
 validation alone. Some known repeated work can be removed without a new
-framework. The plan records the concrete evidence and open performance questions.
+framework. [Startup rules](#startup-rules) has the rules that the work established.
 
 ## Decision
 
@@ -121,5 +121,27 @@ Do not mechanically convert every error to a warning, ignore missing required
 capabilities, weaken exact state compatibility, or publish partial authoritative
 state. This decision does not grant generic undo for native side effects. It also
 does not require making a new diagnostic subsystem or a broad validation audit.
-Apply the policy when relevant mechanisms are changed. The startup plan's own page
-holds its authorization and order; this ADR does not change the queue.
+Apply the policy when relevant mechanisms are changed. This ADR does not change the queue.
+
+## Startup rules
+
+- An ordinary launch does not run the whole-world content audit. The authoring
+  tools and the reload run it.
+- An experience prepares its world when its route is selected. The launcher and
+  other games do not pay for it.
+- Independent files are parsed on all cores. The texts of the published sheets
+  come from one pack that is named by content (`published_cache`), because
+  thousands of file opens cost more than the parse.
+- Dialogue compiles, and the character digest encodes, on their own threads.
+- An effect sheet loads at boot only if the game always needs it.
+- Tests wait for `ambition_app::app::readiness`, not for a number of frames.
+- Compare two builds in one session, and profile time off the CPU too.
+- The first query for a route builds the navigation graph of the hub in one
+  simulation tick. To move that work, keep the tick on which the answer appears.
+
+**A prepared content artifact is not selected.** Jon, 2026-10-16: do not
+implement, test or measure one unless Jon asks for it, or no other planning work
+is left. A measurement or a nearby task does not give permission. If it is
+selected, use the one compiler and `ContentArtifact`, publish through the
+candidate road, refuse an unknown required section, take the expected digest from
+a trusted build, and stop if the launch is not clearly faster.

@@ -114,6 +114,21 @@ The engine owns the seats (`body/furniture.rs` of the actor crate), and a game w
 residents has them too. The residents tell it their tables and claims (`ListedSeats`), and
 the stance of a body at a task (`TaskStances`).
 
+Jon, 2026-12-27: a player can sit on "pretty much any chair or any couch, as long as
+they're composed with whatever the sit ability is". Do not add `Sit` to an ability list:
+a list that leaves it out would say "cannot sit" by accident. Do not use the crouch for a
+body with no rows.
+
+- Each place of a couch has its own claim.
+- A player can use a seat when the feet are within 20 px of it along the floor.
+- The body stays where the player pressed. Only the drawing moves to the seat. The feet
+  can hang. A seat that needs the body more than 10 px lower, or that is higher than the
+  standing body, is not offered.
+- The press goes first to a listed seat, then to a switch or a chest. Then it goes to the
+  nearer of a person and an unlisted seat (a tie goes to the person), then to a mount and a door.
+- A prop that is not present, or that a posed body uses, is no seat.
+- A player leaves with Interact, a move or a jump.
+
 A sitter turns to a person who talks to it. On a stool, a bench or a couch the whole
 body turns, and turns back to the table afterwards. A seat with a `contact:front` (a
 chair with a back) keeps the side of its sitter, and the head turns if the sheet has
@@ -149,3 +164,29 @@ performed an interaction.
 
 For current limitations and further work, see the
 [active NPC planning plan](../planning/engine/radiant-npc-planning.md).
+
+## People see what you break
+
+Property is a bill. An owner in the room sees what a player breaks, says a line,
+and remembers it until the player pays or works it off. The rules are in
+`ambition_npc_lives/src/property.rs`. The `property` rows of `npc_lives.ron` name
+the owner of a room, the worth of each prop (by the start of its name), the
+`limit`, and the two story flags between which nothing is charged.
+
+- A prop with no worth has no owner, and nobody minds.
+- Only a player gets a bill. If somebody else breaks a thing, the owner says a
+  `property.someone_else` line.
+- An owner who was out of the room finds the damage later and does not know who
+  did it (`property.found`, `resident.wonders_who`). A player can own up with
+  `resident.own_up`.
+- At `patience`, `resident.out_of_patience` is true. A scene decides what the
+  owner then does. No person whom the story needs becomes an enemy for good.
+- In a fight that the player did not start, the ones who started it owe the bill.
+- A person who is owed refuses to sell. Prices do not change.
+- Dialogue asks `resident.is_owed`, `resident.bars` and `resident.can_settle`,
+  and prints `owed_to(...)`. `resident.settle` takes coins. `resident.forgive`
+  ends the bill for work done.
+
+To add a room, write a `property` row, give the owner its `property` occasions,
+and put the bill at the top of the owner's talk. `capital_potter` in
+`frontier.yarn` is a short example. The check is `mae_keeps_a_bill.rs`.

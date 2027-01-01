@@ -240,6 +240,40 @@ Turn on **Camera** in the panel. The pointer then finds only the camera zones (b
 
 The rectangle shows a change at once. Nothing is written before **Save**, and one Undo takes a save back. A button is off when the map does not define its fields.
 
+## Leave a note
+
+Press **N** during play or a conversation to write a note about the thing under
+the pointer. A local game waits until the note closes. A session with remote
+players goes on. In the room editor, select a thing with Tab and press **N**, or
+select **Note** and click a thing or drag over an area.
+
+- Enter saves, Shift+Enter makes a new line, and Esc drops the note.
+- Before you type, press a number for a tag: `1` looks wrong, `2` in the wrong
+  place, `3` wrong size, `4` drawn in front or behind, `5` moves wrong, `6` wrong
+  words, `7` idea, `8` Mara Town.
+- A pin shows each saved note while the editor is open. Click it to read, change
+  or close the note.
+
+The game adds the build, the room, the things with their files, the player, the
+camera, the hour and the story flags. Each note is one YAML file in
+`docs/planning/notes/`. Its pictures stay in `untracked/notes/` and are not
+checked in, so the words and the fields must be clear without them.
+
+```sh
+python3 scripts/notes.py list          # open notes, by room
+python3 scripts/notes.py show <id>     # one note, and how to open that view
+python3 scripts/notes.py close --help
+```
+
+Read the open notes of a room before you change it. Close a note with the commit
+that fixes it, or decline it with a reason.
+
+**Send to Mara Town** (tag 8) moves or copies one prop, card or resident to the
+first free place of the town's street. One Undo in the source room takes both
+edits back. If the thing has a schedule, a conversation or a shared recipe, the
+editor writes a note with the reason. Look at those references before you move it
+by hand.
+
 ## Try the editor without a window
 
 `capture_scene` can open the editor, use its mouse and keys, and take a picture

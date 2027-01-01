@@ -14,7 +14,7 @@ Use this hierarchy:
 
 1. `README.md` and `AGENTS.md` route the reader.
 2. ADRs record durable architectural decisions and must stay modern.
-3. `docs/planning/status.md` records active state (amended 2026-12-23); `docs/planning/` records proposals, experiments, execution selection, and open questions.
+3. `docs/planning/README.md` records the state of planning (amended 2027-01-01); `docs/planning/` records proposals, experiments, execution selection, and open questions.
 4. `docs/concepts/` records durable terms, invariants, edit protocols, and validation anchors.
 5. `docs/systems/`, `docs/recipes/`, `docs/tools/`, and `docs/mechanics/` contain current focused docs.
 6. Design idea incubation lives in the separate private story repository, not in this repo. Most agents have it as a sibling checkout; builds, tests and scripts must not depend on it.
@@ -35,7 +35,7 @@ Separate in every architectural review:
 - **Selected decision:** an accepted design, including alternatives and the conditions for revisiting it.
 - **Proposal or experiment:** an open technical choice; documentation does not authorize code changes or imply feasibility.
 
-When new evidence or maintainer direction contradicts an old ADR, amend or supersede it *in place* and update linked planning rather than layering an unacknowledged contradiction. Correct implementation-status claims before using them as a planning premise. `docs/planning/queue.md` remains the execution selector; a proposed ADR or research plan does not silently enqueue a refactor.
+When new evidence or maintainer direction contradicts an old ADR, amend or supersede it *in place* and update linked planning rather than layering an unacknowledged contradiction. Correct implementation-status claims before using them as a planning premise. The pages in `docs/planning/queues/` select the work; a proposed ADR or research plan does not silently enqueue a refactor.
 
 New proposals [ADR 0035](0035-distributed-multiplayer-without-required-services.md) through [ADR 0039](0039-evidence-based-crate-boundaries.md) record the 2026-10-26 architectural reassessment. Their proposed mechanisms do not change the shipped system by virtue of being written.
 

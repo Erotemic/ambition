@@ -1,5 +1,5 @@
 //! Scout's ship from the Western's road to the little moon, and back
-//! (`docs/planning/engine/continuous-space-travel-spike.md`): the ship is never
+//! (`docs/planning/engine/space-travel.md`): the ship is never
 //! stopped at the edge of a room, keeps its speed in the picture and its
 //! course. (`the_western_sky_leads_to_space_and_back` flies under a session
 //! that rewinds; this whole flight does too, in four minutes.)

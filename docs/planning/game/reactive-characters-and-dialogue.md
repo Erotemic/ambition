@@ -1,10 +1,7 @@
 # Ambition reactive characters and dialogue
 
-**State:** OPEN / LATER — desired behavior is clear; model/provider and
-durable social-memory policy remain unresolved. The 2026-11-22 source
-audit selects current tactical evidence/controller corrections
-[OBS1–OBS3](../engine/world-facts-observations-and-memory.md), not an AI
-dialogue implementation.
+**State:** later. Residents remember harm that they saw, in authored dialogue. Generated dialogue is not
+selected, and no road for it exists in the code.
 
 ## Goal
 
@@ -37,34 +34,11 @@ An AI may be wrong about the world. It may not **change** whether the key exists
 whether the bridge is repaired, or whether an item is in someone's inventory by
 merely asserting it in dialogue.
 
-### Use the ordinary accepted-intent boundary
+The [agentic-runtime owner](../engine/agentic-character-runtime.md) defines the boundary: a late response
+proposes a typed intent, and the ordinary rules of its domain accept or refuse it. Do not add an `is_ai` flag to
+each effect.
 
-No AI dialogue road exists in `crates/` or `game/`, so nothing can assert its way
-into world state yet.
-
-The [agentic-runtime owner](../engine/agentic-character-runtime.md) defines
-the arrival boundary: a delayed response proposes typed intent for its
-subject and observation cut, and normal domain admission decides whether
-that intent can execute. Accepted intent is replayed without asking the
-model again. Generated dialogue must not directly emit arbitrary
-`SetFlagRequested`, quest writes or world-value changes.
-
-Do not solve this by adding an `is_ai` flag to every effect. A character
-can legitimately open a gate or transfer an item through an authorized
-operation; a generated assertion cannot create that operation's result.
-The selected domain must validate subject, scope and the actual request.
-Use existing controller, action and causal-world-write owners when the
-first concrete generated-dialogue feature is selected.
-
-## First knowledge customer: specify evidence and reset behavior
-
-The [world-facts audit](../engine/world-facts-observations-and-memory.md#existing-social-state-and-its-horizons)
-found tactical crew reports, live retaliation, intentionally narrow saved
-Player hostility and per-seat dialogue visits. It did not find a general
-theft-witness, recognized-person reputation or incident-memory system.
-Saved hostile flags follow checkpoint fact restore; dialogue visits
-deliberately survive it. Choosing one existing field as storage must not
-silently choose the new feature's reset policy.
+## A behaviour card for new knowledge
 
 Before implementing a response such as “I saw you strike the guard,” write
 one small behavior card, with ordinary authored dialogue as the first
@@ -83,6 +57,8 @@ incident, then an admitted observer projection. Promote only the specific
 recognized fact the chosen later conversation needs. Do not persist every
 contact, tactical position or generated summary. The shared OBS2 changes
 make this future feature easier without selecting its product policy now.
+
+Keep only the fact that a later conversation needs. Do not keep each contact, position or summary.
 
 ### Hobford residents who witness harm to a friend
 
@@ -105,18 +81,6 @@ for all controllers and factions.
 | Who knows? | Use the observer's admitted view at the time. A resident who sees somebody fall but cannot identify the source can react to the loss without blaming anyone. A resident who was elsewhere learns only through a later report, if the game supplies one. |
 | How does the resident respond? | An imp that attacks a friend can become an immediate threat to nearby witnesses. A witness who is already defending against another body can help when it is safe to do so. Another can warn others or help the injured friend. Afterward, a resident can speak about what happened, refuse friendly company or service, or change plans. An adventuring party can delay departure, return with a wounded member, or cancel an outing. |
 | How long does it matter? | Keep the specific incident knowledge and any lasting disposition it caused across room changes and save/load. Restore the applicable state on rollback or on a checkpoint that restores a time before the incident. A minor injury and a death can have different consequences. Set the duration and any reconciliation in character data. |
-
-In the first headless scenario, let an imp hurt a resident while a friend
-is free to help, a second is defending against another attacker, and a
-third is out of sight. The free friend can give the imp more attention.
-The occupied defender can handle its immediate danger and then reconsider
-help. The absent friend has no firsthand knowledge. Run the same
-incident with a participant-controlled attacker and the same conditions
-for witnessing it. Controller type alone must have no effect on the
-response. Use a recognized source to check later dialogue or disposition
-after a room change and save/load. Check that a confirmed death also
-changes an activity that required the deceased resident. Run the death
-case in a test scenario. It adds no fixed death to the story.
 
 ## A broadcast customer: QED-TV's evening news
 

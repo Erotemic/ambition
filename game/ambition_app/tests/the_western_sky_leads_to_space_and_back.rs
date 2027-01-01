@@ -1,5 +1,5 @@
 //! The Western sky, flown with a player's own controls
-//! (`docs/planning/engine/continuous-space-travel-spike.md`, S2): leave a
+//! (`docs/planning/engine/space-travel.md`, S2): leave a
 //! room of the real country through its open top, climb until the ground is a
 //! round planet, go part of the way round it and come down in another room,
 //! at the place that was under the body. The same trip under a rewinding

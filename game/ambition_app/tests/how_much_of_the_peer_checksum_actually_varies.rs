@@ -8,7 +8,7 @@
 //!
 //! The input cadence must be per test instance, not process-global, so
 //! concurrent test hosts do not alter one another's input streams.
-//! See `docs/planning/triage/a-composition-acceptance-that-only-fails-in-company.md`.
+//! `scripts/checks/a_test_static_is_a_channel_between_arms.py` guards this.
 
 #![cfg(feature = "rl_sim")]
 

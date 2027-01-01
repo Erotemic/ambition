@@ -1,8 +1,7 @@
 # Composing regions (dense, interconnected, LDtk-tweakable)
 
-**Execution:** [WORLD-LAYERS](world-layers-and-travel.md)
-selects the remaining layout work. Recheck existing secrets and connections
-before adding them; the region descriptions below include completed work.
+**State:** LIVE. The rules for the shape of a world, the plan of each region, and the
+open work of the dimensions that have no page of their own.
 
 Jon, 2026-10-30:
 - "focus on compositions of levels, rather than having levels continue out in flat zones, think of how hollow knight / silk song do it. There are large interconnected regions with paths between them and the world is dense, it doesn't go on horizontally or vertically forever. It mixes between them, and has winding and secret passages."
@@ -19,14 +18,42 @@ before you lay out rooms.
   where adjacent rooms share a walk.
 - **Loops, not corridors.** A room has more than one way in where it can. Every region has at least one loop.
 - **Shortcuts are opened from the far side.** A shortcut is a lock that is shut until found from beyond it. Example: a lever behind a cracked floor (`LockWall` gated by `world.switch_on <lever>`).
-- **Secrets are hidden on the map.** An edge exit whose zone id starts `secret_` joins the region, but the map shows the room behind it only once it is visited (`MapRoomNode::secret_exits`). Mark both sides `secret_`. A false wall is a gap in a wall solid at the floor; the room's art covers it.
+- **Secrets are hidden on the map.** An edge exit whose zone id starts `secret_` joins the region, but the map shows the room behind it only once it is visited. Mark both sides `secret_`. A false wall is a gap in a wall solid at the floor; the room's art covers it.
 - **Verticality without feeling underground:** stack floors in buildings and dungeons; outdoors, prefer climbs, towers and drops over cellars.
 - **Don't append flat zones.** Don't add another room east or west of a region's last room.
+
+## Kinds of dimension and layers
+
+- **Planet-like** (Dinosaur, Evil, Pirates and Ninjas, Science, Magical): a ground with
+  things under it and over it. It has layers: surface, underground, sky and, where the
+  story reaches it, space.
+- **Topological** (Math, Noodle): the layout follows the idea, and owes the layers
+  nothing.
+
+The rules of a layer:
+
+1. A layer is one or more dense regions, each about as tall as it is wide. It is never
+   a row of rooms from east to west.
+2. Layers stack on the flat map. A well in the surface opens into the room under it.
+3. Each layer joins the next in at least two places that are far apart.
+4. A world about 3 times as wide as it is tall, or less, is a good sign. This is an aid
+   for review, not a check, and it rejects no good topology.
+5. Each layer has its own look, so the player knows the layer.
+
+## Travel: walk, portal, gate
+
+| Tier | Goes | Rule |
+| --- | --- | --- |
+| **walk** | in a region and between neighbours | Every place can be reached on foot |
+| **portal** | in ONE dimension, as far as its reach | A portal folds a world onto itself |
+| **gate** | between dimensions, at any distance | A gate is a door between worlds |
+
+[The gate network](gate-network.md#local-arches) owns the arches and their reach.
 
 ## Placement: LDtk owns it
 
 - `area create --replace-existing --keep-position` regenerates a room where the LDtk editor has it. The spec's `world_x`/`world_y` place only a new room.
-- Generators that follow this keep positions by default and take `--relayout` to put every room back where the generator says. So far that is `castle_godwin/make_specs.py` and `castle_kitchens/make_specs.py`; `district_kit.make_rooms(..., keep_position=True)` gives the same to any district generator.
+- Generators that follow this keep positions by default and take `--relayout` to put every room back where the generator says. See `castle_godwin/make_specs.py`. `district_kit.make_rooms(..., keep_position=True)` gives the same to any district generator.
 - After moving rooms in the editor, `python specs/check_flat_map.py <world>.ldtk` lists every edge exit whose two sides no longer meet: the edges don't touch, the walk lines differ, or a vertical join doesn't overlap.
 
 ## Contents: one owner per room
@@ -40,6 +67,35 @@ Jon, 2026-11-04: "we need to make sure we know what data is the truth... What ha
 - To keep an edit: `level ownership adopt <room>`. The room is then LDtk-owned and its generator skips it; the LDtk file is its truth from then on. To discard the edit: run the generator with `--overwrite-hand-edits`.
 - Generators are for the first pass and fast worldbuilding. A room that is polished by hand graduates to LDtk by `adopt`.
 
+After a change of the geometry, run `check_flat_map.py` on the world and read the LDtk
+diff.
+
+## The dimensions as a stage
+
+Counted in the map files on 2027-01-01. "Speakers" are the different characters with a
+dialogue in the map. People that a scene brings in are not counted.
+
+| Dimension | Rooms | Speakers | Something to do | Largest hole |
+|---|---|---|---|---|
+| [Administration](administration-dimension.md#open) | 6 | 21 | talk, guards and a cell | No city round the port |
+| Fantasy | 74 | 65 | Act Zero, the Barrows, the salt mine | Some Hobford interiors are empty |
+| [Frontier](#western-capital) | 65, with the moon and the comet 69 | 64 | the first act, trains, jobs, 2 bosses | The streets of the capital are empty |
+| [Math](#the-math-town-the-seventh) | 59 | 60 | the hotel, the game show, a coin climb | The country east of the town is empty |
+| Science | 34 | 36 | the mine, the gravity trail, the station | No ordinary town |
+| [Art](art-country.md#open) | 38, with the museum 48 | 22 | pigments, two fights, tours | No people in the new towns |
+| [Business](business-dimension.md#next) | 21 | 35 | two fights, 19 chests | No tall place. One track |
+| [Automaton](automaton-dimension.md#open) | 9 | 10 | the PCA, Overflow | No settlement |
+| [Magical](#the-woods-of-magical) | 17 | 25 | 24 enemies, arches | No goal and no woods |
+| [Noodle](noodle-dimension.md#open) | 16 | 10 | the temple, the cook contest | Few villagers |
+| Pirates and Ninjas | 27, with the voyage 30 | 45 | the voyage, raids, three quests | No country inland |
+| [Dinosaur](#the-primeval-trail-the-fifth) | 16 | 7 | 69 enemies, the T-Rex, arches | No town |
+| [Evil](#the-capital-of-evil) | 30 | 27 | Castle Godwin, Springtime | No capital |
+| [Unfinished](unfinished-dimension.md#open) | 6 | 16 | one quest | Its idea is not in play |
+| [Boss](final-boss.md) | 3 | 4 | the final boss | None |
+
+The Development worlds are not in this table. They have low priority
+([the map of the dimensions](map-of-dimensions.md)).
+
 ## Castle Godwin (the first composed region)
 
 ```
@@ -49,42 +105,19 @@ Jon, 2026-11-04: "we need to make sure we know what data is the truth... What ha
 [guild room]┄secret┄[kitchens][complaints][cells]─┘└─[workshop]
 ```
 
-- **Upper floor:** gatehouse, barracks and the lab tower side by side. The barracks join the tower partway up its climb (y 704). The tower's top joins the great hall, and its foot joins the workshop.
-- In the gatehouse, the floor passes below the guard catwalks. Steps
-  connect the guard platform to the watch gallery. The ladder at the east
-  end connects the gallery to the barracks exit.
-- In the barracks, service walks connect the lower bunks. Ladders beside
-  the bunks connect the bunks to each other and to the floor.
-- In the lab tower, two service ladders connect the exits at different
-  heights. Two walks cross the shaft between the ladders.
-- In the great hall, steps from both sides connect the floor to the
-  galleries and the central balcony. The muster also uses the dais.
-- In the throne arena, steps beside the coils and the east gate connect
-  the floor, the two lower galleries, and the high gallery. The practice
-  arena in the Hall of Bosses uses the same steps and bench.
-- **Lower floor:** a stair down through the gatehouse's floor into the kitchens, then east through the Complaints Department and the cells into the tower lower down (y 1344). The whole castle is a loop.
-- In the kitchens, crates at both ends give access to the pantry loft.
-  The floor route passes the hearth and the staff.
-- At Complaints, the paperwork crates give access to the counter. The
-  floor passes the ticket queue and leads to the cells.
-- In the cells, the filing shelf connects the desk and the ladder to
-  the barracks trapdoor. The floor continues to the tower.
+- **The whole castle is a loop.** The upper floor is the gatehouse, the barracks and the
+  lab tower, side by side. The tower is the spine: the barracks join it partway up (y
+  704), its top joins the great hall and its foot joins the workshop. A stair goes down
+  from the gatehouse to the kitchens, and the lower floor goes east into the tower (y
+  1344).
 - The lever in the cells opens the cracked trapdoor from both sides.
-- In the workshop, the boiler ladder and the test stands give access to
-  the upper walk. Jump across the hoist opening to reach the parts chest
-  from the boiler. The floor route leads to Sprocket.
-- **Secret:** the kitchens' west wall is false at the floor, and the Guild's room is behind it.
-- In the Guild Room, jump from the floor to the lectern or the minutes
-  desk. A jump also connects the two platforms. The strike fund and the
-  Clubman are on the floor.
-- **Doors left:** the front door (forest to gatehouse), and the great hall to the throne room. The throne room is the Wolfenstein/Inugami fight and its chase; a boss cannot cross rooms, so it stays one room, under the castle.
+- **Secret:** the kitchens' west wall is false at the floor. The Guild's room is behind it.
+- **Doors left:** the front door, and the great hall to the throne room. The throne room
+  is one room under the castle, because a boss cannot cross rooms. The practice arena in
+  the Hall of Bosses uses the same steps and bench.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_castle_kitchens.rs`.
 
 ## The Evil outdoors (the second)
-
-The cemetery wall gives travellers a raised crossing through the gate
-forest. Steps connect it to the road on both sides of the graves. A
-conscript starts on the wall. The spectral wolf starts on the road.
 
 ```
  [Gallows Hill]══bridge══[Searchlight Ridge]─────────────┐
@@ -94,37 +127,25 @@ conscript starts on the wall. The spectral wolf starts on the road.
                  [catacombs]────────────────[crypt]
 ```
 
-- **Surface row:** the hamlet, the allotments and the moor, joined at the floor; the moor joins the gate forest (and the castle).
-- In Lower Godwin, the flour bin and rack lead to the bakery loft. The
-  crier's platform leads to the east landing. Jump between the landings
-  or take the ladder up to Gallows Hill.
-- Inside Crumb's bakery, the loading shelf connects the ovens and the
-  flour rack. The floor continues to the press behind the sacks.
-- At the allotments, the seed chest and the Plot 13 landings give access
-  to the greenhouse roof from the west. The crop trellis and the watering
-  shelf give access from the east. The Failed Prototype starts on the
-  trellis. A Crawling Conscript starts in the soil lane below it.
-- On Searchlight Moor, cross the bog by the broken boardwalk or through
-  the water. A Searchlight Crawler starts on the boardwalk. The cargo deck
-  and the founder's statue give access to the watchtower from opposite
-  sides. The mast ladder leads to the ridge.
-- In the Crooked Lantern, the map shows the road, the ridge, and the
-  crypt. Climb from the wood box or the bar to read it. Tobias and
-  Gudrun meet visitors on the floor.
-- **Under:** the crypt stair in the moor, west through the catacombs, up the shaft under plot 13 into the allotments.
-  In the Founder's Crypt, plinths give access to the funeral walk and the
-  sarcophagus. A Shock Warden guards the floor below.
-  In the catacombs, the broken vault has a raised walk to the shrine. A
-  conscript is on the walk and a crawler is below it.
-  In the ossuary, both side plinths give access to the signet altar. The
-  floor leads past the six busts to the broken wall.
-- **Over:** the moor's watchtower up onto the ridge; west along it, over the plank bridge, onto Gallows Hill and down the hamlet's bell tower. The bridge is dropped through onto the allotments' greenhouse (a shortcut down).
-  On the ridge, jump between the gantries and the sentry hut roof.
-  A Searchlight Crawler starts above the patrol lane on the east gantry.
-  On Gallows Hill, hold Up at either foot of the terrace to take the
-  stone walk. The old wall gives access from the footpath. The Spectral
-  Wolf starts on the terrace.
+- **Surface row:** the hamlet, the allotments and the moor join at the floor. The moor
+  joins the gate forest and the castle.
+- **Under:** the crypt stair in the moor, west through the catacombs, and up the shaft
+  under plot 13 into the allotments.
+- **Over:** the moor's watchtower up to the ridge, west over the plank bridge to Gallows
+  Hill, and down the hamlet's bell tower. A drop through the bridge lands on the
+  allotments' greenhouse.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_searchlight_moor.rs`.
+
+### The capital of Evil
+
+Not built. The castle and a hamlet stand for the whole regime now. The stories have the
+capital apart from the castle.
+
+- First slice: a gate road or a station, one avenue, and the front and hall of a great
+  gallery.
+- Join it to the surface row by a side exit, and give it a second way in under the
+  ground.
+- Put ordinary residents there, with homes and hours. Satirize the institutions.
 
 ## The Pirate Port (the third)
 
@@ -134,16 +155,12 @@ conscript starts on the wall. The spectral wolf starts on the road.
  [cellars]──arch──[smugglers' tunnel]┄planks┄[hoard]
 ```
 
-- **Two roads over:** the low road (street, pier) and the high road (galleries, roofs, gantry) join the plaza, the waterfront and the docks.
-- **Docks:** ladders connect both banks of each gap to the water. A hatch
-  past the brig lets swimmers reach the east end of the pier.
-- **Under:** down the plaza's well into the cellars, east through the arch into the smugglers' tunnel, up the drain into the waterfront's street. The drain's grate is shut until the lever under it is pulled (a shortcut opened from below).
-- The freight carrier crosses the flooded cut in the tunnel. Swimmers can
-  cross below it and climb out at either bank. The quartermaster guards the
-  east loading dock.
-- **Secret:** the plank wall at the tunnel's east end; the hoard behind it.
-- **Reef:** jump from the stern to the bow, or swim across the gap. A ladder
-  on each hull connects the water to its deck.
+- **Two roads over:** the low road (street, pier) and the high road (galleries, roofs,
+  gantry) join the plaza, the waterfront and the docks.
+- **Under:** down the plaza's well into the cellars, east into the smugglers' tunnel, and
+  up the drain into the street. The grate is shut until the lever under it is pulled.
+- **Secret:** the plank wall at the tunnel's east end, with the hoard behind it.
+- The lighthouse here stays (Jon, 2027-01-01). Put no new one outside Mara Town.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_wreckers_reef.rs`.
 
 ## The Ninja Village (the fourth)
@@ -154,14 +171,11 @@ conscript starts on the wall. The spectral wolf starts on the road.
  [────── the hidden way ──────]
 ```
 
-- **Two roads over:** the floor, and the roofs from the shrine's terrace to the forest's branches.
-- **Cedar Forest:** a fallen cedar connects the ground path to the fourth
-  branch and the crows' hoard.
-- **Under:** a loose board in the street (a one-way floor, dropped through; `secret_`) into the hidden way, west to a stone slab in the shrine's floor, shut until the lever under it is pulled.
-- The floor of the Hidden Way leads directly to the shrine lever. The
-  training gallery gives visitors a raised route, with a jump over the
-  nightingale floor below. The savings chest is next to the weapons rack
-  on the east gallery.
+- **Two roads over:** the floor, and the roofs from the shrine's terrace to the forest's
+  branches.
+- **Under:** a loose board in the street (a one-way floor, `secret_`) into the hidden way,
+  west to a stone slab in the shrine's floor. The slab is shut until the lever under it is
+  pulled.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_ninja_village.rs`.
 
 ## The primeval trail (the fifth)
@@ -174,10 +188,36 @@ conscript starts on the wall. The spectral wolf starts on the road.
                                                [fossil beds]
 ```
 
-- **Over:** the rangers' rope ladder up the great tree in the run, out of its top into the treetops (bridges, the abandoned canopy research station, a pterosaur's nest); a gap in the leaves at the east end drops into the rookery.
-- **Under:** the ridge road's sinkhole down to the fossil beds.
-- **Truth:** `dinosaur.ldtk`; every room is LDtk-owned (`dinosaur.generated.json`). The primeval scripts that first wrote them (`make_specs.py`, `treetops.py`, `side_exits.py`, `tar_pits.py`) were older than their rooms and were deleted for LEVEL-TRUTH; the last version is at `a910d3952e`.
+- **Over:** the rope ladder up the great tree into the treetops. A gap in the leaves at
+  the east end drops into the rookery. The canopy is over the ridge's east end, up a vine.
+- **Under:** the ridge road's sinkhole down to the fossil beds, east to the tar pits, and
+  up the seep to the ridge. This is a loop with no portal.
+- **Truth:** `dinosaur.ldtk`. Every room is LDtk-owned (`dinosaur.generated.json`).
 - **Tests:** `game/ambition_app/tests/dev_checks/the_tar_pits.rs`.
+
+### A town for Dinosaur
+
+Not built. Jean's house and garden are the only home here. The stories need Monroeville:
+an ordinary town where every resident is a different size.
+
+- First slice: one street with a fence and a gate, three houses with doors of very
+  different sizes, and the town park.
+- Join it to Jean's garden by a side exit. The wild country stays outside the fence.
+- The park is ordinary and dull on purpose. The town is not a retirement home.
+- Write new rooms with a new generator. Do not generate the LDtk-owned rooms again.
+
+## The woods of Magical
+
+Not built. From the gate garden the player can go left to the pond only. Maintainer
+direction: left and down goes into woods that run under the pond.
+
+- First slice: two or three rooms from the garden's west side, under the dell, with a
+  second way up to the pond. Put the first quest of the dimension there.
+- The trees block out the sky, so the woods can lie under other areas and not be a cave.
+- No toadstools or mushrooms in Magical: not in art, decor, names, signs or talk (Jon,
+  2026-12-22). A dome on a thin stalk reads as one.
+- The heights over the square join it at the beanstalk, and join the road at the star
+  spring and the gap. Keep the spring 128 px over the road.
 
 ## Eureka (the sixth)
 
@@ -187,37 +227,11 @@ conscript starts on the wall. The spectral wolf starts on the road.
                     [Lab 0]┄bricked┄[steam plant]──[collider]
 ```
 
-- At the Gate Court, the founders' plinth, the bench, and the east steps
-  give access to the raised walk. The street passes the gate dialer and
-  Ottoline Hum. Both routes lead to the quad.
-- In the quad, the raised walk passes the Patent Office, café, and
-  fountain on the way to the lecture hall terrace. The café bench and
-  awning give access from the street. The manhole below the patent
-  balcony leads to the steam plant.
-- At the ground station, steps on both sides of the car lead to the
-  galleries. The west gallery has the departures board. The east
-  gallery has the altimeter. Board the car from the hall floor.
-- During the ascent, the roof landings catch riders who leave the car
-  beside the shaft. The opening between the landings leads back to
-  the ground station.
-- At the orbital terminus, the floor leads past Dobbs to the docking
-  bay. Steps at either end give access to the arrivals board and the
-  viewing gallery. Jump across the gap at the shaft to use both decks.
-- In the docking bay, the west gantry and the east ladder lead to the
-  walk under the hauler. The shaft at its east end goes up to the
-  observation deck. The floor continues to the tether terminus.
-- On the observation deck, hold Up at either ramp to reach the viewing
-  walk. The step below the center also gives access. Neil and Wen meet
-  visitors at the window on the floor. Continue east to the tram spoke.
-  At the far end, climb above the express lift to enter the orchard.
-- In the habitation ring, hold Up at either stair to reach the grow deck.
-  The floor joins the service deck to the observation deck. The ladder
-  beside Gus's galley leads down to customs on the gate dock.
-- On the service deck, either ladder gives access to the maintenance
-  walks. Jump across the gap by the air filters. The hatch at the west
-  end opens directly into the damaged spur with the customs pass.
-- **Under:** down the manhole in the quad's street into the steam plant (catwalks, boilers), east on its floor into the Collider, up its stair to the quad: a loop.
-- **Secret:** a bricked door at the plant's west end (a breakable wall), Lab 0 behind it.
+- The walk and the street both lead from the gate court to the quad. The elevator goes up
+  from the ground station to the orbital station.
+- **Under:** down the manhole in the quad's street into the steam plant, east into the
+  collider, and up its stair to the quad: a loop.
+- **Secret:** a bricked door at the plant's west end, with Lab 0 behind it.
 - **Tests:** `the_eureka_tether.rs`, `the_orbital_station.rs`, and
   `the_gnu_ton_handle.rs` in `game/ambition_app/tests/`.
 
@@ -235,24 +249,15 @@ conscript starts on the wall. The spectral wolf starts on the road.
                                                              [Roots]────[Mobius Mine]
 ```
 
-- **Arrival.** The Gate Hall opens east into Hotel Square. The square and
-  Euclid Street share a level walk. The Tower of Hanoi is under the hall.
-- **Downtown.** The west edge of the tower opens onto the Doubling
-  Exchange. Follow the coins up the stairs and across the roofs.
-  Each coin is worth twice the previous one. The chest on the rose
-  house contains 64 coins.
-- **Hotel Square.** Hylbert's Hotel faces the square. A short set of steps
-  leads to its recessed lobby entrance. The aqueduct crosses in front of
-  the spire. The stairs on Euclid Street lead to its deck. Follow the deck
-  west across the square and the gate hall's roof to Zeno's Aqueduct.
-- **East ridge.** Tessellation Commons has an upper gallery and a walkway through the pavilions. The Counting Gardens have planted terraces and a path to the Fractal Woods.
-- **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
-- **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).
-
-The mine and roots hid the cave behind solid paint. Map `6db3ade` adds
-13 scenery cards in the mine and 35 in the roots. Sprite `6475afa0`
-opens the paint between the supports and branches. Check both rooms
-with `scenery.sh check` and the ledge audit.
+- **Arrival.** The Gate Hall opens east into Hotel Square. The Tower of Hanoi is under the
+  hall, and its west edge opens onto the Doubling Exchange: each coin there is worth twice
+  the one before it.
+- **Over.** The stairs on Euclid Street lead to the aqueduct's deck. It goes west across
+  the square and the hall's roof to Zeno's Aqueduct.
+- **Under.** Down the mine shaft from the woods, west into the roots of the great fractal
+  tree, and up through a knot of them (shut until the lever under it is pulled).
+- **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`,
+  `math_town_interiors.rs`.
 
 ### Eastern mountains
 
@@ -289,75 +294,66 @@ python3 game/ambition_map_assets/ambition_content/generators/math_town/make_spec
   --room math_takagi_saddle --room math_cantor_gorge
 ```
 
-### Proposed routes beyond the gorge
+### The country east of Math Town
 
-- Continue from the east tunnel to a low bank on the Cantor Archipelago.
-  Use the lower islands for the main crossing. Check the jumps on the
-  upper islands with the abilities available at that point in the game.
-- Join the eastern islands to the foot of the Affine Highlands. Keep the
-  play path on the lower bank under the suspended forms.
-- Put the Recursive Caverns below the gorge and highlands. Use a shaft
-  with ledges to give access from the surface. Give the cavern floor a
-  second return to the surface.
-- Reserve the two ends of the surface route for an east-west wrap back to
-  the western aqueduct path. Reserve a lower cavern exit and a highland
-  rim exit for a vertical wrap. Confirm the floor heights, the vertical
-  approach, and the point of discovery before these links go into LDtk.
+Five rooms have no person, enemy or chest: Tessellation Commons, the Counting Gardens, the
+two Takagi rooms and Cantor Gorge. The gorge has no exit to the east, so the walk ends in
+nothing.
+
+- First slice: two residents and one thing to find in each of these rooms, and a reward
+  at the Cantor knot.
+- Then the Cantor Archipelago, from a low bank east of the gorge. Use the lower islands
+  for the main crossing.
+- Later: the Affine Highlands east of the islands, and the Recursive Caverns under the
+  gorge and the highlands, with a second way up.
+- Keep the two ends of the surface route free for a wrap from east to west. Check the
+  floor heights before such a link goes into LDtk.
 
 ## Western capital
 
-The Iron Road wraps around the Frontier. The railway and the desert
-road share each room. The train stands on the upper route. A fall between
-cars lands on the road below. Strandbeests roam the flat road.
+The Iron Road wraps around the Frontier. The [railway](seamless-railway.md) and the desert
+road share each room: the train is on the upper route, and a fall between cars lands on the
+road below. `rail_belt.py` assigns the rail and road links from the same room order. The
+full loop covers 64,944 units. New town spokes can use either route at a station.
 
-From Halfway Siding, cross the trestle to Sprocket Row and take the stairs
-at the passenger station. A drop through the loose planks on the bridge
-leads to the Number 9 freight. The station platforms have a stair to the
-desert road. Clinker Flats and Dry Dock have their own station entrances.
+- The capital extends east from its terminus through Terrace Market, the salvage yard, the
+  Waterworks, the Civic Concourse and Copper Ward. The Civic Concourse has the gate
+  `SIDELINE` and a stair to Civic Heights. `capital.py` has the layout.
+- **The wards** are under and over the market (`capital_wards.py`): the Lower Wards, the
+  East Ward, the South Ward and the Rail Workers' Terrace. They are one city with no cut.
+  Roof ladders, a lift and a service way go up. Each street door has a place behind it
+  (`capital_lobbies.py`).
+- The plan of the wards is `western_capital_urban_routes.json`. The entrances are in
+  `western_capital_street_entrances.json`. The rest of the collision is traced from the
+  art (`capital_wards.trace_command()` writes
+  `western_capital_traced_collision.json`).
+- A drawn stair can stop up to 40 px off its street. `capital_wards.meet` moves the walked
+  line onto it. The route finder joins a stair and a floor only where they meet.
+- Oiler's workshop has a front door on the market and a loading bay in the salvage yard.
+- The high country (`high_country.py`) joins Dry Dock to the capital on foot, and the brine
+  mills (`brine_mills.py`) join the capital to Halfway Siding. The base kit passes both.
 
-The eastbound route from the Siding platform to the Capital platform
-covers 28,672 world units. The full loop covers 64,944. Both routes wrap
-at the seam between the Outer Salt Plain and the West Salt Plain.
-`rail_belt.py` assigns the rail and road links from the same room order.
-New town spokes can use either route at a station.
+### The streets of the Western capital
 
-The capital extends east from its passenger terminus through Terrace
-Market, the salvage yard, the Waterworks, the Civic Concourse, and
-Copper Ward. The terminus and market share a raised walk. A second walk
-links the salvage yard to Copper Ward. The Civic Concourse has a stair
-to Civic Heights. Copper Ward has its own railway platform.
+The three lower wards, the Terrace, Copper Ward, the Heights and the Waterworks have no
+placed person and two chests in all. 12 of 19 lobbies and all 7 flats are empty.
 
-Oiler's workshop has a front door on the market and a loading bay in
-the salvage yard. Take the street or pass through the workshop to
-return to the market.
+- First slice: the Lower Wards. Give the street six to eight people with posts, homes in
+  the empty flats, and talk between them. Put one thing to find on each way up.
+- Look first at which residents already walk here (`npc_lives.ron`).
+- Then the East and South wards, the Terrace, and Copper Ward.
+- One agent at a time writes `frontier.ldtk`.
 
-Dial `SIDELINE` to arrive at the Civic Concourse gate.
+## Authoring notes
 
-Nell Valera dispatches trains, Rima Cole sells bread, and Merritt Voss
-sorts salvage. Galwah writes above the market. Oiler and Fia work at
-separate benches in the workshop.
+- **A hit-breakable wall** (`district_kit.breakable_wall`) stays broken in the save. It
+  draws UNDER the room's scenery, so the room's art leaves a window over it.
+- **Ladders** draw over the room's scenery and under the cast (`CLIMBABLE_Z`). The room's
+  art does not draw them.
 
-Below the market, the Lower Wards (the arcade row and Ward 0 over it,
-joined by ladders), the East Ward and the Rail Workers' Terrace are built
-from the capital's city composition (`capital_wards.py`): each district at
-its own play plane, its roofs, decks and ladders from
-`western_capital_urban_routes.json`, and each building's street door a real
-entrance to a lobby of its own (`western_capital_street_entrances.json`).
-The rest of its collision is traced from the art
-(`western_capital_traced_collision.json`, written by
-`asset_index.scene_collision`; the command is `capital_wards.trace_command()`):
-rock shelves and retaining walls are solid where they are drawn, each stair
-is a walk line through its treads, and the rail trestle, the station apron
-and the hanging walks are floors where their art puts them.
-Terrace Market has a door down to the Lower Wards, the salvage yard one up
-to the East Ward, and the Waterworks one up to the Rail Workers' Terrace.
+## Open
 
-The Frontier room generator reads the capital layout from `capital.py`.
-The city uses a room-space skyline card behind the station, market
-buildings, and yard.
-
-## Not yet
-
-- **A hit-breakable wall** (`district_kit.breakable_wall`, broken for good in the save) is the other kind of secret: the catacombs' cracked wall hides the ossuary of the other founders. A breakable draws UNDER the room's scenery (the block band), so the room's art leaves a window over it (the canvas's alpha cut away).
-- **Ladders** draw over the room's scenery and under the cast (`CLIMBABLE_Z`); the room's art does not draw them.
-- Every region of the five dimensions now has a loop. Next: more secrets (breakable walls), and joining regions to each other.
+- The sections above with "Not built" or an empty place: Evil's capital, Dinosaur's town,
+  the woods of Magical, the country east of Math Town, the streets of the Western capital.
+- More secrets with breakable walls.
+- An ordinary town for Science, and a road inland in Pirates and Ninjas.

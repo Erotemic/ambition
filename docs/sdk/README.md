@@ -465,6 +465,8 @@ narrower semantic seam.
 
 For the reviewer of a change to the engine:
 
+See [defaults and overrides](defaults-and-overrides.md) for how a game changes one.
+
 1. A number that a player can see or feel is a field with a default, not a constant.
 2. No new look or feel type is a bare `Resource`. It is a field of `game_look` or `room_rules`, or a row.
 3. A default has no name of a game in it.

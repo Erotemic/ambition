@@ -178,7 +178,7 @@ ambition_items = { path = "../../crates/ambition_items", features = ["content_pa
 ambition_extension_sdk = { path = "../../crates/ambition_extension_sdk" }
 ambition_extension_wasm = { path = "../../crates/ambition_extension_wasm" }
 # Compiler-confirmed unused under default AND --all-features at [dependencies]
-# (-W unused_crate_dependencies, docs/planning/triage/unused-dependency-census.md,
+# (-W unused_crate_dependencies, docs/recipes/unused-dependencies.md,
 # 2026-09-18): every use (encounters/tests.rs, intro/tests.rs, intro/route_state/tests.rs)
 # is inside a #[cfg(test)] module.
 serde_json = "1"

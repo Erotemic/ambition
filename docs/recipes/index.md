@@ -16,6 +16,8 @@ When a command changes, update or delete the recipe in the same patch.
 - [`coordinator-and-worker-sessions.md`](coordinator-and-worker-sessions.md) —
   spawning and integrating subagents when authorized; mirror ignored assets
   into a new worktree before interpreting asset-related failures.
+- [`repository-history.md`](repository-history.md) — find a commit that the
+  checkout does not have: the Git epochs and the history store.
 - [`headless-room-verification.md`](headless-room-verification.md) — prove a
   gameplay/world change through the real headless composition.
 - [`editing-a-room-in-the-game.md`](editing-a-room-in-the-game.md) — move, add,
@@ -88,6 +90,7 @@ When a command changes, update or delete the recipe in the same patch.
   required.
 - [`carving-a-crate.md`](carving-a-crate.md) — move systems and types into another
   crate, and make a domain optional: schedule ownership, guards, policy rows.
+- [`unused-dependencies.md`](unused-dependencies.md) — find a dependency that a crate declares and does not use.
 - [`checks-that-did-not-run.md`](checks-that-did-not-run.md) — how to find a
   check that is correct but never executes, and a check that runs but cannot
   fail (instances in

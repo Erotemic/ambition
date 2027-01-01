@@ -12,6 +12,7 @@ presenting their findings as current architecture.
 | Input and control authority | [Input, control and UI](input-control-and-ui.md) |
 | Characters and brains | [Actors and character content](actors-brains-and-character-content.md) |
 | Conversations | [Conversations](conversations.md) |
+| Scripted scenes, roles and milestones | [Story scenes](story-scenes.md) |
 | NPC schedules and lives | [NPC lives](npc-lives.md) |
 | World and room loading | [LDtk world composition](ldtk-world-composition.md) |
 | Save data and progression | [Persistence](persistence-settings-and-progression.md) |
@@ -37,7 +38,8 @@ presenting their findings as current architecture.
 | Observer reference frames | [Camera reference frames](camera-reference-frames.md) |
 | Seats, views and split screen | [Local multiplayer and views](local-multiplayer-and-views.md) |
 | Scenery | [Parallax and terrain skins](parallax-backgrounds.md), [Room looks](room-looks.md) |
-| Display and rendering | [Display modes](display-modes.md), [Presentation order and renderers](presentation-order-and-renderers.md) |
+| Rain and storms | [Weather](weather.md) |
+| Display and rendering | [Display modes](display-modes.md), [Gameplay presentation profiles](gameplay-presentation-profiles.md), [Presentation order and renderers](presentation-order-and-renderers.md) |
 | Characters drawn from parts, landmarks | [Rigged sprites](rigged-sprites.md) |
 | Music and sound | [Music diagnostics](music-playback-diagnostics.md), [Underwater audio](audio-underwater.md) |
 | Developer controls | [Hotkeys](developer-hotkeys.md), [Developer tools](developer-tools.md) |

@@ -1,7 +1,7 @@
 # Project build, test iteration and distribution
 
-**State:** OPEN. Work in the developer loop has measured pressure now. External
-projects and release packages follow real customers.
+**State:** OPEN. Packages for a game of your own follow the
+[public entry point](public-entry-point.md#10-one-command-makes-a-build-for-a-friend-m-needs-4-and-9-for-a-project).
 
 **Current authority:** [iterating without a rebuild](../../recipes/iterating-without-a-rebuild.md),
 [cheapest sufficient check](../../recipes/cheapest-sufficient-check.md),
@@ -33,26 +33,16 @@ and delivery.
   directory. `scripts/setup/target_bindmount.sh --status` names it.
 - A missing NDK, GPU, display or browser target is a missing prerequisite. Do not
   report it as a source defect.
+- An edit loop has three cost classes: load data, build a small module, rebuild the
+  engine. [Extension evidence](extension-iteration-evidence.md) owns the method. A
+  quick unnecessary host link is still the wrong path for a content edit.
+- Report four results apart: services installed, packages compiled, code kept in
+  the artifact, and bytes delivered.
+- An executable command must not pull its runner into a schema library.
 - A package has the same asset identities as development. Do not make a second
   application for one target.
 
 ## Open work
-
-### B1 — development profile policy
-
-Keep the small measured table of crates with a different `opt-level`. Measure again
-before a change.
-
-### B2 — test lanes and concurrency
-
-Keep the tiers: narrow tests, integration for the changed behavior, the gate before
-a push, and a memory limit for large test binaries.
-
-### B3 — supported feature/product matrix
-
-State the supported sets: headless and rendered, with and without rollback,
-capability subsets, and platforms. Compile them on purpose. An executable command
-must not pull its runner into a schema library.
 
 ### B4 — generated-content/bootstrap contract
 
@@ -73,27 +63,9 @@ prerequisite and print the fetch command, as the web job does.
 and checks that it reads its own assets. Its exit code separates a missing
 prerequisite, a failed build and a failed artifact. Open:
 
-- a clean external project selects its capabilities and providers without wiring
-  that is private to the workspace;
-- the web, Android and headless profiles state their prerequisites and failures;
-- a smaller first download for Mary-O on the web. The 20 MiB target is a proposal.
-  Metadata and audio closure are the next parts
-  ([baseline](../../../dev/measurement-logs/mary-o-web-startup.md)).
-
-A graphical export dialog is not necessary.
-
-### B7 - agent iteration budget
-
-There are three cost classes: load data, build a small module, rebuild the engine.
-[Extension evidence](extension-iteration-evidence.md) owns the measurements. Count
-the real host links. A quick unnecessary host link is still the wrong path for a
-content edit. Prove that an edit is active by its generation and its changed
-behavior, not by a file time.
-
-Report four separate results: services installed, packages compiled, code kept in
-the artifact, and bytes delivered. One does not prove another. The dependency
-closure of the facade has its own check
-(`scripts/checks/check_facade_dependency_closure.py`).
+- one package command for each external game and project, in the
+  [public entry point](public-entry-point.md#10-one-command-makes-a-build-for-a-friend-m-needs-4-and-9-for-a-project);
+- the web, Android and headless profiles state their prerequisites and failures.
 
 ## Acceptance
 
@@ -102,12 +74,3 @@ closure of the facade has its own check
 - Each supported set compiles in a gate.
 - Large suites have an invocation with a memory limit.
 - One external project makes a release artifact with commands only.
-
-## Open design questions
-
-- the layout and template of an external project;
-- which generated files are stored and which are made or fetched;
-- if the web is a first-class release target;
-- version locks for third-party capabilities;
-- asset transport for each target;
-- the last split between Cargo features and runtime configuration.

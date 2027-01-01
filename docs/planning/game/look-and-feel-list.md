@@ -1,10 +1,7 @@
 # What looks or feels weak
 
-**State:** open list. Jon plays and reports; agents take rows from it.
-**How to use it:** take a row, write your name in "Who", and delete the row when the fix is on main and seen in the
-game at its own scale. Add what you find of the same kind. A row says what is wrong, not how to fix it.
-
-## Rules that came from these reports (Jon, 2026-12-26)
+**State:** no open reports. These rules came from Jon's reports (2026-12-26). They hold
+for all art and rooms.
 
 - **A window is a real window.** It shows what is behind the building: scenery behind the interior, with depth. It is
   never a picture of a view. "There should never be a window that's not an actual window."
@@ -17,10 +14,4 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 - **No gaps.** What stands on a floor touches it, and pieces that make one thing meet.
 - **Weak means too basic:** flat shapes, no material, thin or no ink. The fix keeps what is good in the design.
 
-## Open
-
-| Where | What Jon said | Who |
-| --- | --- | --- |
-| Everywhere | Doors have no animation. Many are baked into the scene, and many have a door on top of a painted door. Start with Jean's house | Done 12-26. How doors work, the count, and two small leftovers: [doors](doors.md) |
-| Everywhere | Windows with a static picture in them. Done; see [painted windows](painted-windows.md) | art sub-agent, 12-26 |
-| Everywhere | Gaps where two pieces of one thing meet. Most rooms were looked at on 12-27, one or two views each; the dune posts and freight platform are fixed | art sub-agent, 12-27 |
+See [doors](doors.md) and [windows](../../authoring/level-design-guide.md#windows).

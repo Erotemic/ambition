@@ -8,8 +8,8 @@ related_docs:
 
 # Costumes
 
-A costume changes only how a character looks. Scout has three: a bow, a
-pirate costume and a ninja costume. A player wears one costume at a time, and
+A costume changes only how a character looks. Scout has four: a bow, a bow
+tie, a pirate costume and a ninja costume. A player wears one costume at a time, and
 puts it on or takes it off in the Costume box of the Equipment page.
 
 Use a costume when the clothes are drawn for one character. Use
@@ -40,6 +40,27 @@ Use a costume when the clothes are drawn for one character. Use
 - Garrett's first questions set one of `scout_is_boy`, `scout_is_girl` and
   `scout_is_robot`. Use them for a small change of a line. Write Scout as
   "they" in all other lines.
+
+## Dyes
+
+- `data/dyes.ron` lists the colours. A costume in `items.ron` names its first
+  colour (`dye`) and the tracks that take a colour (`dyed_parts`). A costume with
+  no `dye` cannot be dyed.
+- Draw a dyed part in white and light greys. The game multiplies the colour.
+- `ParticipantCostumes` keeps one dye for each seat and costume item. `PartDye`
+  on the body gives the colour to the named tracks only.
+- `costume.dye_for <costume> <dye> <who>` dyes for one player. `costume.dye`
+  dyes for all the players in the room. `costume.dyed` is the condition.
+- The flat icon and the portrait do not take the colour yet. See
+  [Level 1](../planning/game/level-1.md#open).
+
+Rules for the bow and the bow tie (Jon, 2026-12-29):
+
+- Garrett gives Scout both for each answer. The answers decide only what Scout
+  wears. "You get both each time."
+- The bow tie comes out in the same colour as the bow. Almost nothing depends
+  on the answer to "boy or girl".
+- The dye press in the workshop is free.
 
 ## To add a costume
 

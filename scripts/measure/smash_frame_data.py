@@ -9,8 +9,7 @@ and `moveset_takes` (combat).
     python3 scripts/measure/smash_frame_data.py game/ambition_content/assets/data/movesets/player_robot.ron
     python3 scripts/measure/smash_frame_data.py game/ambition_content/assets/data/movesets/goblin.ron jab,tilt_forward,air_neutral
 
-With no move list, every move in the file is printed. Written for the audit in
-`docs/planning/demos/smash-feel-audit-2026-10-29.md`.
+With no move list, every move in the file is printed.
 """
 from __future__ import annotations
 

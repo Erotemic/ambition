@@ -44,6 +44,9 @@ actor crate's `body` module, and `journey_dormancy.rs` in the runtime.
 
 ## A traveler who leads
 
+Jon, 2026-12-26: "when you're trying to follow characters, they often move much, much
+slower than you do. [...] They need to rubber band somehow."
+
 A traveler notices a nearby player who moves in the same direction for
 20 ticks. The player can be up to 240 px behind. If the two come through a
 door in the opposite order, they can resume the walk within 180 px.

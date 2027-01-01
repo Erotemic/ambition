@@ -1,5 +1,8 @@
 # The Monty show as an exhibition
 
+**State:** in the game: the stage (`hotel_ballroom`), the rounds in Yarn and `rhai/monty_show.rhai`. The car's
+fight is in [bosses](bosses.md).
+
 ## Maintainer direction (2026-11-30)
 
 The Monty Hall show is a staged show, not a series of text boxes. The
@@ -11,6 +14,10 @@ hits Monty Carlo, who flies off with smash knockback. He did not expect the
 car to attack. The fight is on the same stage. All of it is scripted in
 Rhai. Each feature that the show needs must be reusable for later cutscenes
 and sequences.
+
+The car (Jon, 2026-11-29): the boss name card reads exactly **A NEW CAR**. The joke is an ordinary prize beside
+the boss presentation, and not a monster. Nobody explains it, and the card has no subtitle. The showroom car
+looks ordinary. After the reveal its headlights are eyes, its grille is a mouth, and its suspension shows effort.
 
 ## The decisions
 
@@ -76,26 +83,7 @@ removed. Three numbered panels hang over three alcoves under a header
 valance. Stage bulbs line the header. Each alcove has a goat placement and a
 car placement, each `present_when` its flag.
 
-## Sounds to author
+## Open
 
-`tools/ambition_sfx_renderer/sounds/active/`: a drum roll, a sad trombone, a
-panel slide, a goat bleat, a crowd cheer and a crowd "aww".
-`boss.new_car.horn_fanfare` exists. Landed as `show.drumroll`,
-`show.reveal_crash`, `show.sad_trombone`, `show.panel_slide`,
-`show.goat_bleat`, `show.crowd_cheer`, `show.crowd_aww` and
-`show.ko_twinkle`. The car's `land`, `crash` and `total` were made deep
-(2026-12-01: they read as a tink): a slam, a sub tone, a rumble and
-falling parts, no bells; the total ends on its horn dying. Each portal move
-has its own tell: the jump's honk, the leap's engine under the floor with a
-rising whistle (`boss.new_car.leap_tell`), the dive's falling whistle
-(`boss.new_car.dive_tell`).
-
-## Status
-
-- C1 to C6, `world.sound` and the `CameraPan` zoom: landed.
-- The content: the stage (`make_specs.py` `hotel_ballroom`, the
-  `math_ballroom_props.py` art), the Yarn rounds and
-  `rhai/monty_show.rhai`: landed (2026-11-30).
-- Known limit: a car beaten once stays beaten. Its encounter is cleared,
-  and a cleared boss is built defeated (`PersistedFates`), so a later win
-  behind the same door has no fight.
+- **A second win has no fight.** A car that was beaten is built defeated (`PersistedFates`), so a later win behind
+  the same door shows a wreck. Give the show a rule for a rematch.

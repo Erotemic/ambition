@@ -1,20 +1,9 @@
-# Super Smash Siblings — platform-fighter product charter
+# Super Smash Siblings, the platform fighter
 
-**2026-10-26 synchronization scope:** The Smash demo is the explicit opt-in **bounded GGRS
-rollback** customer; its gameplay must not require installing persistent-world/multi-room state
-or an authoritative hosted-world backend. A rollback match remains one synchronization extent.
-See [ADR 0036](../../adr/0036-synchronization-is-an-optional-game-capability.md).
-**State:** serious secondary game and possible future first-class game.
-The S0 feature gate closed on 2026-11-20. The bounded [combat quality campaign](smash-combat-quality.md) is the first
-combat quality customer before broad creature combat production (2026-12-07).
-
-**Current priority:** improve a small reference cast, shared mechanics,
-readable attacks and real fights, then prove the same combat in GNU-ton's
-actual boss duel and the authoring of Fia from shared chargen motion. Other
-demo polish and feature breadth remain
-later work. [Inventory §17](smash-parity-inventory.md#17-current-implementation-order)
-owns the order; the combat campaign owns current fighter acceptance and the
-[feel review](smash-feel-audit-2026-10-29.md) retains earlier findings.
+**State:** built and playable. It is a serious secondary game and can become a first-class game. Jon decides that. No queue
+selects a feature that only Smash uses. The Smash demo is the customer of bounded GGRS rollback
+([ADR 0036](../../adr/0036-synchronization-is-an-optional-game-capability.md)): a match is one synchronization extent, and
+it needs no persistent world.
 
 ## Purpose
 
@@ -28,15 +17,11 @@ rules, stage geometry, and shared-view presentation.
 
 ## Start here
 
-- **Feature status and gaps:** [`smash-parity-inventory.md`](smash-parity-inventory.md)
-  is the canonical shipped/partial/absent inventory with the implementation seam
-  for each gap. Do not keep a second backlog here.
-- **Maintainer move intent:** [`moveset-reviews.md`](moveset-reviews.md).
-- **Reusable combat semantics:** [`../engine/combat-model.md`](../engine/combat-model.md).
-- **Fighter decision policy:** [`../engine/fighter-brain.md`](../engine/fighter-brain.md).
-  A Smash feature may add the smallest observation or option support it needs;
-  do not start a second brain stack.
-- **Local multiplayer and views:** [`../engine/multiplayer-and-multiview.md`](../engine/multiplayer-and-multiview.md).
+- [What ships, what is absent, and the seam for each gap](smash-parity-inventory.md)
+- [Jon's move intent and the rules of the kits](moveset-reviews.md)
+- [How to make a good fighter](smash-combat-quality.md)
+- [Combat model](../engine/combat-model.md) and [fighter brain](../engine/fighter-brain.md)
+- [Local players and views](../../systems/local-multiplayer-and-views.md)
 
 Standing lessons:
 
@@ -107,31 +92,6 @@ hazards, one-way platforms, blast zones and camera bounds stay ordinary world
 concepts. Local and future network participants feed the same participant model.
 An arena normally uses one shared framing, which is a presentation choice, not an
 engine-wide single-camera rule.
-
-## Product checkpoints
-
-| # | checkpoint | status |
-|---|---|---|
-| 1 | **Core fight:** attacks, shield, grab, dodge, movement, launch, recovery, ledges, tech, stocks, respawn and feedback support a fun short match. | ◐ The S0 interaction gate is closed. Action continuity, floor recovery and readable timing remain under ACT1–ACT3/CLIP1. |
-| 2 | **Roster depth:** several fighters exercise distinct reusable move semantics without character-ID engine branches. | ✔ Roster depth holds. Roster reach in the standalone demo is thinner: two stand-ins share one contract with four specials and two unanswered special presses. A stand-in may stay incomplete (Q89 ruling, 2026-10-04). |
-| 3 | **Local play:** two or more humans join, select fighters and finish matches with CPUs. | ✔ `smash_tool select-walkthrough` drives the real select screen headlessly and prints what it shows. |
-| 4 | **Stage breadth:** several stages change spacing and recovery decisions, including one kinematic-platform customer. | ◐ Three stages (flat, platforms, narrow) differ on two axes. No kinematic-platform stage yet. |
-| 5 | **Match completeness:** stage select, rule selection, results/rematch, training/tuning. | ✔ Stage and stock cycles on the select screen, rematch, and the `smash_tool` probes. |
-| 6 | **CPU adoption:** the fighter brain uses and answers the roster's mechanics without a Smash-only AI stack. | ◐ REC1 first completes selected recovery through actual return to support. Remeasure strategy/adoption after that; old censuses remain dated inputs in the inventory. |
-
-## Exit
-
-The S0 gate is a completed feature receipt. A strong game slice must also
-complete its action/reaction transitions, keep clocks and pictures coherent,
-and let its CPUs execute their chosen recoveries. The
-[bounded acceptance pass](smash-feel-audit-2026-10-29.md#a-bounded-demo-acceptance-pass-after-the-shared-fixes)
-checks those crossings in a short local match before more content breadth.
-
-Adding a fighter, stage or rule should normally mean authored content or one
-reusable semantic extension. Human and CPU fighters obey the same body laws;
-characters remain ordinary Ambition characters outside the ruleset. Ambition
-can select shared hitlag, launch, buffering and recovery mechanics without
-installing Smash's stocks, percent policy, blast bounds or match shell.
 
 ## How to run
 

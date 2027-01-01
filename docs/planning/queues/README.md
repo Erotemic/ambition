@@ -1,35 +1,25 @@
 # Work queues
 
-**State:** LIVE since 2026-12-23. These five pages select the work.
-[`queue.md`](../queue.md) is empty; its old rows are in Git.
+These five pages select the work. Each row is open work. Git keeps what is done.
 
-**Target:** a player can play the first act from start to end. The act ends
-with Western independence. Story and world work go together. The place comes
-first: it must be good to play with no story in it.
-
-**What comes first now (Jon, 2026-12-24):** build the end-game world. Scout has
-every ability and the Ship of the Imagination. Work on worlds, platforms and
-levels that look very good and feel good, on enemies that feel good, and on the
-general layout. It is correct that a player can fly past a challenge with the
-jet shoes. Do not look for places where a missing ability blocks the way.
-
-**What looks or feels weak** is in [the look-and-feel list](../game/look-and-feel-list.md). Each agent takes
-rows of it that touch its own area, before new engine work.
-
-A **story** start has fewer abilities: flight, the shot, the shield, the roll
-and the grab are locked until Scout has their items (Jon, 2026-12-24; see
-[ability loadout](../game/ability-loadout.md#the-locks-of-a-story-start)). The
-development start and god mode have them all. Do not add other ability gates.
+**Target (Jon, 2027-01-01):** build out the base map as the stage for the
+stories. The places come first: each one must be good to walk through, look at
+and play in with no story in it. The story itself is still in change, so build
+places, people and connections, and do not build plot.
 
 | Agent | Queue | Result |
 |---|---|---|
-| 1 | [Western](western.md) | A dimension worth playing with no story: platforming, a working railway, then the first act, then space |
-| 2 | [Story spine](story-spine.md) | A long story with branches that authors can check and test |
-| 3 | [Cast and combat](cast-and-combat.md) | Good fights and good companions for the act |
-| 4 | [Tables and bands](tables-and-bands.md) | Poker, War and playable songs in the world, alone or together |
-| 5 | [Engine and release](engine-and-release.md) | Less contention between agents, and a build that we can trust |
+| 1 | [Cities and the West](cities-and-west.md) | The towns and cities have people, homes and streets worth a walk |
+| 2 | [Countries and story places](countries-and-story.md) | The opening plays from start to end, and the countries round it have goals |
+| 3 | [Cast and combat](cast-and-combat.md) | Each character can fight, sit, walk and sound like itself |
+| 4 | [Engine: pictures, sound and speed](engine-pictures-and-speed.md) | The game never stops drawing, and each place has its own sky and sound |
+| 5 | [Engine: simulation, scripts and release](engine-simulation-and-scripts.md) | A save opens where it was made, a script can direct a scene, and a friend can get a build |
 
-**Staffed now:** agents 1 to 5 (Jon, 2026-12-24).
+The in-game map editor has its own agent and no queue. Do not change
+`room_editor` or `dressing.py` from a queue.
+
+**Staffed:** agents 1 to 5. If a queue has no agent, the others do the
+blocking work on its page.
 
 ## You are agent N
 
@@ -38,115 +28,102 @@ development start and god mode have them all. Do not add other ability gates.
 2. Run `git fetch`, `git status` and `git log -20 origin/main`. Changed files
    that are not yours show that another agent works in your directory.
 3. Do the requests at the end of your page that block another agent. Then take
-   the first item that you can do. If an item is gated, or another session has
-   it, go to the next one and say why on your page.
-4. Write the item in the **In hand** line of your page. Commit and push that
-   line before you start.
-5. Do the item in small commits. Merge `origin/main` and push after each one.
-6. When the item meets its result, delete it from the page, clear **In hand**,
-   and take the next one. Do not ask between items. For an open choice, use
+   the first item that you can do. If an item is gated, go to the next one.
+4. Write the item in the **In hand** line of your page, with the map file that
+   you will write. Commit and push that line before you start.
+5. Look at the real state first. A row says what was true when it was written.
+   If the work is done, delete the row.
+6. Do the item in small commits. Merge `origin/main` and push after each one.
+7. When the item meets its result, delete its row, clear **In hand**, and take
+   the next one. Do not ask between items. For an open choice, use
    [decision principles](../decision-principles.md) and record the choice.
-7. Stop when each item left is gated. Report what is done, what is gated and
-   by what. Do not start the queue of a staffed agent.
+8. Stop when each item left is gated. Report what is done, and what is gated by
+   what. Do not start the queue of a staffed agent.
 
-If **In hand** on your page names an item that you did not start, and it has
-commits from the last day, another session has it. Take a different item.
+If **In hand** names an item that you did not start, and it has commits from
+the last day, another session has it. Take a different item.
+
+## Who writes what
+
+| Part | Writer |
+|---|---|
+| `frontier`, `alien_moon`, `comet`, `art`, `museum`, `authority`, `business`, `dinosaur`, `automaton`, `unfinished`, `science` maps | Agent 1 |
+| `fantasy`, `evil`, `noodle`, `math`, `magical`, `pirates_and_ninjas`, `voyage` maps; cutscenes | Agent 2 |
+| `data/characters`, movesets, boss scripts, combat crates, character art | Agent 3 |
+| Render, assets, audio, weather, map drawing, test suite | Agent 4 |
+| Session, runtime, rollback, navigation, ports and script commands, input, packaging | Agent 5 |
+| The in-game map editor | Its own agent |
+| Sandbox, halls, legacy and History maps | No one: see the rules |
+
+- An owner is not a lock. For a small change in the area of another queue, look
+  at its **In hand** line. If that line does not touch the area, make the
+  change. If it does, add one line to **Requests** on that page, push it, and
+  continue with other work.
+- One agent at a time writes an `.ldtk` file. Push the map submodule first, then
+  commit the pin. Do the same for the sprite renderer.
+- `npc_lives.ron`, `overheard.ron`, `area_cards.ron`, `quests.ron`,
+  `ambition_rules.ron` and `pack.ron` are shared. Add your rows beside the rows
+  of the same place, and push soon.
+- An agent that puts a new person in a town also makes that person's character
+  file and generated art. Agent 3 does hand-made characters and fights.
 
 ## Work with the other agents
 
-**Ask, or do it yourself.** An owner decides the shape of a shared part. It is
-not a lock. If you need a small change in another queue's area and its **In
-hand** line does not touch that area, make the change. If not, add one line to
-**Requests** on that page: what you need, and for which item. Push it, and
-continue with other work. Do not wait.
-
 **Commits.** Commit with explicit paths (`git commit -- <paths>`). Never use
 `git add -A`, `git stash`, `git reset --hard` or `git checkout` on a file that
-is not yours. Merge; do not rebase. If a merge stops because of another
-agent's uncommitted file, leave it, continue, and try again later.
+is not yours. Merge; do not rebase. If a merge stops because of another agent's
+uncommitted file, leave it, continue, and try again later.
 
 **Generated files.** After a merge that touches rollback rows, run
-`python3 scripts/regen/rollback_schema.py`. Do not merge a generated file by
-hand: take one side and generate it again.
+`python3 scripts/regen/rollback_schema.py`. Do not merge a generated file by hand.
 
-**Maps.** One agent at a time writes an `.ldtk` file. Name the file in your
-**In hand** line. Agent 1 has `frontier.ldtk`: send it requests. Commit and
-push in the map submodule first, then commit the pin.
+**Tests.** Name the risk of your change and run only the tests that cover it. Do
+not run the full `./run_tests.sh` unless Jon asks. Put a failure that you did
+not cause in the requests of agent 5, with the command and the commit.
 
-**Tests.** Run the focused tests for your change. Do not run the full
-`./run_tests.sh` unless Jon asks. Put a failure that you did not cause in
-agent 5's requests, with the command and the commit.
+**In one directory,** all agents share the files and one Cargo target. Keep the
+tree in a state that compiles. If the file of another agent stops the build, do
+not repair it: work on data, maps or text, then build again. Cargo lets one
+build run at a time. Run one heavy job at a time, and look at `df -h target`
+before a build. Make no worktree unless Jon gives you one.
 
-### In the same directory
-
-All the agents there share one set of files and one Cargo target.
-
-- Keep the tree in a state that compiles. Make a change that breaks the build
-  in one pass, and check it before you do anything else.
-- If another agent's file stops the build, do not repair it. Work on data,
-  maps or text for some minutes, then build again.
-- Cargo lets one build run at a time. Wait for it. Do not set a different
-  `CARGO_TARGET_DIR`. Build a test with `--no-run`, copy its binary to your
-  scratch directory and run the copy, so that the next build can start.
-- Look at `df -h target` before a build. The disk had 12 GB free on
-  2026-12-23, so there is no room for a second target on it.
-- Do not make a worktree unless Jon gives you one.
-
-### On different machines
-
-Only pushed commits are visible to the others. Push often, and merge before
-you start an item and before you look into a failure.
-
-## Sessions without a number
-
-They have the work that this table names until it lands. Delete a line when its
-work is on `origin/main` and the files are quiet.
-
-| Work | Files |
-|---|---|
-| The shared danger marks and fighter training tools (this checkout, 2026-12-23) | `attack_mark*`, fighter brains, `game/ambition_demo_smash` |
-| Outer space travel: agent 1's items 11 to 13 (session "Ambition_story missing engine mechanics") | the files of the [space design](../engine/continuous-space-travel-spike.md) |
+**On different machines,** the others see only pushed commits.
 
 ## Rules
 
-1. A mechanic is done when a player meets it on a route in the game. A demo
-   scene or a lab room is a step, not the end.
-2. A page holds open work only. Git keeps the history.
-3. Keep each queue page below 120 lines. Put a design in its owner page.
-4. An agent works alone on a VM with no GPU. No item waits for a person or for
-   a device, and no acceptance names one. See the next section.
-5. Plot stays in the private story repository. Name its page, not its events.
+1. A mechanic is done when a player meets it on a route in the game.
+2. A page holds open work only, and a queue page stays below 120 lines. A design goes in its
+   owner page.
+3. No item waits for a person, a playtest, a GPU or a device. Do not write such
+   an item.
+4. Plot stays in the private story repository. Name its page, not its events.
+5. Before you change a room, read the notes that Jon left there:
+   `python3 scripts/notes.py list --room <room>`.
+6. The sandbox, the halls, the legacy rooms and History are Development. They can
+   be removed from the released game. Put no story content there, and do not
+   polish them.
+7. Jon's rulings are in [maintainer decisions](../maintainer-decisions.md). Read
+   the ones for your area before you draw or build.
+8. Abilities: a story start has fewer abilities than a development start. Do not
+   add other ability gates, and do not search for places that a player can fly
+   past.
 
 ## How an agent checks its own work
 
 | Question | What the VM can answer |
 |---|---|
 | Can a player do it? | A headless run with the player's own inputs and the kit of that story part |
-| Does it look right? | `capture_scene` stills and frame sequences at Medium, made by the software renderer. Look at them. |
+| Does it look right? | `capture_scene` stills and frame sequences at Medium. Look at them. |
 | Does it move well? | Traces: speed, airtime, contact, frame-to-frame steps |
 | Does it sound right? | The recorded game mix: levels, silence, clipping, cue times |
-| Is it fast enough? | Simulation time for a tick, draw counts, loaded bytes, package size. Compare before and after on this VM. |
+| Is it fast enough? | Simulation time for a tick, draw counts, loaded bytes. Compare before and after on this VM. |
 
 The VM cannot measure frame rate on a GPU, touch on a real screen, heat or
-input delay. Do not claim them, and do not leave a row open for them. Write
-"not measured" once in the owner page and close the row. When Jon reports a
-problem, it is a new item.
-
-## Shared parts
-
-| Shared part | Owner | Rule for the others |
-|---|---|---|
-| Scene, quest and fact schemas | Agent 2 | Ask for a field. Do not add a second format. |
-| Encounter in a room | Agent 1 | Agent 3 supplies the fight. |
-| Song and table activities | Agent 4 | A story calls a command and reads the result. |
-| `data/characters/`, `data/prop_sheets/` | The agent whose character or prop it is | Use one file for each character, and one for each prop family. `pack.ron` lists each file. The shared presets stay in `character_catalog.ron`. |
+input delay. Do not claim them. When Jon reports a problem, it is a new item.
 
 ## Work that no queue selects
 
-Do not start this work without a request from Jon: new portal features,
-network transport, a broad architecture audit, and features
-that only Smash or another separate game uses. Correct a defect when a
-queue item meets it.
-
-Other dimensions stay in the game and stay open to the player. Extend one
-when the act sends the player there, or when Jon asks.
+Do not start this work without a request from Jon: new portal features, network
+transport, a broad architecture audit, and features that only Smash or another
+separate game uses. Correct a defect when a queue item meets it. Ideas that wait
+for a trigger are in [tracks](../tracks.md).

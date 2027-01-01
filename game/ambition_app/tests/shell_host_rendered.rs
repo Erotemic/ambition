@@ -1080,7 +1080,7 @@ fn the_title_screen_menu_opens_and_mutes_the_game() {
 
     // Controller Start: on the frontend Escape is Back and Start keeps the
     // shell-menu behaviour (the binding contract,
-    // docs/planning/contextual-input-and-island-pause-2026-11-24.md).
+    // docs/systems/input-control-and-ui.md).
     let pad = app.world_mut().spawn(bevy::input::gamepad::Gamepad::default()).id();
     app.update();
     for value in [1.0, 0.0] {

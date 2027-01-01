@@ -1,7 +1,7 @@
 # Addressed behavior delivery
 
 **State:** the delivery pass, subscriptions, signals and world posts are in
-source. The [open work](#open-work) is small and nobody has selected it.
+source. No open work is selected.
 **Source owners:** the
 [inbox](../../../crates/ambition_platformer2d_runtime/src/behavior_inbox.rs),
 [events](../../../crates/ambition_platformer2d_runtime/src/behavior_events.rs),
@@ -124,12 +124,8 @@ first and connect them in a later callback.
 
 ## Open work
 
-- Committed retirement notification across islands. The local path proves
-  nothing about a foreign receiver.
-- An audit of the deferred native action publishers: who owns the work, and what
-  happens when the recipient travels.
-- A row that waits for a handler binding stays in the pending set each tick. Wake
-  it on a binding change if a trace shows a cost.
+Nothing is selected. Before a foreign receiver depends on it, committed
+retirement notification across islands needs its own proof.
 
 ## Acceptance
 

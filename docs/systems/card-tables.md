@@ -464,3 +464,13 @@ and glyph prompts is
   in large steps. Recordings use `AMBITION_CARDS_STEP`.
 - No person has listened to the sound cues: their shapes and levels were
   measured against the reference recordings.
+
+## Direction
+
+- One currency works in all dimensions. Places can have different names for it,
+  with the same price and no exchange rate. Gold is the favoured name (Jon,
+  2026-12-18).
+- War is the game of Hobford. Its people take a game with no strategy seriously,
+  and that is the joke. Poker belongs to the Western world.
+- "Cards" is the activity, and the player selects the game. War uses the scene
+  and the characters of the poker table (Jon, 2026-12-24).

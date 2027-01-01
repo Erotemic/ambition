@@ -1,6 +1,6 @@
 # Two seats can buy the last item when rooms rewind independently
 
-**P1 · Static review at `f2b3c809fe`** (2027-01-01)
+**P2** — no row in `panels.ron` has `stock` today. Correct it before a shop sells a limited item in a hosted world.
 
 Enable `SimulationIslands`. Open a row with one unit left for two seats. Give each seat enough coins and leave space for two items. If both accept on the same tick, both can receive the item. If the bag refuses one exchange later, that choice can still consume stock and run its command.
 
@@ -12,9 +12,9 @@ Enable `SimulationIslands`. Open a row with one unit left for two seats. Give ea
 
 Settle stock and trade as one purchase. Publish success only for a completed sale. Preserve the order of seats and the ability to retract an unconfirmed purchase. Combine the two buyers in `two_players_want_the_last_sword` with independent room rollback. Check one debit, one grant, one stock change and one successful choice after confirmation and replay. Also force a refusal at settlement.
 
-**Owner** — [Panels](../engine/declared-panels-and-looks.md)
+**Owner** — [Panels](../../sdk/panels.md)
 
-**Trigger to promote** — Before a shop with limited stock runs with independent room rollback.
+**Queue** — 5, [simulation and scripts](../queues/engine-simulation-and-scripts.md).
 
 ## Evidence from the repository root
 

@@ -20,8 +20,7 @@ connections** and **466 other links** in `edges.yaml` (559 total). The source
 models historical regions, time horizons, statuses, topic and population tags,
 and several relationship kinds. Its stated purpose is to reveal missing
 historical coverage, not to prescribe all rooms or travel routes. See also
-[History dimension](../planning/game/history-dimension.md) and the
-[long-range roadmap](../planning/game/history-dimension-long-range-roadmap.md).
+[History dimension](../planning/game/history-dimension.md).
 
 The three distinct objects are:
 
@@ -321,3 +320,13 @@ rights references; individual historical claims still need their own sources.
   and [license reference](https://whc.unesco.org/en/licenses).
 - OpenHistoricalMap contributors.
   [OpenHistoricalMap license and attribution](https://wiki.openstreetmap.org/wiki/OpenHistoricalMap/License).
+
+### General starting points for a room
+
+- [Smithsonian Human Origins: Homo sapiens](https://humanorigins.si.edu/evidence/human-fossils/species/homo-sapiens)
+- [Smithsonian: the Lucy specimen](https://humanorigins.si.edu/evidence/human-fossils/fossils/al-288-1)
+- [Smithsonian: early human migration](https://humanorigins.si.edu/education/introduction-human-evolution)
+- [UNESCO: the Silk Roads, land and sea](https://www.unesco.org/en/silk-roads/about-silk-roads)
+- [UNESCO: Timbuktu](https://whc.unesco.org/en/list/119/)
+- [OpenStax World History 1, maps and timelines](https://openstax.org/books/world-history-volume-1/pages/b-world-history-volume-1-to-1500-maps-and-timelines)
+- [OpenStax World History 2, maps and timelines](https://openstax.org/books/world-history-volume-2/pages/b-world-history-volume-2-from-1400-maps-and-timelines)

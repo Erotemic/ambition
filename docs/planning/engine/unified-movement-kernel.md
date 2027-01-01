@@ -60,30 +60,11 @@ The rollout uses the canonical `EDGE_OVERLAP_SLOP`, because perception does
 not carry the material scale. A scaled fighter can thus predict a different
 edge from the one its body has. Publish the scale in perception first.
 
-### Grounded attack momentum
+### A move that stops with speed left
 
-Measured, and no change is recommended: a Smash grounded move keeps the run's
-speed, brakes at traction and stops at a ledge (`MoveGates::stops_at_ledge`);
-the robot's swing takes the stick by design. The ruling is in
-[maintainer decisions](../maintainer-decisions.md) (Q169). Compare with Hollow
-Knight's Dash Slash before you change either.
+If a Sanic ball stops with speed left, read `BodyFrameOutput::events.motion_refusal`
+first. A step that is refused with `WorkLimit` commits nothing. This was seen one time.
 
-One witness has no recheck: a Sanic spin dash once froze at speed because each
-step was refused with `WorkLimit`, and a refused step commits nothing. The
-later runs did not show it. If a ball stops with speed left, read
-`BodyFrameOutput::events.motion_refusal` first.
-
-## LEDGE-REACH — reported excessive acquisition
-
-**Open, maintainer playtest 2026-12-13:** the ledge grab catches ledges from
-too far away. The ledge rules changed after that report, but the reach bands
-were not tuned again. [Ledge interaction](ledge-interaction.md) owns the work.
-
-Reproduce it with the intended ability mask and the real body size. Measure
-the approach gap, the side and vertical reach, the scale and the gravity frame
-before you change a tolerance. Separate hand reach from the visual snap.
-Humans and autonomous controllers use the same path.
-
-Acceptance: normal grabs near an edge stay reliable, distant grabs fail, no
-grab goes through a wall, and scaled, rotated and portal cases keep their
-contracts. Add boundary tests, and playtest natural jumps.
+The reach of a ledge grab is in [ledge interaction](ledge-interaction.md#open).
+The speed of a grounded attack is ruled in Q169
+([maintainer decisions](../maintainer-decisions.md)).

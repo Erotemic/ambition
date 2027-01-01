@@ -95,7 +95,7 @@ check that its built part is the game, and it changes no game file.
 uv run --project tools/experimental/ambition_worldbuilding_lab \
   python tools/experimental/ambition_worldbuilding_lab/history_atlas.py check
 # The coverage report (where's my history? topics, clusters x horizons, the map):
-...history_atlas.py report --out docs/planning/game/history-atlas-report.md
+...history_atlas.py report --out /tmp/history-atlas-report.md
 ...history_atlas.py plot --out /tmp/history-atlas.png
 ...history_atlas.py where "Bangladesh"
 ```
@@ -158,6 +158,15 @@ mean a good level or story.
 - Do not add a philosophy dimension or an abstract between-world hub.
 - It is valid for two worlds to share a culture, idea, or historical influence.
 - A tentative candidate remains tentative until the maintainer makes a choice.
+- Place a philosopher where a concrete role fits.
+- Each candidate dimension has terrain, routes, a physical extent, and
+  inhabitants or a reason for few of them.
+- Treat culture, genre, biome and physics as separate properties.
+- Do not infer a gate connection from theme-vector proximity.
+- Keep the source and the approval status visible. An LLM proposal is not a
+  maintainer decision, and a plan entry is not proof of shipped content.
+- Numerical exploration does not edit canon, gate addresses or the work queues.
 
-See [the planning owner document](../../../docs/planning/game/computational-dimension-design-lab.md)
-for the design workflow and future work.
+Use play and story coherence to judge a result. Only an explicit design decision
+can promote it. [World composition](../../../docs/planning/game/world-composition.md)
+owns the worlds that exist.

@@ -245,7 +245,7 @@ fn two_pads_join_open_and_close_their_own_menus_on_both_backends() {
         assert_eq!(app.world().get::<Pages>(two).unwrap().active, Some(MenuPage::System),
             "capturing the Inventory button must keep the Rebind page open");
         // Back returns to the parent page; Start resumes (the binding contract,
-        // docs/planning/contextual-input-and-island-pause-2026-11-24.md).
+        // docs/systems/input-control-and-ui.md).
         tap(&mut app, pads[1], GamepadButton::East);
         assert!(inventory_menus(&mut app)[&1].1, "Back exits the Rebind page and keeps the menu");
         tap(&mut app, pads[1], GamepadButton::Start);

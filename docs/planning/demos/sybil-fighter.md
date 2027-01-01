@@ -1,6 +1,7 @@
 # Sybil as a Smash fighter
 
-**Status:** OPEN and **approved** ("Yes for Sybil", Jon, 2026-12-29). (Jon, 2026-12-29: "we also are going to have to design a moveset for Sybil. She's going to get added to Smash.") **Steps 1, 2, 4, 5 and 7 are built** (2026-12-30): *Send Someone*, *You Must Mean Her* and *Quorum* use real copies (`npc_sybil_other`), at most two, and they go when she is launched. Open: the associates that strike (step 3), *Going Up* with a copy that throws her (step 6), the CPU (step 8), and from step 4 the pale look of a copy and what a broken copy costs her.
+**State:** built. Approved by Jon, 2026-12-29: "Yes for Sybil". Her moves are in `movesets/sybil.ron`. The copies are
+`smash.stand_in` (`ambition_fighter_specials::stand_in`).
 
 ## Who she is, as a fighter
 
@@ -63,26 +64,12 @@ The bodies that only do one blow of a normal attack are **pictures**, not bodies
 
 **Her body:** light (0.92), a middling run, a good air drift, small damage from her own hand. In a team or a crowd she is better than in a duel.
 
-**Costumes:** the associates' clothes, as skins. The one from the tank too.
+**Her body** and her drawing are for all games. In Ambition she is peaceful, and no conversation gets this kit.
 
-**Lines** (placeholders): on a win, "The motion carries." On a loss, "I'll send someone else."
+Eve's image uses the same `smash.stand_in`. Her last stock and a launch take the copies away. The vote of *Quorum* reads
+the places at the end of the rings, not at the press. Her name tag and her percent stay over the real one.
 
-## How to build it
+## Open
 
-Each step is one commit.
-
-1. **Her fight pictures. DONE.** Her new drawing, `sybil_v2`, has all the rows of a fighter: jumps, ledge, shield, smashes, aerials, grabs, throws, taunt and victory. The poses are Mallory's until step 3 needs others. The associates keep their old sheets (`sybil.py`), which have no fight rows.
-2. **She is in the grid. BUILT.** `fighters/npc_sybil.ron`, `movesets/sybil.ron` and the roster in `smash_rules.ron`, after Wren. Every button has a plain blow with its name from the tables above. The boxes are where an associate will strike. Not felt in play yet, and the four specials are only plain moves.
-3. **The associates of the attacks. BUILT** (2026-12-30), `sybil_associates_fx`, from the associates' own rigs and their one blow. Each has her job now: the bell, the handshake, the flat hand, the clap, the slate, the moustache, the two who grab, and the four throws. As effects: one short clip for each job from the associate's own rig, drawn beside her on the clock of the move (`Vfx` with `follows`). The gold mask before, gold flakes after.
-4. **A copy that stays.** One part of the Smash rules, `smash.stand_in`: a made body of a look of the same character, with a life of one hit and a time. It is the same thing as the image of [Eve](eve-uses-her-invisibility.md) (her step 4). **Build it once.** Rollback state; at most two for each owner; it ends with
-   its owner's stock and with the match.
-5. **Neutral and side B** on it: the walk, the wait, the echo, the change of places (`transit_body`, and keep each one's facing).
-6. **Up B. BUILT** (2026-12-30): two legs of `smash.flight`, each with a thrower (`sybil_thrower`) and a blow that falls (`smash.left_blow`). The plan was: the throw is a push; the thrower is a picture that falls and has a hit.
-7. **Down B:** the count reads the places of the owner and her stand-ins at the end of the rings, not at the press.
-8. **CPU. BUILT** (2026-12-30), by the `Opening` of the move: *Quorum* with two votes or more; side B leaves a copy when the foe is near, and changes places when a blow comes and a copy is farther away. The plan was: keep one copy waiting behind the foe; use *Quorum* only with two votes or more on a foe; change places when a blow is coming and a copy is farther away. A foe's CPU must break a copy that stands within its reach, about half the time, and else go for her.
-
-**Traps:** which one is she? Her name tag and her percent stay over the real one. The copies are drawn 10% paler with a thin gold edge, or the player loses herself. Four Sybils in one match are 12 bodies: measure that match at step 5.
-
-**In Ambition** nothing changes: she is peaceful, and no conversation gets this kit. If a fight with her ever comes, it can use it.
-
-**Tests:** a copy breaks in one hit and she staggers; never three; the swap at a ledge and in the air; *Quorum* with one, two and three votes, and with a copy broken during the rings; a rewind over a swap; her last stock takes the copies away.
+- The copies have no pale look, so the player can lose the real one.
+- A foe that breaks a copy does not stagger her, and the place is not empty for 3 s. Check the 10% cost of each copy too.

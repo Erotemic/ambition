@@ -40,6 +40,21 @@ The simulation makes the body, so a rollback restores the join. It refuses the
 join if no candidate place is clear. A leave is a stamped intent: it retires the
 body, puts down what it holds and releases the pad. A disconnect is not a leave.
 
+## The robot of each seat
+
+The character belongs to the seat, not to the order of joining. Seat one is
+Scout, seat two is Jem and seat three is Dill. A guest can select a free robot
+in the pause menu.
+
+- All three have the abilities, moves, health and 48 px body box of Scout, so
+  each room that Scout can pass, they can pass.
+- A player who leaves and comes back is the same robot.
+- While a player is a robot, the resident with that name is not in the room.
+  `party.has` checks this. There is never a second Jem beside Jem.
+- Use `player()` in Yarn, `{player}` in scenes and `player_is` in a rule. The
+  name is that of the seat that opened the talk. A costume or a possessed body
+  does not change it.
+
 ## Views
 
 `ambition_sim_view` selects the views. `ambition_render` makes the cameras.

@@ -77,6 +77,18 @@ have is refused.
 why a row is off. To press, give a `PanelPress` to `SeatActivityPresses`; buttons and
 keys do that without it.
 
+## What a panel is not
+
+Jon, 2026-12-27: games declare simple panels, the defaults look good, and a game can
+always replace the presentation. A script changes no UI node and gets no general
+rendering API.
+
+- There is no layout language. A game that wants another shape replaces the drawer.
+- A shop is not a dialogue. Yarn has no price, stock or picture.
+- A script does not draw. It could not rewind.
+- The select screen of Smash is a shared board with one cursor for each player. Do not
+  bend this format to it.
+
 ## Use the same rows in a menu
 
 For a menu outside a room, pass a `PanelView` to `PanelPainter::menu`. Supply

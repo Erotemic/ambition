@@ -1,12 +1,9 @@
-# Track S — Sanic (momentum acceptance demo)
+# Sanic, the momentum demo
 
-**2026-10-26 synchronization scope:** Multiplayer, if selected for this game, is **one level**
-with a required-all-participants finish gate; do not require persistent-world multi-room
-replication. Compare level-level lockstep and bounded rollback as separate optional
-synchronization choices rather than inheriting the flagship GGRS configuration. See [ADR
-0036](../../adr/0036-synchronization-is-an-optional-game-capability.md).
-Inspired by the momentum-platformer contract, with parody-original art and level
-design rather than copied content.
+**State:** built: three acts in a cycle. No queue selects new features here.
+Crates: `game/ambition_demo_sanic` (content) and `game/ambition_demo_sanic_app` (standalone shell). If the game gets
+multiplayer, it is one level with a finish gate for all players
+([ADR 0036](../../adr/0036-synchronization-is-an-optional-game-capability.md)).
 
 ## Purpose
 
@@ -24,54 +21,6 @@ economy and contact/combat pass for rings and badniks; `SimView` for HUD and
 agent observation; provider-owned character, action, sprite, audio and world
 catalogs.
 
-## Status
-
-Built: `game/ambition_demo_sanic` (content) and `game/ambition_demo_sanic_app`
-(standalone shell).
-
-- Three acts form a cycle. Act 1 is the speedway. Act 2 is the highway (speed
-  picks the high road or the valley; two secrets). Act 3 is darkness (attached
-  loops, two high roads, portals). Each act's LDtk level fields state its mode,
-  biome and visual profile. The crate's `tools/author_*_ldtk.py` scripts author
-  the maps; each script's docstring is its course map.
-- Sanic and Super Sanic are provider-owned profiles. The Utility action is the
-  only way into the super form. ⛔ Jon: *"the sanic level should not offer super
-  form. at all. There is a key for it."* Do not add a super-form monitor.
-- The ball dash is a provider technique on the standard action seam.
-- Rings are authored `currency:1` pickups on the shared economy, drawn with the
-  animated `sanic_ring_prop` sheet. A hit taken holding rings costs the rings
-  (`BodyHitResolution::WalletShielded`) and scatters them radially. A hit taken
-  holding none is fatal (`max_health: 1`).
-- A badnik is defeated by a stomp with bounce or by a roll-through, through the
-  shared contact pass. Badniks ride the surface solver. There are six kinds,
-  each a row of the cast that wears the sheet of an AI-era enemy and has a
-  height and a pace of its own: the plain one (AI Slop), and the liar, noodle,
-  friend, swarm and saint. A kind is a row in `assets/data/character_catalog.ron`
-  and an entry of `BADNIKS` in `tools/author_highway_ldtk.py`; each act's
-  script says which kind stands where.
-- The ground wears the skin of the act's biome: the earth takes the fill and
-  each segment of a chain takes a trim for its face (the cap on ground, the
-  side shade on a cliff, the underside on a ceiling). A loop and the ramp
-  into it are a band of earth
-  (`crates/ambition_render/src/rendering/chain_skin.rs`). The acts say
-  `foreground_treatment: none`: no layer is drawn in front of the course.
-- A goal post stands at the goal of each act and turns its sign over when
-  the act is cleared (`src/scenery.rs`, sheet `sanic_goal_post`).
-- The HUD shows the rings and the act's clock; the name of the act is on the
-  screen for its first 2.5 seconds. A running body leaves dust at its feet
-  and a skid sprays it (`src/trail.rs`).
-- Crossing the goal clears the act: the clock stops, time and rings are captured,
-  a results card holds, and the act replays through `RoomReplayRequested`. After
-  the goal the course takes the controls, so Sanic cannot coast off the level.
-- The demo app has no `ambition_app` dependency, no app-local input system, and
-  no direct sprite binding. Ring art enters through `register_prop_sheet`.
-
-Witnesses: `act_completion.rs`, `three_acts.rs`
-(`the_three_acts_connect_and_clear`), `act_two_routes.rs`,
-`spikes_spend_rings.rs`, `room_replay.rs`, `standard_input_path.rs` in
-`game/ambition_demo_sanic_app/tests/`; the speedway and highway oracles in
-`game/ambition_demo_sanic/src/tests/`.
-
 ## Ownership
 
 `ambition_demo_sanic` owns its worlds, mode-scoped rules, ball-dash technique,
@@ -79,64 +28,17 @@ ring and drop policy, boosters and springs, enemy rows, act completion, result
 sequence and HUD. These stay content even when they expose a reusable engine
 gap.
 
-## Open acceptance
+## Rules
 
-This list is the single source. [`status.md`](../status.md) and
-[`tracks.md`](../tracks.md) refer here. Remove a finding, including its details,
-when its production-path regression passes; Git keeps the diagnosis.
-
-### AIR-FACING — reversing input must turn Sanic in a jump
-
-**Failure to reproduce:** The shared movement policy defaults
-`holds_facing_in_air` to `false`, but the human-control producer in
-`crates/ambition_characters/src/brain/player.rs` sets `out.facing` from the
-stick only when `snapshot.actor_on_ground || snapshot.actor_aerial`.
-`actor_aerial` means a gravity-free flyer, **not** a jumping runner. The
-`SurfaceMomentum` arm of
-`crates/ambition_platformer2d_core/src/movement/kernel.rs` applies the
-producer's `facing_intent`, so a jumping Sanic may keep facing the old way.
-The axis-swept arm already respects the opt-in lock, with an in-water override
-(`movement/abilities.rs`). Recheck HEAD before changing anything.
-
-**One bounded fix:** Give the producer the **resolved ability to turn this
-tick**, derived from the body's effective movement policy and actual
-water/flight/ground facts at the snapshot builder in
-`crates/ambition_platformer2d_actor/src/body/actors/update.rs`, or
-place the equivalent single gate at the shared consumer. Do not infer this
-from vertical velocity, confuse `actor_aerial` with jumping, change Smash's
-attack gesture directions, or hard-code game IDs. Keep input neutral from
-spontaneously changing facing. Retain `holds_facing_in_air: true` for Smash
-and Ambition; Mary-O and Sanic use the default `false`.
-
-**Acceptance/test:** Through human `ControlFrame` -> `BrainSnapshot` ->
-`ActorControlFrame` -> the actual movement kernel, reverse left/right while
-jumping as Sanic (momentum) and Mary-O (axis): both turn even before landing.
-In an opt-in Smash/Ambition case, airborne reverse input must **not** turn
-before a back-air gesture resolves. In *water*, reverse input must turn even
-with the opt-in set; include neutral stick, flight and grounded controls.
-Use focused `ambition_characters` and `ambition_platformer2d_core` tests plus
-`game/ambition_demo_sanic_app/tests/standard_input_path.rs` or the owning
-session test. Do not add a parallel movement or player-only simulator.
-
-- **High route beats safe route.** A headless gate that completes act 1 faster
-  through the rewarded high route, with the same selected profile and control
-  path as a visible run. Completion is proven; the two-route contest is not.
-  `act_score` is a pure function (time bonus against par plus a per-ring bonus);
-  no test drives the claim that the routes compete.
-- **Swept ring collection.** `collect_ecs_pickups`
-  (`crates/ambition_platformer2d_items/src/pickups.rs`)
-  uses a per-frame overlap, so a ring can tunnel at high speed. The magnet range
-  hides it today. The correct route is `cast::aabb_path_contacts`.
-- **Ring collect animation.** The ring sheet has a `collect` row that is not
-  played. The spark VFX covers collection.
-- **Super-form ring drain.** The form should wear off through the same
-  worn-identity seam the toggle uses. The `sanic.ring_loss` cue exists.
-- **Ring milestones** (50/100 rings: extra life or jingle).
-- **Authoring gap:** `area create` cannot author `next_room`. The Sanic scripts
-  set it with `level set-field`.
-
-Optional engine enhancement: a per-play pitch/gain on `SfxMessage` would let one
-rev cue climb continuously instead of in bucketed tiers.
+- ⛔ Jon: *"the sanic level should not offer super form. at all. There is a key for it."* Do not add a super-form monitor.
+  The Utility action is the only way in.
+- Each act's script (`tools/author_*_ldtk.py`) writes its map, and its docstring is the map of the course.
+- A hit with rings costs the rings (`BodyHitResolution::WalletShielded`) and scatters them. A hit with none is fatal.
+- A badnik kind is a row in `assets/data/character_catalog.ron` and an entry of `BADNIKS` in
+  `tools/author_highway_ldtk.py`.
+- The acts state `foreground_treatment: none`: nothing is drawn in front of the course.
+- After the goal the course takes the controls, so he cannot coast off the level.
+- The demo app has no `ambition_app` dependency and no input system of its own.
 
 Authoring rules learned on this demo:
 
@@ -145,6 +47,20 @@ Authoring rules learned on this demo:
 - `area create` lowers `Solid`/`OneWayPlatform` into the IntGrid and drops their
   names. Add a block that a rule finds by name (a monitor, a breakable wall)
   afterwards with `entity add`.
+
+## Open acceptance
+
+- **Sanic does not turn in a jump.** The human producer gives no facing in the air
+  (`crates/ambition_characters/src/brain/player.rs`), and `step_surface_momentum` in
+  `crates/ambition_platformer2d_core/src/movement/kernel.rs` turns only on a given facing. The axis-swept model already
+  falls back to the stick when `holds_facing_in_air` is false (`movement/abilities.rs`). Give the momentum model the same
+  rule. Smash sets `holds_facing_in_air: true` and must keep its facing in the air. A neutral stick changes nothing.
+  Check it with `standard_input_path.rs`.
+- Rings are collected on an overlap (`collect_ecs_pickups`), so a fast body can pass through one. `cast::aabb_path_contacts`
+  is the correct road.
+
+Only if Jon asks: a test that the high route of act 1 is faster, the ring's `collect` row, a super form that wears off,
+and rewards at 50 and 100 rings.
 
 ## How to run
 

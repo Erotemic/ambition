@@ -936,7 +936,7 @@ impl BakedIndex {
 /// The keying rule for a baked sheet table: key a sheet by its file root,
 /// because a file root names a product (one published page), and this
 /// registry serves product lookups. See
-/// `docs/planning/awaiting-maintainer-decision.md` §19.
+/// `docs/planning/maintainer-decisions.md` (2026-08-22).
 ///
 /// Never key by `record.target`. A renderer target is an authoring choice (the
 /// rig adapter that drew the sheet), and many sheets share one (`robot`,

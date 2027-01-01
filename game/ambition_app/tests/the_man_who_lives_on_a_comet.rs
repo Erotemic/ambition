@@ -1,4 +1,4 @@
-//! The first voyage (`docs/planning/engine/continuous-space-travel-spike.md`,
+//! The first voyage (`docs/planning/engine/space-travel.md`,
 //! S5), by the player's own answers: Carl tells of a house on a comet, its
 //! owner asks for guests, three people of three places say yes, and there is
 //! dinner. The flights are the trips of `the_western_sky_leads_to_space_and_back`.

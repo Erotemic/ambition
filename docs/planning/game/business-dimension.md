@@ -1,6 +1,6 @@
-# The Business dimension: Capital (started 2026-11-24)
+# The Business dimension: Capital
 
-**State:** BEGUN. Twenty-one rooms in five districts, two biomes, the gate and the dimension's art are in the game. What is under "Next" is not built.
+**State:** LIVE. Twenty-one rooms in five districts and the gate are in the game.
 
 Jon's direction (the story repo's `story_and_world_directions_2026-11-18.md`,
 "Business Dimension: everyone is doing business"): a maximalist world of
@@ -183,7 +183,7 @@ dojo. The developer's flag tools can set it. His conference look has no room.
     sconces (`_sconce`); two shop windows that show the lobby's own drapes, plants and lamp (`_window`, `_borrowed`); above them pilasters with
     capitals in line with the bays, belt courses with a shadow, and a deep bracketed cornice (`_cornice`).
   - Make three kinds of window, not one: arched on the first storey, plain in the middle, small and paired under the cornice. Vary drapes,
-    blinds, a plant and a lamp by window. Follow the rule of [painted windows](painted-windows.md).
+    blinds, a plant and a lamp by window. Follow the rule of [painted windows](../../authoring/level-design-guide.md#windows).
   - The firm is discreet: no new sign, no words, and no person in the picture. The mark over the door stays.
   - Then give the same pen to `associates_roof_hut`, `associates_fire_escape`, the frame of the billboard (its words stay) and `lane_brokerage`,
     or they will look like another game beside it.
@@ -199,16 +199,19 @@ dojo. The developer's flag tools can set it. His conference look has no room.
   moves for the platform fighter; people she stands in for.
   The moves and the masks as magic are in [Sybil as a Smash fighter](../demos/sybil-fighter.md).
 
-Ideas in the concept art and the brainstorm, not built:
-
-- **The Corporate Ladder** as a place: rungs named for job titles, and a
-  glass ceiling. A room of tiers and platforms, not a shaft
+- **One vertical place.** Build the mountain of the Perpetual Summit, with false
+  summits, or the Corporate Ladder: rungs named for job titles and a glass ceiling.
+  Make it a room of tiers and platforms, not a shaft
   ([levels, not shafts](../../authoring/level-design-guide.md)).
-- **Capital International Airport**: the business trip, the moving walkway,
-  baggage conveyors, security.
-- **The open-plan floors** and the executive suite over them.
-- **The patent court**: the ring is built. The trial by combat for GNU-ton's
-  gravity patent, with the Patent Troll for the other side, is not
-  (user-proposed, open).
+- **Music by district.** `series_a_bloodbath` plays in all 21 rooms.
+- **The end of Zorlack's story with the clan** sets `zorlack_clan_story_done`.
+  Nothing sets it now, so no player can start his career here.
+
+Ideas, not selected:
+
+- **Capital International Airport**, and the **open-plan floors** with the
+  executive suite over them.
+- **The patent court**: a trial by combat for GNU-ton's gravity patent, with the
+  Patent Troll for the other side (user-proposed, open).
 - **Licensed cartography**: Alice and Bob arrested for sharing a map.
-- Enemies of the place, and its own music.
+- Enemies of the place.

@@ -1,6 +1,6 @@
 //! Fills the display area that the gameplay camera does not cover.
 //!
-//! Design of record: `docs/planning/triage/gameplay-presentation-profiles.md`.
+//! Design of record: `docs/systems/gameplay-presentation-profiles.md`.
 //!
 //! The base fill always draws; the [`SurroundPolicy`] decides how the
 //! surround reads, not whether it exists.

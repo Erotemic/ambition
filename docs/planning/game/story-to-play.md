@@ -2,7 +2,7 @@
 
 **Open proposal, 2027-01-01.** Use this page to choose the next piece of
 play. Use [story mechanics](story-mechanics.md#implementation-status) for
-the commands and [Act Zero](act-zero-playtest.md) for the opening. The
+the commands and [Act Zero](act-zero.md) for the opening. The
 private story repository holds scene order, character names and decisions.
 
 This is a static comparison of the opening, main route, later branches
@@ -13,9 +13,10 @@ route works or meets a frame budget.
 
 ## Where to start
 
-1. **Game work.** Join the ride, separation, repair and first lesson in
-   one playable route. Start from an ordinary story save. This uses the
-   largest number of existing parts with little new infrastructure.
+1. **Game work.** The ride, the separation and the repair are scenes in
+   `data/cutscenes/west.ron`. Play them as one route from an ordinary story
+   save, and join what is still separate. The tests are
+   `the_fight_on_the_train.rs` and `scout_and_a_companion_on_the_freight.rs`.
 2. **Rendering work, independent of the route.** Try the two pictures
    in the [Rain Lab](../engine/weather-on-pictures.md#sandbox-prototype).
    Check the look before adding a lasting change to the world.
@@ -43,8 +44,8 @@ owner before extending an engine API.
 
 Place a worker at a sign beside a path. Let the worker look up as the
 first streak moves. Keep the path usable. Try the scene with ordinary
-follow and [body attention](../engine/people-who-talk-look-at-each-other.md)
-first. Use [camera framing](../engine/camera-framing-in-the-game.md)
+follow and [body attention](../../systems/conversations.md#who-looks-at-whom)
+first. Use [camera framing](../../recipes/editing-a-room-in-the-game.md#frame-the-camera)
 and the existing `CameraPan`, `CameraTrack` and `CameraRelease` beats
 if the route hides the action. Keep any cue local to the affected view.
 Release it on interruption. Never pull a distant second seat into the shot.
@@ -84,7 +85,7 @@ combat and falling. Leave seamless interiors to that plan.
 **Finish when** normal play, a missed ride and a reload all reach a
 usable next action. A second seat can keep playing. Inspect the body,
 journey, destination and reason for a refusal in the existing trace.
-Use [train motion](trains-that-feel-right.md) for contact defects.
+Use [train motion](seamless-railway.md) for contact defects.
 
 ## The report can arrive before the witness
 
@@ -153,16 +154,16 @@ reachability scan on every dial. A deliberate one-way trip remains valid.
 
 | Playable example | Start with | Extend only at this limit |
 |---|---|---|
-| A delayed errand while officials are busy | SM6, schedules, region flags and [resident days](../engine/resident-days-review.md) | A wait and a real journey must observe the same deadline. If needed, save one due time and resolve it at the relevant clock or arrival event. Never tick every absent resident. |
+| A delayed errand while officials are busy | SM6, schedules, region flags and [resident days](../../authoring/npc-routines.md) | A wait and a real journey must observe the same deadline. If needed, save one due time and resolve it at the relevant clock or arrival event. Never tick every absent resident. |
 | A crowd defends a town while one actor escapes | SM4, SM10, SM11, [navigation](../engine/platformer-navigation-and-reachability.md) and team rules | Check a rescued body, a remaining defender and an absent ally. Let named outcomes survive unload. Avoid full combat in every dormant room. |
 | A powerful form cannot sustain a second action | SM3, SM12–14, [resources](../engine/composable-actor-resources.md) and [power presentation](../engine/actor-power-presentation.md) | Charge the acting body at the accepted action. Check interruption, exhaustion, possession and a second controller. Let the art read the result. |
 | A hidden target changes a later hit | Ordinary hit contact, actor identity and [move capabilities](../engine/expressive-move-capabilities.md) | Try a provider rule for one pending result per actor. A whiff spends nothing. A second hit during animation sees the new result. An unrelated fight cannot change the sequence. Reveal changes visibility only. |
 | An optional performance unlocks a lead | [Activities](../engine/minigame-activities.md), [note highway](../engine/note-highway.md) and SM19 | Pay once on the accepted result. Replaying stays possible. Check [simultaneous results](../triage/activity-result-order.md) before relying on a shared last result. |
-| A journey leaves the surface and returns elsewhere | [Continuous flight](../engine/continuous-space-travel-spike.md) and [local gravity](../engine/curved-surfaces-and-local-gravity.md) | Follow one rider through the frame change. Retain contact, speed and relative position. Keep the existing continuous travel decision. |
+| A journey leaves the surface and returns elsewhere | [Continuous flight](../engine/space-travel.md) and [local gravity](../engine/curved-surfaces-and-local-gravity.md) | Follow one rider through the frame change. Retain contact, speed and relative position. Keep the existing continuous travel decision. |
 
 ## What makes this useful to a second platformer
 
-Use the [Engine 1.0 criteria](../engine/godot-class-2d-capability.md#engine-10-competitive-gates)
+Use the [Engine 1.0 criteria](../vision.md#engine-10-competitive-gates)
 for the Godot and Unity comparison. These are proposed demonstrations.
 They give no comparative performance result.
 

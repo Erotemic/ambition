@@ -14,8 +14,8 @@ companion dog in the basement of the central hub. Nothing in the system is
 about the dog.
 
 The design, its rules and its limits are in
-[`platformer-navigation-and-reachability.md`](../planning/engine/platformer-navigation-and-reachability.md)
-("The first slice"). This page is for an author.
+[`platformer-navigation-and-reachability.md`](../planning/engine/platformer-navigation-and-reachability.md).
+This page is for an author.
 
 ## How a character gets it
 
@@ -80,7 +80,8 @@ default player body rises about 130 px.
   dog that is 64 px (four tiles).
 - A one-way platform above a floor is a step: the body jumps up through it.
 - A solid block is a step when the body can stand next to its end.
-- A body walks off an end to drop. It does not drop through a one-way platform.
+- A body walks off an end to drop. It also drops through a one-way platform to a
+  surface under it.
 - A hazard block takes its part of a floor out. The body does not stand there.
 - A platform that moves is not a place to go.
 - ⛔ Keep the end of a low step away from a door. A body that arrives through

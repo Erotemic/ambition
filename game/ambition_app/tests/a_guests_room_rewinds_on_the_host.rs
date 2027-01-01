@@ -1443,8 +1443,8 @@ fn result() {
 "#;
 
 /// The lift continuation after a destructive restore
-/// (`docs/planning/engine/construction-and-reconstitution.md`, "Native
-/// continuation after destructive restore"). A room script in Bob's room
+/// (`docs/systems/construction-and-session-lifetimes.md`, "Restore of a
+/// recreated entity"). A room script in Bob's room
 /// makes two lifts through `create_mechanism` and retires the first through
 /// `retire_creation`; its occurrence is despawned and its platform row
 /// leaves. A late input from before the retirement rewinds the room: the

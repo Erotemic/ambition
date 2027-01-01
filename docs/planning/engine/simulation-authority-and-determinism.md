@@ -1,7 +1,7 @@
 # Simulation authority and determinism
 
-**State:** OPEN. The rules below are current and workspace policies cite this
-page. The open work is S5 to S7 and a duel check on two hosts.
+**State:** the rules below are current, and workspace policies cite this page. No
+defect is open. S6 and S7 are notes for a change that meets them.
 
 [ADR 0023](../../adr/0023-same-build-determinism.md) gives the same-build
 guarantee. [Peer rollback](../../systems/peer-rollback.md) and
@@ -45,15 +45,7 @@ must not determine it:
 - A schema or wire name does not change because a file moved.
 - A clock and its reader use the same units, dilation included.
 
-## Open work
-
-### S5 — phase and ownership decomposition
-
-Split a large system only when the split makes a real owner or phase: separate
-authorities, an order that correctness needs, or a decision mixed with a write.
-A `SystemParam` that packs unrelated resources is not a split. Empty Bevy sets
-give no order; `check_set_pins_have_engine_members.py` finds them. The simulation
-schedule uses one thread by measurement, not by requirement.
+## When you change this area
 
 ### S6 — move session state to the session
 
@@ -80,13 +72,6 @@ reads each tick (`sharp_rows`). A drift there shows in no checksum.
 
 Open: `body.death_beat` and `feature.breakable` are in the script's list and are
 not classified (2026-12-23).
-
-### Host-to-host duel
-
-An old run showed a duel that agreed on two hosts for hundreds of ticks and then
-diverged. It is not known whether current code does this. Run it again on two
-hosts and save the first different state by stable identity. If it does not
-reproduce, delete this item.
 
 ## Extension state
 

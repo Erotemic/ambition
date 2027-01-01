@@ -1,7 +1,7 @@
 # Capability linking and prepared facets
 
-**State:** IN PROGRESS. L1 and L2 are in source. L3 and L4 have open parts.
-Nobody has selected them.
+**State:** L1 and L2 are in source. L3 and L4 are PARKED: no game leaves playback
+out, and no customer asks for a smaller closure.
 **Related owners:** [composition](capability-and-runtime-composition.md),
 [content generations](content-generation-and-reload.md),
 [actor effects](actor-effects-and-modifier-composition.md),
@@ -115,11 +115,6 @@ these laws:
 - A character's scale interprets its own table. Do not apply it again to a weapon
   or equipment move.
 
-**Open:** show that an equipment change leaves `ContentEpoch` unchanged. The
-geometry half of
-[CLIP3](../demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
-stays with its owner.
-
 ### L2 — Link one candidate across two mechanical owners
 
 A candidate that changes a moveset and a catalog row publishes both or neither.
@@ -135,29 +130,8 @@ Cutscene playback is the example: one plugin brings its whole contract, and
 of its content. Playback publishes `SceneHold` and `ScenePresentation`, so its
 readers do not link the cutscene crate.
 
-**Open:** a room's `entry_cutscene` and a cutscene volume are authored in the
-world, not in a pack. A composition without playback does not refuse them. Do this
-when a shipped game leaves playback out.
-
-### L4 — Prove the selected compile closures
-
-**Open.** For each real cut, use an independent manifest outside workspace
-feature unification.
-
-| Consumer | Question |
-| --- | --- |
-| Minimum body and world | Did the omitted service leave, and its path through construction? |
-| Combat | Can it run without named bosses or authoring tools? |
-| Schema and link CLI | Does it avoid the ECS adapter? `ambition_engine_schemas` imports full capability crates today. |
-| Portable procedural module | Is it free of the host and of Bevy? |
-
-A smaller graph proves absence. It does not prove a faster build.
-
-## Acceptance
-
-Consumers know less: one owner compiles each facet, linked values carry their
-resolved imports, a new capability adds no field to each constructor, and an
-omission leaves no dummy catalog.
+A room's `entry_cutscene` and a cutscene volume are authored in the world, not in
+a pack. A composition without playback does not refuse them.
 
 ## Forbidden regressions
 

@@ -1,9 +1,11 @@
 # Dr. Tad Small, his laboratory and Tad Large
 
-The story is in the story repository: `characters/tad-small.md`, and
-`arcs/roo-and-zorlack.md` ("The super-secret ninja mission").
+The story is in the story repository: `characters/tad-small.md`, and <!-- cite-ok: ambition_story path -->
+`arcs/roo-and-zorlack.md` ("The super-secret ninja mission"). <!-- cite-ok: ambition_story path -->
 
-## What is built (2026-12-29)
+**State:** in the game: the laboratory, the mission and the fight. No item is open.
+
+## What is there
 
 - **Dr. Tad Small** (`npc_pirate_tad_small`), 99 cm. He holds a remote control
   with an antenna and one button (`robot_remote`, a held item).
@@ -53,15 +55,7 @@ Tad docks the remote on the console for automatic flight. Hit the remote
 or defeat the robot directly. Tad survives. His last scene completes
 the quest.
 
-Maps `8c37ee0` and `ae5bae4`, quest `4f57df29e6`. The `tad_small` app tests cover the roof
-route, alarm, sabotage, launch, shutters, takeoff and remote. Scout has
-extra health for the boss check.
-
-The robot paused between poses. Roo and Zorlack stood still.
-The renderer now keeps the frame fraction (`5dfbf45e7d`). The rig has
-more poses for startup and chest fire (`8edc93b8`). Both allies use their
-fighter profiles (`30eeb668d8`). The robot has more health to give Scout
-time to reach the remote. The remote test checks that both allies act.
+The `tad_small` app tests cover the route, the alarm, the fight and the remote.
 
 ## Tad Large is the robot mode of the Mockingbird
 
@@ -94,7 +88,7 @@ Tad does not ride the robot. A chair on its shoulder was tried and did not work
 `dormant`, `boot`, `rest`, `walk`, `punch`, `stomp`, `grab`, `heart` (fire from
 the chest), `takeoff`, `fly`, `dash`, `hit`, `stunned`, `death`.
 
-## Next
+## Later
 
 Keep the letters on hold. The meeting does not grant Scout a rank in the clan.
 The roof hatch is available for a later outdoor chase.

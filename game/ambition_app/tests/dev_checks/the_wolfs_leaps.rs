@@ -1,5 +1,5 @@
 //! Wolfenstein's weight (`docs/planning/game/wolfenstein-fight-and-aura.md`,
-//! F4): in each phase of a fight that lasts, he crosses the floor no faster
+//! Part 1): in each phase of a fight that lasts, he crosses the floor no faster
 //! than a leap goes, he does leap, and no tell is broken off (a hit that
 //! landed in one started it again, for every scripted boss).
 #![cfg(feature = "rl_sim")]

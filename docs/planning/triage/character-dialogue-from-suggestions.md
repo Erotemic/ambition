@@ -1,6 +1,6 @@
 # Interact dialogue should read the same IR the barks already do
 
-**Status:** shelved 2026-07-26. Design settled; nothing built.
+**State:** the design is settled (Jon, 2026-07-26). It is not built. No queue selects it.
 
 ## Finding
 
@@ -30,7 +30,7 @@ item is one line of authoring:
   `game/ambition_map_assets` submodule.
 - Few rows declare a `fallback_dialogue`.
 
-Re-scope against these counts before you build a generator.
+Count the placements on story routes before you build a generator.
 
 ## Decision (Jon, 2026-07-26)
 
@@ -56,14 +56,10 @@ Shape, if built:
 ## Evidence command
 
 ```bash
-grep -c "hall_dialogue_id: None" game/ambition_content/assets/data/character_catalog.ron
-grep -c "fallback_dialogue" game/ambition_content/assets/data/character_catalog.ron
-rg -n "generic_npc" crates/ambition_conversation/src/opening.rs
+git grep -c 'fallback_dialogue' -- game/ambition_content/assets/data
+git grep -n 'hall_dialogue_id' -- game/ambition_content/assets/data | head
+git grep -n 'generic_npc' -- crates/ambition_conversation/src/opening.rs
 ```
-
-## Owner
-
-None.
 
 Q85 (2026-10-04, [`../maintainer-decisions.md`](../maintainer-decisions.md)):
 Hall actors may lack dialogue for now; Hall dialogue is expected future content

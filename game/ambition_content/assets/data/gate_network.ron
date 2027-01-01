@@ -96,7 +96,7 @@
         // The Frontier's spaceport town (`docs/planning/game/leadensaddle.md`).
         (id: "dry_dock_pad", name: "Dry Dock Pad Three", dimension: "frontier"),
         // The Frontier's auxiliary terminal at Halfway Siding, on the gulch
-        // rim west of Dry Dock (`techno-western-frontier-first-slice.md`).
+        // rim west of Dry Dock (`leadensaddle.md`).
         (id: "halfway_siding", name: "Halfway Siding Auxiliary Terminal", dimension: "frontier"),
         (id: "western_capital_civic", name: "Western Capital Civic Concourse", dimension: "frontier"),
         // The Business dimension's city, Capital

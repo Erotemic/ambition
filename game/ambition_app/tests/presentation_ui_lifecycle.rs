@@ -1,6 +1,6 @@
 //! Does the presentation layout see THIS frame's control geometry?
 //!
-//! Design of record: `docs/planning/triage/gameplay-presentation-profiles.md`.
+//! Design of record: `docs/systems/gameplay-presentation-profiles.md`.
 //!
 //! Both prove arithmetic. Neither proves the thing that actually decides whether a participant
 //! sees a correct frame: when the numbers are available relative to Bevy's own UI layout

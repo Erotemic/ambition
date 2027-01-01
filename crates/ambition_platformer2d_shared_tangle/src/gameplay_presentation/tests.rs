@@ -1,7 +1,7 @@
 //! Pure layout oracles for the presentation resolver.
 //!
-//! These pin acceptance oracles 1, 2, 5, 7, 8 and 12 from
-//! `docs/planning/triage/gameplay-presentation-profiles.md` at the only level
+//! These pin the layout rules of
+//! `docs/systems/gameplay-presentation-profiles.md` at the only level
 //! where they are cheap: no window, no app, no game.
 
 use super::*;

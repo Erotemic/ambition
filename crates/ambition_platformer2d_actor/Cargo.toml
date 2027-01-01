@@ -291,13 +291,12 @@ ambition_projectiles = { path = "../ambition_projectiles" }
 # ClockDomain / ProperTimeScale / named-clock dt accessors / TimePlugin). The
 # `crate::time` module is a facade re-exporting these; the sandbox keeps the
 # game-specific time-control POLICY (Regime / requester table / feel-tuned
-# smoother), camera-ease, and feel modules on top. ADR 0010/0011. See
-# docs/planning/status.md (T1b).
+# smoother), camera-ease, and feel modules on top. ADR 0010/0011.
 ambition_time = { path = "../ambition_time" }
 # ECS-native pure-logic core (geometry / movement / collision / player_state /
 # abilities / ledge_grab / world / player_clusters + the shared BodyKinematics
 # body component). The build-time foundation; re-exported as `crate::engine_core`
-# from lib.rs (ADR 0019). See docs/planning/status.md.
+# from lib.rs (ADR 0019).
 ambition_characters = { path = "../ambition_characters" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 # Structured causal facts. Optional and default-off (§2e), and it brings only

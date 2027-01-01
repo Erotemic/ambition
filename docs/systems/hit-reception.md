@@ -39,6 +39,13 @@ A body strike is made with `StrikeOrigin::Move(use)` or `Independent`. A contact
 the named use. ⛔ Never recover the origin from the move that plays at reception. A strike
 that stays after its move keeps its origin, its own lifetime and its own anchor.
 
+## One attack with many pulses
+
+The pulses of one attack share one use (`HitEvent::strike_use`). The time without
+damage after a hit does not stop a later pulse of the same use
+(`BodyCombat::damage_invuln_use`). It stops each other attack. Do not make that time
+shorter to let a flurry or a beam land.
+
 ## Status and reaction
 
 A status (paralyze, bury, freeze, crumple) is prepared data of the hit, and the accepted hit

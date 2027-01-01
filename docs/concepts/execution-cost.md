@@ -117,6 +117,21 @@ pays for its executor and parameter work. Archetype count is not the lever.
 A smaller system count is evidence, not the goal. Do not join systems across a
 schedule boundary, a deferred flush or an owner only to lower the count.
 
+## A slow tick costs more than once
+
+The simulation runs 60 ticks a second at any frame rate. A frame costs
+`R / (1 - 60 T)`: `T` is the time of a tick and `R` is the rest of the frame, in
+seconds. Thus a slow machine loses more frames than its slowdown suggests, and
+less `T` is worth more than less `R`.
+
+- Rank work by CPU cycles, not by instructions. A cut of 21% of the instructions
+  saved almost no time, because the main thread waits for memory.
+- The count of systems that start is a large part of the main thread, and it is
+  the same in a small room and in a large one.
+- Large memory pages for the code gave no gain.
+- After a long frame, a local game runs at most four ticks to catch up
+  (`limit_local_catch_up`). Do not use this limit in hosted or networked play.
+
 ## What not to do
 
 - No universal execution graph, cache service, interpreter or registry.

@@ -29,7 +29,7 @@ capture = ["ambition_render/capture"]
 # dependency (as is `ambition_encounter` below). ⇒ So a movement-only game with
 # `default-features = false` does NOT escape the items capability by leaving a
 # feature off; it links it either way. Whether that is the intended public
-# contract is `Q106` in docs/planning/awaiting-maintainer-decision.md.
+# contract is `Q106` in docs/planning/maintainer-decisions.md.
 # The content CLI, for a game whose pack names its own schemas: its check
 # binary calls `content::check_pack_main` with them. Off by default: the game
 # itself never links the CLI.

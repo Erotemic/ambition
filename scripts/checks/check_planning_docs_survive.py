@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the named planning control-plane documents still exist.
 
-A past edit emptied status.md without causing another planning check to fail.
+A past edit emptied a control page without causing another planning check to fail.
 This check protects the document identities and their required sections. It does
 not enforce document length: a resolved queue or question list may be short.
 """
@@ -14,18 +14,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 # Named documents and headings that identify their purpose. A heading may have
-# a descriptive suffix, such as "# The queue — live execution order".
+# a descriptive suffix, such as "# Tracks — standing backlog".
 LIVE_CONTROL_PLANE: dict[str, tuple[str, ...]] = {
-    "docs/planning/queue.md": ("# The queue",),
-    "docs/planning/status.md": ("# Planning status", "## Current execution"),
     "docs/planning/awaiting-maintainer-decision.md": (
         "# Awaiting a maintainer decision",
         "## What actually blocks architecture work today",
     ),
     "docs/planning/maintainer-decisions.md": ("# Maintainer decisions",),
-    "docs/planning/README.md": ("# `docs/planning`",),
+    "docs/planning/README.md": ("# `docs/planning`", "## Where the open work is"),
+    "docs/planning/vision.md": ("# The vision", "## North star"),
     "docs/planning/tracks.md": ("# Tracks",),
-    "docs/planning/roadmap.md": ("# Roadmap", "## North star"),
     "docs/planning/consolidation/README.md": ("# Architecture consolidation",),
     "docs/planning/consolidation/consolidation-plan.md": (
         "# Architecture consolidation plan",
@@ -33,9 +31,6 @@ LIVE_CONTROL_PLANE: dict[str, tuple[str, ...]] = {
     ),
     "docs/planning/consolidation/architecture-census.md": (
         "# Architecture consolidation census",
-    ),
-    "docs/planning/consolidation/campaign-metrics.md": (
-        "# Consolidation campaign metrics",
     ),
 }
 

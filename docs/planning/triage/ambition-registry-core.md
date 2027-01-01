@@ -1,8 +1,7 @@
 # Registry protocol, identity and deliberate duplicate policy
 
-**Status:** bounded owner contract for `ambition_registry_core`. It is not a
-campaign to make every registry adopt the core. Workspace policies in
-`tests/ambition_workspace_policy/policies/engine.toml` cite this page.
+**State:** the contract of `ambition_registry_core`. The core does not choose the policy of a domain.
+`tests/ambition_workspace_policy/policies/engine.toml` cites this page.
 
 ## Finding
 
@@ -63,9 +62,7 @@ kind from its name or return type.
 - `PreparedCharacterRegistry` keeps declaration admission and prepared/
   hot-reload replacement as distinct operations.
 - `FrontendAudioRegistry` states override semantics in source. Its precedence
-  is product layering and needs its own ruling. (`CombatBanterRegistry` is <!-- cite-ok: a deleted name -->
-  deleted: a character's lines are its catalog row's `barks`, and a boss speaks
-  as the character its profile names.)
+  is product layering and needs its own ruling.
 
 ## Evidence command
 
@@ -80,7 +77,7 @@ as a task.
 
 ## Owner
 
-None. The core crate is maintained by whoever changes a registry that uses it.
+The core crate is maintained by whoever changes a registry that uses it.
 
 ## Trigger to promote
 

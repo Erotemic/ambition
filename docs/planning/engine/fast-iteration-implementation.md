@@ -1,30 +1,18 @@
-# Fast iteration packets and acceptance fixtures
+# Fast iteration: authority and acceptance fixtures
 
-**Scope:** the open packets of fast content and procedural iteration, and the
-fixtures FI1-FI10 that accept them. The [extension model](extension-model.md)
+**State:** the road is built. No packet is selected.
+**Scope:** the fixtures FI1-FI10 that accept fast content and procedural
+iteration, and the rules for a slice. The [extension model](extension-model.md)
 owns decisions. [State and execution](extension-state-and-execution.md),
 [generation and reload](content-generation-and-reload.md) and
 [domain contracts](extension-domain-contracts.md) own the protocols.
-[Evidence](extension-iteration-evidence.md) owns M0-M3. The
-[work queues](../queues/README.md) select work.
+[Evidence](extension-iteration-evidence.md) owns the measurements.
 
-Restart is acceptable for world manifests under the current rule. Do not migrate
-engine-owned defaults or reopen finished reload families to improve a count.
-
-## Packet state
-
-| Packet | Subject | State |
-| --- | --- | --- |
-| I0 | Iteration cost recorder | Built for pack data (`scripts/measure/iteration_record.py`); `compile_cost.py` owns loops that compile |
-| I1 | Pure authoring without the facade | Done (`fixtures/content_builder`) |
-| I2 | Loadable data | Done for the Ambition pack and the demo packs |
-| I3 | Coordinated publication and local reload | Built for the participating families; open items below |
-| I4 | Procedural SDK and ports | Built; the installed list is in [script ports](../../sdk/script-ports.md) |
-| I5 | Extension state under rollback | Body and session records and their durable saves are built; checkpoint is open |
-| I6 | Executable backends | Decided ([M1](extension-iteration-evidence.md#m1---executable-backend-decision)) |
-| I7 | Loaded procedural path | Built (scripts and WASM reload in the shipped composition); two gaps below |
-| I8 | Snapshot and runtime cost | Not started; needs M2 |
-| I9 | Independent consumers and packaging | Not started as a whole |
+Restart is acceptable for world manifests. Do not migrate engine-owned defaults or
+reopen finished reload families to improve a count. Code comments use
+these labels: I0 cost recorder, I1 pure authoring, I2 loadable data, I3
+publication and reload, I4 procedural SDK and ports, I5 extension state, I7 the
+loaded road.
 
 ## Current authority
 
@@ -38,64 +26,18 @@ engine-owned defaults or reopen finished reload families to improve a count.
 - The host executor names no game algorithm and does not depend on the runtime
   composition root.
 
-## Open work
+## Known limits
 
-### I3 - coordinated generation publication and local reload
-
-1. Exercise a room placement and the brain-profile catalog that change in one
-   reload. No shipped placement names a `brain_profile`, so this needs a
-   fixture.
-2. Verify the effect of the frozen boss catalog's animation keys on boxes that
-   come from drawn frames, on a machine that has the boss art.
-3. Restated demo schemas inside a live session
-   ([owner](content-generation-and-reload.md#open-work)).
-4. I3c: pin and replay a scenario across a reload, explain the changed sections,
-   show the activation status, and cancel by generation.
-5. A world provider that states no source is refused by name. The standalone
-   demo binaries do not install the developer reload.
-
-### I4 - small procedural SDK and one native semantic reference
-
-1. Sanic's ball dash and any other native move-invoked technique need a list of
-   the ports that they use before a migration. Read the source first; most
-   earlier candidates are done.
-2. Module code uses elapsed time. It must not assume a 1/60 s tick
-   ([tick-rate compatibility](simulation-tick-rate-compatibility.md)).
-
-A migration adds its adapter witness, a populated replay and a refusal case
-before it deletes the native path. Add only the ports that a fixture needs. The
-native reference then stays only as a test oracle.
-
-### I5 - generic extension state
-
-A checkpoint save road and references to unloaded entities
-([owner](extension-state-and-execution.md#open-work)). Measure record visits and
-copied bytes with M2.
-
-### I7 - the loaded procedural path
-
-1. No test takes a module reload in the shipped app's own local session (the
-   `LocallyRebasable` arm). The harness cannot construct that ownership.
-2. Diagnostics with a source map in the agent tool road.
-3. A new move-invoked port must state its own interruption rule.
-
-### I8 - runtime and snapshot costs
-
-Find the dominant cost first: projection, crossings, reset, copy, hash,
-retention or restore. Change one cause. Compare each optimized restore and hash
-with a full logical snapshot. Keep the change only with evidence. Do not add a
-second rollback scheduler.
-
-### I9 - independent consumers, scale and packaging
-
-1. A consumer with its own manifest and lock file authors data, builds a module
-   and installs a raw Bevy plugin.
-2. It drives a two-body exchange, a stateful encounter, a graph algorithm and a
-   record that crosses a room and a save, with more than two participants.
-3. An active scene runs beside many dormant records.
-4. Packages for read-only targets need no undeclared source file.
-5. Two peers with different content, code, schema, protocol or numeric profile
-   refuse before play.
+- No shipped placement names a `brain_profile`, so no test changes a placement and
+  the brain-profile catalog in one reload.
+- A world provider that states no source is refused by name. The standalone demo
+  binaries do not install the developer reload.
+- No test takes a module reload in the shipped app's own local session (the
+  `LocallyRebasable` arm). The harness cannot construct that ownership.
+- Module code uses elapsed time. It must not assume a 1/60 s tick.
+- A new move-invoked port must state its own interruption rule. A migration adds
+  its adapter witness, a populated replay and a refusal case before it deletes the
+  native path.
 
 ## Acceptance fixtures
 

@@ -1,4 +1,6 @@
-# The Kitchen Arena (started 2026-12-26)
+# The Kitchen Arena
+
+**State:** in the game. The speeds and the points are first values. No item is open.
 
 Jon, 2026-12-26: "there are mini games where like you're chopping the
 vegetables and doing all the challenges [...] We're building out this cooking
@@ -92,7 +94,3 @@ If the player leaves the room, the contest ends with no result.
 
 Check: `dev_checks::the_kitchen_arena`. A simple player practises each round, and
 cooks a contest with Fe Lafel and one with Quison.
-
-## Open
-
-- Jon has not played the rounds yet. Their speeds and points are a first guess.

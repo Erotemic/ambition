@@ -1,14 +1,14 @@
-# The Administration dimension: the Gate Authority's capital (started 2026-11-25)
+# The Administration dimension: the Gate Authority's capital
 
-**State:** BEGUN. Three rooms, two biomes, four residents and the gate are
-in the game. What is under "Next" is not built.
+**State:** LIVE. Six rooms, their residents, the gate and the guards are in the
+game. [Guards and jail](guards-and-jail.md) owns the law of the place.
 
-The name is **Administration** (Jon, 2027-01-01). Before that it was the
-Central Hub, which is also the name of the hub room of the sandbox.
+The name is **Administration** (Jon, 2027-01-01). "Central Hub" is the name of the
+hub room of the sandbox.
 
 Jon (2026-11-24): "The Central Hub Dimension (Home of the Gate Authority)".
 What the lore already says about the Authority
-(the story repo's `good_llm_ideas/gate_frontier_war_and_world_tone.md` and
+(the story repo's `good_llm_ideas/gate_frontier_war_and_world_tone.md` and <!-- cite-ok: private story page -->
 `2026-11-20-hobford-gates-and-frontier.md`,
 `docs/storylines/cannon_expansions.md` F10):
 
@@ -42,18 +42,15 @@ reference for the look, not a layout.
 | gate address | `LEGAL`, on the Concourse (`data/gate_network.ron`; its terminal posts `TESTING`, the sandbox hub) |
 | generator | `game/ambition_map_assets/ambition_content/generators/authority/make_specs.py` |
 | dialogue | `dialogue/sandbox/authority.yarn`; the Hall's nodes in `hall.yarn` |
-| art | renderer `backgrounds/authority.py`, `targets/props/authority_props.py`, `data/townsfolk/authority_*.chargen.yaml` |
+| art | renderer `backgrounds/authority.py`, `targets/props/_authority_props_kit.py`, `data/townsfolk/authority_*.chargen.yaml` | <!-- cite-ok: in the sprite renderer -->
 | music | `terms_and_conditions` (a compliance lounge in 5/4) |
 
 ## Home and the capital
 
-The game's home is the sandbox's central hub (`central_hub_complex`), and a
-new game starts there. Ruled 2026-11-26 ([Q185](../maintainer-decisions.md))
-and built the same day (queue GATE-LEGAL): `LEGAL`, the one address every
-terminal posts, is the capital's public ring on the Concourse, and the
-sandbox hub has its own address, `TESTING`, posted on the Concourse's
-terminal. Home is two dials from anywhere: `LEGAL`, then `TESTING`. The
-capital was first built at `LICENSED`; that address is retired.
+A new game starts in the sandbox's central hub (`central_hub_complex`). `LEGAL`,
+the address that every terminal posts, is the public ring on the Concourse. The
+hub's address is `TESTING`, and the Concourse's terminal posts it
+([Q185](../maintainer-decisions.md)). Home is two dials from anywhere.
 
 ## The shape of it
 
@@ -63,6 +60,8 @@ capital was first built at `LICENSED`; that address is retired.
     hall below)            door                               General on top)
                       [ the Manifest Office ]
 ```
+
+The holding room also opens off the plaza.
 
 - **The Concourse** (`authority_concourse`): the arrival hall. The gate and
   its terminal; the information booth and Marguerite in it; a catwalk of
@@ -87,8 +86,9 @@ capital was first built at `LICENSED`; that address is retired.
   General's garrison, five floors up ladders. The parade deck (its door to
   the gate annex, `military_gate_annex`), the barracks, the armoury, the
   signals floor, and the war room: General Earl, Major Brandt, his aide
-  Mallory at the map table and her sister Eve by the medal case. Moved
-  from the sandbox on 2026-12-14; drawn in the Authority's colours.
+  Mallory at the map table and her sister Eve by the medal case. 
+- **The holding room** (`authority_holding`), off the plaza: a cell with bars, a
+  cot, a clerk's desk and a vent behind a breakable grate.
 
 The capital is safe until a visitor strikes a guard or resists arrest.
 
@@ -108,11 +108,16 @@ The capital is safe until a visitor strikes a guard or resists arrest.
 | `npc_eve` | Eve | the tower, war room | Her sister, by the medal case. Isn't here. |
 | GA cadet, heavy trooper, diagnostic operator | | the tower: barracks, armoury, signals | Garrison staff beside the tower's own soldiers. |
 
-## Next
+## Open
 
-- The rest of the capital: the bridges of commuters, the monorail, the
-  islands, the great ring in the sky.
-- The Authority's own offices: the Gatekeepers' hall, the Bureau of
-  Addresses (where addresses are kept, and the bootleg ones hunted).
-- Alice and Bob's desk at the Cartographers' Office, for when they get home.
-- Its own music.
+- **A city round the gate port.** The dimension is a port and a tower now. The
+  stories need the city that the port has eaten into: old streets at several
+  heights, a market, homes, a records facility, a prison, and a short rocky shore.
+  - First slice: one old street, its market and three interiors, joined to the
+    plaza by a side exit.
+  - The dimension is not a planet. Floating platforms and streets at independent
+    heights are correct here.
+- The Authority's own offices: the Gatekeepers' hall, the Bureau of Addresses, and
+  Alice and Bob's desk at the Cartographers' Office.
+- The look of the concept art: bridges of commuters, the monorail, the islands and
+  the great ring in the sky.

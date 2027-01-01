@@ -37,7 +37,6 @@ Entry format: a title that names the defect, then **Where**, **Smell** and
 - **Smell:** a named mechanic has an engine module, because the sheet has no row
   for it.
 - **Fix:** author the sheet row, or register it through one body-attachment seam.
-  `docs/planning/tracks.md` ("Player-facing authored-art repairs") names the art.
 
 ## `ProjectileView.visual_id` copies a `String` for each projectile on each tick
 

@@ -9,7 +9,12 @@
 //! rule that owns the reference decides whether degradation is acceptable.
 //! Resolution also proves only that an id exists in a resolver, not that a
 //! backing asset exists, and a namespace marker does not distinguish two
-//! authorities in the same family.
+//! authorities in the same family. `SheetRecord::row` keeps a release assert for
+//! that case. Brand a bound value with its resolver only when a second namespace
+//! lets a slot escape its resolver.
+//!
+//! A string id is not by itself a defect. Use this boundary only where it removes
+//! a silent failure or a second authority.
 //!
 //! Resolvers and reports use stable sorted order so identical content produces
 //! identical diagnostics regardless of upstream iteration order.

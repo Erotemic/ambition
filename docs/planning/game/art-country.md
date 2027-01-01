@@ -1,7 +1,7 @@
 # The country of the Art dimension
 
-**State:** BUILT (2027-01-01). Twenty outdoor rooms and three interiors. The
-towns have no residents yet. This page owns the map of the towns and the
+**State:** LIVE. Twenty outdoor rooms and three interiors. The towns have no
+residents yet. This page owns the map of the towns and the
 roads between them. The [Art dimension](art-dimension.md) page owns the rooms
 of the four quarters, the museum and the cast.
 
@@ -73,9 +73,11 @@ Press Row and the Amphitheatre.
   `art_crimson`, `art_umber`). Backdrops: the `art_country_*` recipes in
   `room_themes.json`.
 
-## Next
+## Open
 
-- Give each town its people. Use the posts and homes that the plaza uses.
-- Give the Museum a public door in Ultramarine. Now one enters it through the
-  Curator's studio.
-- Play the country by hand, and set the number of enemies from that.
+- **People for the towns.** No one is in the 23 rooms of the country. Give each
+  town three to six people with talk, a post and a home, as the plaza has. Move a
+  resident of the old rooms when the story gives them another town. Do one town for
+  each change.
+- **A public door for the Museum in Ultramarine.** Now a visitor enters it through
+  the Curator's studio. Keep the restricted gallery apart from the public rooms.

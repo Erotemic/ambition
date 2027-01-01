@@ -1,6 +1,6 @@
 //! Real-provider proof for gameplay presentation profiles.
 //!
-//! Design of record: `docs/planning/triage/gameplay-presentation-profiles.md`.
+//! Design of record: `docs/systems/gameplay-presentation-profiles.md`.
 //!
 //! The engine must not contain a branch that selects presentation by game name
 //! (oracle 12), which means the only place the three motivating profiles can be

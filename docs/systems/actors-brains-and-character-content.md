@@ -52,6 +52,27 @@ Character/action preparation derives the body-valid action repertoire consumed
 by human and AI controllers. Do not add player-only attack state or boss-only
 combat execution for a rule that belongs to an ordinary body.
 
+### An attack that the player can read
+
+- **A pose.** A kit's blow plays the sheet row `attack_side`. If the sheet has
+  another name for it, state `attack_clip`. With neither, the character strikes
+  while it stands still.
+- **A swing.** `attack_vfx` names the sheet of the swing. The kit can state a
+  default (`ActionSetPreset::attack_vfx`), and the character's value wins. The
+  shared sheets are `fist`, `claw`, `bite`, `peck`, `blade`, `servo` and `spirit`,
+  each with `_strike_fx`. A body with no sheet draws its hit volume as a plain
+  shape. Set `depicted_by_owner` on a volume that the pose already shows.
+- **A notice.** `notice_s` is the time that an enemy stops and looks before it
+  chases. It plays the `notice` row. A `Fighter` with no notice time fights at any
+  distance, as in a match, so state one for an enemy of a room.
+- **Space.** `footsies` makes the enemy move in and out of reach.
+- **A guard.** `raises_guard` is off by default. The seats of a match turn it on.
+- **A fall.** `tumbles` lets a hard launch put the body on the floor. Use it only
+  for a sheet with `knockdown` and `getup`. The provider's `tumble_speed` is the
+  limit.
+- **A body.** State `locomotion` or `locomotion_preset`. Without one, nothing can
+  build the character as an actor.
+
 ## Authoring ownership
 
 Provider/game content owns named characters, writing, art references, tuning and

@@ -3,8 +3,9 @@
 **Scope:** track D33. The rules to carve responsibilities out of
 `ambition_platformer2d_actor`, the packet index A1-A12, the carve safety map and
 the exit condition.
-**State:** OPEN. The kernel module graph is a DAG, and most responsibilities have
-an explicit owner. One cut remains to consider: the resident-life group.
+**State:** OPEN, not selected. The kernel module graph is a DAG, and most
+responsibilities have an explicit owner. `ambition_npc_lives` owns the days of
+residents.
 **Doctrine:** [engine architecture](architecture.md) and
 [ADR 0039](../../adr/0039-evidence-based-crate-boundaries.md).
 **Priority:** [the work queues](../queues/README.md).
@@ -127,41 +128,20 @@ domains -> foundations. A second packet that belongs at the publication level ea
 its own crate or a deliberate rename; publication is not a catch-all integration
 crate. Dependency direction does not dictate message flow or simulation order.
 
-## Dependency-first extraction sequence
+## The remaining candidate
 
-[AP14](../queues/engine-and-release.md#items) selects when the work
-proceeds. The remaining candidate is the **resident-life group** in `body`:
-`life`, `journey`, `expedition`, `social`, `gathering`, `seating`, `condition`,
-`prop_contacts`, `direction`, and the later `delight`, `erasure`, `follow` and
-`knowledge`. It feeds the brain dispatch and no member moves alone. The dispatch
-does not name the group: the kernel owns the values that join them (`VoiceHeld`,
-`ResidentWitnesses`, `SeatOffers`, `errand::cancel_replaced`), and the group writes
-them. The damage drain does name it: `body::damage` reads `direction::Fighting` and
-`FightRole`. The cut must remove that read first.
+`journey`, `direction`, `condition`, `prop_contacts`, `delight`, `erasure` and
+`follow` are still in `body`. They feed the brain dispatch. Move them only when a
+consumer needs it and no other agent edits them. Then:
 
-To cut it, move the group as one owner above the kernel:
-
-- `visit` and `errand` stay below the group, in the kernel.
-- `journey` and `direction` keep their `BrainCommand` messages, and `direction`
-  keeps its one kernel operation, `provoke_actor_in_place`.
-- The session reset of `LifeLedger`, `Journeys` and `OccurrenceConditions` and the
-  group's rollback rows move with it to its plugin and `DomainDeclaration`.
-
-Wait until the resident-life files are not under active edit. A move during active
-work gives merge conflicts and changes no ownership.
+- `body::damage` reads `direction::Fighting` and `FightRole`. Remove that read first.
+- `visit` and `errand` stay in the kernel, below the group.
+- `journey` and `direction` keep their `BrainCommand` messages. `direction` keeps
+  its one kernel operation, `provoke_actor_in_place`.
+- The session resets and rollback rows of the group move with it.
 
 The other brain-feed modules (`aggression`, `rally`, `brain_command`, `interact`,
-`npcs`, `summon`, `navigation`, `errand`, `pet`) read each other or a kernel type.
-Their owner is the brain dispatch, so they stay.
-
-### Acceptance for each packet
-
-Compare before and after: import edges, state writers, construction and defaults,
-rollback and checksum rows, plugin installation, phase order and
-`apply_deferred` barriers, run conditions, teardown, tests and external consumers.
-Record the tests that ran and the remaining limits. A move adds no active system
-invocation unless a measured behavior need justifies it. Stop when a claimed state
-has an unknown writer, or when the move needs a generic registry.
+`npcs`, `summon`, `navigation`, `errand`, `pet`) belong to the brain dispatch.
 
 ## Ownership packets A1-A12
 
@@ -169,19 +149,19 @@ Other pages and code comments use these names. Each packet is a responsibility, 
 its owner page holds the live contract. Do not reopen a closed packet as an
 extraction.
 
-| Packet | Responsibility and owner | Open work |
-| --- | --- | --- |
-| A1 | [Checkpoint restoration](../../systems/checkpoint-restoration.md) belongs to the session | Wider post-apply verification waits for a failing case |
-| A2 | [Projectile contacts](../../systems/projectile-contacts.md) name one recipient over the swept path | None here |
-| A3 | Placement lowering is at `ambition_platformer2d_construction`; no universal placement enum or callback registry | None |
-| A4 | [Accepted control](control-authority-and-ai-policy.md) and body execution | None. Regroup modules only when a behavior change needs it |
-| A5 | Destructible world objects belong to `ambition_breakables` | None |
-| A6 | [Prepared definitions](prepared-definition-field-census.md) and live materialization | [Character authoring](character-authoring-package.md) |
-| A7 | [Item custody and accounting](item-custody-and-accounting.md) | See the owner |
-| A8 | [Live world-instance isolation](../../architecture/spatial-model.md#addressed-and-generated-rooms) | Two instances of one prepared room; below |
-| A9 | [Public profiles and optionality](capability-and-runtime-composition.md) | Compile closure; below |
-| A10 | [Bounded candidate construction](construction-and-reconstitution.md) | None |
-| A11, A12 | [Technique admission and flow bounds](authored-technique-admission.md) | A11c. `queue.md`'s A12 (contact attribution) is a different subject |
+| Packet | Responsibility and owner |
+| --- | --- |
+| A1 | [Checkpoint restoration](../../systems/checkpoint-restoration.md) belongs to the session |
+| A2 | [Projectile contacts](../../systems/projectile-contacts.md) name one recipient over the swept path |
+| A3 | Placement lowering is at `ambition_platformer2d_construction`. There is no universal placement enum or callback registry |
+| A4 | [Accepted control](control-authority-and-ai-policy.md) and body execution |
+| A5 | Destructible world objects belong to `ambition_breakables` |
+| A6 | [Prepared definitions](character-authoring-package.md#second-homes) and live materialization |
+| A7 | [Item custody and accounting](item-custody-and-accounting.md) |
+| A8 | [Live world-instance isolation](../../architecture/spatial-model.md#addressed-and-generated-rooms); below |
+| A9 | [Public profiles and optionality](capability-and-runtime-composition.md); below |
+| A10 | [Bounded candidate construction](../../systems/construction-and-session-lifetimes.md) |
+| A11, A12 | [Technique admission and flow bounds](authored-technique-admission.md) |
 
 **A8.** `SimId::placement(id)` has no room or instance scope, so publication refuses
 a second live instance of one prepared room (`DefinitionAlreadyLive`). To permit it:
@@ -227,13 +207,6 @@ prices a profile.
   ([OW5](../../systems/live-rooms.md#time)).
 - Chests stay with `ambition_world_items`. Do not add an all-interactables dispatcher.
 
-## Exit
-
-D33 exits when the residual crate owns only the body, control and action kernel,
-every other responsibility has an explicit owner and no consumer needs the
-crate's internal topology. A retained cycle states its shared invariant.
-Independent capability profiles are a separate exit.
-
 ## Post-carve safety map
 
 A carve that moves one of these owner files must update the corresponding absence
@@ -245,7 +218,7 @@ because it is durable decomposition doctrine.
 | `crates/ambition_combat/src/moveset/mod.rs` | `ending-a-move-goes-through-the-one-teardown-path` |
 | `crates/ambition_characters/src/brain/fighter`, `crates/ambition_characters/src/brain/state_machine/mod.rs`, `crates/ambition_characters/src/snapshot_impls.rs`, or `crates/ambition_characters/src/brain/mod.rs` | `the-generic-brain-does-not-grow-new-platform-fighter-edges` |
 | `crates/ambition_platformer2d_session/src/match_activation.rs` or `game/ambition_app/src/app/versus.rs` | `a-second-writer-of-a-match-global-must-answer-ownership` |
-| `crates/ambition_platformer2d_runtime/src/input.rs` or `game/ambition_app/src/dev/rollback_observatory.rs` | `the-seat-topology-has-one-engine-side-creator` |
+| `crates/ambition_platformer2d_runtime/src/input.rs` or `crates/ambition_dev_ui/src/rollback_observatory.rs` | `the-seat-topology-has-one-engine-side-creator` |
 | `game/ambition_app/src/app/versus.rs` or `game/ambition_demo_smash/src/lib.rs` | `the-global-roster-is-retired-only-by-its-owner` |
 | `tools/ambition_ldtk_tools/ambition_ldtk_tools/ldtk/paths.py` or `tools/ambition_ldtk_tools/tests/test_ldtk_core_helpers.py` | `the-worlds-path-is-confined-to-ldtk-paths` |
 | `crates/ambition_characters/src/smash_fighter/` | `the-smash-fighter-facet-is-read-only-by-its-owner` |

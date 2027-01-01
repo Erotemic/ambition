@@ -53,7 +53,7 @@ first reader, such as a condition inspector.
 An observation is a fact that a character could have perceived. There is no
 general observation journal, and none is needed. The time of evaluation is part
 of the fact: a past hour must not read who is in the room now. See the
-[dormant NPC refinement](radiant-npc-planning.md#life2--admit-placement-and-historical-inputs-before-their-effects).
+[dormant completion](radiant-npc-planning.md#dormant-completion).
 Unknown history is not an answered absence.
 
 ### Memory and belief
@@ -148,12 +148,3 @@ other act of help. The customer is the
 - An agent response needs a subject, session, revision and expiry check before
   action admission. A replay does not ask the model again.
 - Scope comes from the live room, not from a universal fact bus.
-
-## Open design questions
-
-- Which events need durable history?
-- How is observation permission decided outside tactical sight? Today a body
-  sees what is in its viewport in its live room, not what line of sight allows.
-- How long does durable memory last?
-- Which facts are private to one participant in multiplayer?
-- How are summaries made for LLM context without the loss of important detail?

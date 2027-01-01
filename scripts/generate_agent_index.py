@@ -373,7 +373,6 @@ ENTRY_DOC_CANDIDATES = (
     "README.md",
     "docs/planning/README.md",
     "docs/planning/vision.md",
-    "docs/planning/roadmap.md",
     "docs/planning/tracks.md",
     "docs/planning/decision-principles.md",
     "docs/recipes/fresh-agent-navigation.md",

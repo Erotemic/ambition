@@ -2,7 +2,6 @@
 
 **State:** OPEN. Machine-readable inspection has priority. A graphical editor
 does not. Nobody has selected this program; a customer pulls each piece.
-**Capability bar:** [`godot-class-2d-capability.md`](godot-class-2d-capability.md).
 
 ## Goal
 
@@ -51,40 +50,21 @@ as absent ([A2](authoring-and-tools.md#static-source-coverage)).
 - **Geometry.** [`docs/systems/developer-tools.md`](../../systems/developer-tools.md#authoritative-geometry-observations)
   owns F1 and the same answers headless. It reports the effective query geometry,
   not only the authored geometry.
-- **Moves.** The [moveset observatory](../moveset-inspector.md) owns combat
+- **Moves.** The [moveset observatory](../../../tools/ambition_moveset_inspector/docs/inspector.md) owns combat
   comparison.
 - **Tools:** `scripts/agent_query.py`, `scripts/ecs_inventory.py`,
   `scripts/measure/non_ecs_inventory.py`, `scripts/measure/core_import_census.py`.
 
-## Open work
+## When to add a surface
 
-Add a surface when a real diagnosis needs it. The questions that have no
-structured answer yet, or only a partial one:
-
-- Which definition produced this body or item, and why was a reference rejected?
-- Who controls this body, which view observes it, and why does it have this
-  capability?
-- Where is this persistent object, and which room owns it?
-- What did this character observe, and why did it choose this action?
-- Which capabilities and providers are installed, and what do they need?
-- Which generation is active, and why was a candidate refused? Read the owner's
-  status ([generation and reload](content-generation-and-reload.md)), not a file
-  time or a cache entry.
+Add one when a real diagnosis needs it. These questions have no structured answer
+yet, or only a partial one: which definition produced this body or item; who
+controls it, and why it has a capability; where a persistent object is; what a
+character observed, and why it chose its action; which capabilities are installed;
+which generation is active. Read the owner's status, not a file time.
 
 A failed operation reports its authority, subject, source field, rejected
 precondition and stage.
-
-Open design questions: reflection, typed inspectors or both; a query interface or
-report files; how much history to keep; what a shipping build can afford; which
-parts are generic enough for their own Bevy crate.
-
-## Acceptance
-
-An agent diagnoses a failed gameplay, content or build task without reading
-private modules first. Structured answers exist for installed providers and their
-dependencies, provenance and unresolved references, live session and entity state,
-cause and why-not, rollback participation, build or preparation failure, and
-performance attribution.
 
 ## Forbidden regressions
 

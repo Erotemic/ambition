@@ -1,90 +1,73 @@
 # Game vision — Ambition
 
-Ambition is the flagship game: a 2D platformer aiming for the systemic depth,
-world persistence and character reactivity usually associated with much larger
-RPGs.
+**State:** live direction. Ambition is the main product and the deepest customer of the
+engine. It does not wait for a finished engine: the game shows what is missing, and the
+engine gets it in a form that another game can use.
 
 ## North star
 
 > Every upgrade a theorem, every boss a failed objective function, every biome a
 > mathematical world model.
 
-The controlled body begins as a small embodied AI without a clear purpose. The
-world's pressure is uncertainty rather than a tidy moral binary.
+The player's body begins as a small embodied AI with no clear purpose. The pressure of the
+world is uncertainty, not a tidy moral choice.
 
 ## World-first development direction
 
-Build the world first. A linear intro/story spine is not the implementation
-order. The story beats remain desired content, but the near-term game goal is:
+The world exists. Now build it out as the stage for the stories (Jon, 2027-01-01). Each
+place must be good to walk through with no story in it. The table of the dimensions is in
+[world composition](world-composition.md#the-dimensions-as-a-stage). Progress comes from
+capability: see [systemic progression](systemic-progression.md).
 
-> Put the robot into a substantial persistent world with the real movement,
-> possession, item, ability and interaction vocabulary. Make exploration and
-> world state feel coherent before relying on story gates to carry progression.
+A session lets a player:
 
-Use [`open-world-roadmap.md`](open-world-roadmap.md) and
-[`systemic-progression.md`](systemic-progression.md).
+- explore regions that connect in more than one way;
+- get abilities that change how they travel and act;
+- hold, equip, drop and lose real objects;
+- change a mechanism, and find it changed on return;
+- meet people who persist and creatures that spawn;
+- save, reload and go on with the same world;
+- go to another room than a second player.
 
-### World state should explain progression
+### World state explains progression
 
-Prefer:
+Prefer a body capability, a theorem ability, a physical item, a mechanism, a danger, or the
+help or knowledge of a person, before a hidden check of a quest stage. Use a story gate only
+when the story needs the order.
 
-- body capability/property;
-- theorem ability;
-- held/equipped/physical item;
-- repaired/powered/opened world mechanism;
-- environmental danger;
-- social cooperation or knowledge;
+## Story
 
-before an invisible "quest stage N permits this door" check.
+The escape from the laboratory, Kernel, the arc of Fia, Alice and Bob, Eve and Mallory, the
+theorem upgrades, the factions and the bosses remain the intent. They react to a world that
+already has its own truth, and explain it. The simulation decides what exists, where it is
+and what changed. Dialogue can interpret those facts, and it can be wrong. See
+[reactive characters](reactive-characters-and-dialogue.md).
 
-Explicit story gates remain valid where authored sequence is genuinely important.
+## Multiplayer
 
-## Story layers we still want
+Solo, local co-op, online co-op and mixed parties use one body and control design. A second
+player joins only in an opt-in mode, with an explicit gesture (Q153). See
+[multiplayer](multiplayer.md).
 
-The basement/lab escape, Kernel, Fia arc, Alice/Bob cryptography material,
-Eve/Mallory, theorem upgrades, factions and boss arcs remain product intent. They
-should increasingly **react to and explain a world that already has systemic
-truth**, rather than being the only thing that gives the world state.
+## Ideas to keep
 
-The simulation decides what exists, where actors/items are and what changed.
-Dialogue/AI may interpret those facts and may be incomplete or mistaken.
+- Theorems as abilities, and bosses that are failed objectives.
+- Cryptography as travel: challenge and response, doors with public and private keys,
+  commit and reveal.
+- Stable gates against ripples that an AI exploits.
+- Messages that a courier can lose or change.
+- Persistent people who can die, with results in the world.
 
-See [`reactive-characters-and-dialogue.md`](reactive-characters-and-dialogue.md).
+These are ideas for the game, not abstractions for the engine.
 
-## Multiplayer direction
+## Open
 
-Ambition should support solo, local couch co-op, online co-op and mixed
-local+remote parties through one body/control architecture. Presentation may be
-shared, fixed split or adaptively split/rejoined. When the rules allow independent
-exploration, participants may occupy different rooms/regions. The engine
-already supports this: separated seats each keep a live room, and each view draws
-its own room. A second player joins only in an opt-in mode, by an explicit gesture
-(Q153, ruled 2026-10-19).
+Do not answer these with quest gates in the engine.
 
-See [`multiplayer.md`](multiplayer.md).
-
-## Strong content ideas kept alive
-
-- theorem-as-ability progression;
-- failed-objective-function bosses;
-- mathematical-world-model biomes;
-- cryptography-as-traversal ideas such as challenge/response, public/private key
-  doors and commit/reveal mechanisms;
-- stable gates versus AI-exploited ripples;
-- courier/message-integrity situations;
-- killable/persistent characters and world consequences;
-- the Hall/cast as ordinary world/content rather than engine-special ontology.
-
-These are product ideas, not mandatory engine abstractions.
-
-## Open game-design questions — deliberately unresolved
-
-- How large should the first systemic region be before we layer serious story?
-- Which theorem abilities are the best early progression vocabulary?
-- How much sequence breaking and capability asymmetry is desirable?
-- Which characters need persistent off-room existence early?
-- How much authored dialogue versus reactive/agentic dialogue produces the right
-  tone?
-- How harsh should persistent item/actor consequences be?
-
-Do not answer these by encoding engine-level quest gates prematurely.
+- Which theorem abilities come first?
+- How much sequence breaking, and how much difference between bodies, is good?
+- How much fast travel should exist, and what unlocks it?
+- How hard are a death and the loss of an item?
+- How many named people are there for each spawned creature?
+- How much background simulation does a coherent world need?
+- How much dialogue is authored, and how much is reactive?

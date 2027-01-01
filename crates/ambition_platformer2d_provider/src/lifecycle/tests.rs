@@ -30,8 +30,7 @@ use crate::catalogs::AuthoredCatalogFragments;
 /// candidate is prepared from the generation current BEFORE its own
 /// activation commits, because the commit must run `.after(Pending)` to see
 /// `RouteActivated` while construction runs `.before` it. Whether that is
-/// correct by design is a maintainer call —
-/// `docs/planning/queue.md`'s `CANDIDATE-GENERATION-ORDER`. This arm pins
+/// correct by design is a maintainer call. This arm pins
 /// today's shape so the answer cannot be made moot by a silent move.
 #[test]
 fn the_candidate_is_built_before_the_router_advances_and_providers_only_adopts() {

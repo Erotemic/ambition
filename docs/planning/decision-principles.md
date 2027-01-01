@@ -1,12 +1,11 @@
 # Decision principles — how to choose like Jon when operating autonomously
 
-**2026-10-26 precedence clarification:** This page summarizes earlier preferences, not
-instructions to preserve every previous agent-authored design. Compare candidate designs on
-evidence, openly reconsider accepted ADRs, and distinguish user-imposed constraints from
-tentative choices. For crate merges, the presumption is to preserve a useful boundary until
-resolved dependency and consumer evidence justify removal; see [ADR
-0039](../adr/0039-evidence-based-crate-boundaries.md) and [architecture
-reassessment](../adr/0035-distributed-multiplayer-without-required-services.md).
+This page summarizes preferences. It does not protect an earlier design that an agent
+wrote. Compare designs on evidence, and reconsider an accepted ADR openly. Separate what
+Jon required from what was a tentative choice. Keep a useful crate boundary until evidence
+of dependencies and consumers justifies its removal
+([ADR 0039](../adr/0039-evidence-based-crate-boundaries.md)).
+
 These are Jon's criteria. When you must make an architecture decision while you
 operate autonomously, use them to make the choice Jon would most likely make.
 This page is their only home. No shorter digest exists elsewhere.
@@ -239,67 +238,5 @@ existing conflicts is a denominator nobody re-measures. When a conflict is fixed
 and the number stays, the ratchet certifies a population that no longer exists.
 A guard scoped to one resource banks nothing.
 
-## When a verification is green, ask what question it actually answered
-
-An instrument that cannot see and an instrument that was asked something else
-both report green. They are different failures. The first is the anti-vacuity
-family above. The second is a pipeline that answered a narrower question than
-the one you asked, and the narrower answer is green. Typical shell causes: a
-pipe that returns `grep`'s exit status instead of the job's; a score pattern
-such as `[0-9]+/[0-9]+ jobs passed` that accepts `9/10`; `sort | head` that
-drops the one line you needed; a regex that cannot match the source's spelling.
-
-Two rules:
-
-- Make the predicate name the value it accepts, so it cannot pass on the failure
-  it was written to catch.
-- Make an empty result refuse rather than report, so "found nothing" and "there
-  is nothing" are different outputs.
-
-When something matters, arrange for two instruments, not more care. A second
-instrument that disagrees (a compiler, a peer's scan, a test suite) finds what
-care misses. Worked instances are in
-[`../recipes/re-measuring-a-planning-claim.md`](../recipes/re-measuring-a-planning-claim.md).
-
-## An acceptance criterion that counts the OLD road's absence is satisfied by breaking the NEW one
-
-A count of readers of the old value reaches zero both when the migration works
-and when the replacement resolves garbage. Accept a migration with both halves
-or neither: the absence count, plus a value witness that the new owner delivers
-the same answer.
-
-The same shape reaches guards and censuses. A threshold chosen from expectation,
-not derived from the instrument's own output, fails the same way: a floor of
-`>= 20` over a scan that can only see 5 is green for the wrong reason. Let the
-instrument set the number, and make the accounting balance rather than clear a
-bar.
-
-An arm that names, in its failure message, what its own green would not have
-proven is the arm you want failing.
-
-## An equality assertion `f(a) == f(b)` is satisfied by every `f` that throws information away
-
-The constant function passes every agreement arm. If a production road drops a
-term, two sides that should agree still agree, and the defect makes the
-assertion more true.
-
-For every agreement arm, ask what the constant function would do to it. If the
-constant passes, the other half of the claim is a disagreement arm, and it is
-owed in the same commit: a different input must produce a different result.
-`a_different_agreed_configuration_draws_a_different_sequence` and
-`the_same_verdict_for_a_different_match_is_a_different_checksum` show the shape.
-This is the same family as the section above, from the other end. Both are green
-because nobody measured the instrument's discriminating power, only its verdict.
-
-## A test must not identify its subject the way its subject forbids
-
-An arm about deterministic identity must not pick its subject with
-`query.iter().next()`. Bevy's iteration order is an allocation and archetype
-artefact, the same artefact a rollback comparison exists to eliminate. `.next()`
-names *a* body, never *the* body. An archetype change can flip the order and
-make the arm fail falsely, or worse, pass falsely.
-
-Capture the subject's `Entity`, or better its canonical `SimId`, when the
-fixture acts on it, and read that back. A fixture that cannot name its subject
-cannot witness anything about identity. When a production change reddens an arm
-like this, suspect the arm first.
+How to make a check mean something is in
+[testing and validation](../concepts/testing-and-validation.md#make-the-result-mean-something).

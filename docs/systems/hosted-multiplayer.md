@@ -101,6 +101,22 @@ of these: ask `RoomReplay::allows` for the owner's room, stamp the write with
 `scripts/checks/check_sim_schedule_resource_writers_are_room_classified.py`
 lists the writers and their class.
 
+## Pause
+
+Each guest sends its pause vote on an ordered channel (`menu_pause.rs`). The host
+reads the seat from the authorized connection. A change of the session, the roster
+or the owner of a seat starts a new vote, and old votes do not count. The host stops
+the simulation only when each admitted player has the menu open.
+
+- A gate, a dialogue or a cutscene is not a vote.
+- A player with no body stays in the roster. While the room of a player is not
+  known, nothing pauses.
+- Messages and menus run during a pause.
+
+Limits: a pause stops all rooms or none. A pause of one room needs a step of a
+live room that owns its clock and its writes. GGRS peers do not agree on a pause, so
+a local menu never stops a remote timeline.
+
 ## Guest prediction
 
 A guest with `PredictsOwnBody` runs its own room ahead of the host. It never

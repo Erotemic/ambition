@@ -175,8 +175,8 @@ you read its `snapshot_impls`. Find the affected types with
 
 ## Capability inventory
 
-Rows marked "shipped" are in source. Re-derive the other rows before you build
-against them.
+These families still miss a part. Each row waits for a move that needs it. Examine the
+source again before you build. A family that is not here has its capability.
 
 | Mechanical family | Representative moves | What exists | Reusable capability still needed | Authority |
 |---|---|---|---|---|
@@ -185,21 +185,12 @@ against them.
 | Deterministic targeting | Homing Attack, auto-reticle, nearest-fighter teleport | deterministic actor targeting; distance plus stable `SimId` tie-break | Reusable semantic spatial selection, without another persistent `ActorTarget` | Target policy; the caller stores the identity |
 | Tether or spatial link | ledge tether, fishing rod, whip grab | grapple, flyline wire, capture reach volumes; the ground tether is shipped | Ledge tether (mostly `TeleportParams::ledge_assist` plus a visible line); shared constraint only when reeling or swinging needs it | Movement and spatial constraint |
 | Capture or command grab | Flying Slam, Inhale, Egg Lay | `CapturedBy` is the only capture relation; grounded command grab is authoring only | Aerial eligibility, targeted hit-grab, cargo movement, richer escape | Capture |
-| Carry or drag | DK cargo, Bowser carry | Shipped: a carry is a hold that does not zero the captor's locomotion (`restrict_captor_control`; a flag on `SmashHoldState`) | - | Capture + movement |
-| Guided projectiles | PK Thunder, Nikita | Shipped: `ActorControlFrame::steer_axis()` publishes what the player holds; the caster stays rooted and keeps the seat. Steering is not possession | - | Projectile |
 | Homing projectiles | missiles | target machinery elsewhere | Acquisition, lock and retarget inside the projectile owner | Projectile |
 | Owner-relative return | boomerangs | analytic boomerang, owner-free | Return and catch for a moving owner | Projectile |
-| Projectile interception | reflector, absorber | Shipped: `ProjectileInterception::{Reflect, Consume}`; the reflector uses the same `parrying()` window as the melee seam | - | Projectile |
 | Pocket or storage | Pocket | ownership and projectile identity | Immutable stored payload; respawn through projectile authority | Fighter state + projectile |
-| Persistent traps | C4, mine | Shipped: the trap names its owner by `MatchSeat` (rollback state) | General occurrence identity for steerable projectiles | Owning entity domain |
-| Attach to target or terrain | C4 stick, Pikmin latch | capture and mount relationships | [Two-ended anchor binding](body-anchor-bindings.md) is selected for current saddle/capture point conversion; future stick/latch laws stay domain-owned | Relationship or world owner |
-| Reactive defense | counters, Revenge | Shipped: `ParriedBodyHit` + `smash.counter`; the stance is a module (`ambition.combat.parry_window`), and so is its answer (`hit_reaction`: `ambition.combat.parried` names the parry a live bound window caught, `ambition.combat.answer_parry` presses an arbitrary technique). A counter is a trigger | - | Combat |
-| Control impairment | Sing, sleep | Shipped: `sleep_timer` as a named cause in the hard lock, plus `smash.sleep` | Mash escape | Combat or status owner |
-| Local time alteration | Witch Time | Shipped: `ProperTimeScale` and [one execution interval](../../systems/body-action-execution.md#time) | - | Time + consuming domains |
 | Timed stat modifiers | Deep Breathing, Monado | some tuning, armor, invulnerability | Scoped modifiers applied by the owner of the affected quantity; no stat-writing god system | Owner of the quantity |
 | Character meters | Limit, MP, fuel, ammo | Declared resources in `ActorResources` (Mana, Limit); `ResourceMeter` for a meter that is not a body's (projectile ammo) | Content-defined resources with prepared handles and atomic costs | Character + [resource owner](composable-actor-resources.md) |
 | Conditional move variants | Limit specials, KO Punch | move gates, repertoire resolution | State-conditioned move binding in one action-selection authority | Moveset resolution |
-| Transformations or forms | Stone, stance swaps | Shipped: `CharacterForm` and the Smash `ascents` rule | - | Character form |
 | Summoned attack actor | Phantom, turret | generic summoning; the shark is summon + mount | Owner relation, lifetime, command policy, attribution | Actor or summon |
 | Secondary or puppet actor | Luma, Ice Climbers | parts of summon, brain and control | Participant-to-many-actors ownership and control | Future capability |
 | Stage actuator | spring, trampoline | world, items and projectiles spawn entities | Contact-triggered bounce, push or launch | World + movement reaction |
@@ -207,12 +198,14 @@ against them.
 | Area force or field | windbox, vacuum | `VolumeReaction::Windbox` (with a `WindboxWithDamage` validation error); the move-scoped gust is shipped (`ambition_entity_catalog::authoring::gust`) | A persistent field emitter | Combat or world |
 | Input delegation | PK Thunder, Nikita | `DrivingParticipant` (rollback state) names the driver; `ActorControl` is the per-tick frame; `ControlClaims` names temporary controllers by `SimId`; `causal::seat_of` attributes a driven body's hits to its seat | A per-seat driver that a move can operate. A move feeds `project_driving_participant`; it never writes `DrivingParticipant` | Input and control |
 | Input grammar | command inputs, mash escapes | motion buffer; charge and repeat | A gesture recognizer as customers appear | Input |
-| Random or selected variant | turnips, Judge | deterministic foundations | Rollback-safe selection and RNG policy | Character or move |
-| Self-interaction | PK Thunder hitting its owner | Shipped: the bolt owns a `clear_of_caster` latch; the eligibility is the move's, not a global rule. A spawn point is inside the spawner | - | Projectile + combat |
-| Generated or held item | vegetables, bombs | held-item custody | Mostly content | Item |
 | Recovery route semantics | teleport, tether, glide | burst, teleport and sustained routes | Tether and glide routes only when the recovery planner must reason about them | Recovery planning |
 | Sustained move presentation | charge ball, aura, targeting line | point VFX events, procedural flyline visuals | Move-relative sustained VFX with lifetime and attachment | Presentation |
 | Per-action spawn transforms | cannon muzzle, mouth beam | - | Per-action authored muzzle or origin transform | Projectile spawn authoring |
+
+A new art row does not bind an input, a cancel route or an AI option. Bind it in
+`MoveSpec` data, for human and brain control. Spinning art drives no collider. To
+split one active window into two is a gameplay change. A cue name that ends in
+`.loop` does not prove a held sound.
 
 ## Families that are cheaper than they look
 

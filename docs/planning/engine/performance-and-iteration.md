@@ -74,8 +74,7 @@ Keep four questions apart. A number from one is not evidence for another.
 
 ## Selected — specialize execution and remove inactive work
 
-The selected packets have landed. Their rules are in
-[execution cost](../../concepts/execution-cost.md).
+The rules are in [execution cost](../../concepts/execution-cost.md).
 
 One candidate is open. `update_actors` gathers its admission reads, which count
 the body's live shots, before `attack_kit_of` can return for a body with no
@@ -93,10 +92,8 @@ smallest part, and compare.
 | Portal windows: a target for each paired end, repeated clipping, occluder copies | [Portal view delivery](../../systems/portals.md#rendering) owns demand and lifetime |
 | Read models built once for a drawn frame, not once for a tick | A rule for headless, trace and rollback readers |
 | Skip a body that is exactly at rest | A fingerprint of all its step inputs, compared with a stepped body across rollback |
-| Navigation graphs kept by room geometry and body | A current customer pays for the build |
 | `MoveSpec::frame_data` computed once for a moveset | A fresh trace names it |
 | Hit-flash material refreshed at zero intensity | Flash and portal compositing stay correct in each view |
-| Bevy and dependency systems that build a query each frame (LDtk, Yarn, lights, GGRS) | A small upstream fix, or a profile that justifies a fork |
 | Curved-search callback in `material_cast/curved.rs` | Emitted code shows real duplication. Keep the callback order: a rejected contact continues along the same curve. |
 
 **Product choice, not asked yet:** `build_for_android.sh` adds developer tools by
@@ -105,7 +102,7 @@ default (`android_dev`). A build for players needs a decision.
 ## Closed directions
 
 Do not reopen these without a new contrary measurement: deleting capabilities for
-frame time, blanket change-driven projections, parallel scheduling before a
+frame time, a patched or forked Bevy (Jon, 2026-12-26), blanket change-driven projections, parallel scheduling before a
 hotspot is known, fewer archetypes or entities with no attributed cost, and broad
 physics rewrites. An index in the block query of the body step gave no gain.
 
@@ -124,5 +121,5 @@ run again from its recorded configuration.
 - No optimization without a control and an attribution.
 - No Cargo loop that avoids the target and disk checks.
 - No dated benchmark diary on this page.
-- No serialized [prevalidated content artifact](prevalidated-content-artifacts.md)
-  as a side effect of this work. That hold stays.
+- No cache of prepared simulation content on disk as a side effect of this work
+  ([ADR 0040](../../adr/0040-correctness-by-construction-and-permissive-composition.md)).

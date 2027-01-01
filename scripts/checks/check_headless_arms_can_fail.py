@@ -5,8 +5,8 @@
 `TimeUpdateStrategy::Automatic` in force. Under `Automatic`,
 `run_fixed_main_schedule` executes zero or more fixed steps depending on how
 much WALL CLOCK passed since the previous update — so a fast `app.update()`
-crosses no 1/60 s boundary and runs no fixed step at all. MEASURED and recorded
-in `docs/planning/queue.md`: one such probe passed in 0.47 s at 13 MB having run
+crosses no 1/60 s boundary and runs no fixed step at all. MEASURED:
+one such probe passed in 0.47 s at 13 MB having run
 ZERO fixed steps.
 
 ⛔ THIS IS A COVERAGE GUARD, NOT A PERFORMANCE ONE. An arm that neither pins a

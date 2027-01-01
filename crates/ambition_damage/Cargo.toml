@@ -32,7 +32,7 @@ ambition_combat_port = { path = "../ambition_combat_port" }
 # Named only in `src/tests.rs` (`ProjectileKind`); the `src/lib.rs` mention is
 # prose in a doc comment, not an intra-doc link, so moving this does not touch
 # rustdoc. Compiler-confirmed unused under default AND --all-features,
-# 2026-09-18 (docs/planning/triage/unused-dependency-census.md).
+# 2026-09-18 (docs/recipes/unused-dependencies.md).
 ambition_projectiles = { path = "../ambition_projectiles" }
 # `wallet_shield`'s tests prepare a cast (`prepare_and_finalize_for_test`)
 ambition_characters = { path = "../ambition_characters", features = ["test-support"] }

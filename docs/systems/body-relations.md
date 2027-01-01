@@ -51,6 +51,32 @@ pair, keeps the active state, and ends it. The code is in
 - `ExecutionScope` states a shared space. Two bodies of unknown room share none
   when several rooms are live.
 
+## Points that meet
+
+A rider's soles meet a seat, and a captive's root meets a jaw. Each point belongs to
+a body with its own scale and axes. For a point `a` of a body at root `t` with the
+linear material map `L`, the world point is `t + L a`. Then:
+
+```text
+child_root = parent_map(parent_point) - child_linear(child_point)
+```
+
+`BodyKinematics::root_placing` is this step.
+
+- Map each point through its own body. With unequal scales, a combined offset through
+  the parent's map gives a wrong root.
+- Apply scale, turn and parity one time. Facing selects the authored pose. It does not
+  repeat a physical reflection.
+- A hold offset that is relative to gravity stays in its declared basis.
+- Evaluate both points at the same simulation cut and in the same chart. Do not read
+  render transforms. The result is a proposal: `BodyPoseAdmission` accepts or refuses it.
+- `HoldPoint { slot, name }` is the selected point. The name is the identity. A rig with
+  another order binds to the same name, and a rig without the name ends the hold.
+- A rig with no pose this tick leaves the captive where it is. `BodyRigPose::resolved_for`
+  refuses a pose that an earlier rig solved.
+- Velocity belongs to the domain. A saddle keeps its pin velocity, and a capture keeps its
+  throw rules. A flipbook step or a facing flip has no finite derivative.
+
 ## Separation
 
 - Current custody is not the group of a new departure. Start from the bodies

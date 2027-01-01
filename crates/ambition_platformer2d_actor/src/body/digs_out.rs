@@ -17,6 +17,9 @@ use bevy::prelude::*;
 ///
 /// The body is dead until it is up: nothing can hit it and its brain does not
 /// run. It notices its foe again before it attacks.
+///
+/// A body that climbed out pays nothing for a later kill
+/// (`DeathBeat::risen`). A new visit to the room starts fresh.
 pub fn dig_out(
     mut bodies: Query<(
         &mut DeathBeat,

@@ -5,8 +5,7 @@
 # A node has one region; modern countries use coarse regions too
 # (`countries.yaml`). Candidate links do not imply physical traversal.
 #
-# The horizons are the roadmap's time bands
-# (`docs/planning/game/history-dimension-long-range-roadmap.md`, section 4).
+# The horizons are time bands.
 # Years: negative is BCE, positive is CE. They overlap on purpose; a node
 # takes the horizon of the middle of its dates unless it names one.
 # history-atlas-second-pass-20261105: A horizon is only a display bucket. Long-lived

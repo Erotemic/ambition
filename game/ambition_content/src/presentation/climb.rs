@@ -1,5 +1,5 @@
 //! The cloud between the ground and the sky
-//! (`docs/planning/engine/continuous-space-travel-spike.md`).
+//! (`docs/planning/engine/space-travel.md`).
 //!
 //! A sky is a small chart of its country, so the land in the view is not the
 //! same on the two sides of the way up. The land is hidden in cloud there, and

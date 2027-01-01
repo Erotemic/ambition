@@ -59,7 +59,6 @@ REQUIRED_FILES = [
     "docs/vision/index.md",
     "docs/planning/README.md",
     "docs/planning/vision.md",
-    "docs/planning/status.md",
     "docs/planning/tracks.md",
     "docs/adr/README.md",
     "docs/adr/0002-engine-must-be-bevy-native.md",
@@ -179,9 +178,8 @@ PLANNING_TOTAL_SOFT_BUDGET = 10_500
 # more; a human decides if a plan actually needs pruning.
 PLANNING_FILE_MAX_LINES = {
     "docs/planning/README.md": 200,
-    "docs/planning/status.md": 360,
-    "docs/planning/tracks.md": 440,
-    "docs/planning/roadmap.md": 360,
+    "docs/planning/tracks.md": 200,
+    "docs/planning/vision.md": 250,
 }
 
 FORBIDDEN_PLANNING_PATTERNS = [
@@ -846,8 +844,8 @@ def check_code_comment_doc_links(errors: list[str]) -> None:
 
 def check_code_comment_link_self_test(errors: list[str]) -> None:
     # A repo-anchored docs ref (backticked) is recognized.
-    if "docs/planning/status.md" not in doc_refs_in_comment_text(
-        rust_comment_text("//! see `docs/planning/status.md` for the current state\n")
+    if "docs/planning/vision.md" not in doc_refs_in_comment_text(
+        rust_comment_text("//! see `docs/planning/vision.md` for the current state\n")
     ):
         fail(errors, "code-comment link self-test: valid docs ref not recognized")
     # A non-anchored `.md` shorthand is deliberately skipped (no false positive).

@@ -1,12 +1,8 @@
-# Moveset design constraints and historical feedback
+# Moveset design constraints
 
-**Current maintainer direction, 2026-12-07:** almost no existing moves are
-important or reviewed in the sense of requiring preservation. This page
-separates the current design constraints from the historical feedback. It
-supersedes the earlier blanket prohibition on replacing reviewed moves.
-The [combat quality campaign](smash-combat-quality.md#21-authority-to-replace-provisional-work)
-explains the agent's redesign authority. Preserve attribution, character
-identity and other explicit game-wide rules, not provisional output.
+**State:** live. §1 and the rules of the kits are the design contract. §2 and §4 keep what Jon said. Nearly all moves
+outside §1 are open to replacement. Keep attribution, character identity and the game-wide rules, not
+provisional output.
 
 ## 1. Current design constraints
 
@@ -23,7 +19,7 @@ is not a claim that all these moves currently work or even exist.
 | GNU-ton | Portal recovery (up-B in current kit) | Recover through a portal pair. `gnu_ton.ron` already authors `smash.portal_pair`; verify actual travel and return to support. |
 | Alice | Portal recovery (up-B in current kit) | She can share the portal concept with GNU-ton. `alice.ron` already authors `smash.portal_pair`; improve it and make it usable. |
 | Mary-O | Close reference to Mario | Study Mario's movement, normal/aerial attacks, specials and motion in Melee and modern Smash. Retain Mary-O's identity; repair or replace her kit and art to make the reference work. Do not copy assets or source. |
-| PCA | Glider attack | Must launch a glider, on neutral B (Jon, 2026-12-29). His up special is a spaceship. See [the audit](move-audit-2026-12-29.md#pca-the-spaceship). |
+| PCA | Glider attack | Must launch a glider, on neutral B (Jon, 2026-12-29). His up special is a spaceship. |
 | Projectile Polygon | Mewtwo-like charge ball | A variable-charge ball with useful storage and release behavior. The present execution is not a constraint; rework it freely. |
 | Officer | Pistol and patrol car | Draw the pistol on neutral-B. Ride the car on side-B. Both forms use the same controls. |
 | Oiler | Down-B transformation | Transform between caster and heavy close-range brawler. Buff is a different style, not a stronger form. Other attacks in either kit are open. |
@@ -31,13 +27,122 @@ is not a claim that all these moves currently work or even exist.
 If a new decision explicitly protects another concept, add it here. A
 mention or suggestion in a source comment does not do that automatically.
 
+### The look of Eve's moves
+
+Eve is light, evasive and observant. Her blows are quick and exact, not large energy
+attacks. Keep her purple clothes, brown curls, blue eyes and gold trim. The accents are
+ivory, soft gold, rose, lavender and pale cyan. They look iridescent, not like fire. She
+has no large permanent aura.
+
+- The concealed look is the row `eve_camouflage` of `looks.ron`, with the shader
+  `engine:glass`. It draws facets in her own picture. It does not bend the background: see
+  [scene color refraction](../engine/scene-color-refraction.md).
+- The move clock drives the accents. They show motion, not a hit. She must be readable
+  with the accents off.
+- A spark shows an accepted contact, at the contact of the victim. A miss has no spark.
+- A dash copy of a concealed Eve must not be opaque.
+- Do not change reach, hit volumes or timing to agree with the art.
+- Her combat poses use a three-quarter view. They do not turn the stage.
+
+### Mallory: the butterfly effect
+
+Jon, 2026-12-29: "Side B is interesting. I like the Mallory direction."
+
+A small difference grows into a large one. Her sign is the Lorenz butterfly, drawn in thin
+bright lines. It is never a living insect. Nothing is random: the same input gives the same
+result. Malice and Heart of Gold have these specials. The Analyst keeps her push.
+
+- **Neutral B:** two seeds start almost together and diverge. Their turn rate has a limit.
+- **Side B, Divergence:** there are two of her, and the stick picks the real one. A CPU foe
+  must not know which one is real.
+- **Down B:** a butterfly multiplies, up to eight. A grab closes one.
+
+The rows are in `mallory.ron` (`twin`, `smash.diverging_seeds`, `smash.butterflies`).
+
+### Rules for an up special
+
+Jon, 2026-12-29: "Up Bs in general in the game are all pretty boring and very samey."
+
+- No two fighters go up in the same way.
+- The plain version reaches the ledge with no skill, speed or timing. A clever use gets more. ("The basic unpowered
+  version needs to be able to get you to the ledge.")
+- It catches an edge beside it while it rises.
+- The CPU can read its height and its drift from the move.
+
+| Fighter | Idea | What Jon said |
+|---|---|---|
+| PCA | The Lightweight Spaceship of the Game of Life | "a spaceship is better for an up B, because he uses the glider as his regular B" |
+| Mallory | Two loops of the chaos butterfly | "yes, please" |
+| Emmy | Conservation: the speed that she has at the press becomes height | the plain version must reach the ledge |
+| Carl Stargan | A slingshot round a small planet | "great" |
+| Ramen Nujan | Hops of 1, 1/2, 1/3 ... | |
+| Wren | Wing beats with feathers and living butterflies | "should have like 3 or 4 jumps" |
+| Zorlack (Shadow Oni) | He burns and flies | "surrounded by flames in like a Dragon Ball Z sort of way. And it should be red fire, not necessarily black fire. Maybe a little bit of black fire." He must have control over it and get round the edge |
+| Oiler | The geyser | "needs new art, or at least better rendered art" |
+| Goblin | A bent rocket | "great" |
+| Galwah | Three vaults on nested roots. The player picks each sign | Approved. "The mathematics determines what the player can do." |
+| Clause | He leaves by the triangle | "can also be buffed" |
+| Projectile Polygon | The recoil of a real shot | "looks good" |
+| Pugnacious Polygon | The long uppercut takes the foe with it | "looks good" |
+| Pointed Polygon | A spin that rises as it turns | "I like the Link sort of one" |
+| GNU-ton | His portals, and a pull toward the exit | "That's actually kind of cool" |
+| Alice | Her portal, unchanged | "Already fine." |
+
+Butterflies: those of Mallory are the Lorenz curve, never an insect. Those of Wren are living ones.
+
+### Rules for a fighter's attacks
+
+Jon, 2026-12-29: "a lot of them have pretty weak, boring hitboxes and probably weak special effects."
+
+Give a fighter one rule for the whole set, not 13 inventions.
+
+| Fighter | Rule |
+|---|---|
+| Admiral | A cutlass: long and slow. The tip does more, the hilt less |
+| Oiler | Tools, and oil. A low hit leaves a slick on which feet slide |
+| Goblin | Short, quick and low. The third hit in a row is a bite that holds |
+| Emmy | Symmetry. Each blow hits on both sides |
+| Carl | Small planets circle him. The hit is where the planet is |
+| Patent Clerk | Late. A weak hit now, and an echo in the same place |
+| GNU-ton | Weight. His hits send foes down |
+| Ramen Nujan | He writes symbols. Each stays in the air and still hits |
+
+- A swing moves: its boxes follow the drawing (`move_timing_over`).
+- A blade tip or a heel has a second, smaller box with more damage and its own sound.
+- A strong hit has a longer pause, a small shake and its own effect.
+- Each fighter has one colour and one shape of effect.
+
+### A blink goes where the player aims
+
+Jon, 2026-12-29, on the Director and Scout: "we need to make those blinks much better in terms of the feel and
+controllability of where they go and sort of how far they go, and if they will snap to the ledge if you're a little
+bit off."
+
+- A tap goes the full distance. A hold shows a mark, and the stick moves the mark. The mark and the arrival use one
+  forecast (`forecast_directional_teleport`).
+- The ledge assist compares the feet with the lip, not the middle of the body. A held aim gets no turn.
+- The whole body is swept. It does not come back to its start when there is a free place on the way.
+
+### Eve hides inside her moves
+
+Jon, 2026-12-29: "A down b that turns invisible does nothing in a smash game."
+
+- Each concealment is a part of a move, is short, and ends with her in view (`smash.conceal`).
+- There is always a sign of her: the glass, and dust at her feet.
+- She has no protection while she is hidden. A blow that finds her does more damage.
+- A CPU that is not near her loses her place.
+- Her neutral special, Prism, must be a sight. Jon: "it should also have some sort of visual interesting effect".
+
+### Open
+
+- Pointed Polygon: a low spin on the ground that the player can charge.
+- Eve: a pose for the break of her image.
+- The neutral, side and down specials of the plain fighters. Jon decides these with an agent. Do not design them
+  before.
+
 ## 2. Historical feedback (not current constraints)
 
-The older feedback below is useful for provenance, ideas and diagnosing
-problems. It does not restrict replacement of any move outside §1. Where
-an earlier idea is retained, refine it; where another idea is better, use
-it. This record does not assign authorship of new agent-designed content
-to the maintainer.
+This feedback gives ideas and attribution. It does not stop the replacement of a move outside §1.
 
 | fighter | move | what he asked for | note |
 |---|---|---|---|
@@ -71,27 +176,6 @@ to the maintainer.
 | Attack Hound, Failed Prototype, Raptor Stalker | every attack | enemies that *"notice, space, telegraph, attack"* as Hollow Knight's do (Jon, 2026-10-30; quoted in each `data/movesets/*.ron`) | the rule is his; each attack's shape is an agent's |
 | Clause | whole kit | *"We have a comic with a reference for clause fighting. Ultimately the 3 agents should be full smash fighters with sweet smash moves."* (Jon, 2026-12-23) | the comic gives the palm, the one finger, the step behind with a chop, the triangle and the report; the numbers are an agent's |
 
-## 3. Historical attribution: fighters with no quoted maintainer input
-
-The guard decides this list by scanning each fighter's moveset files (`*_moveset.rs`
-and `data/movesets/*.ron`) for the maintainer's name:
-
-`bob`, `carl_stargan`, `emmy_noether`, `medic`,
-`ninja_shadow_oni_leader`, `shock_warden` (Castle Godwin's riot trooper), and <!-- cite-ok: character ids in the catalog data, not Rust items -->
-`imperfect_cellular_automaton` (its own file quotes no ruling; the table it wears, `cellular_automaton`'s, is reviewed above), and the void dimension's three polygons, `void_pointed_polygon`, `void_projectile_polygon` and `void_pugnacious_polygon` (their own files quote no ruling, whatever the Smash polygons' do).
-Also free: `freight_bandits`, `stereotyping` and `wanda` (2026-11-28: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: the eight barrow appliances (`barrow_blender`, `barrow_hair_dryer`, `barrow_microwave`, `barrow_refrigerator`, `barrow_sewing_machine`, `barrow_table_lamps`, `barrow_vacuum`, `barrow_washing_machine`), `dangling_pointer`, `goblin_raid_swordsman` and `treant` (2026-12-03: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: `barrow_crt_tv`, `dennis` and `dragon_family` (2026-12-07: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: `barrow_crawler`, `barrow_toaster`, `barrow_wight`, `cyclops` and `kobold_spearman` (2026-12-11: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: `history_wildlife`, `hotel_ghosts`, `mites`, `ninja_duelists` and `steam_automaton` (2026-12-11: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: `art_amphitheatre`, `art_combatants`, `bugbear`, `business_monsters`, `club_defenders`, `cockatrice`, `driver_ants`, `elemental_attacks`, `fantasy_defenders`, `fantasy_imps`, `fantasy_wildlife`, `flying_shark`, `fsm_noodling`, `ground_birds`, `heavy_creature_slams`, `horse_archer`, `neural_cathedral`, `noodle_monsters`, `resonant_reach`, `starless_wisp`, `story_stacks`, `tengu_defenders`, `workshop_deeps` (2026-12-12: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: `geppetto`, `hobford_adventurers`, `officer` and `wren` (2026-12-23: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-Also free: `authority_guards` and `papa_bear` (2026-12-23: Jon has not reviewed their moves). <!-- cite-ok: character ids in the catalog data, not Rust items -->
-
-These are historical attribution categories, not design authority. Fighters
-in either category can be redesigned within §1. A fighter moving between
-categories changes only the attribution record.
-
 ## 4. Standing feedback that is not about one move
 
 | what he said | scope | rule |
@@ -102,13 +186,6 @@ categories changes only the attribution record.
 | *"we can tune who the moves belong to later"* | roster assignment | Every roster slot is provisional. |
 | *"almost every move isn't great or polished, they all need a lot of work. But I think we need the elegant way to express them, and probably a good way to iterate on them before we put too too much effort into it"* | the whole programme | Expression and iteration come before polish. |
 
-## 5. Historical open feedback (optional candidates)
-
-| what he asked for | why it is open |
-|---|---|
-| Director's up-B execution | shipped; he says it *"isn't great right now"*; polish is an agent's, low priority |
-| Polygons' up-air and basic attacks | he calls them unpolished |
-
 ## The manifest
 
 This block records which moveset files quote the maintainer. The guard
@@ -118,7 +195,7 @@ redesign authority. Classify a new file by whether it quotes the maintainer.
 The current design contract is §1, not this manifest.
 
 <!-- reviewed-fighters: alice, cellular_automaton, clause, director, evil_attack_hound, evil_failed_prototype, evil_spectral_wolf, gnu_ton, goblin, officer, oiler, oiler_buff, pachycephalosaurus, patent_clerk, performer, pirate_admiral, player_robot, pointed_polygon, projectile_polygon, pugnacious_polygon, raptor_stalker, vulture -->
-<!-- free-fighters: art_amphitheatre, art_combatants, authority_guards, barrow_blender, barrow_crawler, barrow_crt_tv, barrow_hair_dryer, barrow_microwave, barrow_rats, barrow_refrigerator, barrow_sewing_machine, barrow_table_lamps, barrow_toaster, barrow_undead, barrow_vacuum, barrow_washing_machine, barrow_wight, bob, brute_defenders, bugbear, business_monsters, carl_stargan, castle_conscripts, castle_weapons, club_defenders, cockatrice, compsognathus, cryptids, cyclops, dangling_pointer, dennis, desert_skirmisher, dilophosaurus, dragon_family, driver_ants, dwarf_guard, elemental_attacks, emmy_noether, eve, fantasy_beasts, fantasy_defenders, fantasy_imps, fantasy_wildlife, fascist_enforcer, fia, flying_shark, freight_bandits, fretjaw, fsm_noodling, galwah, geppetto, ghoul_skulker, gnome_defense, gnu_ton_apples, goblin_bruiser_club, goblin_brute_maul, goblin_cave_dagger, goblin_forest_spear, goblin_frost_sword, goblin_pipe_lookout, goblin_raid_swordsman, goblin_shaman, ground_birds, heavy_creature_slams, history_wildlife, hobford_adventurers, horse_archer, hotel_ghosts, imperfect_cellular_automaton, kobold_spearman, long_weapons, mallory, medic, mites, neural_cathedral, ninja_duelists, ninja_shadow_oni_leader, noodle_monsters, oni_defenders, papa_bear, pirate_cutlasses, pirate_heavies, power_creep, primeval_flyers, primeval_ground_birds, ramen_nujan, resonant_reach, searchlight_crawler, shock_warden, spectral_dice, starless_wisp, steam_automaton, stereotyping, story_stacks, tengu_defenders, treant, triceratops, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda, western_monsters, workshop_deeps, wren -->
+<!-- free-fighters: art_amphitheatre, art_combatants, authority_guards, barrow_blender, barrow_crawler, barrow_crt_tv, barrow_hair_dryer, barrow_microwave, barrow_rats, barrow_refrigerator, barrow_sewing_machine, barrow_table_lamps, barrow_toaster, barrow_undead, barrow_vacuum, barrow_washing_machine, barrow_wight, bob, brute_defenders, bugbear, business_monsters, carl_stargan, castle_conscripts, castle_weapons, club_defenders, cockatrice, compsognathus, cryptids, cyclops, dangling_pointer, dennis, desert_skirmisher, dilophosaurus, dragon_family, driver_ants, dwarf_guard, elemental_attacks, emmy_noether, eve, fantasy_beasts, fantasy_defenders, fantasy_imps, fantasy_wildlife, fascist_enforcer, fia, flying_shark, freight_bandits, fretjaw, fsm_noodling, galwah, geppetto, ghoul_skulker, gnome_defense, gnu_ton_apples, goblin_bruiser_club, goblin_brute_maul, goblin_cave_dagger, goblin_forest_spear, goblin_frost_sword, goblin_pipe_lookout, goblin_raid_swordsman, goblin_shaman, ground_birds, heavy_creature_slams, history_wildlife, hobford_adventurers, horse_archer, hotel_ghosts, imperfect_cellular_automaton, kobold_spearman, long_weapons, mallory, medic, mites, neural_cathedral, ninja_duelists, ninja_shadow_oni_leader, noodle_monsters, oni_defenders, papa_bear, pirate_cutlasses, pirate_heavies, power_creep, primeval_flyers, primeval_ground_birds, ramen_nujan, resonant_reach, rival_crew, searchlight_crawler, shock_warden, spectral_dice, starless_wisp, steam_automaton, stereotyping, story_stacks, sybil, tengu_defenders, treant, triceratops, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda, western_monsters, workshop_deeps, wren -->
 
 ## The guard
 

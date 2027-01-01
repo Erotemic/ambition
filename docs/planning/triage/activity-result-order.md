@@ -1,6 +1,6 @@
 # Two panel exits can leave two last results in the save
 
-**P1 · Static review at `f2b3c809fe`** (2027-01-01)
+**P2** — no story condition reads `activity.ended panel.*` today. A song records one result for all its players, so songs are safe. Correct it before a quest uses the result of a shared panel.
 
 Open the same question for two players. Start with no saved result. On one tick, let the first player choose `yes` and the second choose `no`. Both rows close the panel. A later story condition can read both `activity.ended panel.vote yes` and `activity.ended panel.vote no` as true.
 
@@ -12,9 +12,9 @@ Open the same question for two players. Start with no saved result. On one tick,
 
 Apply each result against the current state at the point where the write takes effect. Preserve the room and tick of a held write. Check that only the last result in seat order is true, that `played` stays true and that another panel keeps its result. Repeat with two writes that wait for confirmation.
 
-**Owner** — [Panels](../engine/declared-panels-and-looks.md)
+**Owner** — [Panels](../../sdk/panels.md)
 
-**Trigger to promote** — Before a quest uses the result of a shared panel.
+**Queue** — 5, [simulation and scripts](../queues/engine-simulation-and-scripts.md).
 
 ## Evidence from the repository root
 

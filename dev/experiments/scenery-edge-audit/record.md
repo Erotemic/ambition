@@ -1,6 +1,6 @@
 # Scenery edge-visibility audit — calibration experiment record
 
-Experiment for [docs/planning/game/scenery-edge-visibility-audit.md](../../../docs/planning/game/scenery-edge-visibility-audit.md).
+Experiment for the edge check of [parallax backgrounds](../../../docs/systems/parallax-backgrounds.md).
 Python-only: no Rust changes, no authored-content changes. LDtk worlds,
 `prop_sheets.ron` and the map-asset submodule are read-only here; all
 annotations live in the sidecar `annotations.json`, and captures are

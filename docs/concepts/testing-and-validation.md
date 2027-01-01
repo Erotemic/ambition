@@ -175,6 +175,20 @@ Prefer invariants and properties over tuned values:
 Replay hashes and snapshot bytes are canaries. Re-baseline them when an intended
 pre-release semantic change preserves the real invariants.
 
+### Make the result mean something
+
+- **Ask which question was answered.** A pipe can return the exit status of
+  `grep`, and a pattern can accept `9/10`. Name the value that you accept. An
+  empty result is a refusal, not a pass.
+- **A migration needs two halves.** Count that the old road is gone, and show
+  that the new owner gives the same answer. The count alone is also met when
+  the new road is broken.
+- **An equality test needs a partner.** A function that always returns one value
+  passes `f(a) == f(b)`. Add a case with different inputs and different results.
+- **Name the subject.** Do not take it from `query.iter().next()`: the order is
+  an accident of storage. Keep its `Entity` or its `SimId`.
+- Let the instrument set a threshold. Do not guess it.
+
 ### What a committed test is for
 
 Verifying a change and committing a test are two different acts. Verify
@@ -257,6 +271,28 @@ doctrine: a check that never executed, a check that executed and could not fail,
 a guard whose source-text anchor a formatter or a language rule can silently
 change, and a guard that is perfectly sound about a subject nothing reads. The
 four print the same green and want four different fixes.
+
+### A failure that occurs only with other tests
+
+`app_it` runs its tests as threads of one process, so process-global state is a channel between them.
+
+- Do not add a retry.
+- Look at the globals of the test before you look at the subject.
+- Read the failure text first. Two tests that panic at the same source line are one deterministic fault.
+- A pass alone says nothing about a run with other tests.
+- Size the number of repeats from the failure rate. A fault in 5 of 20 runs needs about 25 clean runs.
+
+### Shared test fixtures
+
+`Platformer2dSimHarness` (`crates/ambition_sim_harness`) gives an engine and session fixture. Do not build that layer
+again.
+
+- A fixture installs production plugins. It does not replace the behaviour under test.
+- A minimal fixture installs only what its name says, so a test can leave out a consumer.
+- Control the time, the ids, the provider order and the random sources.
+- Keep `update`, the fixed schedules and the application of commands separate.
+- Report the unexpected state, not only `left != right`.
+- Use no global mutable state and no game name in a generic fixture.
 
 ## Current integration layout
 

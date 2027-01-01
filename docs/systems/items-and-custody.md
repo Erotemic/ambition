@@ -30,6 +30,29 @@ Open work is in
 - Menus and scripts write stamped requests. The simulation applies both through
   `change_hand`.
 
+## Equipment rows
+
+An item is a thing for the hand (`held_item_id`) or an ability that the body wears
+(`wears`, an `EquipmentRow`). The schema refuses an item that is both.
+
+| Field | Effect while the row is worn |
+| --- | --- |
+| `exclusive_slot` | A body wears one row of a slot. A new row replaces the old one. |
+| `grants` | Adds a capability, such as a technique on an action slot |
+| `lends` | Adds a verb, such as a style of the dash |
+| `withholds` | Takes away a verb of the body's own kit |
+| `rebinds` | Binds an attack verb to another move of the body's own table |
+
+- The body's kit is never edited. To take the row off gives each verb back.
+- A row that changes nothing is the body's own action. It is in effect while its
+  slot is free (`ability_in_effect`).
+- The level of an ability is its count in the bag. `levels` on the item gives the
+  rows of levels 2 and up, and `stack` is the top level.
+- `unlocks` names the verbs that the player's own body has only while the bag
+  holds the item. A possessed body keeps its own kit.
+- A room can withhold verbs too (`withheld_verbs`). All the limits apply together.
+- The menu asks (`ItemEquipRequested`), and the simulation equips on its tick.
+
 ## Occurrences
 
 - One live object has one custody record. A transfer is one change.
@@ -112,3 +135,17 @@ is not drawn.
 
 A lit lamp lights a dark room ahead of it. Its holder, and a player near that
 holder, also see by it (`presentation/lantern.rs`).
+
+## Objects in a story scene
+
+Use a loose conservation of mass. A physical object has a source, one identity,
+and one place or holder. A transfer changes the holder, not the number of
+objects. A throw releases an object that exists. A bomb can turn into an
+explosion, and a door into fragments. This is a design rule. It does not ask for
+a model of real mass, each particle or each journey that nobody sees.
+
+- A scene moves the real object. Do not put a substitute in a hand, and do not
+  hide a duplicate with a flag.
+- A hit in a scene has a visible source that reaches its target. Do not use
+  damage that nobody can see.
+- Check the new holder before the scene writes the fact of a theft.

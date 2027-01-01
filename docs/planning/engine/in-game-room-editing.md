@@ -3,7 +3,7 @@
 See [the other F11 tools](in-game-authoring.md) for lighting, atmosphere,
 routines, encounters, sound, dialogue and playtests.
 
-**Built** (2027-01-01). Native LDtk 1.5.3 opened maps that this editor saved and saved them again with the same rooms. Nobody has listened to two sound sources together yet. Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
+**Built** (2027-01-01). Native LDtk 1.5.3 opened maps that this editor saved and saved them again with the same rooms. Two sound sources were recorded together from the output of the game. Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
 The editor decision is in [LDtk authoring](ldtk-authoring-and-world-tools.md#decisions).
 The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second

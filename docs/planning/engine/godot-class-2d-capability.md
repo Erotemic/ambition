@@ -302,6 +302,9 @@ internal vocabulary.
 
 ## Acceptance customers
 
+Use the [second platformer example](../game/story-to-play.md#what-makes-this-useful-to-a-second-platformer)
+to exercise the gates below with a lift, a worker and a sign in the rain.
+
 Engine capability claims should be pressure-tested by materially different
 customers.
 

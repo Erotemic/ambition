@@ -80,6 +80,19 @@ pub enum LookEffect {
     Wave { px: f32, hz: f32 },
     /// To a colour and back.
     Flash { color: Hex, hz: f32 },
+    /// Each shade of one colour of the picture becomes that shade of another.
+    /// `range` is how far from `from` a colour can be, as a part of its hue and
+    /// saturation: 0 only that one, 1 all.
+    Palette {
+        from: Hex,
+        to: Hex,
+        #[serde(default = "near")]
+        range: f32,
+    },
+}
+
+fn near() -> f32 {
+    0.25
 }
 
 impl LookEffect {
@@ -97,6 +110,8 @@ impl LookEffect {
             Self::Dissolve { amount, edge: Hex(ink) } => ([8.0, amount, 0.0, 0.0], ink),
             Self::Wave { px, hz } => ([9.0, px, hz, 0.0], NONE),
             Self::Flash { color: Hex(ink), hz } => ([10.0, hz, 0.0, 0.0], ink),
+            // The colour that goes takes the numbers, and the range the alpha.
+            Self::Palette { from: Hex([r, g, b, _]), to: Hex([tr, tg, tb, _]), range } => ([11.0, r, g, b], [tr, tg, tb, range]),
         }
     }
 
@@ -112,6 +127,7 @@ impl LookEffect {
         let ([_, a, b, _], _) = self.encoded();
         let wrong = !a.is_finite() || !b.is_finite() || match self {
             Self::Hue(_) => false,
+            Self::Palette { range, .. } => !(0.0..=1.0).contains(&range),
             Self::Alpha(amount) | Self::Dissolve { amount, .. } => !(0.0..=1.0).contains(&amount),
             Self::Outline { px, .. } | Self::Glow { px, .. } | Self::Wave { px, .. } => !(0.0..=32.0).contains(&px) || b < 0.0,
             _ => a < 0.0,
@@ -128,6 +144,8 @@ pub struct WornBy {
     pub characters: Vec<String>,
     /// Kinds of prop.
     pub props: Vec<String>,
+    /// Looks of a shot (`projectile_visuals`), by their ids.
+    pub projectiles: Vec<String>,
     /// A body has it while it holds one of these statuses.
     pub statuses: Vec<String>,
 }
@@ -146,6 +164,10 @@ pub struct LookRow {
     /// Numbers and colours for the shader.
     pub params: Vec<f32>,
     pub colors: Vec<Hex>,
+    /// A second picture for the shader, by its path: `picture(uv)`. The look
+    /// comes when the picture is loaded.
+    #[serde(deserialize_with = "stated")]
+    pub picture: Option<String>,
     /// World units around the picture that the shader draws on.
     pub reach: f32,
     /// What a slow machine draws in place of a shader or a glow.
@@ -181,6 +203,8 @@ impl LookFile {
             if row.params.len() > MAX_PARAMS { say(format!("the most `params` is {MAX_PARAMS}")); }
             if row.colors.len() > MAX_COLORS { say(format!("the most `colors` is {MAX_COLORS}")); }
             if row.shader.is_none() && !(row.params.is_empty() && row.colors.is_empty()) { say("`params` and `colors` are for a `shader`".into()); }
+            if row.picture.is_some() && row.shader.is_none() { say("`picture` is for a `shader`".into()); }
+            if row.picture.as_deref().is_some_and(|path| path.trim().is_empty()) { say("`picture` names no file".into()); }
             if row.params.iter().chain([&row.fade_s]).any(|number| !number.is_finite()) || row.fade_s < 0.0 || !(0.0..=64.0).contains(&row.reach) {
                 say("`fade_s` is 0 or more, `reach` is 0 to 64, and each number is finite".into());
             }
@@ -264,6 +288,10 @@ impl Looks {
 
     pub fn of_prop(&self, kind: &str) -> Option<&Look> {
         self.0.iter().find(|look| look.row.worn_by.props.iter().any(|worn| worn == kind))
+    }
+
+    pub fn of_projectile(&self, visual: &str) -> Option<&Look> {
+        self.0.iter().find(|look| look.row.worn_by.projectiles.iter().any(|worn| worn == visual))
     }
 
     pub fn get(&self, id: &str) -> Option<&Look> {

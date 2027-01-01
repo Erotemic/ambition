@@ -69,6 +69,14 @@ fn look(in: LookIn) -> vec4<f32> {
                 c = vec4<f32>(mix(c.rgb, ink.rgb, edge * ink.a), c.a * step(0.0, left));
             }
             case 10: { c = vec4<f32>(mix(c.rgb, ink.rgb, ink.a * (0.5 - 0.5 * cos(TAU * in.time * e.y))), c.a); }
+            case 11: {
+                // A shade keeps its brightness: only the direction of the colour counts.
+                let old = pow(e.yzw, vec3<f32>(2.2));
+                let shade = dot(c.rgb, old) / max(dot(old, old), 1e-4);
+                let away = length(c.rgb - old * shade) / max(length(c.rgb), 1e-3);
+                let like = 1.0 - smoothstep(ink.a * 0.7, ink.a + 1e-3, away);
+                c = vec4<f32>(mix(c.rgb, clamp(ink.rgb * shade, vec3<f32>(0.0), vec3<f32>(1.0)), like), c.a);
+            }
             default: {}
         }
     }

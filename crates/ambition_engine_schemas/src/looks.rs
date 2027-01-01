@@ -36,6 +36,7 @@ struct LooksSchema;
 impl ContentSchemaHandler for LooksSchema {
     fn check(&self, facet: &FacetSource<'_>, out: &mut FacetOutcome) {
         use ambition_characters::actor::character_catalog::CHARACTER_SCHEMA;
+        use ambition_projectiles::content_schema::PROJECTILE_VISUAL_SCHEMA;
         use ambition_sprite_sheet::prop_sheets::PROP_SHEET_ROW_SCHEMA;
         let file = match facet.parse::<LookFile>() {
             Ok(file) => file,
@@ -55,6 +56,9 @@ impl ContentSchemaHandler for LooksSchema {
             }
             for prop in &row.worn_by.props {
                 out.refer(PendingRef::new(SchemaId::new(PROP_SHEET_ROW_SCHEMA), prop, "prop sheet", id.clone(), "props"));
+            }
+            for shot in &row.worn_by.projectiles {
+                out.refer(PendingRef::new(SchemaId::new(PROJECTILE_VISUAL_SCHEMA), shot, "projectile visual", id.clone(), "projectiles"));
             }
             if let Some(shader) = row.shader.as_ref().filter(|shader| !is_engine_shader(shader)) {
                 out.refer(PendingRef::new(SchemaId::new(LOOK_SHADER_SCHEMA), shader, "look shader", id.clone(), "shader"));
@@ -87,7 +91,7 @@ impl ContentSchemaHandler for LookShaderSchema {
 /// refused here, where the last good one stays in the game.
 pub fn shader_problem(text: &str) -> Option<String> {
     let before = SHADER_PRELUDE.replace("#{MATERIAL_BIND_GROUP}", "2");
-    let whole = format!("{before}{text}\n@fragment fn probe() -> @location(0) vec4<f32> {{ var in: LookIn; return look(in) + sprite(in.uv) * param(0) * row_color(0) * noise(in.uv); }}\n");
+    let whole = format!("{before}{text}\n@fragment fn probe() -> @location(0) vec4<f32> {{ var in: LookIn; return look(in) + sprite(in.uv) * param(0) * row_color(0) * noise(in.uv) * picture(in.uv); }}\n");
     let skipped = before.lines().count() as u32;
     let lines = text.lines().count() as u32;
     let at = |line: u32| if (1..=lines).contains(&line.saturating_sub(skipped)) { format!("line {}: ", line - skipped) } else { String::new() };

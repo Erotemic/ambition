@@ -1,5 +1,8 @@
 # Rain on the sprites
 
+For a lasting change to a placed image, see [Rain on a picture](weather-on-pictures.md).
+Keep the wet sprite effect optional.
+
 This is step 10 of [Rain and thunderstorms](rain-and-thunderstorms.md), on its own page.
 
 **Status, 2026-12-30.** `76248c60b9` adds surface rain to Ultra and

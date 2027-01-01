@@ -15,6 +15,9 @@ use ambition_platformer2d::audio::spec::{MusicRegistry, MusicTrack, SfxRegistry}
 use ambition_platformer2d::platformer::gameplay_presentation::HudDeclaration;
 use bevy::prelude::{App, Plugin};
 
+#[cfg(feature = "dev")]
+mod developer;
+
 /// The defaults, as a module with no experience of its own. The order of the
 /// mounts does not matter.
 pub struct StandardGame;
@@ -41,6 +44,8 @@ impl GameModule for StandardGame {
             .windowed_plugins((VideoPausePage(options), RebindPausePage, StandardTunePlugin));
         #[cfg(not(target_arch = "wasm32"))]
         let defaults = defaults.windowed_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
+        #[cfg(feature = "dev")]
+        let defaults = defaults.windowed_plugins(ambition_dev_ui::DevToolsPlugin);
         module.defaults(defaults);
     }
 }
@@ -100,7 +105,18 @@ pub fn standard(game: impl GameModule) -> PlatformerApp {
 
 /// Run [`standard`].
 pub fn run(game: impl GameModule) {
-    standard(game).run();
+    run_configured(standard(game));
+}
+
+/// Run a game after the caller sets its profile and adds modules.
+pub fn run_configured(game: PlatformerApp) {
+    #[cfg(feature = "dev")]
+    if let Err(problem) = developer::run(game, std::env::args().skip(1)) {
+        eprintln!("{problem}");
+        std::process::exit(1);
+    }
+    #[cfg(not(feature = "dev"))]
+    game.run();
 }
 
 #[cfg(test)]

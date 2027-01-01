@@ -7,6 +7,7 @@ authors.workspace = true
 description = "What a game on the engine gets when it says nothing: keys, pad buttons, sounds, a tune and the settings pages of a window, and the pictures of the library `ambition_starter`."
 
 [features]
+dev = ["dep:ambition_dev_ui", "ambition_platformer2d/capture"]
 # Put the library of standard pictures in the program, for a package.
 static_content = ["dep:ambition_asset_manager", "dep:ambition_content_pack", "dep:ambition_sprite_part_format"]
 
@@ -15,6 +16,7 @@ ambition_content_pack = { path = "../../crates/ambition_content_pack", optional 
 ambition_sprite_part_format = { path = "../../crates/ambition_sprite_part_format", optional = true }
 
 [dependencies]
+ambition_dev_ui = { path = "../../crates/ambition_dev_ui", optional = true, features = ["dev_tools", "input", "visible", "world_reload"] }
 # The type that the embedded library names.
 ambition_asset_manager = { path = "../../crates/ambition_asset_manager", optional = true }
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = [

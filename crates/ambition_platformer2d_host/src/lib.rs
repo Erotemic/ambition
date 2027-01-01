@@ -34,9 +34,7 @@ pub struct PlatformerHostPlugins;
 
 impl PluginGroup for PlatformerHostPlugins {
     fn build(self) -> PluginGroupBuilder {
-        let builder = PluginGroupBuilder::start::<Self>()
-            .add(developer_keys::DeveloperHotkeyPlugin)
-            .add(HostExitPlugin);
+        let builder = PluginGroupBuilder::start::<Self>().add(HostExitPlugin);
         // ⛔ THE DRAWING HALF IS BEHIND `render`, and it is the whole reason
         // this crate's `ambition_render` edge could become optional: all three
         // of these plugins exist to wire presentation, so a host that installs

@@ -78,7 +78,7 @@ fn a_game_plays_before_anybody_made_the_standard_pictures() {
 /// its health as hearts. It has no coins, so no count of them.
 #[test]
 fn a_game_that_states_no_hud_shows_its_health_as_hearts() {
-    use ambition_platformer2d::platformer::gameplay_presentation::{HudFigure, HudReadouts};
+    use ambition_platformer2d::view::{HudFigure, HudReadouts};
 
     let app = played(first_game());
     let readouts = app.world().resource::<HudReadouts>();

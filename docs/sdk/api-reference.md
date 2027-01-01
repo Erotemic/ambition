@@ -21,6 +21,8 @@ directions: documented methods must exist, and public methods must be documented
 | `rollback(participants)` | compose for rollback, seating `participants` local players — see [Rollback](#rollback) |
 | `profile(profile)` | compose a supported engine profile (`app::profile`, for example `COMBAT_WITHOUT_INVENTORY_BOSS_DIALOGUE`): the engine installs none of the capabilities it omits, fixed-tick or under `rollback`, and a module's content pack that requires one is refused at declaration |
 | `mount(module)` | fold in a `GameModule`; the FIRST mounted owns the host's home |
+| `start_gameplay(room, character)` | Open the first mounted game. Each `Some(String)` sets a start value before validation. Each `None` keeps the game value. |
+| `into_headless()` | Keep the modules and the profile. Run the simulation without a display. |
 | `try_build()` | the `App`, or a `CompositionError` listing every problem at once |
 | `build()` | same, panicking with those problems |
 | `run()` | build and run |
@@ -383,6 +385,9 @@ something to an implementation crate does not make it public here automatically.
 | Module | Holds |
 |---|---|
 | `ambition_platformer2d::app` | application composition, plus `app::prelude` |
+| `ambition_platformer2d::effects` | Sound definitions, playback state and effect requests |
+| `ambition_platformer2d::libraries` | Default content libraries for a game |
+| `ambition_platformer2d::movement` | Motion kernels, contact data and body movement |
 | `ambition_platformer2d::engine` | simulation-host selection and engine foundation assembly |
 | `ambition_platformer2d::participant` | participant ids, semantic actions, local devices/seats/channels |
 | `ambition_platformer2d::session` | prepared/live session identity, initial body policy and grants, and canonical session-world access |

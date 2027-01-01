@@ -3,7 +3,7 @@
 #![cfg(feature = "visible")]
 
 use ambition_platformer2d::actor::{BodyKinematics, PrimaryPlayer};
-use ambition_platformer2d::game_shell::ShellCommand;
+use ambition_platformer2d::session::ShellCommand;
 use bevy::prelude::*;
 
 fn player_x(app: &mut App) -> f32 {
@@ -42,8 +42,8 @@ fn the_right_arrow_walks_the_player_and_exit_ends_the_game() {
 /// standard ones, and the tune is a text file that the engine plays.
 #[test]
 fn the_game_plays_its_own_jump_the_standard_landing_and_the_standard_tune() {
-    use ambition_platformer2d::audio::{catalog::AudioCatalogRegistry, library::MusicPlaybackState, SfxPlaybackState, SfxSourceKind};
-    use ambition_platformer2d::sfx::ids;
+    use ambition_platformer2d::effects::{AudioCatalogRegistry, MusicPlaybackState, SfxPlaybackState, SfxSourceKind};
+    use ambition_platformer2d::effects::sound_ids as ids;
 
     let mut app = outlander::stepped_windowed_app();
     outlander::activate_outlander(&mut app).expect("the session starts");
@@ -65,7 +65,7 @@ fn the_game_plays_its_own_jump_the_standard_landing_and_the_standard_tune() {
     }
 
     assert_eq!(app.world().resource::<MusicPlaybackState>().active_track(), "standard.tune");
-    let tune = app.world().resource::<AssetServer>().load::<ambition_platformer2d::audio::library::KiraAudioSource>(
+    let tune = app.world().resource::<AssetServer>().load::<ambition_platformer2d::effects::KiraAudioSource>(
         "embedded://ambition_standard_game/standard.tune.ron",
     );
     let loaded = (0..600).any(|_| {
@@ -103,7 +103,7 @@ fn the_player_walks_through_the_door_and_back() {
 /// and it is drawn with the tiles that the map names.
 #[test]
 fn the_player_walks_into_the_painted_cave() {
-    use ambition_platformer2d::render::rendering::painted_tiles::PaintedMesh;
+    use ambition_platformer2d::view::PaintedMesh;
     use ambition_platformer2d::world::rooms::sole_live_room_spec;
 
     let mut app = outlander::stepped_windowed_app();
@@ -134,7 +134,7 @@ fn the_player_walks_into_the_painted_cave() {
 /// pause menu comes back to it.
 #[test]
 fn enter_on_the_title_plays_and_quit_comes_back_to_it() {
-    use ambition_platformer2d::game_shell::{ShellLauncherPresentation, ShellLauncherState};
+    use ambition_platformer2d::session::{ShellLauncherPresentation, ShellLauncherState};
     use ambition_platformer2d::world::rooms::sole_live_room_spec;
 
     let mut app = outlander::stepped_title_app();
@@ -169,8 +169,8 @@ fn enter_on_the_title_plays_and_quit_comes_back_to_it() {
 #[test]
 fn a_game_replaces_the_title_and_leaves_parts_out() {
     use ambition_platformer2d::app::prelude::{GameModule, ModuleDraft, Part};
-    use ambition_platformer2d::game_shell::{BasicShellUiRoot, ShellLauncherState, ShellPauseMenuPlugin};
-    use ambition_platformer2d::platformer::gameplay_presentation::HudReadouts;
+    use ambition_platformer2d::session::{BasicShellUiRoot, ShellLauncherState, ShellPauseMenuPlugin};
+    use ambition_platformer2d::view::HudReadouts;
     use ambition_platformer2d::world::rooms::sole_live_room_spec;
 
     #[derive(Component)]
@@ -223,4 +223,25 @@ fn a_game_replaces_the_title_and_leaves_parts_out() {
         app.update();
     }
     assert!(app.world().get_resource::<HudReadouts>().is_none_or(HudReadouts::is_empty), "a HUD that the game left out");
+}
+
+#[cfg(feature = "dev")]
+#[test]
+fn f1_enables_the_overlay_in_the_developer_build() {
+    use ambition_platformer2d::windowed_host::DeveloperRuntimeState;
+    use bevy::input::{keyboard::{Key, KeyboardInput}, ButtonState};
+
+    let mut app = outlander::stepped_windowed_app();
+    outlander::activate_outlander(&mut app).expect("the session starts");
+    assert!(!app.world().resource::<DeveloperRuntimeState>().debug);
+    app.world_mut().write_message(KeyboardInput {
+        key_code: KeyCode::F1,
+        logical_key: Key::F1,
+        state: ButtonState::Pressed,
+        text: None,
+        repeat: false,
+        window: Entity::PLACEHOLDER,
+    });
+    app.update();
+    assert!(app.world().resource::<DeveloperRuntimeState>().debug);
 }

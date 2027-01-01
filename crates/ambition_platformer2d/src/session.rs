@@ -20,6 +20,9 @@ pub use ambition_game_shell::{
     ShellHostConfiguration, ShellHostSpec, ShellLauncherCommand, ShellRouteCatalog,
     ShellRouteSpec, ShellRouter, shell_scope_is_on_screen_or_routing,
 };
+pub use ambition_game_shell::{ShellLauncherPresentation, ShellLauncherState};
+#[cfg(feature = "basic_shell_presentation")]
+pub use ambition_game_shell::{BasicShellUiRoot, ShellPauseMenuPlugin};
 pub use ambition_load::{AmbitionLoadPlugin, LoadCoordinator};
 pub use ambition_platformer2d_construction::mechanics::SessionMechanics;
 pub use ambition_platformer2d_shared_tangle::{binding::BindingLedger, construction::RootScope};

@@ -1045,6 +1045,28 @@ impl PlatformerApp {
         Self::with_face(Face::Headless)
     }
 
+    /// Keep the mounted modules and profile for a simulation without a display.
+    pub fn into_headless(mut self) -> Self {
+        self.face = Face::Headless;
+        self
+    }
+
+    /// Open the primary game directly. Check overrides with the rest of the description.
+    pub fn start_gameplay(mut self, room: Option<String>, character: Option<String>) -> Self {
+        self.start_at = Some(StartAt::PrimaryGameplay);
+        if let Some(game) = self.draft.experiences.first_mut().and_then(|entry| entry.game.as_mut()) {
+            if room.is_some() {
+                game.start.room = room;
+            }
+            if character.is_some() {
+                game.start.character = character;
+            }
+        } else if room.is_some() || character.is_some() {
+            self.draft.conflicts.push("A start override needs a mounted game description".into());
+        }
+        self
+    }
+
     /// Build the full render graph against no wgpu backend.
     ///
     /// For GPU-less CI that still has to assert something was DRAWN. This is an
@@ -1750,11 +1772,6 @@ impl PlatformerApp {
             }
             if windowed {
                 app.add_plugins(crate::presentation::PlatformerPresentationPlugin);
-                // F1 shows the boxes, while the author makes the game.
-                #[cfg(debug_assertions)]
-                if !app.is_plugin_added::<crate::render::rendering::debug_viz::DebugVizPlugin>() {
-                    app.add_plugins(crate::render::rendering::debug_viz::DebugVizPlugin::default());
-                }
                 if !engine_draws(Part::Panels) {
                     app.insert_resource(crate::render::panel_ui::PanelDrawer::Game);
                 }

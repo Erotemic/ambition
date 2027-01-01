@@ -51,7 +51,7 @@ fn the_files_of_the_pack_act_in_the_game() {
         assert!(hud.iter().any(|text| text.contains(word)), "hud.ron: no {word:?} in {hud:?}");
     }
 
-    ambition_platformer2d::runtime::panels::open_panel(app.world_mut(), body, outlander::OUTLANDER_SHOP).expect("panels.ron");
+    ambition_platformer2d::world::open_panel(app.world_mut(), body, outlander::OUTLANDER_SHOP).expect("panels.ron");
     steps(&mut app, 30);
     tap(&mut app, KeyCode::ArrowDown);
     tap(&mut app, KeyCode::Enter);
@@ -112,7 +112,7 @@ fn a_game_draws_the_shop_itself() {
         outlander::activate_outlander(&mut app).expect("the session starts");
         let world = app.world_mut();
         let body = world.query_filtered::<Entity, With<PrimaryPlayer>>().single(world).expect("one player");
-        ambition_platformer2d::runtime::panels::open_panel(world, body, outlander::OUTLANDER_SHOP).unwrap();
+        ambition_platformer2d::world::open_panel(world, body, outlander::OUTLANDER_SHOP).unwrap();
         steps(&mut app, 30);
         assert_eq!(engine_boxes(&mut app), boxes, "the boxes that the engine draws");
         let own = words(&mut app).contains(&"Ridge supplies: What's new? (0), Map of the ridge (2), Goodbye (0)".to_string());

@@ -14,7 +14,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::characters::actor::BodyHealth;
+use ambition_platformer2d::actor::BodyHealth;
 use ambition_platformer2d::combat::actor_tuning::{ActorConfig, ContactThreatWithdrawn};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
@@ -109,9 +109,9 @@ fn pot_of(world: &ae::World, pos: ae::Vec2) -> Option<ae::Aabb> {
 /// (MEASURED 2026-10-12, 400 ticks at one height). The plant now gets it here.
 pub fn run_snake_plants(
     mut commands: Commands,
-    time: Res<ambition_platformer2d::time::WorldTime>,
-    pace: ambition_platformer2d::platformer::lifecycle::RoomFreeze,
-    geometry: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<ae::RoomGeometry>,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
+    pace: ambition_platformer2d::session::RoomFreeze,
+    geometry: ambition_platformer2d::session::LiveRoomOf<ae::RoomGeometry>,
     players: Query<(Entity, &ae::BodyKinematics), With<PlayerEntity>>,
     mut plants: Query<
         (

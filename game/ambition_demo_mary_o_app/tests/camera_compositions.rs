@@ -309,14 +309,14 @@ fn rhai_camera_reload_changes_the_view_without_changing_gameplay_generation() {
         app.update();
     }
     camera(&mut app);
-    use ambition_platformer2d::platformer::schedule::GameMode;
+    use ambition_platformer2d::sim::GameMode;
     app.world_mut()
         .resource_mut::<NextState<GameMode>>()
         .set(GameMode::Paused);
     app.update();
     assert_eq!(
         app.world()
-            .resource::<ambition_platformer2d::time::WorldTime>()
+            .resource::<ambition_platformer2d::sim::WorldTime>()
             .sim_dt(),
         0.0
     );

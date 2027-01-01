@@ -37,7 +37,7 @@ fn windowed_app() -> App {
     for _ in 0..120 {
         app.update();
         let mut bodies = app.world_mut().query_filtered::<Entity,
-            With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+            With<ambition_platformer2d::actor::PrimaryPlayer>>();
         if bodies.iter(app.world()).next().is_some() {
             ready = true;
             break;

@@ -13,9 +13,9 @@ use ambition_demo_mary_o::provider::MARY_O_CHARACTER_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
+use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::world::rooms::RoomSet;
 use bevy::prelude::*;
 
@@ -53,7 +53,7 @@ fn press_down() -> ControlFrame {
 fn player_pos(app: &mut App) -> Vec2 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<PrimaryPlayer>>(
+        .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<PrimaryPlayer>>(
         );
     query
         .iter(app.world())
@@ -73,7 +73,7 @@ fn active_room(app: &mut App) -> String {
 
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -213,7 +213,7 @@ fn a_body_standing_on_the_ferry_is_carried_by_it() {
     let feet_offset = {
         let mut query = app
             .world_mut()
-            .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<PrimaryPlayer>>();
+            .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<PrimaryPlayer>>();
         let size = query
             .iter(app.world())
             .next()
@@ -353,7 +353,7 @@ fn the_run_survives_the_crossing() {
 fn wallet(app: &mut App) -> i32 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::BodyWallet, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyWallet, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -581,7 +581,7 @@ fn pending_item_pos(app: &mut App) -> Option<Vec2> {
 fn wears(app: &mut App, row_id: &str) -> bool {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::equipment::WornEquipment, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::item::WornEquipment, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -592,7 +592,7 @@ fn wears(app: &mut App, row_id: &str) -> bool {
 fn worn_character(app: &mut App) -> String {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::CharacterForm, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::character::CharacterForm, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -602,6 +602,6 @@ fn worn_character(app: &mut App) -> String {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }

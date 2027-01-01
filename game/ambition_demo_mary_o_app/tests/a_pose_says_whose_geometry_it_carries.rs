@@ -7,9 +7,9 @@
 //! offset for as long as the binding lives (`BodyPoseView::geometry`).
 
 use ambition_demo_mary_o_app::build_demo_app;
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::characters::equipment::WornEquipment;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::character::CharacterForm;
+use ambition_platformer2d::item::WornEquipment;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::sim_view::{BodyPoseView, PoseGeometry};
 use bevy::prelude::*;
 

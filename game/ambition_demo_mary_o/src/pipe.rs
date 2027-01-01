@@ -33,9 +33,9 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::characters::control::{claim_control_hold, release_control_hold, ControlHold, ControlHolds};
+use ambition_platformer2d::character::{claim_control_hold, release_control_hold, ControlHold, ControlHolds};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
+use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
 use ambition_platformer2d::platformer::markers::PlayerEntity;
 
 /// A body this near the centre line (px) is on it.
@@ -274,7 +274,7 @@ pub(crate) fn draw_inside_the_pipe(
 /// 2026-10-12: "the warp seems to drop you in the middle of the level").
 pub fn run_pipe_transits(
     mut commands: Commands,
-    world_time: Res<ambition_platformer2d::time::WorldTime>,
+    world_time: Res<ambition_platformer2d::sim::WorldTime>,
     mut bodies: Query<
         (
             Entity,

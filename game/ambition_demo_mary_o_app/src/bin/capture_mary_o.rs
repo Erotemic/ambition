@@ -244,7 +244,7 @@ fn main() {
     // it goes where simulation events go, and the contacts it invalidates are
     // re-acquired by the very next sim tick.
     {
-        use ambition_platformer2d::platformer::schedule::SimScheduleExt;
+        use ambition_platformer2d::sim::SimScheduleExt;
         let sim = app.sim_schedule();
         app.add_systems(sim, (prepare_capture_form, place_before_the_shutter).chain());
     }
@@ -357,7 +357,7 @@ fn report_body_against_sprite(
         Entity,
         &GlobalTransform,
         &Sprite,
-        Has<ambition_platformer2d::platformer::lifecycle::PlayerVisual>,
+        Has<ambition_platformer2d::session::PlayerVisual>,
         // ⭐ THE JOIN KEY. The drawable is a DIFFERENT entity from the body -- measured,
         // ids 684..695 against 824..946, disjoint -- and only some drawables carry
         // `PresentationOf` (the effect overlays do; the actor sprite does not). What
@@ -366,7 +366,7 @@ fn report_body_against_sprite(
         // than a position heuristic, which is the difference between a table that is
         // right and one that is usually right.
         Option<&ambition_platformer2d::render::rendering::FeatureVisual>,
-        Option<&ambition_platformer2d::platformer::lifecycle::PresentationOf>,
+        Option<&ambition_platformer2d::session::PresentationOf>,
         // The ANCHOR, because size and anchor arrive together from the trimmed
         // basis and only one of them can be checked against the box by eye.
         Option<&bevy::sprite::Anchor>,
@@ -379,7 +379,7 @@ fn report_body_against_sprite(
     // fallback, which is a distinction four of my hypotheses turned on.
     poses: Query<
         &ambition_platformer2d::sim_view::BodyPoseView,
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+        ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
     // ⭐ THE WORLD'S SIZE, which is what turns `space_sum` from a RELATIVE metric into
     // an ABSOLUTE one. `world_size_to_bevy(size, p) = (p.x - size.x/2, size.y/2 - p.y)`,
@@ -387,12 +387,12 @@ fn report_body_against_sprite(
     // `body_feet + sprite_feet == size.y / 2` EXACTLY. Calibrating against "where other
     // sheets cluster" only proves Mary-O agrees with them -- a systematic offset shared
     // by every sheet reads as perfect. Jon's screenshot is that case.
-    world: ambition_platformer2d::platformer::lifecycle::SoleLiveRoom<
-        ambition_platformer2d::engine_core::RoomGeometry,
+    world: ambition_platformer2d::session::SoleLiveRoom<
+        ambition_platformer2d::world::RoomGeometry,
     >,
     // Membership test for "is this body the player", so the marker pairing above can
     // ask it of a body it already has rather than running a second positional query.
-    player_body: Query<(), ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>,
+    player_body: Query<(), ambition_platformer2d::actor::PrimaryPlayerOnly>,
     mut reported: Local<bool>,
 ) {
     // ⛔⛔ THE SHUTTER'S OWN CONDITION, NOT AN APPROXIMATION OF IT. This gated on
@@ -609,7 +609,7 @@ fn place_before_the_shutter(
             ae::BodyClusterQueryData,
             &mut ambition_platformer2d::actor::MotionModel,
         ),
-        ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+        ambition_platformer2d::actor::PrimaryPlayerOnly,
     >,
 ) {
     if target.is_none_or(|target| target.adopted == 0) {
@@ -639,9 +639,9 @@ fn prepare_capture_form(
     packs: ambition_platformer2d::content::SelectedPacks,
     mut bodies: Query<(
         Entity,
-        Option<&mut ambition_platformer2d::characters::equipment::WornEquipment>,
-        &ambition_platformer2d::characters::actor::CharacterForm,
-    ), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
+        Option<&mut ambition_platformer2d::item::WornEquipment>,
+        &ambition_platformer2d::character::CharacterForm,
+    ), With<ambition_platformer2d::actor::PrimaryPlayer>>,
 ) {
     if target.is_none_or(|target| target.adopted == 0) { return; }
     let Some(id) = warmup.form.as_deref() else { return; };
@@ -652,7 +652,7 @@ fn prepare_capture_form(
     }
     let forms = ambition_demo_mary_o::forms::mary_o_forms(&packs);
     let rung = forms.ladder.iter().find(|rung| rung.character == id).expect("validated base form");
-    let mut equipment = ambition_platformer2d::characters::equipment::WornEquipment::default();
+    let mut equipment = ambition_platformer2d::item::WornEquipment::default();
     if let Some(row) = &rung.row { equipment.equip(forms.row(&row.id).unwrap()); }
     match worn {
         Some(mut worn) => { if *worn != equipment { *worn = equipment; } }

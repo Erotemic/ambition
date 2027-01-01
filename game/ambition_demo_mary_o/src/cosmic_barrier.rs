@@ -28,7 +28,7 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d},
 };
 
-use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_platformer2d::render::rendering::actors::rigged::{ask_for_parts, forget_parts, PartSetDraws, PartSetRequest};
@@ -258,7 +258,7 @@ fn raise_her_barrier(
                 let mut spawned = commands.spawn((
                     quad.prepare(material),
                     place,
-                    ambition_platformer2d::platformer::lifecycle::PresentationOf(body),
+                    ambition_platformer2d::session::PresentationOf(body),
                     CosmicBarrierOf(body),
                     Name::new("mary-o cosmic barrier"),
                 ));
@@ -303,7 +303,7 @@ fn raise_her_barrier(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
+    use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
     use ambition_platformer2d::persistence::settings::{VisualQualityBudget, VisualQualityProfile};
     use ambition_platformer2d::render::rendering::actors::rigged::PlacedPart;
     use bevy::ecs::system::RunSystemOnce;

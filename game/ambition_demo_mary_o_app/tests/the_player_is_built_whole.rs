@@ -8,9 +8,9 @@
 
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::platformer::schedule::{PlayerInputSet, SimScheduleExt};
-use ambition_platformer2d::sprite_sheet::character::SpritePosedBody;
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt};
+use ambition_platformer2d::character::SpritePosedBody;
 use bevy::prelude::*;
 
 /// What the player carried at the first sim tick it existed.

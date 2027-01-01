@@ -9,7 +9,7 @@
 use ambition_demo_mary_o::MaryOLevelState;
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// Drive one frame with the given control frame.
@@ -48,7 +48,7 @@ fn press_up() -> ControlFrame {
 fn player_size(app: &mut App) -> Vec2 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<PrimaryPlayer>>(
+        .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<PrimaryPlayer>>(
         );
     query
         .iter(app.world())
@@ -60,7 +60,7 @@ fn player_size(app: &mut App) -> Vec2 {
 fn player_pos(app: &mut App) -> Vec2 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics, With<PrimaryPlayer>>(
+        .query_filtered::<&ambition_platformer2d::actor::BodyKinematics, With<PrimaryPlayer>>(
         );
     query
         .iter(app.world())
@@ -79,7 +79,7 @@ fn player_pos(app: &mut App) -> Vec2 {
 /// thing `SimHarness::teleport_player` does for harness-based tests.
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -258,11 +258,11 @@ fn a_scripted_run_walks_takes_the_secret_banks_its_coins_and_finishes() {
     {
         let mut q = app
             .world_mut()
-            .query_filtered::<&mut ambition_platformer2d::characters::actor::BodyHealth, With<PrimaryPlayer>>();
+            .query_filtered::<&mut ambition_platformer2d::actor::BodyHealth, With<PrimaryPlayer>>();
         let world = app.world_mut();
         for mut health in q.iter_mut(world) {
             health.health.invulnerable.set(
-                ambition_platformer2d::characters::actor::Invulnerability::SCRIPTED,
+                ambition_platformer2d::actor::Invulnerability::SCRIPTED,
                 true,
             );
         }

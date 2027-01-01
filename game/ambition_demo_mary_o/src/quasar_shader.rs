@@ -14,9 +14,9 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d},
 };
 
-use ambition_platformer2d::characters::actor::BodyHealth;
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::platformer::lifecycle::{
+use ambition_platformer2d::actor::BodyHealth;
+use ambition_platformer2d::character::CharacterForm;
+use ambition_platformer2d::session::{
     SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d::render::rendering::planar_mesh::{
@@ -98,7 +98,7 @@ pub fn install(app: &mut App) {
     app.add_systems(
         Update,
         declare_quasar_demand
-            .in_set(ambition_platformer2d::sprite_sheet::character::rigged::ComposedBodyDemandSet)
+            .in_set(ambition_platformer2d::character::ComposedBodyDemandSet)
             .in_set(crate::MaryOPresentationSet),
     );
     app.add_systems(
@@ -264,7 +264,7 @@ fn quasar_shows(forms: &crate::forms::MaryOForms, worn: &CharacterForm,
         health
             .health
             .invulnerable
-            .holds(ambition_platformer2d::characters::actor::Invulnerability::EMPOWERED)
+            .holds(ambition_platformer2d::actor::Invulnerability::EMPOWERED)
     };
     crate::powerups::is_her_form(forms, worn.id())
         && empowered
@@ -278,7 +278,7 @@ fn quasar_shows(forms: &crate::forms::MaryOForms, worn: &CharacterForm,
 fn declare_quasar_demand(
     settings: Res<MaryOQuasarShaderSettings>,
     bodies: Query<(Entity, &CharacterForm, &BodyHealth, Option<&Visibility>, Has<crate::star::PocketQuasar>), With<PlayerVisual>>,
-    demand: Option<ResMut<ambition_platformer2d::sprite_sheet::character::rigged::ComposedBodyDemand>>,
+    demand: Option<ResMut<ambition_platformer2d::character::ComposedBodyDemand>>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let forms_row = crate::forms::mary_o_forms(&packs);
@@ -294,7 +294,7 @@ fn declare_quasar_demand(
 }
 
 fn sync_quasar_overlays(
-    presentation_time: ambition_platformer2d::time::PresentationTime,
+    presentation_time: ambition_platformer2d::sim::PresentationTime,
     mut elapsed: Local<f32>,
     settings: Res<MaryOQuasarShaderSettings>,
     body_images: BodyImageReader,
@@ -346,7 +346,7 @@ fn sync_quasar_overlays(
                 worn.id(),
                 crate::powerups::is_her_form(forms, worn.id()),
                 health.health.invulnerable.holds(
-                ambition_platformer2d::characters::actor::Invulnerability::EMPOWERED,
+                ambition_platformer2d::actor::Invulnerability::EMPOWERED,
             ),
                 settings.enabled,
                 settings.strength,

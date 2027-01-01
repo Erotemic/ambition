@@ -207,14 +207,14 @@ pub struct Burst {
 
 impl Burst {
     /// The message that plays this burst at `pos`.
-    pub fn at(&self, pos: ae::Vec2) -> ambition_platformer2d::vfx::VfxMessage {
-        ambition_platformer2d::vfx::VfxMessage::Burst {
+    pub fn at(&self, pos: ae::Vec2) -> ambition_platformer2d::effects::VfxMessage {
+        ambition_platformer2d::effects::VfxMessage::Burst {
             pos,
             count: self.count,
             speed: self.speed,
             color: self.color,
             // Admission refuses a kind the port does not name (`problems`).
-            kind: ambition_platformer2d::vfx::ParticleKind::named(&self.kind).expect("the pack's admission checked the burst's kind"),
+            kind: ambition_platformer2d::effects::ParticleKind::named(&self.kind).expect("the pack's admission checked the burst's kind"),
         }
     }
 
@@ -226,7 +226,7 @@ impl Burst {
         if self.color.iter().any(|channel| !(0.0..=1.0).contains(channel)) {
             problems.push(format!("`{field}.color` is {:?}; each channel is from 0 to 1", self.color));
         }
-        if ambition_platformer2d::vfx::ParticleKind::named(&self.kind).is_none() {
+        if ambition_platformer2d::effects::ParticleKind::named(&self.kind).is_none() {
             problems.push(format!("`{field}.kind` is `{}`; it is spark, dust, shard, heart or streak", self.kind));
         }
         problems
@@ -238,10 +238,10 @@ impl Burst {
 /// message to its rules row by this.
 #[cfg(test)]
 pub(crate) fn burst_shape(
-    message: &ambition_platformer2d::vfx::VfxMessage,
-) -> Option<(ae::Vec2, u32, f32, [f32; 4], ambition_platformer2d::vfx::ParticleKind)> {
+    message: &ambition_platformer2d::effects::VfxMessage,
+) -> Option<(ae::Vec2, u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind)> {
     match *message {
-        ambition_platformer2d::vfx::VfxMessage::Burst { pos, count, speed, color, kind } => Some((pos, count, speed, color, kind)),
+        ambition_platformer2d::effects::VfxMessage::Burst { pos, count, speed, color, kind } => Some((pos, count, speed, color, kind)),
         _ => None,
     }
 }

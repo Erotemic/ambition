@@ -41,7 +41,7 @@ pub fn death_dwell() -> f32 {
 pub fn death_music_is_owed(
     dying: Query<&ambition_platformer2d::combat::death_rules::DeathInterlude>,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldRef<
+        ambition_platformer2d::session::SessionWorldRef<
             ambition_platformer2d::encounter::EncounterMusicRequest,
         >,
     >,
@@ -70,9 +70,9 @@ pub fn death_music_is_owed(
 /// other room.
 pub fn play_death_music(
     dying: Query<(Entity, &ambition_platformer2d::combat::death_rules::DeathInterlude)>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    live: ambition_platformer2d::session::LiveRooms,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
+        ambition_platformer2d::session::SessionWorldMut<
             ambition_platformer2d::encounter::EncounterMusicRequest,
         >,
     >,
@@ -109,19 +109,19 @@ pub fn voice_her_death(
         bevy::prelude::Res<ambition_platformer2d::platformer::markers::ControlledSubject>,
     >,
     players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
 ) {
     let mine = subject.as_deref().and_then(|subject| subject.0);
     for death in deaths.read() {
         if mine == Some(death.victim) || players.contains(death.victim) {
             // H2: the cue belongs to the body that died: hers, or a second player's.
-            sfx.write_for(death.victim, ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos });
+            sfx.write_for(death.victim, ambition_platformer2d::effects::SfxMessage::Reset { pos: death.pos });
         } else if mine.is_none() {
             // I3: the COURSE, not the session. A shell host's session provider is the
             // launcher, which does not author this cue.
             sfx.write_from(
                 crate::provider::MARY_O_EXPERIENCE,
-                ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos },
+                ambition_platformer2d::effects::SfxMessage::Reset { pos: death.pos },
             );
         }
     }

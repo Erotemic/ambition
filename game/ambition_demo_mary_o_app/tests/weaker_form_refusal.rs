@@ -50,9 +50,9 @@ use ambition_demo_mary_o_app::build_demo_app;
 // the kernel for something the kernel no longer owns.
 use ambition_platformer2d::world_items::{WorldItem, WorldItemPayload};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
+use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 // ── harness ─────────────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ fn player_body(app: &mut App) -> (Vec2, Vec2) {
 
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -115,7 +115,7 @@ fn place_player(app: &mut App, pos: Vec2) {
 fn wears(app: &mut App, row_id: &str) -> bool {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::equipment::WornEquipment, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::item::WornEquipment, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -125,7 +125,7 @@ fn wears(app: &mut App, row_id: &str) -> bool {
 fn wallet(app: &mut App) -> i32 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::BodyWallet, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyWallet, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -492,6 +492,6 @@ fn a_small_mary_o_still_collects_the_very_same_wand() {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }

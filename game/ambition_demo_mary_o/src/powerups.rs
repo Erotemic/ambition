@@ -10,22 +10,22 @@
 use bevy::prelude::*;
 
 #[cfg(test)]
-use ambition_platformer2d::characters::brain::action_set::RangedActionSpec;
-use ambition_platformer2d::characters::equipment::{
+use ambition_platformer2d::character::RangedActionSpec;
+use ambition_platformer2d::item::{
     EquipmentRow, WornEquipment};
 
 use crate::ldtk_vocabulary::{MaryOBlockContents, MaryOPickup};
 use ambition_platformer2d::actors::body::BodyFrameOutput;
-use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
-use ambition_platformer2d::platformer::lifecycle::LiveRoomInstance;
+use ambition_platformer2d::session::LiveRoomInstance;
 use ambition_platformer2d::platformer::markers::PlayerEntity;
 use ambition_platformer2d::world_items::{ItemMotionPlan, WorldItem, spawn_moving_world_item};
 // The tests seat the first player.
 #[cfg(test)]
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::actor::CharacterAnim;
 
 #[cfg(test)]
 use crate::provider::MARY_O_CHARACTER_ID;
@@ -225,7 +225,7 @@ impl RoomPowerBlocks {
 /// for all three, so a per-form scale would make her wider when she grows, and
 /// a grow would wedge her in a gap she fit.
 #[cfg(test)]
-pub(crate) fn mary_o_world_per_pixel(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> f32 {
+pub(crate) fn mary_o_world_per_pixel(sprite_content: &ambition_platformer2d::character::SpriteContent) -> f32 {
     crate::pack::PACK.posed_body_world_per_pixel(&sprite_content, MARY_O_CHARACTER_ID)
 }
 
@@ -233,7 +233,7 @@ pub(crate) fn mary_o_world_per_pixel(sprite_content: &ambition_platformer2d::spr
 /// record is baked. Separated so a test can ask whether the art resolved at all
 /// — the scale above cannot report that, since its fallback is a real number.
 #[cfg(test)]
-pub(crate) fn small_form_pixel_height(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> Option<f32> {
+pub(crate) fn small_form_pixel_height(sprite_content: &ambition_platformer2d::character::SpriteContent) -> Option<f32> {
     ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
         SMALL_SHEET_TARGET,
         CharacterAnim::Idle,
@@ -259,7 +259,7 @@ pub(crate) const FIRE_SHEET_TARGET: &str = "mary_o_v2_fire";
 /// makes, at the scale her cast is built with, so a gap measured with it and
 /// the body that walks into it cannot disagree.
 #[cfg(test)]
-pub(crate) fn form_body_size(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, target: &str) -> ae::Vec2 {
+pub(crate) fn form_body_size(sprite_content: &ambition_platformer2d::character::SpriteContent, target: &str) -> ae::Vec2 {
     ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
         target,
         CharacterAnim::Idle,
@@ -272,7 +272,7 @@ pub(crate) fn form_body_size(sprite_content: &ambition_platformer2d::sprite_shee
 /// How tall she gets — asked of the grown form's ART, not multiplied out of the
 /// small one.
 #[cfg(test)]
-pub(crate) fn tall_body_size(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> ae::Vec2 {
+pub(crate) fn tall_body_size(sprite_content: &ambition_platformer2d::character::SpriteContent) -> ae::Vec2 {
     form_body_size(&sprite_content, TALL_SHEET_TARGET)
 }
 
@@ -300,12 +300,12 @@ pub fn refuse_a_weaker_form_pickup(
             Entity,
             &ae::BodyKinematics,
             Option<&WornEquipment>,
-            Option<&mut ambition_platformer2d::characters::actor::BodyWallet>,
+            Option<&mut ambition_platformer2d::actor::BodyWallet>,
         ),
         With<PlayerEntity>,
     >,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    live: ambition_platformer2d::session::LiveRooms,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -332,7 +332,7 @@ pub fn refuse_a_weaker_form_pickup(
             }
             sfx.write_from(
                 crate::provider::MARY_O_EXPERIENCE,
-                ambition_platformer2d::sfx::SfxMessage::Hit { pos: item.pos },
+                ambition_platformer2d::effects::SfxMessage::Hit { pos: item.pos },
             );
             commands.entity(entity).despawn();
             taken.push(entity);
@@ -351,10 +351,10 @@ pub fn contribute_discovered_hidden_blocks_to_overlay(
     // The authored blocks of each live room.
     rooms: Query<
         (
-            &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+            &ambition_platformer2d::session::LiveRoomInstance,
             &ae::RoomGeometry,
         ),
-        With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>,
+        With<ambition_platformer2d::session::RoomInstanceRoot>,
     >,
     mut overlays: ambition_platformer2d::world::RoomOverlays,
 ) {
@@ -364,7 +364,7 @@ pub fn contribute_discovered_hidden_blocks_to_overlay(
         let Some(spent) = spent.in_room(*room) else {
             continue;
         };
-        let stamp = ambition_platformer2d::platformer::lifecycle::InRoomInstance(*room);
+        let stamp = ambition_platformer2d::session::InRoomInstance(*room);
         let Some(mut overlay) = overlays.for_room(Some(&stamp)) else {
             continue;
         };
@@ -392,14 +392,14 @@ pub fn discovered_solid(spent: &RoomPowerBlocks, block: &ae::Block) -> Option<ae
 }
 
 pub fn bonk_power_blocks(
-    mut commands: ambition_platformer2d::platformer::lifecycle::SessionCommands,
+    mut commands: ambition_platformer2d::session::SessionCommands,
     mut spent: ResMut<SpentPowerBlocks>,
     mut struck: bevy::prelude::MessageWriter<
         ambition_platformer2d::platformer::block_nudge::BlockStruck,
     >,
     // The coin a struck coin block visibly pays. Presentation only — the purse
     // is credited below whether or not anything is drawing.
-    mut vfx: ambition_platformer2d::vfx::VfxWriter,
+    mut vfx: ambition_platformer2d::effects::VfxWriter,
     // the WALLET rides the same query, because a coin block credits the body that struck it
     // rather than a global counter — the same component the vault's loose coins credit and the
     // same one the HUD's COINS readout is rebuilt from.
@@ -411,18 +411,18 @@ pub fn bonk_power_blocks(
             Entity,
             &BodyFrameOutput,
             Option<&WornEquipment>,
-            Option<&mut ambition_platformer2d::characters::actor::BodyWallet>,
+            Option<&mut ambition_platformer2d::actor::BodyWallet>,
             Option<&ambition_platformer2d::platformer::sim_id::SimId>,
         ),
         With<PlayerEntity>,
     >,
     // A popped item is in the live room of the body that struck its block.
-    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    rooms: ambition_platformer2d::session::LiveRooms,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     // The room the contact happened in — a `GeoId` names a block, and only the
     // world can say WHICH block that is. It is the live room of the body that
     // struck the block.
-    geometry: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<ae::RoomGeometry>,
+    geometry: ambition_platformer2d::session::LiveRoomOf<ae::RoomGeometry>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -505,7 +505,7 @@ pub fn bonk_power_blocks(
                     }
                     // into it."* One coin per payout, launched from the block's top
                     // face so it reads as coming OUT rather than through.
-                    vfx.for_room(rooms.of(striker)).write(ambition_platformer2d::vfx::VfxMessage::CoinPop {
+                    vfx.for_room(rooms.of(striker)).write(ambition_platformer2d::effects::VfxMessage::CoinPop {
                         pos: ae::Vec2::new(pos.x, block_aabb.min.y),
                     },
                     );
@@ -525,8 +525,8 @@ pub fn bonk_power_blocks(
                     // smashing.
                     sfx.write_from(
                         crate::provider::MARY_O_EXPERIENCE,
-                        ambition_platformer2d::sfx::SfxMessage::Play {
-                            id: ambition_platformer2d::sfx::SfxId::from_static(
+                        ambition_platformer2d::effects::SfxMessage::Play {
+                            id: ambition_platformer2d::effects::SfxId::from_static(
                                 crate::provider::COIN_PICKUP_SFX,
                             ),
                             emitter: (pos).into(),
@@ -570,7 +570,7 @@ pub fn bonk_power_blocks(
             // a second caller ever needs the same thing, that is the signal to move it.
             commands
                 .entity(popped)
-                .insert(ambition_platformer2d::platformer::lifecycle::SpawnedThisAttempt);
+                .insert(ambition_platformer2d::session::SpawnedThisAttempt);
         }
     }
 }
@@ -845,19 +845,19 @@ fn beacon_reward(forms: &crate::forms::MaryOForms, rules: &crate::rules::MaryORu
 /// the no-pushout rule; shrinking lowers her the same way. Swapping [`CharacterForm`]
 /// re-derives her kit/sprite through the engine's `apply_worn_character_gameplay`;
 /// the tall row's kit is byte-identical, so only her look and size change.
-pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d::character::SpriteContent>,
     mut players: Query<
         (
             bevy::prelude::Entity,
             &mut CharacterForm,
             &ae::BodyKinematics,
             Option<&WornEquipment>,
-            Option<&ambition_platformer2d::characters::actor::WornSkin>,
+            Option<&ambition_platformer2d::actor::WornSkin>,
         ),
         With<PlayerEntity>,
     >,
-    cast: ambition_platformer2d::characters::prepared::SessionCast,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    cast: ambition_platformer2d::character::SessionCast,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     // ⭐ THE CATALOG IS WHERE THE FORM'S SHEET IS AUTHORED. The beat's length is
     // read off the art, and WHICH art is a question this demo already answered
     // in its own catalog rows — see `transform_beat_policy`.
@@ -923,8 +923,8 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
             // this second voice says WHAT power state was lost.
             sfx.write_for(
                 body,
-                ambition_platformer2d::sfx::SfxMessage::Play {
-                    id: ambition_platformer2d::sfx::SfxId::new(cue_id),
+                ambition_platformer2d::effects::SfxMessage::Play {
+                    id: ambition_platformer2d::effects::SfxId::new(cue_id),
                     emitter: (kin.pos).into(),
                 },
             );
@@ -948,7 +948,7 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
 /// stretches its own clip by 1/0.6 in wall seconds, and the beat's wall timer
 /// has to cover that or the clip is cut short by exactly the dilation it asked
 /// for.
-fn transform_beat_policy(forms: &crate::forms::MaryOForms, rules: &crate::rules::MaryORules, sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+fn transform_beat_policy(forms: &crate::forms::MaryOForms, rules: &crate::rules::MaryORules, sprite_content: &ambition_platformer2d::character::SpriteContent,
     catalog: Option<&ambition_platformer2d::character::CharacterCatalog>,
     authored: Option<&ambition_platformer2d::character::AuthoredSheets>,
     target_id: &str,
@@ -999,7 +999,7 @@ fn transition_anim(forms: &crate::forms::MaryOForms, from_tier: u8, to_tier: u8)
 /// Resolved through the sheet's anim set exactly as the drawing will be, so a
 /// form that never drew the clip answers with the length of whatever it falls
 /// back to — the beat then lasts as long as what the player actually sees.
-pub(crate) fn clip_seconds(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
+pub(crate) fn clip_seconds(sprite_content: &ambition_platformer2d::character::SpriteContent,
     catalog: Option<&ambition_platformer2d::character::CharacterCatalog>,
     authored: Option<&ambition_platformer2d::character::AuthoredSheets>,
     character_id: &str,
@@ -1008,7 +1008,7 @@ pub(crate) fn clip_seconds(sprite_content: &ambition_platformer2d::sprite_sheet:
     let (Some(catalog), Some(authored)) = (catalog, authored) else {
         return UNREADABLE_CLIP_SECS;
     };
-    ambition_platformer2d::sprite_sheet::character::catalog_join::sheet_for_character_id_from_data(&sprite_content,
+    ambition_platformer2d::character::sheet_for_character_id_from_data(&sprite_content,
         authored,
         catalog.data(),
         character_id,
@@ -1043,7 +1043,7 @@ pub fn dress_power_blocks(
     mut commands: Commands,
     spent: Res<SpentPowerBlocks>,
     // A block is spent in its own live room.
-    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    rooms: ambition_platformer2d::session::LiveRooms,
     blocks: Query<(
         Entity,
         Ref<ambition_platformer2d::render::rendering::BlockVisual>,
@@ -1065,7 +1065,7 @@ pub fn dress_power_blocks(
     // only when something else in the workspace unified the feature on: `cargo
     // build -p ambition_demo_mary_o` alone has been red on main.
     use ambition_platformer2d::render::rendering::EntityArt;
-    use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
+    use ambition_platformer2d::view::EntitySprite;
     for (entity, visual, art) in &blocks {
         if !all
             && !visual.is_changed()
@@ -1135,7 +1135,7 @@ impl ambition_platformer2d::session::reset::AttemptScoped for SpentPowerBlocks {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d::characters::equipment::EquipmentGrant;
+    use ambition_platformer2d::item::EquipmentGrant;
 
     /// The top rung's rank.
     fn top_rung() -> u8 {
@@ -1152,14 +1152,14 @@ mod tests {
     fn her_cast(app: &mut App) {
         for rung in &crate::forms::shipped_forms().ladder {
             let id = rung.character.as_str();
-            ambition_platformer2d::characters::prepared::stage_authored_character(
+            ambition_platformer2d::character::stage_authored_character(
                 app,
-                ambition_platformer2d::characters::actor::definition::CharacterDefinition::new(id, id, "fixture"),
+                ambition_platformer2d::character::CharacterDefinition::new(id, id, "fixture"),
                 &Default::default(),
             )
             .expect("her rung stages");
         }
-        ambition_platformer2d::characters::prepared::close_preparation_barrier(app.world_mut());
+        ambition_platformer2d::character::close_preparation_barrier(app.world_mut());
     }
 
     /// The sound of the change of form from rung `from` to rung `to`.
@@ -1178,7 +1178,7 @@ mod tests {
             })
             .expect("the cinder beacon grants the spark")
     }
-    use ambition_platformer2d::characters::equipment::{
+    use ambition_platformer2d::item::{
         WornEquipment, apply_equipment_grants, resolved_ranged,
     };
 
@@ -1197,9 +1197,9 @@ mod tests {
     /// the catalog had no vote at all and this could not move.
     #[test]
     fn a_forms_beat_is_as_long_as_the_sheet_its_catalog_row_names() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         use ambition_platformer2d::character::{AuthoredSheets, CharacterCatalog};
-        use ambition_platformer2d::characters::actor::character_catalog::parse_catalog;
+        use ambition_platformer2d::character::parse_catalog;
 
         let authored = AuthoredSheets::default();
         let source = include_str!("../assets/data/character_catalog.ron");
@@ -1239,7 +1239,7 @@ mod tests {
     /// its clip stretched by it; a step down asks for nothing.
     #[test]
     fn a_step_up_slows_the_clock_by_the_rules_and_a_step_down_does_not() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let scale = crate::rules::shipped_rules().step_up_clock_scale;
         let up = transform_beat_policy(&crate::forms::shipped_forms(), &crate::rules::shipped_rules(), &sprite_content, None, None, character(1), 0, 1);
         assert_eq!(up.clock_scale, scale, "a step up does not ask for the rules' `step_up_clock_scale`");
@@ -1300,7 +1300,7 @@ mod tests {
     /// The cinder beacon grants a ranged verb and scales its shot's damage at fire.
     #[test]
     fn the_cinder_beacon_grants_a_scaled_bouncing_spark() {
-        use ambition_platformer2d::characters::brain::action_set::ActionSet;
+        use ambition_platformer2d::character::ActionSet;
         use ambition_platformer2d::combat::moveset::{RANGED_VERB, build_actor_moveset};
 
         let worn = WornEquipment::new(vec![cinder_beacon(&crate::forms::shipped_forms())]);
@@ -1498,7 +1498,7 @@ mod tests {
     /// is the precondition that can, and it is asserted separately below.
     #[test]
     fn her_forms_boxes_come_from_their_sheets() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let small = form_body_size(&sprite_content, SMALL_SHEET_TARGET);
         let tall = form_body_size(&sprite_content, TALL_SHEET_TARGET);
         let fire = form_body_size(&sprite_content, FIRE_SHEET_TARGET);
@@ -1523,7 +1523,7 @@ mod tests {
     /// plausible and wrong.
     #[test]
     fn her_scale_is_derived_from_baked_art_not_from_the_fallback() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let pixels = small_form_pixel_height(&sprite_content)
             .expect("her small sheet must publish a body rectangle to scale against");
         let standing_height = crate::mary_o_character_catalog()
@@ -1545,7 +1545,7 @@ mod tests {
     /// after a regeneration.
     #[test]
     fn her_forms_are_all_the_same_width() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let small = form_body_size(&sprite_content, SMALL_SHEET_TARGET);
         let tall = form_body_size(&sprite_content, TALL_SHEET_TARGET);
         let fire = form_body_size(&sprite_content, FIRE_SHEET_TARGET);
@@ -1575,7 +1575,7 @@ mod tests {
     /// her authored form heights are ever redrawn.
     #[test]
     fn her_grown_crouch_fits_where_her_small_form_fits() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         use ae::BodyMode;
 
         let small = form_body_size(&sprite_content, SMALL_SHEET_TARGET);
@@ -1611,7 +1611,7 @@ mod tests {
     /// in the fixture and then agreeing with it.
     #[test]
     fn wearing_the_cap_grows_and_losing_it_shrinks() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let mut app = App::new();
         app.insert_resource(sprite_content.clone());
         let body = app
@@ -1628,7 +1628,7 @@ mod tests {
                 },
             ))
             .id();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         app.add_systems(Update, sync_grown_form);
         her_cast(&mut app);
 
@@ -1671,7 +1671,7 @@ mod tests {
     /// as a one-frame flicker of the wrong sheet.
     #[test]
     fn a_small_mary_o_taking_a_lantern_becomes_fire_without_passing_through_tall() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let mut app = App::new();
         app.insert_resource(sprite_content.clone());
         let body = app
@@ -1688,7 +1688,7 @@ mod tests {
                 },
             ))
             .id();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         app.add_systems(Update, sync_grown_form);
         her_cast(&mut app);
 
@@ -1741,7 +1741,7 @@ mod tests {
     /// that the downgrade lands on the grown form rather than the small one.
     #[test]
     fn spark_powered_is_tall_and_only_the_second_hit_shrinks_her() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let mut app = App::new();
         app.insert_resource(sprite_content.clone());
         let body = app
@@ -1759,7 +1759,7 @@ mod tests {
                 WornEquipment::new(vec![cinder_beacon(&crate::forms::shipped_forms())]),
             ))
             .id();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         app.add_systems(Update, sync_grown_form);
         her_cast(&mut app);
 
@@ -1813,8 +1813,8 @@ mod tests {
     /// A reversion is deliberately NOT silent.
     #[test]
     fn each_form_transition_voices_its_own_cue() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-        use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+        use ambition_platformer2d::effects::{OwnedSfxMessage, SfxId, SfxMessage};
 
         let mut app = App::new();
         app.insert_resource(sprite_content.clone());
@@ -1903,7 +1903,7 @@ mod tests {
     /// durable `GeoId` on the contact — and a spent block never pops again.
     #[test]
     fn a_head_bonk_on_a_power_block_pops_one_wand_once() {
-        use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+        use ambition_platformer2d::session::ActiveSessionScope;
 
         let room = crate::level_1_1(&crate::rules::shipped_rules());
         let struck_id = room
@@ -1919,25 +1919,25 @@ mod tests {
             .clone();
 
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         let mut scope = ActiveSessionScope::default();
         let session = scope.begin();
         app.insert_resource(scope);
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::activation_room_root(session),
+            ambition_platformer2d::session::activation_room_root(session),
             ae::RoomGeometry(room.world.clone()),
         ));
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::SessionRoot(session,
+            ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
         // The bonk announces the strike so the render layer can flinch the block;
         // an unregistered message fails parameter validation rather than being
         // ignored, so even a fixture that draws nothing has to declare it.
         app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
         frame
             .events
@@ -1976,7 +1976,7 @@ mod tests {
     /// bonk spends it in the striker's room; the other room's block is armed.
     #[test]
     fn a_bonk_spends_the_block_of_the_strikers_room_only() {
-        use ambition_platformer2d::platformer::lifecycle::{
+        use ambition_platformer2d::session::{
             ActiveSessionScope, InRoomInstance, spawn_live_room,
         };
 
@@ -1994,24 +1994,24 @@ mod tests {
             .clone();
 
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         let mut scope = ActiveSessionScope::default();
         let session = scope.begin();
         app.insert_resource(scope);
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::activation_room_root(session),
+            ambition_platformer2d::session::activation_room_root(session),
             ae::RoomGeometry(room.world.clone()),
         ));
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::SessionRoot(session,
+            ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
         let bob = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(app.world_mut(), bob, ae::RoomGeometry(room.world.clone()));
         app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
         frame
             .events
@@ -2061,7 +2061,7 @@ mod tests {
         use crate::ldtk_vocabulary::{
             MaryOBlock, MaryOBlockContents, MaryOBlockLook, MaryOPickup, block_of, reactive_block,
         };
-        use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+        use ambition_platformer2d::session::ActiveSessionScope;
 
         // Brick art, lantern inside — the two fields set independently.
         let hidden = MaryOBlock::new(
@@ -2092,22 +2092,22 @@ mod tests {
             vec![block],
         );
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         let mut scope = ActiveSessionScope::default();
         let session = scope.begin();
         app.insert_resource(scope);
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::activation_room_root(session),
+            ambition_platformer2d::session::activation_room_root(session),
             ae::RoomGeometry(world),
         ));
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::SessionRoot(session,
+            ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
         app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
         frame
             .events
@@ -2164,7 +2164,7 @@ mod tests {
         use crate::ldtk_vocabulary::{
             MaryOBlock, MaryOBlockContents, MaryOBlockLook, MaryOPickup, reactive_block,
         };
-        use ambition_platformer2d::platformer::lifecycle::ActiveSessionScope;
+        use ambition_platformer2d::session::ActiveSessionScope;
 
         let coin_block = MaryOBlock::plain(MaryOBlockLook::Hidden);
         assert_eq!(
@@ -2186,22 +2186,22 @@ mod tests {
             vec![block],
         );
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         let mut scope = ActiveSessionScope::default();
         let session = scope.begin();
         app.insert_resource(scope);
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::activation_room_root(session),
+            ambition_platformer2d::session::activation_room_root(session),
             ae::RoomGeometry(world),
         ));
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::SessionRoot(session,
+            ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
         app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
         frame
             .events
@@ -2224,14 +2224,14 @@ mod tests {
             PlayerEntity,
             PrimaryPlayer,
             frame,
-            ambition_platformer2d::characters::actor::BodyWallet { balance: 7 },
+            ambition_platformer2d::actor::BodyWallet { balance: 7 },
         ));
         app.add_systems(Update, bonk_power_blocks);
         app.update();
 
         let balance = app
             .world_mut()
-            .query::<&ambition_platformer2d::characters::actor::BodyWallet>()
+            .query::<&ambition_platformer2d::actor::BodyWallet>()
             .iter(app.world())
             .next()
             .expect("she has a wallet")
@@ -2244,12 +2244,12 @@ mod tests {
         // invisible.
         let popped: Vec<_> = app
             .world_mut()
-            .resource_mut::<bevy::prelude::Messages<ambition_platformer2d::vfx::VfxInRoom>>()
+            .resource_mut::<bevy::prelude::Messages<ambition_platformer2d::effects::VfxInRoom>>()
             .drain().map(|m| m.vfx)
             .filter(|message| {
                 matches!(
                     message,
-                    ambition_platformer2d::vfx::VfxMessage::CoinPop { .. }
+                    ambition_platformer2d::effects::VfxMessage::CoinPop { .. }
                 )
             })
             .collect();
@@ -2271,10 +2271,10 @@ mod tests {
         );
 
         // Coin blocks create no pickup, so this call site emits their collection SFX directly.
-        let cues: Vec<ambition_platformer2d::sfx::SfxMessage> = app
+        let cues: Vec<ambition_platformer2d::effects::SfxMessage> = app
             .world_mut()
             .resource_mut::<bevy::ecs::message::Messages<
-                ambition_platformer2d::sfx::OwnedSfxMessage,
+                ambition_platformer2d::effects::OwnedSfxMessage,
             >>()
             .drain()
             .map(|owned| owned.request)
@@ -2282,8 +2282,8 @@ mod tests {
         assert!(
             cues.iter().any(|cue| matches!(
                 cue,
-                ambition_platformer2d::sfx::SfxMessage::Play { id, .. }
-                    if *id == ambition_platformer2d::sfx::ids::WORLD_COIN_PICKUP
+                ambition_platformer2d::effects::SfxMessage::Play { id, .. }
+                    if *id == ambition_platformer2d::effects::sound_ids::WORLD_COIN_PICKUP
             )),
             "a coin block must voice the SAME cue a loose coin does — the id the \
              provider declares and the engine emits. Got: {cues:?}"
@@ -2294,7 +2294,7 @@ mod tests {
     /// with the same geometry. Returns the app, the block and the second room.
     fn two_room_coin_block_app() -> (App, ae::GeoId, LiveRoomInstance) {
         use crate::ldtk_vocabulary::{MaryOBlock, MaryOBlockLook, reactive_block};
-        use ambition_platformer2d::platformer::lifecycle::{ActiveSessionScope, spawn_live_room};
+        use ambition_platformer2d::session::{ActiveSessionScope, spawn_live_room};
 
         let block = reactive_block(
             MaryOBlock::plain(MaryOBlockLook::Hidden),
@@ -2310,24 +2310,24 @@ mod tests {
             vec![block],
         );
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         let mut scope = ActiveSessionScope::default();
         let session = scope.begin();
         app.insert_resource(scope);
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::activation_room_root(session),
+            ambition_platformer2d::session::activation_room_root(session),
             ae::RoomGeometry(world.clone()),
         ));
         app.world_mut().spawn((
-            ambition_platformer2d::platformer::lifecycle::SessionRoot(session,
+            ambition_platformer2d::session::SessionRoot(session,
             ),
         ));
         let second = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(app.world_mut(), second, ae::RoomGeometry(world));
         app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         app.add_systems(Update, bonk_power_blocks);
         (app, struck_id, second)
     }
@@ -2339,10 +2339,10 @@ mod tests {
         slot: u8,
         room: LiveRoomInstance,
     ) -> (
-        ambition_platformer2d::platformer::lifecycle::InRoomInstance,
+        ambition_platformer2d::session::InRoomInstance,
         PlayerEntity,
         BodyFrameOutput,
-        ambition_platformer2d::characters::actor::BodyWallet,
+        ambition_platformer2d::actor::BodyWallet,
         ambition_platformer2d::platformer::sim_id::SimId,
     ) {
         let mut frame = BodyFrameOutput::default();
@@ -2361,17 +2361,17 @@ mod tests {
             },
         });
         (
-            ambition_platformer2d::platformer::lifecycle::InRoomInstance(room),
+            ambition_platformer2d::session::InRoomInstance(room),
             PlayerEntity,
             frame,
-            ambition_platformer2d::characters::actor::BodyWallet { balance: 0 },
+            ambition_platformer2d::actor::BodyWallet { balance: 0 },
             ambition_platformer2d::platformer::sim_id::SimId::player_slot(slot),
         )
     }
 
     fn balance(app: &App, body: Entity) -> i32 {
         app.world()
-            .get::<ambition_platformer2d::characters::actor::BodyWallet>(body)
+            .get::<ambition_platformer2d::actor::BodyWallet>(body)
             .expect("the seat has a wallet")
             .balance
     }
@@ -2425,14 +2425,14 @@ mod tests {
     #[test]
     fn a_head_bonk_on_a_plain_block_pops_nothing() {
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         // The bonk announces the strike so the render layer can flinch the block;
         // an unregistered message fails parameter validation rather than being
         // ignored, so even a fixture that draws nothing has to declare it.
         app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let mut frame = BodyFrameOutput::default();
         frame
             .events
@@ -2548,15 +2548,15 @@ mod tests {
 #[cfg(test)]
 mod loose_form_tests {
     use super::*;
-    use ambition_platformer2d::characters::equipment::WornEquipment;
+    use ambition_platformer2d::item::WornEquipment;
     use ambition_platformer2d::world_items::WorldItem;
 
     /// A wand lying on the floor cannot demote fire Mary-O.
     #[test]
     fn a_loose_wand_is_consumed_rather_than_demoting_her() {
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let at = ae::Vec2::new(100.0, 100.0);
         let item = app
             .world_mut()
@@ -2584,8 +2584,8 @@ mod loose_form_tests {
         // …and the control: SMALL Mary-O keeps it, so the rule is not "refuse
         // every wand".
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         let item = app
             .world_mut()
             .spawn(WorldItem::equipping(star_wand(&crate::forms::shipped_forms()), at, ae::Vec2::splat(8.0)))
@@ -2633,10 +2633,10 @@ mod discovery_tests {
     /// air.
     #[test]
     fn each_live_rooms_discovered_block_is_solid_in_its_own_overlay() {
-        use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
+        use ambition_platformer2d::session::{LiveRoomInstance, RoomInstanceRoot};
         use ambition_platformer2d::world::FeatureEcsWorldOverlay;
         let mut app = bevy::prelude::App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next(),
         ];
         let mut spent = SpentPowerBlocks::default();
@@ -2827,7 +2827,7 @@ mod block_dressing_tests {
     use super::*;
     use crate::ldtk_vocabulary::{MaryOBlock, MaryOBlockContents, MaryOBlockLook, MaryOPickup};
     use ambition_platformer2d::render::rendering::{BlockVisual, EntityArt};
-    use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
+    use ambition_platformer2d::view::EntitySprite;
     use bevy::prelude::{App, Entity, Update};
 
     /// Spawn one render-side block the way the room build does — the ENCODED
@@ -2849,7 +2849,7 @@ mod block_dressing_tests {
     #[test]
     fn bricks_have_distinct_art_and_spent_blocks_wear_the_used_plate() {
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         // The blocks are in the live room: a block is spent in its own room.
         ambition_platformer2d::session::insert_live_room_component(
@@ -2945,7 +2945,7 @@ mod block_dressing_tests {
     #[test]
     fn the_dresser_follows_each_of_its_inputs_and_nothing_else() {
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
         app.init_resource::<SpentPowerBlocks>();
         ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),
@@ -3004,7 +3004,7 @@ mod scale_fallback_tests {
     /// used, rather than that some number is right.
     #[test]
     fn mary_o_is_scaled_by_her_art_and_not_by_the_missing_sheet_fallback() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let pixels = super::small_form_pixel_height(&sprite_content);
         assert!(
             pixels.is_some(),
@@ -3030,10 +3030,10 @@ mod scale_fallback_tests {
     #[test]
     fn the_default_body_guess_is_nowhere_near_her_real_box() {
 
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         let small = ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
             super::SMALL_SHEET_TARGET,
-            ambition_platformer2d::sprite_sheet::character::CharacterAnim::Idle,
+            ambition_platformer2d::actor::CharacterAnim::Idle,
             super::mary_o_world_per_pixel(&sprite_content),
         )
         .expect("her small sheet resolves");
@@ -3063,8 +3063,8 @@ mod scale_fallback_tests {
     /// generation replaces stance-based geometry.
     #[test]
     fn her_body_box_tracks_her_stance_and_not_her_pose() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-        use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+        use ambition_platformer2d::actor::CharacterAnim;
         let standing = [
             CharacterAnim::Idle, CharacterAnim::Walk, CharacterAnim::Run,
             CharacterAnim::Jump, CharacterAnim::Fall, CharacterAnim::Slash,
@@ -3135,8 +3135,8 @@ mod scale_fallback_tests {
 
     #[test]
     fn every_pose_she_plays_resolves_in_every_form() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-        use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
+        use ambition_platformer2d::actor::CharacterAnim;
         // The locomotion set a player drives her through in a single jump...
         // ⛔⛔ ...WHICH WAS THE WHOLE POPULATION, AND IT IS NOT THE WHOLE KIT.
         // She is on the smash roster (`SMASH_ROSTER` carries `mary_o_tall`), and
@@ -3187,7 +3187,7 @@ mod scale_fallback_tests {
     /// player takes a powerup — a state a startup check would never reach.
     #[test]
     fn every_form_sheet_resolves_not_only_the_small_one() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
         for target in [
             super::SMALL_SHEET_TARGET,
             super::TALL_SHEET_TARGET,
@@ -3196,7 +3196,7 @@ mod scale_fallback_tests {
             assert!(
                 ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
                     target,
-                    ambition_platformer2d::sprite_sheet::character::CharacterAnim::Idle,
+                    ambition_platformer2d::actor::CharacterAnim::Idle,
                     1.0,
                 )
                 .is_some(),

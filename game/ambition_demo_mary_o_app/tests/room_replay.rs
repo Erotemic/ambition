@@ -8,7 +8,7 @@
 
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// Counts every `RoomReplayAdmitted` observed, so a second consumer of the
@@ -70,7 +70,7 @@ fn player_pos(app: &mut App) -> Option<Vec2> {
 fn room(app: &mut App) -> ae::World {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ae::RoomGeometry, With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>>();
+        .query_filtered::<&ae::RoomGeometry, With<ambition_platformer2d::session::RoomInstanceRoot>>();
     query
         .iter(app.world())
         .next()
@@ -478,6 +478,6 @@ fn a_pit_death_returns_her_to_spawn_and_rearms_a_spent_block() {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }

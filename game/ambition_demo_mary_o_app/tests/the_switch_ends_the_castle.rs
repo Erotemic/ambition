@@ -17,7 +17,7 @@ use ambition_demo_mary_o::castle_end::{
     room_switch, rescue_line, CastleBeat, GOAL_GATE, RESCUED_CHARACTER_ID, RESCUE_CUTSCENE,
 };
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 const CASTLE: &str = "mary_o_1_4";
 
@@ -29,7 +29,7 @@ fn living_lizards(app: &mut App) -> usize {
     let world = app.world_mut();
     let mut bodies = world.query::<(
         &ambition_platformer2d::combat::actor_tuning::ActorConfig,
-        &ambition_platformer2d::characters::actor::BodyHealth,
+        &ambition_platformer2d::actor::BodyHealth,
     )>();
     bodies
         .iter(world)
@@ -44,8 +44,8 @@ fn living_lizards(app: &mut App) -> usize {
 /// (count, spread).
 #[derive(Resource, Default)]
 pub(crate) struct Played {
-    pub(crate) bursts: Vec<(u32, f32, [f32; 4], ambition_platformer2d::vfx::ParticleKind)>,
-    pub(crate) cues: Vec<ambition_platformer2d::vfx::cue::ParticleCue>,
+    pub(crate) bursts: Vec<(u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind)>,
+    pub(crate) cues: Vec<ambition_platformer2d::effects::ParticleCue>,
     pub(crate) explosion_scales: Vec<f32>,
     pub(crate) fireworks: Vec<(u32, ae::Vec2)>,
 }
@@ -53,17 +53,17 @@ pub(crate) struct Played {
 /// Record what the app plays from now on, in `Played`.
 pub(crate) fn record_effects(app: &mut App) {
     fn record(
-        mut bursts: MessageReader<ambition_platformer2d::vfx::VfxInRoom>,
-        mut explosions: MessageReader<ambition_platformer2d::vfx::FxRequest>,
-        mut fireworks: MessageReader<ambition_platformer2d::vfx::FireworksRequest>,
+        mut bursts: MessageReader<ambition_platformer2d::effects::VfxInRoom>,
+        mut explosions: MessageReader<ambition_platformer2d::effects::FxRequest>,
+        mut fireworks: MessageReader<ambition_platformer2d::effects::FireworksRequest>,
         mut played: ResMut<Played>,
     ) {
         for message in bursts.read() {
             match message.vfx {
-                ambition_platformer2d::vfx::VfxMessage::Burst { count, speed, color, kind, .. } => {
+                ambition_platformer2d::effects::VfxMessage::Burst { count, speed, color, kind, .. } => {
                     played.bursts.push((count, speed, color, kind));
                 }
-                ambition_platformer2d::vfx::VfxMessage::Cue(at) => played.cues.push(at.cue),
+                ambition_platformer2d::effects::VfxMessage::Cue(at) => played.cues.push(at.cue),
                 _ => {}
             }
         }
@@ -75,8 +75,8 @@ pub(crate) fn record_effects(app: &mut App) {
 }
 
 /// What a rules row plays, in the shape `Played` records.
-pub(crate) fn shape_of(row: &ambition_demo_mary_o::rules::Burst) -> (u32, f32, [f32; 4], ambition_platformer2d::vfx::ParticleKind) {
-    let kind = ambition_platformer2d::vfx::ParticleKind::named(&row.kind).expect("admission checked the kind");
+pub(crate) fn shape_of(row: &ambition_demo_mary_o::rules::Burst) -> (u32, f32, [f32; 4], ambition_platformer2d::effects::ParticleKind) {
+    let kind = ambition_platformer2d::effects::ParticleKind::named(&row.kind).expect("admission checked the kind");
     (row.count, row.speed, row.color, kind)
 }
 
@@ -247,7 +247,7 @@ fn lizard_feet(app: &mut App) -> Vec<f32> {
     let world = app.world_mut();
     let mut bodies = world.query::<(
         &ambition_platformer2d::combat::actor_tuning::ActorConfig,
-        &ambition_platformer2d::characters::actor::BodyHealth,
+        &ambition_platformer2d::actor::BodyHealth,
         &ae::BodyKinematics,
     )>();
     bodies

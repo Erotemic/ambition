@@ -50,7 +50,7 @@ pub fn level_1_2(rules: &crate::rules::MaryORules) -> RoomSpec {
 mod tests {
     use super::*;
     use ambition_platformer2d::engine_core as ae;
-    use ambition_platformer2d::engine_core::AabbExt;
+    use ambition_platformer2d::observation::AabbExt;
 
     /// One authored tile; this is a grid unit, not a placement coordinate.
     const T: f32 = crate::T;

@@ -8,7 +8,7 @@ use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::actors::body::dormancy::Dormant;
 use ambition_platformer2d::actor::ActorFaction;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// The frames on which the world was told to put its features back.
@@ -124,7 +124,7 @@ pub(crate) fn deal_a_lethal_hit(app: &mut App) -> usize {
             let mut query = app.world_mut().query_filtered::<(
                 Entity,
                 &ae::BodyKinematics,
-                &ambition_platformer2d::characters::actor::BodyHealth,
+                &ambition_platformer2d::actor::BodyHealth,
             ), With<PrimaryPlayer>>();
             let (her, kin, health) = query
                 .iter(app.world())

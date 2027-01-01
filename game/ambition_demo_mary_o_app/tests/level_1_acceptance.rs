@@ -14,7 +14,7 @@ use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core::{self as ae, AabbExt};
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// `mary_o_tall`'s id is private to the demo's `powerups` module; the demo's own
@@ -90,7 +90,7 @@ fn world_items(app: &mut App) -> Vec<(String, ae::Vec2)> {
 fn body(app: &mut App) -> Option<Body> {
     let mut hostiles = app.world_mut().query_filtered::<(
         &ambition_platformer2d::combat::components::CenteredAabb,
-        &ambition_platformer2d::characters::actor::BodyHealth,
+        &ambition_platformer2d::actor::BodyHealth,
     ), (
         With<ambition_platformer2d::combat::components::ActorDisposition>,
         Without<PrimaryPlayer>,
@@ -126,21 +126,21 @@ fn body(app: &mut App) -> Option<Body> {
 fn worn_form(app: &mut App) -> Option<String> {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::CharacterForm, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::character::CharacterForm, With<PrimaryPlayer>>();
     q.iter(app.world()).next().map(|w| w.id().to_string())
 }
 
 fn wears(app: &mut App, id: &str) -> bool {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::equipment::WornEquipment, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::item::WornEquipment, With<PrimaryPlayer>>();
     q.iter(app.world()).next().is_some_and(|w| w.wears(id))
 }
 
 fn health(app: &mut App) -> Option<i32> {
     let mut q = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::BodyHealth, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyHealth, With<PrimaryPlayer>>();
     q.iter(app.world()).next().map(|h| h.current())
 }
 
@@ -1130,7 +1130,7 @@ fn a_small_mary_o_dies_to_one_hit_and_the_level_restarts() {
         step(&mut app, idle());
         let dying = app
             .world_mut()
-            .query_filtered::<&ambition_platformer2d::characters::actor::BodyAnimFacts, With<PrimaryPlayer>>()
+            .query_filtered::<&ambition_platformer2d::actor::BodyAnimFacts, With<PrimaryPlayer>>()
             .single(app.world())
             .map(|anim| anim.death_anim_timer > 0.0)
             .unwrap_or(false);
@@ -1400,11 +1400,11 @@ fn a_grown_mary_o_bonks_a_question_block_and_wears_the_fire_flower() {
     {
         let mut q = app
             .world_mut()
-            .query_filtered::<&mut ambition_platformer2d::characters::actor::BodyHealth, With<PrimaryPlayer>>();
+            .query_filtered::<&mut ambition_platformer2d::actor::BodyHealth, With<PrimaryPlayer>>();
         let world = app.world_mut();
         for mut health in q.iter_mut(world) {
             health.health.invulnerable.set(
-                ambition_platformer2d::characters::actor::Invulnerability::SCRIPTED,
+                ambition_platformer2d::actor::Invulnerability::SCRIPTED,
                 true,
             );
         }
@@ -1513,6 +1513,6 @@ fn a_grown_mary_o_bonks_a_question_block_and_wears_the_fire_flower() {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }

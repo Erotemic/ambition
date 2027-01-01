@@ -16,11 +16,11 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::powerups::{cinder_beacon, star_wand, SPARK_VISUAL};
 use ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID;
-use ambition_platformer2d::characters::equipment::WornEquipment;
-use ambition_platformer2d::combat::moveset::MovePlayback;
+use ambition_platformer2d::item::WornEquipment;
+use ambition_platformer2d::actor::MovePlayback;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// `app.update()` is a FRAME, not a tick — every loop here runs to a
 /// condition under a ceiling rather than for a fixed count.
@@ -178,7 +178,7 @@ fn mary_o_at_home_can_only_run_and_jump() {
     );
     assert!(
         app.world()
-            .get::<ambition_platformer2d::combat::moveset::ActorMoveset>(body)
+            .get::<ambition_platformer2d::actor::ActorMoveset>(body)
             .is_some_and(|m| !m.0.moves.is_empty()),
         "the fix must be the ABILITY GATE, not detaching her repertoire — the \
          crossover grid still wants those moves (D146)"
@@ -251,7 +251,7 @@ fn the_run_button_throws_a_spark_only_while_she_wears_the_lantern() {
             // She runs when the full throttle, not the walk's, reaches her body.
             ran |= app
                 .world()
-                .get::<ambition_platformer2d::characters::control::ActorControl>(body)
+                .get::<ambition_platformer2d::actor::ActorControl>(body)
                 .is_some_and(|control| control.0.locomotion.x.abs() > ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()).walk_throttle);
             let mut q = app
                 .world_mut()
@@ -264,7 +264,7 @@ fn the_run_button_throws_a_spark_only_while_she_wears_the_lantern() {
     fn wear(
         app: &mut App,
         body: Entity,
-        rows: Vec<ambition_platformer2d::characters::equipment::EquipmentRow>,
+        rows: Vec<ambition_platformer2d::item::EquipmentRow>,
     ) {
         let mut entity = app.world_mut().entity_mut(body);
         match entity.get_mut::<WornEquipment>() {
@@ -343,8 +343,8 @@ fn the_run_button_throws_a_spark_only_while_she_wears_the_lantern() {
 /// shot counted twice and she could not have two out.
 #[test]
 fn her_sparks_leave_at_their_authored_cadence_and_two_fly_at_once() {
-    use ambition_platformer2d::characters::equipment::EquipmentGrant;
-    use ambition_platformer2d::platformer::schedule::SimScheduleExt;
+    use ambition_platformer2d::item::EquipmentGrant;
+    use ambition_platformer2d::sim::SimScheduleExt;
     use ambition_platformer2d::projectiles::{ProjectileOwner, ProjectileVisualId};
 
     /// Sim seconds so far, and each new spark with the second it appeared.
@@ -354,7 +354,7 @@ fn her_sparks_leave_at_their_authored_cadence_and_two_fly_at_once() {
         sparks: Vec<(Entity, Entity, f32)>,
     }
     fn record(
-        time: Res<ambition_platformer2d::time::WorldTime>,
+        time: Res<ambition_platformer2d::sim::WorldTime>,
         mut launches: ResMut<Launches>,
         new_shots: Query<(Entity, &ProjectileOwner, &ProjectileVisualId), Added<ProjectileOwner>>,
     ) {
@@ -534,7 +534,7 @@ fn her_spark_does_not_push_her_back() {
 #[test]
 fn a_jump_emits_the_voice_declared_by_its_body() {
     use bevy::ecs::message::{MessageCursor, Messages};
-    use ambition_platformer2d::sfx::{BodyPresentationSource, OwnedSfxMessage, SfxMessage};
+    use ambition_platformer2d::effects::{BodyPresentationSource, OwnedSfxMessage, SfxMessage};
     let mut app = boot();
     let body = seated(&mut app).expect("Mary-O is seated");
     let source = app.world().get::<BodyPresentationSource>(body).expect("the body has its presentation source").id().clone();
@@ -559,7 +559,7 @@ fn a_jump_emits_the_voice_declared_by_its_body() {
     assert!(heard, "the real movement path emits the body's jump cue");
     let catalog = app.world().resource::<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>();
     let registry = catalog.sfx_for(source.as_str()).expect("the body source names its authored SFX registry");
-    let spec = registry.spec_for_id(ambition_platformer2d::sfx::SfxId::from_static("player.jump"))
+    let spec = registry.spec_for_id(ambition_platformer2d::effects::SfxId::from_static("player.jump"))
         .expect("the body's registry authorizes and voices the emitted jump");
     assert!(spec.duration > 0.0 && spec.volume > 0.0);
 }

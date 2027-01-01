@@ -25,10 +25,10 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::quasar_shader::MaryOQuasarMaterial;
 use ambition_demo_mary_o_app::{build_windowed_demo_app_entering, RenderMode};
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::render::rendering::actors::rigged::RiggedPresentedBy;
 use ambition_platformer2d::render::rendering::planar_mesh::PreparedPlanarMesh;
-use ambition_platformer2d::sprite_sheet::character::rigged::FrameInSprite;
+use ambition_platformer2d::character::FrameInSprite;
 
 /// A body composited for its first reader draws its cell on the second frame
 /// (the page and its cameras arrive with the first frame's commands), and the

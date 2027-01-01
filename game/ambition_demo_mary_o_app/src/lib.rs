@@ -1,6 +1,7 @@
 //! See `main.rs` for the doctrine this file encodes.
 
 use bevy::prelude::*;
+use ambition_platformer2d::app::{GameModule, ModuleDraft, PlatformerApp};
 
 /// Start the standalone game in the page's canvas.
 #[cfg(all(target_arch = "wasm32", feature = "web"))]
@@ -9,7 +10,7 @@ pub fn web_start() {
     console_error_panic_hook::set_once();
     let mut app = build_windowed_demo_app(RenderMode::Windowed);
     let profile = app.world()
-        .resource::<ambition_platformer2d::sprite_sheet::game_assets::GameAssetConfig>()
+        .resource::<ambition_platformer2d::view::GameAssetConfig>()
         .asset_profile;
     bevy::log::info!("web start: AssetProfile = {}", profile.label());
     app.run();
@@ -19,9 +20,9 @@ pub fn web_start() {
 // every binary of this package gets it.
 #[cfg(feature = "perf_probe")]
 #[global_allocator]
-static GLOBAL_ALLOCATOR: ambition_platformer2d::dev_tools::perf_probe::CountingAlloc<
+static GLOBAL_ALLOCATOR: ambition_platformer2d::app::CountingAlloc<
     std::alloc::System,
-> = ambition_platformer2d::dev_tools::perf_probe::CountingAlloc::new(std::alloc::System);
+> = ambition_platformer2d::app::CountingAlloc::new(std::alloc::System);
 
 /// Assemble the demo under a standalone shell host: foundation + engine + host +
 /// the Mary-O experience. Zero engine edits, zero `ambition_app`.
@@ -47,7 +48,7 @@ pub fn build_demo_app_with_home(home_route: &str) -> App {
 /// admit them.
 pub fn build_demo_app_with_body_rigs() -> App {
     let mut app = App::new();
-    app.insert_resource(ambition_platformer2d::characters::actor::BodyRigAdmission::ADMIT);
+    app.insert_resource(ambition_platformer2d::actor::BodyRigAdmission::ADMIT);
     build_demo_app_on(app, ambition_demo_mary_o::MARY_O_LAUNCHER_ROUTE)
 }
 
@@ -61,58 +62,47 @@ pub fn build_demo_app_loading(files: Vec<std::path::PathBuf>) -> App {
     build_demo_app_on(app, ambition_demo_mary_o::MARY_O_LAUNCHER_ROUTE)
 }
 
+struct MaryO<'a> {
+    home: &'a str,
+    #[cfg(feature = "visible")]
+    entry: Option<&'a str>,
+}
+
+impl GameModule for MaryO<'_> {
+    fn define(&self, module: &mut ModuleDraft) {
+        use ambition_demo_mary_o::{MaryOExperiencePlugin, MARY_O_EXPERIENCE, MARY_O_GAMEPLAY_ROUTE};
+        module.experience(MARY_O_EXPERIENCE)
+            .launcher_route(self.home)
+            .gameplay_route(MARY_O_GAMEPLAY_ROUTE)
+            .content_pack(&ambition_demo_mary_o::pack::PACK)
+            .capability(ambition_input_opinions::install)
+            .capability(ambition_platformer2d::scripted_input::install_autoplay_from_env)
+            .capability(MaryOExperiencePlugin);
+        #[cfg(feature = "visible")]
+        if let Some(entry) = self.entry {
+            // The asset catalog needs the theme before the session starts.
+            let generation = ambition_demo_mary_o::pack::PACK.prepared();
+            let rules = ambition_demo_mary_o::rules::mary_o_rules_of(generation);
+            let room = ambition_demo_mary_o::provider::mary_o_session_world_entering(&rules, entry);
+            module.room(room.room_set.activation_spec().metadata.clone());
+        }
+    }
+}
+
 fn build_demo_app_on(mut app: App, home_route: &str) -> App {
-    ambition_platformer2d::engine::add_headless_foundation(&mut app);
-    app.add_plugins(engine_plugins());
-    app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    compose_mary_o_shell(&mut app, home_route);
-    // Pin the frame dt to the tick dt so one `update()` is exactly one sim tick.
-    let timestep = app.world().resource::<Time<Fixed>>().timestep();
-    app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(timestep));
+    PlatformerApp::headless()
+        .profile(ENGINE_PROFILE)
+        .mount(MaryO {
+            home: home_route,
+            #[cfg(feature = "visible")]
+            entry: None,
+        })
+        .install_into(&mut app)
+        .expect("Mary-O needs a valid level platformer composition");
     app
 }
 
-/// Compose the Mary-O experience under a thin standalone host: session-scope +
-/// minimal shell + the reusable provider + a launcher home. The provider is
-/// host-independent — only these host lines are host-specific.
-fn compose_mary_o_shell(app: &mut App, home_route: &str) {
-    ambition_input_opinions::install(app);
-    use ambition_demo_mary_o::{MaryOExperiencePlugin, MARY_O_GAMEPLAY_ROUTE};
-
-    // `AMBITION_AUTOPLAY=mary_o`: she plays herself.
-    ambition_platformer2d::scripted_input::install_autoplay_from_env(app);
-
-    // The shell, the load coordinator, the loading presentation, the frontend
-    // audio context and the two route registrations — the seven steps every
-    // host of a platformer provider performs in the same order, none of which
-    // is a decision this demo makes. Mary-O authors no frontend sound, so the
-    // default profile keeps the launcher deliberately silent rather than
-    // inheriting another provider's cached audio.
-    ambition_platformer2d::provider::ShellComposition::new(
-        ambition_demo_mary_o::MARY_O_EXPERIENCE,
-        home_route,
-        MARY_O_GAMEPLAY_ROUTE,
-    )
-    .install(app, MaryOExperiencePlugin);
-
-    // The shell-gated simulation stays dormant until the provider publishes
-    // its exact SessionRoot during activation. No process-resident bootstrap
-    // world is installed here; loading and launcher frames have zero world
-    // authority by construction.
-}
-
-/// The same demo, DRAWN — foundation swapped for `DefaultPlugins`, plus the
-/// engine's generic presentation face (oracle-violation OV1).
-///
-/// The only difference from [`build_demo_app`] is the first call and one added
-/// plugin. That is the claim the demos doctrine makes about a `<name>_app` shell,
-/// and it is now true rather than aspirational.
-///
-/// `render` decides whether a rasterizer is created. `RenderMode::Headless` builds
-/// the full render graph against no wgpu backend and opens no window — the
-/// standard Bevy recipe for exercising presentation in CI. The entities, the
-/// camera, and the schedule are identical either way, which is what makes
-/// `tests/ov1_draws_the_world.rs` meaningful without a GPU.
+/// Build the same game with presentation. The display mode selects the GPU and window.
 #[cfg(feature = "visible")]
 pub fn build_windowed_demo_app(render: RenderMode) -> App {
     build_windowed_demo_app_entering(
@@ -137,106 +127,30 @@ pub fn build_windowed_demo_app_entering(
     entry_room: &str,
 ) -> App {
     let mut app = App::new();
-    // ⭐ THE ENGINE'S FACE, NOT A FOURTH COPY OF IT. This block used to hand-roll
-    // `DefaultPlugins` — the asset root, the window/exit/close matrix and the
-    // per-mode plugin disables — which is exactly what
-    // `install_windowed_foundation` already does, and what D183 named as the
-    // leak: "a consumer re-deriving the disables". `init_engine_states` is
-    // called by the foundation, so it is no longer called again below.
-    //
-    // ⛔ ONE BEHAVIOURAL DIFFERENCE, AND IT IS THE WHOLE BLAST RADIUS OF THIS
-    // MIGRATION: the hand-rolled `OffscreenGpu` arm also installed
-    // `ScheduleRunnerPlugin`, because disabling `winit` removes the app RUNNER
-    // and `run()` would otherwise perform ONE update and return. The engine's
-    // `Display::Offscreen` deliberately does NOT install a runner — an offscreen
-    // app is stepped by its CALLER, which is what a capture wants. ⇒ the runner
-    // moved to `bin/capture_mary_o.rs`, the only consumer that calls `run()`;
-    // the tests here drive `update()` themselves and never needed it.
-    ambition_platformer2d::app::install_windowed_foundation(
-        &mut app,
-        "Super Mary-O — 1-1",
-        render.into(),
-    );
-    // WHICH ROOM, said once. The provider installs its world source as a SYSTEM,
-    // so this resource is read on the update that prepares the session and
-    // inserting it at build time is early enough — the same seam
-    // `tests/course_playthrough.rs` uses to boot the fixture course.
-    app.insert_resource(ambition_demo_mary_o::provider::MaryOEntryRoom(
-        entry_room.to_string(),
-    ));
-    app.add_plugins(engine_plugins());
-    app.add_plugins(ambition_platformer2d::windowed_host::PlatformerHostPlugins);
-    // Visible and headless hosts share one provider/shell/session lifecycle.
-    // The provider installs Mary-O's content definitions before the shared asset
-    // catalog is assembled below.
-    compose_mary_o_shell(&mut app, home_route);
+    app.insert_resource(ambition_demo_mary_o::provider::MaryOEntryRoom(entry_room.to_owned()));
+    let builder = PlatformerApp::windowed("Super Mary-O — 1-1");
+    let builder = match render {
+        RenderMode::Windowed => builder,
+        RenderMode::Headless => builder.without_gpu(),
+        RenderMode::OffscreenGpu => builder.offscreen(),
+    };
+    builder.profile(ENGINE_PROFILE)
+        .mount(MaryO { home: home_route, entry: Some(entry_room) })
+        .install_into(&mut app)
+        .expect("Mary-O needs a valid level platformer composition");
     #[cfg(not(target_arch = "wasm32"))]
-    app.add_plugins(ambition_platformer2d::host::vsync::VsyncPlugin);
+    app.add_plugins(ambition_platformer2d::windowed_host::VsyncPlugin);
     ambition_menu_opinions::install_standalone(
         &mut app,
         matches!(render, RenderMode::Windowed).then_some("mary_o"),
         cfg!(feature = "desktop"),
     );
     #[cfg(feature = "web")]
-    app.add_plugins(ambition_platformer2d::touch_input::TouchControlsPlugin);
-    let pack = &ambition_demo_mary_o::pack::PACK;
-    let generation = app.world().get_resource::<ambition_platformer2d::content::PackSelections>()
-        .map_or_else(|| pack.prepared(), |selections| selections.of(pack));
-    let rules = ambition_demo_mary_o::rules::mary_o_rules_of(generation);
-    let room = ambition_demo_mary_o::provider::mary_o_session_world_entering(&rules, entry_room);
-    // The provider prepares the room data. The catalog needs no world-file rows.
-    app.add_plugins(
-        ambition_platformer2d::game_assets::PlatformerAssetsPlugin::for_experience(
-            ambition_demo_mary_o::MARY_O_EXPERIENCE,
-        )
-        // Startup asset binding precedes gameplay activation, so the theme comes from the
-        // authored room rather than a session root that does not exist yet.
-        .with_room(
-            room.room_set.activation_spec().metadata.clone(),
-        ),
-    );
-
-    // OV1, closed: a camera, the room's static visuals, and the sprite/animation
-    // chain. The minimal launcher/loading presentation is composed by the host.
-    // Without the asset resources installed above this plugin has an empty
-    // `GameAssets` to draw from and every actor and block renders as a colored
-    // rectangle — the exact divergence that made this demo assetless standalone
-    // while it rendered fine inside the hosted app.
-    app.add_plugins(ambition_platformer2d::presentation::PlatformerPresentationPlugin);
-    // The engine's opt-in F1 debug visualizations (collision blocks, surface
-    // chains + normals, read-model body/feature boxes). Shapes only — no dev
-    // HUD. Starts OFF; press F1 in-game.
-    app.add_plugins(ambition_platformer2d::render::rendering::debug_viz::DebugVizPlugin::default());
-    // The windowed host uses the physical Kira backend. Mary-O's provider authors
-    // a run+jump SFX voice and the "Support Theme" music cue; this wires the same
-    // shared audio face the hosted app uses so both are audible standalone.
-    install_mary_o_audio(&mut app);
-    // A `Headless` app is stepped by its caller, and `App::update()` does not
-    // finish the plugins: only a runner does. So finish them here, or the app
-    // a test steps is not the one a player runs (the room trail's gizmo groups
-    // are registered in `Plugin::finish`, and the trail draw panicked with no
-    // group). A caller cannot add a plugin after this returns.
+    app.add_plugins(ambition_platformer2d::windowed_host::TouchControlsPlugin);
     if render == RenderMode::Headless {
         ambition_platformer2d::app::finish_stepped_app(&mut app);
     }
     app
-}
-
-/// Install the engine-owned audio runtime plus Mary-O's resident catalog cache.
-/// The same selection, intent, director, SFX, and frontend-reset path is used by
-/// the multi-game host; only provider-authored resources differ here.
-#[cfg(feature = "visible")]
-fn install_mary_o_audio(app: &mut App) {
-    // `SfxBankAssetPath` is published by `PlatformerAssetsPlugin`, which
-    // resolves it from the same catalog it builds — one resolution rather than
-    // an app-local repeat that could name a different path.
-
-    // Use the same engine-owned audio runtime as the multi-game host. The
-    // standalone app contributes only its provider catalogs; the music library, selection, intent priority, playback state, channels, and the
-    // director are installed once by `Platformer2dAudioPlugin`.
-    app.add_plugins(ambition_platformer2d::platformer_audio::Platformer2dAudioPlugin::for_provider(
-        ambition_demo_mary_o::MARY_O_EXPERIENCE,
-    ));
 }
 
 /// Whether [`build_windowed_demo_app`] opens a window and creates a GPU device.
@@ -259,19 +173,6 @@ pub enum RenderMode {
 }
 // Gated exactly as `RenderMode` is: the enum lives behind `visible`, so an impl
 // mentioning it outside the gate is a compile error in the no-warnings job.
-#[cfg(feature = "visible")]
-impl From<RenderMode> for ambition_platformer2d::app::Display {
-    /// The demo's three modes ARE the engine's three faces; this states the
-    /// mapping once instead of letting each arm re-derive it.
-    fn from(mode: RenderMode) -> Self {
-        match mode {
-            RenderMode::Windowed => Self::Window,
-            RenderMode::Headless => Self::NoGpu,
-            RenderMode::OffscreenGpu => Self::Offscreen,
-        }
-    }
-}
-
 /// The engine this game runs on: the `level-platformer` profile, which leaves
 /// out dialogue, named boss encounters and held use. Her one boss, the Void
 /// Lizard, is an enemy body with a brain, and her spark is her moveset's
@@ -279,19 +180,5 @@ impl From<RenderMode> for ambition_platformer2d::app::Display {
 /// Both host builders in this file use it, and they admit the game's pack
 /// against what the profile installs: a pack that needs an omitted capability
 /// is a composition fault, refused before the first frame.
-pub const ENGINE_PROFILE: ambition_platformer2d::runtime::profile::EngineProfile =
-    ambition_platformer2d::runtime::profile::LEVEL_PLATFORMER;
-
-/// [`ENGINE_PROFILE`]'s engine group, after admitting the game's pack.
-fn engine_plugins() -> ambition_platformer2d::engine::PlatformerEnginePlugins {
-    static ADMITTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-    ADMITTED.get_or_init(|| {
-        if let Err(failure) = ambition_demo_mary_o::pack::PACK.compile_for(&ENGINE_PROFILE) {
-            panic!("Mary-O's pack needs a capability the `{}` profile leaves out:\n{failure}", ENGINE_PROFILE.name);
-        }
-    });
-    ambition_platformer2d::engine::PlatformerEnginePlugins::for_profile(
-        ambition_platformer2d::engine::SimulationHost::Fixed60Hz,
-        &ENGINE_PROFILE,
-    )
-}
+pub const ENGINE_PROFILE: ambition_platformer2d::app::profile::EngineProfile =
+    ambition_platformer2d::app::profile::LEVEL_PLATFORMER;

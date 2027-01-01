@@ -6,10 +6,10 @@
 //! shipped demo's bodies carry no rig at all.
 
 use ambition_demo_mary_o_app::{build_demo_app, build_demo_app_with_body_rigs};
-use ambition_platformer2d::characters::actor::body_rig::{HAND_FAR, HAND_NEAR, HEAD};
+use ambition_platformer2d::actor::{HAND_FAR, HAND_NEAR, HEAD};
 use ambition_platformer2d::combat::body_rig::BodyRig;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::platformer::schedule::{PlayerInputSet, SimScheduleExt};
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt};
 use bevy::prelude::*;
 
 /// The player's rig at the first sim tick the player existed: `Some(None)` is
@@ -110,7 +110,7 @@ fn an_admitted_rig_is_mary_os_default_hurt_geometry() {
         app.update();
         let mut players = app.world_mut().query_filtered::<
             (&ResolvedHurtboxes, &DamageableVolumes, &CenteredAabb,
-            &ambition_platformer2d::engine_core::BodyKinematics,
+            &ambition_platformer2d::actor::BodyKinematics,
         ),
             With<PrimaryPlayer>>();
         if let Ok((resolved, damageable, body, kin)) = players.single(app.world()) {

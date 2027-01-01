@@ -19,12 +19,12 @@ use ambition_demo_mary_o::test_course::{
 };
 use ambition_demo_mary_o::MaryOLevelState;
 use ambition_platformer2d::world_items::WorldItem;
-use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
-use ambition_platformer2d::characters::equipment::WornEquipment;
+use ambition_platformer2d::{actor::BodyHealth, character::CharacterForm};
+use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::combat::components::CenteredAabb;
 use ambition_platformer2d::engine_core::{self as ae, AabbExt};
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// Boot the real host, entering the fixture course rather than 1-1.
 ///
@@ -619,6 +619,6 @@ fn she_plays_the_course_from_spawn_to_the_goal() {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }

@@ -13,13 +13,13 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::ldtk_vocabulary::MaryOPipeMouth;
 use ambition_demo_mary_o::pipe::PipeTransit;
-use ambition_platformer2d::characters::actor::{BodyCombat, BodyHealth, Invulnerability};
-use ambition_platformer2d::characters::control::{ControlHold, ControlHolds};
+use ambition_platformer2d::actor::{BodyCombat, BodyHealth, Invulnerability};
+use ambition_platformer2d::character::{ControlHold, ControlHolds};
 use ambition_platformer2d::combat::actor_tuning::{ActorConfig, ContactThreatWithdrawn};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
+use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
 use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
 
 const PLANTS: &str = "mary_o_1_3";
@@ -236,8 +236,8 @@ fn a_pipe_ride_leaves_a_recoil_and_another_holders_hold() {
 #[test]
 fn a_paused_snake_plant_keeps_its_phase_and_resumes_from_it() {
     use ambition_demo_mary_o::plant::SnakePlantOut;
-    use ambition_platformer2d::platformer::schedule::GameMode;
-    use ambition_platformer2d::time::{SimTick, WorldTime};
+    use ambition_platformer2d::sim::GameMode;
+    use ambition_platformer2d::sim::{SimTick, WorldTime};
 
     let (mut app, plant) = the_plants_room();
     for _ in 0..120 {

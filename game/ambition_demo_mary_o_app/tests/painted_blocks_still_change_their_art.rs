@@ -28,9 +28,9 @@ use ambition_demo_mary_o_app::{build_windowed_demo_app_entering, RenderMode};
 use ambition_platformer2d::actor::ActorFaction;
 use ambition_platformer2d::view::EntitySprite;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
+use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use ambition_platformer2d::render::rendering::BlockVisual;
 use ambition_platformer2d::view::GameAssets;
 
@@ -421,7 +421,7 @@ fn hostile_bodies_near(app: &mut App, pos: Vec2) -> Vec<(String, Vec2)> {
 
 fn player_alive(app: &mut App) -> bool {
     let mut query = app.world_mut().query_filtered::<
-        &ambition_platformer2d::characters::actor::BodyHealth,
+        &ambition_platformer2d::actor::BodyHealth,
         With<PrimaryPlayer>,
     >();
     query
@@ -469,7 +469,7 @@ fn player_on_ground(app: &mut App) -> bool {
 fn player_purse(app: &mut App) -> i32 {
     let mut query = app
         .world_mut()
-        .query_filtered::<&ambition_platformer2d::characters::actor::BodyWallet, With<PrimaryPlayer>>();
+        .query_filtered::<&ambition_platformer2d::actor::BodyWallet, With<PrimaryPlayer>>();
     query
         .iter(app.world())
         .next()
@@ -498,7 +498,7 @@ fn place_player(app: &mut App, pos: Vec2) {
 
 /// The live room the course is in: this fixture is one room, and a block is
 /// spent in its own live room.
-fn live_room(world: &World) -> ambition_platformer2d::platformer::lifecycle::LiveRoomInstance {
+fn live_room(world: &World) -> ambition_platformer2d::session::LiveRoomInstance {
     *ambition_platformer2d::session::sole_live_room_component(world).expect("the course is one live room")
 }
 

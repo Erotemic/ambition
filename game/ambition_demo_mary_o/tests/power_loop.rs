@@ -26,20 +26,18 @@ use ambition_platformer2d::combat::transform_beat::TransformBeat;
 use ambition_platformer2d::combat::transform_beat::TransformBeatPolicy;
 use ambition_platformer2d::combat::transform_beat::TransformBeatRequested;
 use ambition_platformer2d::world_items::{collect_world_items, WorldItem};
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::characters::brain::action_set::{ActionSet, IdentityKit};
-use ambition_platformer2d::characters::control::ActorControl;
-use ambition_platformer2d::characters::equipment::WornEquipment;
+use ambition_platformer2d::character::CharacterForm;
+use ambition_platformer2d::character::{ActionSet, IdentityKit};
+use ambition_platformer2d::actor::ActorControl;
+use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::combat::moveset::{ActorMoveset, RANGED_VERB};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::engine_core::collision_semantics::{ContactKind, ContactSource};
 use ambition_platformer2d::engine_core::BodyBaseSize;
 use ambition_platformer2d::combat::hand::reconcile_effective_repertoire;
 use ambition_platformer2d::platformer::markers::ControlledSubject;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::sprite_sheet::character::{
-    try_load_spec_for_target, CharacterAnim, SheetTuning,
-};
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::{actor::CharacterAnim, character::{SheetTuning, try_load_spec_for_target}};
 
 use ambition_demo_mary_o::movement::{
     fire_spark_on_run_press, walk_by_default_run_while_held,
@@ -63,8 +61,8 @@ struct Loop {
 impl Loop {
     fn new() -> Self {
         let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
         app.init_resource::<SpentPowerBlocks>();
         // The transformation beat times itself against the ARRIVING form's
         // sheet, joined through the catalog. Without both resources every beat
@@ -78,14 +76,14 @@ impl Loop {
         // her ladder, so this fixture does too.
         for rung in &ambition_demo_mary_o::forms::mary_o_forms_of(ambition_demo_mary_o::pack::PACK.prepared()).ladder {
             let id = rung.character.as_str();
-            ambition_platformer2d::characters::prepared::stage_authored_character(
+            ambition_platformer2d::character::stage_authored_character(
                 &mut app,
-                ambition_platformer2d::characters::actor::definition::CharacterDefinition::new(id, id, "fixture"),
+                ambition_platformer2d::character::CharacterDefinition::new(id, id, "fixture"),
                 &Default::default(),
             )
             .expect("her rung stages");
         }
-        ambition_platformer2d::characters::prepared::close_preparation_barrier(app.world_mut());
+        ambition_platformer2d::character::close_preparation_barrier(app.world_mut());
         // The bonk handler asks the ROOM what it hit, so the room has to be here.
         let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
         let struck = room
@@ -99,14 +97,14 @@ impl Loop {
             .expect("the level authors a ?-block")
             .id
             .clone();
-        ambition_platformer2d::platformer::lifecycle::insert_live_room_component(
+        ambition_platformer2d::session::insert_live_room_component(
             app.world_mut(),
             ae::RoomGeometry(room.world.clone()),
         );
         // `sync_grown_form` now voices a transform chime through `SfxWriter`.
-        app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
         app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-        app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
+        app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
 
         let size = ae::movement::default_player_body_size();
         let body = app
@@ -228,7 +226,7 @@ impl Loop {
         // The `run` edge, as the control gate routes it from the Attack slot.
         self.app
             .world_mut()
-            .get_mut::<ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges>(self.body)
+            .get_mut::<ambition_platformer2d::actor::ResolvedTechniqueEdges>(self.body)
             .unwrap()
             .set("run", ae::Edge { pressed: run_pressed, held: run_held, released: false });
     }
@@ -313,7 +311,7 @@ impl Loop {
 /// How long one pass of `anim` takes on a form's sheet — the same question the
 /// demo asks the art, asked here independently so the beat is checked against
 /// the ART rather than against the number the demo happened to write down.
-fn clip_secs(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, sheet_target: &str, anim: CharacterAnim) -> f32 {
+fn clip_secs(sprite_content: &ambition_platformer2d::character::SpriteContent, sheet_target: &str, anim: CharacterAnim) -> f32 {
     try_load_spec_for_target(&sprite_content, sheet_target, &SheetTuning::default())
         .unwrap_or_else(|| panic!("{sheet_target} publishes a sheet manifest"))
         .clip_seconds(anim)
@@ -331,7 +329,7 @@ fn clip_secs(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent
 
 #[test]
 fn every_tier_change_holds_its_arriving_sheets_transition_clip() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut game = Loop::new();
 
     // --- small -> grown: the growth flicker, on the sheet she becomes --------
@@ -438,7 +436,7 @@ fn every_tier_change_holds_its_arriving_sheets_transition_clip() {
 /// after the beat had already finished playing it.
 #[test]
 fn each_mary_o_sheet_publishes_the_transitions_that_arrive_at_it() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let sheet = |target: &str| {
         try_load_spec_for_target(&sprite_content, target, &SheetTuning::default())
             .unwrap_or_else(|| panic!("{target} publishes a sheet manifest"))
@@ -567,7 +565,7 @@ fn the_whole_power_loop_runs_on_the_real_systems() {
 /// involved in the stepping — that is the point.
 #[test]
 fn the_authored_spark_arcs_bounces_and_expires() {
-    use ambition_platformer2d::characters::equipment::apply_equipment_grants;
+    use ambition_platformer2d::item::apply_equipment_grants;
     use ambition_platformer2d::platformer::projectile::{
         ProjectileBody, ProjectileSpec, WorldHitPolicy,
     };
@@ -645,7 +643,7 @@ fn the_authored_spark_arcs_bounces_and_expires() {
 /// `apply_feature_hit_events`. Nothing in the damage path knows what a spark is.
 #[test]
 fn her_spark_damages_a_snake_through_the_shared_hit_pipeline() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     use ambition_platformer2d::actors::body::apply_feature_hit_events;
 use ambition_platformer2d::actor::spawn_encounter_mob_into;
     use ambition_platformer2d::combat::components::ActorIdentity;
@@ -654,12 +652,10 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
     // ⛔ `ProjectileBody` belongs to the projectile MODEL crate; the monolith's
     // glob forward of it was deleted, and no gate builds this target.
     use ambition_platformer2d::projectile_combat::step_projectiles;
-    use ambition_platformer2d::characters::actor::{
-        character_catalog::CharacterCatalog, BodyHealth,
-    };
-    use ambition_platformer2d::characters::equipment::apply_equipment_grants;
+    use ambition_platformer2d::{actor::BodyHealth, character::CharacterCatalog};
+    use ambition_platformer2d::item::apply_equipment_grants;
     use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
-    use ambition_platformer2d::platformer::lifecycle::SessionSpawnScope;
+    use ambition_platformer2d::session::SessionSpawnScope;
     use ambition_platformer2d::platformer::projectile::{ProjectileSpec, WorldHitPolicy};
     use ambition_platformer2d::projectiles::ProjectileBody;
     use ambition_platformer2d::projectiles::{
@@ -670,8 +666,8 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
     const SNAKE_POS: ae::Vec2 = ae::Vec2::new(400.0, 300.0);
 
     let mut app = App::new();
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
-    ambition_platformer2d::platformer::lifecycle::insert_live_room_component(
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
+    ambition_platformer2d::session::insert_live_room_component(
         app.world_mut(),
         ae::RoomGeometry(ae::World::new(
             "spark_range",
@@ -691,7 +687,7 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
     ambition_platformer2d::session::insert_live_room_component(app.world_mut(), FeatureEcsWorldOverlay::default());
     app.init_resource::<ambition_platformer2d::gameplay_trace::GameplayTraceBuffer>();
     app.add_message::<HitEvent>();
-    app.add_message::<ambition_platformer2d::vfx::FxRequest>();
+    app.add_message::<ambition_platformer2d::effects::FxRequest>();
     app.add_message::<SetFlagsRequested>();
     app.add_message::<ambition_platformer2d::combat::events::ActorStimulus>();
     app.add_message::<ambition_platformer2d::damage::WalletShieldSpent>();
@@ -701,11 +697,11 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
     // install the whole schedule.
     app.add_message::<ambition_platformer2d::combat::stocks::BodyKnockedOut>();
     app.add_message::<ambition_platformer2d::damage::BodyHitResolved>();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
-    app.add_message::<ambition_platformer2d::vfx::vfx::DebrisBurstMessage>();
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::DebrisBurstMessage>();
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
     app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
     app.add_message::<ambition_platformer2d::damage::healing::BodyHealRequested>();
 
     // Every Mary-O enemy is a character of her cast, built as the game builds it.
@@ -718,7 +714,7 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
         .world_mut()
         .spawn((
             PrimaryPlayer,
-            ambition_platformer2d::characters::actor::ActorFaction::Player,
+            ambition_platformer2d::actor::ActorFaction::Player,
             ae::BodyKinematics { material: Default::default(),
                 pos: ae::Vec2::new(360.0, 300.0),
                 vel: ae::Vec2::ZERO,
@@ -735,7 +731,7 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
         // now, so a mob that names one is built from it rather than from a
         // roster row — the row is gone.
         let world_prepared = world
-            .get_resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>(
+            .get_resource::<ambition_platformer2d::character::PreparedCharacterRegistry>(
             )
             .cloned()
             .unwrap_or_default();
@@ -745,7 +741,7 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
             &mut ambition_platformer2d::platformer::construction::RootScope::new(&mut commands, SessionSpawnScope::UNSCOPED, mob_root),
             &Default::default(),
             &world_prepared,
-            ambition_platformer2d::characters::held_items::HeldItemCatalog::empty(),
+            ambition_platformer2d::character::HeldItemCatalog::empty(),
             "mary_o_spark_range",
             EncounterMobSeed {
                 id: "snake_under_fire".into(),
@@ -832,13 +828,13 @@ use ambition_platformer2d::actor::spawn_encounter_mob_into;
 /// test in three rooms.
 fn pipe_shell(room_id: &str) -> App {
     let mut app = App::new();
-        app.insert_resource(ambition_platformer2d::sprite_sheet::test_support::shared_sprites());
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
-    app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
+        app.insert_resource(ambition_platformer2d::character::shared_sprites());
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
+    app.add_message::<ambition_platformer2d::effects::OwnedSfxMessage>();
     app.add_message::<ambition_platformer2d::platformer::block_nudge::BlockStruck>();
-    app.add_message::<ambition_platformer2d::vfx::VfxInRoom>();
+    app.add_message::<ambition_platformer2d::effects::VfxInRoom>();
     app.add_plugins(ambition_demo_mary_o::MaryORulesPlugin::global());
-    ambition_platformer2d::platformer::lifecycle::insert_session_world_component(
+    ambition_platformer2d::session::insert_session_world_component(
         app.world_mut(),
         ambition_demo_mary_o::provider::mary_o_session_world_entering(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), room_id).room_set,
     );
@@ -868,7 +864,7 @@ fn body_standing_at(app: &mut App, pos: ae::Vec2) -> Entity {
                 ae::BodyClusterScratch::new_with_abilities(pos, ae::AbilitySet::sandbox_all()),
             ),
             ambition_platformer2d::actor::MotionModel::default(),
-            ambition_platformer2d::characters::actor::BodyCombat::default(),
+            ambition_platformer2d::actor::BodyCombat::default(),
             ActorControl::default(),
         ))
         .id();
@@ -897,8 +893,8 @@ fn press_locomotion(app: &mut App, body: Entity, y: f32) {
 fn pressing_down_on_the_pipe_slides_the_body_through_it_over_time() {
     use ambition_demo_mary_o::pipe::PipeTransit;
     use ambition_demo_mary_o::{pipe_mouth, vault_arrival, LEVEL_1_1_ROOM_ID};
-    use ambition_platformer2d::characters::actor::BodyCombat;
-    use ambition_platformer2d::engine_core::AabbExt;
+    use ambition_platformer2d::actor::BodyCombat;
+    use ambition_platformer2d::observation::AabbExt;
 
     let mut app = pipe_shell(LEVEL_1_1_ROOM_ID);
 
@@ -924,13 +920,13 @@ fn pressing_down_on_the_pipe_slides_the_body_through_it_over_time() {
     // seam, on the demo's own authored id.
     let warps = app
         .world_mut()
-        .resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>()
+        .resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::effects::OwnedSfxMessage>>()
         .drain()
         .filter(|m| {
             matches!(
                 m.request,
-                ambition_platformer2d::sfx::SfxMessage::Play { id, .. }
-                    if id == ambition_platformer2d::sfx::SfxId::new(ambition_demo_mary_o::pipe::PIPE_WARP_SFX)
+                ambition_platformer2d::effects::SfxMessage::Play { id, .. }
+                    if id == ambition_platformer2d::effects::SfxId::new(ambition_demo_mary_o::pipe::PIPE_WARP_SFX)
             )
         })
         .count();
@@ -988,7 +984,7 @@ fn pressing_down_on_the_pipe_slides_the_body_through_it_over_time() {
 fn pressing_up_under_the_vault_pipe_surfaces_her_on_the_exit_pipe() {
     use ambition_demo_mary_o::pipe::PipeTransit;
     use ambition_demo_mary_o::{pipe_arrival, vault_exit, LEVEL_1_1_ROOM_ID};
-    use ambition_platformer2d::engine_core::AabbExt;
+    use ambition_platformer2d::observation::AabbExt;
 
     let mut app = pipe_shell(LEVEL_1_1_ROOM_ID);
 
@@ -1038,7 +1034,7 @@ fn a_warp_tube_authored_outside_1_1_still_warps_her() {
     use ambition_demo_mary_o::ldtk_vocabulary::MaryOPipeMouth;
     use ambition_demo_mary_o::pipe::PipeTransit;
     use ambition_demo_mary_o::{authored_area_ids, authored_level, pack::PACK, rules::mary_o_rules_of, tubes_of, LEVEL_1_1_ROOM_ID};
-    use ambition_platformer2d::engine_core::AabbExt;
+    use ambition_platformer2d::observation::AabbExt;
 
     let (room, tube) = authored_area_ids()
         .into_iter()

@@ -7,19 +7,19 @@
 //! values below are what that Rust stated, so this checks each prepared
 //! character against the authority it replaced.
 
-use ambition_platformer2d::characters::actor::definition::BodySource;
-use ambition_platformer2d::characters::actor::{CharacterLocomotion, ContactDamage};
-use ambition_platformer2d::characters::brain::{BrainProfile, CharacterBrainTemplate, MoveStyleSpec};
-use ambition_platformer2d::characters::prepared::PreparedCharacterRegistry;
+use ambition_platformer2d::character::BodySource;
+use ambition_platformer2d::character::{CharacterLocomotion, ContactDamage};
+use ambition_platformer2d::character::{BrainProfile, CharacterBrainTemplate, MoveStyleSpec};
+use ambition_platformer2d::character::PreparedCharacterRegistry;
 
 /// The idle body, in world units, at the scale the body was built with.
-fn idle_body(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, sheet: &str, body: Option<&BodySource>) -> bevy::prelude::Vec2 {
+fn idle_body(sprite_content: &ambition_platformer2d::character::SpriteContent, sheet: &str, body: Option<&BodySource>) -> bevy::prelude::Vec2 {
     let Some(BodySource::SpriteAuthored { world_per_pixel }) = body else {
         panic!("`{sheet}` must be a body its sheet authors per pose, got {body:?}");
     };
     ambition_platformer2d::character_sprites::posed_body_geometry(&sprite_content,
         sheet,
-        ambition_platformer2d::sprite_sheet::character::CharacterAnim::Idle,
+        ambition_platformer2d::actor::CharacterAnim::Idle,
         *world_per_pixel,
     )
     .unwrap_or_else(|| panic!("`{sheet}` has no baked art to measure"))
@@ -28,7 +28,7 @@ fn idle_body(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent
 
 #[test]
 fn the_mary_o_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let mut app = ambition_demo_mary_o_app::build_demo_app();
     for _ in 0..30 {
         app.update();
@@ -49,8 +49,8 @@ fn the_mary_o_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it()
     assert_eq!(tall.sheet.as_deref(), Some("mary_o_v2_tall_classic"));
     assert_eq!(fighter.sheet.as_deref(), Some("mary_o_v2_tall"));
     // The home form runs with walk art. Its fall row draws the jump pose.
-    use ambition_platformer2d::sprite_sheet::character::{CharacterAnim, SheetTuning, try_load_spec_for_target};
-    let spec = |form: &ambition_platformer2d::characters::prepared::PreparedCharacterDefinition| {
+    use ambition_platformer2d::{actor::CharacterAnim, character::{SheetTuning, try_load_spec_for_target}};
+    let spec = |form: &ambition_platformer2d::character::PreparedCharacterDefinition| {
         try_load_spec_for_target(&sprite_content, form.sheet.as_deref().unwrap(), &SheetTuning::default())
             .expect("the form has a published sheet")
     };

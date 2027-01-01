@@ -30,12 +30,25 @@ pub mod world_flow;
 pub mod prelude;
 pub mod scripted_input;
 pub mod session;
+
+/// Sound and visual cues that a game sends from a body or a room.
+pub mod effects {
+    pub use ambition_sfx::{
+        BodyPresentationSource, BodySfxWriter, OwnedSfxMessage, SfxId, SfxMessage,
+        ids as sound_ids,
+    };
+    pub use ambition_vfx::{
+        CueAt, FireworksRequest, FxRequest, ParticleCue, ParticleKind, VfxInRoom, VfxMessage, VfxWriter,
+    };
+    pub use ambition_vfx::vfx::DebrisBurstMessage;
+}
 pub mod title_screen;
 
 /// The platformer experience-provider protocol (authoring identity + the one
 /// shared preparation/activation lifecycle). Lives in
 /// `ambition_platformer2d_provider`; re-exported here so provider crates keep
 /// the `crate::provider::…` path.
+#[doc(hidden)]
 pub use ambition_platformer2d_provider as provider;
 
 /// The causal inspector — "why did this actor change on this tick".
@@ -1307,25 +1320,34 @@ pub mod content {
     }
 }
 
+#[doc(hidden)]
 pub use ambition_asset_manager as asset_manager;
+#[doc(hidden)]
 pub use ambition_audio as audio;
+#[doc(hidden)]
 pub use ambition_boss_encounter as boss_encounter;
 /// Derivations from a character sheet — the animation-row pickers, the
 /// sheet-authored body geometry, the manifest attack hitbox.
+#[doc(hidden)]
 pub use ambition_character_sprites as character_sprites;
+#[doc(hidden)]
 pub use ambition_characters as characters;
+#[doc(hidden)]
 pub use ambition_combat as combat;
 /// The gameplay TRACE: the buffer a headless run records into, its dump road
 /// and the reasons a dump is taken. Named from its owning crate.
+#[doc(hidden)]
 pub use ambition_gameplay_trace as gameplay_trace;
 /// The platformer's audio runtime and music direction: what a game with
 /// audio installs (`Platformer2dAudioPlugin`).
 #[cfg(feature = "audio")]
+#[doc(hidden)]
 pub use ambition_platformer2d_audio as platformer_audio;
 /// The gameplay trace recorder (the `ambition_platformer2d_trace`
 /// capability): the systems that sample each frame into that buffer, the F8
 /// hotkey and the headless driver's `record_simulation_frame`.
 #[cfg(feature = "ambition_platformer2d_trace")]
+#[doc(hidden)]
 pub use ambition_platformer2d_trace as trace_recorder;
 // The conversation authority — and, under `ui`, the Yarn host glue that used to
 // sit in the monolith as `actors:dialog`.
@@ -1337,10 +1359,13 @@ pub use ambition_platformer2d_trace as trace_recorder;
 /// is a DIFFERENT module — possession, teleport, trapdoor and flyline, which are
 /// control authority sharing a directory name. Both paths resolve, so read that
 /// module's header before assuming which one you want.
+#[doc(hidden)]
 pub use ambition_abilities as abilities;
 pub use ambition_platformer2d_actor_spawn::body_seed;
 #[cfg(feature = "dialogue")]
+#[doc(hidden)]
 pub use ambition_conversation as conversation;
+#[doc(hidden)]
 pub use ambition_cutscene as cutscene;
 /// THE MOUNT PAIR — two linked bodies where one carries the other. Carved out
 /// of `actors` (D33); a game that wires mounts names this domain, exactly as it
@@ -1348,31 +1373,44 @@ pub use ambition_cutscene as cutscene;
 /// Victim-side damage resolution — shield blocks, knockback, hitstun, the
 /// safe-respawn and death-respawn roads. Carved out of the actor monolith
 /// 2026-08-26, exposed as its own domain beside `mount` and `boss_encounter`.
+#[doc(hidden)]
 pub use ambition_damage as damage;
+#[doc(hidden)]
 pub use ambition_dev_tools as dev_tools;
 #[cfg(feature = "dialogue")]
+#[doc(hidden)]
 pub use ambition_dialog as dialog;
+#[doc(hidden)]
 pub use ambition_encounter as encounter;
 /// Wave encounters: room loading, the wave driver, lock walls, the cleared
 /// condition and the save and quest projection.
 #[cfg(feature = "ambition_encounter_features")]
+#[doc(hidden)]
 pub use ambition_encounter_features as encounter_features;
 /// Cutscene playback: the player of `cutscene` scripts, its script port and
 /// its input context.
 #[cfg(feature = "ambition_cutscene_playback")]
+#[doc(hidden)]
 pub use ambition_cutscene_playback as cutscene_playback;
+#[doc(hidden)]
 pub use ambition_entity_catalog as entity_catalog;
+#[doc(hidden)]
 pub use ambition_game_shell as game_shell;
+#[doc(hidden)]
 pub use ambition_geometry_observation as geometry_observation;
 /// The PRESSED collectible: `GroundItem`, `ItemCustody`, the held specs and
 /// the pickup / use / throw / physics / residency chain it owns (D33,
 /// 2026-09-03). Not under [`actors`] any more, for the same reason as
 /// [`world_items`]: `actors` IS the actor monolith, and the kernel keeps only
 /// checkpoint policy over these components.
+#[doc(hidden)]
 pub use ambition_held_items as held_items;
+#[doc(hidden)]
 pub use ambition_input as input;
+#[doc(hidden)]
 pub use ambition_interaction as interaction;
 #[cfg(feature = "ambition_inventory_ui")]
+#[doc(hidden)]
 pub use ambition_inventory_ui as inventory_ui;
 /// Stored items and inventory operations through their native owners.
 pub mod items {
@@ -1383,33 +1421,49 @@ pub mod items {
         pub use ambition_platformer2d_items::inventory::apply as apply_in_world;
     }
 }
+#[doc(hidden)]
 pub use ambition_load as load;
 #[cfg(feature = "load_presentation")]
+#[doc(hidden)]
 pub use ambition_load_presentation as load_presentation;
 /// The versus match, prepared: roster, rules, plan and receipt. The kernel
 /// activates it; a game stages and reads it from here.
+#[doc(hidden)]
 pub use ambition_match as versus_match;
 #[cfg(feature = "ambition_menu")]
+#[doc(hidden)]
 pub use ambition_menu as menu;
+#[doc(hidden)]
 pub use ambition_mount as mount;
+#[doc(hidden)]
 pub use ambition_persistence as persistence;
+#[doc(hidden)]
 pub use ambition_platformer2d_actor as actors;
 /// Residents' daily lives.
+#[doc(hidden)]
 pub use ambition_npc_lives as lives;
 /// Actor construction planning: a room's placements and staged actors lowered
 /// into one checked plan.
+#[doc(hidden)]
 pub use ambition_platformer2d_construction as construction;
+#[doc(hidden)]
 pub use ambition_platformer2d_core as engine_core;
+#[doc(hidden)]
 pub use ambition_platformer2d_host as host;
 #[cfg(any(feature = "ldtk", feature = "static_map"))]
+#[doc(hidden)]
 pub use ambition_platformer2d_ldtk as ldtk_map;
 /// Room publication: prepare a hidden candidate room, check its receipt, and
 /// publish or refuse it as one operation.
+#[doc(hidden)]
 pub use ambition_platformer2d_publication as publication;
+#[doc(hidden)]
 pub use ambition_platformer2d_runtime as runtime;
+#[doc(hidden)]
 pub use ambition_resource_spec as resource_spec;
 /// Rest points (the `ambition_shrine` capability).
 #[cfg(feature = "ambition_shrine")]
+#[doc(hidden)]
 pub use ambition_shrine as shrine;
 
 /// Procedural extensions: a game's own algorithms with their own rollback
@@ -1461,13 +1515,18 @@ pub mod extension {
         LibraryLimits, LibrarySource, PreparedScript, RhaiModules,
     };
 }
+#[doc(hidden)]
 pub use ambition_platformer2d_shared_tangle as platformer;
+#[doc(hidden)]
 pub use ambition_authored_logic as authored_logic;
 /// The camera's live presentation state; its requests and tunings are `platformer::camera_ease`.
+#[doc(hidden)]
 pub use ambition_camera_presentation as camera_presentation;
 #[cfg(feature = "ambition_portal2d")]
+#[doc(hidden)]
 pub use ambition_portal2d as portal;
 #[cfg(feature = "ambition_portal2d_presentation")]
+#[doc(hidden)]
 pub use ambition_portal2d_presentation as portal_presentation;
 pub mod projectiles {
     pub use ambition_projectiles::*;
@@ -1476,18 +1535,28 @@ pub mod projectiles {
     #[cfg(feature = "relativity")]
     pub use ambition_relativity as relativity;
 #[cfg(feature = "relativity")]
+#[doc(hidden)]
 pub use ambition_relativity2d as relativity2d;
 #[cfg(feature = "ambition_render")]
+#[doc(hidden)]
 pub use ambition_render as render;
 #[cfg(feature = "ambition_settings_menu")]
+#[doc(hidden)]
 pub use ambition_settings_menu as settings_menu;
+#[doc(hidden)]
 pub use ambition_sfx as sfx;
+#[doc(hidden)]
 pub use ambition_sim_view as sim_view;
+#[doc(hidden)]
 pub use ambition_sprite_sheet as sprite_sheet;
+#[doc(hidden)]
 pub use ambition_time as time;
 #[cfg(feature = "ambition_touch_input")]
+#[doc(hidden)]
 pub use ambition_touch_input as touch_input;
+#[doc(hidden)]
 pub use ambition_ui_nav as ui_nav;
+#[doc(hidden)]
 pub use ambition_vfx as vfx;
 /// The physical life of a touched collectible: `WorldItem`, its motion, and the
 /// touch-collect pass.
@@ -1498,6 +1567,7 @@ pub use ambition_vfx as vfx;
 /// longer owns (D33, 2026-09-02). `actors::items::pickup` still holds the
 /// PRESSED pickup — a held weapon taken with `Attack` — which is a different
 /// domain that stayed.
+#[doc(hidden)]
 pub use ambition_world_items as world_items;
 /// Participants: local seats and the device/channel topology that feeds them.
 ///
@@ -1512,6 +1582,10 @@ pub mod participant {
 
 /// Items as simulation state, when the item capability is installed.
 pub mod item {
+    pub use ambition_characters::equipment::{
+        EquipmentGrant, EquipmentRow, OnHit, ParamModifier, WornEquipment,
+        apply_equipment_grants, resolved_ranged,
+    };
     pub use ambition_held_items::{
         GroundItem, ItemCustody, ItemStruckBody, ItemWorldPos, SettledItem,
     };
@@ -1535,6 +1609,18 @@ pub mod settings {
 /// Closed list, like [`world`]. Adding a type to a mirrored crate does not
 /// silently become public API.
 pub mod actor {
+    pub use ambition_characters::actor::{
+        BodyAnimFacts, Invulnerability, Landmark, RecharacterizeBody, WornSkin,
+    };
+    pub use ambition_characters::actor::body_rig::{HAND_FAR, HAND_NEAR, HEAD};
+    pub use ambition_characters::actor::limb::Limb;
+    pub use ambition_characters::actor::control::{ActorControlFrame, ActorFireRequest};
+    pub use ambition_characters::control::ActorControl;
+    pub use ambition_characters::action_scheme::{
+        DrivenTechniques, ResolvedTechniqueEdges, declare_native_technique_route,
+    };
+
+    pub use ambition_characters::actor::BodyRigAdmission;
     /// The main game's Mana declaration — the name a reader asks a bank for.
     pub use ambition_entity_catalog::mana;
     /// What a body holds: its declared resources, read by name.
@@ -1722,7 +1808,19 @@ pub mod actor {
 /// Closed list.
 pub mod character {
     /// Who holds a body's control: a cutscene, a move, a status.
-    pub use ambition_characters::control::ControlHolds;
+    pub use ambition_characters::control::{
+        ControlHold, ControlHolds, claim_control_hold, release_control_hold,
+    };
+    pub use ambition_characters::actor::character_catalog::{
+        CharacterCatalogDefaults, PosedBodyScale,
+    };
+    #[cfg(feature = "content_pack")]
+    pub use ambition_characters::actor::character_catalog::lowered_catalog;
+    pub use ambition_characters::actor::definition::BodySource;
+    pub use ambition_characters::brain::action_set::IdentityKit;
+    pub use ambition_characters::prepared::{
+        PreparedCharacterDefinition, SessionCast, close_preparation_barrier, stage_authored_character,
+    };
     pub use ambition_characters::control::brain_binding::{
         validate_brain_override, AuthoredBrainContext, AutonomousDefault, AutonomousSource,
         BrainBinding, BrainBuildContext, BrainBuildError, PresetSource,
@@ -1782,7 +1880,17 @@ pub mod character {
     pub use ambition_platformer2d_assets::materialization::CharacterLoadStates;
     pub use ambition_platformer2d_assets::materialization::registered_portrait_target;
     pub use ambition_sprite_sheet::AuthoredSheetAppExt;
-    pub use ambition_sprite_sheet::character::CharacterSheetState;
+    pub use ambition_sprite_sheet::character::{
+        CharacterAnimator, CharacterSheetState, PinnedRow, SheetTuning, SpritePosedBody,
+        try_load_spec_for_target,
+    };
+    pub use ambition_sprite_sheet::character::catalog_join::sheet_for_character_id_from_data;
+    pub use ambition_sprite_sheet::character::rigged::{
+        ComposedBodyDemand, ComposedBodyDemandSet, FrameInSprite,
+    };
+    pub use ambition_sprite_sheet::shared_baked_sheet_registry;
+    #[cfg(feature = "test-support")]
+    pub use ambition_sprite_sheet::test_support::shared_sprites;
     pub use ambition_sprite_sheet::character::sheets::AuthoredSheets;
     /// The admitted sprite metadata for this App.
     pub use ambition_sprite_sheet::SpriteContent;
@@ -1791,6 +1899,8 @@ pub mod character {
 
 /// The simulation schedule a game joins its own systems to.
 pub mod sim {
+    pub use ambition_combat::events::HitEvent;
+    pub use ambition_platformer2d_shared_tangle::schedule::{CombatSet, PlayerInputSet, WorldPrepSet};
     /// The numbers of the game's feel, as the rules of a room give them.
     pub use ambition_combat::feel::{FeelTuning, Feels};
     /// The dev-only physics overrides a sandbox host may install.
@@ -1813,7 +1923,7 @@ pub mod sim {
     /// path in the SDK's own customers is an SDK gap rather than a waiver.
     pub use ambition_platformer2d_runtime::SimTick;
     /// Simulation time. Not wall time — a game reads the clock the sim advances.
-    pub use ambition_time::WorldTime;
+    pub use ambition_time::{PresentationTime, WorldTime};
 
     /// One frame of input, and the one seam that delivers it.
     pub use ambition_input::AttackStrengthHint;
@@ -1927,6 +2037,13 @@ pub mod capture {
 }
 
 pub mod view {
+    pub use ambition_platformer2d_core::config::world_to_bevy;
+    pub use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
+    pub use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, MainCameraEntity};
+    pub use ambition_sprite_sheet::game_assets::{GameAssetConfig, ParallaxTheme};
+    #[cfg(feature = "ambition_render")]
+    pub use ambition_render::rendering::{WorldLabel, WorldLabelFamily};
+
     pub use ambition_platformer2d_shared_tangle::lifecycle::RoomVisual;
 
     /// The decoded art the presentation draws from.
@@ -1984,6 +2101,8 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
+    pub use ambition_platformer2d_core::RoomGeometry;
+    pub use ambition_platformer2d_world::rooms::RoomSet;
     pub use ambition_platformer2d_world::{area_cards, cabins, game_look, governing_rules, looks, panels, portal_rules, scoped_rules, ui_theme};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
@@ -2070,6 +2189,11 @@ pub mod engine {
 
 /// Windowed host plugin groups and host-facing seams.
 pub mod windowed_host {
+    #[cfg(feature = "ambition_render")]
+    pub use ambition_platformer2d_host::vsync::VsyncPlugin;
+    #[cfg(feature = "mobile_touch")]
+    pub use ambition_touch_input::TouchControlsPlugin;
+
     /// Windowed / fullscreen, as persisted host state.
     ///
     /// ⛔ GATED, because `ambition_persistence` is an OPTIONAL dependency that
@@ -2686,20 +2810,26 @@ macro_rules! __content_pack_text {
 }
 
 /// Item simulation and checkpoint integration.
+#[doc(hidden)]
 pub use ambition_platformer2d_items as item_runtime;
 /// Projectile contacts and combat execution.
+#[doc(hidden)]
 pub use ambition_projectile_combat as projectile_combat;
 
 /// Asset catalog assembly and character materialization.
+#[doc(hidden)]
 pub use ambition_platformer2d_assets as assets;
 
 /// Destructible transitions and collision state (the `ambition_breakables`
 /// feature).
 #[cfg(feature = "ambition_breakables")]
+#[doc(hidden)]
 pub use ambition_breakables as breakables;
 /// Live-room interaction reach and gestures.
+#[doc(hidden)]
 pub use ambition_platformer2d_interaction as interaction_runtime;
 /// Authored occurrence return times.
+#[doc(hidden)]
 pub use ambition_world_returns as world_returns;
 
 /// Author a movement controller and test it in the simulation.

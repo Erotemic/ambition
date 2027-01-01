@@ -5,13 +5,13 @@
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::ai_slop::is_ai_slop_brain;
-use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability};
-use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+use ambition_platformer2d::actor::{BodyHealth, Invulnerability};
+use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
 use ambition_platformer2d::platformer::{sim_id::SimId, lifecycle::SessionScopedEntity, frame_env::ResolvedMotionFrame};
 use ambition_platformer2d::combat::actor_tuning::ActorConfig;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+use ambition_platformer2d::observation::AabbExt;
+use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
 use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
 
 fn her(app: &mut App) -> Entity {
@@ -154,6 +154,6 @@ fn a_squash_shows_one_stomp() {
     let mary_o = her(&mut app);
     assert!(!still_there_after_a_stomp(&mut app, mob, mary_o), "the premise: her stomp squashes it");
     let played = &app.world().resource::<crate::the_switch_ends_the_castle::Played>().cues;
-    let stomps = played.iter().filter(|cue| **cue == ambition_platformer2d::vfx::cue::ParticleCue::Stomp).count();
+    let stomps = played.iter().filter(|cue| **cue == ambition_platformer2d::effects::ParticleCue::Stomp).count();
     assert_eq!(stomps, 1, "one stomp shows one mark: played {played:?}");
 }

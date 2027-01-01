@@ -17,14 +17,14 @@ use crate::powerups::{CINDER_BEACON_SPRITE, STAR_WAND_SPRITE};
 /// would prove nothing about the game. Hand the assertions to `check`, because
 /// the registry is read in place rather than cloned out.
 fn with_mary_o_prepared_cast(
-    check: impl FnOnce(&ambition_platformer2d::characters::prepared::PreparedCharacterRegistry),
+    check: impl FnOnce(&ambition_platformer2d::character::PreparedCharacterRegistry),
 ) {
     let mut app = App::new();
     crate::install_mary_o_content(&mut app);
     ambition_platformer2d::platformer::app_finalization::finalize(&mut app);
     check(
         app.world()
-            .get_resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>(
+            .get_resource::<ambition_platformer2d::character::PreparedCharacterRegistry>(
             )
             .expect("installing this demo's content registers its characters"),
     );
@@ -58,8 +58,8 @@ fn mary_o_world_item_art() -> WorldItemArtManifest {
 /// pinned.
 #[test]
 fn the_two_enemies_author_the_bodies_their_roster_rows_used_to() {
-    use ambition_platformer2d::characters::brain::{CharacterBrainTemplate, MoveStyleSpec};
-    use ambition_platformer2d::characters::prepared::PreparedCharacterRegistry;
+    use ambition_platformer2d::character::{CharacterBrainTemplate, MoveStyleSpec};
+    use ambition_platformer2d::character::PreparedCharacterRegistry;
 
     let mut app = bevy::prelude::App::new();
     crate::install_mary_o_content(&mut app);
@@ -174,7 +174,7 @@ fn every_authored_enemy_is_named_something_that_has_a_sheet() {
 /// unification chose.
 #[test]
 fn both_snake_plane_swarms_assemble_as_flyers() {
-    use ambition_platformer2d::characters::brain::{CharacterBrainTemplate, MoveStyleSpec};
+    use ambition_platformer2d::character::{CharacterBrainTemplate, MoveStyleSpec};
 
     with_mary_o_prepared_cast(|registry| {
         for (id, run_speed, max_health) in [

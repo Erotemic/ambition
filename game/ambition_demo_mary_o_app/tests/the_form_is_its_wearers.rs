@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::cosmic::COSMIC_CHARACTER_ID;
 use ambition_platformer2d::combat::transform_beat::TransformBeat;
-use ambition_platformer2d::characters::actor::{BodyCombat, BodyHealth, Invulnerability, CharacterForm};
+use ambition_platformer2d::{actor::{BodyCombat, BodyHealth, Invulnerability}, character::CharacterForm};
 use ambition_platformer2d::combat::actor_tuning::ActorConfig;
 use ambition_platformer2d::combat::impact_hitstop::ImpactHitstop;
 use ambition_platformer2d::engine_core as ae;
@@ -64,7 +64,7 @@ fn lent(app: &App, body: Entity) -> bool {
 fn wear(app: &mut App, body: Entity, character: &str) {
     let mut entity = app.world_mut().entity_mut(body);
     entity.insert(CharacterForm::new(character));
-    entity.insert(ambition_platformer2d::characters::actor::RecharacterizeBody);
+    entity.insert(ambition_platformer2d::actor::RecharacterizeBody);
 }
 
 /// ⭐ A6: a body in the form that is not the first player has the jump in
@@ -115,7 +115,7 @@ fn a_hit_in_the_form_stops_her_less_and_not_the_world() {
         let alive = app.world().get::<BodyHealth>(enemy).is_some_and(|health| health.alive());
         hit |= !alive;
         most_stop = most_stop.max(app.world().get::<BodyCombat>(body).unwrap().hitstop_timer);
-        let now = *app.world().resource::<ambition_platformer2d::time::SimTick>();
+        let now = *app.world().resource::<ambition_platformer2d::sim::SimTick>();
         world_stopped |= app.world().resource::<ImpactHitstop>().is_freezing(now);
     }
     assert!(hit, "the premise: her touch in the form beat the enemy");

@@ -26,6 +26,8 @@ use crate::world::rooms::{RoomLink, RoomMetadata, RoomSet, RoomSpec};
 /// The supported engine profiles: named sets of capabilities a game leaves
 /// out. Here, beside [`PlatformerApp::profile`] that takes one, so a game
 /// names a profile through the composition surface.
+#[cfg(feature = "perf_probe")]
+pub use ambition_dev_tools::perf_probe::CountingAlloc;
 pub use ambition_platformer2d_runtime::profile;
 
 /// Curated imports for a game's `main`.

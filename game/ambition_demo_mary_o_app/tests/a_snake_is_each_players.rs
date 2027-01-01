@@ -4,10 +4,10 @@
 use bevy::prelude::*;
 
 use ambition_demo_mary_o::snake::{set_shell, shell_credit, shell_of, snakes, SnakeShell};
-use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability};
+use ambition_platformer2d::actor::{BodyHealth, Invulnerability};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+use ambition_platformer2d::observation::AabbExt;
+use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
 use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
 
 fn her(app: &mut App) -> Entity {
@@ -32,7 +32,7 @@ fn a_walking_snake() -> (App, Entity) {
 
 /// A second player body in `room`, driven by a seat.
 fn a_player_body(app: &mut App, room: LiveRoomInstance) -> Entity {
-    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+    use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
     use ambition_platformer2d::platformer::{frame_env::ResolvedMotionFrame, lifecycle::SessionScopedEntity, sim_id::SimId};
     let first = her(app);
     let session = *app.world().get::<SessionScopedEntity>(first).unwrap();
@@ -110,8 +110,8 @@ fn a_snake_is_stomped_by_each_player_of_its_room_and_by_no_other() {
 /// touch hurts nobody, and its authored contact tuning is not rewritten.
 #[test]
 fn a_stomp_shells_a_snake_alive_it_never_dies() {
-    use ambition_platformer2d::characters::actor::BodyCombat;
-    use ambition_platformer2d::characters::control::{ControlHold, ControlHolds};
+    use ambition_platformer2d::actor::BodyCombat;
+    use ambition_platformer2d::character::{ControlHold, ControlHolds};
     use ambition_platformer2d::combat::actor_tuning::{ActorConfig, ContactThreatWithdrawn};
     let (mut app, snake) = a_walking_snake();
     let threat = |app: &App| app.world().get::<ContactThreatWithdrawn>(snake).is_some_and(|withdrawn| withdrawn.0);
@@ -151,12 +151,12 @@ fn a_stomp_on_a_snake_shows_one_stomp() {
     let mary_o = her(&mut app);
     assert!(!still_walking_after_a_stomp(&mut app, snake, mary_o), "the premise: her stomp makes a shell");
     let played = &app.world().resource::<crate::the_switch_ends_the_castle::Played>().cues;
-    let stomps = played.iter().filter(|cue| **cue == ambition_platformer2d::vfx::cue::ParticleCue::Stomp).count();
+    let stomps = played.iter().filter(|cue| **cue == ambition_platformer2d::effects::ParticleCue::Stomp).count();
     assert_eq!(stomps, 1, "one stomp shows one mark: played {played:?}");
 }
 
 fn joined_shell_party() -> (App, Entity, [Entity; 2]) {
-    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+    use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
     use ambition_platformer2d::actor::Health;
     let mut app = ambition_demo_mary_o_app::build_demo_app();
     app.insert_resource(ambition_demo_mary_o::provider::MaryOEntryRoom(
@@ -184,12 +184,12 @@ fn joined_shell_party() -> (App, Entity, [Entity; 2]) {
         kin.vel = Vec2::ZERO;
     }
     app.world_mut().entity_mut(snake).insert(
-        ambition_platformer2d::characters::control::ControlHolds::only(
-            ambition_platformer2d::characters::control::ControlHold::Sequence));
+        ambition_platformer2d::character::ControlHolds::only(
+            ambition_platformer2d::character::ControlHold::Sequence));
     (app, snake, [alice, bob])
 }
 
-fn shell_contacts(app: &mut App, snake: Entity, bodies: [Entity; 2]) -> Vec<ambition_platformer2d::combat::events::HitEvent> {
+fn shell_contacts(app: &mut App, snake: Entity, bodies: [Entity; 2]) -> Vec<ambition_platformer2d::sim::HitEvent> {
     use ambition_platformer2d::combat::events::{HitEvent, HitSource};
     let mut cursor = app.world().resource::<Messages<HitEvent>>().get_cursor_current();
     let mut hits = Vec::new();
@@ -238,7 +238,7 @@ fn a_fresh_shell_kick_protects_only_the_body_that_kicked_it() {
     // kicker does not flash for it (Jon, 2026-12-18).
     assert!(hits.iter().all(|hit| hit.origin.as_ref().is_some_and(|origin| origin.projectile.is_some())),
         "the shell's hit does not name the shell as its carrier");
-    let flash = app.world().get::<ambition_platformer2d::characters::actor::BodyCombat>(kicker).unwrap().hit_flash;
+    let flash = app.world().get::<ambition_platformer2d::actor::BodyCombat>(kicker).unwrap().hit_flash;
     assert_eq!(flash, 0.0, "her kicked shell hit the other player and SHE flashed");
 }
 

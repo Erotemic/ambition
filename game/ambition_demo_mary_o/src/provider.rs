@@ -47,7 +47,7 @@ pub const MARY_O_STAR_MUSIC_TRACK: &str = "invincible_maryo";
 /// Every other id in her pack's `audio/sfx_registry.ron` is written by Mary-O's own code. This
 /// one is written by the engine: her coins are authored as `currency:1` pickups,
 /// so the shared `collect_ecs_pickups` loop emits
-/// [`ids::WORLD_COIN_PICKUP`](ambition_platformer2d::sfx::ids::WORLD_COIN_PICKUP)
+/// [`ids::WORLD_COIN_PICKUP`](ambition_platformer2d::effects::sound_ids::WORLD_COIN_PICKUP)
 /// when one is collected, with no demo-side collection code at all.
 ///
 /// so the sound was never missing — the AUTHORIZATION was. The emit has always fired; under
@@ -477,8 +477,8 @@ mod tests {
     #[test]
     fn the_coin_collect_cue_is_the_shared_currency_pickup_id() {
         assert_eq!(
-            ambition_platformer2d::sfx::SfxId::from_static(COIN_PICKUP_SFX),
-            ambition_platformer2d::sfx::ids::WORLD_COIN_PICKUP,
+            ambition_platformer2d::effects::SfxId::from_static(COIN_PICKUP_SFX),
+            ambition_platformer2d::effects::sound_ids::WORLD_COIN_PICKUP,
             "the coin ding must name the id `collect_ecs_pickups` emits for a \
              Currency pickup — a private `mary_o.coin` id is gated to silence"
         );
@@ -488,7 +488,7 @@ mod tests {
         assert!(
             registry
                 .authorized_cue_ids()
-                .contains(&ambition_platformer2d::sfx::ids::WORLD_COIN_PICKUP),
+                .contains(&ambition_platformer2d::effects::sound_ids::WORLD_COIN_PICKUP),
             "Mary-O's registry must AUTHORIZE the coin pickup cue; declaring it \
              is the whole difference between a coin that dings and one that does \
              not. Authorized: {:?}",
@@ -513,7 +513,7 @@ mod tests {
             .chain(forms.cues.iter().map(|cue| cue.cue.as_str()))
         {
             assert!(
-                authorized.contains(&ambition_platformer2d::sfx::SfxId::new(id)),
+                authorized.contains(&ambition_platformer2d::effects::SfxId::new(id)),
                 "her code emits `{id}` and her pack does not declare it"
             );
         }

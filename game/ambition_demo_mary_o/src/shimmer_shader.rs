@@ -31,14 +31,14 @@ use bevy::{
 };
 
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::config::world_to_bevy;
+use ambition_platformer2d::view::world_to_bevy;
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
-use ambition_platformer2d::platformer::lifecycle::{
+use ambition_platformer2d::session::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d::render::rendering::RoomVisual;
-use ambition_platformer2d::sprite_sheet::game_assets::ParallaxTheme;
+use ambition_platformer2d::view::ParallaxTheme;
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
 
 /// Above the parallax panels (`-18.0..=-15.0`), below the blocks.

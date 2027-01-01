@@ -12,11 +12,11 @@ use bevy::prelude::*;
 use ambition_demo_mary_o::cosmic::COSMIC_CHARACTER_ID;
 use ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID;
 use ambition_platformer2d::combat::transform_beat::TransformBeat;
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::engine_core::BodyKinematics;
+use ambition_platformer2d::character::CharacterForm;
+use ambition_platformer2d::actor::BodyKinematics;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::actor::CharacterAnim;
 
 fn step(app: &mut App, frame: ControlFrame) {
     app.world_mut()
@@ -241,18 +241,18 @@ fn in_the_form_she_does_not_fly_over_the_top_of_the_room() {
 
 fn cosmic_clip_seconds(app: &App, clip: &str) -> f32 {
     use ambition_platformer2d::character::{AuthoredSheets, CharacterCatalog};
-    let content = app.world().resource::<ambition_platformer2d::sprite_sheet::SpriteContent>();
+    let content = app.world().resource::<ambition_platformer2d::character::SpriteContent>();
     let catalog = app.world().resource::<CharacterCatalog>();
     let authored = app.world().resource::<AuthoredSheets>();
-    ambition_platformer2d::sprite_sheet::character::catalog_join::sheet_for_character_id_from_data(
+    ambition_platformer2d::character::sheet_for_character_id_from_data(
         content, authored, catalog.data(), COSMIC_CHARACTER_ID,
     ).unwrap().named_clip_seconds(clip).unwrap()
 }
 
 #[test]
 fn each_base_form_uses_its_own_cosmic_entry_and_return() {
-    use ambition_platformer2d::characters::equipment::WornEquipment;
-    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    use ambition_platformer2d::item::WornEquipment;
+    use ambition_platformer2d::character::PinnedRow;
     let forms = ambition_demo_mary_o::forms::mary_o_forms_of(ambition_demo_mary_o::pack::PACK.prepared());
     let (mut app, body) = seated();
     for rung in &forms.ladder {
@@ -281,7 +281,7 @@ fn each_base_form_uses_its_own_cosmic_entry_and_return() {
 
 #[test]
 fn a_pickup_during_the_cosmic_exit_changes_the_return_without_restarting_it() {
-    use ambition_platformer2d::characters::equipment::WornEquipment;
+    use ambition_platformer2d::item::WornEquipment;
     let (mut app, body) = in_the_form();
     press_utility(&mut app);
     idle(&mut app, 12);
@@ -302,7 +302,7 @@ fn a_pickup_during_the_cosmic_exit_changes_the_return_without_restarting_it() {
 
 #[test]
 fn cosmic_requests_belong_to_each_body_without_a_primary_subject_lookup() {
-    use ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges;
+    use ambition_platformer2d::actor::ResolvedTechniqueEdges;
     use ambition_platformer2d::combat::transform_beat::TransformBeatRequested;
     use bevy::ecs::system::RunSystemOnce;
     let (mut app, _) = seated();

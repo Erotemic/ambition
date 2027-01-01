@@ -6,10 +6,10 @@
 
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::combat::empowerment::Empowered;
-use ambition_platformer2d::characters::equipment::WornEquipment;
+use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 fn boot() -> App {
@@ -163,7 +163,7 @@ fn a_death_takes_back_her_powers() {
     let form_of = |app: &mut App| -> String {
         let world = app.world_mut();
         let mut q = world.query_filtered::<
-            &ambition_platformer2d::characters::actor::CharacterForm,
+            &ambition_platformer2d::character::CharacterForm,
             With<PrimaryPlayer>,
         >();
         q.iter(world).next().map_or("-".into(), |w| w.id().to_string())

@@ -13,11 +13,11 @@
 use bevy::prelude::*;
 
 use ambition_demo_mary_o_modules::laden_swallow::{drops_on, over, DROP_DIRECTION, DROP_EVERY_TICKS};
-use ambition_platformer2d::characters::control::{ActorControl, ControlHold, ControlHolds};
+use ambition_platformer2d::{actor::ActorControl, character::{ControlHold, ControlHolds}};
 use ambition_platformer2d::combat::components::FeatureId;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::platformer::schedule::{PlayerInputSet, SimScheduleExt, WorldPrepSet};
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt, WorldPrepSet};
 
 const SKY: &str = "mary_o_1_3";
 
@@ -116,12 +116,12 @@ fn two_periods_loading(held: bool, files: Vec<std::path::PathBuf>) -> Vec<Seen> 
             let world = app.world_mut();
             let mut q = world.query_filtered::<(
                 &mut ae::BodyKinematics,
-                &mut ambition_platformer2d::characters::actor::BodyHealth,
+                &mut ambition_platformer2d::actor::BodyHealth,
             ), With<PrimaryPlayer>>();
             let (mut body, mut health) = q.single_mut(world).expect("her body");
             body.pos = ae::Vec2::new(at.x, at.y + 120.0);
             body.vel = ae::Vec2::ZERO;
-            health.health.invulnerable.set(ambition_platformer2d::characters::actor::Invulnerability::SCRIPTED, true);
+            health.health.invulnerable.set(ambition_platformer2d::actor::Invulnerability::SCRIPTED, true);
         }
         app.update();
     }
@@ -218,7 +218,7 @@ fn coat() {
 /// body's. When the player lets go, the hook decides again.
 #[test]
 fn a_status_a_brain_puts_on_its_body_outlives_a_change_of_driver() {
-    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+    use ambition_platformer2d::sim::{DrivingParticipant, PlayerSlot};
     use ambition_platformer2d::combat::extension::status::BodyStatuses;
     use ambition_platformer2d::extension::sdk::{FieldRef, SchemaKey, Value};
     use ambition_platformer2d::extension::BodyRecords;

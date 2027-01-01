@@ -27,11 +27,11 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d},
 };
 
-use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::character::CharacterForm;
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
 use ambition_platformer2d::render::rendering::{ActorOverlaySet, PlayerVisual};
-use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
+use ambition_platformer2d::character::CharacterAnimator;
 
 /// The side of the quad, as a part of the height of her frame.
 const AURA_SIZE: f32 = 1.6;
@@ -186,7 +186,7 @@ fn light_her_while_she_is_cosmic(
                     .spawn((
                         quad.prepare(material),
                         place,
-                        ambition_platformer2d::platformer::lifecycle::PresentationOf(body),
+                        ambition_platformer2d::session::PresentationOf(body),
                         Name::new("mary-o cosmic aura"),
                     ))
                     .id();

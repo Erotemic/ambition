@@ -17,14 +17,14 @@
 //! tally) reads it as it reads a pole. The level gives the bridge one view
 //! that does not move (`Level.arena`), so each beat is in it.
 
-use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability, CharacterForm};
-use ambition_platformer2d::characters::control::{claim_control_hold, ControlHold, ControlHolds};
+use ambition_platformer2d::{actor::{BodyHealth, Invulnerability}, character::CharacterForm};
+use ambition_platformer2d::character::{claim_control_hold, ControlHold, ControlHolds};
 use ambition_platformer2d::combat::actor_tuning::ActorConfig;
 use ambition_platformer2d::cutscene::{CutsceneBeat, CutsceneScript, CutsceneTriggerQueue};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::characters::control::DrivingParticipant;
-use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRoomOf, LiveRooms};
-use ambition_platformer2d::vfx::{FireworksRequest, FxRequest, VfxMessage, VfxWriter};
+use ambition_platformer2d::sim::DrivingParticipant;
+use ambition_platformer2d::session::{LiveRoomInstance, LiveRoomOf, LiveRooms};
+use ambition_platformer2d::effects::{FireworksRequest, FxRequest, VfxMessage, VfxWriter};
 use ambition_platformer2d::world::rooms::{LiveRoomSpecs, RoomSpec};
 use bevy::prelude::*;
 
@@ -332,7 +332,7 @@ pub fn install(app: &mut App) {
     crate::pack::PACK.state_cutscenes(app, crate::provider::MARY_O_EXPERIENCE);
     app.add_message::<FxRequest>();
     app.add_message::<FireworksRequest>();
-    let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);
+    let sim = ambition_platformer2d::sim::SimScheduleExt::sim_schedule(app);
     app.configure_sets(sim, CastleEnding.run_if(a_live_room_has_a_switch));
 }
 
@@ -369,7 +369,7 @@ fn castles<'a>(
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn run_castle_ending(
     poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
-    time: Res<ambition_platformer2d::time::WorldTime>,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
     rooms: Option<LiveRoomSpecs>,
     live: LiveRooms,
     broken: Option<Res<crate::bricks::BrokenBricks>>,
@@ -543,7 +543,7 @@ pub fn the_lava_takes_the_boss(
     sequences: Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
     rooms: Option<LiveRoomSpecs>,
     live: LiveRooms,
-    tick: Option<Res<ambition_platformer2d::time::SimTick>>,
+    tick: Option<Res<ambition_platformer2d::sim::SimTick>>,
     mut vfx: VfxWriter,
     mut explosions: MessageWriter<FxRequest>,
     mut bosses: Query<(Entity, &ActorConfig, &mut ae::BodyKinematics)>,
@@ -626,7 +626,7 @@ pub fn the_gate_opens(
     rooms: Option<LiveRoomSpecs>,
     mut broken: ResMut<crate::bricks::BrokenBricks>,
     mut vfx: VfxWriter,
-    mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
+    mut sfx: ambition_platformer2d::effects::BodySfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
@@ -643,14 +643,14 @@ pub fn the_gate_opens(
     let mut clank = |at: ae::Vec2| {
         sfx.write_from(
             crate::provider::MARY_O_EXPERIENCE,
-            ambition_platformer2d::sfx::SfxMessage::Hit { pos: at },
+            ambition_platformer2d::effects::SfxMessage::Hit { pos: at },
         );
     };
     if sequence.castle_beat() == Some((CastleBeat::GateOpens, 0.0)) {
         // It comes off the floor.
         clank(base);
-        vfx.for_room(Some(room)).write(VfxMessage::Cue(ambition_platformer2d::vfx::CueAt::new(
-            ambition_platformer2d::vfx::ParticleCue::GateLift,
+        vfx.for_room(Some(room)).write(VfxMessage::Cue(ambition_platformer2d::effects::CueAt::new(
+            ambition_platformer2d::effects::ParticleCue::GateLift,
             base,
         )));
     }

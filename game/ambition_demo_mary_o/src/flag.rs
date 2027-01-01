@@ -110,7 +110,7 @@ pub struct FlagSequence {
     /// The seat whose body took this room's goal. The sequence drives that
     /// body and no other: a second player in the room cannot take it over,
     /// and the first who takes an idle goal is its taker.
-    pub taker: Option<ambition_platformer2d::characters::control::PlayerSlot>,
+    pub taker: Option<ambition_platformer2d::sim::PlayerSlot>,
     /// Seconds the tally has been on screen. The level asks to leave on the
     /// tick this crosses `level.cycle_dwell_seconds` (`mary_o_rules.ron`).
     ///
@@ -313,11 +313,11 @@ mod tests {
         insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic(id, vec![room], vec![]));
         let body = ae::BodyKinematics { pos: at, ..Default::default() };
         let history = ae::SweepSample::at_tick_end(body, ae::Vec2::Y);
-        let seat = ambition_platformer2d::characters::control::PlayerSlot::PRIMARY;
+        let seat = ambition_platformer2d::sim::PlayerSlot::PRIMARY;
         let her = app
             .world_mut()
             .spawn((body, history, CarriedAcceleration(ae::Vec2::splat(f32::NAN)),
-                ambition_platformer2d::characters::control::DrivingParticipant(seat)))
+                ambition_platformer2d::sim::DrivingParticipant(seat)))
             .id();
         let before = FlagSequence {
             phase: FlagPhase::WalkingOff { score: 100, remaining: 100.0 },
@@ -326,9 +326,9 @@ mod tests {
             ..Default::default()
         };
         // The room's sequence rides its live room's root.
-        let sequence = ambition_platformer2d::platformer::lifecycle::sole_live_room_entity(app.world()).expect("the room is live");
+        let sequence = ambition_platformer2d::session::sole_live_room_entity(app.world()).expect("the room is live");
         app.world_mut().entity_mut(sequence).insert(before);
-        app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 0.1));
+        app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 0.1));
         app.add_systems(Update, run_flag_sequence);
         app.update();
         assert_eq!(*app.world().get::<FlagSequence>(sequence).unwrap(), before);
@@ -657,15 +657,15 @@ mod tests {
 /// player mashing jump from fighting the slide.
 pub fn run_flag_sequence(
     poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
-    time: Res<ambition_platformer2d::time::WorldTime>,
+    time: Res<ambition_platformer2d::sim::WorldTime>,
     // The pole of each live room.
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    live: ambition_platformer2d::session::LiveRooms,
     mut commands: Commands,
-    mut sequences: Query<(Entity, &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &mut FlagSequence)>,
-    participants: Query<(Entity, &ambition_platformer2d::characters::control::DrivingParticipant)>,
+    mut sequences: Query<(Entity, &ambition_platformer2d::session::LiveRoomInstance, &mut FlagSequence)>,
+    participants: Query<(Entity, &ambition_platformer2d::sim::DrivingParticipant)>,
     mut bodies: Query<(&mut ae::BodyKinematics, Option<&mut ae::SweepSample>)>,
-    mut holds: Query<&mut ambition_platformer2d::characters::control::ControlHolds>,
+    mut holds: Query<&mut ambition_platformer2d::character::ControlHolds>,
     // Her body mode, so the pole can say she is CLIMBING and let the animation
     // picker choose the clip.
     mut modes: Query<&mut ae::BodyModeState>,
@@ -713,7 +713,7 @@ pub fn give_each_live_room_its_sequence(
     roots: Query<
         Entity,
         (
-            With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>,
+            With<ambition_platformer2d::session::RoomInstanceRoot>,
             Or<(Without<FlagSequence>, Without<ambition_platformer2d::session::Departure>)>,
         ),
     >,
@@ -731,10 +731,10 @@ pub fn give_each_live_room_its_sequence(
 /// reaches an idle goal takes it.
 pub(crate) fn goal_takers(
     sequence: &FlagSequence,
-    room: ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
-    live: &ambition_platformer2d::platformer::lifecycle::LiveRooms,
-    participants: &Query<(Entity, &ambition_platformer2d::characters::control::DrivingParticipant)>,
-) -> Vec<(Entity, ambition_platformer2d::characters::control::PlayerSlot)> {
+    room: ambition_platformer2d::session::LiveRoomInstance,
+    live: &ambition_platformer2d::session::LiveRooms,
+    participants: &Query<(Entity, &ambition_platformer2d::sim::DrivingParticipant)>,
+) -> Vec<(Entity, ambition_platformer2d::sim::PlayerSlot)> {
     let mut takers: Vec<_> = participants
         .iter()
         .filter(|(body, seat)| live.of(*body) == Some(room) && sequence.taker.is_none_or(|taker| taker == seat.0))
@@ -754,9 +754,9 @@ pub(crate) fn hold_her_while_the_sequence_runs(
     commands: &mut Commands,
     entity: Entity,
     sequence: &FlagSequence,
-    holds: Option<&mut ambition_platformer2d::characters::control::ControlHolds>,
+    holds: Option<&mut ambition_platformer2d::character::ControlHolds>,
 ) {
-    use ambition_platformer2d::characters::control::{claim_control_hold, release_control_hold, ControlHold};
+    use ambition_platformer2d::character::{claim_control_hold, release_control_hold, ControlHold};
     if sequence.active() {
         claim_control_hold(commands, entity, ControlHold::Sequence);
     } else {
@@ -807,7 +807,7 @@ const VICTORY_MUSIC_OWNER: &str = "mary_o_flag";
 pub fn victory_music_is_owed(
     sequences: Query<&FlagSequence>,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldRef<
+        ambition_platformer2d::session::SessionWorldRef<
             ambition_platformer2d::encounter::EncounterMusicRequest,
         >,
     >,
@@ -828,9 +828,9 @@ pub fn victory_music_is_owed(
 ///
 /// The claim is in the live room of the flag sequence.
 pub fn play_victory_music(
-    sequences: Query<(&ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &FlagSequence)>,
+    sequences: Query<(&ambition_platformer2d::session::LiveRoomInstance, &FlagSequence)>,
     music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
+        ambition_platformer2d::session::SessionWorldMut<
             ambition_platformer2d::encounter::EncounterMusicRequest,
         >,
     >,

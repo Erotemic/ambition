@@ -11,7 +11,7 @@ use bevy::prelude::*;
 
 use ambition_platformer2d::combat::components::FeatureId;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 
 /// The frames in which a body that starts in the air lands: a fall of 36 px
 /// takes less than half a second.

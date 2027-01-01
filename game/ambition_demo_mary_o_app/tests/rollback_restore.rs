@@ -154,7 +154,7 @@ fn a_dirty_level_state_mutation_is_rolled_back_by_restore() {
     let her = {
         let world = app.world_mut();
         world
-            .query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .query_filtered::<Entity, With<ambition_platformer2d::actor::PrimaryPlayer>>()
             .iter(world)
             .next()
             .expect("her body under the rollback host")

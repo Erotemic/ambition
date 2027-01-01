@@ -42,7 +42,7 @@ use ambition_demo_mary_o::{MaryOExperiencePlugin, MaryOLevelState, MARY_O_GAMEPL
 use ambition_platformer2d::game_shell::{
     ShellHostConfiguration, ShellHostSpec, ShellExperienceId, ShellRouteCatalog, ShellRouteSpec,
 };
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 /// The demo shell on the GGRS host. Same composition as
@@ -103,7 +103,7 @@ fn active_room(app: &mut App) -> Option<String> {
 
 fn place_player(app: &mut App, pos: Vec2) {
     let mut query = app.world_mut().query_filtered::<(
-        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        ambition_platformer2d::actor::BodyClusterQueryData,
         &mut ambition_platformer2d::actor::MotionModel,
     ), With<PrimaryPlayer>>();
     let world = app.world_mut();
@@ -307,7 +307,7 @@ fn the_end_of_a_castle_resimulates_identically() {
     let lizards_alive = |app: &mut App| {
         let world = app.world_mut();
         world
-            .query::<(&ambition_platformer2d::combat::actor_tuning::ActorConfig, &ambition_platformer2d::characters::actor::BodyHealth)>()
+            .query::<(&ambition_platformer2d::combat::actor_tuning::ActorConfig, &ambition_platformer2d::actor::BodyHealth)>()
             .iter(world)
             .filter(|(config, health)| ambition_demo_mary_o::void_lizard::is_void_lizard_brain(&config.brain) && health.alive())
             .count()

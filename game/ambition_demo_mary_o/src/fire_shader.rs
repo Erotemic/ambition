@@ -31,7 +31,7 @@ use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_mater
 use ambition_platformer2d::projectiles::ProjectileVisualId;
 use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisual;
 use ambition_platformer2d::render::rendering::{EntityArt, FeatureVisual, PreparedSpriteFrame};
-use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
+use ambition_platformer2d::view::EntitySprite;
 
 /// How much larger than its fire a glow is.
 const GLOW_SCALE: f32 = 2.6;
@@ -178,7 +178,7 @@ fn give_each_fire_its_glow(
             children.spawn((
                 quad.prepare(material),
                 Transform::from_xyz(0.0, 0.0, GLOW_Z).with_scale(Vec3::new(size * GLOW_SCALE, size * GLOW_SCALE, 1.0)),
-                ambition_platformer2d::platformer::lifecycle::PresentationOf(fire),
+                ambition_platformer2d::session::PresentationOf(fire),
                 Name::new("mary-o fire glow"),
                 FireGlow,
                 // What the fire lights in a dark room: twice its glow's

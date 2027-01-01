@@ -14,11 +14,11 @@ use ambition_demo_mary_o::pipe::PipeTransit;
 use ambition_demo_mary_o::PipeTube;
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::engine_core::AabbExt;
+use ambition_platformer2d::observation::AabbExt;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxMessage};
-use ambition_platformer2d::vfx::{VfxInRoom, VfxMessage};
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::effects::{OwnedSfxMessage, SfxMessage};
+use ambition_platformer2d::effects::{VfxInRoom, VfxMessage};
 
 fn step(app: &mut App, frame: ControlFrame) {
     app.world_mut().resource_mut::<ambition_platformer2d::scripted_input::ScriptedControls>().0 = frame;
@@ -68,13 +68,13 @@ fn observe_transit_effects(
             if at.is_some_and(|at| pos.distance(at) < 96.0))
     }).count();
     effects.puffs += visuals.read().filter(|message| {
-        matches!(message.vfx, VfxMessage::Cue(ambition_platformer2d::vfx::CueAt { cue: ambition_platformer2d::vfx::ParticleCue::FootLand, pos, .. })
+        matches!(message.vfx, VfxMessage::Cue(ambition_platformer2d::effects::CueAt { cue: ambition_platformer2d::effects::ParticleCue::FootLand, pos, .. })
             if at.is_some_and(|at| pos.distance(at) < 96.0))
     }).count();
 }
 
 fn observe_each_simulation_tick(app: &mut App) {
-    use ambition_platformer2d::platformer::schedule::{SimScheduleExt, Platformer2dSimulationPhase};
+    use ambition_platformer2d::sim::{SimScheduleExt, Platformer2dSimulationPhase};
     let sim = app.sim_schedule();
     app.init_resource::<TransitEffects>();
     // Read movement effects before gameplay starts or ends a pipe transit.
@@ -210,8 +210,8 @@ fn a_grown_mary_o_rides_a_pipe_with_no_landing_cue() {
 /// down it with the same press.
 #[test]
 fn a_second_player_goes_down_the_pipe() {
-    use ambition_platformer2d::characters::{actor::control::ActorControlFrame, control::ActorControl};
-    use ambition_platformer2d::platformer::schedule::{Platformer2dSimulationPhase, SimScheduleExt};
+    use ambition_platformer2d::actor::{ActorControlFrame, ActorControl};
+    use ambition_platformer2d::sim::{Platformer2dSimulationPhase, SimScheduleExt};
     #[derive(Component)]
     struct Second;
     let mut app = boot();
@@ -228,7 +228,7 @@ fn a_second_player_goes_down_the_pipe() {
     let (_, size) = player_body(&mut app);
     let second = {
         let world = app.world_mut();
-        let mut primary = world.query_filtered::<(&ae::BodyKinematics, &ambition_platformer2d::platformer::lifecycle::InRoomInstance), With<PrimaryPlayer>>();
+        let mut primary = world.query_filtered::<(&ae::BodyKinematics, &ambition_platformer2d::session::InRoomInstance), With<PrimaryPlayer>>();
         let (kin, room) = primary.single(world).expect("one primary");
         let mut kin = *kin;
         kin.pos = Vec2::new(band.center().x, band.center().y - size.y * 0.5);

@@ -14,10 +14,10 @@
 use bevy::prelude::*;
 
 use ambition_demo_mary_o_modules::void_lizard::{hops_on, throw_direction, throws_on, HOP_SPEED, ROUND_TICKS, SIGHT};
-use ambition_platformer2d::characters::control::{ActorControl, ControlHold, ControlHolds};
+use ambition_platformer2d::{actor::ActorControl, character::{ControlHold, ControlHolds}};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-use ambition_platformer2d::platformer::schedule::{PlayerInputSet, SimScheduleExt, WorldPrepSet};
+use ambition_platformer2d::actor::PrimaryPlayer;
+use ambition_platformer2d::sim::{PlayerInputSet, SimScheduleExt, WorldPrepSet};
 
 const CASTLE: &str = "mary_o_1_4";
 
@@ -110,12 +110,12 @@ fn a_round(held: bool, loaded: Option<&std::path::Path>) -> Vec<Seen> {
             let world = app.world_mut();
             let mut q = world.query_filtered::<(
                 &mut ae::BodyKinematics,
-                &mut ambition_platformer2d::characters::actor::BodyHealth,
+                &mut ambition_platformer2d::actor::BodyHealth,
             ), With<PrimaryPlayer>>();
             let (mut body, mut health) = q.single_mut(world).expect("her body");
             body.pos = ae::Vec2::new(at.x - SIGHT * 0.5, at.y - 160.0);
             body.vel = ae::Vec2::ZERO;
-            health.health.invulnerable.set(ambition_platformer2d::characters::actor::Invulnerability::SCRIPTED, true);
+            health.health.invulnerable.set(ambition_platformer2d::actor::Invulnerability::SCRIPTED, true);
         }
         app.update();
     }

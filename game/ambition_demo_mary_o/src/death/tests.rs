@@ -74,7 +74,7 @@ fn the_death_music_claims_the_priority_tier_and_releases_it() {
     let root = app
         .world_mut()
         .spawn((
-            ambition_platformer2d::platformer::lifecycle::SessionRoot(session_scope_for_test()),
+            ambition_platformer2d::session::SessionRoot(session_scope_for_test()),
             ambition_platformer2d::encounter::EncounterMusicRequest::default(),
         ))
         .id();
@@ -113,8 +113,8 @@ fn the_death_music_claims_the_priority_tier_and_releases_it() {
 }
 
 /// A session scope id for a bare test root.
-fn session_scope_for_test() -> ambition_platformer2d::platformer::lifecycle::SessionScopeId {
-    let mut scope = ambition_platformer2d::platformer::lifecycle::ActiveSessionScope::default();
+fn session_scope_for_test() -> ambition_platformer2d::session::SessionScopeId {
+    let mut scope = ambition_platformer2d::session::ActiveSessionScope::default();
     scope.begin()
 }
 

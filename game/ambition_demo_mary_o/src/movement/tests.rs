@@ -2,7 +2,7 @@
 
 use ambition_platformer2d::sim::{ControlButton, ControlButtons};
 use super::*;
-use ambition_platformer2d::characters::equipment::WornEquipment;
+use ambition_platformer2d::item::WornEquipment;
 use ambition_platformer2d::engine_core::ControlFrame;
 
 use crate::powerups::{cinder_beacon, star_wand};
@@ -26,7 +26,7 @@ fn body(app: &mut App) -> Entity {
 
 fn app_with_policy() -> (App, Entity) {
     let mut app = App::new();
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
     let body = body(&mut app);
     app.add_systems(Update, walk_by_default_run_while_held(RulesScope::EveryRoom));
     (app, body)
@@ -137,7 +137,7 @@ fn her_authored_gait_makes_speed_something_she_builds_and_keeps() {
     app.add_plugins(crate::provider::MaryOExperiencePlugin);
     let catalog = app
         .world()
-        .resource::<ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>(
+        .resource::<ambition_platformer2d::character::CharacterCatalog>(
     );
     let tuning = catalog
         .axis_tuning(crate::provider::MARY_O_CHARACTER_ID)
@@ -227,7 +227,7 @@ fn the_run_policy_never_adds_velocity_or_amplifies_intent() {
 
 fn app_with_fire(worn: WornEquipment) -> (App, Entity) {
     let mut app = App::new();
-    app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 1.0 / 60.0));
+    app.insert_resource(ambition_platformer2d::sim::WorldTime::new(0.0, 1.0 / 60.0));
     let body = body(&mut app);
     app.world_mut().entity_mut(body).insert(worn);
     app.add_systems(Update, fire_spark_on_run_press);

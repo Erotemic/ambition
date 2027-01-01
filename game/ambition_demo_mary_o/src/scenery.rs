@@ -155,7 +155,7 @@ pub fn dress_fire(
 ) {
     use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
     use ambition_platformer2d::render::rendering::EntityArt;
-    use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
+    use ambition_platformer2d::view::EntitySprite;
     let Some(rooms) = rooms else {
         return;
     };

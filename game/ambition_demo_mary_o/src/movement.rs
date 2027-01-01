@@ -17,9 +17,9 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges;
-use ambition_platformer2d::characters::control::ActorControl;
-use ambition_platformer2d::characters::equipment::{EquipmentGrant, WornEquipment};
+use ambition_platformer2d::actor::ResolvedTechniqueEdges;
+use ambition_platformer2d::actor::ActorControl;
+use ambition_platformer2d::item::{EquipmentGrant, WornEquipment};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::markers::PlayerEntity;
 use ambition_platformer2d::world::governing_rules::LiveRuleRooms;
@@ -102,7 +102,7 @@ pub fn fire_spark_on_run_press(
         // Primarily along her facing; the shot's own authored gravity supplies the
         // arc, so no launch angle is baked in here.
         frame.fire = Some(
-            ambition_platformer2d::characters::actor::control::ActorFireRequest::controlled_body_local(
+            ambition_platformer2d::actor::ActorFireRequest::controlled_body_local(
                 ae::Vec2::new(kin.facing.signum(), 0.0),
             ),
         );

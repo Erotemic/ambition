@@ -10,12 +10,12 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::castle_end::{room_switch, CastleBeat, GOAL_GATE, RESCUE_CUTSCENE};
 use ambition_demo_mary_o::flag::FlagSequence;
-use ambition_platformer2d::characters::actor::BodyHealth;
-use ambition_platformer2d::characters::control::{ControlHold, ControlHolds, DrivingParticipant, PlayerSlot};
+use ambition_platformer2d::actor::BodyHealth;
+use ambition_platformer2d::{character::{ControlHold, ControlHolds}, sim::{DrivingParticipant, PlayerSlot}};
 use ambition_platformer2d::combat::actor_tuning::ActorConfig;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::frame_env::ResolvedMotionFrame;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopedEntity};
+use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopedEntity};
 use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
 use ambition_platformer2d::platformer::sim_id::SimId;
 

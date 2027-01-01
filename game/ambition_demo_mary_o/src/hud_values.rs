@@ -3,7 +3,7 @@
 
 use ambition_platformer2d::content::hole;
 use ambition_platformer2d::platformer::gameplay_presentation::{HudSourceAppExt, HudSubject, HudValue, HudWhose};
-use ambition_platformer2d::platformer::lifecycle::{object_scope_room, LiveRoomInstance};
+use ambition_platformer2d::session::{object_scope_room, LiveRoomInstance};
 use bevy::prelude::*;
 
 type Value = Option<HudValue>;
@@ -36,7 +36,7 @@ fn level(world: &World) -> Option<&crate::MaryOLevelState> {
     world.try_query::<&crate::MaryOLevelState>()?.single(world).ok()
 }
 
-fn health(world: &World, body: Entity) -> Option<&ambition_platformer2d::characters::actor::BodyHealth> {
+fn health(world: &World, body: Entity) -> Option<&ambition_platformer2d::actor::BodyHealth> {
     world.get(body)
 }
 

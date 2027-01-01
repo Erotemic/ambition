@@ -15,7 +15,7 @@
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::input::ControlFrame;
-use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+use ambition_platformer2d::actor::PrimaryPlayer;
 use bevy::prelude::*;
 
 fn boot() -> App {
@@ -60,7 +60,7 @@ fn a_ceiling_she_cannot_stand_under_keeps_her_crouched() {
         let mut q = world.query_filtered::<Entity, With<PrimaryPlayer>>();
         let player = q.iter(world).next().expect("a player");
         world.entity_mut(player).insert(
-            ambition_platformer2d::characters::equipment::WornEquipment::new(vec![
+            ambition_platformer2d::item::WornEquipment::new(vec![
                 ambition_demo_mary_o::powerups::star_wand(&ambition_demo_mary_o::forms::mary_o_forms_of(ambition_demo_mary_o::pack::PACK.prepared())),
             ]),
         );

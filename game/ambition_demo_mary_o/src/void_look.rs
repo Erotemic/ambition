@@ -22,9 +22,9 @@ use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisu
 use ambition_platformer2d::render::rendering::{
     BodyFrameGeometry, BodyOwnedDrawableSync, FeatureVisual, PreparedSpriteFrame, SpriteVisualSync,
 };
-use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability, CharacterForm};
+use ambition_platformer2d::{actor::{BodyHealth, Invulnerability}, character::CharacterForm};
 use ambition_platformer2d::render::rendering::PlayerVisual;
-use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
+use ambition_platformer2d::session::{InRoomInstance, LiveRoomInstance};
 use ambition_platformer2d::render::void_field::{VoidAura, VoidFieldPlugin, VoidWard};
 
 /// The field of a void thing ends this many of its sizes from its middle. It

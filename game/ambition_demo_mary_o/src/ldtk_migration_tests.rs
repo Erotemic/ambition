@@ -215,7 +215,7 @@ fn the_tiles_of_every_pipe_reach_under_each_other() {
 #[test]
 #[ignore]
 fn print_what_the_file_authors() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let sprite_content = ambition_platformer2d::character::shared_sprites();
     let room = ldtk_room();
     println!("world size {:?}", room.world.size);
     println!(
@@ -256,7 +256,7 @@ fn print_what_the_file_authors() {
         println!("  y {}..{}  x {}..{}", r.0, r.1, r.2, r.3);
     }
 
-    use ambition_platformer2d::engine_core::AabbExt;
+    use ambition_platformer2d::observation::AabbExt;
     println!("{} placements:", room.placements.len());
     for p in room.placements.iter().take(4) {
         println!("  {:?} center={:?}", p.id, p.aabb.center());

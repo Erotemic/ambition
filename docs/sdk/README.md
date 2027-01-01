@@ -40,6 +40,7 @@ apply exact item and wallet changes through the native owner.
 See [Replace a system](replace-a-system.md) for ordering and full control of a step.
 [The readouts over a game](hud.md), [shops, lists and questions](panels.md) and
 [the colours of menus and boxes](ui-theme.md) are three more.
+[Looks](looks.md) put an effect or a shader on a character or a prop.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.
 [Contact consumption](contact-consumption.md) commits a contacted destructible

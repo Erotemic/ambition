@@ -167,6 +167,8 @@ pub mod passage_visuals;
 // Installed only with the portal build feature (see `build`).
 #[cfg(feature = "portal_render")]
 pub mod gravity_visuals;
+#[cfg(not(target_os = "android"))]
+mod looks;
 pub mod ground_shadows;
 mod health;
 /// Public so the shipped schedule can be asked, by type, whether its writer
@@ -739,6 +741,8 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
         #[cfg(not(target_os = "android"))]
         rain::on_bodies::install(app);
         ignition::install(app);
+        #[cfg(not(target_os = "android"))]
+        looks::install(app);
         actor_glow::add_actor_glow_material_plugin(app);
         // The live layer of the bubble shield: a shader, on Android as the hit
         // flash is (not there).

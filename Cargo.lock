@@ -956,6 +956,7 @@ dependencies = [
  "ambition_projectiles",
  "ambition_sprite_sheet",
  "ambition_vfx",
+ "naga",
 ]
 
 [[package]]

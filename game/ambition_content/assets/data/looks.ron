@@ -1,0 +1,14 @@
+// Looks: an effect or a shader on the picture of a character, of a prop, or of
+// a body while it holds a status (docs/sdk/looks.md).
+{
+    // Optical camouflage, as art only: the Hall shows it on Eve, and a move of
+    // hers in the fighting game puts it on and takes it off. A move that hides
+    // a body for a moment has the engine's look `engine.concealed`.
+    "eve_camouflage": (
+        worn_by: (characters: ["npc_eve_camouflage"]),
+        shader: "engine:glass",
+        params: [0.085],
+        plain: "#8fa0d040",
+        fade_s: 0.38,
+    ),
+}

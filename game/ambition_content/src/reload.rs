@@ -811,6 +811,8 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         domain: ambition_items::content_schema::ITEM_CATALOG_SCHEMA,
         publish: publish_item_catalog,
     },
+    // The publisher of the items states the dyes with them.
+    PackDerivedFamily { domain: "dyes", publish: publish_item_catalog },
     PackDerivedFamily {
         domain: ambition_content_schemas::inventory_grid::INVENTORY_GRID_SCHEMA,
         publish: publish_inventory_grid,
@@ -1026,6 +1028,14 @@ const PACK_RULES: &[PackRules] = &[
             world, pack, ambition_platformer2d_world::panels::PANELS_SCHEMA, RulesScope::UntaggedRooms, statement),
     },
     PackRules {
+        domain: ambition_platformer2d_world::looks::LOOKS_SCHEMA,
+        state: |world, pack, _| state_looks(world, pack),
+    },
+    PackRules {
+        domain: ambition_platformer2d_world::looks::LOOK_SHADER_SCHEMA,
+        state: |world, pack, _| state_looks(world, pack),
+    },
+    PackRules {
         domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
         state: |world, pack, _| {
             use ambition_platformer2d_world::ui_theme::{state_ui_theme, UI_THEME_SCHEMA};
@@ -1033,6 +1043,12 @@ const PACK_RULES: &[PackRules] = &[
         },
     },
 ];
+
+fn state_looks(world: &mut bevy::ecs::world::World, pack: &ambition_content_pack::PreparedContentPack) {
+    use ambition_platformer2d_world::looks::{state_looks, LOOKS_SCHEMA, LOOK_SHADER_SCHEMA};
+    use ambition_content_pack::lowered_rules;
+    state_looks(world, RulesScope::UntaggedRooms, lowered_rules(pack, LOOKS_SCHEMA), lowered_rules(pack, LOOK_SHADER_SCHEMA));
+}
 
 fn state_pack_rules<T: Clone + std::fmt::Debug + Send + Sync + 'static>(
     world: &mut bevy::ecs::world::World,

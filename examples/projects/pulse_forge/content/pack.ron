@@ -8,6 +8,7 @@
         (path: "characters.ron", schema: "character_catalog", version: 2),
         (path: "hud.ron", schema: "hud", version: 1),
         (path: "../../../../game/ambition_content/assets/data/items.ron", schema: "item_catalog", version: 1),
+        (path: "../../../../game/ambition_content/assets/data/dyes.ron", schema: "dyes", version: 1),
         (path: "../../../../game/ambition_content/assets/data/room_rules.ron", schema: "room_rules", version: 1),
         (path: "../../../../game/ambition_content/assets/data/dialogue_voiceprints.ron", schema: "dialogue_voiceprints", version: 1),
         (path: "../../../../game/ambition_content/assets/data/projectile_visuals.ron", schema: "projectile_visuals", version: 1),

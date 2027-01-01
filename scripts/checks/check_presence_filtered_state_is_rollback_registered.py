@@ -220,18 +220,6 @@ WAIVERS = {
         "reads a stale marker; the forecast it writes (`ExternalLiftRiders`) is "
         "the room's own state"
     ),
-    # Eve's optical camouflage, 2026-12-14: presentation only.
-    "OpticalCamouflage": (
-        "a body's camouflage tint state, advanced and read only by the Update "
-        "presentation systems of `content/src/presentation/optical_camouflage.rs` "
-        "(`advance_camouflage`, `attach_overlays`, `sync_overlays`); no sim "
-        "system names it"
-    ),
-    "CamouflageSource": (
-        "the overlay's link to the body it covers, spawned by `attach_overlays` "
-        "and filtered by it and `sync_overlays` (Update, presentation, "
-        "`content/src/presentation/optical_camouflage.rs`); no sim system names it"
-    ),
     "TerminalUi": "participant gate UI; initialize_terminal_surfaces reads presence in Update, outside rollback",
     "DialBackButton": "gate panel Interaction, read by drive_gate_terminal in Update",
     "RoomLookOverlay": "room-look Visibility, read by spread_room_states in Update",

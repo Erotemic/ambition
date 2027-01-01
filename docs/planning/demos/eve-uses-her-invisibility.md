@@ -64,7 +64,7 @@ annoying and not clever.
 Each step is one commit.
 
 1. **`smash.conceal`**, params `(seconds, end_on_strike, bonus)`. A module `conceal.rs` in `ambition_demo_smash_modules` and one request port, `ambition.body.conceal`. The state is a component `Concealed { ticks, .. }` on
-   the body, in the rollback registry. The look comes from the state: while it is there, the body is drawn as `npc_eve_camouflage` is now (`optical_camouflage.rs`). Do not use `change_form` with a toggle for it: a
+   the body, in the rollback registry. The look comes from the state: while it is there, the body is drawn as `npc_eve_camouflage` is now (the look `eve_camouflage`). Do not use `change_form` with a toggle for it: a
    move that is cut off would leave her hidden. **Test this first:** a blow in the hidden part, a grab, a death, a rewind: she is in view after each.
 2. **Side B**, with `else_forward` and the held choice.
 3. **What a CPU sees.** `PerceivedActor` gives it her place. While she is concealed and farther than 60 px, give the place where she was last seen, moved on with her last speed for 0.2 s. Higher CPU levels

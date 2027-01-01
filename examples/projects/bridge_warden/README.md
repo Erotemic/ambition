@@ -31,6 +31,7 @@ open on a later run.
 | `worlds/yard.json`, `worlds/bridge.json` | the two rooms as area specs; `python3 author_world.py` writes `worlds/warden.ldtk` from them |
 | `modules/bridge_warden.rhai` | the whole mechanism |
 | `content/ignition.ron` | the runner's fire palette and intensity |
+| `content/looks.ron`, `content/rune_stone.wgsl` | the warden's look: a stone with light in its seams, as a shader |
 
 ## Edit it while it runs
 

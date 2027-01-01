@@ -88,9 +88,8 @@ Check the current tree before acting on those findings.
 
 - **Connections.** Built: **Exits**, **Show both rooms** and **Go through**
   ([recipe](../../recipes/editing-a-room-in-the-game.md#follow-an-exit)).
-- **Animation.** Select a body, pause its motion and scrub a clip. Show
-  joints, attachment sockets and contact points on the body in the scene.
-  Check the opposite view and the transition into the next action.
+- **Animation.** Built: **Poses**
+  ([recipe](../../recipes/editing-a-room-in-the-game.md#look-at-a-pose)).
 - **Gameplay tuning.** Inspect a selected actor's movement, combat and physics
   values. Compare a draft with the saved values on the same test input.
   Show which other actors use a definition before changing it.

@@ -301,7 +301,7 @@
                     ),
                     (
                         id: "dennis_grab_dash", display_name: Some("Running Grab"),
-                        clip: (clip: "grab", fallbacks: ["attack_side", "idle"]),
+                        clip: (clip: "grab_dash", fallbacks: ["attack_side", "idle"]),
                         duration_s: 0.56,
                         windows: [(start_s: 0.0, end_s: 0.15, tag: Startup, volumes: [], motion_scale: 1.0), (start_s: 0.15, end_s: 0.23, tag: Active, volumes: [], motion_scale: 1.0, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [20.0, 24.3], "hold_offset": [20.0, 0.0], "offset": [23.8, -0.7]})))), (start_s: 0.23, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 0.45)],
                         events: [(at_s: 0.04, kind: Impulse(local: (120.0, 0.0), mode: Add))],

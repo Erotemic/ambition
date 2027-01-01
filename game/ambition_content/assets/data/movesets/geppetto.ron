@@ -490,7 +490,7 @@
                     (
                         id: "npc_geppetto_grab_dash",
                         display_name: Some("Running Order"),
-                        clip: (clip: "grab"),
+                        clip: (clip: "grab_dash"),
                         duration_s: 0.8,
                         windows: [
                             (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 1.0),

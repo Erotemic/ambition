@@ -42,6 +42,7 @@ ENTITY_LAYERS = {
     "CameraZone": "AmbitionCameras",
     "DebugLabel": "AmbitionLabels",
     "GravityZone": "Ambition",
+    "Cabin": "Ambition",
     "LoadingZone": "Ambition",
     "PlayerStart": "Ambition",
 }

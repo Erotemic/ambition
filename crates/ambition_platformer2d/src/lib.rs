@@ -1914,7 +1914,7 @@ pub mod rollback;
 /// TODO(compat-remove): replace the remaining implementation-shaped crate mirrors
 /// with intentional domain API surfaces, then remove the mirrors.
 pub mod world {
-    pub use ambition_platformer2d_world::{game_look, governing_rules, looks, panels, scoped_rules, ui_theme};
+    pub use ambition_platformer2d_world::{cabins, game_look, governing_rules, looks, panels, scoped_rules, ui_theme};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
     /// Cosmetic debris (the `secondary_motion` and `physics_debris`

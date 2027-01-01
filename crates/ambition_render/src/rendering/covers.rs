@@ -13,7 +13,7 @@ use ambition_characters::control::DrivingParticipant;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::config::world_to_bevy;
 use ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight;
-use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms, RoomInstanceRoot};
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRoomOf, RoomInstanceRoot};
 use ambition_sprite_sheet::character::{build_character_presentation_with_render_size, CharacterAnimator};
 use ambition_sprite_sheet::game_assets::GameAssets;
 use ambition_sprite_sheet::prop_sheets::PropSheets;
@@ -187,25 +187,39 @@ pub fn open_covers_for_players(
     mut commands: Commands,
     time: Res<Time>,
     rooms: Query<(&LiveRoomInstance, &ae::RoomGeometry), With<RoomInstanceRoot>>,
-    live: LiveRooms,
+    specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    platforms: LiveRoomOf<ambition_platformer2d_world::collision::MovingPlatformSet>,
+    passengers: Query<&ambition_platformer2d_world::cabins::InCabin>,
     features: Res<ambition_sim_view::FeatureViewIndex>,
-    hosts: Query<&Transform, (Without<PictureCover>, Without<FeatureVisual>)>,
+    hosts: Query<(&Transform, Option<&MovingPlatformVisual>, Option<&PropVisual>), (Without<PictureCover>, Without<FeatureVisual>)>,
     mut covers: Query<(&ChildOf, &mut PictureCover, WorldSpriteRaster)>,
     // A player's own body, and a body that a player drives.
     players: Query<(Entity, &ambition_sim_view::BodyPoseView), Or<(With<PlayerVisual>, With<DrivingParticipant>)>>,
     mut actors: Query<(Entity, &FeatureVisual, &mut Transform, Has<BehindCover>), (Without<PlayerVisual>, Without<PictureCover>)>,
 ) {
+    let live = specs.live();
     let worlds: HashMap<LiveRoomInstance, &ae::World> = rooms.iter().map(|(room, world)| (*room, &world.0)).collect();
     let feet = |room: Option<LiveRoomInstance>, pos: ae::Vec2, size: ae::Vec2| {
         let world = worlds.get(&room?)?;
         Some((room, world_to_bevy(world, pos + ae::Vec2::new(0.0, size.y * 0.5), 0.0).truncate()))
     };
-    let players: Vec<_> = players.iter().filter_map(|(body, pose)| feet(live.of(body), pose.pos, pose.size)).collect();
+    let players: Vec<_> = players.iter().filter_map(|(body, pose)| feet(live.of(body), pose.pos, pose.size).map(|at| (body, at))).collect();
     let mut closed = Vec::new();
     for (host, mut cover, mut raster) in &mut covers {
-        let Ok(place) = hosts.get(host.parent()) else { continue };
+        let Ok((place, platform, prop)) = hosts.get(host.parent()) else { continue };
         let (room, place) = (live.of(host.parent()), place.translation.truncate());
-        let entered = players.iter().any(|&(at, feet)| at == room && cover.holds(place, feet));
+        let cabin = room.and_then(|room| {
+            let spec = specs.definition_in(room)?.spec();
+            let ride = platform.and_then(|p| platforms.in_room(room)?.0.get(p.index));
+            spec.cabins.iter().find(|c| match &c.rides {
+                Some(id) => ride.is_some_and(|p| p.id == *id),
+                None => prop.is_some_and(|p| p.name == c.id),
+            })
+        });
+        let entered = players.iter().any(|&(body, (at, feet))| at == room && match cabin {
+            Some(car) => passengers.get(body).is_ok_and(|p| p.inside() == Some(&car.id)),
+            None => cover.holds(place, feet),
+        });
         let end = if entered { 0.0 } else { 1.0 };
         let step = time.delta_secs() / FADE_SECONDS;
         let opacity = cover.opacity.map_or(end, |now| now + (end - now).clamp(-step, step));
@@ -214,7 +228,7 @@ pub fn open_covers_for_players(
             raster.tint(|color| color.with_alpha(opacity));
         }
         if opacity > 0.0 {
-            closed.push((room, place, cover.into_inner()));
+            closed.push((room, place, cover.into_inner(), cabin));
         }
     }
     let mut behind = 0;
@@ -225,8 +239,14 @@ pub fn open_covers_for_players(
                 .get_in(&visual.id, room)
                 .filter(|view| view.kind == ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind::Actor)
                 .and_then(|view| feet(room, view.pos, view.size))
-                .filter(|at| !players.contains(at))
-                .is_some_and(|(room, feet)| closed.iter().any(|(at, place, cover)| *at == room && cover.holds(*place, feet)))
+                .is_some_and(|(room, feet)| {
+                    let source = features.source_in(&visual.id, room);
+                    !players.iter().any(|(body, _)| Some(*body) == source)
+                        && closed.iter().any(|(at, place, cover, cabin)| *at == room && match cabin {
+                            Some(car) => source.and_then(|e| passengers.get(e).ok()).is_some_and(|p| p.inside() == Some(&car.id)),
+                            None => cover.holds(*place, feet),
+                        })
+                })
         };
         if hidden {
             // Its parts, its flash and what it holds are in its band.

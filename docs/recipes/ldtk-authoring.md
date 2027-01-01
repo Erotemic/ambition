@@ -478,6 +478,27 @@ Open work is in
 and
 [`../planning/engine/kinematic-world-objects.md`](../planning/engine/kinematic-world-objects.md).
 
+## A car with end doors
+
+Put a `Cabin` box between the underside of the roof and the top of the
+floor. Its left and right edges are the door lines. Give it an `id` and
+set `doors` to `Left`, `Right` or `Both`.
+
+For a moving car, set `rides` to the ID of the platform that carries the
+picture. Place the box relative to that platform in the editor. Set
+`floor` and `roof` to the IDs of the two platforms. Give the roof a
+one-way surface. Give each platform a unique name in the room.
+Use a separate one-way platform for each gangway. Its top must meet
+the floor at the door. A gangway can serve two cars.
+
+For a stationary car, leave `rides` empty. Give the cabin the same ID
+as the name of the prop that carries its cover. Leave `floor` empty if
+the room floor supports bodies on both sides of the wall. Leave `roof`
+empty if the room already has a solid roof.
+
+See `train` in `generators/frontier/rail_line.py` and `tail_cars` in
+`generators/frontier/make_specs.py` in the map repository.
+
 ## Placement discipline
 
 Read [`../concepts/llm-spatial-authoring-discipline.md`](../concepts/llm-spatial-authoring-discipline.md).

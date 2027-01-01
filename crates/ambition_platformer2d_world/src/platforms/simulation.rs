@@ -18,12 +18,15 @@ pub struct MovingPlatformStep;
 /// Install the world step without a body, controller, or view dependency.
 pub fn install_moving_platform_simulation(app: &mut App, schedule: impl ScheduleLabel + Clone) {
     app.init_resource::<ComposedSolids>();
+    use ambition_platformer2d_shared_tangle::schedule::{FeatureWorldOverlayContributions, GameplayGated};
+    app.add_systems(schedule.clone(), crate::cabins::cabin_contacts.in_set(GameplayGated).in_set(FeatureWorldOverlayContributions));
     app.add_systems(
         schedule,
         (
             advance_moving_platforms
                 .run_if(any_moving_platforms)
                 .in_set(MovingPlatformsAdvanced),
+            crate::cabins::move_barriers,
             retire_stale_composed_solids,
         )
             .chain()

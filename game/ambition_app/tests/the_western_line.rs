@@ -80,19 +80,69 @@ pub(crate) fn wait_for_the_train(sim: &mut Platformer2dSimHarness, line: &str, x
     panic!("the train did not come to {x}: {:?}", car(sim, line, "coach_1"));
 }
 
-/// Board the siding line's train at Halfway Siding: a hop from the platform
-/// onto the coach's floor. The day clock can begin with the train about to
-/// leave: then she boards the next one.
+fn in_coach(sim: &mut Platformer2dSimHarness, number: u8) -> bool {
+    let world = sim.world_mut();
+    let player = crate::common::walk::the_player(world);
+    world.get::<ambition_platformer2d::world::cabins::InCabin>(player)
+        .is_some_and(|place| place.inside() == Some(format!("{LINE}_coach_{number}_inside").as_str()))
+}
+
+/// Make a short jump to the gangway. A full jump reaches the brake wheel.
 pub(crate) fn board_at_the_siding(sim: &mut Platformer2dSimHarness) {
-    let aboard = (0..2).any(|_| {
-        wait_for_the_train(sim, LINE, 790.0 + 304.0);
-        hold(sim, 1.0, 400, "she walks along the platform", |sim| sim.observation().player_pos.0 > 940.0);
-        sim.step(AgentAction { jump: true, jump_held: true, ..base() });
-        sim.step_n(base(), 50);
-        let ((_, floor), _) = car(sim, LINE, "coach_1");
-        (feet(sim) - (floor - 8.0)).abs() < 2.0
+    hold(sim, 1.0, 600, "she walks to the gangway", |sim| sim.observation().player_pos.0 > 1362.0);
+    crate::story_mechanics_land::run_line(sim, "world.wait_for_train frontier_siding_line");
+    // Skip the first part of the stop. The player still boards on foot.
+    crate::story_mechanics_land::run_line(sim, "world.wait 0.60");
+    wait_for_the_train(sim, LINE, 790.0 + 280.0);
+    sim.step(AgentAction { jump: true, jump_held: true, ..base() });
+    sim.step(AgentAction { jump_released: true, ..base() });
+    sim.step_n(base(), 45);
+    assert!((feet(sim) - 608.0).abs() < 2.0, "she stands on the gangway at {:?}, feet {}", sim.observation().player_pos, feet(sim));
+    hold(sim, -1.0, 130, "she enters through the east door", |sim| {
+        sim.observation().player_pos.0 - car(sim, LINE, "coach_1").0.0 < 45.0
     });
-    assert!(aboard, "she stands on the coach's floor: feet {}", feet(sim));
+    sim.step_n(base(), 15);
+    assert!(in_coach(sim, 1), "she entered the coach at {:?}", sim.observation().player_pos);
+}
+
+fn leave_by_the_gangway(sim: &mut Platformer2dSimHarness) {
+    hold(sim, 1.0, 150, "she walks out onto the gangway", |sim| {
+        sim.observation().player_pos.0 >= car(sim, LINE, "coach_1_gangway").0.0 - 10.0
+    });
+    sim.step_n(base(), 10);
+    assert!(!in_coach(sim, 1) && !in_coach(sim, 2));
+    assert!((feet(sim) - 608.0).abs() < 2.0);
+}
+
+/// The same gangway serves both doors. Dropping from above either car
+/// leaves the traveler on the station platform in front of the train.
+#[test]
+fn a_gangway_admits_both_coaches_but_the_roof_does_not() {
+    let mut sim = fixed_60hz_room_sim(STAGE);
+    sim.step_n(base(), 30);
+    the_base_kit(&mut Pad::new(&mut sim));
+    board_at_the_siding(&mut sim);
+    leave_by_the_gangway(&mut sim);
+    hold(&mut sim, 1.0, 50, "she enters the second coach", |sim| in_coach(sim, 2));
+    hold(&mut sim, -1.0, 50, "she returns to the gangway", |sim| {
+        sim.observation().player_pos.0 < car(sim, LINE, "coach_1_gangway").0.0 + 8.0
+    });
+    sim.step_n(base(), 12);
+    assert!(!in_coach(&mut sim, 2));
+
+    sim.step(AgentAction { jump: true, jump_held: true, ..base() });
+    sim.step_n(AgentAction { jump_held: true, ..base() }, 45);
+    assert!((feet(&mut sim) - 526.0).abs() < 2.0, "she reaches the brake wheel");
+    sim.step(AgentAction { move_x: -1.0, jump: true, jump_held: true, ..base() });
+    sim.step_n(AgentAction { move_x: -1.0, jump_held: true, ..base() }, 40);
+    sim.step_n(base(), 15);
+    assert!((feet(&mut sim) - 480.0).abs() < 2.0, "she stands on the roof");
+    sim.step(AgentAction { move_y: 1.0, jump: true, jump_held: true, ..base() });
+    for _ in 0..50 {
+        sim.step(base());
+        assert!(!in_coach(&mut sim, 1));
+    }
+    assert!((feet(&mut sim) - PLATFORM).abs() < 2.0, "she lands at the station");
 }
 
 /// Stand still in the coach until `there`, and give the room and her place in
@@ -120,9 +170,9 @@ fn a_traveler_rides_from_halfway_siding_to_dry_dock_and_walks_back() {
     the_base_kit(&mut Pad::new(&mut sim));
     assert!((feet(&mut sim) - PLATFORM).abs() < 2.0, "she starts on the platform: {}", feet(&mut sim));
     board_at_the_siding(&mut sim);
-    ride(&mut sim, |x, moved| (x - along(DRY_DOCK, 214.0 + 304.0)).abs() < 1.0 && moved == 0.0);
+    ride(&mut sim, |x, moved| (x - along(DRY_DOCK, 214.0 + 280.0)).abs() < 1.0 && moved == 0.0);
 
-    // Get off: down through the coach's floor, onto the platform.
+    leave_by_the_gangway(&mut sim);
     sim.step(AgentAction { move_y: 1.0, jump: true, jump_held: true, ..base() });
     sim.step_n(base(), 30);
     assert!((feet(&mut sim) - PLATFORM).abs() < 2.0, "she stands on Dry Dock's platform: feet {} at {:?}", feet(&mut sim), sim.observation().player_pos);
@@ -181,15 +231,21 @@ fn a_shot_and_a_dropped_item_keep_the_motion_of_the_train() {
     sim.step_n(base(), 30);
     the_base_kit(&mut Pad::new(&mut sim));
     board_at_the_siding(&mut sim);
+    // Clear the passengers so the muzzle is free on both sides.
+    hold(&mut sim, -1.0, 100, "she walks past the seats", |sim| {
+        sim.observation().player_pos.0 - car(sim, LINE, "coach_1").0.0 < -100.0
+    });
+    sim.step_n(base(), 20);
     sim.world_mut()
         .run_system_once(
             |mut commands: bevy::prelude::Commands,
+             catalog: ambition_platformer2d::characters::held_items::HeldItems,
              mut bodies: bevy::prelude::Query<
                 (bevy::prelude::Entity, ambition_platformer2d::combat::hand::RepertoireQuery),
                 ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
             >| {
                 let (player, mut hand) = bodies.single_mut().expect("one primary body");
-                let spec = ambition_platformer2d::characters::held_items::test_held_item("gun_sword");
+                let spec = catalog.get("gun_sword").expect("the shipped gun").clone();
                 held_items::equip_held_spec(&mut commands, player, &mut hand, HeldItem::own(spec));
             },
         )
@@ -198,12 +254,14 @@ fn a_shot_and_a_dropped_item_keep_the_motion_of_the_train() {
     let mut shot = |axis: f32| {
         sim.step(AgentAction { move_x: axis, ..base() });
         sim.step_n(base(), 20);
-        sim.step(AgentAction { projectile: true, projectile_held: true, ..base() });
-        sim.step(AgentAction { projectile_released: true, ..base() });
+        let player = crate::common::walk::the_player(sim.world_mut());
+        assert!(sim.world().get::<HeldItem>(player).is_some(), "she holds the gun");
+        sim.step_frame(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::ATTACK), ..ControlFrame::default() });
         for _ in 0..40 {
             let world = sim.world_mut();
-            let mut shots = world.query_filtered::<&ae::BodyKinematics, bevy::prelude::With<ambition_platformer2d::projectiles::ProjectileGameplay>>();
-            if let Some(kin) = shots.iter(world).next() {
+            let mut shots = world.query_filtered::<(&ae::BodyKinematics, Option<&ambition_platformer2d::world::cabins::InCabin>), bevy::prelude::With<ambition_platformer2d::projectiles::ProjectileGameplay>>();
+            if let Some((kin, place)) = shots.iter(world).next() {
+                assert_eq!(place.and_then(|p| p.inside()), Some("frontier_siding_line_coach_1_inside"));
                 let went = kin.vel.x;
                 let run = car(&mut sim, LINE, "coach_1").1 * 60.0;
                 sim.step_n(base(), 60);
@@ -211,7 +269,7 @@ fn a_shot_and_a_dropped_item_keep_the_motion_of_the_train() {
             }
             sim.step(base());
         }
-        panic!("the gun did not fire");
+        panic!("the gun did not fire at {axis} from {:?}", sim.observation().player_pos);
     };
     let (east, west) = (shot(1.0), shot(-1.0));
     assert!(east > 100.0 && (east + west).abs() < 20.0, "the shot leaves her at one speed each way: {east} and {west}");
@@ -222,8 +280,10 @@ fn a_shot_and_a_dropped_item_keep_the_motion_of_the_train() {
     sim.step_n(base(), 60);
     let at = coach(&mut sim);
     let world = sim.world_mut();
-    let mut items = world.query::<(&held_items::GroundItem, &ae::BodyKinematics)>();
-    let near = items.iter(world).map(|(_, kin)| (kin.pos.x - at - stood).abs()).fold(f32::MAX, f32::min);
+    let mut items = world.query::<(&held_items::GroundItem, &ae::BodyKinematics, &ambition_platformer2d::world::cabins::InCabin)>();
+    let near = items.iter(world)
+        .filter(|(_, kin, place)| place.inside() == Some("frontier_siding_line_coach_1_inside") && (kin.aabb().max.y - 608.0).abs() < 2.0)
+        .map(|(_, kin, _)| (kin.pos.x - at - stood).abs()).fold(f32::MAX, f32::min);
     assert!(near < 24.0, "the gun lies where she let it go: {near} px off");
 }
 
@@ -238,6 +298,7 @@ fn a_rider_jumps_off_between_stations_and_walks_to_one() {
     board_at_the_siding(&mut sim);
     ride(&mut sim, |x, moved| moved > 0.0 && x > along(DRY_DOCK, -700.0));
 
+    leave_by_the_gangway(&mut sim);
     // Down through each floor she stands on, until she is off the viaduct.
     let off = sim.observation().player_pos.0;
     for frame in 0..60 * 6 {
@@ -279,7 +340,7 @@ pub(crate) fn ride_the_roof_under_the_low_bridge(rides: AgentAction) -> (f32, f3
     the_base_kit(&mut Pad::new(&mut sim));
     hold(&mut sim, 1.0, 600, "she walks to the platform's end", |sim| sim.observation().player_pos.0 > along(DRY_DOCK, 1395.0));
     let on_the_roof = (0..3).any(|_| {
-        wait_for_the_train(&mut sim, MESA_LINE, along(DRY_DOCK, 518.0));
+        wait_for_the_train(&mut sim, MESA_LINE, along(DRY_DOCK, 494.0));
         for (axis, x, top) in [(1.0, along(DRY_DOCK, 1480.0), 544.0), (-1.0, along(DRY_DOCK, 1330.0), 480.0)] {
             sim.step(AgentAction { move_x: axis, jump: true, jump_held: true, ..base() });
             for _ in 0..70 {
@@ -374,7 +435,7 @@ pub(crate) fn the_passengers_are_seated(sim: &mut Platformer2dSimHarness, when: 
     let ((coach, floor), _) = car(sim, MESA_LINE, "coach_1");
     let world = sim.world_mut();
     let mut bodies = world.query::<(&ambition_platformer2d::characters::actor::CharacterForm, &ae::BodyKinematics)>();
-    for (who, seat) in [("npc_frontier_schoolteacher", 20.0), ("npc_frontier_shearer", 73.0)] {
+    for (who, seat) in [("npc_frontier_schoolteacher", 44.0), ("npc_frontier_shearer", 97.0)] {
         let kin = bodies.iter(world).find(|(form, _)| form.id() == who).unwrap_or_else(|| panic!("{who} is in the room")).1;
         let (along, feet) = (kin.pos.x - coach, kin.pos.y + kin.size().y * 0.5);
         assert!((along - seat).abs() < 30.0 && (feet - (floor - 8.0)).abs() < 2.0, "{who} {when}: {along} along the coach, feet {feet}");
@@ -479,4 +540,47 @@ fn the_siding_engine_clears_the_roofs_and_folds_before_both_departures() {
     }
     assert_eq!(directions.len(), 2);
     assert!(departures >= 2);
+}
+
+/// An attack covers both bodies in the side view. The car wall protects
+/// the body on the station platform.
+#[test]
+fn a_swing_in_a_coach_reaches_only_the_other_passenger() {
+    use ambition_platformer2d::{actor::{BodyHealth, Health}, combat, platformer::lifecycle::InRoomInstance};
+    use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+    use bevy::prelude::Entity;
+    let mut sim = fixed_60hz_room_sim(STAGE);
+    sim.step_n(base(), 30);
+    board_at_the_siding(&mut sim);
+    let x = sim.observation().player_pos.0;
+    for (id, dx, floor) in [("aboard", -48.0, 608.0), ("outside", 48.0, PLATFORM)] {
+        sim.spawn_enemy_character_at(id, id, (x + dx, floor - 16.0), (12.0, 16.0), CharacterBrain::Passive, "npc_puppy_slug");
+    }
+    sim.step_n(base(), 8);
+    let world = sim.world_mut();
+    let source = crate::common::walk::the_player(world);
+    let room = *world.get::<InRoomInstance>(source).unwrap();
+    let [aboard, outside] = ["aboard", "outside"].map(|id| {
+        let body = world.query::<(Entity, &combat::components::FeatureId)>().iter(world)
+            .find(|(_, feature)| feature.0 == id).expect("the target body").0;
+        world.entity_mut(body).insert((room, combat::components::ActiveCombatant, BodyHealth::new(Health::new(100))));
+        body
+    });
+    world.spawn((
+        combat::strike::Hitbox { status: None, properties: Default::default(),
+            owner: source, source: combat::strike::HitSide::Player,
+            anchor: combat::strike::HitboxAnchor::FollowOwner { local_offset: ae::Vec2::ZERO },
+            half_extent: ae::Vec2::new(96.0, 96.0), shape: None, facing: 1.0,
+            damage: 1, knockback: combat::strike::HitboxKnockback::FeelScale(0.0),
+            launch_dir: None, frame_down: ae::DEFAULT_GRAVITY_DIR,
+            reaction: None, strike_sfx: None, guard: Default::default(),
+        },
+        combat::strike::HitboxHits::default(),
+        combat::strike::HitboxLifetime { remaining_s: 0.1 },
+        room,
+    ));
+    sim.step_n(base(), 2);
+    let damage = |body| sim.world().get::<BodyHealth>(body).unwrap().damage_taken();
+    assert!(damage(aboard) > 0);
+    assert_eq!(damage(outside), 0);
 }

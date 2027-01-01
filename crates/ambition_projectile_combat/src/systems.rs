@@ -819,10 +819,7 @@ pub fn step_projectiles(
     ),
 ) {
     let dt = world_time.sim_dt();
-    // Each live room's projectile world, composed once per tick the first
-    // time a shot in it asks.
-    let mut composed: Vec<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, Option<std::borrow::Cow<'_, ae::World>>,
-    )> = Vec::new();
+    let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
     // The pairs a shot's leg can enter, by live room.
     #[cfg(feature = "portal")]
     let portals_by_room = collision.portals_by_room();
@@ -887,17 +884,11 @@ pub fn step_projectiles(
         ));
         let friendly_fire = tuning.in_room(shot_room).map(|t| t.damage_policy()).unwrap_or_default();
         let dt = dt * freeze.scale_in(shot_room);
-        let room_index = match composed.iter().position(|(room, _)| *room == shot_room) {
-            Some(index) => index,
-            None => {
-                composed.push((shot_room, collision.solids_in(shot_room)));
-                composed.len() - 1
-            }
-        };
-        let Some(room_world) = composed[room_index].1.as_deref() else {
+        let stamp = shot_room.map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
+        let Some(walls) = composed.physical_for(&collision.collision, stamp.as_ref(), proj_entity) else {
             continue;
         };
-        let collision_world: &ambition_platformer2d_core::World = room_world;
+        let collision_world = walls.as_ref();
         let owner_combat_data = owner_entity.and_then(|e| owner_combat.get(e).ok());
         // Projectile allegiance is frozen launch authority and rollback state. Parry may
         // deliberately rewrite it; it must not be re-derived from a firer that may be gone.
@@ -1119,7 +1110,7 @@ pub fn step_projectiles(
             let next_leg = candidate_game.leg(candidate.vel, *acceleration);
             let rearm_hits = next_leg != candidate_game.hits_cleared_on_leg;
             let may_touch = |target| !hit_this_tick && Some(target) != owner_entity
-                && collision.same_session(proj_entity, target)
+                && collision.can_touch(proj_entity, target)
                 && (rearm_hits || !already_hit.hit.contains(&target));
             // ⛔⛔ **WHERE IT WAS STRUCK, NOT WHERE THE TICK ENDED.** This was a
             // bare `bool`, and the splash below then used `kin.pos` — the

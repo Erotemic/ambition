@@ -11,7 +11,8 @@ use bevy::prelude::Res;
 /// contact through the aperture snapshot.
 #[derive(SystemParam)]
 pub struct ProjectileCollisionWorld<'w, 's> {
-    collision: ambition_platformer2d_world::collision::CollisionWorld<'w, 's>,
+    cabins: ambition_platformer2d_world::cabins::CabinAccess<'w, 's>,
+    pub(super) collision: ambition_platformer2d_world::collision::CollisionWorld<'w, 's>,
     sessions: Query<'w, 's, &'static ambition_platformer2d_shared_tangle::lifecycle::SessionScopedEntity>,
     /// Which live room a shot and each thing it may reach are in (OW1 cut
     /// 4). Here and not a top-level parameter, for the reason the portals
@@ -35,12 +36,6 @@ pub struct ProjectileCollisionWorld<'w, 's> {
 }
 
 impl ProjectileCollisionWorld<'_, '_> {
-    /// The room's authored and contributed solids. Material cells define portal
-    /// openings during the query. The room geometry is not carved.
-    pub fn solids_in(&self, room: Option<LiveRoomInstance>) -> Option<std::borrow::Cow<'_, ae::World>> {
-        self.collision.room(room.map(InRoomInstance).as_ref())?.solids()
-    }
-
     /// The aperture snapshot and policy for this shot's motion.
     pub fn motion_for(&self, shot: Entity, room: Option<LiveRoomInstance>) -> Option<ae::frame::thread::MotionAdmission<'_>> {
         #[cfg(feature = "portal")]
@@ -75,9 +70,10 @@ impl ProjectileCollisionWorld<'_, '_> {
             .or_else(|| self.live_rooms.of(owner.unwrap_or(shot)))
     }
 
-    /// A shot can reach only recipients in its own session.
-    pub fn same_session(&self, shot: Entity, recipient: Entity) -> bool {
-        self.sessions.get(shot).ok().map(|scope| scope.0) == self.sessions.get(recipient).ok().map(|scope| scope.0)
+    /// A shot can reach a body in the same session and on the same side of the wall.
+    pub fn can_touch(&self, shot: Entity, recipient: Entity) -> bool {
+        self.cabins.together(shot, recipient)
+            && self.sessions.get(shot).ok().map(|scope| scope.0) == self.sessions.get(recipient).ok().map(|scope| scope.0)
     }
 
     /// The live room a thing a shot may reach is in.

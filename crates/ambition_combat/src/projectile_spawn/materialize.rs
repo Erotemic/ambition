@@ -19,7 +19,7 @@ pub fn materialize_projectiles_for_this_tick(
     commands: Commands,
     seq: ResMut<ProjectileSeqCounter>,
     requests: ResMut<PendingProjectileEmissions>,
-    live: Query<Entity>,
+    live: Query<Option<&ambition_platformer2d_world::cabins::InCabin>>,
     support: SupportMotion,
     replay: Option<Res<RoomReplay>>,
 ) {
@@ -29,7 +29,7 @@ pub fn materialize_projectiles_for_next_tick(
     commands: Commands,
     seq: ResMut<ProjectileSeqCounter>,
     requests: ResMut<PendingProjectileEmissions>,
-    live: Query<Entity>,
+    live: Query<Option<&ambition_platformer2d_world::cabins::InCabin>>,
     support: SupportMotion,
     replay: Option<Res<RoomReplay>>,
 ) {
@@ -40,7 +40,7 @@ fn materialize_matching(
     mut commands: Commands,
     mut seq: ResMut<ProjectileSeqCounter>,
     mut requests: ResMut<PendingProjectileEmissions>,
-    live: Query<Entity>,
+    live: Query<Option<&ambition_platformer2d_world::cabins::InCabin>>,
     support: SupportMotion,
     replaying: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 ) {
@@ -61,6 +61,9 @@ fn materialize_matching(
             RoomScopedEntity,
             source.credit.clone(),
         ));
+        if let Some(place) = source.shooter.and_then(|e| live.get(e).ok().flatten()) {
+            entity.insert(place.clone());
+        }
         source.scope.apply_to(&mut entity);
         source.round.apply_to(&mut entity);
         if let Some((id, origin)) = &source.identity {

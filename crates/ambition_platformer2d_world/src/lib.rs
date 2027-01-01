@@ -5,6 +5,7 @@
 //! raycast reads. Backend adapters such as LDtk convert into these types;
 //! simulation crates interpret them through explicit lowering seams.
 
+pub mod cabins;
 pub mod collision;
 pub mod creation;
 pub mod debug_label;

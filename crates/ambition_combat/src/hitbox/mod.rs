@@ -875,6 +875,7 @@ pub fn hurt_pieces_of(
 }
 
 pub fn apply_hitbox_damage(
+    cabins: ambition_platformer2d_world::cabins::CabinAccess,
     // ⭐ THE MOVE INSTANCE RIDES ALONG, `Option` because this system resolves
     // volumes that no move spawned (an ability's own box, a hazard). See
     // `crate::moveset::AttackerMoveInstance`: `None` here means no move claims
@@ -1137,7 +1138,7 @@ pub fn apply_hitbox_damage(
                     continue;
                 }
                 let victim_room = rooms.of(victim.entity);
-                if victim_room != strike_room {
+                if victim_room != strike_room || !cabins.together(hitbox.owner, victim.entity) {
                     continue;
                 }
                 // ⛔ A HAZARD ASKS NO RELATIONSHIP QUESTION EITHER, and routing

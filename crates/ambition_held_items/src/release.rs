@@ -29,6 +29,7 @@ impl SnapshotState for HeldMaterialBasis {
 
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct ItemReleaseWorld<'w, 's> {
+    places: Query<'w, 's, &'static ambition_platformer2d_world::cabins::InCabin>,
     pub(super) rooms: LiveRooms<'w, 's>,
     geometry: Option<Res<'w, ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
     pub(super) support: ambition_platformer2d_shared_tangle::frame_env::SupportMotion<'w, 's>,
@@ -49,7 +50,7 @@ impl ItemReleaseWorld<'_, '_> {
             .map(|admission| ae::frame::thread::MotionAdmission { budget: geometry.budget_for(item, room), ..admission }));
         let mut result = desired;
         ae::movement::prepare_body_materialization(desired, kin.pos, admission, [])?.commit(&mut result, None);
-        Ok(PreparedItemRelease { body: result })
+        Ok(PreparedItemRelease { body: result, place: self.places.get(holder).ok().cloned() })
     }
 
     /// Admit an orphan at rest where its stored body names (REL4): the holder
@@ -62,7 +63,7 @@ impl ItemReleaseWorld<'_, '_> {
         let admission = self.geometry.as_deref().and_then(|geometry| geometry.motion_for(item, room));
         let mut result = desired;
         ae::movement::prepare_body_materialization(desired, desired.pos, admission, [])?.commit(&mut result, None);
-        Ok(PreparedItemRelease { body: result })
+        Ok(PreparedItemRelease { body: result, place: self.places.get(item).ok().cloned() })
     }
 }
 
@@ -91,6 +92,7 @@ pub fn put_down(
 /// An admitted world pose for an item that leaves custody.
 #[must_use]
 pub struct PreparedItemRelease {
+    pub(super) place: Option<ambition_platformer2d_world::cabins::InCabin>,
     pub(super) body: BodyKinematics,
 }
 
@@ -99,6 +101,8 @@ impl PreparedItemRelease {
     /// accepted participant leave.
     pub fn put_down_in(self, world: &mut bevy::prelude::World, item: Entity) {
         let Ok(mut entity) = world.get_entity_mut(item) else { return; };
+        if let Some(place) = self.place { entity.insert(place); }
+        else { entity.remove::<ambition_platformer2d_world::cabins::InCabin>(); }
         entity.insert((self.body, ae::SweepSample::at_tick_end(self.body, Vec2::ZERO), HeldMaterialBasis::default()));
         if let Some(mut custody) = entity.get_mut::<ItemCustody>() {
             *custody = ItemCustody::InWorld;
@@ -108,6 +112,8 @@ impl PreparedItemRelease {
 
     /// Commit while the holder and release context remain unchanged.
     pub fn put_down(self, commands: &mut Commands, item: Entity, custody: &mut ItemCustody) {
+        if let Some(place) = self.place { commands.entity(item).insert(place); }
+        else { commands.entity(item).remove::<ambition_platformer2d_world::cabins::InCabin>(); }
         commands.entity(item).insert((self.body, ae::SweepSample::at_tick_end(self.body, Vec2::ZERO), HeldMaterialBasis::default()));
         *custody = ItemCustody::InWorld;
         // Not a `Release`: it stamps no `ReleasedAs`, so a bomb that leaves a

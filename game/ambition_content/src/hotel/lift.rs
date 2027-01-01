@@ -418,13 +418,14 @@ pub struct LiftCues<'w, 's> {
 
 /// The sound cues of the lift (`tools/ambition_sfx_renderer/sounds/active`).
 pub mod cues {
+    use ambition_content_schemas::hotel_lift;
     use ambition_sfx::SfxId;
-    pub const DOORS_CLOSE: SfxId = SfxId::from_static("world.lift.doors_close");
-    pub const DOORS_OPEN: SfxId = SfxId::from_static("world.lift.doors_open");
-    pub const DEPART: SfxId = SfxId::from_static("world.lift.depart");
-    pub const CHIME: SfxId = SfxId::from_static("world.lift.chime");
+    pub const DOORS_CLOSE: SfxId = SfxId::from_static(hotel_lift::DOORS_CLOSE);
+    pub const DOORS_OPEN: SfxId = SfxId::from_static(hotel_lift::DOORS_OPEN);
+    pub const DEPART: SfxId = SfxId::from_static(hotel_lift::DEPART);
+    pub const CHIME: SfxId = SfxId::from_static(hotel_lift::CHIME);
     /// The motor's hum while the cabin moves (a loop, held by presentation).
-    pub const MOTOR: SfxId = SfxId::from_static("world.lift.motor");
+    pub const MOTOR: SfxId = SfxId::from_static(hotel_lift::MOTOR);
 }
 
 impl LiftCues<'_, '_> {

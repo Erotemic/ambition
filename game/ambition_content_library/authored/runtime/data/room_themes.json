@@ -3491,6 +3491,16 @@
         "foreground": "none"
       }
     },
+    "ninja_timber_interior": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "none",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "ninja_open_mountains": {
       "base": "ninja_village",
       "layers": {

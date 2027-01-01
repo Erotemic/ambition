@@ -264,7 +264,7 @@ pub(crate) struct RoomEditor {
 /// return to the room.
 struct Unsaved {
     /// What saves them.
-    request: serde_json::Value,
+    request: Result<serde_json::Value, &'static str>,
     draft: draft::Draft,
     fields: Option<FieldsView>,
     fields_asked: Option<(Kind, String)>,
@@ -593,20 +593,6 @@ impl RoomEditor {
     /// it before the next. A draft goes on.
     fn locked(&self) -> bool {
         self.proposal.is_some() || self.failed.is_some() || !self.new_room_field.1.is_empty() || !self.changed_fields().is_empty()
-    }
-
-    fn save(&mut self) {
-        if self.pending.is_some() { return; }
-        if let Some(body) = self.failed.take() {
-            self.submit(body);
-        } else if self.new_room_field.0.trim().is_empty() && !self.new_room_field.1.is_empty() {
-            self.status = "Name the new room field before saving.".into();
-        } else {
-            let ops = self.changed();
-            if !ops.is_empty() {
-                self.propose(serde_json::json!({"action":"apply", "room":self.room, "ops":ops, "reload":false}));
-            }
-        }
     }
 
     fn refresh(&mut self) {

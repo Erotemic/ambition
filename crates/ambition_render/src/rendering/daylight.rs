@@ -392,7 +392,9 @@ impl DaylightAssets<'_> {
             light: Vec4::ONE, lamps: LampsUniform::default(),
         });
         let glow = glows.add(LampGlowMaterial { glow: Vec4::ZERO });
-        let glow_mesh = self.meshes.as_deref_mut().map_or_else(Handle::default, |meshes| meshes.add(glow_mesh(&[])));
+        // The renderer cannot allocate a mesh with no vertices. Write it
+        // when the first lamp shines, even if the view starts at night.
+        let glow_mesh = self.meshes.as_deref().map_or_else(Handle::default, Assets::reserve_handle);
         veil.insert(PreparedPlanarMesh { mesh: mesh.0.clone(), material: material.clone() });
         let glow_entity = commands.spawn((
             LampSheet,

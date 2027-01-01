@@ -1192,8 +1192,8 @@ fn spread_room_states(
                 if *visibility != wanted {
                     *visibility = wanted;
                 }
-                if let (Some(vertices), Some(mut mesh)) = (band.clone(), meshes.get_mut(&draw.mesh)) {
-                    *mesh = overlay_band_mesh(vertices);
+                if let Some(vertices) = band.clone() {
+                    let _ = meshes.insert(&draw.mesh, overlay_band_mesh(vertices));
                 }
             }
         }
@@ -1386,7 +1386,10 @@ fn present_room_look<M: RoomLook>(
             // Cut to the front's band (`overlay_band`), not scaled from the unit quad.
             let band = overlay_band(world, front);
             let visibility = if band.is_some() { Visibility::Inherited } else { Visibility::Hidden };
-            let mesh = meshes.add(overlay_band_mesh(band.unwrap_or_default()));
+            let mesh = match band {
+                Some(vertices) => meshes.add(overlay_band_mesh(vertices)),
+                None => meshes.reserve_handle(),
+            };
             commands.spawn_session_scoped(
                 scope,
                 (

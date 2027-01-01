@@ -351,7 +351,11 @@ cannot reach both chest and door. See `the_mine_key_opens_the_chained_door_once`
 See `one_jump_and_an_up_strike_cut_a_carrot`,
 `it_eats_three_roots_yields_and_is_back_after_a_rest` and
 `a_rewind_over_a_meal_gives_one_meal_and_one_yield`.
-Check the full route with inputs and the pay in conversation.
+At `ab236a57ea` a guest spoke to Duckworth at the seam after a boss
+clear. The balance went from zero to five. A second talk and a third after
+reload kept the five coins and `until_rest.salt_mine_wage`. The headless
+check used Select in `SeatMenuFrames` to advance the talk. Check the full
+route with inputs separately.
 
 
 ### 1. Three rooms in place of one

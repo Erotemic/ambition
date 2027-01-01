@@ -215,6 +215,7 @@ struct PerformanceScores(Vec<ambition_content_schemas::npc_lives::PerformanceSco
 /// The scene in which the bear breaks the dial of Hobford.
 pub(crate) const BEAR_ON_THE_DIAL: &str = "intro_bear_on_the_dial";
 /// The flag that the bear is in the air: the music of the room stops.
+#[cfg(any(feature = "audio", all(test, feature = "render")))]
 pub(crate) const BEAR_DROPS: &str = "intro_bear_drop";
 
 #[cfg(feature = "audio")]

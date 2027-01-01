@@ -14,6 +14,7 @@ use ambition_platformer2d::engine_core::BlockKind;
 use ambition_platformer2d::world::rooms::{LiveRoomSpecs, RoomSpec};
 use bevy::asset::RenderAssetUsages;
 use bevy::image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
+use ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
@@ -34,9 +35,27 @@ const LANDMARK: Vec2 = Vec2::new(96.0, 160.0);
 pub(crate) struct MapCharts {
     drawn: BTreeMap<(String, Rgb), (Handle<Image>, Vec2)>,
     wanted: Mutex<BTreeSet<(String, Rgb)>>,
+    /// The load path of each published picture, or `None` when this build does
+    /// not have it. To ask costs a file lookup, so the answer is kept.
+    pictures: Mutex<BTreeMap<String, Option<String>>>,
 }
 
 impl MapCharts {
+    /// The path to load the published picture `path` from, on each platform.
+    /// `None` when the picture is missing: the map then draws without it.
+    pub(crate) fn picture(&self, path: &str, catalog: &Platformer2dAssetCatalog) -> Option<String> {
+        let mut pictures = self.pictures.lock().unwrap();
+        if let Some(found) = pictures.get(path) {
+            return found.clone();
+        }
+        let found = catalog.try_image_path_for_load(path);
+        if found.is_none() {
+            bevy::log::warn!("the map has no picture `{path}`: run `./scripts/regen/sprites.sh --target map_dimensions`");
+        }
+        pictures.insert(path.to_owned(), found.clone());
+        found
+    }
+
     /// The chart of `room`, or a request for it.
     pub(crate) fn of(&self, room: &str, tint: Rgb) -> Option<(Handle<Image>, Vec2)> {
         let key = (room.to_owned(), tint);
@@ -53,7 +72,11 @@ pub(crate) fn draw_wanted_charts(
     mut charts: ResMut<MapCharts>,
     images: Option<ResMut<Assets<Image>>>,
     rooms: Option<LiveRoomSpecs>,
+    catalog: Option<Res<Platformer2dAssetCatalog>>,
 ) {
+    if catalog.is_some_and(|catalog| catalog.is_changed()) {
+        charts.pictures.lock().unwrap().clear();
+    }
     let (Some(mut images), Some(rooms)) = (images, rooms) else { return };
     if rooms.set_is_changed() && !charts.drawn.is_empty() {
         charts.drawn.clear();

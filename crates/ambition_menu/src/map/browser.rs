@@ -117,6 +117,15 @@ pub struct MapEntryLook {
 }
 
 impl MapBrowserView {
+    /// Put the load path of each published picture in place of its name. A
+    /// picture with no path is taken out: its card or its map is then plain.
+    pub fn resolve_pictures(&mut self, path: impl Fn(&str) -> Option<String>) {
+        for entry in &mut self.entries {
+            entry.emblem = entry.emblem.take().and_then(|emblem| path(&emblem));
+        }
+        self.land = self.land.take().and_then(|(land, part)| Some((path(&land)?, part)));
+    }
+
     /// Give each room that the player has seen its look. A place not visited
     /// yet keeps a plain tile: its drawing would tell what is there.
     pub fn dress(&mut self, look: impl Fn(&str) -> Option<MapEntryLook>) {
@@ -1484,6 +1493,9 @@ mod tests {
         let emblem = |title: &str| view.entries.iter().find(|entry| entry.title == title).unwrap().emblem.as_deref();
         assert_eq!(emblem("Places"), Some("map/frontier_emblem.png"));
         assert_eq!(emblem("Sea"), None);
+        let mut view = view.clone();
+        view.resolve_pictures(|_| None);
+        assert!(view.entries.iter().all(|entry| entry.emblem.is_none()), "a missing picture leaves a plain card");
     }
 
     #[test]

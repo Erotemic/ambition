@@ -184,6 +184,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(crate::quality::VisualQualitySet)
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
         );
+        app.add_systems(Update, ambition_platformer2d_world::game_look::report_looks_of_no_room);
         // The shadow of each body on the ground under it, at the place the body is drawn this
         // frame. Only in the rooms of a game whose look has them.
         app.add_systems(

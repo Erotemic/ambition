@@ -60,7 +60,7 @@ A preset is only a set of values of rung 1. It is not a mode, so a game can take
 | Combat rules | yes, `room_rules` | yes, for each game | yes | no | Enough |
 | Moves, characters, bosses | yes | yes | yes | techniques | Enough |
 | Held items | yes | yes, `like` too | yes, `script` | – | Enough |
-| Camera ease, shake, finishing zoom | yes, `game_look` | for each game | yes | yes | A look for one room (step 1) |
+| Camera ease, shake, finishing zoom | yes, `game_look` | for each game and room | yes | yes | Enough |
 | Labels, nameplates, shadows, room changes, portal line | yes, `game_look` | for each game | no | in part | Step 2 |
 | Daylight, area cards | in Rust | for each game | no | in part | An engine schema (step 1) |
 | Particles, ignition, projectiles, props, platforms | yes | yes | by name | no | Enough |
@@ -80,7 +80,6 @@ A look belongs to a game, not to the process: a new look type is a field of `Gam
 `GameLook`, `state_game_look` and the reader `Look<T>` are in `ambition_platformer2d_world::game_look`; the schema is registered in
 `ambition_engine_schemas`. `state_game_look` takes `GameLook` apart, so the compiler asks about a new field. Left, each S:
 
-- **A look for one room.** A level field `look` (one RON text), merged over the game's by field, for `camera`, `transition` and `ground_shadows`.
 - **Daylight and area cards as data for each game.** Their types are for each scope now, but only Ambition has a schema for them.
 - **`FeelTuning`** goes to `room_rules`, because it changes the simulation. **`PortalTuning`** is split: its physics to `room_rules`, its picture here.
 - **`PlatformLooks`** is stated by kind for each provider. Two providers with one kind are refused at the start, not kept apart by scope.

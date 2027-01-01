@@ -1868,9 +1868,7 @@ pub fn resolve_camera_observation(
     >,
     user_settings: bevy::prelude::Res<ambition_persistence::settings::UserSettings>,
     // Each view eases as the game of the room it frames states.
-    ease_looks: Option<bevy::prelude::Res<
-        ambition_platformer2d_world::scoped_rules::DeclaredRules<CameraEaseTuning>,
-    >>,
+    ease_looks: ambition_platformer2d_world::game_look::LookOfSpec<CameraEaseTuning>,
     // They are components on a view entity now, so reading one requires naming WHICH view, and a
     // second local view is an extra row rather than an architecture. See `local_view`.
     mut views: bevy::prelude::Query<
@@ -2535,7 +2533,7 @@ pub fn resolve_camera_observation(
             dt: time.delta_secs(),
             mode: CameraSnapshotResolveMode::Eased,
             extra_clamp_center_world: presentation.extra_clamp_center_world,
-            ease_tuning: ambition_platformer2d_world::game_look::look_of_mode(ease_looks.as_deref(), active_spec.metadata.mode.as_deref()),
+            ease_tuning: ease_looks.of(active_spec),
             screen_framing: Some(*screen_framing),
             // THIS VIEW's frame policy, read off the view that is being resolved.
             // The room's own frame, where it has one, is over it.

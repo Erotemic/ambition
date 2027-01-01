@@ -9,6 +9,8 @@
 //! The authored form is the `game_look` schema (registered in
 //! `ambition_engine_schemas`: this crate does not link the content pack).
 
+use std::collections::BTreeMap;
+
 use ambition_platformer2d_shared_tangle::camera_ease::{CameraEaseTuning, CameraShakeTuning, FinishZoomTuning};
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 pub use ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook;
@@ -16,6 +18,7 @@ use bevy_ecs::prelude::*;
 use serde::{Deserialize, Deserializer};
 
 use crate::governing_rules::{CurrentRoom, LiveRuleRooms};
+use crate::rooms::RoomSpec;
 use crate::scoped_rules::{ActiveRoom, DeclaredRules, RulesScope};
 
 /// The authored FILE kind.
@@ -49,7 +52,32 @@ pub struct GameLook {
     /// The colour of background art relative to usable objects.
     #[serde(deserialize_with = "stated")]
     pub scenery_tint: Option<SceneryTint>,
+    /// The parts that one room has in place of the game's, by room id.
+    pub rooms: BTreeMap<String, RoomLook>,
 }
+
+/// The parts of the look that a room can have of its own. A part that it
+/// states takes the place of the whole part of the game.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RoomLook {
+    pub camera: CameraLook,
+    /// How the entry to this room is covered.
+    #[serde(deserialize_with = "stated")]
+    pub transition: Option<TransitionLook>,
+    #[serde(deserialize_with = "stated")]
+    pub ground_shadows: Option<GroundShadowLook>,
+    #[serde(deserialize_with = "stated")]
+    pub scenery_tint: Option<SceneryTint>,
+}
+
+/// One part of the look, for each room that states it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RoomLooks<T>(BTreeMap<String, T>);
+
+/// The ids that a game's `rooms` names.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RoomsWithALook(Vec<String>);
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 pub struct SceneryTint(pub f32, pub f32, pub f32);
@@ -234,6 +262,16 @@ impl Default for LabelLook {
 
 /// Each value that cannot be drawn, named by its field.
 pub fn game_look_problems(look: &GameLook) -> Vec<String> {
+    let mut problems = problems_of(look);
+    for (room, look) in &look.rooms {
+        let RoomLook { camera, transition, ground_shadows, scenery_tint } = look.clone();
+        let look = GameLook { camera, transition, ground_shadows, scenery_tint, ..GameLook::default() };
+        problems.extend(problems_of(&look).into_iter().map(|problem| format!("the room {room:?}: {problem}")));
+    }
+    problems
+}
+
+fn problems_of(look: &GameLook) -> Vec<String> {
     let mut amounts: Vec<(&str, f32)> = Vec::new();
     let mut parts: Vec<(&str, f32)> = Vec::new();
     if let Some(SceneryTint(r, g, b)) = look.scenery_tint {
@@ -338,7 +376,24 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
         labels,
         portal_line,
         scenery_tint,
+        rooms,
     } = look.cloned().unwrap_or_default();
+    fn by_room<T: std::fmt::Debug + Send + Sync + 'static>(
+        world: &mut World,
+        scope: RulesScope,
+        rooms: &BTreeMap<String, RoomLook>,
+        part: impl Fn(&RoomLook) -> Option<T>,
+    ) {
+        let looks: BTreeMap<_, _> = rooms.iter().filter_map(|(id, room)| Some((id.clone(), part(room)?))).collect();
+        state(world, scope, (!looks.is_empty()).then_some(RoomLooks(looks)));
+    }
+    by_room(world, scope, &rooms, |room| room.camera.ease);
+    by_room(world, scope, &rooms, |room| room.camera.shake);
+    by_room(world, scope, &rooms, |room| room.camera.finish_zoom);
+    by_room(world, scope, &rooms, |room| room.transition);
+    by_room(world, scope, &rooms, |room| room.ground_shadows);
+    by_room(world, scope, &rooms, |room| room.scenery_tint);
+    state(world, scope, (!rooms.is_empty()).then(|| RoomsWithALook(rooms.keys().cloned().collect())));
     state(world, scope, ease);
     state(world, scope, shake);
     state(world, scope, finish_zoom);
@@ -350,34 +405,78 @@ pub fn state_game_look(world: &mut World, scope: RulesScope, look: Option<&GameL
     state(world, scope, scenery_tint);
 }
 
+/// Say which rooms have a look and are in no world of the game.
+pub fn report_looks_of_no_room(
+    stated: Option<Res<DeclaredRules<RoomsWithALook>>>,
+    rooms: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<crate::rooms::RoomSet>>,
+    mut checked: Local<Option<RoomsWithALook>>,
+) {
+    let (Some(stated), Some(rooms)) = (stated, rooms) else { return };
+    let stated = stated.governing(ActiveRoom::Untagged);
+    // The rooms of a session can be there before this sees the session, so
+    // what was checked is kept and not when.
+    if checked.as_ref() == stated {
+        return;
+    }
+    *checked = stated.cloned();
+    for id in stated.into_iter().flat_map(|ids| &ids.0).filter(|id| rooms.definition_by_id(id).is_none()) {
+        bevy_log::warn!("`game_look` has a look for the room {id:?}, which no world has");
+    }
+}
+
+/// One part of the look, for a room that a system has the spec of.
+#[derive(bevy_ecs::system::SystemParam)]
+pub struct LookOfSpec<'w, T: std::fmt::Debug + Send + Sync + 'static> {
+    declared: Option<Res<'w, DeclaredRules<T>>>,
+    by_room: Option<Res<'w, DeclaredRules<RoomLooks<T>>>>,
+}
+
+impl<T: std::fmt::Debug + Clone + Default + Send + Sync + 'static> LookOfSpec<'_, T> {
+    /// What the room states, else what its game states, else the default.
+    pub fn of(&self, spec: &RoomSpec) -> T {
+        self.of_room(&spec.id, spec.metadata.mode.as_deref())
+    }
+
+    /// [`Self::of`] for the room `id`, whose game is `mode`.
+    pub fn of_room(&self, id: &str, mode: Option<&str>) -> T {
+        self.stated(id, ActiveRoom::live(mode)).cloned().unwrap_or_default()
+    }
+
+    fn stated(&self, id: &str, room: ActiveRoom<'_>) -> Option<&T> {
+        let own = self.by_room.as_deref().and_then(|rooms| rooms.governing(room)?.0.get(id));
+        own.or_else(|| self.declared.as_deref()?.governing(room))
+    }
+
+    /// Each value that a game or a room states.
+    pub fn all(&self) -> impl Iterator<Item = &T> {
+        let rooms = self.by_room.as_deref().into_iter().flat_map(|rooms| rooms.declared()).flat_map(|looks| looks.0.values());
+        self.declared.as_deref().into_iter().flat_map(|declared| declared.declared()).chain(rooms)
+    }
+}
+
 /// One part of the look, for the room that a system draws.
 #[derive(bevy_ecs::system::SystemParam)]
 pub struct Look<'w, 's, T: std::fmt::Debug + Send + Sync + 'static> {
-    declared: Option<Res<'w, DeclaredRules<T>>>,
+    stated: LookOfSpec<'w, T>,
     rooms: LiveRuleRooms<'w, 's>,
     sole: CurrentRoom<'w, 's>,
 }
 
 impl<T: std::fmt::Debug + Clone + Default + Send + Sync + 'static> Look<'_, '_, T> {
-    /// The look of the game of `room`. `None` is a thing of the whole screen:
-    /// the look of the only live room.
+    /// The look of `room`. `None` is a thing of the whole screen: the look of
+    /// the only live room.
     pub fn of_room(&self, room: impl Into<Option<LiveRoomInstance>>) -> T {
         self.stated_in(room).cloned().unwrap_or_default()
     }
 
-    /// What the game of `room` states, if it states anything.
+    /// What `room` or its game states, if one of them states anything.
     pub fn stated_in(&self, room: impl Into<Option<LiveRoomInstance>>) -> Option<&T> {
-        let declared = self.declared.as_deref()?;
-        match room.into() {
-            Some(room) => declared.governing(self.rooms.of(room)),
-            None => declared.governing(self.sole.get()),
-        }
+        let (id, room) = match room.into() {
+            Some(room) => (self.rooms.id_of(room), self.rooms.of(room)),
+            None => (self.sole.id(), self.sole.get()),
+        };
+        self.stated.stated(id.unwrap_or_default(), room)
     }
-}
-
-/// [`Look::of_room`] for a room that is not live yet, by the mode on its spec.
-pub fn look_of_mode<T: std::fmt::Debug + Clone + Default>(declared: Option<&DeclaredRules<T>>, mode: Option<&str>) -> T {
-    declared.and_then(|declared| declared.governing(ActiveRoom::live(mode))).cloned().unwrap_or_default()
 }
 
 #[cfg(test)]

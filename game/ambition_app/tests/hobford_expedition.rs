@@ -579,8 +579,11 @@ fn company_costs_no_time_on_the_road_to_the_seam() {
         let kin = pad.world().get::<BodyKinematics>(player).unwrap();
         let pos = kin.pos;
         let world = pad.world_mut();
-        let count = world.query::<(&CharacterForm, &BodyKinematics)>().iter(world)
-            .filter(|(form, body)| matches!(form.id(), "npc_hobford_cricket" | "npc_hobford_caper" | "npc_hobford_duckworth" | "npc_fantasy_knight" | "npc_hobford_jean_claude")
+        use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
+        let here = world.get::<InRoomInstance>(player).map(|stamp| stamp.0);
+        let count = world.query::<(&CharacterForm, &BodyKinematics, Option<&InRoomInstance>)>().iter(world)
+            .filter(|(form, body, stamp)| PARTY.contains(&form.id())
+                && stamp.map(|room| room.0) == here
                 && (body.pos.x - pos.x).abs() < 480.0 && (body.pos.y - pos.y).abs() < 270.0)
             .count();
         visible += usize::from(count >= 3);

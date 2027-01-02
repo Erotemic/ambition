@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** nothing.
+**In hand:** item 1, the Mechanical Bull and the Train Robber (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.

@@ -391,6 +391,7 @@ pub struct ObservationContext<'a> {
     pub scope: Entity,
     pub state_scope: Entity,
     pub entry: &'a str,
+    pub(crate) admitted: &'a crate::AdmittedEntry,
     invocation: &'a PendingInvocation,
 }
 
@@ -682,7 +683,7 @@ pub fn run_phase(phase: Phase) -> impl FnMut(&mut World) {
                 let result = read_state(world, &admitted, invocation.scope.state, session, &descriptor.writes)
                     .and_then(|state| {
                         let mut observations = entry_reads.iter().filter_map(|(port, supply)| {
-                            supply(world, ObservationContext { scope: invocation.scope.subject, state_scope: invocation.scope.state, entry: &entry.path, invocation })
+                            supply(world, ObservationContext { scope: invocation.scope.subject, state_scope: invocation.scope.state, entry: &entry.path, admitted: entry, invocation })
                                 .map(|value| Observation { port: port.clone(), value: OwnedPayload::Native(value) })
                         }).collect::<Vec<_>>();
                         if !entry.asks.is_empty() {

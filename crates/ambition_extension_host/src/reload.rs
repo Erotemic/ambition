@@ -200,6 +200,7 @@ pub fn stage_module_changes(
     let candidate = crate::admit_selected(API_VERSION, &composition.offers, &composition.save_roads, &declared, &composition.selections)
         .and_then(|mut candidate| {
             crate::ask::prepare(world, &mut candidate)?;
+            crate::query::prepare(world, &mut candidate)?;
             crate::tables::check(world, &candidate)?;
             Ok(candidate)
         })

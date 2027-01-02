@@ -2,7 +2,7 @@
 //! velocity, arms the shared movement cooldown, strikes where it is, and
 //! shows an effect or a hit mark.
 //!
-//! A module sees only the first wall along its aim ([`crate::AimCastPort`]),
+//! A module sees only the first wall along its aim ([`crate::RaysPort`]),
 //! so it cannot know where a transit ends.
 //! The ports after the transit take a [`Where`]: [`Where::Body`] is where the
 //! body is when the request is lowered. The transit port is lowered first in
@@ -282,21 +282,21 @@ ambition_extension_sdk::port_record! {
         anchor: [f32; 2],
         /// The swing's cap, radians from straight down; also the farthest
         /// from straight above the body the anchor may be.
-        max_angle: f32,
+        max_angle: f32 = 1.75,
         /// The stick's angular acceleration on the swing (radians/s²).
-        swing_accel: f32,
+        swing_accel: f32 = 7.0,
         /// How fast the stick reels the rope in or out (units/s).
-        reel_speed: f32,
+        reel_speed: f32 = 220.0,
         /// The shortest the reel takes the rope.
-        min_length: f32,
+        min_length: f32 = 48.0,
         /// The longest the rope pays out, and the longest it may bite at.
-        max_length: f32,
+        max_length: f32 = 300.0,
         /// The rise a jump off the rope adds to the swing's speed (units/s).
-        release_hop: f32,
+        release_hop: f32 = 280.0,
         /// How fast the rope takes itself in on top of the stick's reel
         /// (units/s), down to `min_length`: a tether that swings the body up
         /// to what it bit. `0` leaves the length to the stick.
-        winch_speed: f32,
+        winch_speed: f32 = 0.0,
     }
 }
 

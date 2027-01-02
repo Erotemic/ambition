@@ -1878,6 +1878,7 @@ mod drive_retirement_tests {
         let entry = EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            queries: Vec::new(),
             tables: Vec::new(),
             params: Vec::new(),
             key: "conduct".into(),

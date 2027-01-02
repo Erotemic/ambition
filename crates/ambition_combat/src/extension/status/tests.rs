@@ -86,6 +86,7 @@ fn app() -> App {
     let entry = |name: &'static str, port, selector: &'static str, requests, after: Vec<String>, run| EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
+        queries: Vec::new(),
         tables: Vec::new(),
         params: Vec::new(),
         key: name.into(),

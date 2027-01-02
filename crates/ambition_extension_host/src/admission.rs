@@ -209,6 +209,7 @@ pub enum Refusal {
     InvalidReplyEntry { entry: String, handler: String },
     /// A condition of the entry's `asks` cannot be asked.
     Ask { entry: String, ask: String, reason: String },
+    Query { entry: String, port: PortKey, reason: String },
     /// A table of the entry's `tables` cannot be read.
     Table { entry: String, table: String, reason: String },
     /// A parameter of the entry cannot be stated by a move.
@@ -311,6 +312,7 @@ impl Refusal {
             }
             Self::Table { entry, table, reason } => format!("{entry}: the table `{table}` cannot be read: {reason}"),
             Self::Param { entry, reason } => format!("{entry}: {reason}"),
+            Self::Query { entry, port, reason } => format!("{entry}: cannot prepare {port}: {reason}"),
             Self::Ask { entry, ask, reason } => format!("{entry}: the condition `{ask}` cannot be asked: {reason}"),
             Self::InvalidReplyEntry { entry, handler } => format!(
                 "{entry}: the reply `{handler}` is not an entry of this module on the trigger `{}` in `{}`.",
@@ -356,6 +358,7 @@ pub struct AdmittedEntry {
     pub descriptor: EntryDescriptor,
     /// The entry's conditions, prepared by the App that runs it.
     pub asks: Vec<crate::PreparedAsk>,
+    pub(crate) queries: Vec<(PortKey, std::sync::Arc<dyn std::any::Any + Send + Sync>)>,
     pub runner: EntryRunner,
 }
 
@@ -734,6 +737,7 @@ pub fn admit_selected(
                 path,
                 descriptor,
                 asks: Vec::new(),
+                queries: Vec::new(),
                 runner,
             });
         }

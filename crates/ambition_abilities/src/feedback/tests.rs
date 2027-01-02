@@ -87,6 +87,7 @@ fn each_phase_gives_the_same_feedback_in_the_room_of_its_scope() {
             .map(|phase| EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: phase.0.clone(),

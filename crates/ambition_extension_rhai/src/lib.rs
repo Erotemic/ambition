@@ -562,6 +562,7 @@ mod tests {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: vec![AskSpec::new("shut", "world.switch_on b"), AskSpec::new("open", "world.switch_on a")],
+                queries: Vec::new(),
                 tables: vec!["levels".into()],
                 params: vec![ParamSpec { name: "reach".into(), kind: FieldKind::F32, initial: Some(Value::F32(90.0)) }],
                 key: "tick".into(), phase: phases::ACTOR_THINK,

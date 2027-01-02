@@ -58,6 +58,7 @@ fn app() -> App {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
+            queries: Vec::new(),
             tables: Vec::new(),
             params: Vec::new(),
             key: "observe".into(),

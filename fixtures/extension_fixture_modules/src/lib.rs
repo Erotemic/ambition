@@ -67,7 +67,7 @@ pub fn session_tally() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
-            tables: Vec::new(),
+            queries: Vec::new(), tables: Vec::new(),
             params: Vec::new(),
             key: "count".into(),
             phase: WIELDED_USE,
@@ -276,7 +276,7 @@ pub fn trail_loop() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
-            tables: Vec::new(),
+            queries: Vec::new(), tables: Vec::new(),
             params: Vec::new(),
             key: "walk".into(),
             phase: WIELDED_USE,
@@ -341,7 +341,7 @@ pub fn thinker() -> ModuleDescriptor {
         entries: vec![EntryDescriptor {
             replies: Vec::new(),
             asks: Vec::new(),
-            tables: Vec::new(),
+            queries: Vec::new(), tables: Vec::new(),
             params: Vec::new(),
             key: "think".into(),
             phase: ACTOR_THINK,
@@ -387,7 +387,7 @@ pub fn aimer() -> ModuleDescriptor {
     let entry = |key: &'static str, port, selector: &'static str, run| EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
-        tables: Vec::new(),
+        queries: Vec::new(), tables: Vec::new(),
         params: Vec::new(),
         key: key.into(),
         phase: ACTOR_THINK,
@@ -446,7 +446,7 @@ pub fn object_refs() -> ModuleDescriptor {
     use ambition_extension_sdk::action::ActionResultPort;
     let entry = |key: &'static str, trigger, selector: &'static str, run| EntryDescriptor {
         replies: Vec::new(),
-        asks: Vec::new(), tables: Vec::new(), params: Vec::new(), key: key.into(), phase: ACTOR_THINK,
+        asks: Vec::new(), queries: Vec::new(), tables: Vec::new(), params: Vec::new(), key: key.into(), phase: ACTOR_THINK,
         trigger: TriggerBinding {port: trigger, selector: selector.into()},
         reads: Vec::new(), writes: vec![ObjectMemory::KEY], requests: Vec::new(),
         after: Vec::new(), limits: Limits {max_requests: 0}, on_idle: IdlePolicy::Invoke,

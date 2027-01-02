@@ -24,7 +24,7 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Knockback, Shape, Launch};
 use ambition_combat_port::{
-    AimCastPort, AimHit, BodySound, BodySoundPort, Burst, BurstPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort,
+    RaysPort, RaySpec, RayTarget, Toward, BodySound, BodySoundPort, Burst, BurstPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort,
     LetGoOfRope, LetGoOfRopePort, MovementCooldown, MovementCooldownPort, ReelInItem, ReelInItemPort,
     SetVelocity, SetVelocityPort, WieldedUsePort, Wielder,
 };
@@ -90,7 +90,10 @@ pub fn module() -> ModuleDescriptor {
         3 + (LINE_SEGMENTS - 1) + 1,
         grapple,
     );
-    module.entries[0].reads = vec![AimCastPort::KEY];
+    module.entries[0].query::<RaysPort>(vec![RaySpec {
+        name: "line".into(), from: Where::Body, toward: Toward::Aim, reach: RANGE,
+        hits: vec![RayTarget::Wall, RayTarget::Body, RayTarget::Item],
+    }]);
     module
 }
 
@@ -119,10 +122,7 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if wielded::unit_or_zero(w.to_world(w.aim_local)) == [0.0, 0.0] {
         return Ok(());
     }
-    // The host casts farther than the line reaches: anything past the range
-    // is a miss.
-    let cast = inv.observe::<AimCastPort>()?;
-    let Some(caught) = caught(cast.hit, cast.body, cast.item) else {
+    let Some(hit) = inv.observe::<RaysPort>()?.first().and_then(|(_,hit)| hit.clone()) else {
         return inv.submit::<BodySoundPort>(sound);
     };
     if !w.cooldown_ready {
@@ -130,8 +130,8 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
     inv.submit::<MovementCooldownPort>(MovementCooldown { seconds: COOLDOWN_S })?;
     inv.submit::<BodySoundPort>(sound)?;
-    let hit = match caught {
-        Caught::Body(hit) => {
+    match hit.what {
+        RayTarget::Body => {
             let side = (hit.at[0] - from[0]) * w.frame_side[0] + (hit.at[1] - from[1]) * w.frame_side[1];
             inv.submit::<StrikePort>(Strike {
                 knockback: Knockback::Feel(WHIP_TUG),
@@ -140,11 +140,11 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             })?;
             return draw_line(inv, from, hit.at);
         }
-        Caught::Item(hit) => {
+        RayTarget::Item => {
             inv.submit::<ReelInItemPort>(ReelInItem { at: hit.at, flight_s: REEL_S })?;
             return draw_line(inv, from, hit.at);
         }
-        Caught::Wall(hit) => hit,
+        RayTarget::Wall => {},
     };
     if w.swept && hangs_from(&w, from, hit.at) {
         inv.submit::<HangOnRopePort>(HangOnRope { anchor: hit.at, ..ROPE })?;
@@ -153,31 +153,6 @@ fn grapple(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let pull = wielded::unit_or_zero([hit.at[0] - from[0], hit.at[1] - from[1]]);
     inv.submit::<SetVelocityPort>(SetVelocity { velocity: [pull[0] * PULL_SPEED, pull[1] * PULL_SPEED] })?;
     draw_line(inv, from, hit.at)
-}
-
-/// What the line caught first within [`RANGE`].
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Caught {
-    Wall(AimHit),
-    Body(AimHit),
-    Item(AimHit),
-}
-
-/// The first of a wall, a body and an item the line meets within [`RANGE`]
-/// (the host reports a body or an item only before the wall). A body before
-/// an item at the same distance is the one struck.
-pub fn caught(wall: Option<AimHit>, body: Option<AimHit>, item: Option<AimHit>) -> Option<Caught> {
-    [body.map(Caught::Body), item.map(Caught::Item), wall.map(Caught::Wall)]
-        .into_iter()
-        .flatten()
-        .filter(|caught| distance(caught) < RANGE)
-        .min_by(|a, b| distance(a).total_cmp(&distance(b)))
-}
-
-fn distance(caught: &Caught) -> f32 {
-    match caught {
-        Caught::Wall(hit) | Caught::Body(hit) | Caught::Item(hit) => hit.distance,
-    }
 }
 
 /// The line, as tan sparks from the body to where it caught, and a mark there.
@@ -194,22 +169,6 @@ fn draw_line(inv: &mut Invocation<'_>, from: [f32; 2], to: [f32; 2]) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn at(distance: f32) -> Option<AimHit> {
-        Some(AimHit { at: [distance, 0.0], distance })
-    }
-
-    /// The nearest thing within the range is caught; a body before an item
-    /// at one distance is the one; anything past the range is a miss.
-    #[test]
-    fn the_line_catches_the_nearest_thing_within_its_range() {
-        assert_eq!(caught(at(200.0), at(120.0), at(80.0)), Some(Caught::Item(AimHit { at: [80.0, 0.0], distance: 80.0 })));
-        assert!(matches!(caught(at(200.0), at(120.0), None), Some(Caught::Body(_))));
-        assert!(matches!(caught(at(200.0), at(90.0), at(90.0)), Some(Caught::Body(_))));
-        assert!(matches!(caught(at(150.0), None, None), Some(Caught::Wall(_))));
-        assert_eq!(caught(at(RANGE + 1.0), at(RANGE + 0.5), None), None);
-        assert_eq!(caught(None, None, None), None);
-    }
 
     /// A bite above the body within the cap hangs it; a level bite, a bite
     /// below, and one past the cap do not.

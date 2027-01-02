@@ -112,6 +112,7 @@ fn app() -> App {
     let entry = |key: &'static str, phase, port, selector: &'static str, reads, writes, requests, run| EntryDescriptor {
         replies: Vec::new(),
         asks: Vec::new(),
+        queries: Vec::new(),
         tables: Vec::new(),
         params: Vec::new(),
         key: key.into(),

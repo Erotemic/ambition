@@ -100,6 +100,7 @@ fn app() -> App {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "conduct".into(),
@@ -276,6 +277,7 @@ fn line_app() -> App {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "conduct".into(),
@@ -464,6 +466,7 @@ fn two_phase_app() -> App {
             entries: vec![EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "open".into(),
@@ -479,6 +482,7 @@ fn two_phase_app() -> App {
             }, EntryDescriptor {
                 replies: Vec::new(),
                 asks: Vec::new(),
+                queries: Vec::new(),
                 tables: Vec::new(),
                 params: Vec::new(),
                 key: "keep".into(),

@@ -42,6 +42,8 @@ pub mod technique;
 pub mod think;
 pub mod whereabouts;
 pub mod wielded;
+pub mod rays;
+pub use rays::{RaysPort,RayHit,RayTarget,RaySpec};
 pub use attack_mark::{AttackMark, AttackMarkPort, EMBER};
 pub use blast::{Blast, BlastPort, CreditPort};
 pub use force::{GravityWell, HeldForce, HeldForcePort};
@@ -98,9 +100,9 @@ pub use group::{GroupItem, GroupMember, GroupThink, GroupThinkPort, Steer, Steer
 pub use whereabouts::{Standing, Whereabouts, WhereaboutsPort};
 pub use think::{ActorFire, ActorFirePort, ActorSightedThinkPort, ActorThink, ActorThinkPort};
 pub use wielded::{
-    AimCast, AimCastPort, AimHit, BodySound, BodySoundPort, MarkPort, MarkView, ReelInItem, ReelInItemPort, SetMark,
+    BodySound, BodySoundPort, MarkPort, MarkView, ReelInItem, ReelInItemPort, SetMark,
     SetMarkPort, SpendMana,
-    SpendManaPort, WieldedAlternatePort, WieldedUsePort, Wielder, AIM_CAST_REACH,
+    SpendManaPort, WieldedAlternatePort, WieldedUsePort, Wielder,
 };
 
 use ambition_extension_sdk::wire::{WireError, WireReader};

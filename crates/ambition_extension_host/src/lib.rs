@@ -29,6 +29,7 @@ pub mod reload;
 pub mod save;
 mod store;
 pub mod tables;
+pub mod query;
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
@@ -296,6 +297,7 @@ pub fn admit_world(world: &mut World) {
     )
     .and_then(|mut admitted| {
         ask::prepare(world, &mut admitted)?;
+        query::prepare(world, &mut admitted)?;
         tables::check(world, &admitted)?;
         Ok(admitted)
     })

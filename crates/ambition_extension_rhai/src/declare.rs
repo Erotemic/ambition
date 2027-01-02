@@ -111,9 +111,11 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
     let mut entries = Vec::new();
     for (index, entry) in list(&table, "entries")?.iter().enumerate() {
         let at = format!("entries[{index}]");
-        let entry = keyed(entry, &at, &[
+        let mut fields = vec![
             "key", "phase", "trigger", "reads", "writes", "requests", "after", "replies", "asks", "tables", "params", "limit", "idle",
-        ])?;
+        ];
+        fields.extend(ports.entries().iter().filter(|p| p.query.is_some()).map(|p| p.alias.as_ref()));
+        let entry = keyed(entry, &at, &fields)?;
         let phase_name = text(&entry, "phase", &at)?;
         let phase = PHASES.iter().find(|p| p.0 == phase_name).cloned().ok_or_else(|| {
             let known: Vec<&str> = PHASES.iter().map(|p| p.0.as_ref()).collect();
@@ -135,7 +137,7 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
                 .collect()
         };
         let writes = names("writes")?.iter().map(|n| schema_key(n, &format!("{at}.writes"))).collect::<Result<Vec<_>, _>>()?;
-        let reads = names("reads")?.iter().map(|n| port(n, &format!("{at}.reads"))).collect::<Result<Vec<_>, _>>()?;
+        let mut reads = names("reads")?.iter().map(|n| port(n, &format!("{at}.reads"))).collect::<Result<Vec<_>, _>>()?;
         let requests = if entry.get("requests").and_then(|v| v.clone().into_string().ok()).as_deref() == Some("phase") {
             vec![ambition_extension_sdk::EntryDescriptor::PHASE_REQUESTS]
         } else {
@@ -170,7 +172,19 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
             Some(Ok(s)) if s == "skip_if_initial" => IdlePolicy::SkipIfInitial,
             Some(other) => return Err(format!("{at}.idle: expected \"invoke\", \"reset\", or \"skip_if_initial\", got {other:?}")),
         };
+        let mut queries = Vec::new();
+        for port in ports.entries() {
+            let Some(encode) = port.query else { continue };
+            let Some(value) = entry.get(port.alias.as_ref()) else { continue };
+            let bytes = encode(&crate::from_dynamic(value.clone())?)
+                .map_err(|reason| format!("{at}.{}: {reason}", port.alias))?;
+            queries.push((port.key.clone(), bytes));
+            if !reads.contains(&port.key) {
+                reads.push(port.key.clone());
+            }
+        }
         entries.push(EntryDescriptor {
+            queries,
             key: Name::Owned(text(&entry, "key", &at)?),
             phase,
             trigger,

@@ -517,6 +517,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::BlastPort>("blast")
         .add::<ambition_combat_port::TimeScalePort>("time_scale")
         .add::<ambition_combat_port::StatusClockPort>("status_clock")
+        .add_query::<ambition_combat_port::RaysPort>("rays")
         .add::<ambition_combat_port::BodyPort>("body")
         .add::<ambition_combat_port::FoesPort>("foes")
         .add::<ambition_combat_port::HoldStatusPort>("hold_status")

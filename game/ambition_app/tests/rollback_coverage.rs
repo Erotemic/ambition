@@ -1936,10 +1936,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "dev hot-reload machinery; a commit restarts the GGRS session",
     ),
     (
-        "ambition_app::app::dev_runtime::StagedWorldCandidate",
-        "developer reload: the world a running session's provider read from disk, held between `read_the_world_reload_candidate` (an exclusive Update system) and `handle_ldtk_hot_reload`, which takes it; neither runs simulation, and the publication it feeds goes through the room transaction's verdict. Rewinding it would re-stage a read already applied",
-    ),
-    (
         "ambition_platformer2d_provider::world_reload::WorldReloadSources",
         "each world provider's file list and reader function, declared while the App is built and only read after, by the developer reload in Update. It holds no game state; rewinding it would change nothing",
     ),
@@ -2152,8 +2148,12 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "frontend menu state: cursor, tab, scroll, cached pages. Outside the          session; a rewind cannot reach it and would have nothing to say",
     ),
     (
-        "ambition_app::dev::",
-        "developer instruments (fps overlay, rollback observatory). Measurements          ABOUT the run; rewinding a measurement of the rewind is meaningless",
+        "ambition_dev_ui::",
+        "The host owns developer input, overlays, editor previews and staged reloads. They observe the session or request a change outside the simulation.",
+    ),
+    (
+        "ambition_platformer2d_core::movement::kernel::extension::MotionKernels",
+        "The character catalog installs this immutable table of motion functions at startup. Each body's motion model holds its own state.",
     ),
     // THE OPENING BELL OUTRAN THE ART, and this is the instrument that says so.
     //

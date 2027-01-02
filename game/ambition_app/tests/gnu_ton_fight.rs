@@ -71,11 +71,15 @@ fn scholar_mount(world: &mut World) -> Entity {
 }
 
 fn place_player(sim: &mut Platformer2dSimHarness, at: ae::Vec2) {
+    arrive(sim, at, ae::movement::TransitVelocity::Zero);
+}
+
+fn arrive(sim: &mut Platformer2dSimHarness, at: ae::Vec2, velocity: ae::movement::TransitVelocity) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), PrimaryPlayerOnly>();
     let (mut clusters, mut model) = q.iter_mut(world).next().expect("the player");
     let mut clusters = clusters.as_clusters_mut();
-    ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
+    ae::movement::transit_body(&mut model, &mut clusters, at, velocity);
 }
 
 fn player(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, i32) {
@@ -1133,16 +1137,20 @@ fn a_player_grabs_the_end_of_a_tilted_shoulder_and_climbs_up() {
     let [lip, inner] = shoulder_lines(&scene(&mut sim))[0];
     let tilt = ((inner.y - lip.y).abs()).atan2(inner.x - lip.x).to_degrees();
     let (kin, _) = player(&mut sim);
-    // Beside the outer end of the left shoulder, the lip a little under the
-    // head, reaching in toward it.
-    place_player(&mut sim, ae::Vec2::new(lip.x - kin.size().x * 0.5 - 2.0, lip.y + kin.size().y * 0.5 - 12.0));
-    let reach = AgentAction { move_x: 1.0, ..AgentAction::default() };
+    // A slow approach starts a vault. Fall fast enough to catch the lip
+    // and hang before the separate climb input.
+    let at = ae::Vec2::new(lip.x - kin.size().x * 0.5 - 4.0, lip.y + kin.size().y * 0.5 - 12.0);
+    arrive(&mut sim, at, ae::movement::TransitVelocity::Set(ae::Vec2::new(0.0, 500.0)));
+    let reach = AgentAction { move_x: 0.5, ..AgentAction::default() };
     let mut hung = None;
     for frame in 0..30 {
         hold(&mut sim);
         sim.step(reach.clone());
         let (kin, _) = player(&mut sim);
-        if !player_on_ground(&mut sim) && kin.vel == ae::Vec2::ZERO && (kin.pos.y - kin.size().y * 0.5 - lip.y).abs() < 6.0 {
+        let world = sim.world_mut();
+        let hanging = world.query_filtered::<&ae::BodyMotionFacts, PrimaryPlayerOnly>().iter(world)
+            .next().and_then(|facts| facts.ledge).is_some_and(|ledge| !ledge.climbing);
+        if hanging && kin.vel == ae::Vec2::ZERO && (kin.pos.y - kin.size().y * 0.5 - lip.y).abs() < 6.0 {
             hung = Some(frame);
             break;
         }

@@ -371,27 +371,27 @@ const RING: [f32; 4] = [0.90, 0.88, 0.80, 0.9];
 const SERUM: [f32; 4] = [0.55, 1.0, 0.35, 1.0];
 
 /// Every cue his body makes. ⛔ A cue the bank does not hold plays NOTHING
-/// and says nothing: these name cues `sfx.bank.txt` ships. His own voice is
-/// still to be auditioned; these are borrowed.
+/// and says nothing: these name cues `sfx.bank.txt` ships. All are his own but
+/// the skylight's glass.
 pub const BODY: [&str; 12] = [
     SFX_RAKE, SFX_BITE, SFX_LUNGE, SFX_HAMMER, SFX_SHOCK, SFX_HOWL, SFX_ZAP, SFX_STRIKE, SFX_SPUTTER, SFX_STEP, SFX_LAND,
     SFX_GLASS,
 ];
-const SFX_RAKE: &str = "boss.bear_mauler.swipe";
-const SFX_BITE: &str = "boss.trex.chomp";
-const SFX_LUNGE: &str = "enemy.robot.guardian_lunge";
-const SFX_HAMMER: &str = "boss.gnu_ton.stomp";
-const SFX_SHOCK: &str = "vfx.explosion.shockwave";
-const SFX_HOWL: &str = "boss.generic.intro_roar";
+const SFX_RAKE: &str = "boss.wolfenstein.rake";
+const SFX_BITE: &str = "boss.wolfenstein.bite";
+const SFX_LUNGE: &str = "boss.wolfenstein.lunge";
+const SFX_HAMMER: &str = "boss.wolfenstein.hammer";
+const SFX_SHOCK: &str = "boss.wolfenstein.shock";
+const SFX_HOWL: &str = "boss.wolfenstein.howl";
 /// His lightning (Jon, 2026-10-18: "more like a zap+thunderclap rather than
 /// an upward beep ... Not every lightning should thunderclap, but we do it for
 /// effect and when there is an impact"): an arc that hits nothing zaps; one
 /// that strikes him, or the floor, or opens his intro, strikes.
 const SFX_ZAP: &str = "boss.wolfenstein.zap";
 const SFX_STRIKE: &str = "boss.wolfenstein.strike";
-const SFX_SPUTTER: &str = "enemy.robot.death_spark";
-const SFX_STEP: &str = "player.land";
-const SFX_LAND: &str = "boss.trex.stomp";
+const SFX_SPUTTER: &str = "boss.wolfenstein.sputter";
+const SFX_STEP: &str = "boss.wolfenstein.step";
+const SFX_LAND: &str = "boss.wolfenstein.land";
 const SFX_GLASS: &str = "vfx.generic_world.ice_shatter";
 
 /// His moves: the `Special` keys his pattern names.

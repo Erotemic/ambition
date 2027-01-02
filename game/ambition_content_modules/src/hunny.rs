@@ -194,18 +194,18 @@ const SHAKE_THROW: f32 = 6.0;
 const BALLOON_RED: [f32; 4] = [0.84, 0.12, 0.16, 1.0];
 
 /// Every cue his body makes. ⛔ A cue the bank does not hold plays NOTHING
-/// and says nothing: these name cues `sfx.bank.txt` ships. His own voice is
-/// still to be auditioned; these are borrowed.
-pub const BODY: [&str; 8] = [SFX_SWIPE, SFX_CLAMP, SFX_SPIT, SFX_SPLAT, SFX_STOMP, SFX_POP, SFX_THROW, SFX_STEP];
-const SFX_SWIPE: &str = "boss.bear_mauler.swipe";
-const SFX_CLAMP: &str = "boss.mockingbird.chomp";
-const SFX_SPIT: &str = "enemy.slime.attack";
-const SFX_SPLAT: &str = "vfx.generic_exotic.slime_splat";
-const SFX_STOMP: &str = "boss.trex.stomp";
-const SFX_POP: &str = "projectile.generic.impact";
-const SFX_ROAR: &str = "boss.bear_mauler.roar";
-const SFX_THROW: &str = "player.robot.slash.air";
-const SFX_STEP: &str = "player.land";
+/// and says nothing: these name cues `sfx.bank.txt` ships. All are his own.
+pub const BODY: [&str; 9] =
+    [SFX_SWIPE, SFX_CLAMP, SFX_SPIT, SFX_SPLAT, SFX_STOMP, SFX_POP, SFX_ROAR, SFX_THROW, SFX_STEP];
+const SFX_SWIPE: &str = "boss.hunny_horror.swipe";
+const SFX_CLAMP: &str = "boss.hunny_horror.squeeze";
+const SFX_SPIT: &str = "boss.hunny_horror.spit";
+const SFX_SPLAT: &str = "boss.hunny_horror.splat";
+const SFX_STOMP: &str = "boss.hunny_horror.land";
+const SFX_POP: &str = "boss.hunny_horror.pop";
+const SFX_ROAR: &str = "boss.hunny_horror.roar";
+const SFX_THROW: &str = "boss.hunny_horror.throw";
+const SFX_STEP: &str = "boss.hunny_horror.step";
 
 /// His moves: the `Special` keys his pattern names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

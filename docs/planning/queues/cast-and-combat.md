@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 5, sounds for Wolfenstein and the Hunny Horror (no map file).
+**In hand:** item 6, one contact for the recoil and the spark (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.
@@ -16,8 +16,6 @@ each art change: about 1 minute for a target, 3 at most.
 
 ## Characters on the routes
 
-5. **Own sounds for Wolfenstein, then for the Hunny Horror** (P2, M). Both use
-   borrowed sounds.
 6. **One contact for the recoil and the spark** (P2, M). A large strike can play a
    high recoil with a low spark. See
    [contact-driven hits](../engine/contact-driven-hit-presentation.md).

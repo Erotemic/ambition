@@ -514,10 +514,6 @@ The final game wants a track of its own: a loop that degenerates. It is
 
 ## Open
 
-- **Borrowed sounds (P2).** Wolfenstein has only his two lightning cues. His bite is
-  the T-rex, and his hammer is GNU-ton's stomp. The Hunny Horror has no cue of his
-  own. Give each his own sounds, Wolfenstein first. The `BODY` lists in
-  `ambition_content_modules/src/wolfenstein.rs` and `hunny.rs` name them.
 - **Hall copies that pay the story reward (P3).** `practice` is false for
   `trex_arena`, `gnu_ton_arena`, `flying_spaghetti_monster_arena` and
   `overflow_arena`. Each of those bosses has a story room now.

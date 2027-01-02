@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** items 2, 4 and 5, including shared place types (no map file).
+**In hand:** items 2, 4 to 6 and 14. No map file.
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.

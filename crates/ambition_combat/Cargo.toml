@@ -15,6 +15,7 @@ ambition_hit_spec = { path = "../ambition_hit_spec" }
 # The adapter of the combat domain's extension request port (`extension.rs`);
 # the port's pure values are a leaf so modules need no Bevy.
 ambition_combat_port = { path = "../ambition_combat_port" }
+ambition_mount = { path = "../ambition_mount" }
 ambition_extension_host = { path = "../ambition_extension_host" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 # The brain MeleeActionSpec the attack specs reference.

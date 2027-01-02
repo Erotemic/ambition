@@ -74,6 +74,7 @@ pub mod loot;
 pub mod moveset;
 pub mod on_hit;
 pub mod path_motion;
+pub mod place;
 /// The `room_rules` schema this capability owns. Behind `content_pack`, as
 /// the fighter ladder's is.
 #[cfg(feature = "content_pack")]

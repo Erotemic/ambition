@@ -1,7 +1,8 @@
 //! Scoped action replies. Domain owners publish the stages they apply.
 
+pub use ambition_extension_sdk::action::ActionStage;
 use ambition_extension_sdk::action::{
-    ActionDelivery, ActionJournalEntry, ActionResult, ActionResults, ActionStage, ActionTicket, ReplyTo,
+    ActionDelivery, ActionJournalEntry, ActionResult, ActionResults, ActionTicket, ReplyTo,
     ActionSubmission, ActionSubmissionRefusal, ActionSubject, DeliveryEvent, DeliveryProgress,
 };
 use std::collections::{BTreeMap, BTreeSet};

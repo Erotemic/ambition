@@ -156,3 +156,45 @@ impl Port for SetDoorPort {
     }
 }
 ambition_extension_sdk::script_port!(SetDoorPort);
+
+/// A platform id in the caller's room or the occurrence of a lift.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrivePlatform {
+    pub reply: Option<ReplyTo>,
+    pub platform: crate::object_target::ObjectTarget,
+    pub to: [f32; 2],
+    pub speed: f32,
+    pub ease: String,
+}
+
+ambition_extension_sdk::port_record! {
+    DrivePlatform {
+        /// Receive one terminal result.
+        reply: Option<ReplyTo> = None,
+        /// The platform id or a lift from create_mechanism.
+        platform: crate::object_target::ObjectTarget,
+        /// Centre at the destination, in room coordinates.
+        to: [f32; 2],
+        /// Average speed in pixels per second.
+        speed: f32 = 120.0,
+        /// Use smooth to start and end at rest, or linear for constant speed.
+        ease: String = "smooth".to_owned(),
+    }
+}
+pub const DRIVE_PLATFORM_DOMAIN: &str = "world.drive_platform";
+pub struct DrivePlatformPort;
+impl Port for DrivePlatformPort {
+    const KEY: PortKey = PortKey::new("ambition.world.drive_platform", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = DrivePlatform;
+    fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {
+        Some(ambition_extension_sdk::action::ActionSubmission::encoded::<Self>(value, DRIVE_PLATFORM_DOMAIN, value.reply.as_ref()?))
+    }
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, out);
+    }
+    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> {
+        ambition_extension_sdk::structure::read(reader)
+    }
+}
+ambition_extension_sdk::script_port!(DrivePlatformPort);

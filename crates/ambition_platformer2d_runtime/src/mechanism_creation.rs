@@ -29,6 +29,10 @@ const CREATE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::Ac
 ];
 
 pub fn install(app: &mut App) {
+    use ambition_platformer2d_shared_tangle::action_results::{declare_action_domain, ActionCancellationPolicy};
+    declare_action_domain(app, DRIVE_PLATFORM_DOMAIN, ActionCancellationPolicy::Unsupported, DRIVE_OUTCOMES);
+    ambition_extension_host::install_submitted_request_in_body_phases!(app, DrivePlatformPort,
+        "ambition_platformer2d_world", drive_platform);
     app.add_observer(ambition_platformer2d_world::platforms::a_retired_lift_leaves_its_room);
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.create_mechanism",
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, CREATE_OUTCOMES);
@@ -38,6 +42,55 @@ pub fn install(app: &mut App) {
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, door_outcomes::SET_DOOR);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, SetDoorPort,
         "ambition_platformer2d_world", set_door);
+}
+
+const DRIVE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_world::platforms::drive::ARRIVED,
+    ambition_platformer2d_world::platforms::drive::REPLACED,
+    ambition_platformer2d_world::platforms::drive::GONE,
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("unknown_platform", "no such platform in this room"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_trip", "use a finite destination, positive speed and linear or smooth easing"),
+];
+
+fn drive_platform<L: LowersIn>(world: &mut World) {
+    use ambition_platformer2d_shared_tangle::{action_results::{begin_action_request, publish_outcome}, lifecycle::object_scope_room};
+    use ambition_platformer2d_world::platforms::{drive, MechanismLift};
+    let submitted = world.resource_mut::<ExtensionOutbox>().drain::<DrivePlatformPort>(&L::PHASE);
+    for submitted in submitted {
+        let request = submitted.value;
+        let dispatch = begin_action_request::<DrivePlatformPort>(world, submitted.state_scope, &submitted.entry, &request);
+        if !dispatch.execute {
+            continue;
+        }
+        let start = || {
+            let room = object_scope_room(world, submitted.scope).ok_or("unknown_platform")?;
+            let id = match request.platform {
+                ObjectTarget::Local(id) => id,
+                ObjectTarget::Live(reference) => {
+                    let lift = crate::object_behaviors::target(world, submitted.scope, reference).map_err(|_| "unknown_platform")?;
+                    if object_scope_room(world, lift) != Some(room) {
+                        return Err("unknown_platform");
+                    }
+                    world.get::<MechanismLift>(lift).ok_or("unknown_platform")?.platform.clone()
+                }
+            };
+            let smooth = match request.ease.as_str() {
+                "smooth" => true,
+                "linear" => false,
+                _ => return Err("invalid_trip"),
+            };
+            let platform = drive::find_platform(world, room, &id).ok_or("unknown_platform")?;
+            platform.drive_to(request.to.into(), request.speed, smooth, dispatch.reply.clone())
+        };
+        match start() {
+            Ok(old) => {
+                publish_outcome(world, old.as_ref(), &drive::REPLACED, Vec::new());
+            }
+            Err(code) => {
+                publish_action_result(world, dispatch.reply.as_ref(), ActionStage::Rejected, true, code, "", Vec::new());
+            }
+        }
+    }
 }
 
 /// The outcomes of `world.set_door`, as its caller hears them. Every one is

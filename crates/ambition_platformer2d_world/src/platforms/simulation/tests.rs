@@ -70,6 +70,19 @@ fn every_live_rooms_platforms_advance() {
             "live room {room}'s platform did not advance ({x}, expected {moved}): {rooms:?}"
         );
     }
+
+    use crate::platforms::drive::find_platform;
+    let other = find_platform(world, elsewhere, "moving_platform").unwrap();
+    other.drive_to(ae::Vec2::new(moved, 740.0), 120.0, true, None).unwrap();
+    for _ in 0..32 {
+        app.update();
+    }
+    let other = find_platform(app.world_mut(), elsewhere, "moving_platform").unwrap();
+    assert_eq!(other.pos, ae::Vec2::new(moved, 740.0));
+    assert!(!other.send());
+    let first = find_platform(app.world_mut(), LiveRoomInstance::ACTIVATION, "moving_platform").unwrap();
+    assert_eq!(first.pos.y, 800.0);
+    assert!(first.pos.x > moved);
 }
 
 /// Platform movement does not require a participant body.

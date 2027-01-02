@@ -10,7 +10,7 @@ impl Field<ObjectTarget> for ObjectTarget {
     fn shape() -> Shape {
         Shape::Choice(vec![
             CaseShape {name: "live", payload: Some(ObjectRef::shape()), script: "an object reference"},
-            CaseShape {name: "local", payload: Some(Shape::Text), script: "#{local: \"node_key\"}"},
+            CaseShape {name: "local", payload: Some(Shape::Text), script: "a name or #{local: \"node_key\"}"},
         ])
     }
     fn put(value: &Self, out: &mut Vec<u8>) {
@@ -33,6 +33,9 @@ impl Field<ObjectTarget> for ObjectTarget {
         }
     }
     fn from_script(value: &ScriptValue) -> Result<Self, String> {
+        if let ScriptValue::Text(key) = value {
+            return Ok(Self::Local(key.clone()));
+        }
         if let ScriptValue::Map(fields) = value {
             if let [(key, value)] = fields.as_slice() {
                 if key == "local" { return value.as_text().map(|key| Self::Local(key.into())); }

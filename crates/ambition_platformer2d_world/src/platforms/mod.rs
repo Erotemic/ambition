@@ -7,6 +7,7 @@
 //! The authoritative state lives here in the world crate; the Bevy visual is a
 //! read-model projection of it.
 
+pub mod drive;
 pub mod timetable;
 pub mod obstruction;
 mod simulation;
@@ -612,6 +613,7 @@ fn full_throttle() -> f32 {
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 enum MovingPlatformMotion {
+    Driven(Box<drive::Drive>),
     Sweep {
         min_x: f32,
         max_x: f32,
@@ -1316,6 +1318,7 @@ impl MovingPlatformState {
     pub fn is_still(&self) -> bool {
         let turns = self.plank.is_some_and(|plank| plank.turn != PlatformTurn::Level);
         let carried = match &self.motion {
+            MovingPlatformMotion::Driven(trip) => trip.elapsed < trip.seconds,
             MovingPlatformMotion::Sweep { min_x, max_x, speed, .. }
             | MovingPlatformMotion::SideLoop { min_x, max_x, speed, .. } => max_x > min_x && *speed != 0.0,
             MovingPlatformMotion::Loop { min_y, max_y, speed, .. } => max_y > min_y && *speed != 0.0,
@@ -1342,6 +1345,7 @@ impl MovingPlatformState {
         // difference is their travel.
         let mut carried: Option<ae::Vec2> = None;
         match &mut self.motion {
+            MovingPlatformMotion::Driven(trip) => self.pos = trip.step(dt),
             MovingPlatformMotion::Sweep {
                 min_x,
                 max_x,
@@ -1514,6 +1518,7 @@ impl MovingPlatformState {
     /// trace/HUD readers that want to surface motion phase.
     pub fn direction(&self) -> f32 {
         match &self.motion {
+            MovingPlatformMotion::Driven(trip) => (trip.to.x - trip.from.x).signum(),
             MovingPlatformMotion::Sweep { dir, .. } => *dir,
             MovingPlatformMotion::Path { path, phase } => path.direction(*phase) as f32,
             MovingPlatformMotion::Loop { dir, .. } => *dir,
@@ -1684,6 +1689,7 @@ impl ae::snapshot::SnapshotState for MechanismLift {
 /// row in another live copy of the room.
 pub fn a_retired_lift_leaves_its_room(
     removed: bevy_ecs::observer::On<bevy_ecs::lifecycle::Remove, MechanismLift>,
+    mut commands: bevy_ecs::system::Commands,
     lifts: bevy_ecs::system::Query<(&MechanismLift, &ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance)>,
     mut roots: bevy_ecs::system::Query<
         (&ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, &mut crate::collision::MovingPlatformSet),
@@ -1693,7 +1699,15 @@ pub fn a_retired_lift_leaves_its_room(
     let Ok((lift, room)) = lifts.get(removed.entity) else { return };
     for (live, mut set) in &mut roots {
         if *live == room.0 && set.0.iter().any(|row| row.id == lift.platform) {
-            set.0.retain(|row| row.id != lift.platform);
+            for mut row in set.0.extract_if(.., |row| row.id == lift.platform) {
+                if let Some(reply) = row.take_drive_reply() {
+                    commands.queue(move |world: &mut bevy_ecs::world::World| {
+                        ambition_platformer2d_shared_tangle::action_results::publish_outcome(
+                            world, Some(&reply), &drive::GONE, Vec::new(),
+                        );
+                    });
+                }
+            }
         }
     }
 }

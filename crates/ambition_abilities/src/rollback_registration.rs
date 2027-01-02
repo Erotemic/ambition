@@ -62,6 +62,9 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {    // 
         "ability.pending_transit",
         crate::pending_transit::pending_transit_probe,
     );
+    registrar.rollback_component_clone_probed::<crate::body_path::BodyPath>(
+        OWNER, "ability.body_path", crate::body_path::BodyPath::probe,
+    );
     // A technique's ask for the observer's slow: how fast the world runs next
     // tick. The tick of the ask is the value.
     registrar.rollback_component_clone_probed::<crate::observer_slow::ObserverSlowAsked>(

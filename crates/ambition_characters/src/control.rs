@@ -645,6 +645,8 @@ pub enum ControlHold {
     /// The body speaks or listens in a talk that people near it overhear, and
     /// stands still for it.
     Talk = 1 << 9,
+    /// A script carries the body along a path.
+    ScriptPath = 1 << 10,
 }
 
 /// Authorities currently suppressing ordinary control. Holds are claims on a

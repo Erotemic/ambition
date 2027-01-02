@@ -86,7 +86,7 @@ pub use motion::{
 };
 pub use ride::{
     Dismiss, DismissPort, Dismount, DismountPort, DismountWhy,
-    HoldCourse, HoldCoursePort, Ride, RidePort, Saddle, SaddlePort, SummonRide, SummonRidePort,
+    HoldCourse, HoldCoursePort, Boarding, RidePort, RideView, SummonRide, SummonRidePort,
 };
 pub use riding::{
     Burst, BurstPort, Cue, CuePort, CameraShake, CameraShakePort, Caption, CaptionPort, SpeechBubble,

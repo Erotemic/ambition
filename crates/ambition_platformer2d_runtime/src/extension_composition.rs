@@ -507,6 +507,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::SteerPort>("steer")
         .add::<ambition_combat_port::TakeItemPort>("take")
         .add::<ambition_combat_port::SummonRidePort>("summon_ride")
+        .add::<ambition_combat_port::RidePort>("ride")
         .add::<ambition_combat_port::ReleaseItemPort>("release")
         .add::<ambition_combat_port::WhereaboutsPort>("whereabouts")
         .add::<ambition_combat_port::ParriedPort>("parried")

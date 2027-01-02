@@ -108,91 +108,35 @@ impl Port for SummonRidePort {
 }
 ambition_extension_sdk::script_port!(SummonRidePort);
 
-/// The observation port marker for what a body rides.
-///
-/// Port card:
-///
-/// * **Operation** — `Awaiting` while a mount is reserved for the body and
-///   it has not boarded; `Aboard` while it is in a saddle, with whether that
-///   mount is alive (a rider stays linked to a mount that died, ADR 0020);
-///   `None` otherwise.
-/// * **Owner** — `ambition_abilities::ride` (the mount system's state).
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`: before this tick's boards, launches
-///   and dismounts, so it is what the last tick left.
-/// * **Absence** — never absent.
+/// A body can ride a mount and have its own saddle.
 pub struct RidePort;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum Ride {
-    #[default]
-    None,
-    Awaiting,
-    Aboard {
-        mount_alive: bool,
-    },
-}
-
-impl Port for RidePort {
-    const KEY: PortKey = PortKey::new("ambition.body.ride", 1);
-    const ROLE: PortRole = PortRole::Observation;
-    type Value = Ride;
-
-    fn encode(v: &Ride, out: &mut Vec<u8>) {
-        match v {
-            Ride::None => wire::put_u8(out, 0),
-            Ride::Awaiting => wire::put_u8(out, 1),
-            Ride::Aboard { mount_alive } => {
-                wire::put_u8(out, 2);
-                wire::put_bool(out, *mount_alive);
-            }
-        }
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<Ride, WireError> {
-        Ok(match r.u8()? {
-            0 => Ride::None,
-            1 => Ride::Awaiting,
-            2 => Ride::Aboard { mount_alive: r.bool()? },
-            tag => return Err(WireError::BadTag(tag)),
-        })
+ambition_extension_sdk::port_choices! {
+    pub enum Boarding {
+        None = 0 => "no",
+        Awaiting = 1 => "waits",
+        Aboard = 2 => "aboard",
     }
 }
-
-/// The observation port marker for a mount's saddle.
-///
-/// Port card:
-///
-/// * **Operation** — `ridden` while somebody is in the body's saddle;
-///   `awaiting` while it is reserved for a rider who has not boarded. A body
-///   that is neither has nobody coming: its rider left, or its board was
-///   refused.
-/// * **Owner** — `ambition_abilities::ride`.
-/// * **Scope** — the body.
-/// * **Time** — `technique_execution`, as [`RidePort`].
-/// * **Absence** — never absent: a body that is no mount is neither.
-pub struct SaddlePort;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Saddle {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RideView {
+    pub rides: Boarding,
+    pub mount_alive: bool,
     pub ridden: bool,
-    pub awaiting: bool,
+    pub saddle_waits: bool,
 }
-
-impl Port for SaddlePort {
-    const KEY: PortKey = PortKey::new("ambition.body.saddle", 1);
+ambition_extension_sdk::port_record! {
+    RideView { rides: Boarding, mount_alive: bool, ridden: bool, saddle_waits: bool }
+}
+impl Port for RidePort {
+    const KEY: PortKey = PortKey::new("ambition.body.ride", 2);
     const ROLE: PortRole = PortRole::Observation;
-    type Value = Saddle;
+    type Value = RideView;
 
-    fn encode(v: &Saddle, out: &mut Vec<u8>) {
-        wire::put_bool(out, v.ridden);
-        wire::put_bool(out, v.awaiting);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<Saddle, WireError> {
-        Ok(Saddle { ridden: r.bool()?, awaiting: r.bool()? })
-    }
+    fn encode(v: &RideView, out: &mut Vec<u8>) { ambition_extension_sdk::structure::put(v, out); }
+    fn decode(r: &mut WireReader<'_>) -> Result<RideView, WireError> { ambition_extension_sdk::structure::read(r) }
 }
+ambition_extension_sdk::script_port!(RidePort);
 
 /// Why a rider asks to leave its saddle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -346,11 +290,8 @@ mod tests {
             reply: None,
         };
         assert_eq!(round_trip::<SummonRidePort>(summon.clone()), summon);
-        for ride in [Ride::None, Ride::Awaiting, Ride::Aboard { mount_alive: false }, Ride::Aboard { mount_alive: true }] {
-            assert_eq!(round_trip::<RidePort>(ride), ride);
-        }
-        let saddle = Saddle { ridden: false, awaiting: true };
-        assert_eq!(round_trip::<SaddlePort>(saddle), saddle);
+        let view = RideView { rides: Boarding::Aboard, mount_alive: false, ridden: true, saddle_waits: false };
+        assert_eq!(round_trip::<RidePort>(view), view);
         for why in [DismountWhy::Bailed, DismountWhy::Launched, DismountWhy::LeftPlay, DismountWhy::MountLost] {
             assert_eq!(round_trip::<DismountPort>(Dismount { why }), Dismount { why });
         }

@@ -7,8 +7,8 @@
 use ambition_combat_port::{BodyPort, Verb};
 use ambition_combat_port::{
     DismissPort, Dismiss, DismountPort, Dismount, DismountWhy, MoveEffect,
-    MoveEffectPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, Ride, RidePort, Saddle,
-    SaddlePort, StatusTickPort, SummonRide, SummonRidePort,
+    MoveEffectPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, Boarding, RidePort, RideView,
+    StatusTickPort, SummonRide, SummonRidePort,
 };
 use ambition_extension_sdk::{native_module,
     phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
@@ -93,7 +93,7 @@ pub fn module() -> ModuleDescriptor {
                 MOUNT_TICK,
                 StatusTickPort::KEY,
                 SUMMONED,
-                vec![SaddlePort::KEY, BodyPort::KEY],
+                vec![RidePort::KEY, BodyPort::KEY],
                 vec![Departure::KEY],
                 vec![HoldCoursePort::KEY, DismissPort::KEY],
                 mount_tick,
@@ -102,7 +102,7 @@ pub fn module() -> ModuleDescriptor {
                 "smash.ascending_tick",
                 StatusTickPort::KEY,
                 ASCENDING,
-                vec![SaddlePort::KEY, BodyPort::KEY],
+                vec![RidePort::KEY, BodyPort::KEY],
                 vec![Departure::KEY],
                 vec![HoldCoursePort::KEY, DismissPort::KEY],
                 |inv| tick_departure(inv, true),
@@ -155,15 +155,15 @@ pub enum RiderTick {
 
 /// A tick of a fighter who summoned a ride. A shark that died comes first:
 /// whatever else happened, she rides nothing.
-pub fn rider_tick_of(ride: Ride, bail: bool, tumbling: bool, in_play: bool) -> RiderTick {
-    match ride {
-        Ride::None => RiderTick::Done,
-        Ride::Awaiting => RiderTick::Stay,
-        Ride::Aboard { mount_alive: false } => RiderTick::Leave(DismountWhy::MountLost),
-        Ride::Aboard { .. } if tumbling => RiderTick::Leave(DismountWhy::Launched),
-        Ride::Aboard { .. } if !in_play => RiderTick::Leave(DismountWhy::LeftPlay),
-        Ride::Aboard { .. } if bail => RiderTick::Leave(DismountWhy::Bailed),
-        Ride::Aboard { .. } => RiderTick::Stay,
+pub fn rider_tick_of(ride: RideView, bail: bool, tumbling: bool, in_play: bool) -> RiderTick {
+    match ride.rides {
+        Boarding::None => RiderTick::Done,
+        Boarding::Awaiting => RiderTick::Stay,
+        Boarding::Aboard if !ride.mount_alive => RiderTick::Leave(DismountWhy::MountLost),
+        Boarding::Aboard if tumbling => RiderTick::Leave(DismountWhy::Launched),
+        Boarding::Aboard if !in_play => RiderTick::Leave(DismountWhy::LeftPlay),
+        Boarding::Aboard if bail => RiderTick::Leave(DismountWhy::Bailed),
+        Boarding::Aboard => RiderTick::Stay,
     }
 }
 
@@ -181,12 +181,12 @@ pub enum MountTick {
 }
 
 /// A tick of a summoned shark at `x`, in a room `room_width` wide.
-pub fn mount_tick_of(departure: &Departure, saddle: Saddle, x: f32, room_width: Option<f32>, dt: f32) -> MountTick {
+pub fn mount_tick_of(departure: &Departure, saddle: RideView, x: f32, room_width: Option<f32>, dt: f32) -> MountTick {
     if departure.leaving {
         let remaining_s = departure.remaining_s - dt;
         return if remaining_s <= 0.0 { MountTick::Gone } else { MountTick::Fly(Departure { remaining_s, ..*departure }) };
     }
-    if saddle.ridden || saddle.awaiting {
+    if saddle.ridden || saddle.saddle_waits {
         return MountTick::Wait;
     }
     // Horizontal, toward the nearer side. On the centre line, and in no room,
@@ -225,7 +225,7 @@ fn mount_tick(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 fn tick_departure(inv: &mut Invocation<'_>, ascend: bool) -> Result<(), Fault> {
     let x = inv.trigger::<StatusTickPort>()?.position[0];
-    let saddle = *inv.observe::<SaddlePort>()?;
+    let saddle = *inv.observe::<RidePort>()?;
     let room_width = inv.observe::<BodyPort>()?.as_ref().and_then(|b|b.room).map(|[width, _]| width);
     match mount_tick_of(&Departure::load(inv)?, saddle, x, room_width, inv.dt()) {
         MountTick::Wait => Ok(()),
@@ -241,6 +241,9 @@ fn tick_departure(inv: &mut Invocation<'_>, ascend: bool) -> Result<(), Fault> {
 
 #[cfg(test)]
 mod tests {
+    fn view(rides: Boarding, mount_alive: bool) -> RideView {
+        RideView { rides, mount_alive, ridden:false, saddle_waits:false }
+    }
     use super::*;
     use ambition_combat_port::SpecialParam;
 
@@ -288,7 +291,7 @@ mod tests {
     /// keeps the status, and riding nothing ends it.
     #[test]
     fn the_genre_takes_her_off() {
-        let aboard = Ride::Aboard { mount_alive: true };
+        let aboard = view(Boarding::Aboard, true);
         let none = false;
         let bail = true;
         assert_eq!(rider_tick_of(aboard, none, false, true), RiderTick::Stay);
@@ -296,11 +299,11 @@ mod tests {
         assert_eq!(rider_tick_of(aboard, none, true, true), RiderTick::Leave(DismountWhy::Launched));
         assert_eq!(rider_tick_of(aboard, none, false, false), RiderTick::Leave(DismountWhy::LeftPlay));
         assert_eq!(
-            rider_tick_of(Ride::Aboard { mount_alive: false }, bail, true, false),
+            rider_tick_of(view(Boarding::Aboard, false), bail, true, false),
             RiderTick::Leave(DismountWhy::MountLost)
         );
-        assert_eq!(rider_tick_of(Ride::Awaiting, bail, true, false), RiderTick::Stay);
-        assert_eq!(rider_tick_of(Ride::None, none, false, true), RiderTick::Done);
+        assert_eq!(rider_tick_of(view(Boarding::Awaiting, false), bail, true, false), RiderTick::Stay);
+        assert_eq!(rider_tick_of(view(Boarding::None, false), none, false, true), RiderTick::Done);
     }
 
     /// A shark waits while it is ridden or awaited, then leaves toward the
@@ -309,12 +312,12 @@ mod tests {
     fn a_riderless_shark_leaves_toward_the_nearer_side() {
         const DT: f32 = 1.0 / 60.0;
         let home = Departure::default();
-        let ridden = Saddle { ridden: true, awaiting: false };
-        let awaited = Saddle { ridden: false, awaiting: true };
+        let ridden = RideView { ridden: true, saddle_waits: false, ..view(Boarding::None, false) };
+        let awaited = RideView { ridden: false, saddle_waits: true, ..view(Boarding::None, false) };
         assert_eq!(mount_tick_of(&home, ridden, 100.0, Some(640.0), DT), MountTick::Wait);
         assert_eq!(mount_tick_of(&home, awaited, 100.0, Some(640.0), DT), MountTick::Wait);
         let set_off = Departure { leaving: true, remaining_s: DEPART_SECONDS };
-        let empty = Saddle::default();
+        let empty = view(Boarding::None, false);
         assert_eq!(
             mount_tick_of(&home, empty, 100.0, Some(640.0), DT),
             MountTick::Leave { velocity: [-DEPART_SPEED, 0.0], departure: set_off.clone() }

@@ -11,8 +11,8 @@ mod motor;
 
 use ambition_characters::control::ActorControl;
 use ambition_combat_port::{
-    DismissPort, DismountPort, DismountWhy, HoldCoursePort, Ride,
-    RidePort, Saddle, SaddlePort, SummonRidePort,
+    DismissPort, DismountPort, DismountWhy, HoldCoursePort, Boarding,
+    RidePort, RideView, SummonRidePort,
 };
 use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox};
 use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
@@ -46,8 +46,9 @@ pub fn install_for_technique_execution(app: &mut App) {
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app,
         ambition_combat_port::ride::SUMMON_RIDE_DOMAIN,
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, SUMMON_RIDE_OUTCOMES);
-    app.install_extension_observation::<RidePort>(TECHNIQUE_EXECUTION, "ambition_abilities", ride_of);
-    app.install_extension_observation::<SaddlePort>(TECHNIQUE_EXECUTION, "ambition_abilities", saddle_of);
+    for phase in [TECHNIQUE_EXECUTION, ambition_extension_sdk::phases::ACTOR_THINK] {
+        app.install_extension_observation::<RidePort>(phase, "ambition_abilities", ride_of);
+    }
     app.install_extension_submitted_request::<DismountPort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_dismounts);
     app.install_extension_submitted_request::<HoldCoursePort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_held_courses);
     app.install_extension_submitted_request::<DismissPort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_dismissals);
@@ -169,25 +170,22 @@ fn lower_summon_rides(world: &mut World) {
 }
 
 /// What `scope` rides (`ambition.body.ride`).
-fn ride_of(world: &World, scope: Entity) -> Option<Ride> {
-    // In a saddle: the active ride, not a ride record a dead rider keeps for
-    // its revival.
-    if let Some(mount) = ambition_mount::active_mount_in(world, scope) {
-        let mount_alive = world.get::<ambition_characters::actor::BodyHealth>(mount).is_some_and(|health| health.alive());
-        return Some(Ride::Aboard { mount_alive });
-    }
-    let Some(mut reservations) = world.try_query::<&MountReservedFor>() else {
-        return Some(Ride::None);
+fn ride_of(world: &World, scope: Entity) -> Option<RideView> {
+    // A dead rider can keep a link for revival. Only an active link counts.
+    let mount = ambition_mount::active_mount_in(world, scope);
+    let rides = if mount.is_some() {
+        Boarding::Aboard
+    } else if world.try_query::<&MountReservedFor>()
+        .is_some_and(|mut reservations| reservations.iter(world).any(|r| r.rider == scope)) {
+        Boarding::Awaiting
+    } else {
+        Boarding::None
     };
-    let awaiting = reservations.iter(world).any(|reservation| reservation.rider == scope);
-    Some(if awaiting { Ride::Awaiting } else { Ride::None })
-}
-
-/// Who is in `scope`'s saddle, or coming (`ambition.body.saddle`).
-fn saddle_of(world: &World, scope: Entity) -> Option<Saddle> {
-    Some(Saddle {
+    Some(RideView {
+        rides,
+        mount_alive: mount.and_then(|id| world.get::<ambition_characters::actor::BodyHealth>(id)).is_some_and(|h| h.alive()),
         ridden: world.get::<MountSlot>(scope).is_some_and(|slot| slot.rider.is_some()),
-        awaiting: world.get::<MountReservedFor>(scope).is_some(),
+        saddle_waits: world.get::<MountReservedFor>(scope).is_some(),
     })
 }
 

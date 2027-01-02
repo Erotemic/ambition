@@ -16,10 +16,10 @@
 //! walls included.
 //!
 //! The module cannot see the walls. A wall right behind the foe stops the
-//! body short of the far side (`Destination::Along`), never inside the wall.
+//! body short of the far side (a transit along the line), never inside the wall.
 
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Effect, EffectPort, Foe, FoesPort, ObserverSlow, ObserverSlowPort, Where,
+    BodySound, BodySoundPort, Effect, EffectPort, Foe, FoesPort, ObserverSlow, ObserverSlowPort, Where,
     SetVelocity, SetVelocityPort, TechniqueUse, TechniqueUsePort, Transit, TransitPort, Wielder,
 };
 use ambition_extension_sdk::{native_module, 
@@ -123,7 +123,7 @@ pub fn destination_of(user: &Wielder, foes: &[Foe], reach: f32) -> Option<Transi
     let Some((foe, _)) = nearest else {
         let direction = crate::wielded::unit_or_zero(user.to_world(user.aim_local));
         return (direction != [0.0, 0.0])
-            .then_some(Transit { to: Destination::Along { direction, distance: FALLBACK_DISTANCE }, facing: None });
+            .then_some(Transit::along(direction, FALLBACK_DISTANCE, None));
     };
     let (side, down) = (user.frame_side, user.frame_down);
     let local = [dot(offset(foe), side), dot(offset(foe), down)];
@@ -138,7 +138,7 @@ pub fn destination_of(user: &Wielder, foes: &[Foe], reach: f32) -> Option<Transi
     let distance = dot(travel, travel).sqrt();
     let direction = crate::wielded::unit_or_zero(travel);
     (direction != [0.0, 0.0])
-        .then_some(Transit { to: Destination::Along { direction, distance }, facing: Some(-pass) })
+        .then_some(Transit::along(direction, distance, Some(-pass)))
 }
 
 /// The foe the stick picks among those in reach: the one nearest the
@@ -327,10 +327,8 @@ mod tests {
     /// Where a transit along a line lands, with no wall.
     fn landing(user: &Wielder, transit: &Transit) -> [f32; 2] {
         match transit.to {
-            Destination::Along { direction, distance } => {
-                [user.position[0] + direction[0] * distance, user.position[1] + direction[1] * distance]
-            }
-            Destination::To(at) => at,
+            Where::Offset([x, y]) => [user.position[0] + x, user.position[1] + y],
+            _ => panic!("a blink must travel along an offset"),
         }
     }
 
@@ -350,12 +348,12 @@ mod tests {
         assert!((at[0] - (100.0 + 20.0 + 14.0 + CLEARANCE)).abs() < 1e-3, "past the foe's far edge: {at:?}");
         // The foe's feet are at -7 + 30 = 23; the body's centre 23 above them.
         assert!(at[1].abs() < 1e-3, "on the foe's footing: {at:?}");
-        assert_eq!(transit.facing, Some(-1.0), "facing back at the foe");
+        assert_eq!(transit.face, Some(-1.0), "facing back at the foe");
 
         // From the other side, the other way.
         let behind = destination_of(&me, &[foe(-90.0, 0.0, [28.0, 46.0])], 170.0).unwrap();
         assert!((landing(&me, &behind)[0] - (-90.0 - 14.0 - 14.0 - CLEARANCE)).abs() < 1e-3);
-        assert_eq!(behind.facing, Some(1.0));
+        assert_eq!(behind.face, Some(1.0));
     }
 
     /// The nearer of two foes is the one; a tie keeps the first.
@@ -377,7 +375,7 @@ mod tests {
         let far = [foe(260.0, 0.0, [28.0, 46.0])];
         let aimed = user(true, [0.0, -1.0]);
         let near = destination_of(&aimed, &far, LEVELS[0].1).unwrap();
-        assert_eq!(near, Transit { to: Destination::Along { direction: [0.0, -1.0], distance: FALLBACK_DISTANCE }, facing: None });
+        assert_eq!(near, Transit::along([0.0, -1.0], FALLBACK_DISTANCE, None));
         let reached = destination_of(&aimed, &far, LEVELS[1].1).unwrap();
         assert!(landing(&aimed, &reached)[0] > 260.0, "level 2 reaches it: {reached:?}");
         assert_eq!(destination_of(&user(true, [0.0, 0.0]), &far, LEVELS[0].1), None);

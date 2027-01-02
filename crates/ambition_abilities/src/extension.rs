@@ -72,7 +72,7 @@ pub fn install(app: &mut App) {
     app.settle_extension_costs(WIELDED_USE, settle_costs::<InWieldedUse>);
     // First of the phase's request ports: the host lowers them in install
     // order, so a `Where::Body` of a later port is the arrival.
-    app.install_extension_submitted_request::<TransitPort, _>(WIELDED_USE, "ambition_abilities", lower_transits);
+    crate::pending_transit::install(app);
     app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.install_extension_submitted_request::<HitMarkPort, _>(WIELDED_USE, "ambition_abilities", lower_hit_marks);
     app.install_extension_submitted_request::<SetVelocityPort, _>(WIELDED_USE, "ambition_abilities", lower_velocities::<InWieldedUse>);
@@ -156,7 +156,7 @@ pub fn install_for_technique_execution(app: &mut App) {
         lower_body_lines,
     );
     crate::ride::install_for_technique_execution(app);
-    crate::pending_transit::install_for_technique_execution(app);
+    crate::pending_transit::install_deferred(app);
     crate::body_path::install(app);
     crate::observer_slow::install_for_technique_execution(app);
 }
@@ -711,59 +711,6 @@ pub type TransitBodies<'w, 's> = Query<
         Option<&'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     ),
 >;
-
-/// Move each body along its line, walls of its own live room permitting, by
-/// the discrete-transit authority (ADR 0024): its velocity is kept, and its
-/// departure contacts and attachment are reconciled.
-pub fn lower_transits(
-    mut outbox: ResMut<ExtensionOutbox>,
-    world: ambition_platformer2d_world::collision::CollisionWorld,
-    mut bodies: TransitBodies,
-    // Optional diagnostic Class-B ledger, so a minimal test app still moves.
-    mut class_b: Option<ResMut<ambition_platformer2d_shared_tangle::class_b::ClassBRemapLog>>,
-) {
-    for submitted in outbox.drain::<TransitPort>(&WIELDED_USE) {
-        transit(&world, &mut bodies, class_b.as_deref_mut(), submitted.scope, &submitted.value);
-    }
-}
-
-/// Move `scope` as `transit` asks: the one movement of a transit, now
-/// (`wielded_use`) or a tick later (a technique's, [`crate::pending_transit`]).
-pub(crate) fn transit(
-    world: &ambition_platformer2d_world::collision::CollisionWorld,
-    bodies: &mut TransitBodies,
-    class_b: Option<&mut ambition_platformer2d_shared_tangle::class_b::ClassBRemapLog>,
-    scope: Entity,
-    transit: &ambition_combat_port::Transit,
-) {
-    use ambition_platformer2d_core as ae;
-    let Ok((mut cluster_item, mut model, room)) = bodies.get_mut(scope) else {
-        return;
-    };
-    let mut clusters = cluster_item.as_clusters_mut();
-    let from = clusters.kinematics.pos;
-    let target = match transit.to {
-        ambition_combat_port::Destination::To(at) => ae::Vec2::from(at),
-        ambition_combat_port::Destination::Along { direction, distance } => {
-            let dir = ae::Vec2::from(direction);
-            let half = clusters.kinematics.half_extent();
-            match world.room(room).and_then(|room| room.solids()).as_ref() {
-                Some(w) => ae::movement::blink_target(&**w, from, dir, distance, half),
-                // No collision world (a minimal test app): the full distance.
-                None => from + dir * distance,
-            }
-        }
-    };
-    ae::movement::transit_body(&mut model, &mut clusters, target, ae::movement::TransitVelocity::Keep);
-    if let Some(facing) = transit.facing {
-        clusters.kinematics.facing = facing;
-    }
-    // A transit is a scripted teleport, ranked weakest
-    // (`docs/concepts/movement-collision.md`): dying in one is a death.
-    if let Some(log) = class_b {
-        log.record(scope, ambition_platformer2d_shared_tangle::class_b::ClassBRemap::ScriptedTeleport);
-    }
-}
 
 /// What one invocation asks to pay.
 struct Costs {

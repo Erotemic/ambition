@@ -2,98 +2,14 @@
 //! velocity, arms the shared movement cooldown, strikes where it is, and
 //! shows an effect or a hit mark.
 //!
-//! A module sees only the first wall along its aim ([`crate::RaysPort`]),
-//! so it cannot know where a transit ends.
 //! The ports after the transit take a [`Where`]: [`Where::Body`] is where the
 //! body is when the request is lowered. The transit port is lowered first in
 //! its phase, so `Where::Body` is the arrival.
 
-use ambition_extension_sdk::wire::{self, WireError, WireReader};
+use ambition_extension_sdk::wire::{WireError, WireReader};
 use ambition_extension_sdk::{Port, PortKey, PortRole};
 
 use crate::Where;
-
-/// The request port marker for a transit: the body moves at once along a
-/// line.
-///
-/// Port card (`docs/planning/engine/extension-domain-contracts.md`):
-///
-/// * **Operation** — move the body at once to `to`. [`Destination::Along`]:
-///   up to `distance` along the unit `direction` (world); the body stops a
-///   body-half short of the first wall of its own live room and never ends
-///   inside a solid (`ambition_platformer2d_core::movement::blink_target`);
-///   the half is of the box the body has, turned to the DOWN of its last
-///   step. [`Destination::To`]: to the point, as it is (a place the module
-///   knows the body can be, for example its mark). Its velocity is kept.
-///   Then, if `facing` is given, the body faces that way (body-local, `1.0`
-///   is +x). The transit is a scripted teleport for the Class-B ranking.
-/// * **Owner** — `ambition_abilities::extension` (`transit_body`, the
-///   discrete-transit authority).
-/// * **Scope** — the body the invocation ran for.
-/// * **Time** — `wielded_use`, lowered first of the phase's request ports
-///   and as a carry of the travelled path (`BodyPathSet::Carry`): the readers
-///   of the path see the arrival this tick. `technique_execution` (after the
-///   path's readers): held on the body and made in the NEXT tick's carry
-///   (`ambition_abilities::pending_transit`), so the readers see it then; a
-///   body that has left its live room by then does not take it. A
-///   `Where::Body` asked beside it is still the departure; the arrival is
-///   the body on the next tick.
-/// * **Result** — every body with a movement law transits: the transit
-///   authority moves each kind. A rule about which bodies an item moves is
-///   the module's (blink asks [`crate::Wielder::swept`]).
-pub struct TransitPort;
-
-/// Where a transit takes the body.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Destination {
-    /// Along a line, walls permitting.
-    Along { direction: [f32; 2], distance: f32 },
-    /// To a point.
-    To([f32; 2]),
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Transit {
-    pub to: Destination,
-    /// The facing to take at the arrival, or `None` to keep it.
-    pub facing: Option<f32>,
-}
-
-impl Port for TransitPort {
-    const KEY: PortKey = PortKey::new("ambition.motion.transit", 3);
-    const ROLE: PortRole = PortRole::Request;
-    type Value = Transit;
-
-    fn encode(v: &Transit, out: &mut Vec<u8>) {
-        match v.to {
-            Destination::Along { direction, distance } => {
-                wire::put_u8(out, 0);
-                wire::put_vec2(out, direction);
-                wire::put_f32(out, distance);
-            }
-            Destination::To(at) => {
-                wire::put_u8(out, 1);
-                wire::put_vec2(out, at);
-            }
-        }
-        wire::put_opt(out, v.facing, wire::put_f32);
-    }
-
-    fn decode(r: &mut WireReader<'_>) -> Result<Transit, WireError> {
-        let to = match r.u8()? {
-            0 => Destination::Along {
-                direction: r.vec2()?,
-                distance: r.f32()?,
-            },
-            1 => Destination::To(r.vec2()?),
-            tag => return Err(WireError::BadTag(tag)),
-        };
-        Ok(Transit {
-            to,
-            facing: r.opt(WireReader::f32)?,
-        })
-    }
-}
 
 /// The request port marker for an authored effect.
 ///
@@ -388,12 +304,10 @@ mod tests {
 
     #[test]
     fn each_body_motion_value_survives_the_wire() {
-        let transit = Transit {
-            to: Destination::Along { direction: [0.6, -0.8], distance: 150.0 },
-            facing: Some(-1.0),
-        };
+        use crate::{Transit, TransitPort};
+        let transit = Transit::along([0.6, -0.8], 150.0, Some(-1.0));
         assert_eq!(round_trip::<TransitPort>(&transit), transit);
-        let recall = Transit { to: Destination::To([3.0, 4.0]), facing: None };
+        let recall = Transit { to: Where::World([3.0, 4.0]), through_walls: true, ..Default::default() };
         assert_eq!(round_trip::<TransitPort>(&recall), recall);
         let effect = Effect { at: Where::World([1.0, 2.0]), fx: "classic_burst".into(), scale: 0.35, angle: 0.5 };
         assert_eq!(round_trip::<EffectPort>(&effect), effect);

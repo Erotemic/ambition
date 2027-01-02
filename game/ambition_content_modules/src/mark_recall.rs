@@ -10,7 +10,7 @@
 
 use ambition_combat_port::{Strike, StrikePort, Where, Shape};
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Destination, Effect, EffectPort, MarkPort, SetMark, SetMarkPort, Transit, TransitPort, WieldedAlternatePort, WieldedUsePort, Wielder,
+    BodySound, BodySoundPort, Effect, EffectPort, MarkPort, SetMark, SetMarkPort, Transit, TransitPort, WieldedAlternatePort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{native_module, 
     phases::WIELDED_USE, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation, Limits,
@@ -88,8 +88,9 @@ fn recall(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     };
     let there = Where::World(at);
     inv.submit::<TransitPort>(Transit {
-        to: Destination::To(at),
-        facing: None,
+        to: Where::World(at),
+        through_walls: true,
+        ..Default::default()
     })?;
     inv.submit::<StrikePort>(Strike {
         ..Strike::new(there.clone(), Shape::Circle(STRIKE_RADIUS), STRIKE_DAMAGE)

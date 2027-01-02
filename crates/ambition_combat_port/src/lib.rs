@@ -22,6 +22,8 @@ pub mod ledge;
 pub mod lightning;
 pub mod module_entity;
 pub mod motion;
+pub mod transit;
+pub use transit::{Arrival, Transit, TransitPort};
 pub mod strike;
 pub use strike::{Knockback, Shape, Strike, StrikePort};
 pub mod place;
@@ -81,10 +83,10 @@ pub use lightning::{Lightning, LightningAura, LightningAuraPort, LightningPort};
 pub use launch::Launch;
 pub use ray::{ArtPart, HeldRay, HeldRayPort, PartSpot};
 pub use motion::{
-    Destination, Effect, EffectPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort, LetGoOfRope, LetGoOfRopePort,
+    Effect, EffectPort, HangOnRope, HangOnRopePort, HitMark, HitMarkPort, LetGoOfRope, LetGoOfRopePort,
     ObserverSlow,
     ObserverSlowPort, SetVelocity,
-    SetVelocityPort, Transit, TransitPort,
+    SetVelocityPort,
 };
 pub use ride::{
     Dismiss, DismissPort, Dismount, DismountPort, DismountWhy,

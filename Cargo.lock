@@ -1540,6 +1540,7 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_sfx",
+ "ambition_sim_view",
  "ambition_time",
  "bevy",
  "bevy_kira_audio",

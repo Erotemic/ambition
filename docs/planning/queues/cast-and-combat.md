@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 2, the front of Sybil & Associates and the desk bell (no map file).
+**In hand:** item 2, the front of Sybil & Associates and the desk bell. Map file: `business.ldtk`, two door zones of the lane only.
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.

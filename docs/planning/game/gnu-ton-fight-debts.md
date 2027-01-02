@@ -41,20 +41,6 @@ road does.
 The conductor sets `loosed` in its record. `BossConduct` gives the phase now, so the
 conductor can read it. A punch that plays when the clamp starts is cut in one frame.
 
-### 14. An effect is stretched, and it fades from its start
-
-An effect sheet with trimmed frames can be stretched to a square (`draw_effect_clip`). Most
-sheets fade for all of their life (`FxFade::OverItsLife`), so a spark is at half strength
-halfway. Move the sheets to `InItsFrames`, hit sparks first, and compare captures.
-
-### 16. A stranded scholar's two roads up cross
-
-On the floor he has two pairs up to the giant: his recovery pair, which stays 4.5 s, and
-the route of a stomp, which closes sooner. If the stomp route is open beside it, the
-recovery pair overlaps it and fizzles. Make the recovery pair wait for the route, or keep
-away from it. `stranded_on_the_floor_he_returns_and_the_player_can_follow` holds each road
-to what it promises now.
-
 ## Paid
 
 ### 12. The portal and trail names omit the encounter
@@ -65,3 +51,13 @@ are for one live room.
 ### 13. The exit gate reads a corpse, not an encounter outcome
 
 Paid. The gates ask `boss.encounter_won`. A corpse is not the evidence.
+
+### 14. An effect is stretched, and it fades from its start
+
+Paid. Each frame has its own size in the effect (`trimmed_frame`). An effect that the game
+fades is at full strength until the last 40% of its life.
+
+### 16. A stranded scholar's two roads up cross
+
+Paid. The recovery pair waits until a stomp's route is closed, and a stomp opens no route
+while the recovery pair is open.

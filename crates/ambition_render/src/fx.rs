@@ -902,9 +902,11 @@ fn update_effects(
         }
         let mirror = frame.raster.flip_x;
         trimmed_frame(&mut frame.raster, &mut frame.anchor, &animator, mirror);
+        /// The last part of the clip, in which the game fades it.
+        const FADE_PART: f32 = 0.4;
         let t = (fx.age / fx.duration).clamp(0.0, 1.0);
         let alpha = match fx.fade {
-            ambition_sprite_sheet::fx::FxFade::OverItsLife => 1.0 - t,
+            ambition_sprite_sheet::fx::FxFade::OverItsLife => ((1.0 - t) / FADE_PART).min(1.0),
             ambition_sprite_sheet::fx::FxFade::InItsFrames => 1.0,
         };
         if let Some(world) = world.of(entity) {

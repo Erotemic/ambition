@@ -545,6 +545,3 @@ rating of the fight.
 - **Hall copies that pay the story reward (P3).** `practice` is false for
   `trex_arena`, `gnu_ton_arena`, `flying_spaghetti_monster_arena` and
   `overflow_arena`. Each of those bosses has a story room now.
-- **A giant that walks from the first frame (P3).** In November 2026 it failed a GGRS
-  sync test at frame 13. Write a small sync test with the player more than 640 units
-  away, then fix it or close this item.

@@ -1246,7 +1246,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                                 let to_middle = (lo + hi) * 0.5 - exit_offset;
                                 (to_middle / 65.0).clamp(-0.36, 0.36)
                             });
-                            c.stomp_route = Some(STOMP_ROUTE_S);
+                            // The recovery pair is a road up too, and the two can cross.
+                            if !c.recovery_pair && c.footing() != Footing::Recover {
+                                c.stomp_route = Some(STOMP_ROUTE_S);
+                            }
                             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
                             cues::cue(inv, cues::HEAVY_LANDING, feet, 0.9)?;
@@ -1540,7 +1543,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             && (body.position[0] - scholar.position[0]).abs() <= FLOOR_FIGHT_REACH
     });
     c.stranded = if c.fighter_duel && on_hall_floor && !foe_on_floor_near { c.stranded + dt } else { 0.0 };
-    if c.stranded >= STRANDED_S && !shoulders.0.is_empty() {
+    // A stomp's route up can cross the recovery pair, and then the pair fizzles:
+    // he waits until the route is closed.
+    if c.stranded >= STRANDED_S && c.stomp_route.is_none() && !shoulders.0.is_empty() {
         c.fighter_duel = false;
         c.stranded = 0.0;
         c.off = Some(a(scholar_pos - saddle));

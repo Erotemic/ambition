@@ -381,7 +381,7 @@ fn checkpoint_startup_does_not_depend_on_held_use() {
         save.set_checkpoint(ambition_persistence::save_data::PersistedCheckpoint::new(
             "fixture_room", 412, 128,
         ));
-        app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+        app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
         for _ in 0..4 {
             app.update();
         }

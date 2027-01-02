@@ -488,7 +488,7 @@ fn main() {
         for flag in &config.save_flags {
             data.set_flag(flag.clone(), true);
         }
-        app.insert_resource(ambition_platformer2d::session::AmbitionGameSave(data));
+        app.insert_resource(ambition_platformer2d::session::AmbitionGameSave::opened(data));
     }
 
     install_capture_presentation(&mut app, &config);

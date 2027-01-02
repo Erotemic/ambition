@@ -140,7 +140,7 @@ fn a_rest_records_a_checkpoint_and_the_next_session_resumes_there() {
     // spawn and must be moved to the checkpoint instead.
     let mut next = App::new();
     next.insert_resource(ambition_sprite_sheet::SpriteContent::default());
-    next.insert_resource(ambition_persistence::save::AmbitionGameSave(
+    next.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(
         app.world()
             .resource::<ambition_persistence::save::AmbitionGameSave>()
             .data()
@@ -193,7 +193,7 @@ fn a_checkpoint_from_another_room_leaves_the_body_where_it_spawned() {
         999,
         999,
     ));
-    app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+    app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
     let world = ambition_platformer2d_core::World::new(
@@ -255,7 +255,7 @@ fn a_checkpoint_in_another_room_of_this_world_routes_the_session_there() {
         512,
         300,
     ));
-    app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+    app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
 
@@ -366,7 +366,7 @@ fn a_refused_slot_leaves_the_checkpoint_resume_retryable() {
         512,
         300,
     ));
-    app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+    app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
 
@@ -517,7 +517,7 @@ fn a_resume_with_no_constructed_subject_stays_pending_until_the_body_exists() {
         512,
         300,
     ));
-    app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+    app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
 
@@ -607,7 +607,7 @@ fn a_resume_with_two_primary_bodies_ends_and_does_not_ask_for_ever() {
             512,
             300,
         ));
-        app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+        app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
         app.init_resource::<ActiveSessionScope>();
         app.world_mut().resource_mut::<ActiveSessionScope>().begin();
         let room = |name: &str| {
@@ -713,7 +713,7 @@ fn a_checkpoint_only_composition_resumes_without_the_item_domain() {
     save.set_checkpoint(ambition_persistence::save_data::PersistedCheckpoint::new(
         "here", 412, 396,
     ));
-    app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+    app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
     ambition_platformer2d_world::rooms::insert_room_set(
@@ -1649,7 +1649,7 @@ fn a_routed_startup_resume_waits_for_its_own_operations_outcome() {
     save.set_checkpoint(ambition_persistence::save_data::PersistedCheckpoint::new(
         "rest_room", 512, 300,
     ));
-    app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+    app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
     let room = |name: &str| {
@@ -1745,7 +1745,7 @@ fn a_startup_resume_whose_operation_is_retracted_asks_again() {
     save.set_checkpoint(ambition_persistence::save_data::PersistedCheckpoint::new(
         "rest_room", 512, 300,
     ));
-    app.insert_resource(ambition_persistence::save::AmbitionGameSave(save));
+    app.insert_resource(ambition_persistence::save::AmbitionGameSave::opened(save));
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
     let room = |name: &str| {

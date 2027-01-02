@@ -41,7 +41,7 @@ const SAVE_FILE_NAME: &str = "sandbox_save.ron";
 /// Bevy resource holding the live save state. Mutated by the encounter
 /// + switch systems; written to disk by `autosave_sandbox_save`.
 #[derive(Resource, Clone, Debug, Default)]
-pub struct AmbitionGameSave(pub AmbitionGameSaveData);
+pub struct AmbitionGameSave(pub AmbitionGameSaveData, bool);
 
 /// Which boss placements the save records Cleared, as a system parameter, so
 /// a spawner that builds a cleared placement defeated reads the save's own
@@ -58,6 +58,16 @@ impl ClearedBossPlacements<'_> {
 }
 
 impl AmbitionGameSave {
+    /// A host can supply a save without a writable file.
+    pub fn opened(data: AmbitionGameSaveData) -> Self {
+        Self(data, true)
+    }
+
+    /// The session can install a checkpoint even for a new game.
+    pub fn was_opened(&self) -> bool {
+        self.1
+    }
+
     /// Canonical projection of the whole save, for the session checksum.
     ///
     /// It hashes the serde form, not a hand-written field list. The save is an open
@@ -84,6 +94,7 @@ impl AmbitionGameSave {
         let occurrences = std::mem::take(&mut rest.occurrences);
         let minted = std::mem::take(&mut rest.minted_items);
         let mut hasher = StateHasher::default();
+        if self.was_opened() { hasher.write(&[1]); }
         for part in [
             serde_checksum(&rest),
             OCCURRENCE_ROWS_CHECKSUM.of(&occurrences),
@@ -210,7 +221,7 @@ impl SaveOwner {
 /// A save put aside while another experience plays, with its file state.
 #[derive(Debug)]
 struct ParkedSave {
-    data: AmbitionGameSaveData,
+    save: AmbitionGameSave,
     last: LastPersistedSave,
     writable: bool,
 }
@@ -227,7 +238,7 @@ impl ParkedSave {
             adopt_loaded_save(load_save(&path), &path, &mut save, &mut last, &mut writable);
         }
         Self {
-            data: save.0,
+            save,
             last,
             writable: writable.0,
         }
@@ -265,7 +276,7 @@ pub fn prepare_the_save_of<'a>(
         .parked
         .entry(owner.to_owned())
         .or_insert_with(|| ParkedSave::read(owner, root))
-        .data
+        .save.0
 }
 
 /// The save that experience `owner` gets at its activation, as it is now.
@@ -288,7 +299,7 @@ pub fn the_save_of<'a>(
     if ownership.current == owner {
         return Some(&live.0);
     }
-    ownership.parked.get(owner).map(|parked| &parked.data)
+    ownership.parked.get(owner).map(|parked| &parked.save.0)
 }
 
 /// Give the live save to experience `owner`. Returns whether it changed hands.
@@ -314,7 +325,7 @@ pub fn hand_the_save_to(
     ownership.parked.insert(
         leaving,
         ParkedSave {
-            data: std::mem::take(&mut save.0),
+            save: AmbitionGameSave::opened(std::mem::take(&mut save.0)),
             last: std::mem::take(last),
             writable: writable.0,
         },
@@ -323,7 +334,7 @@ pub fn hand_the_save_to(
         .parked
         .remove(owner)
         .unwrap_or_else(|| ParkedSave::read(owner, root));
-    save.0 = arriving.data;
+    *save = arriving.save;
     *last = arriving.last;
     writable.0 = arriving.writable;
     true
@@ -549,11 +560,13 @@ pub fn load_save_at_startup(
     root: Res<crate::PersistenceRoot>,
 ) {
     let path = save_path_under(&root.0);
+    let injected = starting.is_some();
     let loaded = match starting {
         Some(starting) => LoadedSave { data: starting.0.clone(), writable: false, upgraded: false, present: true },
         None => load_save(&path),
     };
     adopt_loaded_save(loaded, &path, &mut save, &mut last, &mut writable);
+    if injected { save.1 = true; }
 }
 
 /// What startup DOES with what it read.
@@ -573,7 +586,8 @@ pub fn adopt_loaded_save(
         return;
     }
     let upgraded = loaded.upgraded;
-    save.0 = loaded.data;
+    // Preserve an unreadable file. Its fallback starts a new game.
+    *save = AmbitionGameSave(loaded.data, loaded.writable);
     writable.0 = loaded.writable;
     // The shadow represents stored state. After an in-memory migration, leave it
     // empty so the first autosave commits the upgraded schema.

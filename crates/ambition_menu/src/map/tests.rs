@@ -221,7 +221,7 @@ fn the_visited_set_follows_whichever_save_is_live() {
     let mut first = AmbitionGameSaveData::default();
     first.set_flag(super::room_visited_flag("hall"), true);
     first.set_flag(super::room_visited_flag("lab"), true);
-    app.insert_resource(AmbitionGameSave(first));
+    app.insert_resource(AmbitionGameSave::opened(first));
     app.add_systems(Update, super::sync_map_from_save);
     app.update();
     assert_eq!(

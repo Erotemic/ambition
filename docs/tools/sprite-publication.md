@@ -344,6 +344,9 @@ bundle the game used last. Use `--grace-days N` to change the time limit.
 The collector follows parent links from all retained bundles. It keeps PNG
 objects that retained bundles reference and objects within the grace period.
 
+`--gc --no-history --grace-days 0` keeps only the selection and the pins. Use it when
+space is short. A sync then has no saved selection to restore.
+
 To keep an exact build or character, put a JSON object in `pins.json` next
 to `published.json`. Each label maps to a list of full bundle IDs from the
 report. For example, this command shows the entry for one selected target.

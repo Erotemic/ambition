@@ -1,6 +1,18 @@
 (
     scenery_tint: (0.90, 0.90, 0.93),
     rooms: {
+        "pirate_port_gate_plaza": (crowd: (
+            profile: "npc_port_tomas", seed: 1703, height: 45.0,
+            rows: [(96.0, 704.0, 5, 37.0), (493.0, 704.0, 3, 36.0),
+                   (1030.0, 704.0, 6, 39.0), (1300.0, 704.0, 6, 35.0)],
+            optional: [["hat", "hat_brim", "hat_behind"], ["satchel", "satchel_strap"], ["facial_hair"]],
+            dye_tracks: ["coat_lining", "coat_join", "coat_front", "hem_patch", "near_lapel",
+                "near_shoulder", "near_shoulder_slope", "near_arm_u", "near_arm_l",
+                "near_elbow_above", "near_elbow_below", "far_arm_u", "far_arm_l",
+                "far_elbow_above", "far_elbow_below", "near_cuff", "far_cuff", "torso"],
+            colors: [(248, 141, 92), (118, 236, 214), (238, 213, 120),
+                     (178, 139, 249), (255, 242, 226), (115, 170, 250)],
+        )),
         "intro_woods": (backdrop_blur: (radius: 1.2, sky: 1.6, near_background: 0.65, foreground_atmosphere: 0.0)),
     },
     daylight: (

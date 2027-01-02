@@ -16,8 +16,9 @@ fn font_bytes(name: &str) -> Vec<u8> {
     let library = ambition_asset_manager::content_library::ContentLibrary::read(
         concat!(env!("CARGO_MANIFEST_DIR"), "/../../game/ambition_content_library/library.json")
     ).expect("shared font library");
-    library.files().expect("shared publication")[&format!("fonts/bundled/{name}")].read()
-        .expect("Generate the shared library fonts before the typography corpus test")
+    let files = library.files().expect("shared publication");
+    let help = format!("Bundled font {name} is unavailable. Run python3 scripts/regen/grab_font_assets.py");
+    files.get(&format!("fonts/bundled/{name}")).expect(&help).read().expect(&help)
 }
 
 /// A world with the three bundled faces, registered like the app does: as

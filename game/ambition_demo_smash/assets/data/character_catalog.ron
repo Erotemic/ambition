@@ -164,5 +164,56 @@
             tags: ["smash"],
             fallback_dialogue: ["Either you are on the stage or you are not."],
         ),
+        // George Booul in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "smash_george_booul_rose": (
+            display_name: "George Booul (Rose)",
+            manifest: "sprites/full/george_booul_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#e4f0e4", to: "#f0b4c0", reach: 180.0, saturation: (0.0, 0.14), value: (0.5, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("smash_george_booul"),
+            generation: Some((lineage: "smash_george_booul", era: "palette_rose")),
+            tags: ["smash_skin"],
+        ),
+        "smash_george_booul_sea": (
+            display_name: "George Booul (Sea)",
+            manifest: "sprites/full/george_booul_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#e4f0e4", to: "#a8d0f0", reach: 180.0, saturation: (0.0, 0.14), value: (0.5, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("smash_george_booul"),
+            generation: Some((lineage: "smash_george_booul", era: "palette_sea")),
+            tags: ["smash_skin"],
+        ),
+        "smash_george_booul_mint": (
+            display_name: "George Booul (Mint)",
+            manifest: "sprites/full/george_booul_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#e4f0e4", to: "#a8e4c0", reach: 180.0, saturation: (0.0, 0.14), value: (0.5, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("smash_george_booul"),
+            generation: Some((lineage: "smash_george_booul", era: "palette_mint")),
+            tags: ["smash_skin"],
+        ),
+        "smash_george_booul_amber": (
+            display_name: "George Booul (Amber)",
+            manifest: "sprites/full/george_booul_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#e4f0e4", to: "#f4dc98", reach: 180.0, saturation: (0.0, 0.14), value: (0.5, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("smash_george_booul"),
+            generation: Some((lineage: "smash_george_booul", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
     },
 )

@@ -1,0 +1,20 @@
+(
+    characters: {
+        // The waiter of the artists' cafe, a blue finch.
+        "npc_art_remy": (
+            display_name: "Remy",
+            manifest: "sprites/full/art_remy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(170.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["waiter"]}),
+            barks: (
+                idle: ["Table four paid with a hat.", "Coffee, or the other coffee?"],
+            ),
+        ),
+    },
+)

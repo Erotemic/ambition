@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A bear, the ganger of the track gang.
+        "npc_west_ballast": (
+            display_name: "Gaffer Ballast",
+            manifest: "sprites/full/west_ballast_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(183.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Hear that? That's a loose one.", "Who's seen my seven-eighths?"],
+            ),
+        ),
+    },
+)

@@ -134,19 +134,19 @@ impl PlacementRecord {
 
 /// The room plan reads the save and the home characters of the seats.
 /// Each clause joins its terms with `and`. The clauses join with `or`.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, Hash)]
 pub struct PresenceCondition {
     /// The `or` of these clauses; each clause is the `and` of its terms.
     pub any_of: Vec<Vec<PresenceTerm>>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, Hash)]
 pub struct PresenceTerm {
     pub fact: PresenceFact,
     pub negated: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize, Hash)]
 pub enum PresenceFact {
     Flag(String),
     Home(String),

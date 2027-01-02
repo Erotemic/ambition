@@ -1,6 +1,6 @@
 # The Business dimension: Capital
 
-**State:** LIVE. Twenty-one rooms in five districts and the gate are in the game.
+**State:** LIVE. Twenty-two rooms in five districts and the gate are in the game.
 
 Jon's direction (the story repo's `story_and_world_directions_2026-11-18.md`,
 "Business Dimension: everyone is doing business"): a maximalist world of
@@ -26,7 +26,7 @@ are a reference for the look, not a layout.
 | generator | `game/ambition_map_assets/ambition_content/generators/business/make_specs.py`, with a module for each district beside it: `associates.py`, `supplies.py`, `slop.py`, `exchange.py`, `write_off.py` |
 | dialogue | `dialogue/sandbox/business.yarn`; the Hall's nodes in `hall.yarn` |
 | art | renderer `backgrounds/business.py`, `targets/props/business_props.py`, `business_associates_props.py` and `business_{supply,slop,exchange,write_off}_props.py` (on `_business_kit.py`), the skins and decor rows, `data/townsfolk/business_*.chargen.yaml` |
-| music | `series_a_bloodbath` in every room for now |
+| music | `series_a_bloodbath`; the associates have `iron_toccata`, Slop `phrygian_furnace`, and the Write-Off and its trail `the_fire_escape` (`DISTRICT_MUSIC` in the generator) |
 
 ## The names
 
@@ -114,6 +114,10 @@ are a reference for the look, not a layout.
   served with a literal summons (bismuth).
 - **The Perpetual Summit** (`business_perpetual_summit`): a ballroom of two
   storeys and a gallery, with a talk that does not end.
+- **The mountain** (`business_mountain`), by the east end of the ballroom's
+  mezzanine: four summits. Three of them have a flag, a pavilion and a board that
+  says it is the top. The last one is in the open air over the last camp, and has a
+  book. Pete Rising guides people. `mountain.py` has the profile as a list of steps.
 - **The Write-Off** (`business_write_off`): the low quarter, under the street.
   **The Pawn Shop** (`business_pawn_shop`) is on it.
 - **The Paper Trail** (`business_paper_trail`): the tunnel from the Write-Off
@@ -180,11 +184,6 @@ dojo. The developer's flag tools can set it. His conference look has no room.
   moves for the platform fighter; people she stands in for.
   The moves and the masks as magic are in [Sybil as a Smash fighter](../demos/sybil-fighter.md).
 
-- **One vertical place.** Build the mountain of the Perpetual Summit, with false
-  summits, or the Corporate Ladder: rungs named for job titles and a glass ceiling.
-  Make it a room of tiers and platforms, not a shaft
-  ([levels, not shafts](../../authoring/level-design-guide.md)).
-- **Music by district.** `series_a_bloodbath` plays in all 21 rooms.
 - **The end of Zorlack's story with the clan** sets `zorlack_clan_story_done`.
   Nothing sets it now, so no player can start his career here.
 

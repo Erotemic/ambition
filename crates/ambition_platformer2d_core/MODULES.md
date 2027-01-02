@@ -13,6 +13,7 @@
 | [`carried_component`](src/carried_component.rs) | A component a character's body carries from the batch that builds it. |
 | [`cast`](src/cast.rs) | Shared swept collision primitives. |
 | [`collision_semantics`](src/collision_semantics.rs) | Gravity-relative collision classification and geometry shared by actor movement. |
+| [`color_shift`](src/color_shift.rs) | The colours of a look as data: what a catalog row authors and what the HUD passes on. |
 | [`config`](src/config.rs) | Coordinate transforms and layer/grid constants. |
 | [`confirmed_frame`](src/confirmed_frame.rs) | Host-published boundary between confirmed and speculative simulation frames. |
 | [`content_epoch`](src/content_epoch.rs) | Content activation identity and peer-stable content identity. |
@@ -46,7 +47,7 @@
 | [`walkable_lines`](src/walkable_lines.rs) | A body that walks stands on a slope: the room's surface lines are ground for the ordinary (axis-swept) body too, as one-way floors. |
 | [`world`](src/world.rs) | Generated sandbox room data. |
 
-_39 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_40 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

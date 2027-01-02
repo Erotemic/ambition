@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A street painter whose walls sell for more than the houses they hold up.
+        "npc_art_basketch": (
+            display_name: "Jean-Michel Basketch",
+            manifest: "sprites/full/art_basketch_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(180.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Somebody painted over my fish. Good. Now it has layers.", "Don't lean there. It's sold."],
+            ),
+        ),
+    },
+)

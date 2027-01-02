@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She runs the Salon of the Rejected, and buys a picture when it has been sent back three times.
+        "npc_art_gertrude_stain": (
+            display_name: "Gertrude Stain",
+            manifest: "sprites/full/art_gertrude_stain_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(166.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["A frame is a frame is a frame.", "Third refusal. I'll take it."],
+            ),
+        ),
+    },
+)

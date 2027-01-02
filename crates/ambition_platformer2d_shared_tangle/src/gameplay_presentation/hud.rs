@@ -370,7 +370,7 @@ pub struct HudFace {
     pub image: String,
     pub frame: Option<Rect>,
     /// See [`HudStanding::portrait_colors`].
-    pub colors: Option<bevy::math::Vec3>,
+    pub colors: Option<ambition_platformer2d_core::color_shift::ColorShiftSpec>,
 }
 
 /// What a results card says. See [`HudFigure::Results`].
@@ -432,9 +432,8 @@ pub struct HudStanding {
     /// whole image, which is right for a single-frame portrait and for any art
     /// that is not a sheet.
     pub portrait_frame: Option<Rect>,
-    /// The portrait in other colours: degrees that its hue turns, then a
-    /// multiplier of its saturation and of its value. `None` draws it as it is.
-    pub portrait_colors: Option<bevy::math::Vec3>,
+    /// The portrait in other colours. `None` draws it as it is.
+    pub portrait_colors: Option<ambition_platformer2d_core::color_shift::ColorShiftSpec>,
     /// The colour (sRGB) its text is drawn in, in place of its slot's: a team's.
     pub tint: Option<[f32; 3]>,
     /// HOW HARD this readout was just hit, `0..=1`, decaying on its own.

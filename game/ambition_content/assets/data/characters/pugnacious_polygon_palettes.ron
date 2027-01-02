@@ -1,0 +1,55 @@
+(
+    characters: {
+        // Pugnacious Polygon in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "pugnacious_polygon_azure": (
+            display_name: "Pugnacious Polygon (Azure)",
+            manifest: "sprites/full/pugnacious_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#c04848", to: "#4078c0", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pugnacious_polygon"),
+            generation: Some((lineage: "pugnacious_polygon", era: "palette_azure")),
+            tags: ["smash_skin"],
+        ),
+        "pugnacious_polygon_jade": (
+            display_name: "Pugnacious Polygon (Jade)",
+            manifest: "sprites/full/pugnacious_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#c04848", to: "#409864", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pugnacious_polygon"),
+            generation: Some((lineage: "pugnacious_polygon", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "pugnacious_polygon_violet": (
+            display_name: "Pugnacious Polygon (Violet)",
+            manifest: "sprites/full/pugnacious_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#c04848", to: "#8450b8", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pugnacious_polygon"),
+            generation: Some((lineage: "pugnacious_polygon", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+        "pugnacious_polygon_amber": (
+            display_name: "Pugnacious Polygon (Amber)",
+            manifest: "sprites/full/pugnacious_polygon_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#c04848", to: "#c88c30", reach: 60.0, saturation: (0.2, 1.0), value: (0.05, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("pugnacious_polygon"),
+            generation: Some((lineage: "pugnacious_polygon", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

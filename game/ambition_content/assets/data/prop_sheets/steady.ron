@@ -1,0 +1,13 @@
+// The `steady_*` prop sheets. The fields are in `README.md` here.
+{
+    // Steady State, in the Automaton dimension (`targets/props/steady_state_props.py`).
+    "steady_house_loaf": (backdrop: true),
+    "steady_house_hive": (backdrop: true),
+    "steady_house_tub": (backdrop: true),
+    "steady_house_boat": (backdrop: true),
+    "steady_tree": (backdrop: true),
+    "steady_lamp": (),
+    "steady_bench": (),
+    "steady_bread_stall": (),
+    "steady_sign_post": (),
+}

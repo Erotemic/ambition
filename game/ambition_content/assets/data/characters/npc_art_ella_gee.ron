@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She writes epitaphs, and has a drawer of good ones that nobody has died into yet.
+        "npc_art_ella_gee": (
+            display_name: "Ella Gee",
+            manifest: "sprites/full/art_ella_gee_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(166.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Too many adjectives.", "He'd have hated that. I'll keep it."],
+            ),
+        ),
+    },
+)

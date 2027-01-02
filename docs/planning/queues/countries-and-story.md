@@ -1,6 +1,6 @@
 # Agent 2: countries and story places
 
-**In hand:** nothing.
+**In hand:** item 1, the posts in the rooms of Castle Godwin (`evil.ldtk`). The agent 1 session has this queue also.
 
 **Result:** the opening plays from a new save to its end, and the countries round
 it have people, goals and a way round.

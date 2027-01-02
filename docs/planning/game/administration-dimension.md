@@ -1,6 +1,6 @@
 # The Administration dimension: the Gate Authority's capital
 
-**State:** LIVE. Six rooms, their residents, the gate and the guards are in the
+**State:** LIVE. Ten rooms, their residents, the gate and the guards are in the
 game. [Guards and jail](guards-and-jail.md) owns the law of the place.
 
 The name is **Administration** (Jon, 2027-01-01). "Central Hub" is the name of the
@@ -61,7 +61,8 @@ hub's address is `TESTING`, and the Concourse's terminal posts it
                       [ the Manifest Office ]
 ```
 
-The holding room also opens off the plaza.
+The holding room also opens off the plaza. The plaza's east side is open to
+the old street of [Goodhart](#goodhart).
 
 - **The Concourse** (`authority_concourse`): the arrival hall. The gate and
   its terminal; the information booth and Marguerite in it; a catwalk of
@@ -90,6 +91,21 @@ The holding room also opens off the plaza.
 - **The holding room** (`authority_holding`), off the plaza: a cell with bars, a
   cot, a clerk's desk and a vent behind a breakable grate.
 
+### Goodhart
+
+The capital's own city. The Gateport ate most of it, and what is left is crooked:
+ochre plaster, green tiles, and the long snouts of the gators who laid the first
+streets. The generator is `generators/goodhart/make_specs.py`, and the art is
+`targets/props/goodhart_props.py`. <!-- cite-ok: in the sprite renderer -->
+
+- **The old street** (`goodhart_old_street`), east of the plaza, at four heights: the
+  lodging house, the house that the port cut in two, the port's wall; the market in
+  the low place; the stone crocodile; the gatehouse on the hill. The roofs are a
+  second way across it.
+- **Ma Scutes' rooms** (`goodhart_rooms`), where the people of the street sleep.
+- **The tank kitchen** (`goodhart_kitchen`): chairs in four sizes, and algae.
+- **The old gatehouse** (`goodhart_gatehouse`): the first crossing, and its keeper.
+
 The capital is safe until a visitor strikes a guard or resists arrest.
 
 ## The people
@@ -106,15 +122,17 @@ The capital is safe until a visitor strikes a guard or resists arrest.
 | `npc_general` | General Earl | the tower, war room | `military_general` (factions.yarn): clearance for the annex. |
 | `npc_mallory` | Mallory | the tower, war room | His aide. Reads him the short version. |
 | `npc_eve` | Eve | the tower, war room | Her sister, by the medal case. Isn't here. |
+| `npc_goodhart_ma_scutes` | Ma Scutes | Goodhart, the lodging house | A gator. The port gave her a new house with the old number. |
+| `npc_goodhart_norma_gauge` | Norma Gauge | Goodhart, the steps | Measures stairs for everybody who has to use them. |
+| `npc_goodhart_mrs_tureen` | Mrs. Tureen | Goodhart, the market | Dumplings from eleven dimensions. |
+| `npc_goodhart_vatt` | Vatt | the tank kitchen | Grows the city's food, and makes it taste of something. |
+| `npc_goodhart_croke` | Deacon Croke | the old gatehouse | Keeps the room that the first travellers waited in. |
 | GA cadet, heavy trooper, diagnostic operator | | the tower: barracks, armoury, signals | Garrison staff beside the tower's own soldiers. |
 
 ## Open
 
-- **A city round the gate port.** The dimension is a port and a tower now. The
-  stories need the city that the port has eaten into: old streets at several
-  heights, a market, homes, a records facility, a prison, and a short rocky shore.
-  - First slice: one old street, its market and three interiors, joined to the
-    plaza by a side exit.
+- **More of Goodhart.** The old street is built. The stories also need homes, the
+  records facility, the prison and a short rocky shore.
   - The dimension is not a planet. Floating platforms and streets at independent
     heights are correct here.
 - The Authority's own offices: the Gatekeepers' hall, the Bureau of Addresses, and

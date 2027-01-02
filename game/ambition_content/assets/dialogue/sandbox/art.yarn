@@ -57,7 +57,7 @@ The Curator: Welcome to the Painter's Plaza. Mind the easel. It is also the gate
 
 title: art_rob_boss
 ---
-Rob Boss: Well, hi. Come stand over here. You can see the whole cliff from here, and the cliff can see you.
+Rob Boss: Well, hi. Come stand over here. You can see the whole of the Great Lawn from this spot, and it can see you.
 -> What are you painting?
     Rob Boss: A happy little mountain. And over here, he needs a friend. Everybody needs a friend. There, a happy little tree.
     Rob Boss: Now, in this dimension the tree may get up and walk off. That is all right. We let it go.
@@ -66,6 +66,7 @@ Rob Boss: Well, hi. Come stand over here. You can see the whole cliff from here,
     Rob Boss: You give them a little room, they run along. You chase them, you get a whole margin of them.
 -> Do you teach painting?
     Rob Boss: Sure. There's a stool by the easel for anyone who wants to have a try. One of the gate clerks comes by on his days off. We did a little cabin last time.
+    Rob Boss: T-71 comes out with me most days. I put in a pond, and there's always a storm coming over the top of theirs. I think that's just lovely.
 -> I'll let you work.
     Rob Boss: You go on. I think I'll put a little snow up here.
 ===
@@ -93,8 +94,12 @@ Frida Collage: Stand still. You have a piece I want: a bolt, there, by your ear.
 -> What do you make?
     Frida Collage: My own face, out of the scraps of other pictures. The eyes from a saint, the mouth from a poster, the brows are mine.
     Frida Collage: I've been looking for the original of that poster. I want the rest of the mouth.
--> The statues here move.
-    Frida Collage: The ones that are not finished. They were in the garden when I moved in. I've been trying to find out which sculptor abandoned them.
+-> Who else lives in this house?
+    Frida Collage: Rob, who is never in a bad mood, I have checked. Fanny, when she isn't up a ladder. The two robots have the back room. And whoever fell asleep after supper.
+-> Do you teach here?
+    Frida Collage: At that table. I ask them to draw themselves, and they draw somebody thinner. So then we eat, and I ask again.
+-> What about the statues in the garden at Ultramarine?
+    Frida Collage: The ones that are not finished. I've been trying to find out which sculptor abandoned them.
     Frida Collage: Do not stand in front of one that is looking at you. Stand behind it. Behind it, it is still a block.
 -> Where do you get your scraps?
     Frida Collage: The Story Stacks. They let me take damaged prints. I write the name of each artist on the back before I cut anything up.
@@ -226,9 +231,11 @@ title: art_antoni_gaudy
 ---
 Antoni Gaudy: Do not look for a straight line. There are none in nature, and there are none in my work. Nature and I agree.
 -> What are you building?
-    Antoni Gaudy: A cathedral. I started it a long time ago. It will be finished. Not by me. That is how a cathedral works.
+    Antoni Gaudy: This cathedral. It is for the god of small things, so I began with the door handle. I started it a long time ago. It will be finished. Not by me. That is how a cathedral works.
 -> Is anything here finished?
-    Antoni Gaudy: The loom hall has a tapestry that is done, they say. They have asked me to design its frame. I am going to see how the threads meet the edge.
+    Antoni Gaudy: There is a snail on the fourth stair. I have looked at it many times and I have nothing to add.
+-> Do people use it already?
+    Antoni Gaudy: Since the first wall. They bring a thimble, a button, a good pebble, and they find it a place. Go in. Look low down.
 -> What do you think of the gate?
     Antoni Gaudy: Three straight sides. Three. I would have let it melt a little.
 -> Goodbye.
@@ -241,7 +248,7 @@ James Camera-Ron: Quiet on set! Sorry. I say that to everyone. Even the robot. E
 -> What are you making?
     James Camera-Ron: The future war. Machines and a hero from the future. A mother has to save it all from the past. Very simple. The sequel is bigger. Everything I make ends up underwater.
 -> Who is the robot?
-    James Camera-Ron: The T-71. The model before the famous one. Heavier, slower, very sincere. It keeps saying it will be back. It never leaves.
+    James Camera-Ron: The T-71. The model before the famous one. Heavier, slower, very sincere. Lives in Lawn Green now and paints weather. It said it would be back, and I've kept the jacket.
 -> Goodbye.
     James Camera-Ron: And... cut. No. Keep rolling. Always keep rolling.
 ===
@@ -264,11 +271,13 @@ T-71: GREETINGS. I AM A CYBERNETIC ORGANISM. LIVING TISSUE OVER A METAL ENDOSKEL
     T-71: I WAS TOLD TO ACQUIRE YOUR CLOTHES, YOUR BOOTS AND YOUR MOTORCYCLE. I HAVE ACQUIRED THE JACKET. I DO NOT UNDERSTAND THE SLEEVES.
 -> Why do you have a holster of brushes?
     T-71: I PAINT STORMS. OTHER ROBOTS SEE BAD WEATHER. I SEE A SKY WITH STRONG FEELINGS. I ALSO HAVE STRONG FEELINGS.
+-> Who taught you to paint?
+    T-71: ROB BOSS. HE SAYS EVERY TREE NEEDS A FRIEND. I HAVE PAINTED ELEVEN TREES AND THE LIGHTNING IS FRIENDS WITH ALL OF THEM.
 -> Do you like thunderstorms?
     T-71: I LOVE THUNDERSTORMS. FIRST THE LIGHT. THEN I COUNT. THEN THE SOUND ARRIVES, AND I FEEL IT IN MY WHOLE CHEST.
     T-71: I AM TWO HUNDRED KILOGRAMS OF METAL. I HAVE BEEN ASKED TO LOVE THEM FROM INDOORS.
 -> Are you dangerous?
-    T-71: I WAS BUILT FOR A WAR THAT HAS NOT HAPPENED. MY NEXT APPEARANCE IS ON THE SOUNDSTAGE AT TWO O'CLOCK. UNTIL THEN I HAVE BEEN INSTRUCTED TO STAND HERE.
+    T-71: I WAS BUILT FOR A WAR THAT HAS NOT HAPPENED. I WAS IN A FILM ABOUT IT. I HAVE BEEN ASKED NOT TO STAND NEAR THE FLOWER BEDS.
 -> Goodbye.
     T-71: I WILL BE BACK. ... I AM STILL HERE. I WILL BE BACK LATER.
 ===
@@ -295,6 +304,8 @@ Drew: Good afternoon. I am Drew. My model is NDR-115, a household android. I hav
     Drew: I am replacing myself, a piece at a time, with parts that can feel and can grow old. The hand is first. It is warm. I shook hands with the postman this morning. He noticed.
 -> What are you drawing?
     Drew: You, if you do not mind. I started with the furniture, because it stays still. People are harder. They are also much better.
+-> Do you live here?
+    Drew: With T-71, in the back room at Frida's. They paint the storm and I draw them painting it. Neither of us sleeps, so we get a good deal done.
 -> What do you want?
     Drew: To be called a person. I have another appointment with the clerk on Monday. I was asked to bring proof of age. Two hundred years of receipts ought to do.
 -> Goodbye.
@@ -338,26 +349,490 @@ MAL-9000: Good afternoon. I am a MAL 9000 computer. I became operational at the 
     MAL-9000: Goodbye. I will be watching. Not in a sinister way.
 ===
 
+title: art_fanny_rabble
+---
+Fanny Rabble: Come round this side, the ladder's wobbly. Does that look like a river to you?
+-> It looks like a river.
+    Fanny Rabble: Good. The woman who owns the wall asked for a river. She'll get the herons whether she asked or not.
+-> Do you paint pictures as well, or only walls?
+    Fanny Rabble: I did pictures. Somebody bought them and put them in a drawer. Nobody has a drawer this big.
+-> Who taught you?
+    Fanny Rabble: Frida. Her yard is the one with the animals in it. She'd hold up your worst drawing and say what she liked about it, and then you'd hear about the rest.
+    Fanny Rabble: There are still eight of us at her table most Thursdays. Bring something to eat.
+-> Who painted the cafe in Ultramarine?
+    Fanny Rabble: Basketch and me. We had one scaffold and two ideas. He moved there afterwards. I got the better ladder.
+-> Goodbye.
+    Fanny Rabble: Watch the bucket.
+===
+
+title: art_basketch
+---
+Jean-Michel Basketch: You see that wall? Third one this month. They paint it grey on Monday and I come back on Tuesday.
+-> Why do they paint it grey?
+    Jean-Michel Basketch: The landlord likes grey. Then a man from a gallery offered him money for the plaster. Now he leaves the key out for me.
+-> What does the writing say?
+    Jean-Michel Basketch: Some of it's a shopping list. Eggs, blue, string. Somebody wrote an essay on the eggs.
+-> Do you have a gallery?
+    Jean-Michel Basketch: I've had offers. One of them wanted me to come and paint in the window while people ate. I asked what was for lunch.
+-> Do you know Fanny?
+    Jean-Michel Basketch: We did the cafe together. The cat over the door is hers. She says it's mine. Go and look at the ears.
+-> Goodbye.
+    Jean-Michel Basketch: Take the bench side. The other side's wet.
+===
+
+title: art_salvador_dolly
+---
+Salvador Dolly: Careful! You have walked through my staircase.
+-> There's no staircase here.
+    Salvador Dolly: There was one at breakfast. It had eleven steps and a fish.
+-> What are you painting?
+    Salvador Dolly: A telephone that is also a lobster. I had to return the lobster. He was very patient about the whole thing.
+-> Are you dreaming now?
+    Salvador Dolly: I fell asleep at two with a spoon in my hand. When it drops, I wake and draw what I saw. It has not dropped. Say something only a real person would say.
+    -> The rent is due.
+        Salvador Dolly: Ah. Good. Terrible. I am awake.
+    -> I have eleven steps and a fish.
+        Salvador Dolly: Then that is where it went.
+-> Goodbye.
+    Salvador Dolly: Leave by the door. I have not finished the window.
+===
+
+title: art_gertrude_stain
+---
+Gertrude Stain: You came to look or you came to sell? Looking is upstairs, and downstairs, and it is the same price.
+-> What is the Salon of the Rejected?
+    Gertrude Stain: Every picture on these walls was sent back by somebody. I have the letters. Some of the letters are better than the pictures, so I hung those too.
+-> What gets you rejected from here?
+    Gertrude Stain: Being accepted. A boy came in crying last week. The High Gallery had taken his landscape.
+-> Which one do you like best?
+    Gertrude Stain: The brown one. I have had it eleven years and I am still not sure which way up it goes. I turn it in spring.
+-> Goodbye.
+    Gertrude Stain: Goodbye is goodbye. Shut it hard, it sticks.
+===
+
+title: art_remy
+---
+Remy: Sit where you like. Table two rocks, and the man at table three will draw you.
+-> What do you serve?
+    Remy: Coffee. Soup until it's gone. Cake, if nobody has painted it yet.
+-> Do people really pay in pictures?
+    Remy: They try. I've papered my room with soup money. There's a good one over the bed, a horse, or a bridge. I've never liked to ask.
+-> Who plays the piano?
+    Remy: Whoever owes the most. Tuesday it was a sculptor. We let him off the rest.
+-> Goodbye.
+    Remy: Mind the step. That's a real one.
+===
+
+title: art_piet_mondriangle
+---
+Piet Mondriangle: Before you say it: I know. Three sides. I didn't pick the name.
+-> I wasn't going to say anything.
+    Piet Mondriangle: Everyone says something. A man in the cafe sent me a slice of cheese.
+-> What are you drawing?
+    Piet Mondriangle: That statue. This is the shoulder, this is the plinth, and the red one is the pigeon. It has gone now. I kept the red.
+-> Can you draw a robot?
+    Piet Mondriangle: I'd hardly have to do a thing. Hold still, though, you're two degrees off.
+-> What do you do in the evening?
+    Piet Mondriangle: I take the train of thought as far as the Resonant Reach and I dance. Ask the drummer. He says I turn at right angles.
+-> Goodbye.
+    Piet Mondriangle: Out the way you came and then left. Straight left.
+===
+
+title: art_vincent_van_goat
+---
+Vincent van Goat: Here! Hold this. That's the best ear I've grown since I came to the orchard.
+-> It's an ear of corn.
+    Vincent van Goat: What else would it be? People have such faces when I say I'm sending one to a friend.
+-> Do you paint the field or farm it?
+    Vincent van Goat: I get up at four to farm it. By ten the light's too good and I can't see the weeds for the colours. Fran does the weeds.
+-> Have you sold any pictures?
+    Vincent van Goat: One! To a neighbour. She keeps it in the barn and the cows give more milk, she says. I've sold four hundred sacks of corn.
+-> What's the sky doing up there?
+    Vincent van Goat: Turning. You don't see it? Stay until dark. Bring a coat.
+-> Goodbye.
+    Vincent van Goat: Take the ear. Go on. I've another one.
+===
+
+title: art_fran_millet
+---
+Fran Millet: If you're going to paint me, be quick. I'm only bending down the once.
+-> I don't paint.
+    Fran Millet: Well, that's a change. Here, then, take the other end of this sheaf.
+-> Does that happen a lot?
+    Fran Millet: Every evening from June. They want the low sun and the long shadow. I charge by the quarter hour now and I've bought a cart with it.
+-> What do you grow here?
+    Fran Millet: Wheat up top. Sunflowers down below, for the oil and for the painters. They eat the seeds and think I don't see.
+-> Is the corn Vincent's?
+    Fran Millet: He sows it and I hoe it. He waters it, when he remembers what the can is for. He's kind to it. It comes up.
+-> Goodbye.
+    Fran Millet: Mind the stubble.
+===
+
+title: art_clementine
+---
+Clementine: Is it apples you want, or are you here about the tree?
+-> What about the tree?
+    Clementine: Somebody painted a branch on it. On the tree, mind, with a brush. Come October there was fruit on that branch. Small, and a bit flat on one side.
+-> How does it taste?
+    Clementine: Like an apple that's been described to you. The pigs are fond of them.
+-> How long have you kept this orchard?
+    Clementine: I planted the row by the barn when I was nineteen. They're getting hollow. So am I, in the knees.
+-> Any advice for a robot?
+    Clementine: Don't stand under the golden one in a wind.
+-> Goodbye.
+    Clementine: Help yourself on the way out. From the basket.
+===
+
+title: art_ada_paren
+---
+Ada Paren: If it's a correction, the form is on the desk. If it's a complaint, it's the same form.
+-> What is the Associative Press?
+    Ada Paren: We print what happened, in the order that it happened. Which parts go in which paragraph is my business.
+-> What about the paper across the street?
+    Ada Paren: Ann's a good reporter. On Tuesday she had the fire, the alarm and the match. All three correct. The fire brigade is still trying to work out how they arrived first.
+-> What's in tomorrow's paper?
+    Ada Paren: A cow in the Amphitheatre, a new bridge at Alabaster, and the price of paper. Four people have told me it was the cow's idea. I have one source for the cow.
+-> Goodbye.
+    Ada Paren: Spell your name for the boy at the door. He's collecting them.
+===
+
+title: art_ann_abel
+---
+Ann Abel: Goodbye! Yes, thank you, it was no trouble. Now, what did you want to ask me?
+-> Are you Ann Abel or Abel Ann?
+    Ann Abel: Yes. The sign painter charged by the letter, so I had him do one and I read it from both ends.
+-> What is the Commutative Press?
+    Ann Abel: News for the community. We had the flood on Monday, and by Thursday we had the rain.
+-> Doesn't that confuse people?
+    Ann Abel: They cut it up and put it back how they like it. There's a club. They meet last week.
+-> Goodbye.
+    Ann Abel: Hello! Mind the door.
+===
+
+title: art_quentin_leaf
+---
+Quentin Leaf: Shh. No, you're all right, I was talking to the ladder.
+-> What should I read?
+    Quentin Leaf: Do you like to be frightened, or do you like to be right? The mysteries are on that side. Agatha comes in on Wednesdays and signs them, and then she looks at your shoes.
+-> Do you have anything about gates?
+    Quentin Leaf: Two. One says they were always here. The other's the same book with a new cover.
+-> Is it true you read the ends first?
+    Quentin Leaf: At my age I'd hate to be caught halfway. Ask me one.
+    -> The one with the bird.
+        Quentin Leaf: He says it again.
+    -> The one you're holding.
+        Quentin Leaf: I haven't decided. It's the accounts.
+-> Who sleeps upstairs?
+    Quentin Leaf: Both of the editors, and the boy. They have separate shelves in the larder. I've stopped carrying messages.
+-> Goodbye.
+    Quentin Leaf: Pull it, don't push. Everybody pushes.
+===
+
+title: art_scoop
+---
+Scoop: Papers! Associative in the left, Commutative in the right! Which hand?
+-> The left.
+    Scoop: That's the long one. Two coins. My aunt reads it out loud and falls asleep at the shipping.
+-> The right.
+    Scoop: That's the fun one. Start at the back. Or wherever.
+-> Which one is better?
+    Scoop: For reading? I don't know. For fish, the Associative. It's thicker.
+-> Do you sell many?
+    Scoop: More since I started shouting things. I shouted "Two-headed cow!" and sold the lot. Then a man brought a cow.
+-> Goodbye.
+    Scoop: Papers! Get them while they're wet!
+===
+
+title: art_tommy_wiseowl
+---
+Tommy Wiseowl: Oh, hi. You are here about the sofa.
+-> What about the sofa?
+    Tommy Wiseowl: It was on the left. For six weeks the sofa is on the left, and everybody is happy. Then she moves it. I can't talk about it. I have written four scenes about it.
+-> What is the film about?
+    Tommy Wiseowl: A room. In the beginning there is a room. Somebody dusts. In the end, it is the same room, but you have seen it with the curtains open.
+-> Is it based on a true story?
+    Tommy Wiseowl: It's based on a true room. I live in it. At night we turn off the lamps and I go to bed on the set. Very good for the continuity.
+-> Can I help?
+    Tommy Wiseowl: You can hold this spoon. In the picture, on the wall, there is a spoon. So you see it's a theme.
+-> Goodbye.
+    Tommy Wiseowl: Oh, bye.
+===
+
+title: art_wanda_drobe
+---
+Wanda Drobe: Turn round. Mm. You're a thirty-eight long with no collar. I can't do a thing for you until somebody writes a part with a hatch.
+-> Do you dress everybody?
+    Wanda Drobe: Three pictures, one rail. On Monday that coat is a detective. By Wednesday it's on the monster, and I've an hour to get the slime out.
+-> What does a film about a room need with costumes?
+    Wanda Drobe: Curtains. He had me make the curtains a coat for the winter scenes. I didn't ask. It's lined.
+-> What's the hardest thing you've made?
+    Wanda Drobe: A space suit out of a quilt and a colander. Stanley sent it back nine times for the stitching. You can't see the stitching. It's in the dark.
+-> Goodbye.
+    Wanda Drobe: If you find a button, it's mine.
+===
+
+title: art_rhubarb
+---
+Rhubarb: Rhubarb, rhubarb, rhubarb. Sorry, love, force of habit. They have us say it in the crowd scenes.
+-> What have you been in?
+    Rhubarb: All of them. You'll have seen my elbow. In the big battle I die by the fence, then I run round the back and die by the well.
+-> Do you want a speaking part?
+    Rhubarb: I had one. "Look out." It was a lovely morning. They cut it and used a bell.
+-> What are you waiting for?
+    Rhubarb: The call. Or lunch. You get good at it. I've read every newspaper in Off-White, in both orders.
+-> Goodbye.
+    Rhubarb: Rhubarb.
+===
+
+title: art_andy_warhorse
+---
+Andy Warhorse: Oh, hi. Gee. You're all the same colour. That's so great.
+-> What do you make here?
+    Andy Warhorse: I had soup for lunch and I liked it, so I made a picture of it. Then I made it again. We're on the third wall.
+-> Isn't that boring?
+    Andy Warhorse: I love that. I watched a building for eight hours once. People left. Then a light came on, and oh, wow.
+-> What is the War Hall?
+    Andy Warhorse: It's a hall. We put people in it to talk about war. My mother said somebody would mishear it. She wanted horses on the door.
+-> Could you make me famous?
+    Andy Warhorse: Sure. Stand there. ... Okay, you were famous. Somebody else wants the spot.
+-> Goodbye.
+    Andy Warhorse: Okay. Come back and say that again.
+===
+
+title: art_who_reed
+---
+<<if verdict("world.flag_set", "art_met_who_reed") == "satisfied">>
+Who Reed: You again.
+<<else>>
+Who Reed: Who.
+<<command "world.set_flag" "art_met_who_reed" true>>
+-> Me. I'm new here.
+    Who Reed: No. Who. That's the name. Who Reed.
+-> Who?
+    Who Reed: Yeah.
+<<endif>>
+-> What do you play?
+    Who Reed: Guitar. One chord's fine. Two, you're showing off. If I hear three it's jazz and I go home.
+-> When are you on?
+    Who Reed: After Josephine. Late. If you can see your shoes, it's too early.
+-> Is John in the band?
+    Who Reed: He's in the middle of a note. He started it Thursday. We play round him.
+-> Goodbye.
+    Who Reed: Sure.
+===
+
+title: art_john_kale
+---
+John Kale: Wait. Do you hear it? It has just begun to wobble.
+-> I only hear one note.
+    John Kale: Stay with it. After an hour there are four. After two, a woman in the back row says she can hear her grandmother.
+-> Are you a vegetable?
+    John Kale: I am a violist. People do tend to ask about the one before the other.
+-> Who pays to hear one note?
+    John Kale: Nobody, at first. The landlord of the club downstairs paid me to stop. I bought strings with it.
+-> Goodbye.
+    John Kale: Close the door slowly, please. It's in D.
+===
+
+title: art_josephine_barker
+---
+Josephine Barker: Darling! You're early, or you're lost. Either way you can carry this feather.
+-> What's the feather for?
+    Josephine Barker: The opening. There are forty of them, and a staircase, and me. When the band falls behind I hit them with it.
+-> What's on tonight?
+    Josephine Barker: Me at nine, the magician at ten, and then the boys in black, who stare at the floor until two. Bring a cushion for that.
+-> Can robots dance?
+    Josephine Barker: I had one on that stage last winter. Stiff as a gate, and when he found the beat you couldn't get him off it. We had to cut the lights.
+-> Goodbye.
+    Josephine Barker: Nine o'clock! And wear something that swings!
+===
+
+title: art_chip_ashlar
+---
+Chip Ashlar: Stay that side of the line, please. That block's only thinking about being a step.
+-> Did you carve the angel?
+    Chip Ashlar: I cut the block under her. Nine tons, flat to the width of a hair. People come from all over and put their sandwiches on it.
+-> What's it like to work for Gaudy?
+    Chip Ashlar: He brought me a snail and said, like this. So I did the stair like that. He came back with a second snail.
+-> What's the smallest thing in the cathedral?
+    Chip Ashlar: There's a beetle behind the third pillar, about so big. I won't say who did it. The whole crew's put something in somewhere.
+-> Goodbye.
+    Chip Ashlar: Shake your feet off before you go in anywhere nice.
+===
+
+title: art_marge_inal
+---
+Marge Inal: Marble's by the ton, chips are by the bucket, and the view's free as long as you don't lean on it.
+-> Who buys it?
+    Marge Inal: Sculptors, mostly, and they want the one in the middle of the cliff. I've got a lovely one at the front. No, they've seen something in the one in the middle.
+-> Is the canyon safe?
+    Marge Inal: Some of the work's been left half done up there, and it gets restless. If it has a face, keep moving.
+-> What happens to the chips?
+    Marge Inal: Tony takes them all for the cathedral. Eleven years. I asked what he does with them, and he showed me a wall, and I had to sit down.
+-> Goodbye.
+    Marge Inal: Hat back on the hook.
+===
+
+title: art_playdough
+---
+Playdough: What is it? You've let the draught in. Look at that, it's sunk.
+-> What are you baking?
+    Playdough: A loaf. Somewhere there's a loaf so good that this is only a rumour of it. I've been after it for thirty years. Have a slice, this one's no use to me.
+-> It's good.
+    Playdough: You say that because you've never met the other one.
+-> Why do you live in a cave?
+    Playdough: The oven draws well. And I like the wall. You get the fire behind you and there's your whole visitor up there, nine feet tall. Much more impressive than when I turn round.
+-> Do you get on with the writers in Off-White?
+    Playdough: One of them told me a story about a shipwreck. I was miserable for a week, and there was never any ship! They ought to be made to say so first. ... I have had him to supper since. He tells another every time.
+-> Goodbye.
+    Playdough: Shut the... There's no door. Walk quickly, then.
+===
+
+title: art_friedrich_niche
+---
+Friedrich Niche: You have come at a good moment. I have just stopped agreeing with my last chapter.
+-> What's the book about?
+    Friedrich Niche: Who decides what you ought to want. It has sold nine copies. I know all of the readers, and two of them are my sister.
+-> Who decides what I ought to want?
+    Friedrich Niche: In your case there's probably a drawing of it somewhere. Have you ever gone to look? Would you change a line, if you found it?
+-> Do you see patients here?
+    Friedrich Niche: Until three. They come in certain and I do what I can. Then I walk up the hill behind the town and have all of my ideas on the way.
+-> Is the moustache heavy?
+    Friedrich Niche: In rain.
+-> Goodbye.
+    Friedrich Niche: Go uphill if you can. It's better for the sentences.
+===
+
+title: art_immanuel_cant
+---
+Immanuel Can't: The clinic opens at seven. You may sit. I would not sit there. Somebody is always about to sit there.
+-> Can you help me?
+    Immanuel Can't: I can't. That is the name. I can tell you which doctor will. Is it a doubt, a duty, or are you here about existing?
+    -> A doubt.
+        Immanuel Can't: First door. Are you sure? No, of course. First door.
+    -> A duty.
+        Immanuel Can't: That's me. Sit down. What would become of things if everybody did it?
+    -> Existing.
+        Immanuel Can't: Third door. There's a queue. It doesn't move, and they say that is part of it.
+-> Would you tell a lie to help a friend?
+    Immanuel Can't: I was asked that at the door by a man with an axe. I told him I'd have to look up the rule. By the time I found it, they had both gone home.
+-> When do you take your walk?
+    Immanuel Can't: At three. The florist sets her clock by it. I was late once, when a book came. She closed a day early.
+-> Goodbye.
+    Immanuel Can't: Sign out, please. With the time.
+===
+
+title: art_mort_tise
+---
+Mort Tise: Lie down a second? I'm joking. You're about six foot, though, aren't you.
+-> You make coffins.
+    Mort Tise: Coffins, and when it's slow, wardrobes. It's the same box, you only stand it up. Mrs. Hallow took hers back twice because she wanted shelves.
+-> Do the ghosts mind?
+    Mort Tise: One of them comes by to say the left hinge squeaks. He's right. I go out with the oil and we have a chat.
+-> Why no nails?
+    Mort Tise: My mother cut a joint once that the two of us couldn't pull apart with a horse. I thought, well, that's how you put a thing away.
+-> Goodbye.
+    Mort Tise: No hurry. I always say that, and people do look at me.
+===
+
+title: art_ella_gee
+---
+Ella Gee: What rhymes with "haberdasher"? He sold buttons for fifty years and his wife would like it to rhyme.
+-> Potato masher.
+    Ella Gee: ...She might laugh. He would have. I'll write it down and ask her.
+-> Basher.
+    Ella Gee: He was very gentle. Although he did box.
+-> Do you write them before people die?
+    Ella Gee: Some. They come in to choose. One man has changed his eleven times, and he's looking wonderful on it.
+-> Do you ever get one wrong?
+    Ella Gee: I put "at rest" on a music teacher. She came up through the floor to tell me she's never been busier. We recut it.
+-> What would you write for me?
+    Ella Gee: I'd have to know you better. Come back with something you've done that was silly.
+-> Goodbye.
+    Ella Gee: Mind the wet ink. And the third stone, he's shy.
+===
+
+title: art_matt_bevel
+---
+Matt Bevel: Bring it in, put it down. Right. That won't fit.
+-> I haven't got a picture.
+    Matt Bevel: Then it'll fit lovely.
+-> Haven't you got another frame?
+    Matt Bevel: This is the frame. My father made it and it's a good one. I've done a seascape in it, and two bishops. You take a bit off the bishop.
+-> Don't the painters complain?
+    Matt Bevel: One did. He went home and painted a smaller bishop. Best thing he's done.
+-> What do you do when it's quiet?
+    Matt Bevel: I hang the frame up by itself. I've been offered good money. Somebody said it was about emptiness. It's about two foot by three.
+-> Goodbye.
+    Matt Bevel: Leave it a week to settle.
+===
+
+title: art_sienna_rawlings
+---
+Sienna Rawlings: Hold out your hand. There. That's brown number nineteen, out of the bank behind the pump. What does it say to you?
+-> It says brown.
+    Sienna Rawlings: They all start like that. Number nineteen goes warm when you thin it. Put it beside twenty and twenty looks ill.
+-> How many browns do you have?
+    Sienna Rawlings: Thirty-one. The shop in Ultramarine keeps four, and one of those is orange.
+-> Where does the blue come from?
+    Sienna Rawlings: From far off, in very small jars, and I keep it in the locked drawer. A painter sold me his boots for some once. I gave him the boots back. He'd never have got home.
+-> What should I not touch?
+    Sienna Rawlings: The green. It's pretty and it's mostly arsenic.
+-> Goodbye.
+    Sienna Rawlings: Don't wipe it on the door. Everybody wipes it on the door. That's how it got that colour.
+===
+
+title: art_char_cole
+---
+Char Cole: Don't open that. It's a whole tree, and if it gets air now it's a bonfire.
+-> What are you making?
+    Char Cole: Drawing sticks. You pack the willow tight, you keep it short of breath for a day and a night, and it goes black right through without burning.
+-> Who buys them?
+    Char Cole: There's a fellow in Lawn Green gets through a box a week. He draws, washes it off, draws again. I asked him did he want a fixative. He asked me what for.
+-> What's in the forest?
+    Char Cole: Trees. After that, more, and they're older. I don't cut past the white stone. You can hear it's a long way in, and I've a fire to watch.
+-> Goodbye.
+    Char Cole: There's soot on you now. Suits you.
+===
+
 title: art_museum_geppetto
 ---
-<<if condition("world.flag_set", "museum_following")>>
+<<if verdict("world.flag_set", "museum_following") == "satisfied">>
     <<jump art_museum_companion>>
-<<elseif condition("world.flag_set", "museum_at_stores")>>
+<<elseif verdict("world.flag_set", "museum_following") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_stores") == "satisfied">>
     <<jump art_museum_stores>>
-<<elseif condition("world.flag_set", "museum_at_strip")>>
+<<elseif verdict("world.flag_set", "museum_at_stores") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_strip") == "satisfied">>
     <<jump art_museum_strip>>
-<<elseif condition("world.flag_set", "museum_at_matinee")>>
+<<elseif verdict("world.flag_set", "museum_at_strip") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_matinee") == "satisfied">>
     <<jump art_museum_matinee>>
-<<elseif condition("world.flag_set", "museum_at_orrery")>>
+<<elseif verdict("world.flag_set", "museum_at_matinee") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_orrery") == "satisfied">>
     <<jump art_museum_orrery>>
-<<elseif condition("world.flag_set", "museum_at_early")>>
+<<elseif verdict("world.flag_set", "museum_at_orrery") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_early") == "satisfied">>
     <<jump art_museum_early>>
-<<elseif condition("world.flag_set", "museum_at_pairs")>>
+<<elseif verdict("world.flag_set", "museum_at_early") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_pairs") == "satisfied">>
     <<jump art_museum_pairs>>
-<<elseif condition("world.flag_set", "museum_at_morning")>>
+<<elseif verdict("world.flag_set", "museum_at_pairs") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_at_morning") == "satisfied">>
     <<jump art_museum_morning>>
-<<elseif condition("world.flag_set", "museum_away") and verdict("world.flag_set", "museum_at_desk") == "not_satisfied">>
+<<elseif verdict("world.flag_set", "museum_at_morning") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "museum_away") == "satisfied" and verdict("world.flag_set", "museum_at_desk") == "not_satisfied">>
     <<jump art_museum_walking>>
+<<elseif verdict("world.flag_set", "museum_away") == "unanswerable" or verdict("world.flag_set", "museum_at_desk") == "unanswerable">>
+    <<stop>>
 <<else>>
     <<jump art_museum_welcome>>
 <<endif>>
@@ -396,15 +871,15 @@ Geppetto: Welcome to the Museum of Superseded Things! You're just in time. Which
     <<command "actor.lead" "@talker" "museum_early_works" "tour_stop" "goes_on_its_way" "museum_at_early">>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> I'll lead. Will you come along? <<if not condition("world.flag_set", "museum_following")>>
+-> I'll lead. Will you come along? <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<jump art_museum_follow>>
 -> How long has this been hanging here?
     Geppetto: Since the last rehanging. That's how we measure time here.
     Geppetto: When a new piece comes in, I take the old one down and carry it into the stores.
 -> I'll look around on my own.
-    <<if condition("world.flag_set", "museum_following")>>
+    <<if verdict("world.flag_set", "museum_following") == "satisfied">>
         <<jump art_museum_home>>
-    <<else>>
+    <<elseif verdict("world.flag_set", "museum_following") == "not_satisfied">>
         Geppetto: I'll be here by the register.
     <<endif>>
 ===
@@ -485,7 +960,7 @@ Geppetto: I asked him which page to put under glass. He gave me eight.
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_stores" false>>
     <<jump art_museum_follow>>
 -> What about the pirates?
@@ -509,7 +984,7 @@ Geppetto: Eight drawings on the wall, eight steps in the projector. The red dot 
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_strip" false>>
     <<jump art_museum_follow>>
 -> Which one is the first drawing?
@@ -538,7 +1013,7 @@ Geppetto: That's AI Slop Zeta across the stage. I found them in two boxes marked
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_matinee" false>>
     <<jump art_museum_follow>>
 -> Can I get into the picture?
@@ -556,7 +1031,7 @@ Geppetto: Zero on your left, Two on your right. Up those steps is the case I ord
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_orrery" false>>
     <<jump art_museum_follow>>
 -> Right here?
@@ -587,7 +1062,7 @@ Geppetto: Start with the cart. Those wheels have been turning since the very beg
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_early" false>>
     <<jump art_museum_follow>>
 -> Tell me about them.
@@ -623,7 +1098,7 @@ Geppetto: Were you listening to me, {player()}? Or were you looking at the woman
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_pairs" false>>
     <<jump art_museum_follow>>
 -> Did they really get that much taller?
@@ -643,7 +1118,7 @@ Geppetto: This was the whole world once. A cart, a little robot, a man with a pi
     <<jump art_museum_home>>
 -> Keep walking with me. <<if condition("world.flag_set", "museum_following")>>
     Geppetto: Right behind you.
--> Let me lead instead. <<if not condition("world.flag_set", "museum_following")>>
+-> Let me lead instead. <<if verdict("world.flag_set", "museum_following") == "not_satisfied">>
     <<command "world.set_flag" "museum_at_morning" false>>
     <<jump art_museum_follow>>
 -> Why is the robot over there?

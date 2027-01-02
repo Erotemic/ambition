@@ -9,7 +9,9 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     registrar.rollback_component_canonical::<crate::cabins::InCabin>(OWNER, "body.in_cabin");
     // A shrine's box is authored and never written; the anchor is what makes a
     // rewind rebuild the entity that carries its identity.
-    registrar.rollback_component_clone::<crate::rest_points::AlternatePrompt>(OWNER, "feature.station_prompt");
+    registrar.rollback_component_clone_probed::<crate::rest_points::AlternatePrompt>(
+        OWNER, "feature.station_prompt", ambition_platformer2d_core::snapshot::PortableHasher::of,
+    );
     registrar.require_rollback::<crate::rest_points::HealShrine>(OWNER, "entity:heal_shrine");
     registrar
         .declare_rollback_derived_resource::<crate::gated_lock_walls::GatedLockWallCache>(

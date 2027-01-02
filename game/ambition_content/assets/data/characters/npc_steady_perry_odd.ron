@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A violet automaton who feels well every second day.
+        "npc_steady_perry_odd": (
+            display_name: "Perry Odd",
+            manifest: "sprites/full/steady_perry_odd_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(178.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "automaton", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Wonderful day! Yesterday was terrible.", "Ask me again tomorrow."],
+            ),
+        ),
+    },
+)

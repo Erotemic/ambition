@@ -519,11 +519,7 @@ impl ScreenArt<'_> {
 
     /// The colours of a recoloured look (its row's `color_shift`).
     pub fn color_shift(&self, id: &str) -> Option<CharacterColorShift> {
-        self.catalog.get(id)?.color_shift.map(|spec| CharacterColorShift {
-            hue_degrees: spec.hue_degrees,
-            saturation: spec.saturation,
-            value: spec.value,
-        })
+        self.catalog.get(id)?.color_shift.as_ref().map(CharacterColorShift::from)
     }
 
     pub fn display_name(&self, id: &str) -> String {

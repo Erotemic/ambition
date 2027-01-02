@@ -1,0 +1,15 @@
+// The `study_*` prop sheets. The fields are in `README.md` here.
+{
+    // The two towns of Science (`targets/props/twin_towns_props.py`).
+    "study_house": (backdrop: true),
+    "study_round_house": (backdrop: true),
+    "study_cafe": (backdrop: true),
+    "study_hall": (backdrop: true),
+    "study_study_hut": (backdrop: true),
+    "study_line_post": (),
+    "study_town_sign": (),
+    "study_weather_box": (),
+    "study_lamp": (),
+    "study_planter": (),
+    "study_bench": (),
+}

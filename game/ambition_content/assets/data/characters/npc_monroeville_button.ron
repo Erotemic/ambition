@@ -1,0 +1,20 @@
+(
+    characters: {
+        // Rosalind's daughter, a rabbit as high as her mother's knee and not frightened of one thing.
+        "npc_monroeville_button": (
+            display_name: "Button",
+            manifest: "sprites/full/monroeville_button_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(88.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "dinosaur", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["I'm the biggest rabbit here.", "Mum can lift a CAR."],
+            ),
+        ),
+    },
+)

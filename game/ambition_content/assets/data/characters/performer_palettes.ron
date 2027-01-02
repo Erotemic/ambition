@@ -1,0 +1,55 @@
+(
+    characters: {
+        // The Performer in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "performer_crimson": (
+            display_name: "The Performer (Crimson)",
+            manifest: "sprites/full/performer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#47474c", to: "#7c2834", reach: 180.0, saturation: (0.0, 0.24), value: (0.2, 0.42)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("performer"),
+            generation: Some((lineage: "performer", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "performer_sapphire": (
+            display_name: "The Performer (Sapphire)",
+            manifest: "sprites/full/performer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#47474c", to: "#2c4c84", reach: 180.0, saturation: (0.0, 0.24), value: (0.2, 0.42)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("performer"),
+            generation: Some((lineage: "performer", era: "palette_sapphire")),
+            tags: ["smash_skin"],
+        ),
+        "performer_jade": (
+            display_name: "The Performer (Jade)",
+            manifest: "sprites/full/performer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#47474c", to: "#2c6450", reach: 180.0, saturation: (0.0, 0.24), value: (0.2, 0.42)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("performer"),
+            generation: Some((lineage: "performer", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "performer_violet": (
+            display_name: "The Performer (Violet)",
+            manifest: "sprites/full/performer_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#47474c", to: "#583c78", reach: 180.0, saturation: (0.0, 0.24), value: (0.2, 0.42)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("performer"),
+            generation: Some((lineage: "performer", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

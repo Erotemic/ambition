@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A baker and philosopher who lives in a cave, and has never made a loaf as good as the one he has in mind.
+        "npc_art_playdough": (
+            display_name: "Playdough",
+            manifest: "sprites/full/art_playdough_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(170.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Close, but no loaf.", "Mind the shadows."],
+            ),
+        ),
+    },
+)

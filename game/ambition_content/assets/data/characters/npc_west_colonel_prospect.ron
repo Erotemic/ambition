@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A goose and a retired surveyor, who drew the map of the capital and has been correcting the capital ever since.
+        "npc_west_colonel_prospect": (
+            display_name: "Colonel Prospect",
+            manifest: "sprites/full/west_colonel_prospect_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(178.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["That chimney is forty feet out.", "I told them: left a bit."],
+            ),
+        ),
+    },
+)

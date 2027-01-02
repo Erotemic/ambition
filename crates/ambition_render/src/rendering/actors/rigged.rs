@@ -125,6 +125,7 @@ use ambition_sprite_sheet::character::rigged::{
     SharedPartFrame, Swing,
     RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages, BLINK_WARP_S,
 };
+use ambition_sprite_sheet::character::color_shift::ColorSwapRows;
 use ambition_sprite_sheet::character::{CharacterAnimator, CharacterColorShift};
 use ambition_sprite_sheet::game_assets::GameAssets;
 
@@ -408,9 +409,12 @@ const IMPOSTOR_MAX_CELLS: usize = (IMPOSTOR_MAX_CELLS_PER_SIDE * IMPOSTOR_MAX_CE
 #[derive(bevy::render::render_resource::ShaderType, Debug, Clone, PartialEq)]
 pub struct ImpostorCellOpacity {
     pub opacity: [Vec4; IMPOSTOR_MAX_CELLS / 4],
-    /// Per cell: (hue in turns, saturation, value, 0)
+    /// Per cell: (hue in turns, saturation, value, count of swaps)
     /// (`CharacterColorShift::as_uniform`).
     pub shift: [Vec4; IMPOSTOR_MAX_CELLS],
+    /// Per cell: the colours that become another colour
+    /// (`CharacterColorShift::swap_rows`).
+    pub swaps: [ColorSwapRows; IMPOSTOR_MAX_CELLS],
     /// Per cell: the teleport warp of its body's row ([`BodyWarp`]), as
     /// (kind, progress, left, right). Kind is 0 for none, 1 for a departure, 2
     /// for an arrival; progress is 0..1 through the row; left and right are
@@ -453,6 +457,7 @@ impl ImpostorCellOpacity {
         Self {
             opacity: [Vec4::ONE; IMPOSTOR_MAX_CELLS / 4],
             shift: [CharacterColorShift::NONE.as_uniform(); IMPOSTOR_MAX_CELLS],
+            swaps: [CharacterColorShift::NONE.swap_rows(); IMPOSTOR_MAX_CELLS],
             warp: [Vec4::ZERO; IMPOSTOR_MAX_CELLS],
             side,
             gamma: u32::from(impostor_compositing() == ART_COMPOSITING),
@@ -466,6 +471,7 @@ impl ImpostorCellOpacity {
             let warp = next.warp[index];
             if self.opacity[index / 4][index % 4] != next.opacity[index / 4][index % 4]
                 || self.shift[index] != next.shift[index]
+                || self.swaps[index] != next.swaps[index]
                 || self.warp[index] != warp
                 || (held_warp_changed && warp.x == 1.0 && warp.y >= 0.98)
             {
@@ -496,6 +502,7 @@ impl ImpostorCellOpacity {
     fn set_shift(&mut self, cell: u32, shift: &CharacterColorShift) {
         if let Some(slot) = self.shift.get_mut(cell as usize) {
             *slot = shift.as_uniform();
+            self.swaps[cell as usize] = shift.swap_rows();
         }
     }
 

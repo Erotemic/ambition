@@ -118,7 +118,8 @@ impl SmashSkins {
     /// Add the looks this ruleset offers a fighter beyond the catalog's own
     /// (`skins` in `smash_rules.ron`): another character's sheet on this
     /// fighter's body, such as a void polygon on its polygon. Only fighters on
-    /// the grid, and only looks this composition can draw.
+    /// the grid, and only looks this composition can draw. They come first:
+    /// another character is more of a change than another palette.
     pub fn with_offered(
         mut self,
         fighters: &SmashRoster,
@@ -126,13 +127,15 @@ impl SmashSkins {
         registry: &ambition_platformer2d::character::PreparedCharacterRegistry,
     ) -> Self {
         for fighter in fighters.ids() {
+            let mut at = 0;
             for look in offered.get(fighter).into_iter().flatten() {
                 if registry.get(look).is_none() {
                     continue;
                 }
                 let looks = self.0.entry(fighter.to_string()).or_default();
                 if !looks.contains(look) {
-                    looks.push(look.clone());
+                    looks.insert(at, look.clone());
+                    at += 1;
                 }
             }
         }

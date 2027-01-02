@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She digs the earth of the town, grinds it and sells it as brown, of which she has thirty-one.
+        "npc_art_sienna_rawlings": (
+            display_name: "Sienna Rawlings",
+            manifest: "sprites/full/art_sienna_rawlings_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(169.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["Smell that. Number twelve.", "Don't wear white in here."],
+            ),
+        ),
+    },
+)

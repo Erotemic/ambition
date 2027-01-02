@@ -40,6 +40,13 @@ impl StateHasher {
 pub struct PortableHasher(StateHasher);
 
 impl PortableHasher {
+    /// Read all fields of a value for a rollback probe.
+    pub fn of<T: std::hash::Hash>(value: &T) -> u64 {
+        let mut hasher = Self::new();
+        value.hash(&mut hasher);
+        std::hash::Hasher::finish(&hasher)
+    }
+
     pub const fn new() -> Self {
         Self(StateHasher::new())
     }

@@ -1,0 +1,55 @@
+(
+    characters: {
+        // The Medic in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "medic_crimson": (
+            display_name: "The Medic (Crimson)",
+            manifest: "sprites/full/medic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#15171c", to: "#641c28", reach: 180.0, saturation: (0.0, 0.6), value: (0.0, 0.21)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("medic"),
+            generation: Some((lineage: "medic", era: "palette_crimson")),
+            tags: ["smash_skin"],
+        ),
+        "medic_navy": (
+            display_name: "The Medic (Navy)",
+            manifest: "sprites/full/medic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#15171c", to: "#1c3466", reach: 180.0, saturation: (0.0, 0.6), value: (0.0, 0.21)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("medic"),
+            generation: Some((lineage: "medic", era: "palette_navy")),
+            tags: ["smash_skin"],
+        ),
+        "medic_jade": (
+            display_name: "The Medic (Jade)",
+            manifest: "sprites/full/medic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#15171c", to: "#1a4e3c", reach: 180.0, saturation: (0.0, 0.6), value: (0.0, 0.21)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("medic"),
+            generation: Some((lineage: "medic", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "medic_violet": (
+            display_name: "The Medic (Violet)",
+            manifest: "sprites/full/medic_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#15171c", to: "#44286a", reach: 180.0, saturation: (0.0, 0.6), value: (0.0, 0.21)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("medic"),
+            generation: Some((lineage: "medic", era: "palette_violet")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

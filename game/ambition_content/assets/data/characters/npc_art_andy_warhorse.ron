@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A pale horse who makes the same picture many times and is delighted with each of them.
+        "npc_art_andy_warhorse": (
+            display_name: "Andy Warhorse",
+            manifest: "sprites/full/art_andy_warhorse_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(182.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Oh. Great.", "That's number forty."],
+            ),
+        ),
+    },
+)

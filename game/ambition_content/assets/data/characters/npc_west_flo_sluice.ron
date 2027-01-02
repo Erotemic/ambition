@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A walrus who keeps the pumps of the capital running on eight men's work and two cups of tea.
+        "npc_west_flo_sluice": (
+            display_name: "Flo Sluice",
+            manifest: "sprites/full/west_flo_sluice_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Shh. Number three's thinking.", "Pressure's up. Don't tell it."],
+            ),
+        ),
+    },
+)

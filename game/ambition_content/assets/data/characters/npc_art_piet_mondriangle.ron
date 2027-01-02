@@ -1,0 +1,20 @@
+(
+    characters: {
+        // An abstract painter who sees the rectangle in every thing, and is tired of remarks about his name.
+        "npc_art_piet_mondriangle": (
+            display_name: "Piet Mondriangle",
+            manifest: "sprites/full/art_piet_mondriangle_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(178.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["That statue would be finished if it had corners.", "Left a bit. No. Yours or mine."],
+            ),
+        ),
+    },
+)

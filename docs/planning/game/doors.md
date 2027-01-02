@@ -50,6 +50,3 @@ If the wall contains a closed door, use `split_door` to separate it before publi
 
 - `hobford_iron`, a village door, is on the zones of the Gate Authority's office and
   barracks in Hobford (`clearing_gate_office`, `clearing_barracks`). Use a steel skin.
-- Three ways in the Western capital have the default wooden door, where the others
-  have a stair house: `heights_rail_workers`, `rail_workers_heights` and
-  `lower_wards_desert`.

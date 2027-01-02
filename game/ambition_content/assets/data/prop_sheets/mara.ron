@@ -2,6 +2,8 @@
 {
     // Mara Town, in the Unfinished dimension (`targets/props/mara_town_props.py`).
     "mara_house": (),
+    "mara_plinths": (),
+    "mara_cellar": (backdrop: true),
     "mara_clock_tower": (),
     "mara_clock_hands": (),
     "mara_gatehouse": (),

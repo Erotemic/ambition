@@ -204,30 +204,13 @@ fn the_shipped_puppy_slug_is_seated_as_itself() {
     );
 }
 
-/// Jump → no jump, because its body cannot jump. Smash must not give it a
-/// generic swipe, humanoid jump or dash.
-///
-/// ```text
-///   npc_carl_stargan  jump=true double_jump=true attack=true  (authors nothing)
-///   npc_puppy_slug    jump=true double_jump=true attack=true  (authors a body)
-/// ```
-///
-/// Without authored verbs they are identical: a seat intersects the stage's
-/// fighter mask with the character's, and against no `AbilitySet` the stage's
-/// mask wins whole. A slithering wall-crawler would double-jump.
-///
-/// The slug should be spawnable even though it has almost no moves. So it
-/// authors `move_horizontal` and nothing else, and the intersection (which
-/// never grants a verb the character lacks) has something to intersect.
-///
-/// The control still gets the stage's humanoid mask, which is correct: he
-/// authors no body, and an unmigrated fighter must get something. This test
-/// shows that what the character asks for decides.
+/// A roster with no extra grants keeps each body's own verbs. Wanda
+/// has both jumps. The slug can only walk.
 #[test]
 fn a_body_that_cannot_jump_is_not_given_a_jump_by_the_stage() {
-    let seats = seat_the_cast(vec![cpu("npc_puppy_slug"), cpu("npc_carl_stargan")]);
+    let seats = seat_the_cast(vec![cpu("npc_puppy_slug"), cpu("npc_magical_wanda")]);
     let slug = seats.iter().find(|s| s.worn == "npc_puppy_slug").unwrap();
-    let stargan = seats.iter().find(|s| s.worn == "npc_carl_stargan").unwrap();
+    let wanda = seats.iter().find(|s| s.worn == "npc_magical_wanda").unwrap();
 
     assert!(
         !slug.abilities.jump,
@@ -253,13 +236,9 @@ fn a_body_that_cannot_jump_is_not_given_a_jump_by_the_stage() {
          assertion above while being a rock, which is not what was asked for"
     );
 
-    // The control: the assertions above are about authoring, not about an
-    // empty stage.
     assert!(
-        stargan.abilities.jump && stargan.abilities.double_jump,
-        "the character that authors NO mask stopped receiving the stage's — an \
-         unmigrated fighter that cannot jump is a statue, and that is a \
-         different bug wearing this fix"
+        wanda.abilities.jump && wanda.abilities.double_jump,
+        "the same stage must keep both of Wanda's jumps"
     );
 }
 

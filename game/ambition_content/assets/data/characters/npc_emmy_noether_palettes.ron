@@ -1,0 +1,55 @@
+(
+    characters: {
+        // Emmy Ethereal in other colours, for Smash. The game changes the colours of the same
+        // sheet and portrait (`color_shift`), so these looks have no art. A range keeps
+        // the other colours of the art out of a swap.
+        "npc_emmy_noether_rose": (
+            display_name: "Emmy Ethereal (Rose)",
+            manifest: "sprites/full/noether_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#484878", to: "#8a3c58", reach: 19.0, saturation: (0.27, 1.0), value: (0.24, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_emmy_noether"),
+            generation: Some((lineage: "npc_emmy_noether", era: "palette_rose")),
+            tags: ["smash_skin"],
+        ),
+        "npc_emmy_noether_sea": (
+            display_name: "Emmy Ethereal (Sea)",
+            manifest: "sprites/full/noether_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#484878", to: "#2f6a78", reach: 19.0, saturation: (0.27, 1.0), value: (0.24, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_emmy_noether"),
+            generation: Some((lineage: "npc_emmy_noether", era: "palette_sea")),
+            tags: ["smash_skin"],
+        ),
+        "npc_emmy_noether_jade": (
+            display_name: "Emmy Ethereal (Jade)",
+            manifest: "sprites/full/noether_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#484878", to: "#3a6a4a", reach: 19.0, saturation: (0.27, 1.0), value: (0.24, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_emmy_noether"),
+            generation: Some((lineage: "npc_emmy_noether", era: "palette_jade")),
+            tags: ["smash_skin"],
+        ),
+        "npc_emmy_noether_amber": (
+            display_name: "Emmy Ethereal (Amber)",
+            manifest: "sprites/full/noether_spritesheet.ron",
+            color_shift: Some((swaps: [
+                (from: "#484878", to: "#96682c", reach: 19.0, saturation: (0.27, 1.0), value: (0.24, 1.0)),
+            ])),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_emmy_noether"),
+            generation: Some((lineage: "npc_emmy_noether", era: "palette_amber")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

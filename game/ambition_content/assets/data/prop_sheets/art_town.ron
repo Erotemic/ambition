@@ -2,6 +2,11 @@
 {
     // The towns of the Art dimension (`targets/props/art_town_props.py`).
     "art_town_ultramarine_a": (backdrop: true),
+    "art_town_ultramarine_gallery": (backdrop: true),
+    "art_town_museum_front": (backdrop: true),
+    "art_town_lawngreen_home": (backdrop: true),
+    "art_town_offwhite_bookshop": (backdrop: true),
+    "art_town_chartreuse_works": (backdrop: true),
     "art_town_ultramarine_b": (backdrop: true),
     "art_town_ultramarine_salon": (backdrop: true),
     "art_town_ultramarine_cafe": (backdrop: true),

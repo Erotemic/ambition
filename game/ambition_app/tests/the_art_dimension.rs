@@ -79,7 +79,7 @@ pub(crate) fn centre_of<F: bevy::prelude::Component>(sim: &mut Platformer2dSimHa
 /// the garden are a loop, and so are the plaza, the caverns and the garden.
 #[test]
 pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
-    const WAYS: [(&str, &str); 57] = [
+    const WAYS: [(&str, &str); 66] = [
         ("art_painters_plaza", "art_sketchbook_cliffs"),
         ("art_painters_plaza", "art_sculpture_garden"),
         ("art_sketchbook_cliffs", "art_sculpture_garden"),
@@ -141,6 +141,16 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
         ("art_silver_mountains", "art_sad_purple"),
         ("art_sad_purple", "art_amphitheatre"),
         ("art_sad_purple", "art_sad_purple_clinic"),
+        // The house of each town that a visitor can go into.
+        ("art_ultramarine_street", "art_ultramarine_salon"),
+        ("art_ultramarine_street", "museum_first_gallery"),
+        ("art_lawn_green", "art_lawn_green_house"),
+        ("art_yellow_orchard", "art_orchard_farmhouse"),
+        ("art_press_row", "art_press_books"),
+        ("art_crimson", "art_crimson_stage"),
+        ("art_chartreuse", "art_chartreuse_factory"),
+        ("art_alabaster", "art_alabaster_cathedral"),
+        ("art_umber", "art_umber_shop"),
     ];
     let manifest = ambition_content::worlds::world_manifest();
     let project = LdtkProject::load_default_for_dev(&manifest).expect("the world loads");
@@ -160,9 +170,9 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
 /// The cast each room places: the kinds, and how many of each.
 pub(crate) const CAST: &[(&str, &[(&str, usize)])] = &[
     ("museum_first_gallery", &[("npc_geppetto", 1)]),
-    ("art_painters_plaza", &[("npc_art_curator", 1), ("npc_art_pablo_peckasso", 1), ("npc_art_rob_boss", 1)]),
+    ("art_painters_plaza", &[("npc_art_curator", 1), ("npc_art_pablo_peckasso", 1)]),
     ("art_sketchbook_cliffs", &[("doodle_imp", 7), ("origami_bird", 3)]),
-    ("art_sculpture_garden", &[("npc_art_frida_collage", 1), ("living_statue", 2), ("brush_knight", 1)]),
+    ("art_sculpture_garden", &[("npc_art_piet_mondriangle", 1), ("living_statue", 2), ("brush_knight", 1)]),
     ("art_inkfall_caverns", &[("ink_wisp", 4), ("doodle_imp", 1), ("brush_knight", 1)]),
     (
         "art_story_stacks",
@@ -181,9 +191,7 @@ pub(crate) const CAST: &[(&str, &[(&str, usize)])] = &[
         &[
             ("npc_art_james_camera_ron", 1),
             ("npc_art_gale_anne_herd", 1),
-            ("npc_art_t71", 1),
             ("npc_art_isaac_azimuth", 1),
-            ("npc_art_ndr115", 1),
             ("npc_art_arthur_c_clerk", 1),
             ("npc_art_stanley_cubrick", 1),
             ("npc_art_mal9000", 1),
@@ -191,7 +199,7 @@ pub(crate) const CAST: &[(&str, &[(&str, usize)])] = &[
     ),
     (
         "art_workshop_deeps",
-        &[("loom_spider", 2), ("kiln_sprite", 2), ("clay_golem", 1), ("npc_art_leonardo_da_vinchy", 1), ("npc_art_antoni_gaudy", 1)],
+        &[("loom_spider", 2), ("kiln_sprite", 2), ("clay_golem", 1), ("npc_art_leonardo_da_vinchy", 1)],
     ),
 ];
 

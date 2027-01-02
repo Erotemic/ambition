@@ -1,0 +1,20 @@
+(
+    characters: {
+        // A rabbit who does the washing of the whole terrace, and has opinions about its socks.
+        "npc_west_mrs_mangle": (
+            display_name: "Mrs. Mangle",
+            manifest: "sprites/full/west_mrs_mangle_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(158.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Odd socks on the left!", "Whoever this is, he sits on pies."],
+            ),
+        ),
+    },
+)

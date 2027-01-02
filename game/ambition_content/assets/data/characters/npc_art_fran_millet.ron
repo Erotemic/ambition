@@ -1,0 +1,20 @@
+(
+    characters: {
+        // She brings in the wheat, and holds still at evening because painters keep asking.
+        "npc_art_fran_millet": (
+            display_name: "Fran Millet",
+            manifest: "sprites/full/art_fran_millet_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(165.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "art", "peaceful"],
+            cast: (importance: Background),
+            barks: (
+                idle: ["Somebody is painting me again.", "Dry by Friday, if the sky behaves."],
+            ),
+        ),
+    },
+)

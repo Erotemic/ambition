@@ -9,6 +9,7 @@
 //!    move when an unrelated runtime detail changes.
 
 use ambition_platformer2d_core as ae;
+use ambition_platformer2d_core::color_shift::ColorShiftSpec;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -669,22 +670,6 @@ pub struct CharacterGeneration {
     pub era: String,
 }
 
-/// A colour shift as a catalog row authors it (`color_shift`): degrees around
-/// the colour wheel, and the saturation and value multipliers (default 1).
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ColorShiftSpec {
-    pub hue_degrees: f32,
-    #[serde(default = "unit_scale")]
-    pub saturation: f32,
-    #[serde(default = "unit_scale")]
-    pub value: f32,
-}
-
-fn unit_scale() -> f32 {
-    1.0
-}
-
 /// One character entry in `character_catalog.ron`.
 #[allow(
     dead_code,
@@ -882,8 +867,8 @@ pub struct CharacterCatalogEntry {
     /// Whether a talk turns a standing body of this character to its partner.
     #[serde(default)]
     pub in_talk: InTalk,
-    /// The look drawn in other colours: its hue turned, its saturation and
-    /// brightness scaled (`ambition_sprite_sheet`'s `CharacterColorShift`).
+    /// The look drawn in other colours: some of its colours swapped, its hue
+    /// turned, its saturation and brightness scaled (`ambition_sprite_sheet`'s `CharacterColorShift`).
     /// A recoloured skin is a look of its character (`form_of`, `generation`)
     /// that names its character's own sheet and a shift. `None`: as drawn.
     #[serde(default)]
@@ -1161,7 +1146,7 @@ impl CharacterCatalogEntry {
             authoring_description: self.authoring_description.clone(),
             derived_from: self.derived_from.clone(),
             tags: self.tags.clone(),
-            color_shift: self.color_shift,
+            color_shift: self.color_shift.clone(),
             nameplate: carries_a_nameplate(),
             ..Self::default()
         }

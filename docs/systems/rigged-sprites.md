@@ -81,7 +81,13 @@ point and then blends them. The other order draws a bright line where two colour
   It publishes masks and a short list of colours: `art' = art + mask * (new - old)`. A part
   can have two masks, so six colours. `RECOLOURED` in `_cast/swaps.py` names the characters.
 - A look with other clothes, and an older form, keep their own pictures. So do portraits.
-- A look that is one shape in one other hue uses `color_shift`.
+- **A character that is not drawn from named colours** uses `color_shift` on its catalog
+  row. It has no art, and no render: the shader changes the colours of the finished body,
+  and of its portrait. `swaps` change one colour each (`from`, `to`), and the ranges of hue,
+  saturation and value keep the skin, the hair and the outline out. `hue_degrees` turns all
+  the colours. The `*_palettes.ron` files have the looks of the Smash fighters.
+- Use `swaps` first for a new palette. Use masks when two things that must differ have the
+  same colour in the art.
 - Each paint of a part is a material, so painted parts batch less than sprites. Measure
   before a crowd uses them.
 

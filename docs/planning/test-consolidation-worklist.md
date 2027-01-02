@@ -287,6 +287,5 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `tests/the_cast_is_its_pack.rs`: `the_sanic_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it` | 108 | The old Rust values of three characters. | `the_demo_body_rides_surface_momentum_and_arms_ball_dash` (`tests/persona_architecture.rs`), `the_super_form_s_traits_are_stated_by_its_row` (`tests/persona_architecture.rs`); `each_kind_of_badnik_of_the_speedway_stands_at_its_height_and_walks` (`tests/each_kind_of_badnik.rs`) | 86% |
 | delete | `tests/persona_architecture.rs`: `canonical_player_carries_the_selected_identity_and_derives_gameplay` | 23 | The worn identity after a boot. | `identity_does_not_track_the_startup_selection_resource_after_spawn` (`tests/persona_architecture.rs`); `sanic_launch_quit_relaunch_is_leak_free` (`tests/shell_cycle.rs`) | 80% |
 | share fixture | `tests/sanic_it_sync.rs`: `every_integration_source_is_included_in_the_aggregate` | 28 | See the content row. | One helper | 80% |

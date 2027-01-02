@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_clip: Some("sweep"),
             tags: ["townsfolk", "art", "peaceful"],
             barks: (
                 idle: ["Look slowly.", "Every door is a frame. Some are open."],

@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 3, attack poses (no map file).
+**In hand:** item 4, the swipe of the void star (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.
@@ -16,8 +16,6 @@ each art change: about 1 minute for a target, 3 at most.
 
 ## Characters on the routes
 
-3. **Attack poses** (P2, M). These strike while they stand still: the Curator first,
-   then Lucy, Genghis Can, the Pulse Voyager captain, the General and the Architect.
 4. **The swipe of the void star** (P2, S). It has a strike and no picture of it. Remove
    the strike or draw a flare.
 5. **Own sounds for Wolfenstein, then for the Hunny Horror** (P2, M). Both use

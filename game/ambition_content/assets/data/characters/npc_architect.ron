@@ -12,6 +12,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("swat"),
             tags: ["hub", "guide"],
             // SCAFFOLD exemplar. on_hit/provoked migrated from features::npcs.
             barks: (

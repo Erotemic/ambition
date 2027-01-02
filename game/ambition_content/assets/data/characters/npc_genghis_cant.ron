@@ -9,6 +9,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_clip: Some("shove"),
             tags: ["story", "warlord", "nomad_parody", "paired_character"],
         barks: (
             idle: ["I have a horde. I also have reservations.", "Let me check the map again."],

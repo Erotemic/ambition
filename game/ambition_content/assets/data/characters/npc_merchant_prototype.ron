@@ -11,6 +11,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("punch"),
             tags: ["hub", "guide"],
         barks: (
             on_hit: ["No refunds for violence.", "You break it, you buy it.", "That's coming out of your wallet."],

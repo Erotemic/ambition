@@ -42,8 +42,6 @@ use bevy::prelude::*;
 use bevy::sprite::Anchor;
 use bevy::sprite_render::{AlphaMode2d, ColorMaterial};
 
-#[cfg(test)]
-const PIECES_PER_BURST: usize = 6;
 const MAX_PATCHES: usize = 4;
 
 /// Install textured fracture for room visuals.

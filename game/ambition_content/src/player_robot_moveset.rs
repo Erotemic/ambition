@@ -17,12 +17,6 @@
 use crate::authored_movesets::shipped;
 
 #[cfg(test)]
-mod stabilizer_tests {
-    use super::*;
-
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -143,8 +137,4 @@ mod tests {
         app
     }
 
-}
-
-#[cfg(test)]
-mod clip_binding_tests {
 }

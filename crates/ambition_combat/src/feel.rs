@@ -333,12 +333,6 @@ impl FeelTuning {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-}
-
-#[cfg(test)]
 mod feel_tuning_domain_tests {
     use super::*;
     use bevy::prelude::App;
@@ -450,4 +444,3 @@ mod feel_tuning_domain_tests {
         );
     }
 }
-

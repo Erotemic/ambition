@@ -235,12 +235,14 @@ fn cast() {
     let hit = this.observe.rays.line;
     if hit == () || !w.cooldown_ready { return; }
     this.requests.push(request("spend", #{ cooldown: 0.55 }));
-    this.requests.push(request("particle_cue", #{ cue: "hit_mark", at: hit.at }));
+    this.requests.push(request("particle_cue", #{ cue: "ledge_catch", at: hit.at }));
+    let side = hit.toward[0] * w.frame_side[0] + hit.toward[1] * w.frame_side[1];
+    let down = hit.toward[0] * w.frame_down[0] + hit.toward[1] * w.frame_down[1];
     if hit.what == "body" {
-        this.requests.push(request("strike", #{ at: hit.at, shape: #{ circle: 22.0 }, damage: 1, launch: #{ away: [-1.0, -0.3] } }));
+        this.requests.push(request("strike", #{ at: hit.at, shape: #{ circle: 22.0 }, damage: 1, launch: #{ side: -side } }));
     } else if hit.what == "item" {
-        this.requests.push(request("reel_in", #{ at: hit.at, seconds: 0.4 }));
-    } else if hit.at[1] < w.position[1] - 40.0 {
+        this.requests.push(request("reel_in", #{ at: hit.at, flight_s: 0.4 }));
+    } else if w.swept && down < -0.5 {
         this.requests.push(request("hang_on_rope", #{ anchor: hit.at }));
     } else {
         this.requests.push(request("velocity", #{ velocity: [hit.toward[0] * 620.0, hit.toward[1] * 620.0] }));
@@ -319,54 +321,17 @@ fn came() { if this.trigger.terminal { this.state.lift.moves = false; } }
 Each step is one commit, or more where it says so. It moves every caller (Rhai, linked Rust modules, tests), deletes the old port, and makes the reference again. The ports' `KEY` version goes up when the value
 changes, so a stale `.wasm` is refused by name.
 
-### 4. The types, and one `strike`. Size L, three commits
+### 4 to 6. Shared ports (complete)
 
-1. `place.rs` with its types and resolver; `Place`, `Spot`, `LaunchDirection` go. Behaviour is the same.
-2. `strike` in the phases of the table, installed with `install_extension_request` (it must run on an empty tick, to release). Rules:
-   - A place that is relative to the body gives `HitboxAnchor::FollowOwner`; `[x, y]` gives `World` through `DamageBoxSpawner`. So no "follows" field.
-   - Without `slot`: one box for each ask, for `seconds`; 0 is one tick. With `slot`: the rules of `HeldDamageBoxes` as they are (`generation` replaces it, a tick with no ask releases it, a hit-stop releases nothing); `seconds: 0` then means "while I ask".
-   - Old value to new value. `half_extent` times 2 is the box; `radius` is the circle; a `Span`'s `from` is `at` and `pad` times 2 is its `width`. `BodyStrike.forward` is `at: #{ahead: ..}` and its `launch` is `#{ahead: ..}`; `StrikeKnockback.dir` is `launch: #{side: ..}`;
-     `RidingHitbox.offset` is `at: #{offset: ..}`, and with `follows_owner: false` the module adds its own position and gives `[x, y]`. `lifetime_s` is `seconds`, `hit_sound` is `sound`, `RidingKnockback::LaunchSpeed { base, growth }` is `#{speed, growth}`.
-   - The side is `effective_faction`, so a possessed body strikes for its driver. No faction: refused.
-   - `StrikeOrigin::of_occurrence(submitted.occurrence)`, and the **move's** facing when the move is the body's own playing one (from `lower_body_strikes`). Without this, a strike is credited to a move that is over.
-   - `shown_by_body` adds `DepictedByOwner`; the default draws the engine's plain slash, so a script with no art shows something.
-   - `Knockback::Feel` out of `plausible_feel_scale` is refused, with "this is a multiple of a normal hit, not a speed".
-   - Not in `hit_reaction`: that phase is after this tick's hits, and a box there would live into the next tick, across a rewind point. Use `projectile` there, and `blast` in `module_entity_tick` (it carries the spawner's credit).
-3. Move the callers and delete the five ports. They are Rust modules in `game/ambition_content_modules/src` (18 files) and `game/ambition_demo_smash_modules/src`, `fixtures/extension_fixture_modules`, and the 8 Rhai scripts with `held_damage_box`.
-   `grapple`, `dive` and `mark_recall` use `DirectedFeelScale`, which only sets the side: that is `Launch::Side`. `RidingHitbox` users pass `shown_by_body: true`.
-
-**Test:** `crates/ambition_combat/src/extension/tests.rs` has a case for each old port: turn them into cases of `strike`. The parity tests of the boss modules must pass unchanged.
-
-### 5. `body`, `foes`, `ride`, `rays`, `spend`, and `transit` for all. Size M, one commit for each
-
-- `body`: new `crates/ambition_abilities/src/body_now.rs`, from `on_ground_of`, `tumbling_of`, `aimed_stick_of` and their neighbours. The supplier always gives a value (`()` for a room or a module entity): a port with no value faults the call. <!-- cite-ok: not written yet -->
-- `foes`: from `foe_bodies_of`, sorted by distance, then `SimId`. In `module_entity_tick` it asks for the spawner's relation and measures from the entity. The seeker locks on `id` in place of the credit number.
-- `rays`: `EntryDescriptor.rays: Vec<RaySpec { name, from: Where, toward, reach, hits }>`, at most 8, reach at most 800; the places of step 4 again. The supplier finds the specs with `AdmittedExtensions.0.entry_named(context.entry)` and casts with the body of
-  `aim_cast_of`, which already asks only the caller's live room and breaks a tie by `SimId`. It does not go through portals.
-- `spend`: `settle_costs` reads one port and pays any `ActorResources` by its id. `cooldown` works in `technique_execution` too, so queue the cooldown component there as `WU` does. `cooldown_ready` stays in the triggers.
-- `transit`: `Destination::Along` becomes `to: #{offset: direction * distance}`, `through_walls: false`, which uses `blink_target` on the line to the place. `Destination::To` becomes `to: [x, y]`, `through_walls: true`. All phases but `wielded_use` go through `PendingTransit`, which moves in the next tick's `BodyPathSet::Carry`; hold `reply` in it. A body that left its room answers `left_room`.
-- Give `hang_on_rope` the defaults of `grapple.rs`'s `ROPE`.
-
-**Test:** the Rust `grapple` stays; example 3 runs beside its tests with the same cases (wall above, wall level, body, item, miss).
-
-### 6. Boss and set-piece requests. Size L, one commit for each line
-
-- `body_state`: `passes_walls` (`PassesSolids`) for any body; `guarded` and `scale` only for a boss, refused by name for others. **Install it before `conducted_pose`.** Now `BossIntangible` is installed after it, so a pose and "intangible" in one call work one tick late
-  (about 90%, read only).
-- `drive`: `CommandedVelocity` gets `left: f32`. `drive_commanded_velocities` removes it when `left < 0`, else applies it and subtracts the tick's time. So a drive asked each tick holds, and one that nobody asks for ends by itself after a reload or a death. Delete `HeldCourse`,
-  `retire_drives_without_a_conductor`. Keep `drive_bosses`' care for a mounted boss (release `PoseHold::Ride`, claim it at the end). One change: a control hold stopped a `HeldCourse` and does not stop a drive (the shark; about 80% harmless).
-  `gram_reaper` and `new_car` must ask each tick.
-- `walk_to`: one adapter from `walk_bosses` and `walk_mounts`; the reply lives in a marker `ScriptedWalk` that replaces `ScriptedMountWalk`. `launch`: `BodyFlightState::stage_launch`; in `module_entity_tick` the toucher is `#{ id: .. }`.
-  `fights_beside` bosses (GNU-ton) pass `#{ id: this.observe.mount.id }`: add `id` to the `mount` observation.
-- `afflict`: `HitStatusKind` for sleep, stun (`Paralyze`) and freeze, by the longer time; `slow` as `lower_slows`. A stun also ends the playing move (`cancel_move_playback(.., Interrupted)`). The old users pass `side: "others"`.
-- `force_field`: `lower_held_forces::<L>` in its phases. `min`, `max` become `at`, `size`; `well { at, pull, near }` becomes `pull: #{at, strength, near}`; `lift` (0 to 1, the part of its own gravity that a body loses) and `force` stay. Drop `slot`: the
-  field acts in each tick that asks for it and has no state. Wind of a room is one `story_tick` entry.
-- `hold_body`: the five acts of `BodyHold` as they are; `Throw` is `fling`, because `throw` is a word of Rhai. `reach_offset` is `at: #{ahead: ..}`, `hold_s` is `seconds`. `hold_at` is a `Where`: `#{point: ..}` or `#{ahead: ..}`; no caller uses a point and an offset together. The reply
-  names the held body in `subjects` of `action_result`. The capture relation (`ambition_combat::capture`) owns the rest.
-- `boss_stage` gets its name.
-
-**Test:** example 4 in `game/ambition_app/tests/the_boss_stage_has_scripted_pyro.rs`, which has a conducted boss: the health stops at the floor, the boss starts no move for 1.5 s, then grows. A boss takes a staged launch as any body does: `integrate_sim_bodies` steps
-it, and the kernel spends `take_launch`. Not run: how far a boss in free flight goes back from `[-160, -220]`; tune the numbers of the example. The `limb` ports stay as they are.
+- `f757f67858`, `d547714910` and `cf2ab3141e` put places, launch directions
+  and strikes on one path for Rust and Rhai. Span padding is the half width.
+- `9a85a8dc7d` through `4ee78e75ed` supply body, foes, ride, rays, spend and
+  transit. The host prepares query specifications on admission. A script can
+  request up to eight rays with a reach of up to 800. The hook example uses
+  the body frame. The wielded ability parity tests cover both suppliers.
+- `70393d3ac2` through `6eaab8fc41` share body state, drive, walk, launch,
+  afflictions, force fields and captures. Apply body state before the pose.
+  The boss stage retains its own port. See the GNU-ton fight and stage tests.
 
 ### 7. `drive_platform`
 

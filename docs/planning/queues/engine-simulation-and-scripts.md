@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** items 5, 7 and 8. No map file.
+**In hand:** items 8 and 9. No map file.
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -16,12 +16,6 @@ Sizes: S is hours, M is a day, L is more than a day.
 
 ## Scripts and scenes
 
-5. **The place types and one `strike`** (P2, L; Jon 2026-12-27): step 4 of
-   [script ports](../engine/script-ports.md). Then steps 5 and 6, one commit for
-   each line.
-7. **Own commands and dialogue words** (P2, M for each part). Move `buy_item`,
-   `give_item`, `music` and the others out of `yarn_vocabulary.rs` and into the
-   crates that own the effects.
 8. **Events of the whole game** (P2, L): a room is entered, a body is defeated, all
    players are down. Agent 4 measures the cost of a script call first.
 9. **Each run of a scene has its own identity** (P2, M), so that a second request for

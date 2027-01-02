@@ -127,16 +127,13 @@ A custom movement kernel reads `body.speed_scale()`, which has the same product 
 
 ## 5. Its own commands, words and buttons (R11)
 
-- **Commands.** `commands: [#{ name: "arena.call", args: [#{name: "round", kind: "number"}], runs: "call_round", doc: "…" }]` in a module. The host publishes it in the
-  `CommandCatalog` when the module is admitted. Then a door, a cutscene, a quest, a panel and dialogue can say `arena.call 3`. The function runs with the caller as its
-  subject and `this.trigger.args`. The first part of the name must be the module's provider or a name that the project claims, and the engine's names are refused.
-  A command from a module answers later (`Queued`), through the action result.
-  **Trap:** `CommandCatalog::publish` is private because the catalog must not change during play. Publish in the App build and in the content reload's commit only. **M.**
+- **Commands and dialogue words (complete).** In `815fd9a982` and
+  `4b5de82e46`, effect owners publish commands and Yarn maps the short names.
+  In `8ddd8b8144`, a module can add a [typed command](../../sdk/script-commands.md).
+  Publish it only with its admitted generation. The app tests cover a refused
+  namespace and a command that waits through a room pause and rewind.
 - **Conditions** in the same form, `conditions: [..]`: a function that returns true or false, with no requests. It runs at a read cut, so it may read
   records and world values and nothing else. **S**, after commands.
-- **Dialogue words.** `buy_item`, `sell_item`, `sell_valuables`, `give_item`, `transform`, `music`, `play_sfx`, `pet`, `use_brain`, `restore_brain`, `challenge` and `checkpoint` are Rust in
-  `game/ambition_content/src/yarn_vocabulary.rs`, so only Ambition has them. Publish each as an authored command in the crate that owns its effect (`item.buy`, `item.give`,
-  `music.play`, `actor.transform`, ..). Dialogue can run any command already (`YARN_COMMAND_NAME` in `ambition_conversation`). Keep the short words in Ambition as aliases of one line. **M.**
 - **Buttons.** Schema `input_actions`: `"grapple": ( label: "Grapple", key: "E", pad: "West", hold: false )`. Lower to `SemanticActionDef` and `offer_actions`
   (`crates/ambition_input/src/semantic.rs`), which only tests call now. The rebind page and the prompts read the registry, so they get it. Scripts and moves name it
   as a verb. `SemanticActionDef` uses `&'static str`: keep the strings with the interner. The button travels as `ControlButton::game(index)`, which has room for 16; give the

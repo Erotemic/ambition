@@ -271,7 +271,6 @@ These groups look removable by name or size. They are not.
 
 | Do | Tests | Lines | Why | What still covers it | Sure |
 |---|---|---:|---|---|---:|
-| delete | `src/effect_bus.rs`: `gameplay_effect_messages_remain_typed` | 34 | It builds four structs and reads back the fields. | The compiler | 96% |
 | join | `src/tests/projectile/charging.rs`: `grace_qcf_then_press_fires_hadouken_immediately`, `full_qcf_then_press_fires_hadouken_super`, `half_circle_still_fires_hadouken_super` | 52 | Three gestures for one lookup; each repeats the same buffer code. | One table (gesture, kind); `a_hadouken_the_meter_cannot_pay_for_is_a_fireball` (`projectile/charging.rs`) | 82% |
 | join | `src/world_integration_tests.rs`: `interact_buffered_opens_adjacent_chest`, `interact_buffered_does_not_open_distant_chest`, `interact_does_not_reopen_already_opened_chest` | 60 | Three chest cases with one 30-line app, built by hand each time. | One helper and one table; `interact_buffered_starts_npc_dialogue` (`src/world_integration_tests.rs`) | 75% |
 | join | `src/input_stream.rs`: `an_unarmed_recorder_is_not_recording`, `a_recorder_always_records_at_least_one_slot` | 8 | Two lines of a recorder. | `arming_starts_a_fresh_contiguous_recording` (`src/input_stream.rs`) | 70% |

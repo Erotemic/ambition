@@ -53,7 +53,11 @@ About half of the shipped profiles use `Select`. GNU-ton and the Boss of the Gam
 stances, and GNU-ton enters them by interrupts.
 
 `TelegraphSpec { pose, cue, vfx }` on a `Telegraph` step names what a player reads. The cue and
-the effect are baked as move events.
+the effect are baked as move events. Every shipped `Telegraph` has a pose and a cue.
+An attack row of a sheet names its `contact_frame` (`boss_sheets.ron`): the windup holds the
+frame before it, and the strike starts on it. Without one, the windup draws the whole blow and
+then the strike draws it again. A row with `through_strike`, or a pose that a conductor pins,
+does not need one.
 
 ## 2. The seed library
 
@@ -176,8 +180,4 @@ agent-authored fight that Jon rates as fun.
 
 - **A real player in the report (BD6).** Put the [fighter brain](fighter-brain.md) in the player
   seat of `fight_discovery`. `win_rate` and punish conversion need it. Then run the story bosses.
-- **Telegraph identities.** `tad_large`, `clockwork_warden`, `smirking_behemoth`, `mode_collapse`
-  and `overflow` author none. `marshal_gallus` and `rocq` have them on part of their strikes.
-  First check if attack marks already show each blow. Then give a pose and a cue, or state which
-  mark shows it.
 - **Rule 4** waits for a lifetime of persistent threats that data can show.

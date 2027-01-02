@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 7, telegraphs for seven bosses (no map file).
+**In hand:** item 8, fight reports with the fighter brain in the player's seat (no map file).
 
 **Result:** each character on a route can fight, sit, walk and sound like
 itself, and a player can read each blow.
@@ -16,8 +16,6 @@ each art change: about 1 minute for a target, 3 at most.
 
 ## Characters on the routes
 
-7. **Telegraphs for seven bosses** (P2, M). Look first: attack marks can already show
-   the blow. See [boss design](../engine/boss-design.md).
 8. **Fight reports with a real player** (P2, M). Put the fighter brain in the
    player's seat of `fight_discovery`, and run the story bosses.
 

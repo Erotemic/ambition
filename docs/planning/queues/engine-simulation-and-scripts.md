@@ -1,6 +1,6 @@
 # Agent 5: engine, simulation, scripts and release
 
-**In hand:** items 8, 12 and 13. No map submodule file.
+**In hand:** items 12 and 13. No map submodule file.
 
 **Result:** a save opens where it was made, an author can direct a scene from
 scripts, and a friend can get a build.
@@ -13,11 +13,6 @@ input, and packaging.
 [public entry point](../engine/public-entry-point.md).
 
 Sizes: S is hours, M is a day, L is more than a day.
-
-## Scripts and scenes
-
-8. **Events of the whole game** (P2, L): a room is entered, a body is defeated, all
-   players are down. Agent 4 measures the cost of a script call first.
 
 ## Release
 

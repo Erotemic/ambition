@@ -81,34 +81,11 @@ A script asks conditions. The same prepared line (`ambition_authored_logic::Prep
 
 ## 3. Events of the whole game (R7)
 
-| Event | Says | Runs at |
-| --- | --- | --- |
-| `game_began` | a new game started (not a load) | the session |
-| `game_loaded` | a save was opened | the session |
-| `room_entered` | `room`, `from`, `is_first` | the session, once for each player that enters |
-| `body_defeated` | `object`, `by`, `is_player`, `seat`, `room`, `how` | the live room |
-| `player_returned` | `seat`, `room` | the live room |
-| `all_players_down` | `room` | the live room |
-| `block_struck` | `block`, `side`, `by`, `at` | the live room |
-| `every <seconds>` | – | the session, on the active clock |
-| `every <seconds> in a room` | – | each live room |
-
-- **Session events** run once for the session, with its root as the owner, as `world_value_changed` does. Their records are `attachment: "session"`. On a host whose
-  rooms rewind alone they run on ticks that no room can simulate again, on the same road as `world_value_changed`. So `every 1.0` is at most a few ticks late there, and
-  never double.
-- **Room events** run in the room's own time and rewind with it. What they tell other rooms goes through world values.
-- `body_defeated` and the others exist as facts for one named object (`object_defeated`). The new part is a trigger that needs no subscription: "each
-  one in this room". Its limit is 16 a tick in a room; more are dropped with a warning that names the event.
-- **`all_players_down`** and `how` come from the owners that exist: the death rules (`room_rules.death`) decide what happens; this event reports it.
-  A game that wants its own answer sets `death: ( replay_level_after_death_s: None )` and uses the event.
-- **`block_struck`**: from the kernel's contacts with a named block, on the tick of a new contact. The requests `set_block { block, kind | gone }` and `create_item { item, at }`
-  come with it: this is the `?` block. No command can defeat a body today, so add `actor.defeat <who>` and `world.defeat_players`: a death with no
-  attacker, on the road that a fall out of the world takes. `set_block` writes the live room's own geometry, as a breakable does; never the room definition.
-
-**Steps.** `every`, `room_entered`, `body_defeated`, `player_returned` (**M**); `game_began`, `game_loaded`, `all_players_down` (**S**); `block_struck` and its two requests (**M**).
-
-**Test:** the game at the top of this page, as a fixture with no Rust: lose three lives, see `game_over`. The same game hosted with two players in two rooms: the count
-goes down once for each defeat, also when the guest's input is late.
+A rule could not count each loss across rooms. Commit `7c9a7674da`
+added [session and room events](../../sdk/game-events.md). The session
+counts only confirmed losses. See [Three lives](../../../examples/three_lives.rhai).
+The tests in `scripted_world_values` cover a save at zero lives, a late
+guest input that cancels a loss, and one item from a block hit.
 
 ## 4. Numbers that an effect changes (R6)
 

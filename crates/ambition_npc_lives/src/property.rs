@@ -95,7 +95,7 @@ pub(crate) fn find_what_broke(
         return;
     }
     // A settled row can be of an earlier session, whose ticks are not these.
-    let recent = witnesses.bills.recent.iter().map(|(_, row)| row).filter(|row| row.tick + FOUND_AFTER_TICKS <= now);
+    let recent = witnesses.bills.recent.iter().map(|(_, row, _)| row).filter(|row| row.tick + FOUND_AFTER_TICKS <= now);
     let waiting: BTreeSet<String> = witnesses.bills.settled.iter().chain(recent)
         .filter(|row| row.source == NOT_FOUND && row.worth > 0)
         .map(|row| row.owner.clone())
@@ -146,7 +146,7 @@ pub(crate) fn see_what_broke(
         return;
     };
     let now = tick.0;
-    if witnesses.bills.recent.iter().any(|(write, _)| write.beyond_the_horizon(now)) {
+    if witnesses.bills.recent.iter().any(|(write, ..)| write.beyond_the_horizon(now)) {
         witnesses.bills.settle(now);
     }
     // One swing can break a shelf: the owner says one thing about it.
@@ -223,10 +223,10 @@ pub(crate) struct BillsSection;
 
 impl DurableSection for BillsSection {
     const KEY: &'static str = "actor.property_owed";
-    type Value = BTreeSet<BillRow>;
+    type Value = Vec<BillRow>;
 }
 
-pub(crate) fn mirror(In(saved): In<Option<BTreeSet<BillRow>>>, witnesses: Res<ResidentWitnesses>) -> Option<BTreeSet<BillRow>> {
+pub(crate) fn mirror(In(saved): In<Option<Vec<BillRow>>>, witnesses: Res<ResidentWitnesses>) -> Option<Vec<BillRow>> {
     if !witnesses.is_changed() || (saved.is_none() && witnesses.bills.rows().next().is_none()) {
         return None;
     }
@@ -234,10 +234,10 @@ pub(crate) fn mirror(In(saved): In<Option<BTreeSet<BillRow>>>, witnesses: Res<Re
     (saved.as_ref() != Some(&rows)).then_some(rows)
 }
 
-pub(crate) fn restore(In(saved): In<SectionRead<BTreeSet<BillRow>>>, mut witnesses: ResMut<ResidentWitnesses>) {
+pub(crate) fn restore(In(saved): In<SectionRead<Vec<BillRow>>>, mut witnesses: ResMut<ResidentWitnesses>) {
     let settled = match saved {
         SectionRead::Read(rows) => rows,
-        _ => BTreeSet::new(),
+        _ => Vec::new(),
     };
     witnesses.bills = Bills { settled, recent: Vec::new() };
 }
